@@ -56,29 +56,67 @@ import androidx.compose.material.icons.automirrored.filled.HelpOutline
 @Composable
 fun InstallGuardScreen(
     onBack: () -> Unit,
+    startGuide: Boolean = false,
     viewModel: InstallGuardViewModel = hiltViewModel(),
 ) {
-    val guard by viewModel.guard.collectAsStateWithLifecycle()
+    val loaded by viewModel.loadedGuard.collectAsStateWithLifecycle()
     val apps by viewModel.installedApps.collectAsStateWithLifecycle()
+    InstallGuardContent(
+        guard = loaded ?: com.shahaabapps.core.model.InstallGuard(),
+        loaded = loaded != null,
+        startGuide = startGuide,
+        apps = apps,
+        onBack = onBack,
+        onEnabled = viewModel::setEnabled,
+        onAllowlist = viewModel::setAllowlistMode,
+        onToggle = viewModel::togglePackage,
+    )
+}
+
+/** The App installs screen itself, without data loading (a debug preview runs it too). */
+@Composable
+fun InstallGuardContent(
+    guard: com.shahaabapps.core.model.InstallGuard,
+    apps: List<InstalledApp>,
+    loaded: Boolean = true,
+    startGuide: Boolean = false,
+    onBack: () -> Unit,
+    onEnabled: (Boolean) -> Unit,
+    onAllowlist: (Boolean) -> Unit,
+    onToggle: (String, Boolean) -> Unit,
+) {
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf(AppSort.SELECTED_FIRST) }
     var newPackage by remember { mutableStateOf("") }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     TourScroller(listState)
 
-    // The live guide: starts by itself the first time, and again from the ? button.
+    // The live guide: from the ? button, or straight away when opened from
+    // What's new ([startGuide]) once the policy has loaded.
     val tour = LocalTour.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val guidePrefs = remember { com.shahaabapps.watchdog.feature.guide.AppGuidePrefs(context) }
-    val startGuide: () -> Unit = {
-        if (tour != null && !tour.active) {
-            tour.start(InstallGuide.steps) { guidePrefs.markFeatureTourSeen(InstallGuide.ID) }
+    val currentGuard by androidx.compose.runtime.rememberUpdatedState(guard)
+    val runGuide: () -> Unit = {
+        if (tour != null && !tour.active) tour.start(InstallGuide.stepsFor(currentGuard.enabled))
+    }
+    var guideStarted by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(startGuide, loaded) {
+        if (startGuide && loaded && !guideStarted) {
+            guideStarted = true
+            kotlinx.coroutines.delay(300) // the screen's slide-in
+            runGuide()
         }
     }
-    androidx.compose.runtime.LaunchedEffect(tour) {
-        // Not over the app-wide walk-through, and once the screen has settled.
-        kotlinx.coroutines.delay(600)
-        if (!guidePrefs.featureTourSeen(InstallGuide.ID)) startGuide()
+    // The last two controls sit below the whole app list: jump there (and back
+    // up) so each step shows at once instead of the tour paging through.
+    val tourTarget = tour?.takeIf { it.active }?.current?.target
+    androidx.compose.runtime.LaunchedEffect(tourTarget) {
+        val last = listState.layoutInfo.totalItemsCount - 1
+        when (tourTarget) {
+            "installs.addByName" -> listState.scrollToItem((last - 1).coerceAtLeast(0))
+            "installs.note" -> listState.scrollToItem(last.coerceAtLeast(0))
+            "installs.enable", "installs.mode", "installs.search", "installs.app" ->
+                if (listState.firstVisibleItemIndex > 3) listState.scrollToItem(0)
+        }
     }
 
     // Live set for the checkmarks (updates instantly on toggle).
@@ -113,7 +151,7 @@ fun InstallGuardScreen(
         modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground),
     ) {
         GuardianHeader(title = "App installs", onBack = onBack) {
-            IconButton(onClick = startGuide) {
+            IconButton(onClick = runGuide) {
                 Icon(
                     Icons.AutoMirrored.Filled.HelpOutline,
                     contentDescription = "Show me how",
@@ -133,7 +171,7 @@ fun InstallGuardScreen(
                         title = "Control sideloaded installs",
                         subtitle = "Block apps installed or updated from outside the Play Store",
                         showDivider = false,
-                        trailing = { Switch(checked = guard.enabled, onCheckedChange = viewModel::setEnabled) },
+                        trailing = { Switch(checked = guard.enabled, onCheckedChange = onEnabled) },
                     )
                 }
             }
@@ -148,7 +186,7 @@ fun InstallGuardScreen(
                                 subtitle = if (guard.allowlist) "Everything else is blocked from sideloading"
                                 else "Off: instead, block only the apps I pick below",
                                 showDivider = false,
-                                trailing = { Switch(checked = guard.allowlist, onCheckedChange = viewModel::setAllowlistMode) },
+                                trailing = { Switch(checked = guard.allowlist, onCheckedChange = onAllowlist) },
                             )
                         }
                     }
@@ -181,18 +219,18 @@ fun InstallGuardScreen(
                     }
                 } else {
                     items(visibleApps, key = { it.packageName }) { app ->
-                        RowCard(
-                            horizontal = true,
-                            modifier = Modifier.animateItem()
-                                .then(if (app === visibleApps.first()) Modifier.tourTarget("installs.app") else Modifier),
-                        ) {
+                        RowCard(horizontal = true, modifier = Modifier.animateItem()) {
+                          androidx.compose.foundation.layout.Box(
+                            if (app === visibleApps.first()) Modifier.tourTarget("installs.app") else Modifier,
+                          ) {
                             AppToggleRow(
                                 icon = app.icon,
                                 label = app.label.ifBlank { app.packageName },
                                 sub = app.packageName,
                                 checked = app.packageName in selectedSet,
-                                onCheckedChange = { viewModel.togglePackage(app.packageName, it) },
+                                onCheckedChange = { onToggle(app.packageName, it) },
                             )
+                          }
                         }
                     }
                 }
@@ -211,7 +249,7 @@ fun InstallGuardScreen(
                                 label = pkg,
                                 sub = null,
                                 checked = true,
-                                onCheckedChange = { viewModel.togglePackage(pkg, it) },
+                                onCheckedChange = { onToggle(pkg, it) },
                             )
                         }
                     }
@@ -230,7 +268,7 @@ fun InstallGuardScreen(
                         )
                         TextButton(
                             onClick = {
-                                if (newPackage.isNotBlank()) { viewModel.togglePackage(newPackage.trim(), true); newPackage = "" }
+                                if (newPackage.isNotBlank()) { onToggle(newPackage.trim(), true); newPackage = "" }
                             },
                             enabled = newPackage.isNotBlank(),
                             modifier = Modifier.align(Alignment.End),

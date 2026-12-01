@@ -361,6 +361,8 @@ fun ParentShell(
         if (!tour.active) {
             tour.start(Walkthrough.steps, finalLink = "Read the full guide") { exit ->
                 guidePrefs.markWalkthroughSeen()
+                // The walk-through shows App installs, so the "new" note isn't needed.
+                guidePrefs.markFeatureTourSeen(com.shahaabapps.watchdog.feature.installguard.InstallGuide.ID)
                 switchTab("${Tab.OVERVIEW.route}/$lastChildId")
                 if (exit == TourExit.FinalLink) navController.navigate("guide") { launchSingleTop = true }
             }
@@ -381,6 +383,30 @@ fun ParentShell(
             startWalkthrough()
         }
     }
+    // What's new, once per phone after the update: points at App installs on Home,
+    // and "Show me how" opens it with its live guide. Only for parents who already
+    // had the walk-through, over Home, not over a deep link.
+    var whatsNewShown by rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(showMfaOffNotice, children.isNotEmpty()) {
+        if (whatsNewShown || showMfaOffNotice || deepLink != null || children.isEmpty()) return@LaunchedEffect
+        if (!guidePrefs.walkthroughSeen ||
+            guidePrefs.featureTourSeen(com.shahaabapps.watchdog.feature.installguard.InstallGuide.ID)
+        ) return@LaunchedEffect
+        kotlinx.coroutines.delay(800) // let Home settle
+        val onHome = navController.currentDestination?.route?.startsWith(Tab.OVERVIEW.route) ?: false
+        if (!onHome || tour.active) return@LaunchedEffect
+        whatsNewShown = true
+        tour.start(
+            com.shahaabapps.watchdog.feature.installguard.InstallGuide.whatsNew,
+            finalLink = "Show me how",
+        ) { exit ->
+            guidePrefs.markFeatureTourSeen(com.shahaabapps.watchdog.feature.installguard.InstallGuide.ID)
+            if (exit == TourExit.FinalLink) {
+                navController.navigate("installguard/$lastChildId?guide=true") { launchSingleTop = true }
+            }
+        }
+    }
+
     // Leaves the guide from any of its pages, back to wherever it was opened from.
     val exitGuide: () -> Unit = {
         guidePrefs.markSeen()
@@ -466,9 +492,13 @@ fun ParentShell(
                     onOpenInstallGuard = { navController.navigate("installguard/$currentChildId") },
                 )
             }
-            composable("installguard/{childId}", childArg) {
+            composable(
+                "installguard/{childId}?guide={guide}",
+                childArg + navArgument("guide") { type = NavType.BoolType; defaultValue = false },
+            ) { entry ->
                 com.shahaabapps.watchdog.feature.installguard.InstallGuardScreen(
                     onBack = { navController.popBackStack() },
+                    startGuide = entry.arguments?.getBoolean("guide") == true,
                 )
             }
             composable("verify/{childId}", childArg) { entry ->

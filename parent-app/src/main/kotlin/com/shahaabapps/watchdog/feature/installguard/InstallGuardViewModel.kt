@@ -10,6 +10,7 @@ import com.shahaabapps.core.model.InstalledApp
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -23,7 +24,12 @@ class InstallGuardViewModel @Inject constructor(
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
 
-    val guard: StateFlow<InstallGuard> = installGuardRepository.observe(childId)
+    /** Null until the first read arrives (the live guide waits for it). */
+    val loadedGuard: StateFlow<InstallGuard?> = installGuardRepository.observe(childId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val guard: StateFlow<InstallGuard> = loadedGuard
+        .map { it ?: InstallGuard() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InstallGuard())
 
     val installedApps: StateFlow<List<InstalledApp>> = appRulesRepository.observeInstalledApps(childId)

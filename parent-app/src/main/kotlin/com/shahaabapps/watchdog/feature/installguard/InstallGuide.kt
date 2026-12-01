@@ -15,12 +15,27 @@ object InstallGuide {
     private fun step(target: String, title: String, text: String) =
         TourStep(id = target, screen = null, target = target, title = title, text = text)
 
+    /** Once after the update, on Home: the App installs card, then "Show me how". */
+    val whatsNew: List<TourStep> = listOf(
+        TourStep(
+            id = "whatsnew.installs",
+            screen = "overview",
+            target = "home.installs",
+            title = "New: block sideloaded updates",
+            text = "Watch Dog can now stop an app you block from being updated from outside the Play Store, " +
+                "whichever folder or app the update comes from. Tap \"Show me how\" for a quick look.",
+        ),
+    )
+
+    /** The steps for the screen as it is: with the guard off, only how to turn it on. */
+    fun stepsFor(enabled: Boolean): List<TourStep> =
+        if (enabled) steps else listOf(steps.first().let { it.copy(text = it.text + " Once it's on, tap ? at the top for the rest.") })
+
     val steps: List<TourStep> = listOf(
         step(
             "installs.enable", "Turn it on",
             "Switch on \"Control sideloaded installs\". Shield then stops the apps you pick from being installed " +
-                "or updated from outside the Play Store. Play Store installs and updates aren't affected. If it's off, " +
-                "turn it on and tap ? at the top for the rest.",
+                "or updated from outside the Play Store. Play Store installs and updates aren't affected.",
         ),
         step(
             "installs.mode", "Block some, or allow some",

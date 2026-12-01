@@ -1,0 +1,50 @@
+package com.shahaabapps.watchdog.feature.installguard
+
+import com.shahaabapps.core.ui.tour.TourStep
+
+/**
+ * The live guide on App installs: its controls, one at a time, over the real
+ * screen. It stays on this screen (no screen key), and steps whose control
+ * isn't showing (the guard is off, no apps yet) are skipped.
+ */
+object InstallGuide {
+
+    /** Remembers that it ran once ([com.shahaabapps.watchdog.feature.guide.AppGuidePrefs]). */
+    const val ID = "installs"
+
+    private fun step(target: String, title: String, text: String) =
+        TourStep(id = target, screen = null, target = target, title = title, text = text)
+
+    val steps: List<TourStep> = listOf(
+        step(
+            "installs.enable", "Turn it on",
+            "Switch on \"Control sideloaded installs\". Shield then stops the apps you pick from being installed " +
+                "or updated from outside the Play Store. Play Store installs and updates aren't affected. If it's off, " +
+                "turn it on and tap ? at the top for the rest.",
+        ),
+        step(
+            "installs.mode", "Block some, or allow some",
+            "Off: only the apps you pick are blocked. On: only the apps you pick can be sideloaded, and every " +
+                "other app is blocked, updates included. Shield and system apps are never blocked.",
+        ),
+        step(
+            "installs.search", "Find the app",
+            "Search by name or package, or sort the list. These are the apps on your child's phone.",
+        ),
+        step(
+            "installs.app", "Block its updates",
+            "Tick an app to block it. A new version of it opened from a file manager, WhatsApp or Bluetooth is " +
+                "closed at Android's install screen, and a copy saved in Downloads is held back.",
+        ),
+        step(
+            "installs.addByName", "Not on their phone yet?",
+            "Type its package name, like com.android.chrome, and tap \"Block this package\". New installs are " +
+                "caught from Downloads only.",
+        ),
+        step(
+            "installs.note", "What your child sees",
+            "\"Install blocked\", with \"Ask to install\" or \"Ask to allow it\". Their ask arrives in the bell; " +
+                "approve it and the app can install. Shield needs All-files access and Accessibility on their phone.",
+        ),
+    )
+}

@@ -48,6 +48,10 @@ import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.SectionHeader
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.tour.LocalTour
+import com.shahaabapps.core.ui.tour.TourScroller
+import com.shahaabapps.core.ui.tour.tourTarget
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 
 @Composable
 fun InstallGuardScreen(
@@ -59,6 +63,23 @@ fun InstallGuardScreen(
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf(AppSort.SELECTED_FIRST) }
     var newPackage by remember { mutableStateOf("") }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    TourScroller(listState)
+
+    // The live guide: starts by itself the first time, and again from the ? button.
+    val tour = LocalTour.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val guidePrefs = remember { com.shahaabapps.watchdog.feature.guide.AppGuidePrefs(context) }
+    val startGuide: () -> Unit = {
+        if (tour != null && !tour.active) {
+            tour.start(InstallGuide.steps) { guidePrefs.markFeatureTourSeen(InstallGuide.ID) }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(tour) {
+        // Not over the app-wide walk-through, and once the screen has settled.
+        kotlinx.coroutines.delay(600)
+        if (!guidePrefs.featureTourSeen(InstallGuide.ID)) startGuide()
+    }
 
     // Live set for the checkmarks (updates instantly on toggle).
     val selectedSet = remember(guard.packages) { guard.packages.toHashSet() }
@@ -91,14 +112,23 @@ fun InstallGuardScreen(
     Column(
         modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground),
     ) {
-        GuardianHeader(title = "App installs", onBack = onBack)
+        GuardianHeader(title = "App installs", onBack = onBack) {
+            IconButton(onClick = startGuide) {
+                Icon(
+                    Icons.AutoMirrored.Filled.HelpOutline,
+                    contentDescription = "Show me how",
+                    tint = AppTheme.colors.accent,
+                )
+            }
+        }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = Spacing.sm, bottom = Spacing.xl),
         ) {
             item(key = "enable") {
-                CupertinoCard(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
+                CupertinoCard(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm).tourTarget("installs.enable")) {
                     CupertinoListRow(
                         title = "Control sideloaded installs",
                         subtitle = "Block apps installed or updated from outside the Play Store",
@@ -112,7 +142,7 @@ fun InstallGuardScreen(
                 item(key = "mode") {
                     Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                         SectionHeader("Mode", modifier = Modifier.padding(start = Spacing.md, bottom = Spacing.xs))
-                        CupertinoCard {
+                        CupertinoCard(modifier = Modifier.tourTarget("installs.mode")) {
                             CupertinoListRow(
                                 title = "Allow only the apps I pick",
                                 subtitle = if (guard.allowlist) "Everything else is blocked from sideloading"
@@ -133,7 +163,7 @@ fun InstallGuardScreen(
                         SearchField(
                             value = query,
                             onValueChange = { query = it },
-                            modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.sm),
+                            modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.sm).tourTarget("installs.search"),
                         )
                         SortPills(selected = sort, onSelect = { sort = it })
                     }
@@ -151,7 +181,11 @@ fun InstallGuardScreen(
                     }
                 } else {
                     items(visibleApps, key = { it.packageName }) { app ->
-                        RowCard(horizontal = true, modifier = Modifier.animateItem()) {
+                        RowCard(
+                            horizontal = true,
+                            modifier = Modifier.animateItem()
+                                .then(if (app === visibleApps.first()) Modifier.tourTarget("installs.app") else Modifier),
+                        ) {
                             AppToggleRow(
                                 icon = app.icon,
                                 label = app.label.ifBlank { app.packageName },
@@ -184,7 +218,7 @@ fun InstallGuardScreen(
                 }
 
                 item(key = "addByName") {
-                    Column(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
+                    Column(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md).tourTarget("installs.addByName")) {
                         OutlinedTextField(
                             value = newPackage,
                             onValueChange = { newPackage = it.trim() },
@@ -209,15 +243,15 @@ fun InstallGuardScreen(
                         buildString {
                             append("Matches by the app's real package name from the downloaded APK, so a renamed copy can't slip through. ")
                             if (guard.allowlist) {
-                                append("Only these apps can be installed/updated from unknown sources; other new sideloads are blocked at download. Apps already on the phone (and all system apps) keep working. ")
+                                append("Only these apps can be installed or updated from outside the Play Store. Other new sideloads are held back in Downloads, and updates to other apps are closed at Android's install screen, from any folder. Apps already on the phone (and all system apps) keep working. ")
                             } else {
-                                append("These apps are blocked from being installed/updated from unknown sources, and are stopped from opening if already sideloaded. ")
+                                append("These apps can't be installed or updated from outside the Play Store: a copy in Downloads is held back, an update opened from any folder is closed at Android's install screen, and one already sideloaded is stopped from opening. ")
                             }
-                            append("Installs from a computer (USB/adb) can't be stopped this way — you'll be notified instead. Needs All-files access on the child device.")
+                            append("Your child can ask you to allow one. Installs from a computer (USB/adb) can't be stopped this way; you'll be notified instead. Needs All-files access and Accessibility on the child's phone.")
                         },
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.secondaryLabel,
-                        modifier = Modifier.padding(horizontal = Spacing.lg + Spacing.md, vertical = Spacing.sm),
+                        modifier = Modifier.padding(horizontal = Spacing.lg + Spacing.md, vertical = Spacing.sm).tourTarget("installs.note"),
                     )
                 }
             }

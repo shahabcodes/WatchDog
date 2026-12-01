@@ -132,6 +132,13 @@ class AppGuidePrefs(context: Context) {
         if (!walkthroughSeen) prefs.edit().putBoolean(KEY_WALKTHROUGH, true).apply()
     }
 
+    /** A screen's own live guide (e.g. App installs) starts by itself once. */
+    fun featureTourSeen(id: String): Boolean = prefs.getBoolean("$KEY_FEATURE_TOUR$id", false)
+
+    fun markFeatureTourSeen(id: String) {
+        if (!featureTourSeen(id)) prefs.edit().putBoolean("$KEY_FEATURE_TOUR$id", true).apply()
+    }
+
     fun openedChapters(): Set<String> = prefs.getStringSet(KEY_OPENED, null)?.toSet() ?: emptySet()
 
     fun markOpened(chapterId: String) {
@@ -143,6 +150,7 @@ class AppGuidePrefs(context: Context) {
         const val KEY_SEEN = "seen_v1"
         const val KEY_OPENED = "opened_chapters"
         const val KEY_WALKTHROUGH = "walkthrough_seen_v1"
+        const val KEY_FEATURE_TOUR = "feature_tour_"
     }
 }
 

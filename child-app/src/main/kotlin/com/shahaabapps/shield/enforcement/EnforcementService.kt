@@ -120,6 +120,9 @@ class EnforcementService : AccessibilityService() {
     private var lastBlockedPackage: String? = null
     private var lastBlockAtMillis: Long = 0L
     @Volatile private var lastForegroundPackage: String? = null
+
+    /** The last app in front that wasn't the installer: the one that opened it. */
+    @Volatile private var installSource: String? = null
     private var recheckJob: kotlinx.coroutines.Job? = null
 
     /** Parent's "Block pop-up and split-screen view" (cached locally for offline use). */
@@ -366,10 +369,13 @@ class EnforcementService : AccessibilityService() {
         val packageName = event.packageName?.toString() ?: return
         val className = event.className?.toString()
         if (packageName !in TRANSIENT_PACKAGES) lastForegroundPackage = packageName
+        val installer = com.shahaabapps.shield.install.InstallScreen.isInstaller(packageName)
+        if (!installer && packageName !in TRANSIENT_PACKAGES) installSource = packageName
 
         // Uninstall protection runs independently of app-limit enforcement.
         val eventText = event.text.joinToString(" ").ifBlank { null }
         guardUninstall(packageName, className, eventText)
+        if (installer && guardSideloadUpdate(className, eventText)) return
         settingsGuard.onWindowState(packageName, className, eventText)
 
         // Refresh which apps sit in a pop-up / split / PiP first, so an app opened
@@ -810,6 +816,48 @@ class EnforcementService : AccessibilityService() {
         }
     }
 
+    /**
+     * Stops Android's install screen from updating an app the install guard
+     * blocks, wherever the APK came from (the download quarantine only sees
+     * Downloads). The child gets the block screen, which asks to allow it.
+     */
+    private fun guardSideloadUpdate(className: String?, text: String?): Boolean {
+        if (!supervised || !installGuard.enabled) return false
+        val blocked = blockedInstalledApps()
+        if (blocked.isEmpty()) return false
+        val texts = com.shahaabapps.shield.install.InstallScreen.texts(runCatching { rootInActiveWindow }.getOrNull()) +
+            listOfNotNull(text)
+        val pkg = com.shahaabapps.shield.install.InstallScreen.updateTarget(texts, className, blocked, installSource)
+            ?: return false
+        com.shahaabapps.core.common.Diag.info("guard", "sideloaded update stopped at the installer")
+        performGlobalAction(GLOBAL_ACTION_BACK)
+        blockApp(pkg, appLabelFor(pkg), INSTALL_GUARD_REASON, BlockAttemptReason.INSTALL_GUARD)
+        return true
+    }
+
+    /**
+     * Installed apps (not system apps, not Shield) the install guard blocks, by
+     * name. Rebuilt only when the policy changes, or every few minutes for new apps.
+     */
+    private fun blockedInstalledApps(): Map<String, String> {
+        val guard = installGuard
+        val now = SystemClock.uptimeMillis()
+        blockedAppsCache?.let { (forGuard, at, map) ->
+            if (forGuard == guard && now - at < BLOCKED_APPS_TTL_MS) return map
+        }
+        val map = runCatching {
+            packageManager.getInstalledApplications(0)
+                .filter { it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0 }
+                .filter { it.packageName != packageName && guard.blocks(it.packageName) }
+                .associate { it.loadLabel(packageManager).toString() to it.packageName }
+                .filterKeys { it.isNotBlank() }
+        }.getOrDefault(emptyMap())
+        blockedAppsCache = Triple(guard, now, map)
+        return map
+    }
+
+    @Volatile private var blockedAppsCache: Triple<com.shahaabapps.core.model.InstallGuard, Long, Map<String, String>>? = null
+
     /** Shield's own launcher label — used to scope the uninstall guard to this app. */
     private val ownAppLabel: String by lazy {
         runCatching { applicationInfo.loadLabel(packageManager).toString() }.getOrDefault("")
@@ -870,6 +918,8 @@ class EnforcementService : AccessibilityService() {
             "com.samsung.android.emergency",
         )
         /** Overlays that aren't "the app in front" (shade, keyboards). */
+        private const val BLOCKED_APPS_TTL_MS = 5 * 60_000L
+
         private val TRANSIENT_PACKAGES = setOf(
             "com.android.systemui",
             "com.google.android.inputmethod.latin",

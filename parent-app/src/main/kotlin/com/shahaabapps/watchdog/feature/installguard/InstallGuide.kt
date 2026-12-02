@@ -9,8 +9,13 @@ import com.shahaabapps.core.ui.tour.TourStep
  */
 object InstallGuide {
 
-    /** Remembers that it ran once ([com.shahaabapps.watchdog.feature.guide.AppGuidePrefs]). */
-    const val ID = "installs"
+    /**
+     * Remembers that Home's "What's new" ran once
+     * ([com.shahaabapps.watchdog.feature.guide.AppGuidePrefs]). Not "installs":
+     * v0.1.371 saved that when its own auto-started screen guide ended, which
+     * then kept "What's new" from ever showing.
+     */
+    const val ID = "installs_whatsnew"
 
     private fun step(target: String, title: String, text: String) =
         TourStep(id = target, screen = null, target = target, title = title, text = text)

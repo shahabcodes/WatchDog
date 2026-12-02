@@ -10,7 +10,6 @@ import com.shahaabapps.core.model.InstalledApp
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,19 +23,22 @@ class InstallGuardViewModel @Inject constructor(
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
 
-    /** Null until the first read arrives (the live guide waits for it). */
+    /**
+     * The saved policy; null until the first read arrives (the live guide waits
+     * for it). Every change is made to this value, so it must be the one the
+     * screen collects: a second, uncollected flow would stay at the defaults
+     * and each save would wipe the list and switch the guard off.
+     */
     val loadedGuard: StateFlow<InstallGuard?> = installGuardRepository.observe(childId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    val guard: StateFlow<InstallGuard> = loadedGuard
-        .map { it ?: InstallGuard() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InstallGuard())
 
     val installedApps: StateFlow<List<InstalledApp>> = appRulesRepository.observeInstalledApps(childId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Saves [transform] of the saved policy; nothing before it has loaded. */
     private fun update(transform: (InstallGuard) -> InstallGuard) {
-        val next = transform(guard.value)
+        val current = loadedGuard.value ?: return
+        val next = transform(current)
         viewModelScope.launch { installGuardRepository.setGuard(childId, next) }
     }
 

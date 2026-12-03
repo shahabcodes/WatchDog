@@ -99,6 +99,14 @@ interface AuthRepository {
      */
     suspend fun signOut()
 
+    /**
+     * False when the sign-in on this phone no longer works (the account's session
+     * was ended elsewhere, the password changed, or the account was removed), so
+     * nothing reaches the server until the user signs in again. True when it works;
+     * null when it can't be told (offline, or nobody signed in).
+     */
+    suspend fun sessionValid(): Boolean?
+
     /** True while [signOut] is cleaning up (network steps), so the UI can show it. */
     val signingOut: kotlinx.coroutines.flow.StateFlow<Boolean>
 }

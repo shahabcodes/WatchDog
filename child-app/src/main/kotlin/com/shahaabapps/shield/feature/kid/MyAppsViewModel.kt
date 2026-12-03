@@ -62,7 +62,7 @@ class MyAppsViewModel @Inject constructor(
                 appRulesRepository.observeInstalledApps(childId),
                 phoneLocks.appRules(childId),
                 pendingAppsRepository.observe(childId),
-                usageRepository.observeUsage(childId, LocalDate.now().toString()),
+                usageRepository.observeUsage(childId, com.shahaabapps.shield.enforcement.ChildZone.today().toString()),
                 requestRepository.observe(childId, 30),
             ) { apps, rules, pending, usage, requests ->
                 val byPkg = apps.associateBy { it.packageName }

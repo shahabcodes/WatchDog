@@ -21,7 +21,8 @@ import com.shahaabapps.core.ui.theme.Brand
 
 /**
  * Circular avatar showing the photo when available, otherwise a gradient tile
- * with the person's initial. The gradient is derived from the name for variety.
+ * with the person's initial. For a child pass [childId]: the colour then follows
+ * the child (Brand.avatarColors) and survives a rename; otherwise it's from the name.
  */
 @Composable
 fun Avatar(
@@ -29,13 +30,17 @@ fun Avatar(
     photoUrl: String?,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
+    childId: String? = null,
 ) {
     val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(Brand.avatarGradient(name.hashCode())),
+            .background(
+                if (childId != null) androidx.compose.ui.graphics.Brush.linearGradient(Brand.avatarColors(childId))
+                else Brand.avatarGradient(name.hashCode()),
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (!photoUrl.isNullOrBlank()) {

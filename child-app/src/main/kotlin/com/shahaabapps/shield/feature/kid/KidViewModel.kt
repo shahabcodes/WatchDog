@@ -11,6 +11,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -36,6 +38,7 @@ data class KidUiState(
     val loading: Boolean = true,
 )
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class KidViewModel @Inject constructor(
     authRepository: AuthRepository,
@@ -45,7 +48,8 @@ class KidViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val childId: String? = authRepository.currentUserIdOrNull()
-    private val today: LocalDate = LocalDate.now()
+    // The day Shield files screen time under (the child's home zone).
+    private val today: LocalDate = com.shahaabapps.shield.enforcement.ChildZone.today()
 
     private val source =
         if (childId == null) {
@@ -55,11 +59,14 @@ class KidViewModel @Inject constructor(
                 usageRepository.observeUsage(childId, today.toString()),
                 appRulesRepository.observeInstalledApps(childId),
                 phoneLocks.appRules(childId),
-                usageRepository.observeDailyTotals(childId, today.minusDays(6).toString()),
+                appRulesRepository.observeInstalledApps(childId)
+                    .map { apps -> apps.map { it.packageName }.toSet() }
+                    .distinctUntilChanged()
+                    .flatMapLatest { usageRepository.observeDailyTotals(childId, today.minusDays(6).toString(), it) },
                 phoneLocks.focus(childId),
             ) { usage, apps, rules, totals, focus ->
                 val known = apps.map { it.packageName }.toSet()
-                val total = usage.filterKeys { it in known }.values.sum()
+                val total = com.shahaabapps.core.firebase.usage.screenTimeMinutes(usage, known)
                 val ruleByPkg = rules.associateBy { it.packageName }
                 val appList = apps.mapNotNull { app ->
                     val m = usage[app.packageName] ?: 0

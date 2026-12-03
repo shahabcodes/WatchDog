@@ -217,6 +217,26 @@ class FirebaseAuthRepository @Inject constructor(
     private val _signingOut = kotlinx.coroutines.flow.MutableStateFlow(false)
     override val signingOut: kotlinx.coroutines.flow.StateFlow<Boolean> = _signingOut
 
+    override suspend fun sessionValid(): Boolean? {
+        val user = auth.currentUser ?: return null
+        return try {
+            kotlinx.coroutines.withTimeout(15_000) { user.getIdToken(false).await() }
+            true
+        } catch (e: com.google.firebase.FirebaseNetworkException) {
+            null
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            null
+        } catch (e: com.google.firebase.auth.FirebaseAuthInvalidUserException) {
+            false
+        } catch (e: com.google.firebase.auth.FirebaseAuthInvalidCredentialsException) {
+            false
+        } catch (e: Exception) {
+            // The refresh token itself was rejected.
+            val m = e.message.orEmpty()
+            if ("INVALID_REFRESH_TOKEN" in m || "TOKEN_EXPIRED" in m || "USER_NOT_FOUND" in m || "USER_DISABLED" in m) false else null
+        }
+    }
+
     override suspend fun signOut() {
         if (_signingOut.value) return
         _signingOut.value = true

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -68,6 +69,7 @@ data class UsageUiState(
     val watchShotsToday: Int = 0,
 )
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class UsageViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -79,10 +81,10 @@ class UsageViewModel @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     private val authRepository: com.shahaabapps.core.firebase.auth.AuthRepository,
     private val requestRepository: com.shahaabapps.core.firebase.request.RequestRepository,
+    childDay: com.shahaabapps.core.firebase.usage.ChildDay,
 ) : ViewModel() {
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
-    private val today: String = LocalDate.now().toString()
 
     private val query = MutableStateFlow("")
     private val sort = MutableStateFlow(AppSort.USED)
@@ -105,7 +107,7 @@ class UsageViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<UsageUiState> = combine(
-        usageRepository.observeUsage(childId, today),
+        childDay.today(childId).flatMapLatest { usageRepository.observeUsage(childId, it.toString()) },
         appRulesRepository.observeInstalledApps(childId),
         combine(
             appRulesRepository.observeAppRules(childId),

@@ -16,10 +16,11 @@ interface UsageRepository {
     fun observeUsage(childId: String, date: String): Flow<Map<String, Int>>
 
     /**
-     * Parent: observe total screen-time minutes per day from [sinceDate] (inclusive,
-     * yyyy-MM-dd) onward, as a map of date -> total minutes. Days with no data are absent.
+     * Observe total screen-time minutes per day from [sinceDate] (inclusive,
+     * yyyy-MM-dd) onward, as a map of date -> total minutes. Days with no data are
+     * absent. Only [knownPackages] count (see [screenTimeMinutes]).
      */
-    fun observeDailyTotals(childId: String, sinceDate: String): Flow<Map<String, Int>>
+    fun observeDailyTotals(childId: String, sinceDate: String, knownPackages: Set<String>): Flow<Map<String, Int>>
 
     /** Re-writes any still-plaintext day docs so they become E2E-encrypted. */
     suspend fun reencryptPlaintext(childId: String)

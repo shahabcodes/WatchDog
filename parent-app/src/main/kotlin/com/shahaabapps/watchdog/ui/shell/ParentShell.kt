@@ -1,5 +1,8 @@
 package com.shahaabapps.watchdog.ui.shell
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.Security
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -215,7 +218,11 @@ fun ParentShell(
         return
     }
 
-    val initialChild = rememberSaveable { children.first().childId }
+    // Opens on the child last looked at (it always opened on the first child).
+    val shellContext = androidx.compose.ui.platform.LocalContext.current
+    val initialChild = rememberSaveable {
+        LastChild.get(shellContext)?.takeIf { id -> children.any { it.childId == id } } ?: children.first().childId
+    }
     val navController = rememberNavController()
     val signingOut by viewModel.signingOut.collectAsStateWithLifecycle()
     if (signingOut) {
@@ -245,6 +252,7 @@ fun ParentShell(
     var lastChildId by rememberSaveable { mutableStateOf(initialChild) }
     androidx.compose.runtime.SideEffect { if (routeChildId != null) lastChildId = routeChildId }
     val currentChildId = routeChildId ?: lastChildId
+    androidx.compose.runtime.LaunchedEffect(currentChildId) { LastChild.set(shellContext, currentChildId) }
     val showChrome = Tab.entries.any { it.route == currentTab }
 
     val selectedChild = children.firstOrNull { it.childId == currentChildId } ?: children.first()
@@ -639,12 +647,20 @@ fun ParentShell(
         com.shahaabapps.watchdog.feature.kids.MergeStateDialog(mergeState, onDismiss = viewModel::clearMergeState)
         val syncPending by viewModel.syncPending.collectAsStateWithLifecycle()
         val online by viewModel.online.collectAsStateWithLifecycle()
-        SyncPill(
-            pending = syncPending,
-            online = online,
-            childName = selectedKid.name,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
-        )
+        val sessionExpired by viewModel.sessionExpired.collectAsStateWithLifecycle()
+        if (sessionExpired) {
+            SignedOutBanner(
+                onSignIn = { viewModel.signOut() },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
+            )
+        } else {
+            SyncPill(
+                pending = syncPending,
+                online = online,
+                childName = selectedKid.name,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
+            )
+        }
       }
     }
     // Over everything, bottom bar included.
@@ -658,6 +674,32 @@ fun ParentShell(
  * an offline save, "Saved – will reach Emma's phone when you're back online",
  * then a small "Waiting to sync"; "Syncing…" once back online, then "Synced".
  */
+/** The sign-in stopped working: say so, instead of "Syncing…" forever. */
+@Composable
+private fun SignedOutBanner(onSignIn: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .padding(horizontal = Spacing.lg)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(AppTheme.colors.destructive)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+    ) {
+        Text(
+            "You've been signed out. Sign in again to send your changes.",
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        androidx.compose.material3.TextButton(onClick = onSignIn) {
+            Text("Sign in", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
 @Composable
 private fun SyncPill(pending: Boolean, online: Boolean, childName: String, modifier: Modifier = Modifier) {
     var justSaved by remember { mutableStateOf(false) }
@@ -1509,7 +1551,7 @@ private fun ManageChildrenScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(top = Spacing.sm, bottom = 2.dp),
                     ) {
-                        Avatar(name = kid.name, photoUrl = kid.photoUrl, size = 32.dp)
+                        Avatar(name = kid.name, photoUrl = kid.photoUrl, size = 32.dp, childId = kid.key)
                         Text(
                             "${kid.name} · ${kid.phones.size} phones",
                             style = MaterialTheme.typography.titleMedium,
@@ -1524,7 +1566,7 @@ private fun ManageChildrenScreen(
                 fun Modifier.tour(id: String) = if (first) tourTarget(id) else this
                 com.shahaabapps.core.ui.components.CupertinoCard(modifier = Modifier.tour("manage.card")) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(name = child.profile.name.ifBlank { "Child" }, photoUrl = child.profile.photoUrl, size = 48.dp)
+                        Avatar(name = child.profile.name.ifBlank { "Child" }, photoUrl = child.profile.photoUrl, size = 48.dp, childId = child.kidKey)
                         Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
                             Text(
                                 if (kid != null && merged) com.shahaabapps.watchdog.feature.kids.phoneLabel(child, kid.phones)
@@ -1660,5 +1702,15 @@ private fun ManageChildrenScreen(
                 }
             }
         }
+    }
+}
+
+/** The child last selected, so Watch Dog reopens on them. */
+private object LastChild {
+    private const val PREFS = "shell"
+    fun get(context: android.content.Context): String? =
+        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString("lastChild", null)
+    fun set(context: android.content.Context, id: String) {
+        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putString("lastChild", id).apply()
     }
 }

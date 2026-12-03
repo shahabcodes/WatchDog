@@ -50,7 +50,7 @@ class FirebaseUsageRepository @Inject constructor(
         awaitClose { registration.remove() }
     }
 
-    override fun observeDailyTotals(childId: String, sinceDate: String): Flow<Map<String, Int>> = callbackFlow {
+    override fun observeDailyTotals(childId: String, sinceDate: String, knownPackages: Set<String>): Flow<Map<String, Int>> = callbackFlow {
         val viewerUid = authRepository.currentUserIdOrNull()
         e2ee.warmReaderKey(childId, viewerUid)
         val query = firestore.collection("children").document(childId).collection("usage")
@@ -61,7 +61,7 @@ class FirebaseUsageRepository @Inject constructor(
                 trySend(emptyMap()); return@addSnapshotListener
             }
             val totals = snapshot.documents.associate { doc ->
-                doc.id to doc.decodeUsage(childId, viewerUid).values.sum()
+                doc.id to screenTimeMinutes(doc.decodeUsage(childId, viewerUid), knownPackages)
             }
             trySend(totals)
         }

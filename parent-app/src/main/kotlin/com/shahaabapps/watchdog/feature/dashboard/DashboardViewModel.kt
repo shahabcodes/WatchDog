@@ -76,6 +76,18 @@ class DashboardViewModel @Inject constructor(
     val syncPending: StateFlow<Boolean> = syncStatus.pending
     val online: StateFlow<Boolean> = syncStatus.online
 
+    /**
+     * The sign-in stopped working (ended elsewhere, password changed): nothing
+     * reaches the server, and the app used to show "Syncing…" forever. Checked
+     * each minute while the app is open.
+     */
+    val sessionExpired: StateFlow<Boolean> = kotlinx.coroutines.flow.flow {
+        while (true) {
+            emit(authRepository.sessionValid() == false)
+            kotlinx.coroutines.delay(60_000)
+        }
+    }.distinctUntilChanged().stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), false)
+
     init {
         // Publish this parent's E2EE public key so linked children can wrap their
         // data key for it, for every account signed in on this phone (signing out
@@ -332,7 +344,8 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = childRepository.renameChild(childId, name.trim())) {
                 is AppResult.Success -> done(null)
-                is AppResult.Failure -> done(r.error.message ?: "Couldn't rename. Try again.")
+                // The raw error ("1 out of 2 underlying tasks failed") meant nothing to parents.
+                is AppResult.Failure -> done("Couldn't save the name. Check your connection and try again.")
             }
         }
     }

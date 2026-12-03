@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -54,6 +55,7 @@ data class OverviewUiState(
     val loading: Boolean = true,
 )
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class OverviewViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -67,6 +69,7 @@ class OverviewViewModel @Inject constructor(
     e2eeMigrator: com.shahaabapps.core.firebase.e2ee.E2eeMigrator,
     installGuardRepository: com.shahaabapps.core.firebase.installguard.InstallGuardRepository,
     protectionRepository: com.shahaabapps.core.firebase.protection.ProtectionRepository,
+    childDay: com.shahaabapps.core.firebase.usage.ChildDay,
 ) : ViewModel() {
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
@@ -85,8 +88,11 @@ class OverviewViewModel @Inject constructor(
         .map { it.uninstallBlocked }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-    private val todayDate: LocalDate = LocalDate.now()
-    private val today: String = todayDate.toString()
+    /** The child's date, which their screen time is filed under. */
+    private val day = childDay.today(childId)
+    private val knownPackages = appRulesRepository.observeInstalledApps(childId)
+        .map { apps -> apps.map { it.packageName }.toSet() }
+        .distinctUntilChanged()
 
     val childLocation: StateFlow<ChildLocation?> = deviceRepository.observeLocation(childId)
         .distinctUntilChanged()
@@ -130,8 +136,12 @@ class OverviewViewModel @Inject constructor(
 
     /** Last 7 days of total screen time, oldest first, with zero-filled gaps. */
     val weekly: StateFlow<List<DayUsage>> =
-        usageRepository.observeDailyTotals(childId, todayDate.minusDays(6).toString())
-            .map { totals ->
+        combine(day, knownPackages) { d, known -> d to known }
+            .flatMapLatest { (todayDate, known) ->
+                usageRepository.observeDailyTotals(childId, todayDate.minusDays(6).toString(), known)
+                    .map { totals -> todayDate to totals }
+            }
+            .map { (todayDate, totals) ->
                 (0L..6L).map { offset ->
                     val date = todayDate.minusDays(6 - offset)
                     DayUsage(
@@ -154,14 +164,14 @@ class OverviewViewModel @Inject constructor(
     private val childWithTick = combine(childRepository.observeChild(childId), ticker) { child, _ -> child }
 
     val uiState: StateFlow<OverviewUiState> = combine(
-        usageRepository.observeUsage(childId, today),
+        day.flatMapLatest { usageRepository.observeUsage(childId, it.toString()) },
         appRulesRepository.observeInstalledApps(childId),
         appRulesRepository.observeAppRules(childId),
         geofenceRepository.observeGeofences(childId),
         childWithTick,
     ) { usage, apps, rules, geofences, child ->
         val knownPackages = apps.map { it.packageName }.toSet()
-        val screenTime = usage.filterKeys { it in knownPackages }.values.sum()
+        val screenTime = com.shahaabapps.core.firebase.usage.screenTimeMinutes(usage, knownPackages)
         val lastSeen = child?.device?.lastSeenMillis ?: 0L
         val topApps = apps
             .mapNotNull { app ->

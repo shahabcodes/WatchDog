@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,11 +42,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import com.shahaabapps.core.common.datastore.ThemePreferences
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.ThemeMode
+import com.shahaabapps.shield.ui.SystemBarIcons
+import com.shahaabapps.shield.ui.isAppDark
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -56,6 +63,10 @@ class BlockActivity : ComponentActivity() {
 
     @Inject lateinit var requestRepository: RequestRepository
     @Inject lateinit var authRepository: AuthRepository
+    @Inject lateinit var themePreferences: ThemePreferences
+
+    /** When the parent last answered "Not now" while this screen was up (0 = not yet). */
+    private var notNowAt by mutableStateOf(0L)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,24 +76,33 @@ class BlockActivity : ComponentActivity() {
         val variant = variantFor(reason)
 
         setContent {
-            com.shahaabapps.core.ui.theme.LighthouseType {
-                BlockContent(
-                    variant = variant,
-                    label = label,
-                    reason = reason,
-                    onAsk = { send(askRequestFor(variant, pkg, label, reason)) },
-                    second = when {
-                        pkg.isBlank() || isInstallBlock(reason) -> null
-                        isHoursBlock(reason) -> SecondAsk("Ask to remove the set hours", "So you can use it at any time") {
-                            send(TimeRequest(kind = RequestKind.LIFT_HOURS, appPackage = pkg, appLabel = label))
-                        }
-                        variant == BlockVariant.BLOCKED -> SecondAsk("Ask to use it supervised", "Your parent would see screenshots of it") {
-                            send(TimeRequest(kind = RequestKind.SUPERVISED_ACCESS, appPackage = pkg, appLabel = label))
-                        }
-                        else -> null
-                    },
-                    onDismiss = ::goHome,
-                )
+            val themeName by themePreferences.themeModeName.collectAsState(initial = ThemeMode.SYSTEM.name)
+            val themeMode = runCatching { ThemeMode.valueOf(themeName) }.getOrDefault(ThemeMode.SYSTEM)
+            AppTheme(themeMode = themeMode) {
+                com.shahaabapps.core.ui.theme.LighthouseType {
+                    val dark = isAppDark
+                    val bedtime = variant == BlockVariant.BEDTIME
+                    SystemBarIcons(lightBackground = !dark && !bedtime)
+                    BlockContent(
+                        variant = variant,
+                        label = label,
+                        reason = reason,
+                        dark = dark,
+                        notNowAt = notNowAt,
+                        onAsk = { send(askRequestFor(variant, pkg, label, reason)) },
+                        second = when {
+                            pkg.isBlank() || isInstallBlock(reason) -> null
+                            isHoursBlock(reason) -> SecondAsk("Ask to remove the set hours", "So you can use it at any time") {
+                                send(TimeRequest(kind = RequestKind.LIFT_HOURS, appPackage = pkg, appLabel = label))
+                            }
+                            variant == BlockVariant.BLOCKED -> SecondAsk("Ask to use it with screenshots", "Your parent would see screenshots while you use it") {
+                                send(TimeRequest(kind = RequestKind.SUPERVISED_ACCESS, appPackage = pkg, appLabel = label))
+                            }
+                            else -> null
+                        },
+                        onDismiss = ::goHome,
+                    )
+                }
             }
         }
 
@@ -93,13 +113,18 @@ class BlockActivity : ComponentActivity() {
             val shownAt = System.currentTimeMillis()
             lifecycleScope.launch {
                 requestRepository.observe(childId, 20).collectLatest { reqs ->
+                    fun TimeRequest.forThisScreen() =
+                        respondedAtMillis >= shownAt && (appPackage == pkg && pkg.isNotBlank() || kind == RequestKind.EXTEND_BEDTIME)
                     val approved = reqs.any { r ->
-                        r.status == RequestStatus.APPROVED && r.respondedAtMillis >= shownAt &&
-                            (r.appPackage == pkg && pkg.isNotBlank() || r.kind == RequestKind.EXTEND_BEDTIME) &&
+                        r.status == RequestStatus.APPROVED && r.forThisScreen() &&
                             // Hours lifted: the rule changes; the app opens once it's allowed.
                             r.kind != RequestKind.LIFT_HOURS
                     }
                     if (approved) openAppAndFinish(pkg)
+                    // "Not now": say so here and let the child ask again later.
+                    reqs.filter { it.status == RequestStatus.DENIED && it.forThisScreen() }
+                        .maxOfOrNull { it.respondedAtMillis }
+                        ?.let { if (it > notNowAt) notNowAt = it }
                 }
             }
         }
@@ -162,7 +187,23 @@ internal fun blockTitle(variant: BlockVariant, label: String): String = when (va
     BlockVariant.TIMESUP -> "Time's up for $label"
     BlockVariant.BEDTIME -> "Bedtime. Time to wind down"
     BlockVariant.SCHOOL -> "School time. Stay focused"
-    BlockVariant.BLOCKED -> "$label is off-limits"
+    BlockVariant.BLOCKED -> "$label is off for now"
+}
+
+/**
+ * The line under the title, in plain words for the child. [reason] is the
+ * enforcement reason (matched by [variantFor] / [isHoursBlock], so it isn't
+ * shown as-is).
+ */
+internal fun blockMessage(variant: BlockVariant, label: String, reason: String): String = when {
+    isInstallBlock(reason) -> "$label didn't come from the Play Store, so it's off for now. You can ask your parent for it below."
+    reason.startsWith("This new app") -> "$label is new, so it waits for your parent to say yes. You can ask them below."
+    reason.startsWith("Blocked at this time") -> "Your parent turned $label off at this time of day."
+    reason.startsWith("Outside allowed hours") -> "Your parent lets you use $label only at set hours."
+    variant == BlockVariant.TIMESUP -> "You've used all of today's time for $label. You can ask for a little more below."
+    variant == BlockVariant.BEDTIME -> "$label is resting until Bedtime is over."
+    variant == BlockVariant.SCHOOL -> "$label is resting until School time is over."
+    else -> "Your parent turned $label off. You can ask them for it below."
 }
 
 internal fun askLabelFor(variant: BlockVariant): String = when (variant) {
@@ -196,6 +237,9 @@ private fun BlockContent(
     variant: BlockVariant,
     label: String,
     reason: String,
+    dark: Boolean,
+    /** When the parent last answered "Not now" (0 = not yet); resets the ask buttons. */
+    notNowAt: Long,
     onAsk: () -> Unit,
     /** Blocked apps: ask to use it supervised; hours blocks: ask to remove the hours. */
     second: SecondAsk?,
@@ -204,11 +248,19 @@ private fun BlockContent(
     val navy = Color(0xFF00133F)
     val gold = Color(0xFFF5B83D)
     val bedtime = variant == BlockVariant.BEDTIME
-    val bg = if (bedtime) navy else Color(0xFFF4F6FB)
-    val fg = if (bedtime) Color.White else navy
-    val sub = if (bedtime) Color(0xFFC7D3F0) else Color(0xFF4A5878)
-    val halo = if (bedtime) Color(0xFF0A2E80) else Color(0xFFDCE6FF)
-    val iconTint = if (bedtime) gold else Color(0xFF012169)
+    // Bedtime is always night-blue; the others follow Shield's light/dark setting.
+    val night = bedtime || dark
+    val bg = when {
+        bedtime -> navy
+        dark -> Color(0xFF080B14)
+        else -> Color(0xFFF4F6FB)
+    }
+    val fg = if (night) Color.White else navy
+    val sub = if (night) Color(0xFFC7D3F0) else Color(0xFF4A5878)
+    val halo = if (night) Color(0xFF0A2E80) else Color(0xFFDCE6FF)
+    val iconTint = if (night) gold else Color(0xFF012169)
+    val secondBg = if (dark && !bedtime) Color(0xFF1E2C52) else Color(0xFFDCE6FF)
+    val secondFg = if (dark && !bedtime) Color.White else navy
     val icon: ImageVector = when (variant) {
         BlockVariant.TIMESUP -> Icons.Filled.Schedule
         BlockVariant.BEDTIME -> Icons.Filled.Bedtime
@@ -218,6 +270,7 @@ private fun BlockContent(
     val title = blockTitle(variant, label)
     val askLabel = askLabelFor(variant)
     var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(notNowAt) { if (notNowAt > 0L) asked = false }
 
     Column(
         modifier = Modifier
@@ -240,7 +293,17 @@ private fun BlockContent(
             Spacer(Modifier.height(18.dp))
             Text(title, color = fg, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 30.sp)
             Spacer(Modifier.height(10.dp))
-            Text("$label is paused. $reason", color = sub, fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 22.sp)
+            Text(blockMessage(variant, label, reason), color = sub, fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 22.sp)
+            if (notNowAt > 0L && !asked) {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    "Your parent said not now. You can ask again later.",
+                    color = fg,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
         if (asked) {
             Box(
@@ -248,7 +311,7 @@ private fun BlockContent(
                     .fillMaxWidth()
                     .height(56.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(if (bedtime) Color(0xFF0A2E80) else Color.White),
+                    .background(if (night) Color(0xFF0A2E80) else Color.White),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("Sent to your parent. Waiting…", color = fg, fontWeight = FontWeight.SemiBold)
@@ -259,11 +322,11 @@ private fun BlockContent(
                     .fillMaxWidth()
                     .height(56.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(if (bedtime) gold else Color(0xFF012169))
+                    .background(if (night) gold else Color(0xFF012169))
                     .clickable { asked = true; onAsk() },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(askLabel, color = if (bedtime) navy else Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(askLabel, color = if (night) navy else Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             if (second != null) {
                 Spacer(Modifier.height(10.dp))
@@ -272,13 +335,13 @@ private fun BlockContent(
                         .fillMaxWidth()
                         .height(56.dp)
                         .clip(RoundedCornerShape(18.dp))
-                        .background(Color(0xFFDCE6FF))
+                        .background(secondBg)
                         .clickable { asked = true; second.onClick() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(second.title, color = navy, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(second.subtitle, color = sub, fontSize = 12.sp)
+                        Text(second.title, color = secondFg, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(second.subtitle, color = if (dark && !bedtime) Color(0xFFC7D3F0) else Color(0xFF4A5878), fontSize = 12.sp)
                     }
                 }
             }
@@ -289,11 +352,11 @@ private fun BlockContent(
                 .fillMaxWidth()
                 .height(52.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .border(1.5.dp, if (bedtime) Color(0xFF3A5AA8) else Color(0xFFD4DDF0), RoundedCornerShape(18.dp))
+                .border(1.5.dp, if (night) Color(0xFF3A5AA8) else Color(0xFFD4DDF0), RoundedCornerShape(18.dp))
                 .clickable(onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Back to Shield", color = fg, fontWeight = FontWeight.SemiBold)
+            Text("Go to home screen", color = fg, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(8.dp))
     }

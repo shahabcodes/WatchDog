@@ -36,6 +36,21 @@ class AskViewModel @Inject constructor(
         }
     }
 
+    /**
+     * The newest ask, when the parent answered it "Not now" in the last few hours,
+     * so Home can say so kindly instead of leaving the child waiting.
+     */
+    val recentNo: StateFlow<TimeRequest?> = MutableStateFlow<TimeRequest?>(null).also { flow ->
+        viewModelScope.launch {
+            requests.collect { list ->
+                flow.value = list.firstOrNull()?.takeIf {
+                    it.status == RequestStatus.DENIED &&
+                        System.currentTimeMillis() - it.respondedAtMillis < NOT_NOW_SHOWN_MS
+                }
+            }
+        }
+    }
+
     fun askMoreTime(minutes: Int = 30) {
         val id = childId ?: return
         viewModelScope.launch {

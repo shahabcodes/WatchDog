@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,12 +57,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.shield.enforcement.EnforcementSetupCard
+import com.shahaabapps.shield.enforcement.PhoneChecksCard
 import com.shahaabapps.shield.enforcement.ProtectionSetupCard
+import com.shahaabapps.shield.enforcement.ProtectionStatusViewModel
+import com.shahaabapps.shield.enforcement.SetupChecks
 import com.shahaabapps.shield.feature.ask.AskViewModel
+import com.shahaabapps.shield.feature.ask.askedAgo
+import com.shahaabapps.shield.feature.ask.kidAskSummary
 import com.shahaabapps.shield.feature.settings.SettingsScreen
 import com.shahaabapps.shield.location.AlertsSetupCard
 import com.shahaabapps.shield.location.BatterySetupCard
@@ -69,14 +77,18 @@ import com.shahaabapps.shield.ui.ShieldMark
 import com.shahaabapps.shield.feature.status.ProtectedViewModel
 import java.time.LocalDateTime
 
-private val BG = Color(0xFFF4F6FB)
-private val CARD = Color(0xFFFFFFFF)
-private val NAVY = Color(0xFF00133F)
-private val NAVY2 = Color(0xFF012169)
-private val GOLD = Color(0xFFF5B83D)
-private val MUTED = Color(0xFF4A5878)
-private val CHIP = Color(0xFFDCE6FF)
-private val TRACK = Color(0xFFDDE3EF)
+// Kid tabs follow Shield's Appearance setting (light or dark), see KidColors.
+private val BG: Color @Composable get() = kidColors.bg
+private val CARD: Color @Composable get() = kidColors.card
+private val NAVY: Color @Composable get() = kidColors.ink
+private val NAVY2: Color @Composable get() = kidColors.accent
+private val GOLD = KidGold
+private val MUTED: Color @Composable get() = kidColors.muted
+private val CHIP: Color @Composable get() = kidColors.chip
+private val TRACK: Color @Composable get() = kidColors.track
+
+/** Shield's own avatar keeps the brand navy in both themes (white initial on it). */
+private val AVATAR = Color(0xFF012169)
 
 private enum class KidTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Filled.Home),
@@ -110,7 +122,13 @@ fun KidShell(
     Column(modifier = Modifier.fillMaxSize().background(BG)) {
         Box(modifier = Modifier.weight(1f)) {
             when (tab) {
-                KidTab.HOME -> KidHome(child = child, state = state, onSeeApps = { tab = KidTab.TIME }, onRules = { showRules = true })
+                KidTab.HOME -> KidHome(
+                    child = child,
+                    state = state,
+                    onSeeApps = { tab = KidTab.TIME },
+                    onRules = { showRules = true },
+                    onFinishSetup = { tab = KidTab.ME },
+                )
                 KidTab.TIME -> KidTime(state = state)
                 KidTab.APPS -> KidMyApps()
                 KidTab.ME -> KidMe(child = child, onSettings = { showSettings = true }, onRules = { showRules = true })
@@ -156,11 +174,25 @@ private fun KidBottomBar(current: KidTab, onSelect: (KidTab) -> Unit) {
 }
 
 @Composable
-private fun KidHome(child: ChildAccount, state: KidUiState, onSeeApps: () -> Unit, onRules: () -> Unit) {
+private fun KidHome(
+    child: ChildAccount,
+    state: KidUiState,
+    onSeeApps: () -> Unit,
+    onRules: () -> Unit,
+    onFinishSetup: () -> Unit,
+) {
     val askVm: AskViewModel = hiltViewModel()
     val pendingAsk by askVm.pending.collectAsStateWithLifecycle()
+    val answeredNo by askVm.recentNo.collectAsStateWithLifecycle()
     val activeFocus = activeFocusLabel(state.focus)
     val context = LocalContext.current
+    val protectionVm: ProtectionStatusViewModel = hiltViewModel()
+    val protection by protectionVm.settings.collectAsStateWithLifecycle()
+    var setupSteps by remember { mutableStateOf(SetupChecks.pendingSteps(context, protection.uninstallBlocked)) }
+    LifecycleResumeEffect(protection.uninstallBlocked) {
+        setupSteps = SetupChecks.pendingSteps(context, protection.uninstallBlocked)
+        onPauseOrDispose { }
+    }
     val battery = remember {
         (context.getSystemService(android.content.Context.BATTERY_SERVICE) as? android.os.BatteryManager)
             ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
@@ -181,28 +213,54 @@ private fun KidHome(child: ChildAccount, state: KidUiState, onSeeApps: () -> Uni
                 Text("Hi ${child.profile.name.ifBlank { "there" }}", color = NAVY, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)
             }
             Box(
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(NAVY2).border(3.dp, GOLD, CircleShape),
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(AVATAR).border(3.dp, GOLD, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
             }
         }
 
-        // Protected card.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(NAVY).padding(16.dp),
-        ) {
-            ShieldMark(size = 48.dp)
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text("You're protected", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text(
-                    if (child.linkedParents.isEmpty()) "Connected to your family · location shared"
-                    else "Connected to ${child.linkedParents.size} parent${if (child.linkedParents.size == 1) "" else "s"} · location shared",
-                    color = Color(0xFFC7D3F0),
-                    fontSize = 13.sp,
-                )
+        // Protected card — only once setup is done; until then it says what's left
+        // (the parent sees the same gaps as "Protection incomplete").
+        if (setupSteps > 0) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(CARD)
+                    .border(2.dp, GOLD, RoundedCornerShape(22.dp))
+                    .clickable(onClick = onFinishSetup)
+                    .padding(16.dp),
+            ) {
+                ShieldMark(size = 48.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Finish setup ($setupSteps step${if (setupSteps == 1) "" else "s"})",
+                        color = NAVY,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                    )
+                    Text("Ask a grown-up to help. Tap to see what's left.", color = MUTED, fontSize = 13.sp)
+                }
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(kidColors.hero).padding(16.dp),
+            ) {
+                ShieldMark(size = 48.dp)
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text("You're protected", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(
+                        if (child.linkedParents.isEmpty()) "Connected to your family · location shared"
+                        else "Connected to ${child.linkedParents.size} parent${if (child.linkedParents.size == 1) "" else "s"} · location shared",
+                        color = kidColors.heroSub,
+                        fontSize = 13.sp,
+                    )
+                }
             }
         }
 
@@ -238,22 +296,31 @@ private fun KidHome(child: ChildAccount, state: KidUiState, onSeeApps: () -> Uni
             }
         }
 
-        // Downtime schedule (bedtime / school) so the day is predictable.
+        // Focus times (Bedtime / School) so the day is predictable.
         ScheduleCard(focus = state.focus, onRules = onRules)
 
         // Ask for more time — only when a time limit actually applies.
         val hasTimeLimit = state.apps.any { it.limitMinutes != null } ||
             state.focus.bedtime.enabled || state.focus.school.enabled || state.focus.quietTimes.isNotEmpty() ||
                 state.focus.schoolTimes.isNotEmpty()
-        if (pendingAsk != null) {
+        val waiting = pendingAsk
+        if (waiting == null) answeredNo?.let { NotNowNote(kidAskSummary(it)) }
+        if (waiting != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CARD).padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(GOLD))
                 Spacer(Modifier.width(10.dp))
-                Text("Asked for ${pendingAsk!!.summary}", color = NAVY, modifier = Modifier.weight(1f), fontSize = 14.sp)
-                Text("Cancel", color = NAVY2, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.clickable { pendingAsk?.let { askVm.cancel(it.id) } }.padding(start = 8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("You asked ${kidAskSummary(waiting)}", color = NAVY, fontSize = 14.sp)
+                    Text(
+                        "${askedAgo(waiting.createdAtMillis)} · waiting for your parent",
+                        color = MUTED,
+                        fontSize = 12.sp,
+                    )
+                }
+                Text("Cancel", color = NAVY2, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.clickable { askVm.cancel(waiting.id) }.padding(start = 8.dp))
             }
         } else if (hasTimeLimit) {
             Row(
@@ -289,7 +356,10 @@ private fun KidTime(state: KidUiState) {
             KidSeg("This week", week, Modifier.weight(1f)) { week = true }
         }
         if (!week) {
-            Text(formatDur(state.totalMinutes), color = NAVY, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+            Column {
+                Text(formatDur(state.totalMinutes), color = NAVY, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+                Text("on your apps today", color = MUTED, fontSize = 13.sp)
+            }
             if (state.apps.isEmpty()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -319,11 +389,12 @@ private fun KidTime(state: KidUiState) {
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(app.label, color = NAVY, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        // Always show the minutes so the list adds up to the total above.
                         Text(
                             when {
-                                app.blocked -> "Blocked"
-                                app.limitMinutes != null -> "${app.minutes} of ${app.limitMinutes} min"
-                                else -> "${app.minutes} min"
+                                app.blocked -> "${formatDur(app.minutes)} · now blocked"
+                                app.limitMinutes != null -> "${formatDur(app.minutes)} of ${formatDur(app.limitMinutes)}"
+                                else -> formatDur(app.minutes)
                             },
                             color = MUTED, fontSize = 12.sp,
                         )
@@ -334,20 +405,36 @@ private fun KidTime(state: KidUiState) {
             val maxM = (state.weekly.maxOfOrNull { it.minutes } ?: 1).coerceAtLeast(1)
             Text("Last 7 days", color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
             ) {
                 state.weekly.forEach { d ->
-                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height((120 * d.minutes / maxM).coerceAtLeast(4).dp)
-                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                                .background(if (d.isToday) GOLD else NAVY2),
+                    // Bars sit in a fixed-height area above the labels, so every
+                    // weekday label shares one baseline whatever the bar height.
+                    Column(modifier = Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Bottom),
+                        ) {
+                            if (d.minutes > 0) {
+                                Text(barLabel(d.minutes), color = MUTED, fontSize = 10.sp, maxLines = 1, softWrap = false)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height((100 * d.minutes / maxM).coerceAtLeast(4).dp)
+                                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                                    .background(if (d.isToday) GOLD else NAVY2),
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            d.label,
+                            color = if (d.isToday) NAVY else MUTED,
+                            fontSize = 11.sp,
+                            fontWeight = if (d.isToday) FontWeight.Bold else FontWeight.Normal,
                         )
-                        Text(d.label, color = MUTED, fontSize = 11.sp)
                     }
                 }
             }
@@ -371,7 +458,7 @@ private fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> Un
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
         ) {
             Box(
-                modifier = Modifier.size(56.dp).clip(CircleShape).background(NAVY2).border(3.dp, GOLD, CircleShape),
+                modifier = Modifier.size(56.dp).clip(CircleShape).background(AVATAR).border(3.dp, GOLD, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
@@ -394,9 +481,14 @@ private fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> Un
             SeeRow(Icons.Filled.LocationOn, "Where this phone is", "Live location and today's places")
             SeeRow(Icons.Filled.Apps, "Apps and screen time", "Which apps you use, and for how long")
             SeeRow(Icons.Filled.Image, "Your screen, when asked", "A screenshot if your parent requests one")
+            SeeRow(Icons.Filled.Visibility, "Supervised apps", "Screenshots of these apps while you use them. New apps can be supervised too")
             SeeRow(Icons.Filled.BatteryStd, "Battery level", "So they know if your phone is low", last = true)
         }
-        Text("They can't read your messages or see your photos.", color = MUTED, fontSize = 12.sp)
+        Text(
+            "They can't open your messages or photos, but screenshots show whatever is on the screen.",
+            color = MUTED,
+            fontSize = 12.sp,
+        )
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -417,12 +509,31 @@ private fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> Un
             Spacer(Modifier.width(12.dp))
             Text("Settings", color = NAVY, fontWeight = FontWeight.SemiBold)
         }
-        Text("SET UP", color = MUTED, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
+        // Same name Watch Dog uses when it tells the parent what to fix.
+        Text("PROTECTION SETUP", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text("For grown-ups: these keep Shield working on this phone.", color = MUTED, fontSize = 13.sp)
+        PhoneChecksCard()
         EnforcementSetupCard()
         LocationSetupCard()
         BatterySetupCard()
         AlertsSetupCard()
         ProtectionSetupCard()
+    }
+}
+
+/** The parent answered the last ask "Not now": say so kindly, and that asking again is fine. */
+@Composable
+private fun NotNowNote(what: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CHIP).padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Icon(Icons.Filled.Schedule, contentDescription = null, tint = NAVY2, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text("Not right now", color = NAVY, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text("Your parent said not now when you asked $what. You can ask again later.", color = MUTED, fontSize = 13.sp)
+        }
     }
 }
 
@@ -434,16 +545,16 @@ private fun MiniStat(value: String, label: String, modifier: Modifier = Modifier
     }
 }
 
-/** Shows the child's scheduled downtime (bedtime / school) so the day is predictable. */
+/** Shows the child's focus times (Bedtime / School) so the day is predictable. */
 @Composable
 private fun ScheduleCard(focus: com.shahaabapps.core.model.FocusSettings, onRules: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("YOUR DOWNTIME", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text("FOCUS TIMES", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         if (!focus.bedtime.enabled && !focus.school.enabled && focus.quietTimes.isEmpty() && focus.schoolTimes.isEmpty()) {
-            Text("No scheduled downtime yet.", color = MUTED, fontSize = 13.sp)
+            Text("No focus times yet.", color = MUTED, fontSize = 13.sp)
         } else {
             if (focus.school.enabled) {
                 ScheduleRow(Icons.Filled.School, "School", focus.school.startMinute, focus.school.endMinute, focus.school.days)
@@ -535,12 +646,13 @@ internal fun KidSeg(label: String, selected: Boolean, modifier: Modifier = Modif
 @Composable
 private fun ScreenTimeRing(usedMinutes: Int, capMinutes: Int) {
     val frac = if (capMinutes > 0) (usedMinutes.toFloat() / capMinutes).coerceIn(0f, 1f) else 0f
+    val track = TRACK
     Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(96.dp)) {
             val stroke = 12.dp.toPx()
             val d = size.minDimension - stroke
             val topLeft = Offset((size.width - d) / 2f, (size.height - d) / 2f)
-            drawArc(color = TRACK, startAngle = 0f, sweepAngle = 360f, useCenter = false, topLeft = topLeft, size = androidx.compose.ui.geometry.Size(d, d), style = Stroke(width = stroke))
+            drawArc(color = track, startAngle = 0f, sweepAngle = 360f, useCenter = false, topLeft = topLeft, size = androidx.compose.ui.geometry.Size(d, d), style = Stroke(width = stroke))
             if (frac > 0f) {
                 drawArc(color = GOLD, startAngle = -90f, sweepAngle = 360f * frac, useCenter = false, topLeft = topLeft, size = androidx.compose.ui.geometry.Size(d, d), style = Stroke(width = stroke, cap = StrokeCap.Round))
             }
@@ -559,15 +671,22 @@ private fun formatDur(min: Int): String {
     }
 }
 
+/** A short value for a narrow week bar: "45m", "2h", "1.5h". */
+private fun barLabel(min: Int): String = when {
+    min < 60 -> "${min}m"
+    min % 60 == 0 -> "${min / 60}h"
+    else -> "%.1fh".format(java.util.Locale.US, min / 60f)
+}
+
 private fun activeFocusLabel(focus: com.shahaabapps.core.model.FocusSettings): String? {
     val now = LocalDateTime.now()
     val minute = now.hour * 60 + now.minute
     val iso = now.dayOfWeek.value
     fun on(w: FocusWindow) = w.activeAt(minute, iso)
     return when {
-        on(focus.school) -> "School mode is on right now"
+        on(focus.school) -> "School focus time is on right now"
         on(focus.bedtime) -> "Bedtime is on — wind down"
-        focus.schoolTimes.any(::on) -> "School mode is on right now"
+        focus.schoolTimes.any(::on) -> "School focus time is on right now"
         focus.quietTimes.any(::on) -> "Your quiet time is on — wind down"
         else -> null
     }

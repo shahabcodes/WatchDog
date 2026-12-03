@@ -39,28 +39,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.shield.feature.ask.askedAgo
 
-private val CARD = Color(0xFFFFFFFF)
-private val NAVY = Color(0xFF00133F)
-private val NAVY2 = Color(0xFF012169)
-private val MUTED = Color(0xFF4A5878)
-private val CHIP = Color(0xFFDCE6FF)
-private val TRACK = Color(0xFFDDE3EF)
+private val CARD: Color @Composable get() = kidColors.card
+private val NAVY: Color @Composable get() = kidColors.ink
+private val NAVY2: Color @Composable get() = kidColors.accent
+private val MUTED: Color @Composable get() = kidColors.muted
+private val CHIP: Color @Composable get() = kidColors.chip
+private val TRACK: Color @Composable get() = kidColors.track
 
 private enum class MyAppsList(val label: String, val empty: String, val icon: ImageVector) {
     BLOCKED("Blocked", "No apps are blocked.", Icons.Filled.Block),
-    RESTRICTED("Restricted", "No apps have a time limit or set hours.", Icons.Filled.Schedule),
+    LIMITS("Has limits", "No apps have a time limit or set hours.", Icons.Filled.Schedule),
     SUPERVISED("Supervised", "No apps are supervised.", Icons.Filled.Visibility),
 }
 
-/** "My apps": which apps the parent blocked, restricted or supervises, and why. */
+/** "My apps": which apps the parent blocked, gave limits to or supervises, and why. */
 @Composable
 internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var list by remember { mutableStateOf(MyAppsList.BLOCKED) }
     val apps = when (list) {
         MyAppsList.BLOCKED -> state.blocked
-        MyAppsList.RESTRICTED -> state.restricted
+        MyAppsList.LIMITS -> state.restricted
         MyAppsList.SUPERVISED -> state.supervised
     }
     Column(
@@ -99,61 +100,75 @@ internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
             }
         }
         apps.forEach { app ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            val askable = list == MyAppsList.BLOCKED || (list == MyAppsList.LIMITS && app.hasHours)
+            val waiting = when (list) {
+                MyAppsList.BLOCKED -> app.asked
+                MyAppsList.LIMITS -> app.askedHours
+                MyAppsList.SUPERVISED -> false
+            }
+            Column(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CARD).padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                com.shahaabapps.core.ui.components.AppIcon(base64 = app.iconBase64, label = app.label, size = 40.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(app.label, color = NAVY, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(app.detail, color = MUTED, fontSize = 12.sp)
-                }
-                if (list == MyAppsList.RESTRICTED && app.hasHours) {
-                    Spacer(Modifier.width(8.dp))
-                    if (app.askedHours) {
-                        Text("Asked", color = MUTED, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(CHIP)
-                                .clickable { viewModel.askLiftHours(app) }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            Text("Ask to remove hours", color = NAVY2, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    com.shahaabapps.core.ui.components.AppIcon(base64 = app.iconBase64, label = app.label, size = 40.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(app.label, color = NAVY, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(app.detail, color = MUTED, fontSize = 12.sp)
+                    }
+                    if (askable && !waiting) {
+                        Spacer(Modifier.width(8.dp))
+                        AskChip(if (list == MyAppsList.BLOCKED) "Ask to use it" else "Ask for any time") {
+                            if (list == MyAppsList.BLOCKED) viewModel.askSupervised(app) else viewModel.askLiftHours(app)
                         }
                     }
                 }
-                if (list == MyAppsList.BLOCKED) {
-                    Spacer(Modifier.width(8.dp))
-                    if (app.asked) {
-                        Text("Asked", color = MUTED, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(CHIP)
-                                .clickable { viewModel.askSupervised(app) }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            Text("Ask supervised", color = NAVY2, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
+                if (askable && waiting) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "${askedAgo(app.askedAtMillis)} · waiting for your parent",
+                            color = MUTED,
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "Cancel",
+                            color = NAVY2,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { viewModel.cancelAsk(app.askId) }.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
                     }
+                } else if (askable && app.notNow) {
+                    Text("Your parent said not now. You can ask again later.", color = MUTED, fontSize = 12.sp)
                 }
             }
         }
-        if (list == MyAppsList.RESTRICTED && apps.any { it.hasHours }) {
+        if (list == MyAppsList.LIMITS && apps.any { it.hasHours }) {
             Text(
-                "\"Ask to remove hours\" asks your parent to let you use the app at any time (any daily limit stays).",
+                "\"Ask for any time\" asks your parent to let you use the app at any hour (any daily limit stays).",
                 color = MUTED, fontSize = 12.sp,
             )
         }
         if (list == MyAppsList.BLOCKED && apps.isNotEmpty()) {
             Text(
-                "\"Ask supervised\" asks your parent to let you use the app while they see screenshots of it.",
+                "\"Ask to use it\" asks your parent to let you use the app while they see screenshots of it.",
                 color = MUTED, fontSize = 12.sp,
             )
         }
+    }
+}
+
+@Composable
+private fun AskChip(text: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(CHIP)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(text, color = NAVY2, fontWeight = FontWeight.Bold, fontSize = 13.sp)
     }
 }

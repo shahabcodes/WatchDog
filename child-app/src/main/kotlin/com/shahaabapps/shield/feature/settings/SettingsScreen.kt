@@ -27,10 +27,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import com.shahaabapps.core.ui.components.AboutSection
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.SectionHeader
 import com.shahaabapps.core.ui.components.ThemeSettingsSection
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -64,28 +64,28 @@ fun SettingsScreen(
             onPaletteChange = viewModel::setAccentPalette,
             modifier = Modifier.padding(horizontal = Spacing.lg),
         )
-        CupertinoCard(modifier = Modifier.padding(horizontal = Spacing.lg)) {
-            CupertinoListRow(
-                title = "Show secure code",
-                subtitle = "Let a parent scan this to verify the encrypted connection",
-                leadingIcon = Icons.Filled.QrCode2,
-                showDivider = true,
-                onClick = { showCode = true },
-            )
-            CupertinoListRow(
-                title = "Re-sync security",
-                subtitle = if (resyncBusy) "Re-sharing your key with the parent…"
-                else "Fixes a parent stuck on “can't see location”",
-                leadingIcon = Icons.Filled.Sync,
-                showDivider = false,
-                onClick = { if (!resyncBusy) secureCodeViewModel.resyncSecurity() },
-            )
+        Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+            SectionHeader("Security")
+            CupertinoCard {
+                CupertinoListRow(
+                    title = "Show secure code",
+                    subtitle = "Let a parent scan this to verify the encrypted connection",
+                    leadingIcon = Icons.Filled.QrCode2,
+                    showDivider = true,
+                    onClick = { showCode = true },
+                )
+                CupertinoListRow(
+                    title = "Re-sync security",
+                    subtitle = if (resyncBusy) "Re-sharing your key with the parent…"
+                    else "Fixes a parent stuck on “can't see location”",
+                    leadingIcon = Icons.Filled.Sync,
+                    showDivider = false,
+                    onClick = { if (!resyncBusy) secureCodeViewModel.resyncSecurity() },
+                )
+            }
+            SectionHeader("About")
+            ShieldAbout()
         }
-        AboutSection(
-            appName = "Shield",
-            tagline = "Keeps this device safe and connected to your family.",
-            modifier = Modifier.padding(horizontal = Spacing.lg),
-        )
     }
 
     if (showCode) {
@@ -116,6 +116,44 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Shield's About card. Unlike Watch Dog it has no "What's new" list: those notes
+ * are written for parents. The version is the installed build's, the same one
+ * Watch Dog shows for this phone.
+ */
+@Composable
+private fun ShieldAbout() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val version = remember {
+        runCatching {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            "Version ${info.versionName} (${androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)})"
+        }.getOrDefault("Version —")
+    }
+    CupertinoCard {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Shield", style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+            Text(
+                "Keeps this phone safe and connected to your family.",
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                color = AppTheme.colors.secondaryLabel,
+            )
+            Text(
+                version,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                color = AppTheme.colors.accent,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Text(
+                "Maps © OpenFreeMap · OpenStreetMap contributors",
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                color = AppTheme.colors.secondaryLabel,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
 }

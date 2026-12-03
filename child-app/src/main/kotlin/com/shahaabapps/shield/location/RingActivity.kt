@@ -91,6 +91,7 @@ class RingActivity : ComponentActivity() {
 
         setContent {
             LighthouseType {
+                com.shahaabapps.shield.ui.SystemBarIcons(lightBackground = false)
                 RingScreen(
                     message = message,
                     onStopRinging = { stopRinging() },

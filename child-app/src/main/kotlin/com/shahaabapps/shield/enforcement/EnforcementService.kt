@@ -227,6 +227,7 @@ class EnforcementService : AccessibilityService() {
             requestRepository.observe(childId, 20).collectLatest {
                 recomputeGrants(it)
                 onBlockInputsChanged()
+                com.shahaabapps.shield.feature.ask.NotNowNotifier.onRequests(this@EnforcementService, it)
             }
         }
         // Parent screenshot requests — captured silently via the accessibility
@@ -509,7 +510,7 @@ class EnforcementService : AccessibilityService() {
             return WindowGuard.Cover(
                 pkg = pkg,
                 title = blockTitle(variant, d.label),
-                message = "${d.label} is paused. $reason",
+                message = blockMessage(variant, d.label, reason),
                 reason = reason,
                 label = d.label,
                 kind = d.kind,

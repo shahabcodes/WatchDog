@@ -228,11 +228,11 @@ private fun KindList(protection: ProtectionSettings, locks: List<ChildLock>, onC
                 Triple(ChildLockKind.APP_ALLOWED_HOURS, "Allow an app only at set hours", "Closed the rest of the day"),
                 Triple(ChildLockKind.APP_SUPERVISE, "Supervise an app", "Your parent sees screenshots while you use it"),
             ),
-            "Bedtime & School" to listOf(
-                Triple(ChildLockKind.QUIET_TIME, "Add a Bedtime, School or quiet time", "All apps pause, except calls, at set hours"),
+            "Focus times" to listOf(
+                Triple(ChildLockKind.QUIET_TIME, "Add a focus time", "Bedtime, School or quiet time: all apps pause, except calls"),
             ),
             "App installs" to listOf(
-                Triple(ChildLockKind.INSTALL_ALL, "Block all sideloaded installs", "No app installed or updated from outside the Play Store"),
+                Triple(ChildLockKind.INSTALL_ALL, "Stop new apps from outside the Play Store", "No app can be installed or updated from anywhere else"),
                 Triple(ChildLockKind.INSTALL_BLOCK, "Block installing one app", "From outside the Play Store, updates included"),
             ).filter { it.first != ChildLockKind.INSTALL_ALL || locks.none { l -> l.kind == ChildLockKind.INSTALL_ALL } },
             "Protection" to listOf(

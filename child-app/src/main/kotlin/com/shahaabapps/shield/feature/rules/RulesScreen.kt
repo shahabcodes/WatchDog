@@ -130,8 +130,8 @@ fun RulesContent(
             // ---- Added here (the child can add, never remove) --------------------
             AddedOnPhoneSection(locks, onAdd)
 
-            // ---- Downtime ------------------------------------------------------
-            Section("Bedtime & School")
+            // ---- Focus times ------------------------------------------------------
+            Section("Focus times")
             CupertinoCard {
                 FocusRow("Bedtime", Icons.Filled.Bedtime, s.focus.bedtime, ::label, divider = true)
                 FocusRow("School", Icons.Filled.School, s.focus.school, ::label, divider = false)
@@ -143,7 +143,7 @@ fun RulesContent(
             // ---- Apps ------------------------------------------------------------
             Section("Blocked apps")
             AppList(apps.blocked, "No apps are blocked.")
-            Section("Time limits and hours")
+            Section("Has limits")
             AppList(apps.restricted, "No apps have a time limit or set hours.")
             Section("Supervised apps")
             AppList(apps.supervised, "No apps are supervised.")
@@ -169,7 +169,7 @@ fun RulesContent(
             val mw = s.protection.multiWindowBlock
             CupertinoCard {
                 Choice("Off", "Apps can open in a pop-up, split screen or picture-in-picture.", mw == MultiWindowBlock.OFF, divider = true)
-                Choice("During Bedtime & School", "Only during focus times, any app opened that way is covered and closed.", mw == MultiWindowBlock.FOCUS, divider = true)
+                Choice("During focus times", "Only during Bedtime and School, any app opened that way is covered and closed.", mw == MultiWindowBlock.FOCUS, divider = true)
                 Choice("Always", "Any app opened that way is always covered and closed. Calls still work.", mw == MultiWindowBlock.ALWAYS, divider = false)
             }
 
@@ -189,15 +189,15 @@ fun RulesContent(
             Section("App installs")
             val guard = s.installGuard
             CupertinoCard {
-                Locked("Control sideloaded installs", "Apps installed or updated from outside the Play Store are checked", guard.enabled, divider = guard.enabled)
+                Locked("Check apps from outside the Play Store", "Apps installed or updated from somewhere else are checked first", guard.enabled, divider = guard.enabled)
                 if (guard.enabled) {
-                    Locked("Allow only picked apps", "Only the apps your parent picked can be sideloaded", guard.allowlist, divider = false)
+                    Locked("Allow only picked apps", "Only the apps your parent picked can be installed from outside the Play Store", guard.allowlist, divider = false)
                 }
             }
             if (guard.enabled) {
                 Section(if (guard.allowlist) "Allowed to install" else "Blocked from installing")
                 if (guard.packages.isEmpty()) {
-                    Note(if (guard.allowlist) "None yet, so no sideloaded app can be installed." else "None yet.")
+                    Note(if (guard.allowlist) "None yet, so no app from outside the Play Store can be installed." else "None yet.")
                 } else {
                     CupertinoCard {
                         val pkgs = guard.packages.sortedBy { label(it).lowercase() }

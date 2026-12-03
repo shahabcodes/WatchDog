@@ -145,7 +145,8 @@ class EnforcementService : AccessibilityService() {
     }
 
     /** Keeps the child off Shield's own Settings pages while they're locked. */
-    private val settingsGuard by lazy { SettingsGuard(this) { ownAppLabel } }
+    private val contentEvents by lazy { ContentEvents(this) }
+    private val settingsGuard by lazy { SettingsGuard(this, contentEvents) { ownAppLabel } }
 
     /** "Supervised" apps: random screenshots while one is in use (API 30+). */
     private val watchCapturer by lazy {
@@ -219,7 +220,10 @@ class EnforcementService : AccessibilityService() {
             }
         }
         serviceScope.launch {
-            phoneLocks.installGuard(childId).collectLatest { installGuard = it }
+            phoneLocks.installGuard(childId).collectLatest {
+                installGuard = it
+                prewarmBlockedApps()
+            }
         }
         // When the parent approves an ask, grant a time-boxed exception so the
         // app actually opens (otherwise it stays "off limits" despite approval).
@@ -358,8 +362,14 @@ class EnforcementService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOWS_CHANGED -> { requestWindowScan(); return }
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> Unit
             // Only subscribed while Settings is open (SettingsGuard).
+            // Only subscribed while Settings or the install screen is open.
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
-                event.packageName?.toString()?.let(settingsGuard::onContentChanged)
+                val pkg = event.packageName?.toString() ?: return
+                if (com.shahaabapps.shield.install.InstallScreen.isInstaller(pkg)) {
+                    onInstallerContent(event.className?.toString())
+                } else {
+                    settingsGuard.onContentChanged(pkg)
+                }
                 return
             }
             else -> return
@@ -373,6 +383,10 @@ class EnforcementService : AccessibilityService() {
         // Uninstall protection runs independently of app-limit enforcement.
         val eventText = event.text.joinToString(" ").ifBlank { null }
         guardUninstall(packageName, className, eventText)
+        // The install screen names the app only once it has read the APK, after
+        // it opens: watch its content while it's up, so the update is stopped
+        // as soon as the name shows, before Update can be tapped.
+        if (packageName !in TRANSIENT_PACKAGES) contentEvents.want("installer", installer && installGuard.enabled)
         if (installer && guardSideloadUpdate(className, eventText)) return
         settingsGuard.onWindowState(packageName, className, eventText)
 
@@ -824,7 +838,14 @@ class EnforcementService : AccessibilityService() {
      */
     private fun guardSideloadUpdate(className: String?, text: String?): Boolean {
         if (!supervised || !installGuard.enabled) return false
-        val blocked = blockedInstalledApps()
+        // The names built in the background; only a policy that just changed builds them here.
+        val cached = blockedAppsCache
+        val blocked = if (cached != null && cached.first == installGuard) {
+            if (SystemClock.uptimeMillis() - cached.second >= BLOCKED_APPS_TTL_MS) prewarmBlockedApps()
+            cached.third
+        } else {
+            blockedInstalledApps()
+        }
         if (blocked.isEmpty()) return false
         val texts = com.shahaabapps.shield.install.InstallScreen.texts(runCatching { rootInActiveWindow }.getOrNull()) +
             listOfNotNull(text)
@@ -834,6 +855,34 @@ class EnforcementService : AccessibilityService() {
         performGlobalAction(GLOBAL_ACTION_BACK)
         blockApp(pkg, appLabelFor(pkg), INSTALL_GUARD_REASON, BlockAttemptReason.INSTALL_GUARD)
         return true
+    }
+
+    /** Install-screen content changed: check it now, then at most every [INSTALLER_CHECK_MS]. */
+    private fun onInstallerContent(className: String?) {
+        val now = SystemClock.uptimeMillis()
+        mainHandler.removeCallbacks(installerRecheck)
+        if (now - lastInstallerCheckAt >= INSTALLER_CHECK_MS) {
+            lastInstallerCheckAt = now
+            guardSideloadUpdate(className, null)
+        } else {
+            // A trailing check, so the last change in a burst is never missed.
+            mainHandler.postDelayed(installerRecheck, INSTALLER_CHECK_MS)
+        }
+    }
+
+    private var lastInstallerCheckAt = 0L
+    private val installerRecheck = Runnable {
+        lastInstallerCheckAt = SystemClock.uptimeMillis()
+        guardSideloadUpdate(null, null)
+    }
+
+    /**
+     * Builds the blocked apps' names in the background whenever the policy
+     * changes (and every few minutes), so the install screen check never waits
+     * on reading every app's name.
+     */
+    private fun prewarmBlockedApps() {
+        serviceScope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { blockedInstalledApps() } }
     }
 
     /**
@@ -920,6 +969,7 @@ class EnforcementService : AccessibilityService() {
         )
         /** Overlays that aren't "the app in front" (shade, keyboards). */
         private const val BLOCKED_APPS_TTL_MS = 5 * 60_000L
+        private const val INSTALLER_CHECK_MS = 150L
 
         private val TRANSIENT_PACKAGES = setOf(
             "com.android.systemui",

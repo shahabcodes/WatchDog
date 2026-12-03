@@ -36,6 +36,7 @@ import com.shahaabapps.core.common.Diag
  */
 internal class SettingsGuard(
     private val service: AccessibilityService,
+    private val contentSwitch: ContentEvents,
     private val ownLabel: () -> String,
 ) {
     private val handler = Handler(Looper.getMainLooper())
@@ -293,14 +294,8 @@ internal class SettingsGuard(
     /** Content-change events only while Settings is open: they're frequent everywhere else. */
     private fun setContentEvents(on: Boolean) {
         if (on == contentEvents) return
-        val info = runCatching { service.serviceInfo }.getOrNull() ?: return
-        info.eventTypes = if (on) {
-            info.eventTypes or AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
-        } else {
-            info.eventTypes and AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED.inv()
-        }
-        runCatching { service.serviceInfo = info }
-            .onSuccess { contentEvents = on }
+        contentSwitch.want("settings", on)
+        contentEvents = on
     }
 
     private class PageScan(

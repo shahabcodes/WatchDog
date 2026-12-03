@@ -13,7 +13,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.shahaabapps.core.firebase.auth.AuthRepository
-import com.shahaabapps.core.firebase.installguard.InstallGuardRepository
 import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.shield.R
 import kotlinx.coroutines.CoroutineScope
@@ -35,7 +34,7 @@ import java.io.File
 class ApkInstallGuard(
     context: Context,
     private val scope: CoroutineScope,
-    private val installGuardRepository: InstallGuardRepository,
+    private val phoneLocks: com.shahaabapps.shield.enforcement.PhoneLocks,
     private val authRepository: AuthRepository,
 ) {
     private val appContext = context.applicationContext
@@ -47,7 +46,7 @@ class ApkInstallGuard(
     fun start() {
         val childId = authRepository.currentUserIdOrNull() ?: return
         scope.launch {
-            installGuardRepository.observe(childId).collectLatest { guard ->
+            phoneLocks.installGuard(childId).collectLatest { guard ->
                 policy = guard
                 refreshWatchers()
                 // A parent who allowed an app (or turned the guard off) frees the

@@ -239,6 +239,34 @@ describe("attacks are refused", () => {
     await assertFails(deleteDoc(doc(child(), path)));
     await assertFails(deleteDoc(doc(stranger(), path)));
   });
+  it("childLocks: the phone can only add, never change or remove", async () => {
+    const path = `children/${CHILD}/childLocks/l1`;
+    const ok = () => ({ kind: "APP_BLOCK", enc: true, e: "sealed", createdAtMillis: 1 });
+    // Sealed only, known kinds only.
+    await assertFails(setDoc(doc(child(), path), { ...ok(), enc: false }));
+    await assertFails(setDoc(doc(child(), path), { ...ok(), kind: "UNBLOCK" }));
+    await assertFails(setDoc(doc(child(), path), { ...ok(), packageName: "com.zhiliaoapp.musically" }));
+    await assertFails(setDoc(doc(child(), path), { ...ok(), e: "x".repeat(4096) }));
+    // Parents remove them; they don't add them here, nor do strangers.
+    await assertFails(setDoc(doc(parent(), path), ok()));
+    await assertFails(setDoc(doc(stranger(), path), ok()));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), path), ok());
+    });
+    // The phone can't loosen or drop one it added.
+    await assertFails(updateDoc(doc(child(), path), { kind: "PROTECTION" }));
+    await assertFails(setDoc(doc(child(), path), { ...ok(), e: "other" }));
+    await assertFails(deleteDoc(doc(child(), path)));
+    await assertFails(deleteDoc(doc(stranger(), path)));
+    await assertFails(getDoc(doc(stranger(), path)));
+  });
+  it("childLocks: an unsupervised phone can't add one nobody could remove", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), `children/${CHILD}`), { linkedParents: [] });
+    });
+    await assertFails(setDoc(doc(child(), `children/${CHILD}/childLocks/l2`),
+      { kind: "APP_BLOCK", enc: true, e: "sealed", createdAtMillis: 1 }));
+  });
   it("watchShots stay sealed, short-lived, unedited and private to the family", async () => {
     const path = `children/${CHILD}/watchShots/w1`;
     const soon = () => Timestamp.fromMillis(Date.now() + 3 * 86400000);
@@ -326,6 +354,13 @@ describe("legitimate app writes still work", () => {
     await assertSucceeds(getDoc(doc(parent(), `children/${CHILD}/blockAttempts/b1`)));
     await assertSucceeds(getDocs(collection(parent(), `children/${CHILD}/blockAttempts`)));
     await assertSucceeds(deleteDoc(doc(parent(), `children/${CHILD}/blockAttempts/b1`)));
+  });
+  it("childLocks: the phone adds a sealed lock, a parent reads and removes it", async () => {
+    const path = `children/${CHILD}/childLocks/l3`;
+    await assertSucceeds(setDoc(doc(child(), path), { kind: "QUIET_TIME", enc: true, e: "sealed", createdAtMillis: 1 }));
+    await assertSucceeds(getDocs(collection(child(), `children/${CHILD}/childLocks`)));
+    await assertSucceeds(getDocs(collection(parent(), `children/${CHILD}/childLocks`)));
+    await assertSucceeds(deleteDoc(doc(parent(), path)));
   });
   it("watchShots: child adds a sealed shot, parent reads and deletes it", async () => {
     const path = `children/${CHILD}/watchShots/w2`;

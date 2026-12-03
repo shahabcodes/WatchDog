@@ -81,6 +81,11 @@ class MainActivity : ComponentActivity() {
             intent.removeExtra(WatchdogMessagingService.EXTRA_ACTION)
             return RequestDeepLink(childId = childId, requestId = "", action = WatchdogMessagingService.ACTION_OPEN_MAP)
         }
+        if (intent.getStringExtra(WatchdogMessagingService.EXTRA_ACTION) == WatchdogMessagingService.ACTION_CHILD_LOCKS) {
+            intent.removeExtra(WatchdogMessagingService.EXTRA_CHILD_ID)
+            intent.removeExtra(WatchdogMessagingService.EXTRA_ACTION)
+            return RequestDeepLink(childId = childId, requestId = "", action = WatchdogMessagingService.ACTION_CHILD_LOCKS)
+        }
         if (intent.getStringExtra(WatchdogMessagingService.EXTRA_ACTION) == WatchdogMessagingService.ACTION_APP_RULES) {
             // Blocked-app alert (a content tap, so it already dismissed itself).
             val appPackage = intent.getStringExtra(WatchdogMessagingService.EXTRA_APP_PACKAGE)

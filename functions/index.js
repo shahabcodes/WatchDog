@@ -243,6 +243,76 @@ exports.notifyBlockAttempt = onDocumentCreated(
 );
 
 /**
+ * The child added a restriction on their own phone in Shield (it can only make
+ * the rules stricter; only a parent removes it). Push every linked parent. Which
+ * app it's about is sealed, so the alert names only the kind.
+ *
+ * Firestore trigger: children/{childId}/childLocks/{lockId}
+ */
+const CHILD_LOCK_TEXT = {
+  APP_BLOCK: "blocked an app",
+  APP_LIMIT: "added a time limit to an app",
+  APP_HOURS: "blocked an app at set hours",
+  QUIET_TIME: "added a quiet time",
+  INSTALL_BLOCK: "blocked installing an app",
+  PROTECTION: "turned on a protection",
+};
+exports.notifyChildLock = onDocumentCreated(
+  "children/{childId}/childLocks/{lockId}",
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const data = snap.data() || {};
+    const childId = event.params.childId;
+    const what = CHILD_LOCK_TEXT[data.kind];
+    if (!what) return;
+    const createdMs = Number(data.createdAtMillis) || 0;
+    if (createdMs && Date.now() - createdMs > STALE_EVENT_MS) return;
+    if (!(await pushAllowed("childLock", childId, 20))) return;
+
+    const childSnap = await db.doc(`children/${childId}`).get();
+    if (!childSnap.exists) return;
+    const child = childSnap.data() || {};
+    const parents = Array.isArray(child.linkedParents) ? child.linkedParents : [];
+    if (parents.length === 0) return;
+    const childName = clip(kids._internal.displayName(child, "Your child"), 60, "Your child");
+
+    const tokenDocs = [];
+    for (const parentId of parents) {
+      const toks = await db.collection(`users/${parentId}/fcmTokens`).get();
+      toks.forEach((d) => tokenDocs.push({ parentId, token: d.id }));
+    }
+    if (tokenDocs.length === 0) return;
+
+    const message = {
+      tokens: tokenDocs.map((t) => t.token),
+      data: {
+        type: "childLock",
+        childId,
+        title: `${childName} ${what}`,
+        body: "They added it on their phone in Shield. Tap to see it. Only you can remove it.",
+      },
+      android: { priority: "high" },
+    };
+    const resp = await getMessaging().sendEachForMulticast(message);
+    await require("./trace").serverDiag(resp.failureCount ? "WARN" : "INFO", "push",
+      `${process.env.FUNCTION_TARGET || "push"} sent=${resp.successCount} failed=${resp.failureCount}`, childId);
+
+    const deletions = [];
+    resp.responses.forEach((r, i) => {
+      if (!r.success) {
+        const code = r.error && r.error.code;
+        if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-argument") {
+          const t = tokenDocs[i];
+          deletions.push(db.doc(`users/${t.parentId}/fcmTokens/${t.token}`).delete());
+        }
+      }
+    });
+    await Promise.all(deletions);
+  },
+);
+
+/**
  * When a parent requests a screenshot, send the child device a silent,
  * high-priority FCM data message so it captures immediately — even when dozing.
  * No notification is shown on the child; the data message wakes the app's

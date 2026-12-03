@@ -152,4 +152,8 @@ interface FirebaseBindsModule {
     @Binds
     @Singleton
     fun bindInstallGuardRepository(impl: com.shahaabapps.core.firebase.installguard.FirebaseInstallGuardRepository): com.shahaabapps.core.firebase.installguard.InstallGuardRepository
+
+    @Binds
+    @Singleton
+    fun bindChildLockRepository(impl: com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository): com.shahaabapps.core.firebase.childlock.ChildLockRepository
 }

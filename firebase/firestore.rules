@@ -280,6 +280,23 @@ service cloud.firestore {
           && request.resource.data.get('atMillis', 0) is int;
       }
 
+      // Restrictions added on the child's own phone (sealed). They only make the
+      // rules stricter, so the supervised phone may add them, but never change
+      // or remove one: only a linked parent removes them, from Watch Dog.
+      match /childLocks/{lockId} {
+        allow read: if canRead();
+        allow delete: if isParent();
+        allow create: if isChild()
+          && childDoc().get('linkedParents', []).size() > 0
+          && request.resource.data.keys().hasOnly(['kind', 'enc', 'e', 'createdAtMillis'])
+          && request.resource.data.kind in
+               ['APP_BLOCK', 'APP_LIMIT', 'APP_HOURS', 'QUIET_TIME', 'INSTALL_BLOCK', 'PROTECTION']
+          && request.resource.data.enc == true
+          && request.resource.data.e is string
+          && request.resource.data.e.size() < 4096
+          && request.resource.data.createdAtMillis is int;
+      }
+
       // Watched-app screenshots: the child adds sealed shots (which app, and the
       // image); the family reads them, a parent may delete them, and a TTL policy
       // on expireAt removes them after a few days. Never edited.

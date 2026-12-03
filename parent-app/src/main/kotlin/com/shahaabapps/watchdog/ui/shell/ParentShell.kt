@@ -323,6 +323,12 @@ fun ParentShell(
             onDeepLinkHandled()
             return@LaunchedEffect
         }
+        if (link.action == com.shahaabapps.watchdog.messaging.WatchdogMessagingService.ACTION_CHILD_LOCKS) {
+            // The child added a restriction in Shield: the list, where it can be removed.
+            navController.navigate("childlocks/${link.childId}") { launchSingleTop = true }
+            onDeepLinkHandled()
+            return@LaunchedEffect
+        }
         if (link.action == com.shahaabapps.watchdog.messaging.WatchdogMessagingService.ACTION_APP_RULES) {
             // A blocked-app alert: that child's Activity tab, on the app's rule sheet.
             val app = link.appPackage?.let { "?app=${android.net.Uri.encode(it)}" }.orEmpty()
@@ -490,7 +496,11 @@ fun ParentShell(
                     onSignOut = { viewModel.signOut() },
                     onVerifyConnection = { navController.navigate("verify/$currentChildId") },
                     onOpenInstallGuard = { navController.navigate("installguard/$currentChildId") },
+                    onOpenChildLocks = { navController.navigate("childlocks/$currentChildId") },
                 )
+            }
+            composable("childlocks/{childId}", childArg) {
+                com.shahaabapps.watchdog.feature.childlocks.ChildLocksScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 "installguard/{childId}?guide={guide}",

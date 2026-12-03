@@ -49,6 +49,7 @@ class MyAppsViewModel @Inject constructor(
     pendingAppsRepository: PendingAppsRepository,
     usageRepository: UsageRepository,
     private val requestRepository: RequestRepository,
+    phoneLocks: com.shahaabapps.shield.enforcement.PhoneLocks,
 ) : ViewModel() {
 
     private val childId: String? = authRepository.currentUserIdOrNull()
@@ -59,7 +60,7 @@ class MyAppsViewModel @Inject constructor(
         } else {
             combine(
                 appRulesRepository.observeInstalledApps(childId),
-                appRulesRepository.observeAppRules(childId),
+                phoneLocks.appRules(childId),
                 pendingAppsRepository.observe(childId),
                 usageRepository.observeUsage(childId, LocalDate.now().toString()),
                 requestRepository.observe(childId, 30),
@@ -82,7 +83,9 @@ class MyAppsViewModel @Inject constructor(
                     .mapNotNull { app(it.packageName, it.appLabel, "Always blocked") } +
                     (if (newBlocked) newApps else emptyList())
                         .mapNotNull { app(it.packageName, it.label, "New app: blocked until your parent allows it") }
-                val restricted = rules.filter { !it.blocked && (it.dailyLimitMinutes != null || it.schedule.isNotEmpty()) }
+                val restricted = rules.filter {
+                    !it.blocked && (it.dailyLimitMinutes != null || it.schedule.isNotEmpty() || it.lockedHours.isNotEmpty())
+                }
                     .mapNotNull { r ->
                         val parts = buildList {
                             r.dailyLimitMinutes?.let { add("${usage[r.packageName] ?: 0}m of ${formatLimit(it)} today") }
@@ -91,6 +94,9 @@ class MyAppsViewModel @Inject constructor(
                                     (if (r.scheduleBlocks) "Closed " else "Open ") +
                                         r.schedule.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" },
                                 )
+                            }
+                            if (r.lockedHours.isNotEmpty()) {
+                                add("Closed " + r.lockedHours.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" })
                             }
                         }
                         app(r.packageName, r.appLabel, parts.joinToString(" · "))

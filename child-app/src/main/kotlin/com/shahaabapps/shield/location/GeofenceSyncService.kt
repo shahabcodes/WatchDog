@@ -59,7 +59,7 @@ class GeofenceSyncService : Service() {
     @Inject lateinit var pendingTrailDao: PendingTrailDao
     @Inject lateinit var trackingRepository: com.shahaabapps.core.firebase.tracking.TrackingRepository
     @Inject lateinit var e2eeManager: com.shahaabapps.core.firebase.e2ee.E2eeManager
-    @Inject lateinit var installGuardRepository: com.shahaabapps.core.firebase.installguard.InstallGuardRepository
+    @Inject lateinit var phoneLocks: com.shahaabapps.shield.enforcement.PhoneLocks
 
     private var apkInstallGuard: com.shahaabapps.shield.install.ApkInstallGuard? = null
 
@@ -161,7 +161,7 @@ class GeofenceSyncService : Service() {
         val childId = authRepository.currentUserIdOrNull() ?: return
         // Watch downloaded APKs and quarantine ones the parent's sideload policy blocks.
         apkInstallGuard = com.shahaabapps.shield.install.ApkInstallGuard(
-            this, scope, installGuardRepository, authRepository,
+            this, scope, phoneLocks, authRepository,
         ).also { it.start() }
         // Establish E2EE readiness in this (possibly Activity-less) process so that
         // location/trail writes here are encrypted once every parent is wrapped.

@@ -16,6 +16,7 @@ package com.shahaabapps.core.model
  * @param watchEverySeconds "Supervised": while the app is in use, Shield takes one
  *   screenshot at a random moment in every interval of this many seconds and sends
  *   it (sealed) to the parents. 0 = not watched. Ignored while [blocked].
+ * @param lockedHours blocked hours added on the child's phone (Shield only).
  */
 data class AppRule(
     val packageName: String = "",
@@ -26,6 +27,11 @@ data class AppRule(
     val updatedAtMillis: Long = 0L,
     val watchEverySeconds: Int = 0,
     val scheduleBlocks: Boolean = false,
+    /**
+     * Hours the app is blocked that were added on the child's phone
+     * ([ChildLock]); applied on Shield on top of [schedule]. Never saved.
+     */
+    val lockedHours: List<TimeWindow> = emptyList(),
 ) {
     val watched: Boolean get() = !blocked && watchEverySeconds > 0
 }

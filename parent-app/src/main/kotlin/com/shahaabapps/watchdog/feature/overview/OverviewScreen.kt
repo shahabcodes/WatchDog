@@ -117,13 +117,16 @@ fun OverviewScreen(
     onSignOut: () -> Unit = {},
     onVerifyConnection: () -> Unit = {},
     onOpenInstallGuard: () -> Unit = {},
+    onOpenChildLocks: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: OverviewViewModel = hiltViewModel(),
+    childLocksViewModel: com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel = hiltViewModel(),
     mapStyleViewModel: com.shahaabapps.watchdog.util.MapStyleViewModel = hiltViewModel(),
 ) {
     val mapStyle by mapStyleViewModel.style.collectAsStateWithLifecycle()
     val keyVerified by viewModel.keyVerified.collectAsStateWithLifecycle()
     val installGuardEnabled by viewModel.installGuardEnabled.collectAsStateWithLifecycle()
+    val phoneLocks by childLocksViewModel.locks.collectAsStateWithLifecycle()
     val uninstallWanted by viewModel.uninstallProtectionWanted.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // NOTE: childLocation / currentPlace are collected inside the hero item (not here)
@@ -304,6 +307,25 @@ fun OverviewScreen(
                             showDivider = false,
                             onClick = onOpenInstallGuard,
                         )
+                    }
+                }
+            }
+        }
+        // Restrictions the child added in Shield (only a parent removes them).
+        val added = phoneLocks.orEmpty()
+        if (added.isNotEmpty()) {
+            item(key = "phoneLocks") {
+                Box(Modifier.padding(horizontal = Spacing.lg)) {
+                    DashSection("Added on the phone") {
+                        CupertinoCard {
+                            CupertinoListRow(
+                                title = if (added.size == 1) "1 restriction added in Shield" else "${added.size} restrictions added in Shield",
+                                subtitle = added.take(2).joinToString(", ") { com.shahaabapps.core.model.ChildLocks.describe(it.lock).first } +
+                                    (if (added.size > 2) " and more" else "") + ". Only you can remove them.",
+                                showDivider = false,
+                                onClick = onOpenChildLocks,
+                            )
+                        }
                     }
                 }
             }

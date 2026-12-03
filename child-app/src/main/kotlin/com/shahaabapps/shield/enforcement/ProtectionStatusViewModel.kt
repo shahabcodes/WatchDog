@@ -16,13 +16,14 @@ import javax.inject.Inject
 class ProtectionStatusViewModel @Inject constructor(
     authRepository: AuthRepository,
     private val protectionRepository: ProtectionRepository,
+    phoneLocks: PhoneLocks,
 ) : ViewModel() {
 
     private val childId: String? = authRepository.currentUserIdOrNull()
 
     val settings: StateFlow<ProtectionSettings> =
         if (childId != null) {
-            protectionRepository.observe(childId)
+            phoneLocks.protection(childId)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProtectionSettings())
         } else {
             MutableStateFlow(ProtectionSettings())

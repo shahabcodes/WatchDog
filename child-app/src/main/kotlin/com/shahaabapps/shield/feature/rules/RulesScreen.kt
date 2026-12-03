@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -70,16 +71,29 @@ fun RulesScreen(
     onBack: () -> Unit,
     viewModel: RulesViewModel = hiltViewModel(),
     appsViewModel: MyAppsViewModel = hiltViewModel(),
+    locksViewModel: PhoneLocksViewModel = hiltViewModel(),
 ) {
+    var adding by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (adding) {
+        AddRestrictionScreen(onBack = { adding = false }, viewModel = locksViewModel)
+        return
+    }
     BackHandler(onBack = onBack)
     val s by viewModel.state.collectAsStateWithLifecycle()
     val apps by appsViewModel.state.collectAsStateWithLifecycle()
-    RulesContent(s, apps, onBack)
+    val locks by locksViewModel.state.collectAsStateWithLifecycle()
+    RulesContent(s, apps, onBack, locks = locks, onAdd = { adding = true })
 }
 
 /** The Rules screen for a given state (no view models), so it can be previewed. */
 @Composable
-fun RulesContent(s: RulesState, apps: com.shahaabapps.shield.feature.kid.MyAppsState, onBack: () -> Unit) {
+fun RulesContent(
+    s: RulesState,
+    apps: com.shahaabapps.shield.feature.kid.MyAppsState,
+    onBack: () -> Unit,
+    locks: PhoneLocksState = PhoneLocksState(),
+    onAdd: () -> Unit = {},
+) {
     fun label(pkg: String) = s.appLabels[pkg] ?: pkg
 
     Column(
@@ -101,7 +115,7 @@ fun RulesContent(s: RulesState, apps: com.shahaabapps.shield.feature.kid.MyAppsS
                 Icon(Icons.Filled.Lock, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(Spacing.sm))
                 Text(
-                    "These are the rules your parent set in Watch Dog. Only they can change them.",
+                    "These are the rules on this phone. Only your parent can change them or remove any, in Watch Dog.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )
@@ -112,6 +126,9 @@ fun RulesContent(s: RulesState, apps: com.shahaabapps.shield.feature.kid.MyAppsS
                     else "They're shared with your other ${s.phones - 1} phones. Time limits count on each phone.",
                 )
             }
+
+            // ---- Added here (the child can add, never remove) --------------------
+            AddedOnPhoneSection(locks, onAdd)
 
             // ---- Downtime ------------------------------------------------------
             Section("Bedtime & School")

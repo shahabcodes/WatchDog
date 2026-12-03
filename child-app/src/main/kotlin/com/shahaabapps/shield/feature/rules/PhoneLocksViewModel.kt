@@ -1,0 +1,90 @@
+package com.shahaabapps.shield.feature.rules
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.firebase.child.ChildRepository
+import com.shahaabapps.core.firebase.childlock.ChildLockRepository
+import com.shahaabapps.core.firebase.protection.ProtectionRepository
+import com.shahaabapps.core.firebase.rules.AppRulesRepository
+import com.shahaabapps.core.model.ChildLock
+import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.model.ProtectionSettings
+import com.shahaabapps.shield.enforcement.PhoneLocks
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class PhoneLocksState(
+    /** Restrictions added on this phone, oldest first. */
+    val locks: List<ChildLock> = emptyList(),
+    /** Apps on this phone (Shield excluded), by name. */
+    val apps: List<InstalledApp> = emptyList(),
+    /** The protection in force (the parent's, with this phone's on top). */
+    val protection: ProtectionSettings = ProtectionSettings(),
+    /** A parent is linked: only then can anyone remove what's added. */
+    val supervised: Boolean = false,
+)
+
+/** Shield's "Added on this phone": the list, and adding to it (never removing). */
+@HiltViewModel
+class PhoneLocksViewModel @Inject constructor(
+    authRepository: AuthRepository,
+    phoneLocks: PhoneLocks,
+    appRulesRepository: AppRulesRepository,
+    childRepository: ChildRepository,
+    private val repository: ChildLockRepository,
+) : ViewModel() {
+
+    private val childId: String? = authRepository.currentUserIdOrNull()
+
+    val state: StateFlow<PhoneLocksState> = (
+        if (childId == null) {
+            flowOf(PhoneLocksState())
+        } else {
+            combine(
+                phoneLocks.locks(childId),
+                appRulesRepository.observeInstalledApps(childId).onStart { emit(emptyList()) }.catch { emit(emptyList()) },
+                phoneLocks.protection(childId).onStart { emit(ProtectionSettings()) }.catch { emit(ProtectionSettings()) },
+                childRepository.observeChild(childId).map { it?.isLinked == true }.onStart { emit(false) }.catch { emit(false) },
+            ) { locks, apps, protection, supervised ->
+                PhoneLocksState(
+                    locks = locks,
+                    apps = apps.filter { it.packageName != SHIELD }.sortedBy { it.label.ifBlank { it.packageName }.lowercase() },
+                    protection = protection,
+                    supervised = supervised,
+                )
+            }
+        }
+        ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PhoneLocksState())
+
+    private val _saving = MutableStateFlow(false)
+    val saving: StateFlow<Boolean> = _saving.asStateFlow()
+
+    /** Adds [lock]; [done] gets null when it's saved, else what went wrong. */
+    fun add(lock: ChildLock, done: (String?) -> Unit) {
+        val id = childId ?: return done("Shield isn't signed in.")
+        if (_saving.value) return
+        _saving.value = true
+        viewModelScope.launch {
+            val r = repository.add(id, lock.copy(createdAtMillis = System.currentTimeMillis()))
+            _saving.value = false
+            done(if (r is AppResult.Success) null else "Couldn't add it. Check the internet connection and try again.")
+        }
+    }
+
+    private companion object {
+        const val SHIELD = "com.shahaabapps.shield"
+    }
+}

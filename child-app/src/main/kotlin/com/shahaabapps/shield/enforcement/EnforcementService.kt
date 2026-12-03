@@ -53,17 +53,15 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class EnforcementService : AccessibilityService() {
 
-    @Inject lateinit var appRulesRepository: AppRulesRepository
     @Inject lateinit var authRepository: AuthRepository
     @Inject lateinit var childRepository: ChildRepository
     @Inject lateinit var usageTracker: UsageTracker
-    @Inject lateinit var protectionRepository: ProtectionRepository
     @Inject lateinit var pendingAppsRepository: PendingAppsRepository
-    @Inject lateinit var focusRepository: FocusRepository
     @Inject lateinit var timeZoneRepository: com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
     @Inject lateinit var screenshotRepository: ScreenshotRepository
     @Inject lateinit var requestRepository: RequestRepository
-    @Inject lateinit var installGuardRepository: com.shahaabapps.core.firebase.installguard.InstallGuardRepository
+    /** The parent's rules with this phone's own restrictions on top. */
+    @Inject lateinit var phoneLocks: PhoneLocks
     @Inject lateinit var blockAttemptRepository: com.shahaabapps.core.firebase.blockattempt.BlockAttemptRepository
     @Inject lateinit var watchShotRepository: com.shahaabapps.core.firebase.watch.WatchShotRepository
 
@@ -196,7 +194,7 @@ class EnforcementService : AccessibilityService() {
         multiWindowBlock = ProtectionLocalStore.multiWindowBlock(this)
         val childId = authRepository.currentUserIdOrNull() ?: return
         serviceScope.launch {
-            appRulesRepository.observeAppRules(childId).collectLatest { rules ->
+            phoneLocks.appRules(childId).collectLatest { rules ->
                 rulesByPackage = rules.associateBy { it.packageName }
                 onBlockInputsChanged()
             }
@@ -215,13 +213,13 @@ class EnforcementService : AccessibilityService() {
             }
         }
         serviceScope.launch {
-            focusRepository.observe(childId).collectLatest {
+            phoneLocks.focus(childId).collectLatest {
                 focus = it
                 onBlockInputsChanged()
             }
         }
         serviceScope.launch {
-            installGuardRepository.observe(childId).collectLatest { installGuard = it }
+            phoneLocks.installGuard(childId).collectLatest { installGuard = it }
         }
         // When the parent approves an ask, grant a time-boxed exception so the
         // app actually opens (otherwise it stays "off limits" despite approval).
@@ -259,7 +257,7 @@ class EnforcementService : AccessibilityService() {
         serviceScope.launch {
             // Server-confirmed only: an error or a missing/cached doc must not turn
             // protection off (that used to drop device admin on a glitch).
-            protectionRepository.observeConfirmed(childId).collectLatest { settings ->
+            phoneLocks.protectionConfirmed(childId).collectLatest { settings ->
                 ProtectionLocalStore.setBlocked(this@EnforcementService, settings.uninstallBlocked)
                 ProtectionLocalStore.setBlockNewApps(this@EnforcementService, settings.blockNewApps)
                 ProtectionLocalStore.setNewAppsBlocked(this@EnforcementService, settings.newAppsBlocked)
@@ -595,6 +593,8 @@ class EnforcementService : AccessibilityService() {
         return when {
             focus.bedtime.activeAt(minute, iso) -> "Bedtime — time to wind down 😴"
             focus.school.activeAt(minute, iso) -> "School time — stay focused 📚"
+            // Added on this phone; shown (and alerted) like bedtime.
+            focus.quietTimes.any { it.activeAt(minute, iso) } -> "Quiet time you set, like bedtime 😴"
             else -> null
         }
     }

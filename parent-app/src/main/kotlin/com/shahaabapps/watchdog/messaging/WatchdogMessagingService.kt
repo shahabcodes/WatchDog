@@ -68,6 +68,14 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             handleBlockAttemptPush(message.data)
             return
         }
+        // The child added a restriction in Shield (what it is stays sealed).
+        if (message.data["type"] == "childLock") {
+            val childId = message.data["childId"]?.ifBlank { null } ?: return
+            val title = message.data["title"]?.ifBlank { null } ?: "A restriction was added"
+            val body = message.data["body"]?.ifBlank { null } ?: "Tap to see it. Only you can remove it."
+            showChildLockNotification(this, childId, title, body)
+            return
+        }
         // Anything else (a new app, a place alert…) may change what the widgets show.
         com.shahaabapps.watchdog.widget.WidgetRefreshWorker.refreshNow(this)
         // Foreground messages (and other data-only messages) land here; post manually.
@@ -174,6 +182,8 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         const val EXTRA_APP_PACKAGE = "deeplink_app_package"
         // The map widget: opens the Map tab on that child.
         const val ACTION_OPEN_MAP = "OPEN_MAP"
+        // The child added a restriction in Shield: opens "Added on the phone".
+        const val ACTION_CHILD_LOCKS = "CHILD_LOCKS"
 
         fun ensureChannel(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -217,6 +227,31 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             val text = label.replace(LINK_RE, "").replace(Regex("\\s+"), " ").trim()
             if (text.isEmpty()) return null
             return if (text.length > 60) text.take(59) + "…" else text
+        }
+
+        /** "Added on the phone" alert; a tap opens that list for [childId]. */
+        fun showChildLockNotification(context: Context, childId: String, title: String, body: String) {
+            ensureChannel(context)
+            val intent = Intent(context, MainActivity::class.java)
+                .setAction("$ACTION_CHILD_LOCKS:$childId")
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_CHILD_ID, childId)
+                .putExtra(EXTRA_ACTION, ACTION_CHILD_LOCKS)
+            val pending = PendingIntent.getActivity(
+                context,
+                intent.action.hashCode(),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val notification = NotificationCompat.Builder(context, BLOCKED_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setAutoCancel(true)
+                .setContentIntent(pending)
+                .build()
+            runCatching { NotificationManagerCompat.from(context).notify(intent.action.hashCode(), notification) }
         }
 
         /** Blocked-app alert; a tap opens [childId]'s Activity tab on [appPackage]'s rule. */

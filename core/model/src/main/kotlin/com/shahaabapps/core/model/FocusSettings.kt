@@ -25,11 +25,16 @@ data class FocusWindow(
     }
 }
 
-/** Per-child focus schedules. */
+/**
+ * Per-child focus schedules. [quietTimes] are all-app quiet times added on the
+ * child's phone ([ChildLock]); Shield applies them, they're never saved here.
+ */
 data class FocusSettings(
     val bedtime: FocusWindow = FocusWindow(startMinute = 21 * 60, endMinute = 7 * 60),
     val school: FocusWindow = FocusWindow(startMinute = 8 * 60, endMinute = 15 * 60, days = setOf(1, 2, 3, 4, 5)),
+    val quietTimes: List<FocusWindow> = emptyList(),
 ) {
     fun anyActiveAt(minuteOfDay: Int, isoDayOfWeek: Int): Boolean =
-        bedtime.activeAt(minuteOfDay, isoDayOfWeek) || school.activeAt(minuteOfDay, isoDayOfWeek)
+        bedtime.activeAt(minuteOfDay, isoDayOfWeek) || school.activeAt(minuteOfDay, isoDayOfWeek) ||
+            quietTimes.any { it.activeAt(minuteOfDay, isoDayOfWeek) }
 }

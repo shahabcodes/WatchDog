@@ -41,7 +41,7 @@ class KidViewModel @Inject constructor(
     authRepository: AuthRepository,
     usageRepository: UsageRepository,
     appRulesRepository: AppRulesRepository,
-    focusRepository: FocusRepository,
+    phoneLocks: com.shahaabapps.shield.enforcement.PhoneLocks,
 ) : ViewModel() {
 
     private val childId: String? = authRepository.currentUserIdOrNull()
@@ -54,9 +54,9 @@ class KidViewModel @Inject constructor(
             combine(
                 usageRepository.observeUsage(childId, today.toString()),
                 appRulesRepository.observeInstalledApps(childId),
-                appRulesRepository.observeAppRules(childId),
+                phoneLocks.appRules(childId),
                 usageRepository.observeDailyTotals(childId, today.minusDays(6).toString()),
-                focusRepository.observe(childId),
+                phoneLocks.focus(childId),
             ) { usage, apps, rules, totals, focus ->
                 val known = apps.map { it.packageName }.toSet()
                 val total = usage.filterKeys { it in known }.values.sum()

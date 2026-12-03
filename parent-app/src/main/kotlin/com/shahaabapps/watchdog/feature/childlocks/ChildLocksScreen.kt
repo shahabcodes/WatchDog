@@ -1,0 +1,129 @@
+package com.shahaabapps.watchdog.feature.childlocks
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.GetApp
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.model.ChildLockKind
+import com.shahaabapps.core.model.ChildLocks
+import com.shahaabapps.core.ui.components.AppDialog
+import com.shahaabapps.core.ui.components.ConfirmDialog
+import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.components.CupertinoListRow
+import com.shahaabapps.core.ui.components.CupertinoTextButton
+import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.Spacing
+import java.text.DateFormat
+import java.util.Date
+
+/** "Added on the phone": restrictions the child added in Shield, which only a parent removes. */
+@Composable
+fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltViewModel()) {
+    val locks by viewModel.locks.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
+    var removing by remember { mutableStateOf<PhoneLock?>(null) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppTheme.colors.groupedBackground)
+            .navigationBarsPadding(),
+    ) {
+        GuardianHeader(title = "Added on the phone", onBack = onBack)
+        val list = locks
+        if (list == null) {
+            LoadingView()
+            return@Column
+        }
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Text(
+                "Your child added these in Shield. They apply on top of your rules (the stricter one counts), " +
+                    "and only a parent can remove them.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = AppTheme.colors.secondaryLabel,
+                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            )
+            if (list.isEmpty()) {
+                Text(
+                    "Nothing has been added on the phone.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AppTheme.colors.secondaryLabel,
+                    modifier = Modifier.padding(horizontal = Spacing.md),
+                )
+            } else {
+                CupertinoCard {
+                    list.forEachIndexed { i, item ->
+                        val (title, detail) = ChildLocks.describe(item.lock)
+                        val added = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(item.lock.createdAtMillis))
+                        CupertinoListRow(
+                            title = title,
+                            subtitle = buildString {
+                                append(detail)
+                                append("\nAdded $added")
+                                if (item.phone.isNotBlank()) append(" on ${item.phone}")
+                            },
+                            leadingIcon = iconFor(item.lock.kind),
+                            showDivider = i < list.lastIndex,
+                            trailing = { CupertinoTextButton(text = "Remove", destructive = true, onClick = { removing = item }) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    removing?.let { item ->
+        val (title, _) = ChildLocks.describe(item.lock)
+        ConfirmDialog(
+            title = "Remove \"$title\"?",
+            message = "It stops applying on the phone straight away. Your own rules aren't changed.",
+            confirmText = "Remove",
+            onDismiss = { removing = null },
+            onConfirm = {
+                viewModel.remove(item)
+                removing = null
+            },
+        )
+    }
+    error?.let { msg ->
+        AppDialog(onDismiss = viewModel::clearError, title = "Not removed", confirmText = "OK", onConfirm = viewModel::clearError, dismissText = null) {
+            Text(msg, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+private fun iconFor(kind: ChildLockKind): ImageVector = when (kind) {
+    ChildLockKind.APP_BLOCK -> Icons.Filled.Block
+    ChildLockKind.APP_LIMIT -> Icons.Filled.Timer
+    ChildLockKind.APP_HOURS -> Icons.Filled.Schedule
+    ChildLockKind.QUIET_TIME -> Icons.Filled.Bedtime
+    ChildLockKind.INSTALL_BLOCK -> Icons.Filled.GetApp
+    ChildLockKind.PROTECTION -> Icons.Filled.Shield
+}

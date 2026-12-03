@@ -16,11 +16,11 @@ import javax.inject.Inject
 @HiltViewModel
 class InstallGuardStatusViewModel @Inject constructor(
     authRepository: AuthRepository,
-    installGuardRepository: InstallGuardRepository,
+    phoneLocks: com.shahaabapps.shield.enforcement.PhoneLocks,
 ) : ViewModel() {
     val enabled: StateFlow<Boolean> =
         (authRepository.currentUserIdOrNull()
-            ?.let { installGuardRepository.observe(it).map { g -> g.enabled } }
+            ?.let { phoneLocks.installGuard(it).map { g -> g.enabled } }
             ?: flowOf(false))
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 }

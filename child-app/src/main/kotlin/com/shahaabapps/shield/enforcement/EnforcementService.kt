@@ -56,6 +56,7 @@ class EnforcementService : AccessibilityService() {
     @Inject lateinit var authRepository: AuthRepository
     @Inject lateinit var childRepository: ChildRepository
     @Inject lateinit var usageTracker: UsageTracker
+    @Inject lateinit var usageRepository: com.shahaabapps.core.firebase.usage.UsageRepository
     @Inject lateinit var pendingAppsRepository: PendingAppsRepository
     @Inject lateinit var timeZoneRepository: com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
     @Inject lateinit var screenshotRepository: ScreenshotRepository
@@ -122,6 +123,8 @@ class EnforcementService : AccessibilityService() {
     /** The last app in front that wasn't the installer: the one that opened it. */
     @Volatile private var installSource: String? = null
     private var recheckJob: kotlinx.coroutines.Job? = null
+    private var usageSentAt = 0L
+    private var usageSent: Pair<String, Map<String, Int>>? = null
 
     /** Parent's "Block pop-up and split-screen view" (cached locally for offline use). */
     @Volatile private var multiWindowBlock: MultiWindowBlock = MultiWindowBlock.OFF
@@ -831,6 +834,29 @@ class EnforcementService : AccessibilityService() {
                     settingsGuard.recheck()
                     enforce(front)
                 }
+                sendUsageIfChanged()
+            }
+        }
+    }
+
+    /**
+     * Today's screen time goes to the parent about once a minute while it
+     * changes. It used to go only when the child opened Shield, so the parent's
+     * Apps screen could sit at 0m all day.
+     */
+    private fun sendUsageIfChanged() {
+        val now = SystemClock.elapsedRealtime()
+        if (usageSentAt != 0L && now - usageSentAt < USAGE_SEND_MS) return
+        val childId = authRepository.currentUserIdOrNull() ?: return
+        usageSentAt = now
+        serviceScope.launch(Dispatchers.IO) {
+            runCatching {
+                val day = ChildZone.today().toString()
+                val usage = usageTracker.todayUsageByPackage()
+                if (usage.isEmpty() || usageSent == day to usage) return@runCatching
+                if (usageRepository.reportUsage(childId, day, usage) is com.shahaabapps.core.common.AppResult.Success) {
+                    usageSent = day to usage
+                }
             }
         }
     }
@@ -978,6 +1004,7 @@ class EnforcementService : AccessibilityService() {
 
         /** How often the app in front is re-checked while it stays open. */
         private const val RECHECK_MS = 20_000L
+        private const val USAGE_SEND_MS = 60_000L
         /** Window changes are scanned at most this often (~3 a second). */
         private const val WINDOW_SCAN_MIN_MS = 333L
         private const val MULTI_WINDOW_REASON = "Pop-up and split-screen view are turned off by your parent."

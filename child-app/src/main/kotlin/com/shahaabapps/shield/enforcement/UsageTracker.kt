@@ -15,38 +15,74 @@ class UsageTracker @Inject constructor(
     private val usageStatsManager: UsageStatsManager? =
         context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
 
-    fun todayForegroundMinutes(packageName: String): Int {
-        val manager = usageStatsManager ?: return 0
-        val start = startOfTodayMillis()
-        val now = System.currentTimeMillis()
-        val stats = runCatching {
-            manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, now)
-        }.getOrNull().orEmpty()
-
-        val totalMillis = stats
-            .filter { it.packageName == packageName }
-            .sumOf { it.totalTimeInForeground }
-        return (totalMillis / 60_000L).toInt()
-    }
+    fun todayForegroundMinutes(packageName: String): Int =
+        ((todayMillisByPackage()[packageName] ?: 0L) / 60_000L).toInt()
 
     /** Today's foreground minutes per package (only those with any usage). */
-    fun todayUsageByPackage(): Map<String, Int> {
-        val manager = usageStatsManager ?: return emptyMap()
-        val start = startOfTodayMillis()
-        val now = System.currentTimeMillis()
-        val stats = runCatching {
-            manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, now)
-        }.getOrNull().orEmpty()
-
-        val millisByPackage = HashMap<String, Long>()
-        for (s in stats) {
-            if (s.totalTimeInForeground > 0) {
-                millisByPackage[s.packageName] = (millisByPackage[s.packageName] ?: 0L) + s.totalTimeInForeground
-            }
-        }
-        return millisByPackage
+    fun todayUsageByPackage(): Map<String, Int> =
+        todayMillisByPackage()
             .mapValues { (it.value / 60_000L).toInt() }
             .filterValues { it > 0 }
+
+    /**
+     * Foreground time per package since the start of today, from open/close
+     * events. Android's daily totals only count sessions that have ended (an app
+     * open for an hour showed 0 until it was closed, so limits and the parent's
+     * view lagged) and can include time from before midnight; events give the
+     * app open right now, up to this moment, and clip to today.
+     */
+    private fun todayMillisByPackage(): Map<String, Long> {
+        val manager = usageStatsManager ?: return emptyMap()
+        val now = System.currentTimeMillis()
+        // Enforcement asks on every window change; reading the day's events each time is wasteful.
+        cached?.let { (at, value) -> if (now - at in 0 until CACHE_MS) return value }
+        return readMillisByPackage(manager, now).also { cached = now to it }
+    }
+
+    @Volatile private var cached: Pair<Long, Map<String, Long>>? = null
+
+    private fun readMillisByPackage(manager: UsageStatsManager, now: Long): Map<String, Long> {
+        val start = startOfTodayMillis()
+        // Look back a little so an app opened before the day began still counts from the start of it.
+        val events = runCatching { manager.queryEvents(start - LOOKBACK_MS, now) }.getOrNull() ?: return emptyMap()
+        val total = HashMap<String, Long>()
+        val openClasses = HashMap<String, MutableSet<String>>()
+        val openSince = HashMap<String, Long>()
+        var lastResumed: String? = null
+
+        fun close(pkg: String, at: Long) {
+            val since = openSince.remove(pkg) ?: return
+            openClasses.remove(pkg)
+            val from = maxOf(since, start)
+            if (at > from) total[pkg] = (total[pkg] ?: 0L) + (at - from)
+        }
+
+        val e = android.app.usage.UsageEvents.Event()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(e)
+            val pkg = e.packageName ?: continue
+            val ts = e.timeStamp
+            when (e.eventType) {
+                EVENT_RESUMED -> {
+                    val classes = openClasses.getOrPut(pkg) { HashSet() }
+                    if (classes.isEmpty()) openSince[pkg] = ts
+                    classes += e.className.orEmpty()
+                    lastResumed = pkg
+                }
+                EVENT_PAUSED, EVENT_STOPPED -> {
+                    val classes = openClasses[pkg] ?: continue
+                    classes -= e.className.orEmpty()
+                    if (classes.isEmpty()) close(pkg, ts)
+                }
+                // Screen off or a restart ends every session.
+                EVENT_SCREEN_OFF, EVENT_SHUTDOWN, EVENT_STARTUP ->
+                    openSince.keys.toList().forEach { close(it, ts) }
+            }
+        }
+        // Only the app last brought forward can still be open; an older one left
+        // "open" lost its close event and must not keep counting.
+        lastResumed?.let { pkg -> if (pkg in openSince) close(pkg, now) }
+        return total
     }
 
     /**
@@ -58,5 +94,16 @@ class UsageTracker @Inject constructor(
     private fun startOfTodayMillis(): Long {
         val dayStart = ChildZone.startOfTodayMillis()
         return dayStart + TrustedClock.minPhoneOffsetForDay(ChildZone.today().toString())
+    }
+
+    private companion object {
+        const val LOOKBACK_MS = 6 * 60 * 60_000L
+        const val CACHE_MS = 3_000L
+        const val EVENT_RESUMED = 1
+        const val EVENT_PAUSED = 2
+        const val EVENT_SCREEN_OFF = 16
+        const val EVENT_STOPPED = 23
+        const val EVENT_SHUTDOWN = 26
+        const val EVENT_STARTUP = 27
     }
 }

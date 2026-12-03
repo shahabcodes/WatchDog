@@ -165,6 +165,8 @@ fun AppGuideIndexScreen(
     showCover: Boolean,
     onOpenChapter: (String) -> Unit,
     onBack: () -> Unit,
+    /** The coach-mark walk-through over the real screens, offered from here. */
+    onStartWalkthrough: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val prefs = remember { AppGuidePrefs(context) }
@@ -220,6 +222,13 @@ fun AppGuideIndexScreen(
             if (query.isBlank()) {
                 item(key = "tour") {
                     TourCard(onClick = { onOpenChapter(firstChapter) }, modifier = Modifier.dashReveal())
+                }
+                if (onStartWalkthrough != null) {
+                    item(key = "walkthrough") {
+                        androidx.compose.material3.TextButton(onClick = onStartWalkthrough) {
+                            Text("Or show me on the real screens", color = AppTheme.colors.accent, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
                 AppGuideContent.sections.forEachIndexed { si, section ->
                     item(key = section.label) {

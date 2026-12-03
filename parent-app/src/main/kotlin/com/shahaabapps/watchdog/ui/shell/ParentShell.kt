@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.ui.shell
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -481,6 +482,10 @@ fun ParentShell(
                     ParentBottomBar(currentTab = currentTab) { tab ->
                         switchTab("${tab.route}/$currentChildId")
                     }
+                    // Back on Map or Apps goes to the Dashboard (it closed the app).
+                    androidx.activity.compose.BackHandler(enabled = currentTab != Tab.OVERVIEW.route) {
+                        switchTab("${Tab.OVERVIEW.route}/$currentChildId")
+                    }
                 }
             }
         },
@@ -509,12 +514,15 @@ fun ParentShell(
                     },
                     onAddChild = { navController.navigate("add") },
                     onManage = { navController.navigate("manage") },
-                    onOpenGuide = startWalkthrough,
+                    // A readable guide (the walk-through, many steps long, is offered from it).
+                    onOpenGuide = { navController.navigate("guide") { launchSingleTop = true } },
                     onSettings = { navController.navigate("settings") },
                     onSignOut = { viewModel.signOut() },
                     onVerifyConnection = { navController.navigate("verify/$currentChildId") },
                     onOpenInstallGuard = { navController.navigate("installguard/$currentChildId") },
                     onOpenChildLocks = { navController.navigate("childlocks/$currentChildId") },
+                    onOpenPhone = { navController.navigate("phone/$currentChildId") { launchSingleTop = true } },
+                    kidKeyOf = { id -> children.firstOrNull { it.childId == id }?.kidKey ?: id },
                 )
             }
             composable("childlocks/{childId}", childArg) {
@@ -539,6 +547,9 @@ fun ParentShell(
                 }
             }
             composable("map/{childId}", childArg) { GeofenceScreen(onBack = { }, showBack = false) }
+            composable("phone/{childId}", childArg) {
+                com.shahaabapps.watchdog.feature.overview.PhoneScreen(onBack = { navController.popBackStack() })
+            }
             composable(
                 "alerts/{childId}?requestId={requestId}&action={action}",
                 listOf(
@@ -590,6 +601,7 @@ fun ParentShell(
                     showCover = entry.arguments?.getBoolean("tour") == true,
                     onOpenChapter = { id -> navController.navigate("guide/$id") },
                     onBack = { navController.popBackStack() },
+                    onStartWalkthrough = startWalkthrough,
                 )
             }
             composable(
@@ -786,15 +798,21 @@ private fun ParentBottomBar(currentTab: String, onSelect: (Tab) -> Unit) {
                         .height(48.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .background(if (selected) Color(0xFFF5B83D) else Color.Transparent)
-                        .clickable { onSelect(tab) }
+                        .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.Tab) { onSelect(tab) }
                         .padding(horizontal = if (selected) 18.dp else 12.dp),
                 ) {
-                    Text(
-                        tab.label,
-                        fontSize = 14.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                        color = if (selected) Color(0xFF00133F) else Color(0xFFC7D3F0),
-                    )
+                    // Icons with the labels, as in Shield's bar: quicker to recognise.
+                    val ink = if (selected) Color(0xFF00133F) else Color(0xFFC7D3F0)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Icon(tab.icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            tab.label,
+                            fontSize = 14.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                            color = ink,
+                        )
+                    }
                 }
             }
         }
@@ -1639,13 +1657,13 @@ private fun ManageChildrenScreen(
                                 )
                                 androidx.compose.material3.DropdownMenuItem(
                                     modifier = Modifier.tour("menu.restoreScan"),
-                                    text = { Text("Restore reinstalled phone · scan code") },
+                                    text = { Text("Restore reinstalled phone: scan its code") },
                                     onClick = { menu = false; launchReconnectScan(child.childId) },
                                     leadingIcon = { androidx.compose.material3.Icon(Icons.Filled.QrCodeScanner, contentDescription = null, tint = AppTheme.colors.accent) },
                                 )
                                 androidx.compose.material3.DropdownMenuItem(
                                     modifier = Modifier.tour("menu.restoreGallery"),
-                                    text = { Text("Restore reinstalled phone · from gallery") },
+                                    text = { Text("Restore reinstalled phone: choose a photo of the code") },
                                     onClick = { menu = false; launchReconnectFromGallery(child.childId) },
                                     leadingIcon = { androidx.compose.material3.Icon(Icons.Filled.Image, contentDescription = null, tint = AppTheme.colors.accent) },
                                 )
@@ -1657,7 +1675,7 @@ private fun ManageChildrenScreen(
                                     )
                                 } else if (kids.size >= 2) {
                                     androidx.compose.material3.DropdownMenuItem(
-                                        text = { Text("Same child as another phone…") },
+                                        text = { Text("Merge with another phone…") },
                                         onClick = { menu = false; merging = setOf(kid?.key ?: child.childId) },
                                         leadingIcon = { androidx.compose.material3.Icon(Icons.Filled.PhoneAndroid, contentDescription = null, tint = AppTheme.colors.accent) },
                                     )
@@ -1697,7 +1715,7 @@ private fun ManageChildrenScreen(
                         modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
                     ) {
                         androidx.compose.material3.Icon(Icons.Filled.PhoneAndroid, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("  Merge phones")
+                        Text("  Merge with another phone")
                     }
                 }
             }

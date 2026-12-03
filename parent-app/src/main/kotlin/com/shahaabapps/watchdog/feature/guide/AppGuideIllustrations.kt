@@ -571,7 +571,7 @@ private fun QuickActionsArt(reduced: Boolean) {
         }
         QuickTile("Locate", Icons.Filled.MyLocation)
         QuickTile("Refresh", Icons.Filled.Refresh)
-        QuickTile("Focus", Icons.Filled.Bedtime)
+        QuickTile("Focus times", Icons.Filled.Bedtime)
     }
 }
 

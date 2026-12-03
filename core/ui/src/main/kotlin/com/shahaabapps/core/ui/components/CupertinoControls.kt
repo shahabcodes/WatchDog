@@ -41,9 +41,11 @@ fun CupertinoSwitch(
         colors = SwitchDefaults.colors(
             checkedThumbColor = Color.White,
             checkedTrackColor = AppTheme.colors.accent,
-            uncheckedThumbColor = Color.White,
-            uncheckedTrackColor = Color(0xFFE9E9EA),
-            uncheckedBorderColor = Color.Transparent,
+            // Off was a pale track with a white thumb on a white card (well under 3:1):
+            // an outlined track and a dark thumb show both that it's a switch and that it's off.
+            uncheckedThumbColor = androidx.compose.material3.MaterialTheme.colorScheme.outline,
+            uncheckedTrackColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest,
+            uncheckedBorderColor = androidx.compose.material3.MaterialTheme.colorScheme.outline,
         ),
     )
 }

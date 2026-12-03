@@ -43,11 +43,8 @@ fun ThemeSettingsSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        Text(
-            text = "APPEARANCE",
-            style = MaterialTheme.typography.bodySmall,
-            color = AppTheme.colors.secondaryLabel,
-        )
+        // The same header as every other settings section (three styles were mixed).
+        SectionHeader(text = "Appearance", modifier = Modifier.padding(start = Spacing.md))
         SegmentedControl(
             options = ThemeMode.entries,
             selected = mode,

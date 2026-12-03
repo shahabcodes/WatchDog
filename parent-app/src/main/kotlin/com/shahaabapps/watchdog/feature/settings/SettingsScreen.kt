@@ -1,5 +1,10 @@
 package com.shahaabapps.watchdog.feature.settings
 
+import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,7 +91,15 @@ fun SettingsScreen(
                     CupertinoListRow(
                         title = style.label,
                         subtitle = style.description,
-                        leadingIcon = Icons.Filled.Map,
+                        // One icon for all six looked like six copies of the same choice.
+                        leadingIcon = when (style) {
+                            MapStyle.THREE_D -> Icons.Filled.ViewInAr
+                            MapStyle.LIBERTY -> Icons.Filled.Map
+                            MapStyle.BRIGHT -> Icons.Filled.LightMode
+                            MapStyle.POSITRON -> Icons.Filled.Contrast
+                            MapStyle.DARK -> Icons.Filled.DarkMode
+                            MapStyle.AUTO -> Icons.Filled.BrightnessAuto
+                        },
                         showDivider = index < styles.lastIndex,
                         onClick = { viewModel.setMapStyle(style) },
                         trailing = {

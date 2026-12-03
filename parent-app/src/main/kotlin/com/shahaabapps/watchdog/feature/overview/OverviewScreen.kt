@@ -1,5 +1,11 @@
 package com.shahaabapps.watchdog.feature.overview
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
@@ -27,6 +33,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.InstallMobile
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Settings
@@ -121,6 +129,9 @@ fun OverviewScreen(
     onVerifyConnection: () -> Unit = {},
     onOpenInstallGuard: () -> Unit = {},
     onOpenChildLocks: () -> Unit = {},
+    onOpenPhone: () -> Unit = {},
+    /** A phone id's kid key (Brand.avatarColors seed), so avatars match every screen. */
+    kidKeyOf: (String) -> String = { it },
     modifier: Modifier = Modifier,
     viewModel: OverviewViewModel = hiltViewModel(),
     childLocksViewModel: com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel = hiltViewModel(),
@@ -135,6 +146,7 @@ fun OverviewScreen(
     val switcherIds = childNames.map { it.first }
     val pendingCounts by remember(switcherIds) { asksVm.counts(switcherIds) }.collectAsStateWithLifecycle(emptyMap())
     val otherAsks = pendingCounts.filterKeys { it != selectedId }.values.sum()
+    val ownAsks = pendingCounts[selectedId] ?: 0
     val uninstallWanted by viewModel.uninstallProtectionWanted.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // NOTE: childLocation / currentPlace are collected inside the hero item (not here)
@@ -179,6 +191,7 @@ fun OverviewScreen(
         if (!keyVerified) {
             item(key = "verify") {
                 VerifyConnectionBanner(
+                    childName = state.childName,
                     onVerify = onVerifyConnection,
                     // First item on an edge-to-edge page: keep it below the status bar.
                     modifier = Modifier.statusBarsPadding().padding(horizontal = Spacing.md, vertical = Spacing.sm).tourTarget("home.verify"),
@@ -196,11 +209,15 @@ fun OverviewScreen(
                 location = childLocation,
                 place = currentPlace,
                 online = state.online,
+                lastSeenMillis = state.lastSeenMillis,
                 batteryPercent = state.batteryPercent,
                 childName = state.childName.ifBlank { "Child" },
+                avatarSeed = kidKeyOf(selectedId),
+                waitingAsks = ownAsks,
                 mapStyle = mapStyle,
                 onOpenSwitcher = { showChildSheet = true },
                 onOpenAlerts = onOpenAlerts,
+                onOpenSettings = onSettings,
                 onOpenMap = onOpenMap,
             )
             }
@@ -216,7 +233,9 @@ fun OverviewScreen(
                 )
             }
         }
-        // Missing protections, loudly, near the top.
+        // What needs the parent on the child's phone, under one heading: missing
+        // protections and location problems (two different card styles before;
+        // location showed even when all was well).
         state.permissions?.let { perms ->
             val missing = missingProtections(perms, uninstallWanted)
             if (missing.isNotEmpty()) {
@@ -231,20 +250,21 @@ fun OverviewScreen(
                 }
             }
         }
-        // Location health: surfaces why location might be stale (offline, GPS off,
-        // background-location permission, battery saver, battery optimization, …).
         item(key = "locationHealth") {
             val healthLoc by viewModel.childLocation.collectAsStateWithLifecycle()
             val locStatus by viewModel.locationStatus.collectAsStateWithLifecycle()
-            Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.locationHealth")) {
-                DashSection("Location health") {
-                    LocationHealthCard(
-                        online = state.online,
-                        lastSeenMillis = state.lastSeenMillis,
-                        locationTimestampMillis = healthLoc?.timestampMillis ?: 0L,
-                        perms = state.permissions,
-                        status = locStatus,
-                    )
+            val health = locationHealth(state.online, state.lastSeenMillis, healthLoc?.timestampMillis ?: 0L, state.permissions, locStatus)
+            if (health.needsAttention) {
+                Box(Modifier.padding(horizontal = Spacing.lg)) {
+                    DashSection("Location") {
+                        LocationHealthCard(
+                            online = state.online,
+                            lastSeenMillis = state.lastSeenMillis,
+                            locationTimestampMillis = healthLoc?.timestampMillis ?: 0L,
+                            perms = state.permissions,
+                            status = locStatus,
+                        )
+                    }
                 }
             }
         }
@@ -283,10 +303,10 @@ fun OverviewScreen(
                 }
             }
         }
-        // Focus modes.
+        // Focus times.
         item(key = "focus") {
             Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.focusCard")) {
-                DashSection("Focus modes") {
+                DashSection("Focus times") {
                     com.shahaabapps.watchdog.feature.focus.FocusCard(
                         settings = focus,
                         onEdit = { showFocusSheet = true },
@@ -304,21 +324,6 @@ fun OverviewScreen(
                         blocked = protection.uninstallBlocked,
                         onClick = { showProtectionSheet = true },
                     )
-                }
-            }
-        }
-        // App installs.
-        item(key = "installs") {
-            Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.installs")) {
-                DashSection("App installs") {
-                    CupertinoCard {
-                        CupertinoListRow(
-                            title = "Control app installs",
-                            subtitle = "Allow or block sideloaded apps by package",
-                            showDivider = false,
-                            onClick = onOpenInstallGuard,
-                        )
-                    }
                 }
             }
         }
@@ -352,48 +357,24 @@ fun OverviewScreen(
                 }
             }
         }
-        // Battery.
-        item(key = "battery") {
-            Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.battery")) {
-                DashSection("Battery") {
-                    BatteryCard(
-                        percentNow = state.batteryPercent,
-                        charging = state.charging,
-                        drainPerHour = state.batteryDrainPerHour,
-                        stats = state.batteryStats,
-                    )
-                }
-            }
-        }
-        // Device temperature — appears as soon as the child reports a live reading;
-        // the hourly graph fills in over time.
-        if (state.temperatureTenthsC > 0 || state.batteryStats?.hourly?.any { it.tempTenthsC > 0 } == true) {
-            item(key = "temperature") {
-                Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.temperature")) {
-                    DashSection("Temperature") {
-                        TemperatureCard(currentTenthsC = state.temperatureTenthsC, stats = state.batteryStats)
-                    }
-                }
-            }
-        }
-        // Location tracking mode.
-        item(key = "tracking") {
-            Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.tracking")) {
-                DashSection("Location tracking") {
-                    TrackingCard(mode = trackingMode, onSelect = { viewModel.setTrackingMode(it) })
-                }
-            }
-        }
-        // Permissions on the child's phone.
-        state.permissions?.let { perms ->
-            item(key = "permissions") {
-                Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.permissions")) {
-                    DashSection("Permissions on ${phoneOf(state.childName)}") {
-                        PermissionsCard(
-                            perms,
-                            showStorage = installGuardEnabled,
-                            uninstallWanted = uninstallWanted,
-                            onRequest = { viewModel.requestPermission(it) },
+        // Battery, temperature, tracking mode and permissions live on the Phone
+        // screen: they made the dashboard about seven screens long.
+        item(key = "phone") {
+            Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.phone")) {
+                DashSection(phoneOf(state.childName).replaceFirstChar { it.uppercase() }) {
+                    val missingPerms = state.permissions?.let { missingPermissionCount(it, installGuardEnabled, uninstallWanted) } ?: 0
+                    CupertinoCard {
+                        CupertinoListRow(
+                            title = "Battery, location and permissions",
+                            subtitle = buildList {
+                                if (state.batteryPercent > 0) add("${state.batteryPercent}% battery" + if (state.charging) ", charging" else "")
+                                add(when (trackingMode) { com.shahaabapps.core.model.TrackingMode.SAVER -> "Saver"; com.shahaabapps.core.model.TrackingMode.ADAPTIVE -> "Balanced"; com.shahaabapps.core.model.TrackingMode.HIGH -> "High" } + " tracking")
+                                add(if (missingPerms == 0) "permissions OK" else if (missingPerms == 1) "1 permission missing" else "$missingPerms permissions missing")
+                            }.joinToString(" · "),
+                            leadingIcon = Icons.Filled.PhoneAndroid,
+                            showDivider = false,
+                            onClick = onOpenPhone,
+                            trailing = { com.shahaabapps.core.ui.components.CupertinoDisclosure() },
                         )
                     }
                 }
@@ -401,6 +382,19 @@ fun OverviewScreen(
         }
         // Next scheduled downtime banner.
         item(key = "bedtime") { Box(Modifier.padding(horizontal = Spacing.lg)) { BedtimeBanner(focus = focus) } }
+    }
+    // Once scrolled, a solid strip behind the status bar: cards slid under the
+    // clock and icons. At the top the map stays full-bleed behind it.
+    val scrolled by androidx.compose.runtime.remember {
+        androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 200 }
+    }
+    if (scrolled) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(AppTheme.colors.groupedBackground),
+        )
     }
     }
 
@@ -410,6 +404,7 @@ fun OverviewScreen(
             TourLayer()
             ChildSwitcherSheet(
                 childNames = childNames,
+                kidKeyOf = kidKeyOf,
                 pendingCounts = pendingCounts,
                 selectedId = selectedId,
                 onSelectChild = { showChildSheet = false; onSelectChild(it) },
@@ -417,7 +412,6 @@ fun OverviewScreen(
                 onManage = { showChildSheet = false; onManage() },
                 onOpenGuide = { showChildSheet = false; onOpenGuide() },
                 onSettings = { showChildSheet = false; onSettings() },
-                onSignOut = { showChildSheet = false; onSignOut() },
             )
         }
     }
@@ -469,6 +463,10 @@ fun OverviewScreen(
                 initialAlerts = protectionAlerts,
                 initial = protection,
                 onDirtyChange = { protectionDirty = it },
+                onOpenInstallGuard = {
+                    // Leaving for another screen drops unsaved changes, as closing does.
+                    if (protectionDirty) askDiscard = true else { showProtectionSheet = false; onOpenInstallGuard() }
+                },
                 onSave = { uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts ->
                     protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked)
                     showProtectionSheet = false
@@ -508,6 +506,7 @@ fun OverviewScreen(
  */
 @Composable
 private fun VerifyConnectionBanner(
+    childName: String,
     onVerify: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -527,13 +526,13 @@ private fun VerifyConnectionBanner(
             )
             Column(modifier = Modifier.weight(1f).padding(horizontal = Spacing.md)) {
                 Text(
-                    "Finish securing this connection",
+                    "Verify ${phoneOf(childName)}",
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    "Re-scan your child's code so their data is end-to-end encrypted and verified.",
+                    "Scan the code in Shield (Settings → Show secure code) so only you can read what it sends.",
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                 )
@@ -548,11 +547,15 @@ private fun HomeHero(
     location: ChildLocation?,
     place: String?,
     online: Boolean,
+    lastSeenMillis: Long,
     batteryPercent: Int,
     childName: String,
+    avatarSeed: String,
+    waitingAsks: Int,
     mapStyle: com.shahaabapps.watchdog.util.MapStyle,
     onOpenSwitcher: () -> Unit,
     onOpenAlerts: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenMap: () -> Unit,
 ) {
     Box(
@@ -596,8 +599,11 @@ private fun HomeHero(
         // Overlaid name pill + notifications bell.
         HomeTopRow(
             childName = childName,
+            avatarSeed = avatarSeed,
+            waitingAsks = waitingAsks,
             onOpenSwitcher = onOpenSwitcher,
             onOpenAlerts = onOpenAlerts,
+            onOpenSettings = onOpenSettings,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
@@ -611,8 +617,14 @@ private fun HomeHero(
                         .background(if (online) AppTheme.colors.success else Color.White.copy(alpha = 0.7f)),
                 )
                 Spacer(Modifier.width(6.dp))
+                // "Online" beside "updated 26 min ago" read as a contradiction:
+                // offline now says when the phone was last heard from.
                 Text(
-                    if (online) "Online" else "Offline",
+                    when {
+                        online -> "Online"
+                        lastSeenMillis > 0 -> "Last seen ${relativeTime(lastSeenMillis)}"
+                        else -> "Offline"
+                    },
                     color = Color.White,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -634,7 +646,8 @@ private fun HomeHero(
                 if (batteryPercent > 0) append("$batteryPercent% battery")
                 location?.let {
                     if (isNotEmpty()) append(" · ")
-                    append("updated ${relativeTime(it.timestampMillis)}")
+                    val age = System.currentTimeMillis() - it.timestampMillis
+                    append(if (age > STALE_LOCATION_MS) "location from ${relativeTime(it.timestampMillis)}" else "updated ${relativeTime(it.timestampMillis)}")
                 }
             }
             if (sub.isNotBlank()) {
@@ -647,33 +660,31 @@ private fun HomeHero(
 @Composable
 private fun HomeTopRow(
     childName: String,
+    avatarSeed: String,
+    waitingAsks: Int,
     onOpenSwitcher: () -> Unit,
     onOpenAlerts: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
         modifier = modifier.fillMaxWidth(),
     ) {
-        val initial = childName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
-        // Avatar + name pill; tap to switch child or add another.
+        // Avatar + name pill; tap to switch child or add another. It shrinks for a
+        // long name (which used to push the bell off the screen).
         Surface(
             shape = CircleShape,
             color = AppTheme.colors.card,
             border = androidx.compose.foundation.BorderStroke(1.dp, AppTheme.colors.separator),
-            modifier = Modifier.tourTarget("home.switcher").clip(CircleShape).clickable(onClick = onOpenSwitcher),
+            modifier = Modifier.weight(1f, fill = false).tourTarget("home.switcher").clip(CircleShape).clickable(onClick = onOpenSwitcher),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.height(48.dp).padding(start = 6.dp, end = 14.dp),
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(36.dp).clip(CircleShape)
-                        .background(AppTheme.colors.accent.copy(alpha = 0.16f)),
-                ) {
-                    Text(initial, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AppTheme.colors.accent)
-                }
+                com.shahaabapps.core.ui.components.Avatar(name = childName, photoUrl = null, size = 36.dp, childId = avatarSeed)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     childName,
@@ -682,6 +693,7 @@ private fun HomeTopRow(
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.Filled.ArrowDropDown, contentDescription = "Switch child", tint = AppTheme.colors.secondaryLabel)
@@ -694,8 +706,21 @@ private fun HomeTopRow(
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        // Notifications bell with unread dot.
+        Spacer(Modifier.width(12.dp))
+        // Settings was reachable only through the child switcher.
+        Surface(
+            shape = CircleShape,
+            color = AppTheme.colors.card,
+            border = androidx.compose.foundation.BorderStroke(1.dp, AppTheme.colors.separator),
+            modifier = Modifier.size(48.dp).clickable(onClick = onOpenSettings),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onBackground)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        // Notifications bell; the dot shows only while this child has an ask
+        // waiting (it was always drawn, so parents learned to ignore it).
         Box {
             Surface(
                 shape = CircleShape,
@@ -704,18 +729,28 @@ private fun HomeTopRow(
                 modifier = Modifier.size(48.dp).tourTarget("home.bell").clickable(onClick = onOpenAlerts),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Notifications, contentDescription = "Notifications", tint = MaterialTheme.colorScheme.onBackground)
+                    Icon(
+                        Icons.Filled.Notifications,
+                        contentDescription = when (waitingAsks) {
+                            0 -> "Notifications"
+                            1 -> "Notifications, 1 ask waiting"
+                            else -> "Notifications, $waitingAsks asks waiting"
+                        },
+                        tint = MaterialTheme.colorScheme.onBackground,
+                    )
                 }
             }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 10.dp, end = 11.dp)
-                    .size(9.dp)
-                    .clip(CircleShape)
-                    .background(AppTheme.colors.warn)
-                    .border(2.dp, AppTheme.colors.card, CircleShape),
-            )
+            if (waitingAsks > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 10.dp, end = 11.dp)
+                        .size(9.dp)
+                        .clip(CircleShape)
+                        .background(AppTheme.colors.destructive)
+                        .border(2.dp, AppTheme.colors.card, CircleShape),
+                )
+            }
         }
     }
 }
@@ -724,6 +759,7 @@ private fun HomeTopRow(
 @Composable
 private fun ChildSwitcherSheet(
     childNames: List<Pair<String, String>>,
+    kidKeyOf: (String) -> String = { it },
     pendingCounts: Map<String, Int> = emptyMap(),
     selectedId: String,
     onSelectChild: (String) -> Unit,
@@ -731,7 +767,6 @@ private fun ChildSwitcherSheet(
     onManage: () -> Unit,
     onOpenGuide: () -> Unit,
     onSettings: () -> Unit,
-    onSignOut: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -766,23 +801,14 @@ private fun ChildSwitcherSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(40.dp).clip(CircleShape)
-                            .background(AppTheme.colors.accent.copy(alpha = 0.16f)),
-                    ) {
-                        Text(
-                            name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AppTheme.colors.accent,
-                        )
-                    }
+                    com.shahaabapps.core.ui.components.Avatar(name = name.ifBlank { "Child" }, photoUrl = null, size = 40.dp, childId = kidKeyOf(id))
                     Spacer(Modifier.width(12.dp))
                     Text(
                         name.ifBlank { "Child" },
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
                     val asks = pendingCounts[id] ?: 0
@@ -867,30 +893,7 @@ private fun ChildSwitcherSheet(
             Spacer(Modifier.width(12.dp))
             Text("Settings", style = MaterialTheme.typography.bodyLarge, color = AppTheme.colors.secondaryLabel)
         }
-        // Log out (asks first: one stray tap used to sign out straight away)
-        var confirmLogout by remember { mutableStateOf(false) }
-        if (confirmLogout) {
-            com.shahaabapps.core.ui.components.ConfirmDialog(
-                title = "Log out?",
-                message = "This phone stops getting alerts until you sign in again.",
-                confirmText = "Log out",
-                onConfirm = { confirmLogout = false; onSignOut() },
-                onDismiss = { confirmLogout = false },
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .tourTarget("sheet.logout")
-                .clip(RoundedCornerShape(18.dp))
-                .clickable { confirmLogout = true }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-        ) {
-            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = AppTheme.colors.destructive)
-            Spacer(Modifier.width(12.dp))
-            Text("Log out", style = MaterialTheme.typography.bodyLarge, color = AppTheme.colors.destructive)
-        }
+        // Sign out lives in Settings: it sat a thumb away from the child list here.
     }
 }
 
@@ -982,7 +985,7 @@ private fun StatusHero(
     }
 }
 
-/** Four big quick-action tiles; Ring is the primary (dark) one. */
+/** Four quick-action tiles, all the same weight (Ring, the loudest action, used to stand out as if it were on). */
 @Composable
 private fun QuickActions(
     onRing: () -> Unit,
@@ -991,10 +994,10 @@ private fun QuickActions(
     onFocus: () -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        QuickActionTile("Ring", Icons.Filled.NotificationsActive, primary = true, onClick = onRing, modifier = Modifier.weight(1f).tourTarget("home.ring"))
+        QuickActionTile("Ring", Icons.Filled.NotificationsActive, onClick = onRing, modifier = Modifier.weight(1f).tourTarget("home.ring"))
         QuickActionTile("Locate", Icons.Filled.MyLocation, onClick = onLocate, modifier = Modifier.weight(1f).tourTarget("home.locate"))
         QuickActionTile("Refresh", Icons.Filled.Refresh, onClick = onRefresh, modifier = Modifier.weight(1f).tourTarget("home.refresh"))
-        QuickActionTile("Focus", Icons.Filled.Bedtime, onClick = onFocus, modifier = Modifier.weight(1f).tourTarget("home.focus"))
+        QuickActionTile("Focus times", Icons.Filled.Bedtime, onClick = onFocus, modifier = Modifier.weight(1f).tourTarget("home.focus"))
     }
 }
 
@@ -1070,13 +1073,13 @@ private fun ScreenTimeCard(totalMinutes: Int, yesterdayMinutes: Int?, weekMinute
                 val other = (totalMinutes - sumTop).coerceAtLeast(0)
                 Row(modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50))) {
                     apps.forEachIndexed { i, a ->
-                        Box(modifier = Modifier.weight(a.minutes.toFloat().coerceAtLeast(0.01f)).fillMaxHeight().background(USAGE_PALETTE[i % USAGE_PALETTE.size]))
+                        Box(modifier = Modifier.weight(a.minutes.toFloat().coerceAtLeast(0.01f)).fillMaxHeight().background(usageColor(i)))
                     }
                     if (other > 0) Box(modifier = Modifier.weight(other.toFloat()).fillMaxHeight().background(AppTheme.colors.separator.copy(alpha = 0.5f)))
                 }
                 apps.forEachIndexed { i, item ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(USAGE_PALETTE[i % USAGE_PALETTE.size]))
+                        Box(modifier = Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(usageColor(i)))
                         AppIcon(base64 = item.iconBase64, label = item.label, size = 28.dp, modifier = Modifier.padding(start = Spacing.sm))
                         Text(item.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = Spacing.sm))
                         Text(formatDuration(item.minutes), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
@@ -1509,8 +1512,10 @@ private fun TrackingCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(AppTheme.colors.separator.copy(alpha = 0.4f))
-                    .padding(3.dp),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                    .padding(3.dp)
+                    .selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 TrackSeg("Saver", mode == com.shahaabapps.core.model.TrackingMode.SAVER, Modifier.weight(1f)) {
@@ -1534,15 +1539,17 @@ private fun TrackSeg(label: String, selected: Boolean, modifier: Modifier = Modi
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) AppTheme.colors.accent else Color.Transparent)
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+            .heightIn(min = 44.dp)
             .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
+        // Grey on grey read as disabled: unselected options are full-contrast text.
         Text(
             label,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            color = if (selected) Color.White else AppTheme.colors.secondaryLabel,
+            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -1553,14 +1560,19 @@ private fun TrackSeg(label: String, selected: Boolean, modifier: Modifier = Modi
  * [com.shahaabapps.core.model.DevicePermissions]). Lists concrete problems with a
  * fix hint, or a green "all good" when nothing is wrong.
  */
-@Composable
-private fun LocationHealthCard(
+/** Why location might be stale: the exact cause, fix hints, and whether all is well. */
+private data class LocationHealth(val healthy: Boolean, val exact: String?, val hints: List<String>) {
+    /** Something the parent should act on (shown on the dashboard only then). */
+    val needsAttention: Boolean get() = !healthy && (exact != null || hints.isNotEmpty())
+}
+
+private fun locationHealth(
     online: Boolean,
     lastSeenMillis: Long,
     locationTimestampMillis: Long,
     perms: com.shahaabapps.core.model.DevicePermissions?,
     status: com.shahaabapps.core.model.LocationStatus?,
-) {
+): LocationHealth {
     val now = System.currentTimeMillis()
     // The service refreshes its diagnostic every ~2 min while alive; if it hasn't
     // in a while, the location service itself has stopped running.
@@ -1616,6 +1628,18 @@ private fun LocationHealthCard(
 
     val healthy = exact?.startsWith("Location is updating normally") == true ||
         (exact == null && status == null && hints.isEmpty() && online)
+    return LocationHealth(healthy, exact, hints)
+}
+
+@Composable
+private fun LocationHealthCard(
+    online: Boolean,
+    lastSeenMillis: Long,
+    locationTimestampMillis: Long,
+    perms: com.shahaabapps.core.model.DevicePermissions?,
+    status: com.shahaabapps.core.model.LocationStatus?,
+) {
+    val (healthy, exact, hints) = locationHealth(online, lastSeenMillis, locationTimestampMillis, perms, status)
 
     CupertinoCard {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -1780,6 +1804,22 @@ private fun PermissionsCard(
     }
     }
 }
+
+/** How many of the permissions listed on the Phone screen are missing. */
+private fun missingPermissionCount(
+    perms: com.shahaabapps.core.model.DevicePermissions,
+    showStorage: Boolean,
+    uninstallWanted: Boolean,
+): Int = listOf(
+    perms.locationAlways,
+    perms.adminActive || !uninstallWanted,
+    perms.accessibility,
+    perms.usageAccess,
+    perms.notifications,
+    perms.batteryUnrestricted,
+    perms.fullScreenAlarm,
+    perms.storageAccess || !showStorage,
+).count { !it }
 
 /** The permission key whose "Request" the walk-through spotlights (the first missing one). */
 private val LocalFirstMissingPerm = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
@@ -1972,7 +2012,7 @@ private fun ProtectionCard(blocked: Boolean, onClick: () -> Unit) {
             Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
                 Text("Prevent uninstall", style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    if (blocked) "On · a PIN is required to remove Shield" else "Off · tap to protect Shield",
+                    if (blocked) "A PIN is needed to remove Shield" else "Tap to protect Shield",
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                 )
@@ -1999,6 +2039,8 @@ private fun ProtectionEditor(
         alerts: com.shahaabapps.core.model.AlertSettings,
     ) -> Unit,
     onDirtyChange: (Boolean) -> Unit = {},
+    /** Installs from outside the Play Store (its own screen), offered with the new-apps choice. */
+    onOpenInstallGuard: (() -> Unit)? = null,
 ) {
     var blocked by remember { mutableStateOf(initial.uninstallBlocked) }
     var lockSettings by remember { mutableStateOf(initial.lockSettings) }
@@ -2103,7 +2145,7 @@ private fun ProtectionEditor(
                     ),
                     Triple(
                         "Supervise until reviewed",
-                        "They work straight away, with a screenshot every minute, until you review them",
+                        "They work straight away; you get a screenshot about once a minute while one is open, until you review it",
                         { blockNewApps = true; newAppsBlocked = false },
                     ),
                     Triple(
@@ -2121,13 +2163,24 @@ private fun ProtectionEditor(
                     CupertinoListRow(
                         title = title,
                         subtitle = subtitle,
-                        showDivider = index < newAppOptions.lastIndex,
+                        showDivider = index < newAppOptions.lastIndex || onOpenInstallGuard != null,
                         onClick = choose,
                         trailing = {
                             if (index == selected) {
                                 Icon(Icons.Filled.Check, contentDescription = "Selected", tint = AppTheme.colors.accent)
                             }
                         },
+                    )
+                }
+                // One place for new apps: this used to be a separate dashboard card.
+                if (onOpenInstallGuard != null) {
+                    CupertinoListRow(
+                        title = "Apps from outside the Play Store",
+                        subtitle = "Approve or block them before they install",
+                        leadingIcon = Icons.Filled.InstallMobile,
+                        showDivider = false,
+                        onClick = onOpenInstallGuard,
+                        trailing = { com.shahaabapps.core.ui.components.CupertinoDisclosure() },
                     )
                 }
             }
@@ -2186,12 +2239,13 @@ private fun MultiWindowBlockPicker(
     onSelect: (com.shahaabapps.core.model.MultiWindowBlock) -> Unit,
 ) {
     val options = listOf(
-        Triple(com.shahaabapps.core.model.MultiWindowBlock.OFF, "Off",
+        // "Off — apps can open in a pop-up" read as the opposite of what Off meant.
+        Triple(com.shahaabapps.core.model.MultiWindowBlock.OFF, "Allow pop-ups",
             "Apps can open in a pop-up, split screen or picture-in-picture."),
-        Triple(com.shahaabapps.core.model.MultiWindowBlock.FOCUS, "During Bedtime & School",
-            "Only during focus times, any app opened that way is covered and closed."),
-        Triple(com.shahaabapps.core.model.MultiWindowBlock.ALWAYS, "Always",
-            "Any app opened that way is always covered and closed. Calls still work."),
+        Triple(com.shahaabapps.core.model.MultiWindowBlock.FOCUS, "Block during Focus times",
+            "During Bedtime and School, any app opened that way is covered and closed."),
+        Triple(com.shahaabapps.core.model.MultiWindowBlock.ALWAYS, "Always block",
+            "Any app opened that way is covered and closed. Calls still work."),
     )
     Column {
         // Same heading style as "New apps" and "Alerts" in this sheet.
@@ -2227,6 +2281,13 @@ private fun AlertRow(title: String, subtitle: String, checked: Boolean, showDivi
         trailing = { CupertinoSwitch(checked = checked, onCheckedChange = onChange) },
     )
 }
+
+/**
+ * The i-th app's colour in the screen-time bar. The first follows the theme's
+ * accent: fixed navy vanished on the dark card.
+ */
+@Composable
+private fun usageColor(i: Int): Color = if (i % USAGE_PALETTE.size == 0) AppTheme.colors.accent else USAGE_PALETTE[i % USAGE_PALETTE.size]
 
 // Navy shades + the brand gold + a neutral grey, so per-app bars stay
 // distinguishable without introducing a third brand colour.
@@ -2358,3 +2419,84 @@ private val LocalOtherAsks = androidx.compose.runtime.compositionLocalOf { 0 }
 
 private fun Modifier.androidxSemantics(description: String): Modifier =
     this.semantics { contentDescription = description }
+
+/** A location older than this is labelled "location from …" rather than "updated …". */
+private const val STALE_LOCATION_MS = 10 * 60_000L
+
+/**
+ * The child's phone in detail: battery, temperature, location health, tracking
+ * mode and Shield's permissions. Moved off the dashboard, which they made about
+ * seven screens long. Reached from the dashboard's phone row.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PhoneScreen(
+    onBack: () -> Unit,
+    viewModel: OverviewViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val trackingMode by viewModel.trackingMode.collectAsStateWithLifecycle()
+    val installGuardEnabled by viewModel.installGuardEnabled.collectAsStateWithLifecycle()
+    val uninstallWanted by viewModel.uninstallProtectionWanted.collectAsStateWithLifecycle()
+    val loc by viewModel.childLocation.collectAsStateWithLifecycle()
+    val locStatus by viewModel.locationStatus.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+        com.shahaabapps.core.ui.components.GuardianHeader(
+            title = phoneOf(state.childName).replaceFirstChar { it.uppercase() },
+            onBack = onBack,
+        )
+        androidx.compose.foundation.lazy.LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.xl,
+            ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            item(key = "battery") {
+                DashSection("Battery") {
+                    BatteryCard(
+                        percentNow = state.batteryPercent,
+                        charging = state.charging,
+                        drainPerHour = state.batteryDrainPerHour,
+                        stats = state.batteryStats,
+                    )
+                }
+            }
+            if (state.temperatureTenthsC > 0 || state.batteryStats?.hourly?.any { it.tempTenthsC > 0 } == true) {
+                item(key = "temperature") {
+                    DashSection("Temperature") {
+                        TemperatureCard(currentTenthsC = state.temperatureTenthsC, stats = state.batteryStats)
+                    }
+                }
+            }
+            item(key = "location") {
+                DashSection("Location health") {
+                    LocationHealthCard(
+                        online = state.online,
+                        lastSeenMillis = state.lastSeenMillis,
+                        locationTimestampMillis = loc?.timestampMillis ?: 0L,
+                        perms = state.permissions,
+                        status = locStatus,
+                    )
+                }
+            }
+            item(key = "tracking") {
+                DashSection("Location tracking") {
+                    TrackingCard(mode = trackingMode, onSelect = { viewModel.setTrackingMode(it) })
+                }
+            }
+            state.permissions?.let { perms ->
+                item(key = "permissions") {
+                    DashSection("Permissions") {
+                        PermissionsCard(
+                            perms,
+                            showStorage = installGuardEnabled,
+                            uninstallWanted = uninstallWanted,
+                            onRequest = { viewModel.requestPermission(it) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,5 +1,8 @@
 package com.shahaabapps.watchdog.feature.focus
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,6 +59,8 @@ import com.shahaabapps.core.ui.tour.tourTarget
 private val BEDTIME_TINT = Color(0xFF7C6FF0)
 private val SCHOOL_TINT = Color(0xFFF59E0B)
 private val DAY_LABELS = listOf("M", "T", "W", "T", "F", "S", "S")
+private val DAY_SHORT = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+private val DAY_NAMES = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 private fun clock(minute: Int): String {
     val h = (minute / 60) % 24
@@ -74,7 +79,8 @@ private fun daysSummary(days: Set<Int>): String = when {
     days == setOf(1, 2, 3, 4, 5) -> "Weekdays"
     days == setOf(6, 7) -> "Weekends"
     days.isEmpty() -> "No days"
-    else -> days.sorted().joinToString(" ") { DAY_LABELS[it - 1] }
+    // "M T T" was ambiguous (Tuesday or Thursday?).
+    else -> days.sorted().joinToString(", ") { DAY_SHORT[it - 1] }
 }
 
 /** Compact summary card shown on the dashboard; tap to edit. */
@@ -117,7 +123,7 @@ private fun FocusSummaryRow(icon: ImageVector, tint: Color, title: String, windo
                 if (window.enabled) {
                     "${clock(window.startMinute)} – ${clock(window.endMinute)} · ${daysSummary(window.days)}"
                 } else {
-                    "Off · tap to schedule"
+                    "Tap to set a schedule"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
@@ -151,11 +157,10 @@ fun FocusEditor(
             .padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text("Focus modes", style = MaterialTheme.typography.headlineMedium)
-        TimeZoneRow(zones = zones, childName = childName, onSetZone = onSetZone)
+        Text("Focus times", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Apps are blocked on the child's phone during these hours. Phone calls still work, " +
-                "plus any apps you allow for each mode.",
+            "Apps are blocked on ${childName.ifBlank { "your child" }}'s phone during these hours. Phone calls still work, " +
+                "plus any apps you allow for each one.",
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
         )
@@ -177,6 +182,8 @@ fun FocusEditor(
             onChange = { school = it },
             modifier = Modifier.tourTarget("focus.school"),
         )
+        // Below the schedules: it led the sheet, ahead of what parents came for.
+        TimeZoneRow(zones = zones, childName = childName, onSetZone = onSetZone)
         CupertinoPrimaryButton(
             text = "Save",
             onClick = { onSave(FocusSettings(bedtime = bedtime, school = school)) },
@@ -312,12 +319,15 @@ private fun DayPicker(days: Set<Int>, tint: Color, onToggle: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         (1..7).forEach { day ->
             val on = day in days
+            // A checkbox per day for TalkBack: it read "T" twice and never said on or off.
             Box(
                 modifier = Modifier
                     .weight(1f)
+                    .heightIn(min = 48.dp)
                     .clip(CircleShape)
                     .background(if (on) tint else tint.copy(alpha = 0.10f))
-                    .clickable { onToggle(day) }
+                    .toggleable(value = on, role = androidx.compose.ui.semantics.Role.Checkbox) { onToggle(day) }
+                    .semantics { contentDescription = DAY_NAMES[day - 1] }
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -451,13 +461,13 @@ private fun TimeZoneRow(zones: ChildZones, childName: String, onSetZone: (String
             Text("Time zone", style = MaterialTheme.typography.bodyLarge)
             Text(
                 if (zones.home.isBlank()) "Not set yet · tap to choose"
-                else "Schedules follow $who's time: ${zoneCity(zones.home)} (${zoneOffsetLabel(zones.home)})",
+                else "Times are $who's local time (${zoneCity(zones.home)}) · tap to change",
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )
             if (zones.away) {
                 Text(
-                    "The phone is on ${zoneCity(zones.phone)} time (${zoneOffsetLabel(zones.phone)}). " +
+                    "The phone is on ${zoneCity(zones.phone)} time. " +
                         "Switch if $who is travelling.",
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.destructive,

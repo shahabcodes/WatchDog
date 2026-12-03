@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +43,7 @@ fun CupertinoSegmentedControl(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    height: androidx.compose.ui.unit.Dp = 38.dp,
+    height: androidx.compose.ui.unit.Dp = 44.dp,
 ) {
     val count = options.size.coerceAtLeast(1)
     val accent = AppTheme.colors.accent
@@ -51,7 +52,9 @@ fun CupertinoSegmentedControl(
         modifier = modifier
             .height(height)
             .clip(RoundedCornerShape(12.dp))
-            .background(AppTheme.colors.separator.copy(alpha = 0.7f)),
+            // A grey track with grey labels read as disabled: a defined track and full-contrast labels.
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(3.dp)) {
             val segWidth = maxWidth / count
@@ -67,7 +70,7 @@ fun CupertinoSegmentedControl(
                 color = AppTheme.colors.card,
                 tonalElevation = 2.dp,
                 shadowElevation = 2.dp,
-                border = BorderStroke(0.5.dp, accent.copy(alpha = 0.25f)),
+                border = BorderStroke(1.5.dp, accent),
                 modifier = Modifier
                     .offset(x = thumbOffset)
                     .width(segWidth)
@@ -82,7 +85,11 @@ fun CupertinoSegmentedControl(
                             .width(segWidth)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(9.dp))
-                            .clickable { onSelect(i) },
+                            .selectable(
+                                selected = selected,
+                                role = androidx.compose.ui.semantics.Role.RadioButton,
+                                onClick = { onSelect(i) },
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -90,7 +97,7 @@ fun CupertinoSegmentedControl(
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (selected) accent else AppTheme.colors.secondaryLabel,
+                            color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }

@@ -34,7 +34,7 @@ object Walkthrough {
         step(HOME, "home.ring", "Ring", "Type a message if you like, then tap \"Ring now\". Their phone plays a loud alarm, even on silent, and shows your message."),
         step(HOME, "home.locate", "Locate", "Jumps to the Map tab. It doesn't ask the phone for a new location."),
         step(HOME, "home.refresh", "Refresh", "Asks your child's phone for a fresh, precise location. It may arrive a moment after the spinner stops."),
-        step(HOME, "home.focus", "Focus", "Edits the Bedtime and School schedules, the hours when apps pause."),
+        step(HOME, "home.focus", "Focus times", "Edits the Bedtime and School schedules, the hours when apps pause."),
 
         // ---- Focus sheet ----
         step(HOME, "focus.zone", "Time zone", "Schedules follow your child's home time zone. Tap to pick \"Use the phone's zone\" or search for a city; it saves straight away.", scene = "home.focus"),
@@ -44,19 +44,15 @@ object Walkthrough {
 
         // ---- Home cards ----
         step(HOME, "home.protectionIncomplete", "Protection incomplete", "Appears when something is off on your child's phone, like app blocking or a fake-location app. Most fixes are in Shield → Me → SET UP."),
-        step(HOME, "home.locationHealth", "Location health", "A green tick means location is updating normally. An orange icon explains the problem and how to fix it on their phone."),
+        step(HOME, "home.phone", "Their phone", "Battery, temperature, location health, tracking mode and Shield's permissions. Tap it for the details; anything wrong with location also shows on the dashboard."),
         step(HOME, "home.screentime", "Screen time today", "Today's total compared with yesterday, and the top apps. Open Apps for every app."),
         step(HOME, "home.pendingApps", "New apps to review", "New apps are blocked or supervised (your choice in Protection) until you decide. Tap \"Keep supervised\", \"Allow\" or \"Block\"."),
         step(HOME, "shot.capture", "See their screen", "Tap \"Capture\" for a snapshot of what's on their screen now. It needs the phone online and Accessibility on for Shield."),
         step(HOME, "shot.gallery", "Your screenshots", "Tap one to open it full screen. \"Save all\" copies them to Pictures/WatchDog; they're kept on this phone for 14 days."),
-        step(HOME, "home.focusCard", "Focus modes", "Your Bedtime and School schedules at a glance. Tap to edit them."),
+        step(HOME, "home.focusCard", "Focus times", "Your Bedtime and School schedules at a glance. Tap to edit them."),
         step(HOME, "home.protection", "Prevent uninstall", "Set a removal PIN so Shield can't be removed, lock Shield's settings, block new apps and choose your safety alerts."),
-        step(HOME, "home.installs", "App installs", "Block apps installed from outside the Play Store, or allow only the ones you pick."),
+
         step(HOME, "home.week", "This week", "A 7-day screen-time chart with the daily average."),
-        step(HOME, "home.battery", "Battery", "The level, whether it's charging or how fast it drains, and recent hours. Tap the header for an hour-by-hour list."),
-        step(HOME, "home.temperature", "Temperature", "\"Normal\", \"Warm\" or \"Running hot\", with the peak reading. Tap the header to see each reading."),
-        step(HOME, "home.tracking", "Location tracking", "Pick \"Saver\", \"Balanced\" or \"High\". \"Balanced\" is recommended: precise while moving, light on battery when still."),
-        step(HOME, "home.permissions", "Permissions", "What Shield is allowed to do on their phone, with a green tick or an orange warning when something is missing."),
         step(HOME, "home.permRequest", "Request", "Sends your child an \"Action needed\" notification that opens the right setting."),
         step(HOME, "home.bedtime", "Next focus window", "When Bedtime or School next starts, and when apps unpause."),
 
@@ -85,7 +81,7 @@ object Walkthrough {
         step(ACTIVITY, "rule.block", "Allowed, Supervised or Blocked", "Allowed follows the limit and hours. Supervised also sends you screenshots at random moments while it's open. Blocked is always off.", scene = "activity.rule"),
         step(ACTIVITY, "rule.limit", "Daily limit", "The most time per day, from \"15m\" to \"3h\", or \"No limit\".", scene = "activity.rule"),
         step(ACTIVITY, "rule.hours", "Allowed hours", "Tap \"Add hours\" for a window. Outside these windows the app is blocked.", scene = "activity.rule"),
-        step(ACTIVITY, "rule.save", "Save", "Sends the rule to your child's phone. Limits and hours follow your child's time zone from Focus modes.", scene = "activity.rule"),
+        step(ACTIVITY, "rule.save", "Save", "Sends the rule to your child's phone. Limits and hours follow your child's time zone from Focus times.", scene = "activity.rule"),
 
         // ---- Notifications (the bell) ----
         step(ALERTS, "alerts.title", "Notifications", "Requests and place alerts for this child. Safety alerts arrive only as phone notifications."),
@@ -98,8 +94,7 @@ object Walkthrough {
         step(HOME, "sheet.add", "Add child", "Pair another phone by scanning its Shield code.", scene = "home.sheet"),
         step(HOME, "sheet.manage", "Manage children", "Parents, restoring a reinstalled phone, and removing a child.", scene = "home.sheet"),
         step(HOME, "sheet.guide", "App guide", "Starts this walk-through again any time.", scene = "home.sheet"),
-        step(HOME, "sheet.settings", "Settings", "Appearance, map style and your account.", scene = "home.sheet"),
-        step(HOME, "sheet.logout", "Log out", "Signs out after you confirm. This phone stops getting alerts.", scene = "home.sheet"),
+        step(HOME, "sheet.settings", "Settings", "Appearance, map style, your account and signing out. Also the gear next to the bell.", scene = "home.sheet"),
 
         // ---- Manage children ----
         step(MANAGE, "manage.card", "Each child", "Shows whether their phone is \"Online\" (checked in within 5 minutes) or \"Offline\"."),

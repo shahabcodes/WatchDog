@@ -25,10 +25,10 @@ object InstallGuide {
         TourStep(
             id = "whatsnew.installs",
             screen = "overview",
-            target = "home.installs",
-            title = "New: block sideloaded updates",
+            target = "home.protection",
+            title = "New: block updates from outside the Play Store",
             text = "Watch Dog can now stop an app you block from being updated from outside the Play Store, " +
-                "whichever folder or app the update comes from. Tap \"Show me how\" for a quick look.",
+                "whichever folder or app the update comes from. Find it in Protection, under New apps.",
         ),
     )
 

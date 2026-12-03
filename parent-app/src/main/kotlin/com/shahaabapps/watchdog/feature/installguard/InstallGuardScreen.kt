@@ -171,7 +171,7 @@ fun InstallGuardContent(
                         title = "Control sideloaded installs",
                         subtitle = "Block apps installed or updated from outside the Play Store",
                         showDivider = false,
-                        trailing = { Switch(checked = guard.enabled, onCheckedChange = onEnabled) },
+                        trailing = { com.shahaabapps.core.ui.components.CupertinoSwitch(checked = guard.enabled, onCheckedChange = onEnabled) },
                     )
                 }
             }
@@ -186,7 +186,7 @@ fun InstallGuardContent(
                                 subtitle = if (guard.allowlist) "Everything else is blocked from sideloading"
                                 else "Off: instead, block only the apps I pick below",
                                 showDivider = false,
-                                trailing = { Switch(checked = guard.allowlist, onCheckedChange = onAllowlist) },
+                                trailing = { com.shahaabapps.core.ui.components.CupertinoSwitch(checked = guard.allowlist, onCheckedChange = onAllowlist) },
                             )
                         }
                     }
@@ -433,6 +433,6 @@ private fun AppToggleRow(
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        com.shahaabapps.core.ui.components.CupertinoSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

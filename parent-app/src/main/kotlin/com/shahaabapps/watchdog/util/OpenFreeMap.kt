@@ -79,7 +79,7 @@ enum class MapStyle(
     THREE_D("3D", "Tilted view with buildings", OPENFREEMAP_STYLE, MAP_TILT_DEGREES),
     LIBERTY("Standard", "Flat, detailed streets", OPENFREEMAP_STYLE, 0.0),
     BRIGHT("Bright", "Light, high-contrast", "https://tiles.openfreemap.org/styles/bright", 0.0),
-    POSITRON("Positron", "Minimal, muted", "https://tiles.openfreemap.org/styles/positron", 0.0),
+    POSITRON("Muted", "Soft, low-contrast colours", "https://tiles.openfreemap.org/styles/positron", 0.0),
     DARK("Dark", "Dark everywhere", OPENFREEMAP_DARK_STYLE, 0.0),
     AUTO("Auto", "Dark at night, light by day", OPENFREEMAP_STYLE, 0.0, auto = true);
 

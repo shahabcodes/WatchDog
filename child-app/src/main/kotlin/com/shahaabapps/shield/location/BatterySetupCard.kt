@@ -6,10 +6,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,13 +17,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.ui.SetupActionButton
 
 /**
  * Asks the user to exempt Shield from battery optimization and points them at the
@@ -57,7 +55,7 @@ fun BatterySetupCard(modifier: Modifier = Modifier) {
                     color = AppTheme.colors.secondaryLabel,
                 )
                 ActionRow(
-                    title = "Unrestricted battery",
+                    title = "Run in the background",
                     granted = false,
                     onEnable = { requestBatteryExemption(context) },
                 )
@@ -65,19 +63,10 @@ fun BatterySetupCard(modifier: Modifier = Modifier) {
             // Autostart lives in OEM settings with no standard API — always offer
             // the shortcut so parents can enable it manually.
             CupertinoListRow(
-                title = "Auto-start on boot",
-                subtitle = "On some phones (Xiaomi, Oppo, Vivo…) enable this in app settings",
+                title = "Start when the phone turns on",
+                subtitle = "Some phones need this turned on in Shield's app settings",
                 showDivider = false,
-                trailing = {
-                    Text(
-                        text = "Open",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = AppTheme.colors.accent,
-                        modifier = Modifier
-                            .clickable { openAppSettings(context) }
-                            .padding(horizontal = Spacing.sm, vertical = 4.dp),
-                    )
-                },
+                trailing = { SetupActionButton("Open", onClick = { openAppSettings(context) }) },
             )
         }
     }
@@ -92,14 +81,7 @@ private fun ActionRow(title: String, granted: Boolean, onEnable: () -> Unit) {
             if (granted) {
                 StatusChip(text = "On", color = AppTheme.colors.success)
             } else {
-                Text(
-                    text = "Allow",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = AppTheme.colors.accent,
-                    modifier = Modifier
-                        .clickable(onClick = onEnable)
-                        .padding(horizontal = Spacing.sm, vertical = 4.dp),
-                )
+                SetupActionButton("Allow", onClick = onEnable)
             }
         },
     )

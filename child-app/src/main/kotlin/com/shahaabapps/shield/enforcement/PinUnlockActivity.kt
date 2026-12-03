@@ -46,6 +46,7 @@ class PinUnlockActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             AppTheme {
+                com.shahaabapps.shield.ui.SystemBarIcons(lightBackground = !com.shahaabapps.shield.ui.isAppDark)
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     PinUnlockScreen(onDone = { finish() })
                 }

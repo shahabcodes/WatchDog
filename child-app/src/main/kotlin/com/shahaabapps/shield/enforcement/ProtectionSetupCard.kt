@@ -1,9 +1,7 @@
 package com.shahaabapps.shield.enforcement
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.MaterialTheme
@@ -15,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,6 +21,7 @@ import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.ui.SetupActionButton
 
 /**
  * Shown only when a parent has turned on uninstall protection: prompts the child
@@ -54,14 +52,9 @@ fun ProtectionSetupCard(
                     subtitle = "Parent PIN required",
                     showDivider = false,
                     trailing = {
-                        Text(
-                            text = "Enter PIN",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = AppTheme.colors.accent,
-                            modifier = Modifier
-                                .clickable { context.startActivity(android.content.Intent(context, PinUnlockActivity::class.java)) }
-                                .padding(horizontal = Spacing.sm, vertical = 4.dp),
-                        )
+                        SetupActionButton("Enter PIN", onClick = {
+                            context.startActivity(android.content.Intent(context, PinUnlockActivity::class.java))
+                        })
                     },
                 )
             } else {
@@ -75,16 +68,7 @@ fun ProtectionSetupCard(
                     title = "Device admin",
                     showDivider = false,
                     leadingIcon = Icons.Filled.Lock,
-                    trailing = {
-                        Text(
-                            text = "Enable",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = AppTheme.colors.accent,
-                            modifier = Modifier
-                                .clickable { context.startActivity(DeviceAdmin.addIntent(context)) }
-                                .padding(horizontal = Spacing.sm, vertical = 4.dp),
-                        )
-                    },
+                    trailing = { SetupActionButton("Turn on", onClick = { context.startActivity(DeviceAdmin.addIntent(context)) }) },
                 )
             }
         }

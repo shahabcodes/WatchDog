@@ -33,6 +33,11 @@ data class MyApp(
     val hasHours: Boolean = false,
     /** A "remove the set hours" ask is already waiting for the parent. */
     val askedHours: Boolean = false,
+    /** The waiting ask shown on this row (supervised use or set hours), to show its age and cancel it. */
+    val askId: String = "",
+    val askedAtMillis: Long = 0L,
+    /** The parent answered this row's last ask "Not now" a short while ago. */
+    val notNow: Boolean = false,
 )
 
 data class MyAppsState(
@@ -66,23 +71,34 @@ class MyAppsViewModel @Inject constructor(
                 requestRepository.observe(childId, 30),
             ) { apps, rules, pending, usage, requests ->
                 val byPkg = apps.associateBy { it.packageName }
-                val asked = requests
-                    .filter { it.status == RequestStatus.PENDING && it.kind == RequestKind.SUPERVISED_ACCESS }
-                    .map { it.appPackage }.toSet()
-                val askedHours = requests
-                    .filter { it.status == RequestStatus.PENDING && it.kind == RequestKind.LIFT_HOURS }
-                    .map { it.appPackage }.toSet()
+                // Newest ask per app for each kind (requests come newest first).
+                fun latest(kind: RequestKind) = requests.filter { it.kind == kind }
+                    .groupBy { it.appPackage }.mapValues { it.value.first() }
+                val supervisedAsks = latest(RequestKind.SUPERVISED_ACCESS)
+                val hoursAsks = latest(RequestKind.LIFT_HOURS)
+                val now = System.currentTimeMillis()
+                fun TimeRequest.waiting() = status == RequestStatus.PENDING
+                fun TimeRequest.saidNotNow() =
+                    status == RequestStatus.DENIED && now - respondedAtMillis < com.shahaabapps.shield.feature.ask.NOT_NOW_SHOWN_MS
+                fun MyApp.withAsk(r: TimeRequest?) = when {
+                    r == null -> this
+                    r.waiting() -> copy(askId = r.id, askedAtMillis = r.createdAtMillis)
+                    r.saidNotNow() -> copy(notNow = true)
+                    else -> this
+                }
                 fun app(pkg: String, fallback: String, detail: String) = byPkg[pkg]?.let {
-                    MyApp(pkg, it.label.ifBlank { fallback.ifBlank { pkg } }, it.icon, detail, pkg in asked)
+                    MyApp(pkg, it.label.ifBlank { fallback.ifBlank { pkg } }, it.icon, detail, supervisedAsks[pkg]?.waiting() == true)
                 }
                 val ruledPkgs = rules.map { it.packageName }.toSet()
                 val newBlocked = com.shahaabapps.shield.enforcement.ProtectionLocalStore.isBlockNewApps(context) &&
                     com.shahaabapps.shield.enforcement.ProtectionLocalStore.isNewAppsBlocked(context)
                 val newApps = pending.filter { it.packageName !in ruledPkgs }
-                val blocked = rules.filter { it.blocked }
-                    .mapNotNull { app(it.packageName, it.appLabel, "Always blocked") } +
-                    (if (newBlocked) newApps else emptyList())
-                        .mapNotNull { app(it.packageName, it.label, "New app: blocked until your parent allows it") }
+                val blocked = (
+                    rules.filter { it.blocked }
+                        .mapNotNull { app(it.packageName, it.appLabel, "Always blocked") } +
+                        (if (newBlocked) newApps else emptyList())
+                            .mapNotNull { app(it.packageName, it.label, "New app: blocked until your parent allows it") }
+                    ).map { it.withAsk(supervisedAsks[it.packageName]) }
                 val restricted = rules.filter {
                     !it.blocked && (
                         it.dailyLimitMinutes != null || it.schedule.isNotEmpty() ||
@@ -106,7 +122,8 @@ class MyAppsViewModel @Inject constructor(
                             }
                         }
                         app(r.packageName, r.appLabel, parts.joinToString(" · "))
-                            ?.copy(hasHours = r.schedule.isNotEmpty(), askedHours = r.packageName in askedHours)
+                            ?.copy(hasHours = r.schedule.isNotEmpty(), askedHours = hoursAsks[r.packageName]?.waiting() == true)
+                            ?.let { if (it.hasHours) it.withAsk(hoursAsks[r.packageName]) else it }
                     }
                 val ruled = rules.map { it.packageName }.toSet()
                 val supervised = rules.filter { it.watched }
@@ -133,6 +150,13 @@ class MyAppsViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /** Withdraw a waiting ask. */
+    fun cancelAsk(requestId: String) {
+        val id = childId ?: return
+        if (requestId.isBlank()) return
+        viewModelScope.launch { runCatching { requestRepository.cancel(id, requestId) } }
     }
 
     /** Ask the parent to remove this app's allowed/blocked hours. */

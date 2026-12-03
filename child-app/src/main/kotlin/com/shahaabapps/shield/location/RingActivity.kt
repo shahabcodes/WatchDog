@@ -95,6 +95,7 @@ class RingActivity : ComponentActivity() {
 
         setContent {
             LighthouseType {
+                com.shahaabapps.shield.ui.SystemBarIcons(lightBackground = false)
                 androidx.compose.runtime.key(ringId) {
                     RingScreen(
                         message = message,

@@ -21,7 +21,9 @@ import com.shahaabapps.shield.ui.ChildAppState
 import com.shahaabapps.shield.ui.ChildAppViewModel
 import com.shahaabapps.shield.ui.ErrorScreen
 import com.shahaabapps.shield.ui.LoadingScreen
+import com.shahaabapps.shield.ui.SystemBarIcons
 import com.shahaabapps.shield.ui.ThemeViewModel
+import com.shahaabapps.shield.ui.isAppDark
 import com.shahaabapps.core.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -68,6 +70,9 @@ private fun ChildAppRoot(
     viewModel: ChildAppViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // The pairing screen is always cream; everything else follows Shield's theme.
+    SystemBarIcons(lightBackground = state is ChildAppState.Pairing || !isAppDark)
 
     when (val current = state) {
         ChildAppState.Loading -> LoadingScreen(Modifier)

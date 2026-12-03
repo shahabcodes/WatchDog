@@ -30,6 +30,13 @@ object RuleEvaluator {
                 return Decision(true, "Blocked at this time", BlockAttemptReason.HOURS)
             }
         }
+        if (rule.lockedAllowedHours.isNotEmpty()) {
+            val minuteOfDay = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+            val isoDayOfWeek = toIsoDayOfWeek(now.get(Calendar.DAY_OF_WEEK))
+            if (rule.lockedAllowedHours.any { !it.contains(isoDayOfWeek, minuteOfDay) }) {
+                return Decision(true, "Outside allowed hours", BlockAttemptReason.HOURS)
+            }
+        }
 
         if (rule.schedule.isNotEmpty()) {
             val minuteOfDay = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)

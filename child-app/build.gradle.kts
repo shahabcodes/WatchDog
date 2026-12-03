@@ -44,5 +44,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Real org.json for unit tests (the Android stub throws), to round-trip saved restrictions.
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(libs.androidx.junit)
 }

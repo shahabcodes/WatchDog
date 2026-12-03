@@ -32,6 +32,8 @@ data class AppRule(
      * ([ChildLock]); applied on Shield on top of [schedule]. Never saved.
      */
     val lockedHours: List<TimeWindow> = emptyList(),
+    /** Each is hours the app may only open in, added on the child's phone. Never saved. */
+    val lockedAllowedHours: List<TimeWindow> = emptyList(),
 ) {
     val watched: Boolean get() = !blocked && watchEverySeconds > 0
 }

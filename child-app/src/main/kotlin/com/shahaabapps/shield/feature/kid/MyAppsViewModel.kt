@@ -84,7 +84,10 @@ class MyAppsViewModel @Inject constructor(
                     (if (newBlocked) newApps else emptyList())
                         .mapNotNull { app(it.packageName, it.label, "New app: blocked until your parent allows it") }
                 val restricted = rules.filter {
-                    !it.blocked && (it.dailyLimitMinutes != null || it.schedule.isNotEmpty() || it.lockedHours.isNotEmpty())
+                    !it.blocked && (
+                        it.dailyLimitMinutes != null || it.schedule.isNotEmpty() ||
+                            it.lockedHours.isNotEmpty() || it.lockedAllowedHours.isNotEmpty()
+                        )
                 }
                     .mapNotNull { r ->
                         val parts = buildList {
@@ -94,6 +97,9 @@ class MyAppsViewModel @Inject constructor(
                                     (if (r.scheduleBlocks) "Closed " else "Open ") +
                                         r.schedule.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" },
                                 )
+                            }
+                            if (r.lockedAllowedHours.isNotEmpty()) {
+                                add("Open " + r.lockedAllowedHours.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" })
                             }
                             if (r.lockedHours.isNotEmpty()) {
                                 add("Closed " + r.lockedHours.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" })

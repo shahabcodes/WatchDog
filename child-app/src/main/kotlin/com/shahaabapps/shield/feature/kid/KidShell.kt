@@ -243,7 +243,8 @@ private fun KidHome(child: ChildAccount, state: KidUiState, onSeeApps: () -> Uni
 
         // Ask for more time — only when a time limit actually applies.
         val hasTimeLimit = state.apps.any { it.limitMinutes != null } ||
-            state.focus.bedtime.enabled || state.focus.school.enabled || state.focus.quietTimes.isNotEmpty()
+            state.focus.bedtime.enabled || state.focus.school.enabled || state.focus.quietTimes.isNotEmpty() ||
+                state.focus.schoolTimes.isNotEmpty()
         if (pendingAsk != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -441,7 +442,7 @@ private fun ScheduleCard(focus: com.shahaabapps.core.model.FocusSettings, onRule
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("YOUR DOWNTIME", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        if (!focus.bedtime.enabled && !focus.school.enabled && focus.quietTimes.isEmpty()) {
+        if (!focus.bedtime.enabled && !focus.school.enabled && focus.quietTimes.isEmpty() && focus.schoolTimes.isEmpty()) {
             Text("No scheduled downtime yet.", color = MUTED, fontSize = 13.sp)
         } else {
             if (focus.school.enabled) {
@@ -449,6 +450,9 @@ private fun ScheduleCard(focus: com.shahaabapps.core.model.FocusSettings, onRule
             }
             if (focus.bedtime.enabled) {
                 ScheduleRow(Icons.Filled.Bedtime, "Bedtime", focus.bedtime.startMinute, focus.bedtime.endMinute, focus.bedtime.days)
+            }
+            focus.schoolTimes.forEach { q ->
+                ScheduleRow(Icons.Filled.School, "School (you added)", q.startMinute, q.endMinute, q.days)
             }
             focus.quietTimes.forEach { q ->
                 ScheduleRow(Icons.Filled.Bedtime, "Quiet time (you added)", q.startMinute, q.endMinute, q.days)
@@ -563,6 +567,7 @@ private fun activeFocusLabel(focus: com.shahaabapps.core.model.FocusSettings): S
     return when {
         on(focus.school) -> "School mode is on right now"
         on(focus.bedtime) -> "Bedtime is on — wind down"
+        focus.schoolTimes.any(::on) -> "School mode is on right now"
         focus.quietTimes.any(::on) -> "Your quiet time is on — wind down"
         else -> null
     }

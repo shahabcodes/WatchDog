@@ -97,6 +97,8 @@ class FirebaseChildLockRepository @Inject constructor(
             .put("end", lock.window.endMinuteOfDay)
             .put("days", JSONArray(lock.window.daysOfWeek.sorted()))
             .put("protection", lock.protection.name)
+            .put("focusName", lock.focusName.name)
+            .put("watchEverySeconds", lock.watchEverySeconds)
 
         fun decode(id: String, json: JSONObject, createdAtMillis: Long): ChildLock? {
             val kind = ChildLockKind.of(json.optString("kind")) ?: return null
@@ -115,6 +117,8 @@ class FirebaseChildLockRepository @Inject constructor(
                     daysOfWeek = days.filter { it in 1..7 }.toSet().ifEmpty { setOf(1, 2, 3, 4, 5, 6, 7) },
                 ),
                 protection = ProtectionLock.of(json.optString("protection")) ?: ProtectionLock.LOCK_SETTINGS,
+                focusName = com.shahaabapps.core.model.FocusName.of(json.optString("focusName")),
+                watchEverySeconds = json.optInt("watchEverySeconds", 0).coerceAtLeast(0),
             )
         }
     }

@@ -97,4 +97,67 @@ class ChildLocksTest {
         assertEquals(MultiWindowBlock.ALWAYS, p.multiWindowBlock)
         assertEquals(parent, ChildLocks.applyToProtection(parent, emptyList()))
     }
+
+    @Test
+    fun `allowed hours added on the phone close the app outside them`() {
+        val window = TimeWindow(startMinuteOfDay = 18 * 60, endMinuteOfDay = 20 * 60)
+        val rule = ChildLocks.applyToRules(emptyList(), listOf(ChildLock(kind = ChildLockKind.APP_ALLOWED_HOURS, packageName = tiktok, window = window))).single()
+        fun at(hour: Int) = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, 0) }
+        assertFalse(RuleEvaluator.evaluate(rule, 0, at(19)).block)
+        assertTrue(RuleEvaluator.evaluate(rule, 0, at(10)).block)
+    }
+
+    @Test
+    fun `the more frequent supervision wins`() {
+        val lock = ChildLock(kind = ChildLockKind.APP_SUPERVISE, packageName = tiktok, watchEverySeconds = 60)
+        assertEquals(60, ChildLocks.applyToRules(emptyList(), listOf(lock)).single().watchEverySeconds)
+        assertEquals(15, ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok, watchEverySeconds = 15)), listOf(lock)).single().watchEverySeconds)
+        assertEquals(60, ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok, watchEverySeconds = 300)), listOf(lock)).single().watchEverySeconds)
+    }
+
+    @Test
+    fun `blocking all sideloads keeps only what the parent allowed`() {
+        val all = listOf(ChildLock(kind = ChildLockKind.INSTALL_ALL))
+        assertTrue(ChildLocks.applyToGuard(InstallGuard(), all).blocks("any.app"))
+        assertTrue(ChildLocks.applyToGuard(InstallGuard(enabled = true, packages = listOf("a.b")), all).blocks("c.d"))
+        val allow = ChildLocks.applyToGuard(InstallGuard(enabled = true, allowlist = true, packages = listOf("a.b")), all)
+        assertFalse(allow.blocks("a.b"))
+        assertTrue(allow.blocks("c.d"))
+    }
+
+    @Test
+    fun `a school time added on the phone counts as school`() {
+        val focus = ChildLocks.applyToFocus(
+            FocusSettings(),
+            listOf(ChildLock(kind = ChildLockKind.QUIET_TIME, focusName = com.shahaabapps.core.model.FocusName.SCHOOL, window = TimeWindow(9 * 60, 12 * 60))),
+        )
+        assertEquals(1, focus.schoolTimes.size)
+        assertTrue(focus.quietTimes.isEmpty())
+        assertTrue(focus.anyActiveAt(10 * 60, 2))
+    }
+
+    @Test
+    fun `the gentler protection levels never lower the parent's`() {
+        val focusOnly = ChildLock(kind = ChildLockKind.PROTECTION, protection = ProtectionLock.BLOCK_POPUPS_FOCUS)
+        val supervise = ChildLock(kind = ChildLockKind.PROTECTION, protection = ProtectionLock.SUPERVISE_NEW_APPS)
+        val strict = ProtectionSettings(multiWindowBlock = MultiWindowBlock.ALWAYS, blockNewApps = true, newAppsBlocked = true)
+        assertEquals(strict, ChildLocks.applyToProtection(strict, listOf(focusOnly, supervise)))
+        val open = ChildLocks.applyToProtection(ProtectionSettings(blockNewApps = false), listOf(focusOnly, supervise))
+        assertEquals(MultiWindowBlock.FOCUS, open.multiWindowBlock)
+        assertTrue(open.blockNewApps)
+        assertFalse(open.newAppsBlocked)
+    }
+
+    @Test
+    fun `every kind survives being saved and read back`() {
+        com.shahaabapps.core.model.ChildLockKind.entries.forEach { kind ->
+            val lock = ChildLock(
+                id = "x", kind = kind, createdAtMillis = 7, packageName = tiktok, appLabel = "TikTok", dailyLimitMinutes = 30,
+                window = TimeWindow(60, 120, setOf(1, 3)), protection = ProtectionLock.SUPERVISE_NEW_APPS,
+                focusName = com.shahaabapps.core.model.FocusName.SCHOOL, watchEverySeconds = 15,
+            )
+            val json = com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository.encode(lock)
+            assertEquals(lock, com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository.decode("x", org.json.JSONObject(json.toString()), 7))
+        }
+    }
 }

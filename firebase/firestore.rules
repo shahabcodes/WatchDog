@@ -290,7 +290,8 @@ service cloud.firestore {
           && childDoc().get('linkedParents', []).size() > 0
           && request.resource.data.keys().hasOnly(['kind', 'enc', 'e', 'createdAtMillis'])
           && request.resource.data.kind in
-               ['APP_BLOCK', 'APP_LIMIT', 'APP_HOURS', 'QUIET_TIME', 'INSTALL_BLOCK', 'PROTECTION']
+               ['APP_BLOCK', 'APP_LIMIT', 'APP_HOURS', 'APP_ALLOWED_HOURS', 'APP_SUPERVISE',
+                'QUIET_TIME', 'INSTALL_BLOCK', 'INSTALL_ALL', 'PROTECTION']
           && request.resource.data.enc == true
           && request.resource.data.e is string
           && request.resource.data.e.size() < 4096

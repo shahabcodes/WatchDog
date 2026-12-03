@@ -358,6 +358,9 @@ describe("legitimate app writes still work", () => {
   it("childLocks: the phone adds a sealed lock, a parent reads and removes it", async () => {
     const path = `children/${CHILD}/childLocks/l3`;
     await assertSucceeds(setDoc(doc(child(), path), { kind: "QUIET_TIME", enc: true, e: "sealed", createdAtMillis: 1 }));
+    for (const kind of ["APP_ALLOWED_HOURS", "APP_SUPERVISE", "INSTALL_ALL"]) {
+      await assertSucceeds(setDoc(doc(child(), `children/${CHILD}/childLocks/k_${kind}`), { kind, enc: true, e: "sealed", createdAtMillis: 1 }));
+    }
     await assertSucceeds(getDocs(collection(child(), `children/${CHILD}/childLocks`)));
     await assertSucceeds(getDocs(collection(parent(), `children/${CHILD}/childLocks`)));
     await assertSucceeds(deleteDoc(doc(parent(), path)));

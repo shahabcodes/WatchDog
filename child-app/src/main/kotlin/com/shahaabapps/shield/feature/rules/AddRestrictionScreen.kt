@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -129,6 +130,10 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
     fun choose(k: ChildLockKind) {
         kind = k
         app = null
+        if (k == ChildLockKind.INSTALL_ALL) {
+            pending = ChildLock(kind = k)
+            return
+        }
         step = if (k.needsApp()) Step.APP else Step.DETAILS
     }
 
@@ -153,8 +158,17 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
                 ChildLockKind.APP_LIMIT -> LimitDetails(app) { minutes ->
                     pending = ChildLock(kind = k, packageName = app?.packageName.orEmpty(), appLabel = app?.label.orEmpty(), dailyLimitMinutes = minutes)
                 }
-                ChildLockKind.APP_HOURS, ChildLockKind.QUIET_TIME -> HoursDetails(k, app) { window ->
-                    pending = ChildLock(kind = k, packageName = app?.packageName.orEmpty(), appLabel = app?.label.orEmpty(), window = window)
+                ChildLockKind.APP_HOURS, ChildLockKind.APP_ALLOWED_HOURS, ChildLockKind.QUIET_TIME -> HoursDetails(k, app) { window, name ->
+                    pending = ChildLock(
+                        kind = k,
+                        packageName = app?.packageName.orEmpty(),
+                        appLabel = app?.label.orEmpty(),
+                        window = window,
+                        focusName = name,
+                    )
+                }
+                ChildLockKind.APP_SUPERVISE -> SuperviseDetails(app) { seconds ->
+                    pending = ChildLock(kind = k, packageName = app?.packageName.orEmpty(), appLabel = app?.label.orEmpty(), watchEverySeconds = seconds)
                 }
                 ChildLockKind.PROTECTION -> ProtectionDetails(state.protection, state.locks) { p ->
                     pending = ChildLock(kind = k, protection = p)
@@ -187,14 +201,16 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
     }
 }
 
-private fun ChildLockKind?.needsApp() = this != null && this != ChildLockKind.QUIET_TIME && this != ChildLockKind.PROTECTION
+private fun ChildLockKind?.needsApp() =
+    this != null && this != ChildLockKind.QUIET_TIME && this != ChildLockKind.PROTECTION && this != ChildLockKind.INSTALL_ALL
 
 private fun iconFor(kind: ChildLockKind): ImageVector = when (kind) {
     ChildLockKind.APP_BLOCK -> Icons.Filled.Block
     ChildLockKind.APP_LIMIT -> Icons.Filled.Timer
-    ChildLockKind.APP_HOURS -> Icons.Filled.Schedule
+    ChildLockKind.APP_HOURS, ChildLockKind.APP_ALLOWED_HOURS -> Icons.Filled.Schedule
+    ChildLockKind.APP_SUPERVISE -> Icons.Filled.Visibility
     ChildLockKind.QUIET_TIME -> Icons.Filled.Bedtime
-    ChildLockKind.INSTALL_BLOCK -> Icons.Filled.GetApp
+    ChildLockKind.INSTALL_BLOCK, ChildLockKind.INSTALL_ALL -> Icons.Filled.GetApp
     ChildLockKind.PROTECTION -> Icons.Filled.Shield
 }
 
@@ -204,24 +220,37 @@ private fun KindList(protection: ProtectionSettings, locks: List<ChildLock>, onC
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        SectionHeader(text = "What do you want to limit?", modifier = Modifier.padding(start = Spacing.md))
-        val kinds = listOf(
-            Triple(ChildLockKind.APP_BLOCK, "Block an app", "It won't open at all"),
-            Triple(ChildLockKind.APP_LIMIT, "Limit an app", "A set amount of time each day"),
-            Triple(ChildLockKind.APP_HOURS, "Block an app at set hours", "For example during homework"),
-            Triple(ChildLockKind.QUIET_TIME, "Quiet time", "All apps pause, except calls, at set hours"),
-            Triple(ChildLockKind.INSTALL_BLOCK, "Block installing an app", "From outside the Play Store, updates included"),
-            Triple(ChildLockKind.PROTECTION, "Turn on a protection", "Like preventing Shield's removal"),
-        ).filter { it.first != ChildLockKind.PROTECTION || protectionChoices(protection, locks).isNotEmpty() }
-        CupertinoCard {
-            kinds.forEachIndexed { i, (k, title, subtitle) ->
-                CupertinoListRow(
-                    title = title,
-                    subtitle = subtitle,
-                    leadingIcon = iconFor(k),
-                    showDivider = i < kinds.lastIndex,
-                    onClick = { onChoose(k) },
-                )
+        val groups = listOf(
+            "Apps" to listOf(
+                Triple(ChildLockKind.APP_BLOCK, "Block an app", "It won't open at all"),
+                Triple(ChildLockKind.APP_LIMIT, "Limit an app", "A set amount of time each day"),
+                Triple(ChildLockKind.APP_HOURS, "Block an app at set hours", "For example during homework"),
+                Triple(ChildLockKind.APP_ALLOWED_HOURS, "Allow an app only at set hours", "Closed the rest of the day"),
+                Triple(ChildLockKind.APP_SUPERVISE, "Supervise an app", "Your parent sees screenshots while you use it"),
+            ),
+            "Bedtime & School" to listOf(
+                Triple(ChildLockKind.QUIET_TIME, "Add a Bedtime, School or quiet time", "All apps pause, except calls, at set hours"),
+            ),
+            "App installs" to listOf(
+                Triple(ChildLockKind.INSTALL_ALL, "Block all sideloaded installs", "No app installed or updated from outside the Play Store"),
+                Triple(ChildLockKind.INSTALL_BLOCK, "Block installing one app", "From outside the Play Store, updates included"),
+            ).filter { it.first != ChildLockKind.INSTALL_ALL || locks.none { l -> l.kind == ChildLockKind.INSTALL_ALL } },
+            "Protection" to listOf(
+                Triple(ChildLockKind.PROTECTION, "Turn on a protection", "Uninstall, Settings, pop-ups or new apps"),
+            ).filter { protectionChoices(protection, locks).isNotEmpty() },
+        ).filter { it.second.isNotEmpty() }
+        groups.forEach { (header, kinds) ->
+            SectionHeader(text = header, modifier = Modifier.padding(start = Spacing.md))
+            CupertinoCard {
+                kinds.forEachIndexed { i, (k, title, subtitle) ->
+                    CupertinoListRow(
+                        title = title,
+                        subtitle = subtitle,
+                        leadingIcon = iconFor(k),
+                        showDivider = i < kinds.lastIndex,
+                        onClick = { onChoose(k) },
+                    )
+                }
             }
         }
     }
@@ -308,8 +337,9 @@ private fun LimitDetails(app: InstalledApp?, onDone: (Int) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HoursDetails(kind: ChildLockKind, app: InstalledApp?, onDone: (TimeWindow) -> Unit) {
+private fun HoursDetails(kind: ChildLockKind, app: InstalledApp?, onDone: (TimeWindow, com.shahaabapps.core.model.FocusName) -> Unit) {
     val quiet = kind == ChildLockKind.QUIET_TIME
+    var name by remember { mutableStateOf(com.shahaabapps.core.model.FocusName.BEDTIME) }
     var start by remember { mutableStateOf(if (quiet) 21 * 60 else 16 * 60) }
     var end by remember { mutableStateOf(if (quiet) 7 * 60 else 18 * 60) }
     var days by remember { mutableStateOf(setOf(1, 2, 3, 4, 5, 6, 7)) }
@@ -319,7 +349,24 @@ private fun HoursDetails(kind: ChildLockKind, app: InstalledApp?, onDone: (TimeW
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         AppHeader(app)
-        SectionHeader(text = if (quiet) "Quiet time" else "Blocked from", modifier = Modifier.padding(start = Spacing.md))
+        if (quiet) {
+            SectionHeader(text = "Show it as", modifier = Modifier.padding(start = Spacing.md))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                listOf(
+                    com.shahaabapps.core.model.FocusName.BEDTIME to "Bedtime",
+                    com.shahaabapps.core.model.FocusName.SCHOOL to "School",
+                    com.shahaabapps.core.model.FocusName.QUIET to "Quiet time",
+                ).forEach { (n, label) -> Chip(label, selected = n == name) { name = n } }
+            }
+        }
+        SectionHeader(
+            text = when (kind) {
+                ChildLockKind.QUIET_TIME -> "Apps pause"
+                ChildLockKind.APP_ALLOWED_HOURS -> "Open only"
+                else -> "Blocked"
+            },
+            modifier = Modifier.padding(start = Spacing.md),
+        )
         CupertinoCard {
             CupertinoListRow(title = "From", trailing = { Text(ChildLocks.clock(start), color = AppTheme.colors.accent) }, onClick = { picking = true })
             CupertinoListRow(title = "Until", showDivider = false, trailing = { Text(ChildLocks.clock(end), color = AppTheme.colors.accent) }, onClick = { picking = false })
@@ -341,7 +388,7 @@ private fun HoursDetails(kind: ChildLockKind, app: InstalledApp?, onDone: (TimeW
         CupertinoPrimaryButton(
             text = "Continue",
             enabled = days.isNotEmpty() && start != end,
-            onClick = { onDone(TimeWindow(startMinuteOfDay = start, endMinuteOfDay = if (end == 0) 1440 else end, daysOfWeek = days)) },
+            onClick = { onDone(TimeWindow(startMinuteOfDay = start, endMinuteOfDay = if (end == 0) 1440 else end, daysOfWeek = days), name) },
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -361,7 +408,9 @@ private fun protectionChoices(p: ProtectionSettings, locks: List<ChildLock>): Li
             ProtectionLock.PREVENT_UNINSTALL -> !p.uninstallBlocked
             ProtectionLock.LOCK_SETTINGS -> !p.lockSettings
             ProtectionLock.BLOCK_POPUPS -> p.multiWindowBlock != MultiWindowBlock.ALWAYS
+            ProtectionLock.BLOCK_POPUPS_FOCUS -> p.multiWindowBlock == MultiWindowBlock.OFF
             ProtectionLock.BLOCK_NEW_APPS -> !(p.blockNewApps && p.newAppsBlocked)
+            ProtectionLock.SUPERVISE_NEW_APPS -> !p.blockNewApps
         }
     }
 }
@@ -380,6 +429,34 @@ private fun ProtectionDetails(p: ProtectionSettings, locks: List<ChildLock>, onP
                 CupertinoListRow(title = title, subtitle = detail, showDivider = i < choices.lastIndex, onClick = { onPick(c) })
             }
         }
+    }
+}
+
+@Composable
+private fun SuperviseDetails(app: InstalledApp?, onDone: (Int) -> Unit) {
+    var seconds by remember { mutableStateOf(60) }
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        AppHeader(app)
+        SectionHeader(text = "Screenshots while it's used", modifier = Modifier.padding(start = Spacing.md))
+        CupertinoCard {
+            ChildLocks.WATCH_OPTIONS.forEachIndexed { i, s ->
+                CupertinoListRow(
+                    title = ChildLocks.watchLabel(s).replaceFirstChar { it.uppercase() },
+                    showDivider = i < ChildLocks.WATCH_OPTIONS.lastIndex,
+                    onClick = { seconds = s },
+                    trailing = { if (s == seconds) Icon(Icons.Filled.Check, contentDescription = "Chosen", tint = AppTheme.colors.accent) },
+                )
+            }
+        }
+        Text(
+            "Your parent sees a screenshot taken at a random moment in each interval. If they already supervise it more often, theirs counts.",
+            style = MaterialTheme.typography.bodySmall,
+            color = AppTheme.colors.secondaryLabel,
+        )
+        CupertinoPrimaryButton(text = "Continue", onClick = { onDone(seconds) }, modifier = Modifier.fillMaxWidth())
     }
 }
 

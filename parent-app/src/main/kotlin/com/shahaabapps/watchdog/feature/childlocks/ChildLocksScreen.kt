@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.GetApp
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -122,8 +123,9 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
 private fun iconFor(kind: ChildLockKind): ImageVector = when (kind) {
     ChildLockKind.APP_BLOCK -> Icons.Filled.Block
     ChildLockKind.APP_LIMIT -> Icons.Filled.Timer
-    ChildLockKind.APP_HOURS -> Icons.Filled.Schedule
+    ChildLockKind.APP_HOURS, ChildLockKind.APP_ALLOWED_HOURS -> Icons.Filled.Schedule
+    ChildLockKind.APP_SUPERVISE -> Icons.Filled.Visibility
     ChildLockKind.QUIET_TIME -> Icons.Filled.Bedtime
-    ChildLockKind.INSTALL_BLOCK -> Icons.Filled.GetApp
+    ChildLockKind.INSTALL_BLOCK, ChildLockKind.INSTALL_ALL -> Icons.Filled.GetApp
     ChildLockKind.PROTECTION -> Icons.Filled.Shield
 }

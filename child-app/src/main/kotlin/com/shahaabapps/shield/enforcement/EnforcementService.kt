@@ -594,6 +594,7 @@ class EnforcementService : AccessibilityService() {
             focus.bedtime.activeAt(minute, iso) -> "Bedtime — time to wind down 😴"
             focus.school.activeAt(minute, iso) -> "School time — stay focused 📚"
             // Added on this phone; shown (and alerted) like bedtime.
+            focus.schoolTimes.any { it.activeAt(minute, iso) } -> "School time — stay focused 📚"
             focus.quietTimes.any { it.activeAt(minute, iso) } -> "Quiet time you set, like bedtime 😴"
             else -> null
         }

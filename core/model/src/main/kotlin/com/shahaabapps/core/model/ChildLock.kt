@@ -15,11 +15,29 @@ data class ChildLock(
     val appLabel: String = "",
     /** [ChildLockKind.APP_LIMIT]: minutes a day. */
     val dailyLimitMinutes: Int = 0,
-    /** [ChildLockKind.APP_HOURS] (the app is blocked in it) and [ChildLockKind.QUIET_TIME] (all apps are). */
+    /**
+     * [ChildLockKind.APP_HOURS]: the app is blocked in it; [ChildLockKind.APP_ALLOWED_HOURS]:
+     * only open in it; [ChildLockKind.QUIET_TIME]: all apps pause in it.
+     */
     val window: TimeWindow = TimeWindow(),
     /** [ChildLockKind.PROTECTION]: which switch it turns on. */
     val protection: ProtectionLock = ProtectionLock.LOCK_SETTINGS,
+    /** [ChildLockKind.QUIET_TIME]: shown as Bedtime, School or a quiet time. */
+    val focusName: FocusName = FocusName.QUIET,
+    /** [ChildLockKind.APP_SUPERVISE]: a screenshot in every this many seconds of use. */
+    val watchEverySeconds: Int = 0,
 )
+
+enum class FocusName {
+    QUIET,
+    BEDTIME,
+    SCHOOL,
+    ;
+
+    companion object {
+        fun of(name: String?): FocusName = entries.firstOrNull { it.name == name } ?: QUIET
+    }
+}
 
 enum class ChildLockKind {
     /** Block an app. */
@@ -28,10 +46,16 @@ enum class ChildLockKind {
     APP_LIMIT,
     /** Block an app during set hours. */
     APP_HOURS,
+    /** An app only opens during set hours. */
+    APP_ALLOWED_HOURS,
+    /** The parents see screenshots of an app while it's used. */
+    APP_SUPERVISE,
     /** Block every app (bar calls and essentials) during set hours. */
     QUIET_TIME,
     /** Stop an app being installed or updated from outside the Play Store. */
     INSTALL_BLOCK,
+    /** Stop every app being installed or updated from outside the Play Store. */
+    INSTALL_ALL,
     /** Turn on one of the protection switches. */
     PROTECTION,
     ;
@@ -45,7 +69,11 @@ enum class ProtectionLock {
     PREVENT_UNINSTALL,
     LOCK_SETTINGS,
     BLOCK_POPUPS,
+    /** Pop-up and split screen blocked during Bedtime and School. */
+    BLOCK_POPUPS_FOCUS,
     BLOCK_NEW_APPS,
+    /** New apps supervised (screenshots) until a parent reviews them. */
+    SUPERVISE_NEW_APPS,
     ;
 
     companion object {
@@ -56,12 +84,14 @@ enum class ProtectionLock {
 /** Shield's rules with the phone's own restrictions added: always the stricter. */
 object ChildLocks {
 
-    /** App rules: blocks, the lower limit, and extra blocked hours. */
+    private val APP_KINDS = setOf(
+        ChildLockKind.APP_BLOCK, ChildLockKind.APP_LIMIT, ChildLockKind.APP_HOURS,
+        ChildLockKind.APP_ALLOWED_HOURS, ChildLockKind.APP_SUPERVISE,
+    )
+
+    /** App rules: blocks, the lower limit, extra hours, and the more frequent supervision. */
     fun applyToRules(rules: List<AppRule>, locks: List<ChildLock>): List<AppRule> {
-        val appLocks = locks.filter {
-            it.packageName.isNotBlank() &&
-                it.kind in setOf(ChildLockKind.APP_BLOCK, ChildLockKind.APP_LIMIT, ChildLockKind.APP_HOURS)
-        }
+        val appLocks = locks.filter { it.packageName.isNotBlank() && it.kind in APP_KINDS }
         if (appLocks.isEmpty()) return rules
         val byPkg = LinkedHashMap<String, AppRule>()
         rules.forEach { byPkg[it.packageName] = it }
@@ -74,6 +104,12 @@ object ChildLocks {
                     minOf(r.dailyLimitMinutes ?: Int.MAX_VALUE, lock.dailyLimitMinutes)
                 } else r.dailyLimitMinutes,
                 lockedHours = if (lock.kind == ChildLockKind.APP_HOURS) r.lockedHours + lock.window else r.lockedHours,
+                lockedAllowedHours = if (lock.kind == ChildLockKind.APP_ALLOWED_HOURS) {
+                    r.lockedAllowedHours + lock.window
+                } else r.lockedAllowedHours,
+                watchEverySeconds = if (lock.kind == ChildLockKind.APP_SUPERVISE && lock.watchEverySeconds > 0) {
+                    if (r.watchEverySeconds > 0) minOf(r.watchEverySeconds, lock.watchEverySeconds) else lock.watchEverySeconds
+                } else r.watchEverySeconds,
                 // A new restriction voids an older approval, as a parent's change does.
                 updatedAtMillis = maxOf(r.updatedAtMillis, lock.createdAtMillis),
             )
@@ -81,16 +117,28 @@ object ChildLocks {
         return byPkg.values.toList()
     }
 
-    /** Focus: quiet times run alongside Bedtime and School. */
+    /** Focus: the phone's own Bedtime, School and quiet times run alongside the parent's. */
     fun applyToFocus(focus: FocusSettings, locks: List<ChildLock>): FocusSettings {
-        val quiet = locks.filter { it.kind == ChildLockKind.QUIET_TIME }.map { it.window.toFocusWindow() }
-        return if (quiet.isEmpty()) focus else focus.copy(quietTimes = focus.quietTimes + quiet)
+        val times = locks.filter { it.kind == ChildLockKind.QUIET_TIME }
+        if (times.isEmpty()) return focus
+        val (school, other) = times.partition { it.focusName == FocusName.SCHOOL }
+        return focus.copy(
+            quietTimes = focus.quietTimes + other.map { it.window.toFocusWindow() },
+            schoolTimes = focus.schoolTimes + school.map { it.window.toFocusWindow() },
+        )
     }
 
-    /** Install guard: the phone's blocked apps are blocked whatever the parent's mode. */
+    /**
+     * Install guard: the phone's blocked apps are blocked whatever the parent's
+     * mode; "block all" allows only what the parent picked in allow-only mode.
+     */
     fun applyToGuard(guard: InstallGuard, locks: List<ChildLock>): InstallGuard {
         val pkgs = locks.filter { it.kind == ChildLockKind.INSTALL_BLOCK && it.packageName.isNotBlank() }
             .map { it.packageName }.distinct()
+        if (locks.any { it.kind == ChildLockKind.INSTALL_ALL }) {
+            val allowed = if (guard.enabled && guard.allowlist) guard.packages else emptyList()
+            return InstallGuard(enabled = true, allowlist = true, packages = allowed - pkgs.toSet())
+        }
         if (pkgs.isEmpty()) return guard
         return when {
             !guard.enabled -> InstallGuard(enabled = true, allowlist = false, packages = pkgs)
@@ -107,8 +155,12 @@ object ChildLocks {
         return p.copy(
             uninstallBlocked = p.uninstallBlocked || ProtectionLock.PREVENT_UNINSTALL in on,
             lockSettings = p.lockSettings || ProtectionLock.LOCK_SETTINGS in on,
-            multiWindowBlock = if (ProtectionLock.BLOCK_POPUPS in on) MultiWindowBlock.ALWAYS else p.multiWindowBlock,
-            blockNewApps = p.blockNewApps || ProtectionLock.BLOCK_NEW_APPS in on,
+            multiWindowBlock = when {
+                ProtectionLock.BLOCK_POPUPS in on -> MultiWindowBlock.ALWAYS
+                ProtectionLock.BLOCK_POPUPS_FOCUS in on && p.multiWindowBlock == MultiWindowBlock.OFF -> MultiWindowBlock.FOCUS
+                else -> p.multiWindowBlock
+            },
+            blockNewApps = p.blockNewApps || ProtectionLock.BLOCK_NEW_APPS in on || ProtectionLock.SUPERVISE_NEW_APPS in on,
             newAppsBlocked = (p.blockNewApps && p.newAppsBlocked) || ProtectionLock.BLOCK_NEW_APPS in on,
         )
     }
@@ -121,15 +173,34 @@ object ChildLocks {
             ChildLockKind.APP_BLOCK -> "Block $app" to "Always blocked"
             ChildLockKind.APP_LIMIT -> "Limit $app" to "${minutesLabel(lock.dailyLimitMinutes)} a day"
             ChildLockKind.APP_HOURS -> "Block $app at set hours" to hours
-            ChildLockKind.QUIET_TIME -> "Quiet time" to "All apps pause except calls: $hours"
+            ChildLockKind.APP_ALLOWED_HOURS -> "$app only at set hours" to "Open $hours"
+            ChildLockKind.APP_SUPERVISE -> "Supervise $app" to "Screenshots ${watchLabel(lock.watchEverySeconds)} while it's used"
+            ChildLockKind.QUIET_TIME -> when (lock.focusName) {
+                FocusName.BEDTIME -> "Bedtime"
+                FocusName.SCHOOL -> "School"
+                FocusName.QUIET -> "Quiet time"
+            } to "All apps pause except calls: $hours"
             ChildLockKind.INSTALL_BLOCK -> "Block installing $app" to "Not from outside the Play Store, updates included"
+            ChildLockKind.INSTALL_ALL -> "Block all sideloaded installs" to
+                "No app can be installed or updated from outside the Play Store"
             ChildLockKind.PROTECTION -> when (lock.protection) {
                 ProtectionLock.PREVENT_UNINSTALL -> "Prevent uninstall" to "Shield can't be removed without the parent's PIN"
                 ProtectionLock.LOCK_SETTINGS -> "Lock Shield's settings" to "The Settings pages that switch Shield off stay closed"
                 ProtectionLock.BLOCK_POPUPS -> "Block pop-up and split screen" to "Always, any app"
+                ProtectionLock.BLOCK_POPUPS_FOCUS -> "Block pop-up and split screen" to "During Bedtime and School"
                 ProtectionLock.BLOCK_NEW_APPS -> "Block new apps" to "New apps stay blocked until a parent allows them"
+                ProtectionLock.SUPERVISE_NEW_APPS -> "Supervise new apps" to "Screenshots of new apps until a parent reviews them"
             }
         }
+    }
+
+    /** Supervision choices, as Watch Dog offers them. */
+    val WATCH_OPTIONS = listOf(300, 60, 30, 15)
+
+    fun watchLabel(seconds: Int): String = when {
+        seconds >= 120 -> "every ${seconds / 60} min"
+        seconds >= 60 -> "once a minute"
+        else -> "${60 / seconds.coerceAtLeast(1)} a minute"
     }
 
     fun minutesLabel(minutes: Int): String = when {

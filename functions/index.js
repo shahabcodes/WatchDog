@@ -253,8 +253,11 @@ const CHILD_LOCK_TEXT = {
   APP_BLOCK: "blocked an app",
   APP_LIMIT: "added a time limit to an app",
   APP_HOURS: "blocked an app at set hours",
-  QUIET_TIME: "added a quiet time",
+  APP_ALLOWED_HOURS: "allowed an app only at set hours",
+  APP_SUPERVISE: "asked you to supervise an app",
+  QUIET_TIME: "added a Bedtime, School or quiet time",
   INSTALL_BLOCK: "blocked installing an app",
+  INSTALL_ALL: "blocked all sideloaded installs",
   PROTECTION: "turned on a protection",
 };
 exports.notifyChildLock = onDocumentCreated(

@@ -33,8 +33,11 @@ data class FocusSettings(
     val bedtime: FocusWindow = FocusWindow(startMinute = 21 * 60, endMinute = 7 * 60),
     val school: FocusWindow = FocusWindow(startMinute = 8 * 60, endMinute = 15 * 60, days = setOf(1, 2, 3, 4, 5)),
     val quietTimes: List<FocusWindow> = emptyList(),
+    /** School times added on the child's phone (shown as School). Never saved. */
+    val schoolTimes: List<FocusWindow> = emptyList(),
 ) {
     fun anyActiveAt(minuteOfDay: Int, isoDayOfWeek: Int): Boolean =
         bedtime.activeAt(minuteOfDay, isoDayOfWeek) || school.activeAt(minuteOfDay, isoDayOfWeek) ||
-            quietTimes.any { it.activeAt(minuteOfDay, isoDayOfWeek) }
+            quietTimes.any { it.activeAt(minuteOfDay, isoDayOfWeek) } ||
+            schoolTimes.any { it.activeAt(minuteOfDay, isoDayOfWeek) }
 }

@@ -145,11 +145,36 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 
 private val DEFAULT_CENTER = 25.2854 to 51.5310 // Doha fallback (lat, lng)
 
 /** A live fix older than this is treated as stale (dot dims, chip shows age). */
 private const val STALE_FIX_MS = 5 * 60_000L
+
+private const val DEFAULT_RADIUS_M = 150f
+
+/**
+ * Space kept clear at the bottom of the map for the app's sync pill ("Syncing…"),
+ * which the shell shows bottom-center; the Places button sits above it.
+ */
+private val BOTTOM_LANE = 60.dp
+
+/** Past this the "Updated …" pill turns amber and warns the location may be out of date. */
+private const val OUTDATED_FIX_MS = 10 * 60_000L
 
 /** "2 min ago" / "just now" from an age in millis. */
 private fun agoLabel(ageMs: Long): String {
@@ -163,26 +188,17 @@ private fun agoLabel(ageMs: Long): String {
 }
 private enum class DrawMode { PIN, AREA }
 
-/** Quick place categories shown as Google-Maps-style pills on the map. */
-private val PLACE_CATEGORIES = listOf(
-    "home" to "Home",
-    "school" to "School",
-    "mosque" to "Mosque",
-    "gym" to "Gym",
-    "hospital" to "Hospital",
-    "food" to "Restaurant",
-    "shop" to "Shop",
-    "park" to "Park",
-    "airport" to "Airport",
-    "metro" to "Metro",
-    "place" to "Place",
-)
+/** Place types in the + menu: the same list as the place sheet's icons. */
+private val PLACE_CATEGORIES = PlaceIcons.names
 
+/** A starting name for a new place of this type ("" for Other, so the parent names it). */
 private fun categoryName(key: String): String =
-    PLACE_CATEGORIES.firstOrNull { it.first == key }?.second ?: ""
+    if (key == "place") "" else PlaceIcons.nameFor(key)
 
-private fun categoryLabel(key: String): String =
-    "a ${categoryName(key).lowercase().ifBlank { "place" }}"
+private fun categoryLabel(key: String): String = when (key) {
+    "place", "" -> "a place"
+    else -> "a ${PlaceIcons.nameFor(key).lowercase()}"
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -196,9 +212,15 @@ fun GeofenceScreen(
     val geofences by viewModel.geofences.collectAsStateWithLifecycle()
     val events by viewModel.events.collectAsStateWithLifecycle()
     val childLocation by viewModel.childLocation.collectAsStateWithLifecycle()
+    val child by viewModel.child.collectAsStateWithLifecycle()
 
     var mode by remember { mutableStateOf(DrawMode.PIN) }
+    // Taps only drop a place after the parent picks a type from +; otherwise
+    // tapping / panning just looks around. Cancel in the banner leaves this mode.
+    var placing by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    /** The new place's radius while its sheet is open, drawn live on the map. */
+    var pendingRadius by remember { mutableStateOf(DEFAULT_RADIUS_M) }
     var area by remember { mutableStateOf<List<Pair<Double, Double>>>(emptyList()) }
     var showCircleSheet by remember { mutableStateOf(false) }
     var showAreaSheet by remember { mutableStateOf(false) }
@@ -250,6 +272,12 @@ fun GeofenceScreen(
     val density = LocalDensity.current
     val placePx = with(density) { 36.dp.toPx() }
     val childPx = with(density) { 40.dp.toPx() }
+    val labelPx = with(density) { 12.sp.toPx() }
+    // Same colours as the child's avatar on every other screen (seeded by kid key).
+    val childColors = remember(child?.kidKey, viewModel.childId) {
+        com.shahaabapps.core.ui.theme.Brand.avatarColors(child?.kidKey ?: viewModel.childId)
+    }
+    val childInitial = child?.name?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
     val vertexPx = with(density) { 18.dp.toPx() }
     // Google-style route colours for history playback: blue path, green fill.
     val routeCore = Color(0xFF4285F4)
@@ -360,9 +388,9 @@ fun GeofenceScreen(
             gesturesEnabled = true,
             style = mapStyle,
             onMapClick = { lat, lng ->
-                if (!historyMode) {
+                if (!historyMode && placing) {
                     when (mode) {
-                        DrawMode.PIN -> { pending = lat to lng; showCircleSheet = true }
+                        DrawMode.PIN -> { pending = lat to lng; pendingRadius = DEFAULT_RADIUS_M; showCircleSheet = true }
                         DrawMode.AREA -> { area = area + (lat to lng) }
                     }
                 }
@@ -438,6 +466,13 @@ fun GeofenceScreen(
                     // In-progress drawing
                     if (mode == DrawMode.PIN) {
                         pending?.let { (la, ln) ->
+                            // The radius being set in the sheet, so the parent sees what it covers.
+                            drawGeoCircle(
+                                controller, la, ln, pendingRadius.toDouble(),
+                                fill = accent.copy(alpha = 0.18f),
+                                stroke = accent,
+                                strokeWidthPx = 4f,
+                            )
                             drawMapMarker(controller, la, ln, accent, placePx, icon = painterFor(selectedIcon))
                         }
                     } else {
@@ -469,12 +504,18 @@ fun GeofenceScreen(
                 // just this tiny layer, not the whole map overlay.
                 if (!historyMode) {
                     childLocation?.let { loc ->
-                        drawLiveDot(
+                        // The child's avatar (initial + name tag), not a plain blue
+                        // dot that reads as "my location" and doesn't say whose.
+                        drawChildPin(
                             controller,
                             loc.latitude, loc.longitude,
-                            if (liveStale) accent.copy(alpha = 0.45f) else accent,
-                            childPx * 0.5f,
+                            colors = childColors,
+                            initial = childInitial,
+                            name = child?.name,
+                            diameterPx = childPx,
+                            labelTextPx = labelPx,
                             pulse = if (liveStale) 0f else livePulse,
+                            faded = liveStale,
                         )
                     }
                 }
@@ -556,19 +597,49 @@ fun GeofenceScreen(
                     SelectorPill(Icons.Filled.Schedule, minuteLabel(travelState.toMinute), { showToPicker = true }, Modifier.weight(1f))
                 }
             } else {
-                HintPill(
-                    text = if (mode == DrawMode.PIN) {
-                        // Once there are places, the default "drop a home" reads like
-                        // the home is still missing: say "add a place" instead.
-                        if (geofences.isEmpty()) "Tap the map to drop ${categoryLabel(selectedIcon)}"
-                        else "Tap the map to add another place"
-                    } else {
-                        "Tap points to outline an area (3+)"
-                    },
-                )
-                if (locationAgeMs != null) {
-                    Box(Modifier.tourTarget("map.fresh")) { HintPill(text = "Updated ${agoLabel(locationAgeMs)}") }
+                if (placing) {
+                    PlacingBanner(
+                        text = if (mode == DrawMode.PIN) {
+                            "Tap the map to drop ${categoryLabel(selectedIcon)}"
+                        } else {
+                            "Tap points to outline an area (3 or more)"
+                        },
+                        showSearch = mode == DrawMode.PIN,
+                        near = childLocation?.let { it.latitude to it.longitude },
+                        onPick = { hit ->
+                            pending = hit.latitude to hit.longitude
+                            pendingRadius = DEFAULT_RADIUS_M
+                            showCircleSheet = true
+                        },
+                        onCancel = {
+                            placing = false
+                            pending = null
+                            area = emptyList()
+                            mode = DrawMode.PIN
+                        },
+                    )
                 }
+                if (locationAgeMs != null) {
+                    // An old fix is called out (amber) so it isn't mistaken for where they are now.
+                    Box(Modifier.tourTarget("map.fresh")) {
+                        if (locationAgeMs > OUTDATED_FIX_MS) {
+                            HintPill(
+                                text = "Updated ${agoLabel(locationAgeMs)} · may be out of date",
+                                color = AppTheme.colors.warn,
+                            )
+                        } else {
+                            HintPill(text = "Updated ${agoLabel(locationAgeMs)}")
+                        }
+                    }
+                }
+            }
+        }
+
+        // Center the camera on a new place above its sheet, so the radius circle stays in view.
+        LaunchedEffect(pending, showCircleSheet) {
+            val p = pending
+            if (showCircleSheet && p != null) {
+                runCatching { showAboveSheet(controller, p.first, p.second) }
             }
         }
 
@@ -596,7 +667,7 @@ fun GeofenceScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = Spacing.lg, bottom = 88.dp)
+                    .padding(end = Spacing.lg, bottom = BOTTOM_LANE + 72.dp)
                     .tourTarget("map.recenter"),
             ) {
                 MapRoundButton(Icons.Filled.MyLocation, "Go to current location") {
@@ -630,8 +701,10 @@ fun GeofenceScreen(
                 onSaveAsPlace = { la, ln ->
                     // Jump to Live and open the add-place sheet prefilled at this stop.
                     pending = la to ln
+                    pendingRadius = DEFAULT_RADIUS_M
                     selectedIcon = "home"
                     mode = DrawMode.PIN
+                    placing = true
                     historyMode = false
                     showCircleSheet = true
                 },
@@ -645,7 +718,7 @@ fun GeofenceScreen(
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(Spacing.md)
+                    .padding(start = Spacing.md, end = Spacing.md, bottom = BOTTOM_LANE)
                     .fillMaxWidth(),
             ) {
                 Row(
@@ -680,7 +753,7 @@ fun GeofenceScreen(
                 text = { Text("Places (${geofences.size})") },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(Spacing.lg)
+                    .padding(end = Spacing.lg, bottom = BOTTOM_LANE)
                     .tourTarget("map.places"),
             )
         }
@@ -689,7 +762,7 @@ fun GeofenceScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 88.dp),
+                .padding(bottom = BOTTOM_LANE + 72.dp),
         )
     }
 
@@ -703,11 +776,13 @@ fun GeofenceScreen(
                 selectedIcon = selectedIcon,
                 onPickCategory = { key ->
                     mode = DrawMode.PIN; area = emptyList(); selectedIcon = key
+                    placing = true
                     historyMode = false // switch to Live so the map is tappable to place
                     showCategorySheet = false
                 },
                 onPickArea = {
                     mode = DrawMode.AREA; pending = null
+                    placing = true
                     historyMode = false
                     showCategorySheet = false
                 },
@@ -718,14 +793,23 @@ fun GeofenceScreen(
     // Circle naming sheet
     val center = pending
     if (showCircleSheet && center != null) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { showCircleSheet = false; pending = null }, sheetState = sheetState) {
+        // Opens half-height over a light scrim, so the place and its radius circle
+        // stay visible while the slider moves; drag up for the rest.
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+        ModalBottomSheet(
+            onDismissRequest = { showCircleSheet = false; pending = null },
+            sheetState = sheetState,
+            scrimColor = Color.Black.copy(alpha = 0.12f),
+        ) {
             CircleEditor(
                 initialIcon = selectedIcon,
                 initialName = categoryName(selectedIcon),
+                childName = child?.name,
+                radius = pendingRadius,
+                onRadiusChange = { pendingRadius = it },
                 onSave = { name, radius, trigger, icon, active ->
                     viewModel.saveGeofence(name, center.first, center.second, radius, trigger, icon, active)
-                    showCircleSheet = false; pending = null
+                    showCircleSheet = false; pending = null; placing = false
                 },
             )
         }
@@ -736,9 +820,10 @@ fun GeofenceScreen(
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(onDismissRequest = { showAreaSheet = false }, sheetState = sheetState) {
             AreaEditor(
+                childName = child?.name,
                 onSave = { name, trigger, icon, active ->
                     viewModel.saveArea(name, area.map { GeoPoint(it.first, it.second) }, trigger, icon, active)
-                    showAreaSheet = false; area = emptyList()
+                    showAreaSheet = false; area = emptyList(); placing = false; mode = DrawMode.PIN
                 },
             )
         }
@@ -769,6 +854,7 @@ fun GeofenceScreen(
         ModalBottomSheet(onDismissRequest = { editingGeofence = null }, sheetState = sheetState) {
             EditGeofenceEditor(
                 geofence = editing,
+                childName = child?.name,
                 onSave = { name, radius, icon, trigger, active ->
                     viewModel.updateGeofence(editing, name, radius, icon, trigger, active)
                     editingGeofence = null
@@ -939,18 +1025,148 @@ private fun CategoryPill(label: String, icon: ImageVector, selected: Boolean, on
 }
 
 @Composable
-private fun HintPill(text: String) {
+private fun HintPill(text: String, color: Color = Color.Black.copy(alpha = 0.55f)) {
     Surface(
-        shape = androidx.compose.foundation.shape.CircleShape,
-        color = Color.Black.copy(alpha = 0.55f),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+        color = color,
+        modifier = Modifier.padding(horizontal = Spacing.lg),
     ) {
         Text(
             text = text,
             color = Color.White,
             style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = Spacing.md, vertical = 6.dp),
         )
     }
+}
+
+/**
+ * Shown only while adding a place: what to tap, an address search as another way
+ * to pick the spot, and Cancel to go back to just looking at the map.
+ */
+@Composable
+private fun PlacingBanner(
+    text: String,
+    showSearch: Boolean,
+    near: Pair<Double, Double>?,
+    onPick: (AddressHit) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var query by rememberSaveable { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<AddressHit>?>(null) }
+    var searching by remember { mutableStateOf(false) }
+    fun search() {
+        if (query.isBlank()) return
+        searching = true
+        scope.launch {
+            results = searchAddress(context, query, near)
+            searching = false
+        }
+    }
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+        color = AppTheme.colors.card,
+        shadowElevation = 6.dp,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
+    ) {
+        Column(modifier = Modifier.padding(start = Spacing.md, end = 4.dp, top = 4.dp, bottom = Spacing.sm)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
+            }
+            if (showSearch) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = Spacing.sm)) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it; results = null },
+                        singleLine = true,
+                        label = { Text("Or search an address") },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+                        ),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { search() }),
+                        trailingIcon = {
+                            IconButton(onClick = { search() }, enabled = query.isNotBlank() && !searching) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Search")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                val found = results
+                when {
+                    searching -> Text(
+                        "Searching…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AppTheme.colors.secondaryLabel,
+                        modifier = Modifier.padding(top = Spacing.sm),
+                    )
+                    found != null && found.isEmpty() -> Text(
+                        "No matches. Try a street and city, or tap the map instead.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AppTheme.colors.secondaryLabel,
+                        modifier = Modifier.padding(top = Spacing.sm, end = Spacing.sm),
+                    )
+                    found != null -> Column(modifier = Modifier.padding(top = 4.dp, end = Spacing.sm)) {
+                        found.forEach { hit ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .clickable { results = null; onPick(hit) },
+                            ) {
+                                Icon(
+                                    Icons.Filled.Place,
+                                    contentDescription = null,
+                                    tint = AppTheme.colors.accent,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Text(
+                                    hit.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(start = Spacing.sm),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Moves the camera so [lat]/[lng] sits in the upper part of the screen, above a
+ * half-height sheet, keeping the zoom.
+ */
+private fun showAboveSheet(controller: com.shahaabapps.watchdog.util.OpenFreeMapController, lat: Double, lng: Double) {
+    val map = controller.map ?: return
+    val point = controller.toScreen(lat, lng) ?: return
+    // The camera target projects to the middle of the map view, giving its size.
+    val target0 = map.cameraPosition.target ?: return
+    val mid = controller.toScreen(target0.latitude, target0.longitude) ?: return
+    val height = mid.y * 2f
+    if (height <= 0f) return
+    // Shift the camera so the point lands a quarter of the way down, horizontally centered.
+    val target = map.projection.fromScreenLocation(
+        android.graphics.PointF(point.x, mid.y + (point.y - height * 0.25f)),
+    )
+    map.animateCamera(
+        org.maplibre.android.camera.CameraUpdateFactory.newLatLng(target),
+        500,
+    )
 }
 
 private fun triggerFor(enter: Boolean, exit: Boolean): GeofenceTrigger = when {
@@ -965,47 +1181,105 @@ private fun AlertToggles(
     exit: Boolean,
     onEnter: (Boolean) -> Unit,
     onExit: (Boolean) -> Unit,
+    childName: String?,
 ) {
-    Text("Push alerts", style = MaterialTheme.typography.titleMedium)
+    val who = childName?.ifBlank { null }
+    Text("Alerts", style = MaterialTheme.typography.titleMedium)
     CupertinoCard {
         Column {
-            CupertinoListRow(
-                title = "Notify on arrival",
-                subtitle = "Push when they enter",
-                trailing = { CupertinoSwitch(checked = enter, onCheckedChange = onEnter) },
+            AlertToggleRow(
+                title = if (who != null) "Tell me when $who arrives" else "Tell me when they arrive",
+                checked = enter,
+                onChange = onEnter,
+                showDivider = true,
             )
-            CupertinoListRow(
-                title = "Notify on leaving",
-                subtitle = "Push when they exit",
+            AlertToggleRow(
+                title = if (who != null) "Tell me when $who leaves" else "Tell me when they leave",
+                checked = exit,
+                onChange = onExit,
                 showDivider = false,
-                trailing = { CupertinoSwitch(checked = exit, onCheckedChange = onExit) },
             )
         }
     }
+}
+
+/** A whole-row switch: the row toggles, and is read out as one switch with its state. */
+@Composable
+private fun AlertToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, showDivider: Boolean) {
+    CupertinoListRow(
+        title = title,
+        showDivider = showDivider,
+        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        trailing = {
+            CupertinoSwitch(
+                checked = checked,
+                onCheckedChange = onChange,
+                modifier = Modifier.clearAndSetSemantics { },
+            )
+        },
+    )
+}
+
+/** A labelled name field ("Name" above the box). */
+@Composable
+private fun NameField(value: String, onValueChange: (String) -> Unit, placeholder: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Name", style = MaterialTheme.typography.titleMedium)
+        CupertinoTextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = placeholder,
+            modifier = Modifier.semantics { contentDescription = "Name" },
+        )
+    }
+}
+
+@Composable
+private fun RadiusSlider(radius: Float, onChange: (Float) -> Unit) {
+    Text("Size: ${radius.toInt()} m around the pin", style = MaterialTheme.typography.bodyMedium)
+    Slider(
+        value = radius,
+        onValueChange = onChange,
+        valueRange = 50f..1000f,
+        modifier = Modifier.semantics { stateDescription = "${radius.toInt()} metres" },
+    )
 }
 
 @Composable
 private fun CircleEditor(
     initialIcon: String = "place",
     initialName: String = "",
+    childName: String?,
+    radius: Float,
+    onRadiusChange: (Float) -> Unit,
     onSave: (name: String, radius: Float, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit,
 ) {
     var name by remember { mutableStateOf(initialName) }
-    var radius by remember { mutableStateOf(150f) }
     var icon by remember { mutableStateOf(initialIcon) }
     var notifyEnter by remember { mutableStateOf(true) }
     var notifyExit by remember { mutableStateOf(true) }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.lg)
+            .padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text("New place", style = MaterialTheme.typography.headlineMedium)
-        CupertinoTextField(value = name, onValueChange = { name = it }, placeholder = "Name (e.g. School)")
-        Text("Icon", style = MaterialTheme.typography.titleMedium)
+        // Save sits by the title so it's reachable while the sheet is half-height.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("New place", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            TextButton(
+                onClick = { onSave(name, radius, triggerFor(notifyEnter, notifyExit), icon, notifyEnter || notifyExit) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text("Save", fontWeight = FontWeight.Bold) }
+        }
+        NameField(value = name, onValueChange = { name = it }, placeholder = "e.g. School")
+        // Radius first: it's what the parent watches on the map above the sheet.
+        RadiusSlider(radius = radius, onChange = onRadiusChange)
+        Text("Type", style = MaterialTheme.typography.titleMedium)
         IconPicker(selected = icon, onSelect = { icon = it })
-        Text("Radius: ${radius.toInt()} m", style = MaterialTheme.typography.bodyMedium)
-        Slider(value = radius, onValueChange = { radius = it }, valueRange = 50f..1000f)
-        AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it })
+        AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it }, childName)
         CupertinoPrimaryButton(
             text = "Save place",
             onClick = { onSave(name, radius, triggerFor(notifyEnter, notifyExit), icon, notifyEnter || notifyExit) },
@@ -1014,7 +1288,10 @@ private fun CircleEditor(
 }
 
 @Composable
-private fun AreaEditor(onSave: (name: String, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit) {
+private fun AreaEditor(
+    childName: String?,
+    onSave: (name: String, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit,
+) {
     var name by remember { mutableStateOf("") }
     var icon by remember { mutableStateOf("place") }
     var notifyEnter by remember { mutableStateOf(true) }
@@ -1024,10 +1301,10 @@ private fun AreaEditor(onSave: (name: String, trigger: GeofenceTrigger, icon: St
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Text("New area", style = MaterialTheme.typography.headlineMedium)
-        CupertinoTextField(value = name, onValueChange = { name = it }, placeholder = "Name (e.g. Neighborhood)")
-        Text("Icon", style = MaterialTheme.typography.titleMedium)
+        NameField(value = name, onValueChange = { name = it }, placeholder = "e.g. Neighbourhood")
+        Text("Type", style = MaterialTheme.typography.titleMedium)
         IconPicker(selected = icon, onSelect = { icon = it })
-        AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it })
+        AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it }, childName)
         CupertinoPrimaryButton(
             text = "Save area",
             onClick = { onSave(name, triggerFor(notifyEnter, notifyExit), icon, notifyEnter || notifyExit) },
@@ -1038,6 +1315,7 @@ private fun AreaEditor(onSave: (name: String, trigger: GeofenceTrigger, icon: St
 @Composable
 private fun EditGeofenceEditor(
     geofence: Geofence,
+    childName: String?,
     onSave: (name: String, radius: Float, icon: String, trigger: GeofenceTrigger, active: Boolean) -> Unit,
 ) {
     var name by remember { mutableStateOf(geofence.name) }
@@ -1054,12 +1332,11 @@ private fun EditGeofenceEditor(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Text("Edit place", style = MaterialTheme.typography.headlineMedium)
-        CupertinoTextField(value = name, onValueChange = { name = it }, placeholder = "Name")
-        Text("Icon", style = MaterialTheme.typography.titleMedium)
+        NameField(value = name, onValueChange = { name = it }, placeholder = "e.g. School")
+        Text("Type", style = MaterialTheme.typography.titleMedium)
         IconPicker(selected = icon, onSelect = { icon = it })
         if (geofence.shape == GeofenceShape.CIRCLE) {
-            Text("Radius: ${radius.toInt()} m", style = MaterialTheme.typography.bodyMedium)
-            Slider(value = radius, onValueChange = { radius = it }, valueRange = 50f..1000f)
+            RadiusSlider(radius = radius, onChange = { radius = it })
         } else {
             Text(
                 "This is a drawn area — its shape can't be changed here. Delete and redraw to change the shape.",
@@ -1067,7 +1344,7 @@ private fun EditGeofenceEditor(
                 color = AppTheme.colors.secondaryLabel,
             )
         }
-        AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it })
+        AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it }, childName)
         CupertinoPrimaryButton(
             text = "Save changes",
             onClick = {
@@ -1080,34 +1357,51 @@ private fun EditGeofenceEditor(
 @Composable
 private fun IconPicker(selected: String, onSelect: (String) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        // The same types, names and order as the + menu.
         PlaceIcons.options.forEach { (key, vector) ->
             val isSelected = key == selected
-            Box(
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .size(46.dp)
+                    .width(64.dp)
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                    .background(
-                        if (isSelected) AppTheme.colors.accent.copy(alpha = 0.18f)
-                        else MaterialTheme.colorScheme.surfaceVariant,
-                    )
-                    .then(
-                        if (isSelected) Modifier.border(
-                            1.5.dp,
-                            AppTheme.colors.accent,
-                            androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                        ) else Modifier,
-                    )
-                    .clickable { onSelect(key) },
-                contentAlignment = Alignment.Center,
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(key) })
+                    .padding(vertical = 2.dp),
             ) {
-                Icon(
-                    vector,
-                    contentDescription = key,
-                    tint = if (isSelected) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
-                    modifier = Modifier.size(22.dp),
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                        .background(
+                            if (isSelected) AppTheme.colors.accent.copy(alpha = 0.18f)
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                        )
+                        .then(
+                            if (isSelected) Modifier.border(
+                                1.5.dp,
+                                AppTheme.colors.accent,
+                                androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                            ) else Modifier,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        vector,
+                        contentDescription = null,
+                        tint = if (isSelected) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Text(
+                    PlaceIcons.nameFor(key),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isSelected) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
+                    maxLines = 2,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }
@@ -1136,7 +1430,7 @@ private fun PlacesList(
         Text("Places & areas", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = Spacing.sm))
         if (geofences.isEmpty()) {
             Text(
-                "None yet — tap the map to add one.",
+                "None yet. Tap + at the top of the map to add one.",
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.tourTarget("places.list"),
             )
@@ -1247,6 +1541,7 @@ private fun liveLocationPulse(animate: Boolean): Float {
  * header, an inline playback scrubber (dark circular play + thin progress bar +
  * time) and the day's stop timeline, always visible.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HistorySheet(
     dateLabel: String,
@@ -1304,28 +1599,29 @@ private fun HistorySheet(
                     .clip(CircleShape)
                     .background(AppTheme.colors.secondaryLabel.copy(alpha = 0.3f)),
             )
-            // Header: date (Bricolage) + "N places · X.X km" + expand chevron.
+            // Header: the day's summary ("3 places · 4.2 km"); the date is already in
+            // the Live/Today toggle and date chip above, so it isn't repeated here.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .tourTarget("today.sheet")
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                    .clickable { expanded = !expanded }
+                    .clickable(onClickLabel = if (expanded) "Hide stops" else "Show stops") { expanded = !expanded }
+                    .heightIn(min = 48.dp)
                     .padding(top = Spacing.sm),
             ) {
                 Text(
-                    dateLabel,
+                    if (placesCount == 0 && distanceKm < 0.05) {
+                        "No trips ${if (dateLabel == "Today") "yet today" else "this day"}"
+                    } else {
+                        "$placesCount place${if (placesCount == 1) "" else "s"} · ${"%.1f".format(distanceKm)} km"
+                    },
                     fontFamily = AppFonts.display,
-                    fontSize = 24.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.4).sp,
                     modifier = Modifier.weight(1f),
-                )
-                Text(
-                    "$placesCount place${if (placesCount == 1) "" else "s"} · ${"%.1f".format(distanceKm)} km",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppTheme.colors.secondaryLabel,
                 )
                 Icon(
                     Icons.Filled.ExpandMore,
@@ -1360,7 +1656,7 @@ private fun HistorySheet(
                 Surface(
                     shape = CircleShape,
                     color = AppTheme.colors.accent,
-                    modifier = Modifier.size(40.dp).clickable(enabled = hasTrail, onClick = onPlayPause),
+                    modifier = Modifier.size(48.dp).clickable(enabled = hasTrail, onClick = onPlayPause),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -1417,12 +1713,23 @@ private fun HistorySheet(
                         val cur = progress.value
                         onScrub(stopFractions.lastOrNull { it < cur - 0.001f } ?: 0f)
                     }
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    // A 48dp segmented control, so the unselected speeds don't look disabled.
+                    val speeds = listOf(1f, 2f, 4f)
+                    androidx.compose.material3.SingleChoiceSegmentedButtonRow(
+                        modifier = Modifier.weight(1f).padding(horizontal = Spacing.sm),
                     ) {
-                        listOf(1f, 2f, 4f).forEach { s ->
-                            SpeedChip(label = "${s.toInt()}×", selected = speed == s) { onSpeedChange(s) }
+                        speeds.forEachIndexed { i, s ->
+                            SegmentedButton(
+                                selected = speed == s,
+                                onClick = { onSpeedChange(s) },
+                                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, speeds.size),
+                                icon = {},
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .semantics { contentDescription = "Speed ${s.toInt()} times" },
+                            ) {
+                                Text("${s.toInt()}×", fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                     StepButton(Icons.Filled.SkipNext, "Next stop", enabled = canStep) {
@@ -1636,24 +1943,6 @@ private fun StepButton(icon: ImageVector, contentDescription: String, enabled: B
             icon,
             contentDescription = contentDescription,
             tint = if (enabled) AppTheme.colors.accent else AppTheme.colors.secondaryLabel.copy(alpha = 0.4f),
-        )
-    }
-}
-
-@Composable
-private fun SpeedChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-            .background(if (selected) AppTheme.colors.accent else AppTheme.colors.separator.copy(alpha = 0.4f))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold,
-            color = if (selected) Color.White else AppTheme.colors.secondaryLabel,
         )
     }
 }

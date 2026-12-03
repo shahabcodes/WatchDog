@@ -14,8 +14,12 @@ import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.ui.components.Celebrations
 import dagger.hilt.android.lifecycle.HiltViewModel
+import com.shahaabapps.watchdog.feature.usage.ChildLabel
+import com.shahaabapps.watchdog.feature.usage.toChildLabel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -25,9 +29,16 @@ class GeofenceViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val geofenceRepository: GeofenceRepository,
     private val deviceRepository: DeviceRepository,
+    childRepository: com.shahaabapps.core.firebase.child.ChildRepository,
 ) : ViewModel() {
 
     val childId: String = checkNotNull(savedStateHandle["childId"])
+
+    /** Whose map this is: the live pin shows their initial and name. */
+    val child: StateFlow<ChildLabel?> = childRepository.observeChild(childId)
+        .map { it?.toChildLabel() }
+        .catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val geofences: StateFlow<List<Geofence>> = geofenceRepository.observeGeofences(childId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

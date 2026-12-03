@@ -35,7 +35,30 @@ object PlaceIcons {
         "place" to Icons.Filled.Place,
     )
 
+    /**
+     * The name of each place type, in [options] order. The + menu and the place
+     * sheet's icon row both use this list, so they always offer the same types.
+     */
+    val names: List<Pair<String, String>> = listOf(
+        "home" to "Home",
+        "school" to "School",
+        "work" to "Work",
+        "mosque" to "Mosque",
+        "gym" to "Gym",
+        "park" to "Park",
+        "shop" to "Shop",
+        "food" to "Restaurant",
+        "hospital" to "Hospital",
+        "airport" to "Airport",
+        "metro" to "Metro",
+        "friends" to "Friend's house",
+        "place" to "Other",
+    )
+
     private val byKey = options.toMap()
+    private val nameByKey = names.toMap()
 
     fun forKey(key: String?): ImageVector = byKey[key] ?: Icons.Filled.Place
+
+    fun nameFor(key: String?): String = nameByKey[key] ?: "Other"
 }

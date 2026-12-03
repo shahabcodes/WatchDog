@@ -8,8 +8,9 @@ import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.TimeWindow
-import com.shahaabapps.core.ui.components.Celebrations
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -32,7 +34,8 @@ enum class AppSort(val label: String) {
 /** Which apps the list shows. */
 enum class AppFilter(val label: String) {
     ALL("All apps"),
-    RESTRICTED("Restricted"),
+    /** A daily limit or set times (not blocked outright). */
+    RESTRICTED("Has limits"),
     BLOCKED("Blocked"),
     SUPERVISED("Supervised"),
 }
@@ -69,6 +72,9 @@ data class UsageUiState(
     val watchShotsToday: Int = 0,
 )
 
+/** A snackbar after a rule change: what happened, and how to take it back (if it can be). */
+class RuleNotice(val message: String, val undo: (() -> Unit)? = null)
+
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class UsageViewModel @Inject constructor(
@@ -82,6 +88,7 @@ class UsageViewModel @Inject constructor(
     private val authRepository: com.shahaabapps.core.firebase.auth.AuthRepository,
     private val requestRepository: com.shahaabapps.core.firebase.request.RequestRepository,
     childDay: com.shahaabapps.core.firebase.usage.ChildDay,
+    childRepository: com.shahaabapps.core.firebase.child.ChildRepository,
 ) : ViewModel() {
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
@@ -91,6 +98,23 @@ class UsageViewModel @Inject constructor(
     private val filter = MutableStateFlow(AppFilter.ALL)
     /** Today's watched-app screenshots stored on this phone; refreshed as new ones arrive. */
     private val shotsToday = MutableStateFlow(0)
+
+    /** Whose apps these are: shown in the title and the rule sheet so a rule isn't set on the wrong child. */
+    val child: StateFlow<ChildLabel?> = childRepository.observeChild(childId)
+        .map { it?.toChildLabel() }
+        .catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _notices = Channel<RuleNotice>(Channel.BUFFERED)
+    /** Rule saves report here (a snackbar) instead of the full-screen celebration. */
+    val notices: Flow<RuleNotice> = _notices.receiveAsFlow()
+
+    private fun notify(message: String, undo: (() -> Unit)? = null) {
+        _notices.trySend(RuleNotice(message, undo))
+    }
+
+    private val whoName: String get() = child.value?.name ?: "your child"
+    private val couldNotSave = "Couldn't save. Check your connection and try again."
 
     init {
         countShotsToday()
@@ -179,7 +203,10 @@ class UsageViewModel @Inject constructor(
             }
             if (saved is com.shahaabapps.core.common.AppResult.Success) {
                 requestRepository.respond(childId, request.id, true, 0L)
-                Celebrations.saved()
+                val app = current?.appLabel?.ifBlank { null } ?: request.appPackage
+                notify("Set times removed from $app for $whoName")
+            } else {
+                notify(couldNotSave)
             }
         }
     }
@@ -204,19 +231,19 @@ class UsageViewModel @Inject constructor(
         /** A new app awaiting review: the saved rule is the parent's decision. */
         clearReview: Boolean = false,
     ) {
+        val rule = AppRule(
+            packageName = app.packageName,
+            appLabel = app.label,
+            dailyLimitMinutes = dailyLimitMinutes,
+            blocked = blocked,
+            schedule = schedule,
+            watchEverySeconds = watchEverySeconds,
+            scheduleBlocks = scheduleBlocks,
+        )
+        // What was there before, so Undo can put it back.
+        val previous = uiState.value.rows.firstOrNull { it.app.packageName == app.packageName }?.rule
         viewModelScope.launch {
-            val saved = appRulesRepository.saveAppRule(
-                childId,
-                AppRule(
-                    packageName = app.packageName,
-                    appLabel = app.label,
-                    dailyLimitMinutes = dailyLimitMinutes,
-                    blocked = blocked,
-                    schedule = schedule,
-                    watchEverySeconds = watchEverySeconds,
-                    scheduleBlocks = scheduleBlocks,
-                ),
-            )
+            val saved = appRulesRepository.saveAppRule(childId, rule)
             if (clearReview && saved is com.shahaabapps.core.common.AppResult.Success) {
                 pendingAppsRepository.remove(childId, app.packageName)
             }
@@ -225,14 +252,36 @@ class UsageViewModel @Inject constructor(
             if (schedule.isEmpty() && saved is com.shahaabapps.core.common.AppResult.Success) {
                 hoursAsks.value[app.packageName]?.let { requestRepository.respond(childId, it.id, true, 0L) }
             }
-            Celebrations.saved()
+            if (saved is com.shahaabapps.core.common.AppResult.Success) {
+                notify(ruleSavedMessage(app.label, rule, child.value?.name)) { restore(app.packageName, previous) }
+            } else {
+                notify(couldNotSave)
+            }
+        }
+    }
+
+    /** Undo: put back the rule that was there before (or none). */
+    private fun restore(packageName: String, previous: AppRule?) {
+        viewModelScope.launch {
+            if (previous != null) {
+                appRulesRepository.saveAppRule(childId, previous)
+            } else {
+                appRulesRepository.deleteAppRule(childId, packageName)
+            }
         }
     }
 
     fun clearRule(packageName: String) {
+        val previous = uiState.value.rows.firstOrNull { it.app.packageName == packageName }?.rule
         viewModelScope.launch {
-            appRulesRepository.deleteAppRule(childId, packageName)
-            Celebrations.deleted()
+            val removed = appRulesRepository.deleteAppRule(childId, packageName)
+            if (removed is com.shahaabapps.core.common.AppResult.Success) {
+                val app = previous?.appLabel?.ifBlank { null } ?: packageName
+                val undo: (() -> Unit)? = previous?.let { rule -> { restore(packageName, rule) } }
+                notify("Rule removed from $app for $whoName", undo)
+            } else {
+                notify(couldNotSave)
+            }
         }
     }
 }

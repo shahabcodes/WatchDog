@@ -52,6 +52,32 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         }
         // A child's "ask" (unlock an app, more time…): post an interactive
         // notification with Approve/Reject buttons that deep-link into the app.
+        // An ask was answered or withdrawn somewhere else (the other parent,
+        // another phone, a notification button, the child): clear it here too.
+        if (message.data["type"] == "requestDone") {
+            message.data["requestId"]?.ifBlank { null }?.let {
+                RequestNotices.answered(this, it, message.data["childId"], message.data["appPackage"])
+            }
+            return
+        }
+        // A new app on a child's phone: shown here (tagged) so a review can clear it.
+        if (message.data["type"] == "newApp") {
+            val childId = message.data["childId"]?.ifBlank { null } ?: return
+            val pkg = message.data["package"]?.trim()?.takeIf { PKG_RE.matches(it) } ?: return
+            showNewAppNotification(
+                this, childId, pkg,
+                message.data["title"]?.ifBlank { null } ?: "New app on your child's phone",
+                message.data["body"]?.ifBlank { null } ?: "Tap to review it.",
+            )
+            com.shahaabapps.watchdog.widget.WidgetRefreshWorker.refreshNow(this)
+            return
+        }
+        if (message.data["type"] == "newAppDone") {
+            val childId = message.data["childId"]?.ifBlank { null } ?: return
+            val pkg = message.data["package"]?.ifBlank { null } ?: return
+            RequestNotices.newAppReviewed(this, childId, pkg)
+            return
+        }
         if (message.data["type"] == "request") {
             // A child with several phones: say which phone asked, when it's known.
             val phone = message.data["childId"]?.let { kidDirectory.labelOf(it) }.orEmpty()
@@ -59,6 +85,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                 message.data + ("title" to "${message.data["title"].orEmpty()} (on $phone)")
             } else message.data
             handleRequestPush(data)
+            RequestNotices.arrived(this, message.data)
             com.shahaabapps.watchdog.widget.WidgetRefreshWorker.refreshNow(this)
             return
         }
@@ -227,6 +254,31 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             val text = label.replace(LINK_RE, "").replace(Regex("\\s+"), " ").trim()
             if (text.isEmpty()) return null
             return if (text.length > 60) text.take(59) + "…" else text
+        }
+
+        /** New app awaiting review; a tap opens that app's rule for [childId]. */
+        fun showNewAppNotification(context: Context, childId: String, appPackage: String, title: String, body: String) {
+            ensureChannel(context)
+            val intent = Intent(context, MainActivity::class.java)
+                .setAction("newapp:$childId:$appPackage")
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_CHILD_ID, childId)
+                .putExtra(EXTRA_ACTION, ACTION_APP_RULES)
+                .putExtra(EXTRA_APP_PACKAGE, appPackage)
+            val pending = PendingIntent.getActivity(
+                context, intent.action.hashCode(), intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(pending)
+                .build()
+            runCatching { NotificationManagerCompat.from(context).notify(RequestNotices.newAppTag(childId, appPackage), 0, notification) }
         }
 
         /** "Added on the phone" alert; a tap opens that list for [childId]. */

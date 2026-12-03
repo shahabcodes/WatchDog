@@ -129,3 +129,39 @@ function displayName(child, fallback) {
 }
 
 exports._internal = { detachFromKid, displayName, sameParents };
+
+/**
+ * Data: { childId, name }. A parent renames a child: every phone of the child
+ * (its kid, if merged) gets the name. The child's own phone could set it before
+ * (Shield's profile), but a parent couldn't change it at all.
+ */
+exports.renameChild = onCall(async (request) => {
+  const parentId = request.auth && request.auth.uid;
+  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (pairing.isAnonymous(request.auth)) {
+    throw new HttpsError("permission-denied", "Sign in with your parent account.");
+  }
+  const data = request.data || {};
+  const childId = pairing.requireId(data.childId, "child");
+  const name = cleanName(data.name);
+  if (!name) throw new HttpsError("invalid-argument", "Enter a name.");
+  await pairing.rateLimit(`rename_${parentId}`, 30);
+  await db().runTransaction(async (tx) => {
+    const snap = await tx.get(db().doc(`children/${childId}`));
+    if (!snap.exists) throw new HttpsError("not-found", "That child was not found.");
+    if (!(snap.get("linkedParents") || []).includes(parentId)) {
+      throw new HttpsError("permission-denied", "You are not linked to this child.");
+    }
+    const kid = snap.get("kid");
+    const ids = kid && Array.isArray(kid.phones) && kid.phones.length ? kid.phones : [childId];
+    const snaps = await Promise.all(ids.filter((id) => /^[A-Za-z0-9_-]{1,128}$/.test(id))
+      .map((id) => tx.get(db().doc(`children/${id}`))));
+    for (const s of snaps) {
+      if (!s.exists || !(s.get("linkedParents") || []).includes(parentId)) continue;
+      const update = { "profile.name": name };
+      if (kid && s.get("kid")) update["kid.name"] = name;
+      tx.update(s.ref, update);
+    }
+  });
+  return { ok: true, name };
+});

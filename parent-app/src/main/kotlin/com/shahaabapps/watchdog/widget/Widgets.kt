@@ -662,9 +662,11 @@ class RespondAction : ActionCallback {
         val childId = parameters[CHILD] ?: return
         val requestId = parameters[REQUEST] ?: return
         val approved = parameters[APPROVED] ?: return
-        // Hide it at once; a failed answer comes back with the next refresh.
+        // Hide it at once (here and in the notification shade); a failed answer
+        // comes back with the next refresh.
         WidgetStore.removeRequest(context, requestId)
         RequestsWidget().updateAll(context)
+        runCatching { androidx.core.app.NotificationManagerCompat.from(context).cancel(requestId.hashCode()) }
         val result = withTimeoutOrNull(8_000L) {
             WidgetRefresher.deps(context).requests().respond(childId, requestId, approved)
         }

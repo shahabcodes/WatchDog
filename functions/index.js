@@ -500,9 +500,9 @@ exports.notifyNewApp = onDocumentCreated(
 
     const message = {
       tokens: tokenDocs.map((t) => t.token),
-      notification: { title, body },
-      data: { type: "newApp", childId, package: event.params.pkg },
-      android: { priority: "high", notification: { channelId: "geofence_alerts" } },
+      // Data-only: Watch Dog draws it, so it can clear it once the app is reviewed.
+      data: { type: "newApp", childId, package: event.params.pkg, title, body },
+      android: { priority: "high" },
     };
     const resp = await getMessaging().sendEachForMulticast(message);
     await require("./trace").serverDiag(resp.failureCount ? "WARN" : "INFO", "push",
@@ -531,6 +531,73 @@ exports.notifyNewApp = onDocumentCreated(
  *
  * Firestore trigger: children/{childId}/requests/{requestId}
  */
+/**
+ * An ask stopped waiting: answered (by any parent, from any phone, the app, a
+ * notification or a widget) or withdrawn by the child. Tell every parent phone,
+ * so the ask's notification and widget entry go everywhere, not only on the
+ * phone that answered. Data-only: nothing is shown.
+ *
+ * Firestore trigger: children/{childId}/requests/{requestId}
+ */
+/**
+ * A new app was reviewed (allowed or blocked): its "New app" notification goes
+ * from every parent phone. Data-only.
+ *
+ * Firestore trigger: children/{childId}/pendingApps/{pkg}
+ */
+exports.notifyNewAppDone = onDocumentDeleted(
+  "children/{childId}/pendingApps/{pkg}",
+  async (event) => {
+    const childId = event.params.childId;
+    const childSnap = await db.doc(`children/${childId}`).get();
+    if (!childSnap.exists) return;
+    const parents = Array.isArray(childSnap.get("linkedParents")) ? childSnap.get("linkedParents") : [];
+    const tokens = [];
+    for (const parentId of parents) {
+      const toks = await db.collection(`users/${parentId}/fcmTokens`).get();
+      toks.forEach((d) => tokens.push(d.id));
+    }
+    if (tokens.length === 0) return;
+    await getMessaging().sendEachForMulticast({
+      tokens,
+      data: { type: "newAppDone", childId, package: event.params.pkg },
+      android: { priority: "high" },
+    });
+  },
+);
+
+exports.notifyRequestDone = onDocumentWritten(
+  "children/{childId}/requests/{requestId}",
+  async (event) => {
+    const before = event.data && event.data.before && event.data.before.data();
+    const after = event.data && event.data.after && event.data.after.data();
+    if (!before || (before.status || "PENDING") !== "PENDING") return;
+    if (after && (after.status || "PENDING") === "PENDING") return;
+    const childId = event.params.childId;
+    const childSnap = await db.doc(`children/${childId}`).get();
+    if (!childSnap.exists) return;
+    const parents = Array.isArray(childSnap.get("linkedParents")) ? childSnap.get("linkedParents") : [];
+    const tokens = [];
+    for (const parentId of parents) {
+      const toks = await db.collection(`users/${parentId}/fcmTokens`).get();
+      toks.forEach((d) => tokens.push(d.id));
+    }
+    if (tokens.length === 0) return;
+    const resp = await getMessaging().sendEachForMulticast({
+      tokens,
+      data: {
+        type: "requestDone",
+        childId,
+        requestId: event.params.requestId,
+        appPackage: typeof before.appPackage === "string" ? before.appPackage : "",
+      },
+      android: { priority: "high" },
+    });
+    await require("./trace").serverDiag(resp.failureCount ? "WARN" : "INFO", "push",
+      `notifyRequestDone sent=${resp.successCount} failed=${resp.failureCount}`, childId);
+  },
+);
+
 exports.notifyChildRequest = onDocumentCreated(
   "children/{childId}/requests/{requestId}",
   async (event) => {
@@ -645,6 +712,7 @@ exports.linkedParentInfo = pairing.linkedParentInfo;
 // One child with several phones (kids.js).
 exports.mergeChildren = kids.mergeChildren;
 exports.unmergeChild = kids.unmergeChild;
+exports.renameChild = kids.renameChild;
 exports.requestParentRemoval = pairing.requestParentRemoval;
 exports.respondToParentRemoval = pairing.respondToParentRemoval;
 

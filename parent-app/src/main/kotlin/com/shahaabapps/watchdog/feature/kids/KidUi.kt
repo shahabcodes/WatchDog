@@ -18,6 +18,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.RadioButtonChecked
+import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -86,7 +89,7 @@ fun PhoneSwitcherBar(
 }
 
 @Composable
-private fun ChoiceRow(text: String, sub: String?, selected: Boolean, onClick: () -> Unit) {
+private fun ChoiceRow(text: String, sub: String?, selected: Boolean, multi: Boolean = false, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -96,7 +99,13 @@ private fun ChoiceRow(text: String, sub: String?, selected: Boolean, onClick: ()
             .padding(vertical = 8.dp, horizontal = 4.dp),
     ) {
         Icon(
-            if (selected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+            // Tick boxes where several can be picked, round buttons where one is.
+            when {
+                multi && selected -> Icons.Filled.CheckBox
+                multi -> Icons.Filled.CheckBoxOutlineBlank
+                selected -> Icons.Filled.RadioButtonChecked
+                else -> Icons.Filled.RadioButtonUnchecked
+            },
             contentDescription = null,
             tint = if (selected) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
             modifier = Modifier.size(22.dp),
@@ -153,7 +162,7 @@ fun MergePhonesDialog(
             )
             Text("Phones", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Spacing.sm))
             kids.forEach { kid ->
-                ChoiceRow(kid.name, kid.describe(), kid.key in picked) {
+                ChoiceRow(kid.name, kid.describe(), kid.key in picked, multi = true) {
                     picked = if (kid.key in picked) picked - kid.key else picked + kid.key
                     if (keep == null || keep !in picked) keep = picked.firstOrNull()
                     if (name.isBlank()) name = kid.name

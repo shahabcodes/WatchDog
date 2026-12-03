@@ -84,9 +84,12 @@ object WidgetRefresher {
             val location = d.device().observeLocation(id).firstOrNull()
             val previous = old.children.firstOrNull { it.id == id }
             val hasFix = location != null && location.timestampMillis > 0
+            // A child with several phones: the map card says which one it shows.
+            val phoneCount = child.kid?.phones?.size ?: 1
+            val model = child.device.model.trim()
             children += WidgetChild(
                 id = id,
-                name = name,
+                name = if (phoneCount > 1 && model.isNotEmpty()) "$name · $model" else name,
                 latitude = if (hasFix) location!!.latitude else previous?.latitude,
                 longitude = if (hasFix) location!!.longitude else previous?.longitude,
                 locationAtMillis = if (hasFix) location!!.timestampMillis else previous?.locationAtMillis ?: 0L,
@@ -105,7 +108,7 @@ object WidgetRefresher {
             val protection = d.protection().observe(id).firstOrNull()
             val holdBlocked = protection != null && protection.blockNewApps && protection.newAppsBlocked
             val since = now - RECENT_APPS_DAYS * 86_400_000L
-            installed.filter { it.installedAtMillis >= since || it.packageName in pending }.forEach { a ->
+            installed.filter { (it.installedAtMillis >= since && !it.preinstalled) || it.packageName in pending }.forEach { a ->
                 val rule = rules[a.packageName]
                 val isPending = a.packageName in pending && rule == null
                 apps += WidgetApp(

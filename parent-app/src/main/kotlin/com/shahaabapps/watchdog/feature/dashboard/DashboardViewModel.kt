@@ -327,6 +327,16 @@ class DashboardViewModel @Inject constructor(
 
     val myUid: String? get() = authRepository.currentUserIdOrNull()
 
+    /** Renames a child (all of its phones); [done] gets null on success, else why not. */
+    fun renameChild(childId: String, name: String, done: (String?) -> Unit) {
+        viewModelScope.launch {
+            when (val r = childRepository.renameChild(childId, name.trim())) {
+                is AppResult.Success -> done(null)
+                is AppResult.Failure -> done(r.error.message ?: "Couldn't rename. Try again.")
+            }
+        }
+    }
+
     fun openParents(childId: String, childName: String) {
         _parentsDialog.value = ParentsDialog(childId, childName)
         parentsJob?.cancel()

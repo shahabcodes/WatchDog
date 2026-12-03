@@ -168,6 +168,13 @@ object WidgetStore {
         }
     }
 
+    /** Adds a just-arrived ask (from its push) ahead of the next full refresh. */
+    fun addRequest(context: Context, request: WidgetRequest) {
+        val s = load(context)
+        if (!s.signedIn || s.requests.any { it.requestId == request.requestId }) return
+        save(context, s.copy(requests = (listOf(request) + s.requests).sortedByDescending { it.createdAtMillis }))
+    }
+
     /** Drops a request once it's answered from the widget, so it disappears at once. */
     fun removeRequest(context: Context, requestId: String) {
         val s = load(context)

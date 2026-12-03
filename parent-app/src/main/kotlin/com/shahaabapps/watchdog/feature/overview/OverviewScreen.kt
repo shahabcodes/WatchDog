@@ -357,7 +357,7 @@ fun OverviewScreen(
             Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.battery")) {
                 DashSection("Battery") {
                     BatteryCard(
-                        percent = state.batteryPercent,
+                        percentNow = state.batteryPercent,
                         charging = state.charging,
                         drainPerHour = state.batteryDrainPerHour,
                         stats = state.batteryStats,
@@ -435,11 +435,40 @@ fun OverviewScreen(
     }
 
     if (showProtectionSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { showProtectionSheet = false }, sheetState = sheetState) {
+        // Unsaved changes: dragging down, tapping outside or Back asks before
+        // closing (dragging past the top used to drop a typed PIN silently).
+        var protectionDirty by remember { mutableStateOf(false) }
+        var askDiscard by remember { mutableStateOf(false) }
+        val sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { value ->
+                if (value == androidx.compose.material3.SheetValue.Hidden && protectionDirty) {
+                    askDiscard = true
+                    false
+                } else true
+            },
+        )
+        if (askDiscard) {
+            com.shahaabapps.core.ui.components.ConfirmDialog(
+                title = "Discard changes?",
+                message = "Your changes to Protection haven't been saved.",
+                confirmText = "Discard",
+                cancelText = "Keep editing",
+                onConfirm = { askDiscard = false; protectionDirty = false; showProtectionSheet = false },
+                onDismiss = { askDiscard = false },
+            )
+        }
+        ModalBottomSheet(
+            onDismissRequest = { if (protectionDirty) askDiscard = true else showProtectionSheet = false },
+            sheetState = sheetState,
+            // Back skipped the check above and dropped the changes.
+            properties = androidx.compose.material3.ModalBottomSheetProperties(shouldDismissOnBackPress = !protectionDirty),
+        ) {
+            androidx.activity.compose.BackHandler(enabled = protectionDirty) { askDiscard = true }
             ProtectionEditor(
                 initialAlerts = protectionAlerts,
                 initial = protection,
+                onDirtyChange = { protectionDirty = it },
                 onSave = { uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts ->
                     protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked)
                     showProtectionSheet = false
@@ -1105,11 +1134,17 @@ private fun batteryInsights(
 /** Child device battery: level, charging/drain, last charge, and hourly history. */
 @Composable
 private fun BatteryCard(
-    percent: Int,
+    percentNow: Int,
     charging: Boolean,
     drainPerHour: Double,
     stats: com.shahaabapps.core.model.BatteryStats?,
 ) {
+    // The heartbeat's reading can be missing (not readable yet) while the hourly
+    // history has one: use the newest of those rather than "No recent reading".
+    val percent = percentNow.takeIf { it > 0 }
+        ?: stats?.hourly?.maxByOrNull { it.atMillis }
+            ?.takeIf { System.currentTimeMillis() - it.atMillis < 3 * 60 * 60_000L }?.percent
+        ?: 0
     val low = percent in 1..15 && !charging
     val valueColor = if (low) AppTheme.colors.destructive else AppTheme.colors.accent
     val status = when {
@@ -1963,6 +1998,7 @@ private fun ProtectionEditor(
         newPin: String?,
         alerts: com.shahaabapps.core.model.AlertSettings,
     ) -> Unit,
+    onDirtyChange: (Boolean) -> Unit = {},
 ) {
     var blocked by remember { mutableStateOf(initial.uninstallBlocked) }
     var lockSettings by remember { mutableStateOf(initial.lockSettings) }
@@ -1980,6 +2016,10 @@ private fun ProtectionEditor(
     // Save is allowed if protection is off, or a valid PIN is already kept, or a
     // valid new PIN has been entered.
     val canSave = !blocked || (!resetting && hasExistingPin) || (resetting && pinValid)
+    val dirty = blocked != initial.uninstallBlocked || lockSettings != initial.lockSettings ||
+        alerts != initialAlerts || pin.isNotEmpty() || blockNewApps != initial.blockNewApps ||
+        newAppsBlocked != initial.newAppsBlocked || multiWindowBlock != initial.multiWindowBlock
+    androidx.compose.runtime.LaunchedEffect(dirty) { onDirtyChange(dirty) }
 
     Column(
         modifier = Modifier

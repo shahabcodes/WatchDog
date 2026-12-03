@@ -152,7 +152,8 @@ class FirebaseAppRulesRepository @Inject constructor(
                         .put("p", it.packageName)
                         .put("l", it.label)
                         .put("i", it.icon ?: "")
-                        .put("t", it.installedAtMillis),
+                        .put("t", it.installedAtMillis)
+                        .put("sys", it.preinstalled),
                 )
             }
         }.toString()
@@ -167,6 +168,7 @@ class FirebaseAppRulesRepository @Inject constructor(
                         put("label", app.label)
                         app.icon?.let { put("icon", it) }
                         put("installedAt", app.installedAtMillis)
+                        if (app.preinstalled) put("sys", true)
                     }
                 },
                 "updatedAtMillis" to System.currentTimeMillis(),
@@ -209,6 +211,7 @@ class FirebaseAppRulesRepository @Inject constructor(
                     label = o.optString("l"),
                     icon = o.optString("i").ifBlank { null },
                     installedAtMillis = o.optLong("t"),
+                    preinstalled = o.optBoolean("sys", false),
                 )
             }
         }
@@ -219,6 +222,7 @@ class FirebaseAppRulesRepository @Inject constructor(
                 label = it["label"] as? String ?: "",
                 icon = it["icon"] as? String,
                 installedAtMillis = (it["installedAt"] as? Number)?.toLong() ?: 0L,
+                preinstalled = it["sys"] == true,
             )
         }
     }

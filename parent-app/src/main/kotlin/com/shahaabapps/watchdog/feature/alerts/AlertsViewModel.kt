@@ -35,6 +35,7 @@ data class AlertItem(
 /** Feed of place arrival/departure alerts for the current child. */
 @HiltViewModel
 class AlertsViewModel @Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     savedStateHandle: SavedStateHandle,
     private val geofenceRepository: GeofenceRepository,
     private val requestRepository: RequestRepository,
@@ -82,9 +83,17 @@ class AlertsViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Answers an ask, then clears it from the notification shade and the widget. */
+    private suspend fun answer(phone: String, requestId: String, approved: Boolean, grantUntilMillis: Long) {
+        val r = requestRepository.respond(phone, requestId, approved, grantUntilMillis)
+        if (r is com.shahaabapps.core.common.AppResult.Success) {
+            com.shahaabapps.watchdog.messaging.RequestNotices.answered(appContext, requestId)
+        }
+    }
+
     fun respond(requestId: String, approved: Boolean, grantUntilMillis: Long = 0L) {
         val phone = pendingRequests.value.firstOrNull { it.id == requestId }?.childId?.ifBlank { null } ?: childId
-        viewModelScope.launch { requestRepository.respond(phone, requestId, approved, grantUntilMillis) }
+        viewModelScope.launch { answer(phone, requestId, approved, grantUntilMillis) }
     }
 
     /**
@@ -103,7 +112,7 @@ class AlertsViewModel @Inject constructor(
             if (saved is com.shahaabapps.core.common.AppResult.Success) {
                 // A new app waiting for review is decided now, too.
                 runCatching { pendingAppsRepository.remove(childId, request.appPackage) }
-                requestRepository.respond(childId, request.id, true, 0L)
+                answer(childId, request.id, true, 0L)
             }
         }
     }
@@ -124,7 +133,7 @@ class AlertsViewModel @Inject constructor(
             }
             if (saved is com.shahaabapps.core.common.AppResult.Success) {
                 runCatching { pendingAppsRepository.remove(childId, request.appPackage) }
-                requestRepository.respond(childId, request.id, true, 0L)
+                answer(childId, request.id, true, 0L)
             }
         }
     }
@@ -141,7 +150,7 @@ class AlertsViewModel @Inject constructor(
                 com.shahaabapps.core.common.AppResult.Success(Unit)
             }
             if (saved is com.shahaabapps.core.common.AppResult.Success) {
-                requestRepository.respond(childId, request.id, true, 0L)
+                answer(childId, request.id, true, 0L)
             }
         }
     }
@@ -162,7 +171,7 @@ class AlertsViewModel @Inject constructor(
                 else -> installGuardRepository.setGuard(childId, guard.copy(packages = guard.packages - pkg))
             }
             if (saved is com.shahaabapps.core.common.AppResult.Success) {
-                requestRepository.respond(childId, request.id, true, 0L)
+                answer(childId, request.id, true, 0L)
             }
         }
     }

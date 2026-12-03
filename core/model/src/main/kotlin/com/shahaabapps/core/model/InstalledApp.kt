@@ -11,4 +11,6 @@ data class InstalledApp(
     val icon: String? = null,
     /** First-install time on the child device (epoch millis), or 0 if unknown. */
     val installedAtMillis: Long = 0L,
+    /** Came with the phone (a system app, or an update of one): never "new". */
+    val preinstalled: Boolean = false,
 )

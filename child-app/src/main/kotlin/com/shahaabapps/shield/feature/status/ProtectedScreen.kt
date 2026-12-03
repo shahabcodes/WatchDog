@@ -187,7 +187,7 @@ private fun AskCard(pending: TimeRequest?, onAsk: () -> Unit, onCancel: () -> Un
             Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(LH_GOLD))
             Spacer(Modifier.width(10.dp))
             Text(
-                "Asked for ${pending.summary}",
+                pending.summary.let { if (it.startsWith("to ")) "Asked $it" else "Asked for $it" },
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
             )

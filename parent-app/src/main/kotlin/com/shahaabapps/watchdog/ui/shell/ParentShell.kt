@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -342,9 +343,12 @@ fun ParentShell(
             onDeepLinkHandled()
             return@LaunchedEffect
         }
+        // Replace an open bell rather than reuse it: a reused screen kept the
+        // previous link's ask and action, so a notification's Approve didn't
+        // open the approval for its own ask.
         navController.navigate(
             "alerts/${link.childId}?requestId=${link.requestId}&action=${link.action}",
-        ) { launchSingleTop = true }
+        ) { popUpTo("alerts/{childId}?requestId={requestId}&action={action}") { inclusive = true } }
         onDeepLinkHandled()
     }
 
@@ -1541,6 +1545,31 @@ private fun ManageChildrenScreen(
                             }
                         }
                         var menu by remember { mutableStateOf(false) }
+                        var renaming by remember { mutableStateOf(false) }
+                        if (renaming) {
+                            var newName by remember { mutableStateOf(child.profile.name) }
+                            var renameError by remember { mutableStateOf<String?>(null) }
+                            com.shahaabapps.core.ui.components.AppDialog(
+                                onDismiss = { renaming = false },
+                                title = "Rename child",
+                                confirmText = "Save",
+                                confirmEnabled = newName.isNotBlank(),
+                                onConfirm = {
+                                    viewModel.renameChild(child.childId, newName) { err ->
+                                        if (err == null) renaming = false else renameError = err
+                                    }
+                                },
+                            ) {
+                                androidx.compose.material3.OutlinedTextField(
+                                    value = newName,
+                                    onValueChange = { newName = it.take(60) },
+                                    singleLine = true,
+                                    placeholder = { Text("Name") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                renameError?.let { Text(it, color = AppTheme.colors.destructive) }
+                            }
+                        }
                         if (first) TourScene("manage.menu") { menu = it }
                         Box {
                             androidx.compose.material3.IconButton(onClick = { menu = true }, modifier = Modifier.tour("manage.more")) {
@@ -1552,6 +1581,11 @@ private fun ManageChildrenScreen(
                             }
                             androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 if (first) TourLayer()
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text("Rename") },
+                                    onClick = { menu = false; renaming = true },
+                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Filled.Edit, contentDescription = null, tint = AppTheme.colors.accent) },
+                                )
                                 androidx.compose.material3.DropdownMenuItem(
                                     modifier = Modifier.tour("menu.parents"),
                                     text = { Text("Parents") },

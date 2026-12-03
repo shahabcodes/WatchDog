@@ -393,8 +393,21 @@ class EnforcementService : AccessibilityService() {
         // Refresh which apps sit in a pop-up / split / PiP first, so an app opened
         // straight into one is covered in place, not blocked full-screen beneath it.
         scanWindows()
+        // Android's permission dialog is its own app, drawn over the app that
+        // asked: judge the app underneath, or a blocked app's dialog stays up.
+        if (isPermissionDialog(packageName)) appBehindDialog()?.let { enforce(it) }
         enforce(packageName)
     }
+
+    private fun isPermissionDialog(pkg: String): Boolean = pkg.contains("permissioncontroller", ignoreCase = true)
+
+    /** The app window under a permission dialog, if one shows. */
+    private fun appBehindDialog(): String? = runCatching {
+        windows.asSequence()
+            .filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+            .mapNotNull { w -> w.root?.let { r -> r.packageName?.toString().also { r.recycle() } } }
+            .firstOrNull { it != packageName && !isPermissionDialog(it) && it !in TRANSIENT_PACKAGES }
+    }.getOrNull()
 
     /** Scans app windows at most every [WINDOW_SCAN_MIN_MS]; a burst ends with one trailing scan. */
     private fun requestWindowScan() {

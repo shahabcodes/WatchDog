@@ -275,7 +275,7 @@ private fun KidHome(child: ChildAccount, state: KidUiState, onSeeApps: () -> Uni
             ) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(GOLD))
                 Spacer(Modifier.width(10.dp))
-                Text("Asked for ${pendingAsk!!.summary}", color = NAVY, modifier = Modifier.weight(1f), fontSize = 14.sp)
+                Text(pendingAsk!!.summary.let { if (it.startsWith("to ")) "Asked $it" else "Asked for $it" }, color = NAVY, modifier = Modifier.weight(1f), fontSize = 14.sp)
                 Text("Cancel", color = NAVY2, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.clickable { pendingAsk?.let { askVm.cancel(it.id) } }.padding(start = 8.dp))
             }
         } else if (hasTimeLimit) {

@@ -97,6 +97,9 @@ interface ChildRepository {
 
     /** Takes a phone out of its kid; it keeps its rules. */
     suspend fun unmergeChild(childId: String): AppResult<Unit>
+
+    /** Parent: renames a child (every phone of it). */
+    suspend fun renameChild(childId: String, name: String): AppResult<Unit>
 }
 
 /** A server-issued pairing code and when it stops working. */

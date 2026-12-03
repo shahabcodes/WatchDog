@@ -233,6 +233,14 @@ class FirebaseChildRepository @Inject constructor(
             requireNotNull(data?.get("kidId") as? String) { "No kid returned" }
         }
 
+    override suspend fun renameChild(childId: String, name: String): AppResult<Unit> =
+        runCatchingResult {
+            com.shahaabapps.core.common.Diag.action("child.renameChild")
+            functions.getHttpsCallable("renameChild")
+                .callSafely(name = "renameChild", data = hashMapOf("childId" to childId, "name" to name))
+            Unit
+        }
+
     override suspend fun unmergeChild(childId: String): AppResult<Unit> =
         runCatchingResult {
             com.shahaabapps.core.common.Diag.action("child.unmergeChild", "childId=$childId")

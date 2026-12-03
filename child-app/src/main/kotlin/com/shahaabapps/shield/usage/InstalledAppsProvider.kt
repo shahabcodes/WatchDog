@@ -36,6 +36,8 @@ class InstalledAppsProvider @Inject constructor(
                         @Suppress("DEPRECATION")
                         pm.getPackageInfo(pkg, 0).firstInstallTime
                     }.getOrDefault(0L),
+                    preinstalled = (info.activityInfo?.applicationInfo?.flags ?: 0) and
+                        (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0,
                 )
             }
             .distinctBy { it.packageName }

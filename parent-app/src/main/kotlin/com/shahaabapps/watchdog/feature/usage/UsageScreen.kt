@@ -39,6 +39,30 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import com.shahaabapps.core.ui.components.Avatar
+import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,7 +93,6 @@ import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.CupertinoTextButton
-import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.Hero
 import com.shahaabapps.core.ui.components.HeroIconButton
 import com.shahaabapps.core.ui.components.SectionHeader
@@ -104,7 +127,23 @@ fun UsageScreen(
     viewModel: UsageViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val child by viewModel.child.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<AppRow?>(null) }
+    // Rule saves confirm with a snackbar (what, for whom, Undo) rather than a
+    // full-screen celebration that blocks the list.
+    val snackbarHostState = remember { SnackbarHostState() }
+    androidx.compose.runtime.LaunchedEffect(viewModel) {
+        viewModel.notices.collect { notice ->
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = notice.message,
+                actionLabel = if (notice.undo != null) "Undo" else null,
+                withDismissAction = notice.undo == null,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) notice.undo?.invoke()
+        }
+    }
     // Opened once the apps load; saved, so coming back to the tab doesn't reopen it.
     var openedApp by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(openApp, state.loading) {
@@ -115,6 +154,7 @@ fun UsageScreen(
     // The walk-through opens the first app's rule sheet for its steps.
     TourScene("activity.rule") { open -> editing = if (open) state.rows.firstOrNull() else null }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -123,14 +163,29 @@ fun UsageScreen(
     ) {
         if (embedded) {
             Column(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md, bottom = Spacing.sm)) {
-                Text(
-                    "Apps",
-                    fontFamily = AppFonts.display,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.6).sp,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
+                // Rules are per child: say whose apps these are.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    child?.let {
+                        Avatar(
+                            name = it.name,
+                            photoUrl = it.photoUrl,
+                            size = 36.dp,
+                            childId = it.kidKey,
+                            modifier = Modifier.padding(end = Spacing.sm),
+                        )
+                    }
+                    Text(
+                        child?.let { "${possessive(it.name)} apps" } ?: "Apps",
+                        fontFamily = AppFonts.display,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.6).sp,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
                 Text(
                     "Screen time today",
                     style = MaterialTheme.typography.bodySmall,
@@ -149,7 +204,7 @@ fun UsageScreen(
             }
         } else {
             Hero(
-                title = "Screen time",
+                title = child?.let { "${possessive(it.name)} screen time" } ?: "Screen time",
                 subtitle = "Today",
                 actions = {
                     HeroIconButton(onClick = onBack) {
@@ -161,16 +216,19 @@ fun UsageScreen(
             }
         }
 
-        // Search + sort
-        Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            CupertinoTextField(
+        // Search, filter (which apps) and sort (what order)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            SearchField(
                 value = state.query,
                 onValueChange = viewModel::setQuery,
-                placeholder = "Search apps",
-                modifier = Modifier.tourTarget("activity.search"),
+                modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("activity.search"),
             )
+            // Scrolls edge to edge, padded inside, so the last chip isn't clipped by the margin.
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.lg),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 AppFilter.entries.forEach { f ->
@@ -185,27 +243,32 @@ fun UsageScreen(
                     )
                 }
             }
+            // Sorting is a separate, labelled control so it doesn't read as another filter.
             Row(
-                modifier = Modifier.fillMaxWidth().tourTarget("activity.sort").horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.sm),
             ) {
-                AppSort.entries.forEach { sort ->
-                    FilterChip(
-                        selected = state.sort == sort,
-                        onClick = { viewModel.setSort(sort) },
-                        label = { Text(sort.label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AppTheme.colors.accent.copy(alpha = 0.15f),
-                            selectedLabelColor = AppTheme.colors.accent,
-                        ),
-                    )
-                }
+                Text(
+                    if (state.loading) "" else if (state.rows.size == 1) "1 app" else "${state.rows.size} apps",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppTheme.colors.secondaryLabel,
+                    modifier = Modifier.weight(1f),
+                )
+                SortMenu(
+                    sort = state.sort,
+                    onSort = viewModel::setSort,
+                    modifier = Modifier.tourTarget("activity.sort"),
+                )
             }
         }
 
         when {
             state.loading -> com.shahaabapps.watchdog.ui.PawLoading(label = "Loading apps…", modifier = Modifier.padding(top = Spacing.xl))
-            state.rows.isEmpty() -> EmptyApps(hasQuery = state.query.isNotBlank() || state.filter != AppFilter.ALL)
+            state.rows.isEmpty() -> EmptyApps(
+                filter = state.filter,
+                query = state.query,
+                onShowAll = { viewModel.setFilter(AppFilter.ALL); viewModel.setQuery("") },
+            )
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.lg),
@@ -229,16 +292,29 @@ fun UsageScreen(
             }
         }
     }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        )
+    }
 
     val hoursAsks by viewModel.hoursAsks.collectAsStateWithLifecycle()
     val current = editing
     if (current != null) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { editing = null }, sheetState = sheetState) {
+        ModalBottomSheet(
+            onDismissRequest = { editing = null },
+            sheetState = sheetState,
+            // Fully expanded, the sheet would otherwise slide under the status bar
+            // (drag handle over the clock).
+            modifier = Modifier.statusBarsPadding(),
+        ) {
             TourLayer()
             RuleEditor(
                 app = current.app,
                 rule = current.rule,
+                minutesToday = current.minutes,
+                childPhone = phoneOf(child),
                 newApp = current.reviewing,
                 newAppBlocked = current.reviewing && current.newAppsBlocked,
                 hoursAsk = hoursAsks[current.app.packageName]?.takeIf { current.rule?.schedule?.isNotEmpty() == true },
@@ -267,6 +343,7 @@ fun UsageScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppCard(
     row: AppRow,
@@ -279,12 +356,25 @@ private fun AppCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppIcon(base64 = row.app.icon, label = row.app.label, size = 40.dp, modifier = Modifier.padding(end = Spacing.md))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = row.app.label.ifBlank { row.app.packageName },
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // Name and a short usage figure share the top line, and the status
+                // chip sits under the bar, so nothing overlaps at large font sizes.
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = row.app.label.ifBlank { row.app.packageName },
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = usageLabel(row.minutes, row.rule?.dailyLimitMinutes.takeIf { !row.blocked }),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppTheme.colors.secondaryLabel,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = Spacing.sm),
+                    )
+                }
                 // Relative usage bar (busiest app fills the track) — prototype style.
                 Box(
                     modifier = Modifier
@@ -304,31 +394,29 @@ private fun AppCard(
                         )
                     }
                 }
-                if (showInstalled && row.app.installedAtMillis > 0) {
-                    Text(
-                        text = "Installed ${dateLabel(row.app.installedAtMillis)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AppTheme.colors.secondaryLabel,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                val status: Pair<String, Color>? = when {
+                    row.blocked -> (if (row.reviewing) "New · Blocked" else "Blocked") to AppTheme.colors.destructive
+                    row.supervised -> (if (row.reviewing) "New · Supervised" else "Supervised") to AppTheme.colors.gold
+                    row.restricted -> AppFilter.RESTRICTED.label to AppTheme.colors.accent
+                    else -> null
                 }
-            }
-            Column(
-                horizontalAlignment = Alignment.End,
-                modifier = Modifier.padding(start = Spacing.md),
-            ) {
-                Text(
-                    text = usageLabel(row.minutes),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppTheme.colors.secondaryLabel,
-                )
-                if (row.blocked) {
-                    StatusChip(text = if (row.reviewing) "New · Blocked" else "Blocked", color = AppTheme.colors.destructive)
-                } else if (row.supervised) {
-                    StatusChip(text = if (row.reviewing) "New · Supervised" else "Supervised", color = AppTheme.colors.gold)
-                } else if (row.restricted) {
-                    StatusChip(text = "Restricted", color = AppTheme.colors.accent)
+                val installed = showInstalled && row.app.installedAtMillis > 0
+                if (status != null || installed) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(top = 6.dp),
+                    ) {
+                        status?.let { (text, color) -> StatusChip(text = text, color = color) }
+                        if (installed) {
+                            Text(
+                                text = "Installed ${dateLabel(row.app.installedAtMillis)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AppTheme.colors.secondaryLabel,
+                                modifier = Modifier.align(Alignment.CenterVertically),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -353,10 +441,25 @@ private fun WatchedCard(apps: Int, shotsToday: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyApps(hasQuery: Boolean) {
+private fun EmptyApps(filter: AppFilter, query: String, onShowAll: () -> Unit) {
     CupertinoCard(modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("activity.waiting")) {
-        if (hasQuery) {
-            Text("No apps match", style = MaterialTheme.typography.bodyLarge)
+        if (query.isNotBlank() || filter != AppFilter.ALL) {
+            // Say why the list is empty and what to do next.
+            val (title, body) = when {
+                query.isNotBlank() -> "No apps called “${query.trim()}”" to
+                    "Check the spelling, or clear the search to see every app."
+                filter == AppFilter.SUPERVISED -> "No supervised apps yet" to
+                    "Tap any app and choose Supervised to get screenshots while it's in use."
+                filter == AppFilter.BLOCKED -> "No blocked apps" to
+                    "Tap any app and choose Blocked to keep it off-limits."
+                else -> "No apps have limits yet" to
+                    "Tap any app to set a daily limit or the times it can be used."
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
+                CupertinoTextButton(text = "Show all apps", onClick = onShowAll)
+            }
         } else {
             com.shahaabapps.watchdog.ui.AnimatedEmpty(
                 anim = com.shahaabapps.watchdog.ui.Anim.CORGI_BOX,
@@ -367,11 +470,88 @@ private fun EmptyApps(hasQuery: Boolean) {
     }
 }
 
+/** The app search box, with a leading search icon and a clear button. */
+@Composable
+private fun SearchField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        placeholder = { Text("Search apps") },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = if (value.isNotEmpty()) {
+            {
+                IconButton(onClick = { onValueChange("") }) {
+                    Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                }
+            }
+        } else {
+            null
+        },
+        textStyle = MaterialTheme.typography.bodyLarge,
+        shape = RoundedCornerShape(14.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = AppTheme.colors.card,
+            unfocusedContainerColor = AppTheme.colors.card,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            unfocusedLeadingIconColor = AppTheme.colors.secondaryLabel,
+            focusedLeadingIconColor = AppTheme.colors.accent,
+        ),
+        modifier = modifier.fillMaxWidth().heightIn(min = 50.dp),
+    )
+}
+
+/** "Sort: Used time ▾" — a menu, so it isn't mistaken for another filter chip. */
+@Composable
+private fun SortMenu(sort: AppSort, onSort: (AppSort) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        TextButton(
+            onClick = { open = true },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Sort by ${sort.label}. Change order" },
+        ) {
+            Icon(
+                Icons.AutoMirrored.Filled.Sort,
+                contentDescription = null,
+                tint = AppTheme.colors.accent,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                "Sort: ${sort.label}",
+                color = AppTheme.colors.accent,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = AppTheme.colors.accent)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            AppSort.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    onClick = { open = false; onSort(option) },
+                    trailingIcon = if (option == sort) {
+                        { Icon(Icons.Filled.Check, contentDescription = "Selected", tint = AppTheme.colors.accent) }
+                    } else {
+                        null
+                    },
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun RuleEditor(
     app: InstalledApp,
     rule: AppRule?,
+    /** Today's use, shown under the name so the limit can be set against it. */
+    minutesToday: Int,
+    /** "Emma's phone": whose phone the rule goes to. */
+    childPhone: String,
     /** Just installed and awaiting review: supervised until a rule is saved. */
     newApp: Boolean,
     /** Awaiting review and held blocked (the parent's new-apps choice). */
@@ -410,6 +590,7 @@ private fun RuleEditor(
     var scheduleBlocks by remember { mutableStateOf(rule?.scheduleBlocks == true) }
     var editing by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
     var confirmRemove by remember { mutableStateOf(false) }
+    var customLimit by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -419,9 +600,23 @@ private fun RuleEditor(
             .padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // "YouTube on Emma's phone": rules are per child, so the header says whose.
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
             AppIcon(base64 = app.icon, label = app.label, size = 44.dp, modifier = Modifier.padding(end = Spacing.md))
-            Text(app.label.ifBlank { app.packageName }, style = MaterialTheme.typography.headlineMedium)
+            Column {
+                Text(app.label.ifBlank { app.packageName }, style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "on $childPhone",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppTheme.colors.accent,
+                )
+                Text(
+                    if (minutesToday <= 0) "Not used today" else "Used ${formatDuration(minutesToday)} today",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppTheme.colors.secondaryLabel,
+                )
+            }
         }
 
         if (hoursAsk != null) {
@@ -434,21 +629,32 @@ private fun RuleEditor(
         }
 
         val accessOptions = listOf(
-            Triple(Access.ALLOWED, "Allowed", "Usable within the limit and hours below."),
-            Triple(Access.WATCHED, "Supervised", "Allowed, and Shield sends you screenshots of it at random moments. Your child is told."),
-            Triple(Access.BLOCKED, "Blocked", "Always off-limits."),
+            Triple(Access.ALLOWED, "Allowed", "Can be used, within any daily limit or times below."),
+            // Matches WatchCapturer: one screenshot at a random moment in each chosen
+            // interval, only while the app is on screen; the child sees a notice.
+            Triple(
+                Access.WATCHED,
+                "Supervised",
+                "Allowed, and you get screenshots while it's in use, at random moments. Your child sees a notice when it opens.",
+            ),
+            Triple(Access.BLOCKED, "Blocked", "Can't be opened at all."),
         )
-        CupertinoCard(modifier = Modifier.tourTarget("rule.block")) {
+        CupertinoCard(modifier = Modifier.tourTarget("rule.block").selectableGroup()) {
             Column {
                 accessOptions.forEachIndexed { index, (option, title, subtitle) ->
                     CupertinoListRow(
                         title = title,
                         subtitle = subtitle,
                         showDivider = index < accessOptions.lastIndex,
+                        // Read out as a radio choice with its selected state.
+                        modifier = Modifier.semantics {
+                            selected = option == access
+                            role = Role.RadioButton
+                        },
                         onClick = { access = option },
                         trailing = {
                             if (option == access) {
-                                Icon(Icons.Filled.Check, contentDescription = "Selected", tint = AppTheme.colors.accent)
+                                Icon(Icons.Filled.Check, contentDescription = null, tint = AppTheme.colors.accent)
                             }
                         },
                     )
@@ -459,7 +665,7 @@ private fun RuleEditor(
         if (access == Access.WATCHED) {
             Text("Screenshots", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Taken only while the app is open, at a random moment in each interval.",
+                "Taken only while the app is on screen: one at a random moment in each period you pick.",
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )
@@ -487,39 +693,48 @@ private fun RuleEditor(
 
         if (!blocked) {
             Text("Daily limit", style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.tourTarget("rule.limit")) {
+            // One scrolling row (no lone chip wrapping onto a second line), plus Custom.
+            val isCustom = limit != null && limit !in LIMIT_OPTIONS
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).tourTarget("rule.limit"),
+            ) {
                 LIMIT_OPTIONS.forEach { option ->
                     FilterChip(
                         selected = limit == option,
                         onClick = { limit = option },
                         label = { Text(limitLabel(option)) },
-                        modifier = Modifier.padding(vertical = 2.dp),
+                        modifier = Modifier.heightIn(min = 48.dp),
                     )
                 }
+                FilterChip(
+                    selected = isCustom,
+                    onClick = { customLimit = true },
+                    label = { Text(if (isCustom) limitLabel(limit) else "Custom…") },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
             }
 
-            Text("Hours", style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Text("Times", style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.selectableGroup()) {
                 FilterChip(
                     selected = !scheduleBlocks,
                     onClick = { scheduleBlocks = false },
-                    label = { Text("Allowed hours") },
-                    modifier = Modifier.padding(vertical = 2.dp),
+                    label = { Text("Only allow during") },
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
                 )
                 FilterChip(
                     selected = scheduleBlocks,
                     onClick = { scheduleBlocks = true },
-                    label = { Text("Blocked hours") },
-                    modifier = Modifier.padding(vertical = 2.dp),
+                    label = { Text("Block during") },
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
                 )
             }
             Text(
                 if (scheduleBlocks) {
-                    "The app is blocked during these times and works the rest of the day. " +
-                        "Add as many as you like; an end before the start runs overnight."
+                    "Off during these times, usable the rest of the day. Times can cross midnight."
                 } else {
-                    "The app works only during these times. Add as many as you like; " +
-                        "an end before the start runs overnight. Leave empty to allow all day."
+                    "Usable only during these times. Leave empty to allow all day. Times can cross midnight."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
@@ -531,27 +746,33 @@ private fun RuleEditor(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                         ) {
-                            Text(
-                                formatMinutes(window.first),
-                                color = AppTheme.colors.accent,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.clickable { editing = i to true }.padding(horizontal = 6.dp, vertical = 4.dp),
-                            )
-                            Text(" – ", color = AppTheme.colors.secondaryLabel)
-                            Text(
-                                formatMinutes(window.second),
-                                color = AppTheme.colors.accent,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.clickable { editing = i to false }.padding(horizontal = 6.dp, vertical = 4.dp),
-                            )
+                            TextButton(
+                                onClick = { editing = i to true },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                                    .semantics { contentDescription = "From ${formatMinutes(window.first)}. Change" },
+                            ) {
+                                Text(formatMinutes(window.first), color = AppTheme.colors.accent, style = MaterialTheme.typography.bodyLarge)
+                            }
+                            Text("–", color = AppTheme.colors.secondaryLabel)
+                            TextButton(
+                                onClick = { editing = i to false },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                                    .semantics { contentDescription = "Until ${formatMinutes(window.second)}. Change" },
+                            ) {
+                                Text(formatMinutes(window.second), color = AppTheme.colors.accent, style = MaterialTheme.typography.bodyLarge)
+                            }
                             Spacer(modifier = Modifier.weight(1f))
                             IconButton(onClick = { windows = windows.filterIndexed { idx, _ -> idx != i } }) {
-                                Icon(Icons.Filled.Close, contentDescription = "Remove", tint = AppTheme.colors.secondaryLabel)
+                                Icon(
+                                    Icons.Filled.Close,
+                                    contentDescription = "Remove ${formatMinutes(window.first)} to ${formatMinutes(window.second)}",
+                                    tint = AppTheme.colors.secondaryLabel,
+                                )
                             }
                         }
                     }
                     CupertinoListRow(
-                        title = "Add hours",
+                        title = "Add times",
                         leadingIcon = Icons.Filled.Add,
                         showDivider = false,
                         onClick = { windows = windows + (8 * 60 to 11 * 60) },
@@ -575,6 +796,14 @@ private fun RuleEditor(
         if (rule != null) {
             CupertinoTextButton(text = "Remove rule", onClick = { confirmRemove = true }, destructive = true)
         }
+    }
+
+    if (customLimit) {
+        CustomLimitDialog(
+            initialMinutes = limit ?: 45,
+            onDismiss = { customLimit = false },
+            onConfirm = { limit = it; customLimit = false },
+        )
     }
 
     if (confirmRemove) {
@@ -631,22 +860,37 @@ private fun formatMinutes(min: Int): String {
     return "%d:%02d %s".format(h12, m, ampm)
 }
 
-private fun limitLabel(minutes: Int?): String = when (minutes) {
-    null -> "No limit"
-    in 60..Int.MAX_VALUE -> "${minutes / 60}h"
-    else -> "${minutes}m"
+private fun limitLabel(minutes: Int?): String = if (minutes == null) "No limit" else formatDuration(minutes)
+
+/** The row's usage figure: "4m of 15m" against a daily limit, else "4m"; "Not used" when idle. */
+private fun usageLabel(minutes: Int, limit: Int?): String = when {
+    limit != null -> "${formatDuration(minutes.coerceAtLeast(0))} of ${formatDuration(limit)}"
+    minutes <= 0 -> "Not used"
+    else -> formatDuration(minutes)
 }
 
-private fun usageLabel(minutes: Int): String =
-    if (minutes <= 0) "Not used today" else "${formatDuration(minutes)} today"
-
-private fun formatDuration(minutes: Int): String {
-    val h = minutes / 60
-    val m = minutes % 60
-    return when {
-        h > 0 && m > 0 -> "${h}h ${m}m"
-        h > 0 -> "${h}h"
-        else -> "${m}m"
+/** A daily limit that isn't one of the preset chips, in 5-minute steps. */
+@Composable
+private fun CustomLimitDialog(initialMinutes: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+    var minutes by remember { mutableStateOf(initialMinutes.coerceIn(5, 600).toFloat()) }
+    com.shahaabapps.core.ui.components.AppDialog(
+        onDismiss = onDismiss,
+        title = "Daily limit",
+        confirmText = "Set",
+        onConfirm = { onConfirm(minutes.toInt()) },
+        dismissText = "Cancel",
+    ) {
+        Text(
+            "${formatDuration(minutes.toInt())} a day",
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+        Slider(
+            value = minutes,
+            onValueChange = { minutes = (it / 5f).roundToInt() * 5f },
+            valueRange = 5f..600f,
+            modifier = Modifier.semantics { stateDescription = "${formatDuration(minutes.toInt())} a day" },
+        )
     }
 }
 
@@ -677,8 +921,8 @@ private fun HoursAskBanner(hours: String, blocks: Boolean, onRemove: () -> Unit,
                 color = AppTheme.colors.secondaryLabel,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                CupertinoPrimaryButton(text = "Remove hours", onClick = onRemove, modifier = Modifier.weight(1f))
-                CupertinoTextButton(text = "Keep hours", onClick = onKeep)
+                CupertinoPrimaryButton(text = "Remove times", onClick = onRemove, modifier = Modifier.weight(1f))
+                CupertinoTextButton(text = "Not now", onClick = onKeep)
             }
         }
     }

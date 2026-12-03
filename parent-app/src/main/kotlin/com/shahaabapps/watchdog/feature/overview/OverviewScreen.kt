@@ -1,5 +1,7 @@
 package com.shahaabapps.watchdog.feature.overview
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.ExpandLess
@@ -128,6 +130,11 @@ fun OverviewScreen(
     val keyVerified by viewModel.keyVerified.collectAsStateWithLifecycle()
     val installGuardEnabled by viewModel.installGuardEnabled.collectAsStateWithLifecycle()
     val phoneLocks by childLocksViewModel.locks.collectAsStateWithLifecycle()
+    // Asks waiting per child, so another child's ask shows here too.
+    val asksVm: PendingAsksViewModel = hiltViewModel()
+    val switcherIds = childNames.map { it.first }
+    val pendingCounts by remember(switcherIds) { asksVm.counts(switcherIds) }.collectAsStateWithLifecycle(emptyMap())
+    val otherAsks = pendingCounts.filterKeys { it != selectedId }.values.sum()
     val uninstallWanted by viewModel.uninstallProtectionWanted.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // NOTE: childLocation / currentPlace are collected inside the hero item (not here)
@@ -173,7 +180,8 @@ fun OverviewScreen(
             item(key = "verify") {
                 VerifyConnectionBanner(
                     onVerify = onVerifyConnection,
-                    modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm).tourTarget("home.verify"),
+                    // First item on an edge-to-edge page: keep it below the status bar.
+                    modifier = Modifier.statusBarsPadding().padding(horizontal = Spacing.md, vertical = Spacing.sm).tourTarget("home.verify"),
                 )
             }
         }
@@ -183,6 +191,7 @@ fun OverviewScreen(
             // Collected here (not at screen scope) so location fixes only recompose the hero.
             val childLocation by viewModel.childLocation.collectAsStateWithLifecycle()
             val currentPlace by viewModel.currentPlace.collectAsStateWithLifecycle()
+            androidx.compose.runtime.CompositionLocalProvider(LocalOtherAsks provides otherAsks) {
             HomeHero(
                 location = childLocation,
                 place = currentPlace,
@@ -194,6 +203,7 @@ fun OverviewScreen(
                 onOpenAlerts = onOpenAlerts,
                 onOpenMap = onOpenMap,
             )
+            }
         }
         // Ring / Locate / Refresh / Focus toggles.
         item(key = "actions") {
@@ -400,6 +410,7 @@ fun OverviewScreen(
             TourLayer()
             ChildSwitcherSheet(
                 childNames = childNames,
+                pendingCounts = pendingCounts,
                 selectedId = selectedId,
                 onSelectChild = { showChildSheet = false; onSelectChild(it) },
                 onAddChild = { showChildSheet = false; onAddChild() },
@@ -645,6 +656,13 @@ private fun HomeTopRow(
                 )
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.Filled.ArrowDropDown, contentDescription = "Switch child", tint = AppTheme.colors.secondaryLabel)
+                if (LocalOtherAsks.current > 0) {
+                    // Another child has an ask waiting.
+                    Box(
+                        Modifier.padding(start = 2.dp).size(10.dp).clip(CircleShape).background(AppTheme.colors.destructive)
+                            .then(Modifier.androidxSemantics("Another child is asking for something")),
+                    )
+                }
             }
         }
         Spacer(Modifier.weight(1f))
@@ -677,6 +695,7 @@ private fun HomeTopRow(
 @Composable
 private fun ChildSwitcherSheet(
     childNames: List<Pair<String, String>>,
+    pendingCounts: Map<String, Int> = emptyMap(),
     selectedId: String,
     onSelectChild: (String) -> Unit,
     onAddChild: () -> Unit,
@@ -737,6 +756,17 @@ private fun ChildSwitcherSheet(
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
                     )
+                    val asks = pendingCounts[id] ?: 0
+                    if (asks > 0) {
+                        Text(
+                            if (asks == 1) "1 ask" else "$asks asks",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(end = 8.dp).clip(RoundedCornerShape(50))
+                                .background(AppTheme.colors.destructive).padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
                     if (selected) {
                         Icon(Icons.Filled.Check, contentDescription = "Current", tint = AppTheme.colors.accent)
                     }
@@ -2282,3 +2312,9 @@ private fun WeeklyTrendChart(days: List<DayUsage>) {
 /** "Emma's phone", or "your child's phone" before the child has a name. */
 internal fun phoneOf(childName: String): String =
     if (childName.isBlank()) "your child's phone" else "${childName.trim()}'s phone"
+
+/** Waiting asks from the children not on screen (a dot on the switcher). */
+private val LocalOtherAsks = androidx.compose.runtime.compositionLocalOf { 0 }
+
+private fun Modifier.androidxSemantics(description: String): Modifier =
+    this.semantics { contentDescription = description }

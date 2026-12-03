@@ -66,6 +66,17 @@ fun AlertsScreen(
     onBack: () -> Unit,
     viewModel: AlertsViewModel = hiltViewModel(),
 ) {
+    val name by viewModel.childName.collectAsStateWithLifecycle()
+    androidx.compose.runtime.CompositionLocalProvider(LocalAsker provides name.ifBlank { "Your child" }) {
+        AlertsScreenContent(onBack, viewModel)
+    }
+}
+
+@Composable
+private fun AlertsScreenContent(
+    onBack: () -> Unit,
+    viewModel: AlertsViewModel,
+) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     val requests by viewModel.pendingRequests.collectAsStateWithLifecycle()
 
@@ -141,7 +152,7 @@ fun AlertsScreen(
     denyReq?.let { req ->
         com.shahaabapps.core.ui.components.ConfirmDialog(
             title = "Decline request?",
-            message = "Your child is asking ${req.summary}.",
+            message = "${LocalAsker.current} is asking ${req.summary}.",
             confirmText = "Decline",
             destructive = true,
             onConfirm = { viewModel.respond(req.id, false); denyReq = null },
@@ -335,8 +346,8 @@ private fun ApproveRequestDialog(
         },
     ) {
         Text(
-            if (lasting) "Your child is asking ${request.summary}. How should it be allowed?"
-            else "Your child is asking ${request.summary}. How long should it stay available?",
+            if (lasting) "${LocalAsker.current} is asking ${request.summary}. How should it be allowed?"
+            else "${LocalAsker.current} is asking ${request.summary}. How long should it stay available?",
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
         )
@@ -501,7 +512,7 @@ private fun RequestCard(
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column {
-                Text("Your child is asking ${request.summary}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                Text("${LocalAsker.current} is asking ${request.summary}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                 if (request.phone.isNotEmpty()) {
                     Text("On ${request.phone}", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
                 }
@@ -651,3 +662,6 @@ private fun timeLabel(millis: Long): String {
 
 /** How an app-unlock ask is approved. */
 private enum class Grant { FOR_A_TIME, ALWAYS, SUPERVISED }
+
+/** Who's asking: the child's name, or "Your child" before it's known. */
+private val LocalAsker = androidx.compose.runtime.compositionLocalOf { "Your child" }

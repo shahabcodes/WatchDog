@@ -150,8 +150,14 @@ fun ParentShell(
     // "Take the tour" on the connected screen starts the walk-through once the shell is up.
     var pendingTour by rememberSaveable { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(children) { if (children.isEmpty()) sawEmpty = true }
+    // The child just linked, so "… is connected" names them, not the first child.
+    var connectedChildId by rememberSaveable { mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(linkState) {
-        if (linkState is LinkState.Success && sawEmpty) justConnected = true
+        val state = linkState
+        if (state is LinkState.Success) {
+            connectedChildId = state.childId
+            if (sawEmpty) justConnected = true
+        }
     }
 
     // Ask for notification permission on first launch (Android 13+).
@@ -188,7 +194,7 @@ fun ParentShell(
     if (justConnected) {
         com.shahaabapps.core.ui.theme.LighthouseType {
             ConnectedChildScreen(
-                childName = children.firstOrNull()?.profile?.name,
+                childName = (children.firstOrNull { it.childId == connectedChildId } ?: children.firstOrNull())?.profile?.name,
                 // "Go to the dashboard" declines the tour, so it doesn't auto-start.
                 onContinue = {
                     guidePrefs.markSeen()
@@ -977,7 +983,7 @@ private fun AddChildScreen(
             var typedCode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
             val cleanCode = typedCode.uppercase().filter { it.isLetterOrDigit() }
             Text(
-                "Can't scan? Type the 8-character code shown in Shield",
+                "Can't scan? Type the 8-character code shown in Shield. You'll be asked to scan it once later, to verify the encrypted connection.",
                 color = Color(0xFF4A5878),
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,

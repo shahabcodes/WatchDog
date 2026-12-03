@@ -42,9 +42,15 @@ class AlertsViewModel @Inject constructor(
     private val pendingAppsRepository: com.shahaabapps.core.firebase.protection.PendingAppsRepository,
     private val kids: com.shahaabapps.core.firebase.child.KidDirectory,
     private val installGuardRepository: com.shahaabapps.core.firebase.installguard.InstallGuardRepository,
+    childRepository: com.shahaabapps.core.firebase.child.ChildRepository,
 ) : ViewModel() {
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
+
+    /** The child's name, for "Leo is asking…" ("" until known). */
+    val childName: StateFlow<String> = childRepository.observeChild(childId)
+        .map { it?.profile?.name.orEmpty().trim() }
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), "")
 
     /** Every phone of this child (this one first): the feed shows all of them. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

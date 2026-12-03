@@ -117,7 +117,12 @@ class AuthViewModel @Inject constructor(
                 else -> {
                     if (current.isSignUp) {
                         when (val result = authRepository.signUpWithEmail(current.email, current.password)) {
-                            is AppResult.Success -> _uiState.update { it.copy(isSubmitting = false) }
+                            is AppResult.Success -> {
+                                // Pairing needs a verified email: send the link now, not
+                                // only after the first pairing attempt fails.
+                                authRepository.sendEmailVerification()
+                                _uiState.update { it.copy(isSubmitting = false) }
+                            }
                             is AppResult.Failure -> _uiState.update {
                                 it.copy(
                                     isSubmitting = false,

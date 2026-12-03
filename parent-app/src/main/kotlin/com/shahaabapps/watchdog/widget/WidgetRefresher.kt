@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.snapshotter.MapSnapshotter
@@ -49,6 +50,8 @@ interface WidgetEntryPoint {
  */
 object WidgetRefresher {
     private const val READ_TIMEOUT_MS = 12_000L
+    /** How long to wait for the server after the first (often cached) answer. */
+    private const val SETTLE_MS = 1_500L
     private const val RECENT_APPS_DAYS = 14
     private const val MAX_APPS = 12
     private const val MAP_W = 360
@@ -142,8 +145,23 @@ object WidgetRefresher {
         return if (s.startsWith("to ")) "asks $s" else "asks for $s"
     }
 
-    private suspend fun <T> Flow<T>.firstOrNull(): T? =
-        withTimeoutOrNull(READ_TIMEOUT_MS) { runCatching { first() }.getOrNull() }
+    /**
+     * The latest value once it settles. The first answer in this background
+     * refresh is usually the phone's cached copy (a new ask wasn't in it, so the
+     * widget missed it); the server's answer follows within a moment.
+     */
+    private suspend fun <T> Flow<T>.firstOrNull(): T? = kotlinx.coroutines.coroutineScope {
+        var latest: T? = null
+        val first = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val job = launch {
+            runCatching { collect { latest = it; first.complete(Unit) } }
+            first.complete(Unit)
+        }
+        withTimeoutOrNull(READ_TIMEOUT_MS) { first.await() }
+        if (latest != null) withTimeoutOrNull(SETTLE_MS) { job.join() }
+        job.cancel()
+        latest
+    }
 
     /** A light or dark street map centred on the spot, with the child's dot drawn on. */
     private suspend fun renderMap(context: Context, lat: Double, lng: Double): Bitmap? =

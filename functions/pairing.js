@@ -173,7 +173,7 @@ exports.linkChild = onCall(async (request) => {
   if (request.auth.token.email_verified !== true) {
     throw new HttpsError(
       "failed-precondition",
-      "Verify your email first. We've sent you a link: tap it, then scan the code again.",
+      "Verify your email first. We've sent you a link: tap it, then try the code again.",
       { reason: "EMAIL_NOT_VERIFIED" },
     );
   }

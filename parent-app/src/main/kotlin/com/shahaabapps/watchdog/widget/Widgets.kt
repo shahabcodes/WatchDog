@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -220,6 +221,8 @@ class ChildMapWidget : GlanceAppWidget() {
         // Read inside the content: an open widget session recomposes on each
         // update instead of calling provideGlance again.
         provideContent {
+            // Read the change counter so any save redraws this widget.
+            @Suppress("UNUSED_VARIABLE") val version = WidgetStore.changes.collectAsState().value
             val snapshot = WidgetStore.load(context)
             val chosen = WidgetStore.mapChildId(context)
             val child = snapshot.children.firstOrNull { it.id == chosen } ?: snapshot.children.firstOrNull()
@@ -347,6 +350,7 @@ class RecentAppsWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
+            @Suppress("UNUSED_VARIABLE") val version = WidgetStore.changes.collectAsState().value
             val snapshot = WidgetStore.load(context)
             val icons = snapshot.apps.associate { it.childId + "/" + it.packageName to decodeIcon(it.icon) }
             AppsContent(snapshot, icons)
@@ -519,7 +523,10 @@ class RequestsWidget : GlanceAppWidget() {
     override val sizeMode = RESPONSIVE
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent { RequestsContent(WidgetStore.load(context)) }
+        provideContent {
+            @Suppress("UNUSED_VARIABLE") val version = WidgetStore.changes.collectAsState().value
+            RequestsContent(WidgetStore.load(context))
+        }
     }
 }
 

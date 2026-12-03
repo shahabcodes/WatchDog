@@ -403,7 +403,9 @@ class FirebaseChildRepository @Inject constructor(
             childId = id,
             profile = UserProfile(
                 id = id,
-                name = profileMap["name"] as? String ?: "",
+                // A phone merged into a child goes by that child's name (it kept
+                // its own old name, so Leo's merged phone still said "Leo").
+                name = kid?.name?.takeIf { it.isNotBlank() } ?: profileMap["name"] as? String ?: "",
                 photoUrl = profileMap["photoUrl"] as? String,
                 dateOfBirthMillis = profileMap["dateOfBirthMillis"] as? Long,
                 role = UserRole.CHILD,

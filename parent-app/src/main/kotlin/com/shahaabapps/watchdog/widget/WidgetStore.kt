@@ -56,6 +56,14 @@ data class WidgetSnapshot(
  * refresh plus one map picture per child.
  */
 object WidgetStore {
+    /**
+     * Bumped on every change. The widgets read it while drawing, so a change
+     * redraws them: an update with nothing they read changed was skipped, and
+     * an answered ask or the next child never showed.
+     */
+    val changes = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    private fun changed() { changes.value = changes.value + 1 }
+
     private const val DIR = "widgets"
     private const val FILE = "snapshot.json"
     private const val PREFS = "widget_prefs"
@@ -108,6 +116,10 @@ object WidgetStore {
 
     @Synchronized
     fun save(context: Context, snapshot: WidgetSnapshot) {
+        try { saveFile(context, snapshot) } finally { changed() }
+    }
+
+    private fun saveFile(context: Context, snapshot: WidgetSnapshot) {
         val o = JSONObject()
             .put("signedIn", snapshot.signedIn)
             .put("updatedAt", snapshot.updatedAtMillis)
@@ -165,7 +177,8 @@ object WidgetStore {
     /** Signed out: forget everything shown on the home screen. */
     fun clear(context: Context) {
         dir(context).listFiles()?.forEach { it.delete() }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit()
+        changed()
     }
 
     private fun mapFile(context: Context, childId: String) =
@@ -175,6 +188,7 @@ object WidgetStore {
         runCatching {
             mapFile(context, childId).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+        changed()
     }
 
     /**
@@ -197,7 +211,8 @@ object WidgetStore {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_MAP_CHILD, null)
 
     fun setMapChildId(context: Context, childId: String) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_MAP_CHILD, childId).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_MAP_CHILD, childId).commit()
+        changed()
     }
 
     private fun JSONArray?.objects(): List<JSONObject> =

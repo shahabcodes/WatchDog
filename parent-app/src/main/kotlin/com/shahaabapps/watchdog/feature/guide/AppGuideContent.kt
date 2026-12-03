@@ -150,7 +150,7 @@ object AppGuideContent {
             title = "Phone health and permissions",
             icon = Icons.Filled.BatteryStd,
             tagline = "See why location is fresh or stale.",
-            whereToFind = "Dashboard → Battery, location and permissions",
+            whereToFind = "Dashboard → Phone details",
             steps = listOf(
                 step("Location health", "A green tick means location is updating normally. A problem also shows on the dashboard. An orange icon explains the problem, such as missing location permission or battery saver, and how to fix it on your child's phone."),
                 step("Battery", "Shows the current level, a status such as \"Charging\" or \"Draining about N%/hr\", when the phone was last charged, and a chart of recent hours. Tap the header to see an hour-by-hour list."),
@@ -295,7 +295,7 @@ object AppGuideContent {
                 step("Pick a mode", "Turn on \"Allow only the apps I pick\" to block everything you haven't picked. Leave it off to block only the apps you pick."),
                 step("Choose apps", "Flip the switch next to each app. You can search by name or package, and sort with \"Selected first\", \"Name A–Z\", \"Name Z–A\" or \"Package\"."),
                 step("Add by package name", "For an app that isn't on the phone yet, type its package name (for example com.android.chrome). Then tap \"Allow this package\" or \"Block this package\"."),
-                step("File access needed", "Shield needs All-files access on your child's phone for this to work. If it's missing, tap \"Request\" on the \"Install control (file access)\" row on the Phone screen (Dashboard → Battery, location and permissions)."),
+                step("File access needed", "Shield needs All-files access on your child's phone for this to work. If it's missing, tap \"Request\" on the \"Install control (file access)\" row on the Phone screen (Dashboard → Phone details)."),
             ),
             tip = "Every change saves straight away, so there's no Save button. Installs from a computer over USB can't be stopped, but you are notified about them.",
         ),
@@ -400,7 +400,7 @@ object AppGuideContent {
             title = "Troubleshooting",
             icon = Icons.Filled.Build,
             tagline = "Quick fixes for common problems.",
-            whereToFind = "Dashboard → Battery, location and permissions → Location health",
+            whereToFind = "Dashboard → Phone details → Location health",
             steps = listOf(
                 step("Location unknown", "Check \"LOCATION HEALTH\" on the Dashboard and fix what it says on your child's phone. Then tap \"Refresh\"."),
                 step("Location or history stuck", "This often happens after reinstalling Watch Dog. On your child's phone, open Shield → Me → Settings → \"Re-sync security\". If the Verify banner shows on Home, \"Reconcile secure link\" on its screen does the same from your phone."),

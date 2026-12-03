@@ -365,7 +365,7 @@ fun OverviewScreen(
                     val missingPerms = state.permissions?.let { missingPermissionCount(it, installGuardEnabled, uninstallWanted) } ?: 0
                     CupertinoCard {
                         CupertinoListRow(
-                            title = "Battery, location and permissions",
+                            title = "Phone details",
                             subtitle = buildList {
                                 if (state.batteryPercent > 0) add("${state.batteryPercent}% battery" + if (state.charging) ", charging" else "")
                                 add(when (trackingMode) { com.shahaabapps.core.model.TrackingMode.SAVER -> "Saver"; com.shahaabapps.core.model.TrackingMode.ADAPTIVE -> "Balanced"; com.shahaabapps.core.model.TrackingMode.HIGH -> "High" } + " tracking")
@@ -706,8 +706,8 @@ private fun HomeTopRow(
                 }
             }
         }
-        Spacer(Modifier.width(12.dp))
-        // Settings was reachable only through the child switcher.
+        // Settings (reachable only through the child switcher before) and the bell, together at the end.
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp)) {
         Surface(
             shape = CircleShape,
             color = AppTheme.colors.card,
@@ -751,6 +751,7 @@ private fun HomeTopRow(
                         .border(2.dp, AppTheme.colors.card, CircleShape),
                 )
             }
+        }
         }
     }
 }
@@ -1598,7 +1599,7 @@ private fun locationHealth(
             s.lastOutcome == "rejected_low_accuracy" && (now - s.lastPublishMillis) > FIX_STALE_MS ->
                 "Shield is getting GPS fixes but they're too inaccurate to trust (last ≈${s.lastAccuracyMeters.toInt()} m) — usually weak signal indoors or power-saving GPS."
             s.lastFixMillis > 0 && (now - s.lastFixMillis) > FIX_STALE_MS ->
-                "Shield is running but the phone hasn't produced a GPS fix in ${healthAgo(s.lastFixMillis)} — location/GPS may be off, or signal is blocked."
+                "Shield is running, but the phone's last GPS fix was ${healthAgo(s.lastFixMillis)}. Location (GPS) may be off, or the signal blocked."
             s.lastPublishMillis > 0 && (now - s.lastPublishMillis) <= FIX_STALE_MS ->
                 "Location is updating normally — last sent ${healthAgo(s.lastPublishMillis)}."
             else -> null
@@ -1621,7 +1622,7 @@ private fun locationHealth(
         if (exact == null && status == null) {
             val fixAge = if (locationTimestampMillis > 0) now - locationTimestampMillis else -1L
             if (online && fixAge > FIX_STALE_MS) {
-                add("Location hasn't refreshed in ${healthAgo(locationTimestampMillis)}, though the device is online.")
+                add("The phone is online, but location last updated ${healthAgo(locationTimestampMillis)}.")
             }
         }
     }

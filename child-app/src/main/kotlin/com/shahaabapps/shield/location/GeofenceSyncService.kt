@@ -70,7 +70,8 @@ class GeofenceSyncService : Service() {
     private var lastRingNonce: String? = null
 
     // --- location-pipeline diagnostic reported to the parent (plaintext) ---
-    @Volatile private var taskRemoved = false
+    /** When one of Shield's tasks was last removed from recents (0 = never). */
+    @Volatile private var taskRemovedAt = 0L
     @Volatile private var locState = "stopped"
     @Volatile private var locOutcome = ""
     @Volatile private var locOutcomeMillis = 0L
@@ -135,23 +136,24 @@ class GeofenceSyncService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         com.shahaabapps.core.common.Diag.info("service", "location service start")
+        // Ring actions first: they don't need the foreground service, and Android
+        // may refuse it from the background (then the alarm used to keep ringing).
+        val ringAction = when (intent?.action) {
+            ACTION_RING_SNOOZE -> { ringController.snooze(); true }
+            ACTION_RING_RESUME -> { ringController.start(ringController.lastMessage()); true }
+            ACTION_RING_DISMISS -> { ringController.dismiss(); true }
+            else -> false
+        }
         try {
             startForegroundCompat()
         } catch (t: Throwable) {
-            stopSelf()
-            return START_NOT_STICKY
+            com.shahaabapps.core.common.Diag.warn("service", "location service couldn't start in the foreground", t)
+            // Only give up when it isn't already running: a ring action on a live
+            // service must not stop location sync.
+            if (!started) stopSelf()
+            return if (started) START_STICKY else START_NOT_STICKY
         }
-
-        when (intent?.action) {
-            ACTION_RING_SNOOZE -> ringController.snooze()
-            ACTION_RING_RESUME -> ringController.start(ringController.lastMessage())
-            ACTION_RING_DISMISS -> {
-                ringController.stop()
-                val childId = authRepository.currentUserIdOrNull()
-                if (childId != null) scope.launch { runCatching { deviceRepository.clearRing(childId) } }
-            }
-            else -> startSyncing()
-        }
+        if (!ringAction) startSyncing()
         return START_STICKY
     }
 
@@ -735,11 +737,10 @@ class GeofenceSyncService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // The user swiped the app from recents — record it so the parent can show
-        // the exact reason location stopped (rather than inferring from staleness).
-        taskRemoved = true
-        locState = "stopped_app_removed"
-        authRepository.currentUserIdOrNull()?.let { recordStatus(it, force = true) }
+        // A task of Shield's left recents. That's also the block and ring screens
+        // closing themselves, so it isn't "swiped away" by itself: only note the
+        // time, and name it the cause if the service stops right after.
+        taskRemovedAt = android.os.SystemClock.elapsedRealtime()
         super.onTaskRemoved(rootIntent)
     }
 
@@ -782,7 +783,9 @@ class GeofenceSyncService : Service() {
         // to be cancelled). If the process is killed outright this won't land — the
         // parent then infers "stopped" from the diagnostic going stale.
         authRepository.currentUserIdOrNull()?.let { childId ->
-            val snap = locationStatusSnapshot().copy(state = if (taskRemoved) "stopped_app_removed" else "stopped")
+            val swiped = taskRemovedAt != 0L &&
+                android.os.SystemClock.elapsedRealtime() - taskRemovedAt < SWIPE_STOP_WINDOW_MS
+            val snap = locationStatusSnapshot().copy(state = if (swiped) "stopped_app_removed" else "stopped")
             CoroutineScope(Dispatchers.IO).launch {
                 runCatching { deviceRepository.updateLocationStatus(childId, snap) }
             }
@@ -791,6 +794,8 @@ class GeofenceSyncService : Service() {
     }
 
     companion object {
+        /** A stop this soon after a task left recents counts as "swiped away". */
+        private const val SWIPE_STOP_WINDOW_MS = 10_000L
         private const val NOTIFICATION_ID = 42
         private const val LOCATION_INTERVAL_MS = 60_000L
         private const val LOCATION_FASTEST_MS = 30_000L

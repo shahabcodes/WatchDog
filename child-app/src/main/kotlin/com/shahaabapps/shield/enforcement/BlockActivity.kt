@@ -57,6 +57,9 @@ class BlockActivity : ComponentActivity() {
     @Inject lateinit var requestRepository: RequestRepository
     @Inject lateinit var authRepository: AuthRepository
 
+    /** The parent said no to an ask sent from this screen. */
+    private val declined = androidx.compose.runtime.mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val label = intent.getStringExtra(EXTRA_APP_LABEL) ?: "This app"
@@ -82,6 +85,7 @@ class BlockActivity : ComponentActivity() {
                         else -> null
                     },
                     onDismiss = ::goHome,
+                    declined = declined.value,
                 )
             }
         }
@@ -100,6 +104,12 @@ class BlockActivity : ComponentActivity() {
                             r.kind != RequestKind.LIFT_HOURS
                     }
                     if (approved) openAppAndFinish(pkg)
+                    // Tell the child when the parent says no, instead of "Waiting…" forever.
+                    declined.value = reqs.any { r ->
+                        r.status == RequestStatus.DENIED && r.respondedAtMillis >= shownAt &&
+                            (r.appPackage == pkg && pkg.isNotBlank() ||
+                                r.kind == RequestKind.EXTEND_BEDTIME && variant == BlockVariant.BEDTIME)
+                    }
                 }
             }
         }
@@ -200,6 +210,7 @@ private fun BlockContent(
     /** Blocked apps: ask to use it supervised; hours blocks: ask to remove the hours. */
     second: SecondAsk?,
     onDismiss: () -> Unit,
+    declined: Boolean = false,
 ) {
     val navy = Color(0xFF00133F)
     val gold = Color(0xFFF5B83D)
@@ -251,7 +262,11 @@ private fun BlockContent(
                     .background(if (bedtime) Color(0xFF0A2E80) else Color.White),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Sent to your parent. Waiting…", color = fg, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (declined) "Your parent said no for now." else "Sent to your parent. Waiting…",
+                    color = fg,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         } else {
             Box(

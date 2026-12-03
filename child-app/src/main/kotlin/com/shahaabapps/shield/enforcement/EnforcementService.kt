@@ -448,6 +448,8 @@ class EnforcementService : AccessibilityService() {
     private fun blockDecision(packageName: String): BlockDecision? {
         if (!supervised) return null // device no longer supervised — no restrictions
         if (packageName == this.packageName) return null
+        // Keyboards and the system UI are never "apps" to block, whatever the rule.
+        if (packageName in TRANSIENT_PACKAGES) return null
 
         val now = TrustedClock.now()
         // Parent-approved temporary exceptions. A grant only counts while it is at
@@ -762,11 +764,19 @@ class EnforcementService : AccessibilityService() {
 
     private fun computeFocusExempt(): Set<String> {
         val exempt = mutableSetOf("android", "com.android.systemui", "com.android.phone")
-        // Home launcher — the child can always reach the home screen.
+        // Home launchers — the child can always reach the home screen. Every app
+        // that can be home, not just the default (it can change, and resolving the
+        // default returns the chooser when none is set).
         runCatching {
             val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            packageManager.queryIntentActivities(home, 0).forEach { exempt += it.activityInfo.packageName }
             packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
                 ?.activityInfo?.packageName?.let { exempt += it }
+        }
+        // Keyboards: typing must work in the apps that stay usable (and in Shield).
+        runCatching {
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                ?.inputMethodList?.forEach { exempt += it.packageName }
         }
         // Default dialer — emergency and normal calls must still work.
         runCatching {
@@ -823,6 +833,9 @@ class EnforcementService : AccessibilityService() {
     private fun guardUninstall(packageName: String, className: String?, text: String?) {
         if (!ProtectionLocalStore.isBlocked(this)) return
         if (ProtectionLocalStore.isUnlocked(this)) return
+        // Android's "Activate device admin app?" page has an "Uninstall app" button
+        // too; while Shield isn't an admin yet it's the step protection needs.
+        if (!DeviceAdmin.isActive(this) && className?.contains("DeviceAdminAdd") == true) return
         if (ProtectionLocalStore.isUninstallScreen(packageName, className, text, ownAppLabel) ||
             (DeviceAdmin.isActive(this) && ProtectionLocalStore.isAdminRemovalScreen(packageName, className, text))
         ) {

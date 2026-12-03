@@ -251,7 +251,7 @@ private fun WindowEditor(
                         Text("Allowed apps", style = MaterialTheme.typography.bodyLarge)
                         Text(
                             if (window.allowedPackages.isEmpty()) "None — everything is blocked"
-                            else "${window.allowedPackages.size} app${if (window.allowedPackages.size == 1) "" else "s"} stay usable",
+                            else if (window.allowedPackages.size == 1) "1 app stays usable" else "${window.allowedPackages.size} apps stay usable",
                             style = MaterialTheme.typography.bodySmall,
                             color = AppTheme.colors.secondaryLabel,
                         )
@@ -485,7 +485,7 @@ private fun TimeZonePicker(phoneZone: String, onPick: (String) -> Unit, onDismis
     var query by remember { mutableStateOf("") }
     val all = remember {
         java.time.ZoneId.getAvailableZoneIds()
-            .filter { it.contains('/') && !it.startsWith("Etc/") && !it.startsWith("SystemV/") }
+            .filter { it.contains('/') && !it.startsWith("Etc/") && !it.startsWith("SystemV/") && it !in OLD_ZONE_NAMES }
             .sorted()
     }
     val shown = remember(query) {
@@ -526,3 +526,21 @@ private fun TimeZonePicker(phoneZone: String, onPick: (String) -> Unit, onDismis
         }
     }
 }
+
+/**
+ * Old spellings Android still lists beside the current one (Asmera and Asmara,
+ * Calcutta and Kolkata…): shown once, under the current name.
+ */
+private val OLD_ZONE_NAMES = setOf(
+    "Africa/Asmera", "Africa/Timbuktu", "America/Buenos_Aires", "America/Catamarca", "America/Cordoba",
+    "America/Godthab", "America/Indianapolis", "America/Jujuy", "America/Louisville", "America/Mendoza",
+    "America/Ensenada", "America/Fort_Wayne", "America/Knox_IN", "America/Porto_Acre", "America/Rosario",
+    "America/Shiprock", "America/Virgin", "America/Coral_Harbour", "America/Atka", "Asia/Ashkhabad",
+    "Asia/Calcutta", "Asia/Chongqing", "Asia/Chungking", "Asia/Dacca", "Asia/Harbin", "Asia/Istanbul",
+    "Asia/Kashgar", "Asia/Katmandu", "Asia/Macao", "Asia/Rangoon", "Asia/Saigon", "Asia/Tel_Aviv",
+    "Asia/Thimbu", "Asia/Ujung_Pandang", "Asia/Ulan_Bator", "Atlantic/Faeroe", "Atlantic/Jan_Mayen",
+    "Australia/ACT", "Australia/Canberra", "Australia/LHI", "Australia/NSW", "Australia/North",
+    "Australia/Queensland", "Australia/South", "Australia/Tasmania", "Australia/Victoria", "Australia/West",
+    "Australia/Yancowinna", "Europe/Belfast", "Europe/Kiev", "Europe/Nicosia", "Europe/Tiraspol",
+    "Pacific/Enderbury", "Pacific/Johnston", "Pacific/Ponape", "Pacific/Samoa", "Pacific/Truk", "Pacific/Yap",
+)

@@ -99,7 +99,7 @@ object Walkthrough {
         step(HOME, "sheet.manage", "Manage children", "Parents, restoring a reinstalled phone, and removing a child.", scene = "home.sheet"),
         step(HOME, "sheet.guide", "App guide", "Starts this walk-through again any time.", scene = "home.sheet"),
         step(HOME, "sheet.settings", "Settings", "Appearance, map style and your account.", scene = "home.sheet"),
-        step(HOME, "sheet.logout", "Log out", "Signs out at once. This phone stops getting alerts.", scene = "home.sheet"),
+        step(HOME, "sheet.logout", "Log out", "Signs out after you confirm. This phone stops getting alerts.", scene = "home.sheet"),
 
         // ---- Manage children ----
         step(MANAGE, "manage.card", "Each child", "Shows whether their phone is \"Online\" (checked in within 5 minutes) or \"Offline\"."),

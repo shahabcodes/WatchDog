@@ -67,6 +67,19 @@ class PairingKeysViewModel @Inject constructor(
                 }
             }
         }
+        // A parent's scan uses up the code shown. Once that request is answered
+        // (or Deny was tapped), get a fresh code straight away instead of leaving
+        // a dead one up for up to 10 minutes.
+        val refreshNow = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+        authRepository.currentUserIdOrNull()?.let { childId ->
+            viewModelScope.launch {
+                var hadRequest = false
+                childRepository.observeParentRequests(childId).collect { requests ->
+                    if (hadRequest && requests.isEmpty()) refreshNow.trySend(Unit)
+                    hadRequest = requests.isNotEmpty()
+                }
+            }
+        }
         viewModelScope.launch {
             while (true) {
                 when (val r = childRepository.startPairing()) {
@@ -75,7 +88,9 @@ class PairingKeysViewModel @Inject constructor(
                         _error.value = null
                         // Refresh ~30 s before expiry (codes last ~10 minutes).
                         val ttl = r.data.expiresAtMillis - System.currentTimeMillis()
-                        delay((ttl - REFRESH_MARGIN_MS).coerceIn(MIN_REFRESH_MS, MAX_REFRESH_MS))
+                        kotlinx.coroutines.withTimeoutOrNull((ttl - REFRESH_MARGIN_MS).coerceIn(MIN_REFRESH_MS, MAX_REFRESH_MS)) {
+                            refreshNow.receive()
+                        }
                     }
                     is AppResult.Failure -> {
                         _code.value = null

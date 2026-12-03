@@ -558,7 +558,10 @@ fun GeofenceScreen(
             } else {
                 HintPill(
                     text = if (mode == DrawMode.PIN) {
-                        "Tap the map to drop ${categoryLabel(selectedIcon)}"
+                        // Once there are places, the default "drop a home" reads like
+                        // the home is still missing: say "add a place" instead.
+                        if (geofences.isEmpty()) "Tap the map to drop ${categoryLabel(selectedIcon)}"
+                        else "Tap the map to add another place"
                     } else {
                         "Tap points to outline an area (3+)"
                     },

@@ -22,6 +22,7 @@ import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 import javax.inject.Singleton
 
 /**
@@ -32,7 +33,10 @@ import javax.inject.Singleton
 @Singleton
 class RingController @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val deviceRepository: com.shahaabapps.core.firebase.device.DeviceRepository,
+    private val authRepository: com.shahaabapps.core.firebase.auth.AuthRepository,
 ) {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
     private var player: MediaPlayer? = null
     private var lastMessage: String = ""
     private var mediaSession: MediaSession? = null
@@ -53,14 +57,16 @@ class RingController @Inject constructor(
         runCatching { context.startActivity(RingActivity.intent(context, message)) }
     }
 
-    /** Stop the ring the same way the UI would (also clears the Firestore ring). */
-    private fun dismissViaService() {
-        val intent = Intent(context, GeofenceSyncService::class.java)
-            .setAction(GeofenceSyncService.ACTION_RING_DISMISS)
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
-            else context.startService(intent)
-        }
+    /**
+     * The child stopped the ring (button, volume, power): silence it here and
+     * now, then mark it answered so the parent knows. Done in this process, not
+     * through the location service, which Android can refuse to start from the
+     * background (that left the alarm playing).
+     */
+    fun dismiss() {
+        stop()
+        val childId = authRepository.currentUserIdOrNull() ?: return
+        scope.launch { runCatching { deviceRepository.clearRing(childId) } }
     }
 
     private fun startVolumeCapture() {
@@ -73,8 +79,8 @@ class RingController @Inject constructor(
             )
             session.setPlaybackToRemote(
                 object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 100, 50) {
-                    override fun onAdjustVolume(direction: Int) { dismissViaService() }
-                    override fun onSetVolumeTo(volume: Int) { dismissViaService() }
+                    override fun onAdjustVolume(direction: Int) { dismiss() }
+                    override fun onSetVolumeTo(volume: Int) { dismiss() }
                 },
             )
             session.isActive = true
@@ -86,7 +92,7 @@ class RingController @Inject constructor(
         if (screenOffReceiver != null) return
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
-                if (i.action == Intent.ACTION_SCREEN_OFF) dismissViaService()
+                if (i.action == Intent.ACTION_SCREEN_OFF) dismiss()
             }
         }
         runCatching { context.registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF)) }

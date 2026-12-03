@@ -189,7 +189,7 @@ fun ParentShell(
         com.shahaabapps.core.ui.theme.LighthouseType {
             ConnectedChildScreen(
                 childName = children.firstOrNull()?.profile?.name,
-                // "Open the family map" declines the tour, so it doesn't auto-start.
+                // "Go to the dashboard" declines the tour, so it doesn't auto-start.
                 onContinue = {
                     guidePrefs.markSeen()
                     guidePrefs.markWalkthroughSeen()
@@ -813,7 +813,7 @@ private fun ConnectedChildScreen(childName: String?, onContinue: () -> Unit, onT
                 .clickable(onClick = onContinue),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Open the family map", color = navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("Go to the dashboard", color = navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         // Borderless secondary action, white on navy (the accent text button would vanish here).
         Box(
@@ -972,6 +972,41 @@ private fun AddChildScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Text("Scan QR from gallery", color = navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+            // Shield also shows the code as text ("Or enter this code"): type it here.
+            var typedCode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+            val cleanCode = typedCode.uppercase().filter { it.isLetterOrDigit() }
+            Text(
+                "Can't scan? Type the 8-character code shown in Shield",
+                color = Color(0xFF4A5878),
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+            )
+            androidx.compose.material3.OutlinedTextField(
+                value = typedCode,
+                onValueChange = { typedCode = it.take(12) },
+                placeholder = { Text("ABCD EFGH") },
+                singleLine = true,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters,
+                    autoCorrectEnabled = false,
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Go,
+                ),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                    onGo = { if (cleanCode.length == 8) viewModel.onManualCode(cleanCode) },
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (cleanCode.length == 8) navy else navy.copy(alpha = 0.3f))
+                    .clickable(enabled = cleanCode.length == 8) { viewModel.onManualCode(cleanCode) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("Connect with code", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -1479,7 +1514,7 @@ private fun ManageChildrenScreen(
                 fun Modifier.tour(id: String) = if (first) tourTarget(id) else this
                 com.shahaabapps.core.ui.components.CupertinoCard(modifier = Modifier.tour("manage.card")) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(name = child.profile.name, photoUrl = child.profile.photoUrl, size = 48.dp)
+                        Avatar(name = child.profile.name.ifBlank { "Child" }, photoUrl = child.profile.photoUrl, size = 48.dp)
                         Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
                             Text(
                                 if (kid != null && merged) com.shahaabapps.watchdog.feature.kids.phoneLabel(child, kid.phones)

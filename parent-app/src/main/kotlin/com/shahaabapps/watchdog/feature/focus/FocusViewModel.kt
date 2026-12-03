@@ -73,4 +73,12 @@ internal fun zoneOffset(id: String): java.time.ZoneOffset? =
     runCatching { java.time.ZoneId.of(id).rules.getOffset(java.time.Instant.now()) }.getOrNull()
 
 /** "Asia/Dubai" → "Dubai". */
-fun zoneCity(id: String): String = id.substringAfterLast('/').replace('_', ' ')
+fun zoneCity(id: String): String =
+    (ZONE_CITY_RENAMES[id] ?: id.substringAfterLast('/')).replace('_', ' ')
+
+/** Cities renamed since their zone id was made (phones still report the old id). */
+private val ZONE_CITY_RENAMES = mapOf(
+    "Asia/Calcutta" to "Kolkata", "Asia/Katmandu" to "Kathmandu", "Asia/Saigon" to "Ho Chi Minh",
+    "Asia/Rangoon" to "Yangon", "Asia/Dacca" to "Dhaka", "Europe/Kiev" to "Kyiv", "Africa/Asmera" to "Asmara",
+    "America/Godthab" to "Nuuk", "Asia/Ulan_Bator" to "Ulaanbaatar", "Asia/Thimbu" to "Thimphu",
+)

@@ -1,3 +1,13 @@
+
+
+/** "your child" → "Your child", for the start of a title. */
+/** How long protections may be off before the first reminder (first-time setup). */
+const SETUP_GRACE_MS = 15 * 60 * 1000;
+
+function capitalize(text) {
+  const t = String(text || "");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 /**
  * Tamper alerts. A parental-control app can't stop every way of switching it off
  * on a child's phone, so the parent must at least be told (each alert can be
@@ -120,7 +130,7 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
       const prev = await monitorRef.get();
       const p = prev.exists ? prev.data() : {};
       if (p.staleAlerted === true && (await alertSwitches(childId)).noCheckIn) {
-        await pairing.notifyParents(parents, `${childName}'s phone is back`,
+        await pairing.notifyParents(parents, `${capitalize(childName)}'s phone is back`,
           `Shield on ${childName}'s phone is checking in again.`);
       }
       // Time zone: the phone's zone vs the child's home zone (by current offset,
@@ -139,13 +149,17 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
         .filter((k) => k !== "admin" || wantAdmin);
       let protectionRemindedAt = missing.length > 0 ? (p.protectionRemindedAt || null) : null;
       const lastReminder = protectionRemindedAt ? protectionRemindedAt.toMillis() : 0;
-      if (missing.length > 0 && Date.now() - lastReminder >= REMIND_MS) {
+      // Since when something has been off: the first reminder waits a while, so a
+      // phone being set up right now (permissions not granted yet) isn't reported.
+      const missingSince = missing.length > 0 ? (p.protectionMissingSince || Timestamp.now()) : null;
+      const offLongEnough = missingSince !== null && Date.now() - missingSince.toMillis() >= SETUP_GRACE_MS;
+      if (missing.length > 0 && offLongEnough && Date.now() - lastReminder >= REMIND_MS) {
         protectionRemindedAt = Timestamp.now();
         const alreadyAlerted = missing.every((k) => flipped.includes(k));
         if (!alreadyAlerted && (await alertSwitches(childId)).protectionOff) {
           await pairing.notifyParents(
             parents,
-            `${childName}'s phone isn't fully protected`,
+            `${capitalize(childName)}'s phone isn't fully protected`,
             `On ${childName}'s phone, ${missing.map((k) => PERSISTENT_GUARDS[k]).join(", ")} ` +
               `${missing.length === 1 ? "is" : "are"} off. Open Shield on that phone → Protection setup to turn ` +
               `${missing.length === 1 ? "it" : "them"} on.`,
@@ -154,6 +168,7 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
       }
       await monitorRef.set({
         protectionRemindedAt,
+        protectionMissingSince: missingSince,
         lastHeartbeatAt: Timestamp.now(),
         staleAlerted: false,
         parents,
@@ -216,7 +231,7 @@ async function promptTravellers() {
     const childName = (childSnap.get("profile") || {}).name || "your child";
     await pairing.notifyParents(
       parents,
-      `${childName}'s phone is on ${zoneLabel(d.awayZone)} time`,
+      `${capitalize(childName)}'s phone is on ${zoneLabel(d.awayZone)} time`,
       `Bedtime and other schedules still follow ${zoneLabel(d.homeZone)} time. ` +
         `If ${childName} is travelling, open Watch Dog → Focus to switch them to ${zoneLabel(d.awayZone)}.`,
     ).catch((e) => console.error("promptTravellers notify", e));

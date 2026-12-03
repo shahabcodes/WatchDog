@@ -16,6 +16,9 @@ object AppCheckSetup {
     fun install(context: Context) {
         runCatching {
             FirebaseApp.initializeApp(context)
+            FirebaseEmulators.connect()
+            // The emulators don't check App Check; Play Integrity would only fail there.
+            if (FirebaseEmulators.enabled) return
             FirebaseAppCheck.getInstance()
                 .installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())
         }

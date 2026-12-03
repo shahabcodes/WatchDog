@@ -33,6 +33,12 @@ interface ChildRepository {
     /** Parents waiting for approval on this child's phone (child side). */
     fun observeParentRequests(childId: String): Flow<List<ParentRequest>>
 
+    /**
+     * Parent side: whether this parent's own request on [childId] is still
+     * waiting (the child's answer, either way, removes it). Errors emit nothing.
+     */
+    fun observeOwnParentRequest(childId: String, parentUid: String): Flow<Boolean>
+
     /** The linked parents' accounts (uid + email), for "Supervised by …". */
     suspend fun linkedParentInfo(childId: String? = null): AppResult<List<ParentInfo>>
 

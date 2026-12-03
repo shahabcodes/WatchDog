@@ -226,6 +226,16 @@ internal class SettingsGuard(
                 if (visitPages.size < MAX_VISIT_PAGES) visitPages += page
                 val scan = scan(root, label)
                 val text = scan.text
+                // Turning device admin ON for Shield is the step uninstall protection
+                // asks for: let it through while Shield isn't an admin yet (once it
+                // is, this page offers deactivation and stays locked).
+                if ((text.contains("activate device admin app", ignoreCase = true) ||
+                        text.contains("activate this device admin app", ignoreCase = true)) &&
+                    !text.contains("deactivate", ignoreCase = true) &&
+                    !DeviceAdmin.isActive(service)
+                ) {
+                    continue
+                }
                 val named = label.isNotBlank() && text.contains(label, ignoreCase = true)
                 val protected = ProtectionLocalStore.isProtectedSettingsScreen(cls, text, label) ||
                     // The whole Accessibility section is locked: Samsung's accessibility

@@ -50,11 +50,11 @@ object FirebaseModule {
 
     @Provides
     @Singleton
-    fun provideFirebaseAuth(): FirebaseAuth = Firebase.auth
+    fun provideFirebaseAuth(): FirebaseAuth = Firebase.auth.also { com.shahaabapps.core.firebase.FirebaseEmulators.connect() }
 
     @Provides
     @Singleton
-    fun provideFirestore(): FirebaseFirestore = Firebase.firestore.apply {
+    fun provideFirestore(): FirebaseFirestore = Firebase.firestore.also { com.shahaabapps.core.firebase.FirebaseEmulators.connect() }.apply {
         // Explicitly enable on-disk persistence with a larger cache (256 MB) so
         // location writes made while offline are reliably queued on disk and
         // flushed when the connection returns — even across app kills / reboots.
@@ -72,7 +72,7 @@ object FirebaseModule {
 
     @Provides
     @Singleton
-    fun provideStorage(): FirebaseStorage = Firebase.storage
+    fun provideStorage(): FirebaseStorage = Firebase.storage.also { com.shahaabapps.core.firebase.FirebaseEmulators.connect() }
 }
 
 @Module

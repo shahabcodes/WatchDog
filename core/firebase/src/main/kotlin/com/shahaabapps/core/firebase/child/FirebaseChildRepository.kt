@@ -96,6 +96,17 @@ class FirebaseChildRepository @Inject constructor(
         awaitClose { registration.remove() }
     }
 
+    override fun observeOwnParentRequest(childId: String, parentUid: String): Flow<Boolean> = callbackFlow {
+        val registration = childrenCollection.document(childId).collection("parentRequests").document(parentUid)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                // A cached "missing" before the server answers would read as a denial.
+                if (snapshot.metadata.isFromCache && !snapshot.exists()) return@addSnapshotListener
+                trySend(snapshot.exists())
+            }
+        awaitClose { registration.remove() }
+    }
+
     override suspend fun linkedParentInfo(childId: String?): AppResult<List<ParentInfo>> = runCatchingResult {
         val args = hashMapOf<String, Any>()
         if (childId != null) args["childId"] = childId

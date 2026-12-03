@@ -93,7 +93,7 @@ object AppGuideContent {
                 step("Scan the code", "The first time, \"Pair your child's phone\" opens by itself after your profile. Hold Shield's code inside the frame. If the camera is blocked, tap \"Enable camera\"."),
                 step("Or use a screenshot", "Tap \"Scan QR from gallery\" and pick a picture of Shield's code, for example a screenshot your child sent you."),
                 step("Approve on their phone", "\"Almost done\" means Shield is asking to connect your account. On your child's phone, tap \"Approve\" on \"Connect a parent?\" within 15 minutes."),
-                step("All set", "Once their phone approves, you see \"ALL SET\" and that your child is connected. Tap \"Open the family map\" to go to Home."),
+                step("All set", "Once their phone approves, you see \"ALL SET\" and that your child is connected. Tap \"Go to the dashboard\" to go to Home."),
                 step("If it fails", "Red text explains what went wrong, for example an expired code or \"Verify your email first\". Each code lasts 10 minutes and works once, so scan the newest one."),
             ),
             tip = "You can't type the code in Watch Dog. Scan the QR code, or pick a screenshot of it from your gallery. Until a child is linked, this pairing screen is all Watch Dog shows.",

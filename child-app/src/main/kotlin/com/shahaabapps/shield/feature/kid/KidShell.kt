@@ -91,9 +91,15 @@ fun KidShell(
     viewModel: ProtectedViewModel = hiltViewModel(),
 ) {
     androidx.compose.runtime.LaunchedEffect(child.childId) { viewModel.reportState() }
+    // A permission just turned on or off here: tell the parent now, not at the
+    // next 2-minute report (Watch Dog kept saying it was off).
+    val setupNow = rememberSetupStatus()
+    androidx.compose.runtime.LaunchedEffect(setupNow.missing) { viewModel.reportState() }
 
     var showSettings by remember { mutableStateOf(false) }
     if (showSettings) {
+        // System Back returns to Me (it used to close Shield).
+        androidx.activity.compose.BackHandler { showSettings = false }
         SettingsScreen(onBack = { showSettings = false })
         return
     }
@@ -110,7 +116,10 @@ fun KidShell(
     Column(modifier = Modifier.fillMaxSize().background(BG)) {
         Box(modifier = Modifier.weight(1f)) {
             when (tab) {
-                KidTab.HOME -> KidHome(child = child, state = state, onSeeApps = { tab = KidTab.TIME }, onRules = { showRules = true })
+                KidTab.HOME -> KidHome(
+                    child = child, state = state, onSeeApps = { tab = KidTab.TIME }, onRules = { showRules = true },
+                    onSetup = { tab = KidTab.ME },
+                )
                 KidTab.TIME -> KidTime(state = state)
                 KidTab.APPS -> KidMyApps()
                 KidTab.ME -> KidMe(child = child, onSettings = { showSettings = true }, onRules = { showRules = true })
@@ -156,7 +165,8 @@ private fun KidBottomBar(current: KidTab, onSelect: (KidTab) -> Unit) {
 }
 
 @Composable
-private fun KidHome(child: ChildAccount, state: KidUiState, onSeeApps: () -> Unit, onRules: () -> Unit) {
+private fun KidHome(child: ChildAccount, state: KidUiState, onSeeApps: () -> Unit, onRules: () -> Unit, onSetup: () -> Unit = {}) {
+    val setup = rememberSetupStatus()
     val askVm: AskViewModel = hiltViewModel()
     val pendingAsk by askVm.pending.collectAsStateWithLifecycle()
     val activeFocus = activeFocusLabel(state.focus)
@@ -188,19 +198,32 @@ private fun KidHome(child: ChildAccount, state: KidUiState, onSeeApps: () -> Uni
             }
         }
 
-        // Protected card.
+        // No name yet (pairing can skip the profile step): ask once, so the
+        // parent sees a name instead of "Child".
+        if (child.profile.name.isBlank()) NameCard()
+
+        // Protected card: only when Shield really is on (it used to say so before
+        // any permission was granted).
+        val parents = if (child.linkedParents.isEmpty()) "Connected to your family"
+        else "Connected to ${child.linkedParents.size} parent${if (child.linkedParents.size == 1) "" else "s"}"
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(NAVY).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                .background(if (setup.complete) NAVY else Color(0xFF8A5A00))
+                .then(if (setup.complete) Modifier else Modifier.clickable(onClick = onSetup))
+                .padding(16.dp),
         ) {
             ShieldMark(size = 48.dp)
             Spacer(Modifier.width(14.dp))
-            Column {
-                Text("You're protected", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Column(Modifier.weight(1f)) {
                 Text(
-                    if (child.linkedParents.isEmpty()) "Connected to your family · location shared"
-                    else "Connected to ${child.linkedParents.size} parent${if (child.linkedParents.size == 1) "" else "s"} · location shared",
-                    color = Color(0xFFC7D3F0),
+                    if (setup.complete) "You're protected" else "Shield isn't fully on yet",
+                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                )
+                Text(
+                    if (setup.complete) "$parents · location shared"
+                    else "$parents · ${setup.missing.joinToString(", ")} still off. Tap to finish setup.",
+                    color = Color(0xFFF3E6C8).takeIf { !setup.complete } ?: Color(0xFFC7D3F0),
                     fontSize = 13.sp,
                 )
             }
@@ -357,6 +380,7 @@ private fun KidTime(state: KidUiState) {
 
 @Composable
 private fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> Unit) {
+    val setup = rememberSetupStatus()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -366,6 +390,8 @@ private fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> Un
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("Me & my family", color = NAVY, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)
+        // Unfinished setup goes first, not below everything else.
+        if (!setup.complete) SetupCards()
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
@@ -417,12 +443,50 @@ private fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> Un
             Spacer(Modifier.width(12.dp))
             Text("Settings", color = NAVY, fontWeight = FontWeight.SemiBold)
         }
-        Text("SET UP", color = MUTED, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
-        EnforcementSetupCard()
-        LocationSetupCard()
-        BatterySetupCard()
-        AlertsSetupCard()
-        ProtectionSetupCard()
+        if (setup.complete) SetupCards()
+    }
+}
+
+@Composable
+private fun SetupCards() {
+    Text("SET UP", color = MUTED, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
+    EnforcementSetupCard()
+    LocationSetupCard()
+    BatterySetupCard()
+    AlertsSetupCard()
+    ProtectionSetupCard()
+    com.shahaabapps.shield.install.InstallGuardSetupCard()
+}
+
+/** What Shield needs that's still off on this phone, rechecked while shown. */
+private class SetupStatus(val missing: List<String>) {
+    val complete get() = missing.isEmpty()
+}
+
+@Composable
+private fun rememberSetupStatus(): SetupStatus {
+    val context = LocalContext.current
+    var tick by remember { mutableStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(2_000)
+            tick++
+        }
+    }
+    return remember(tick) {
+        buildList {
+            if (!com.shahaabapps.shield.enforcement.EnforcementPermissions.isAccessibilityEnabled(context)) add("app blocking")
+            if (!com.shahaabapps.shield.enforcement.EnforcementPermissions.hasUsageAccess(context)) add("screen time")
+            val loc = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED ||
+                androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!loc) add("location")
+            // The parent turned uninstall protection on, but Shield isn't an admin yet.
+            if (com.shahaabapps.shield.enforcement.ProtectionLocalStore.isBlocked(context) &&
+                !com.shahaabapps.shield.enforcement.DeviceAdmin.isActive(context)
+            ) add("uninstall protection")
+        }.let(::SetupStatus)
     }
 }
 
@@ -570,5 +634,34 @@ private fun activeFocusLabel(focus: com.shahaabapps.core.model.FocusSettings): S
         focus.schoolTimes.any(::on) -> "School mode is on right now"
         focus.quietTimes.any(::on) -> "Your quiet time is on — wind down"
         else -> null
+    }
+}
+
+/** Asks the child's name when the profile has none; saving it hides the card. */
+@Composable
+private fun NameCard(viewModel: com.shahaabapps.shield.feature.profile.ProfileViewModel = androidx.hilt.navigation.compose.hiltViewModel()) {
+    val ui by viewModel.uiState.collectAsStateWithLifecycle()
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("What's your name?", color = NAVY, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text("So your parent sees who this phone belongs to.", color = MUTED, fontSize = 13.sp)
+        androidx.compose.material3.OutlinedTextField(
+            value = ui.name,
+            onValueChange = viewModel::onNameChange,
+            placeholder = { Text("Your first name") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        ui.errorMessage?.let { Text(it, color = Color(0xFFC1362B), fontSize = 13.sp) }
+        Box(
+            modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp))
+                .background(if (ui.name.isNotBlank() && !ui.isSaving) NAVY else NAVY.copy(alpha = 0.35f))
+                .clickable(enabled = ui.name.isNotBlank() && !ui.isSaving) { viewModel.save {} },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(if (ui.isSaving) "Saving…" else "Save", color = Color.White, fontWeight = FontWeight.Bold)
+        }
     }
 }

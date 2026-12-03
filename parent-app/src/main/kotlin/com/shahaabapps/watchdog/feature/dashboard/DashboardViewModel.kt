@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -80,7 +82,10 @@ class DashboardViewModel @Inject constructor(
         // removes it, so a second account signed in later must publish too).
         // Idempotent; safe on every launch.
         viewModelScope.launch {
-            authRepository.currentUserId.filterNotNull().distinctUntilChanged().collect { uid ->
+            // Sign-out in between counts: the same parent signing back in on this
+            // phone must publish again (signing out deleted this phone's key, and
+            // without it the child can't share data with it).
+            authRepository.currentUserId.distinctUntilChanged().filterNotNull().collect { uid ->
                 runCatching { e2eeManager.publishParentKey(uid) }
             }
         }
@@ -161,15 +166,27 @@ class DashboardViewModel @Inject constructor(
     /** Flip to Success once the child's phone approves (the child joins our list). */
     private fun awaitApproval(childId: String) {
         viewModelScope.launch {
-            val approved = kotlinx.coroutines.withTimeoutOrNull(APPROVAL_WAIT_MS) {
-                children.first { list -> list.any { it.childId == childId } }
+            val joined = children.map { list -> list.any { it.childId == childId } }
+            val uid = authRepository.currentUserIdOrNull()
+            // true = approved, false = the child tapped Deny, null = no answer in time.
+            val answer: Boolean? = kotlinx.coroutines.withTimeoutOrNull(APPROVAL_WAIT_MS) {
+                val answered = if (uid == null) kotlinx.coroutines.flow.emptyFlow() else
+                    childRepository.observeOwnParentRequest(childId, uid)
+                        .dropWhile { !it } // until it's been seen waiting
+                        .filter { !it }
+                        .map {
+                            // Gone either way: approval also adds us to the child, a
+                            // moment later. No join within a few seconds means Deny.
+                            kotlinx.coroutines.withTimeoutOrNull(DENY_SETTLE_MS) { joined.first { j -> j } } ?: false
+                        }
+                kotlinx.coroutines.flow.merge(joined.filter { it }, answered).first()
             }
             val state = _linkState.value
             if (state is LinkState.AwaitingApproval && state.childId == childId) {
-                _linkState.value = if (approved != null) {
-                    LinkState.Success(null, childId)
-                } else {
-                    LinkState.Error("The child's phone didn't approve in time. Scan a fresh code to try again.")
+                _linkState.value = when (answer) {
+                    true -> LinkState.Success(null, childId)
+                    false -> LinkState.Error("Your child's phone said no. If that was a mistake, scan a fresh code from Shield.")
+                    null -> LinkState.Error("The child's phone didn't approve in time. Scan a fresh code to try again.")
                 }
             }
         }
@@ -434,5 +451,7 @@ class DashboardViewModel @Inject constructor(
 
     private companion object {
         const val APPROVAL_WAIT_MS = 15 * 60_000L
+        /** After our request goes, how long an approval may take to show us the child. */
+        const val DENY_SETTLE_MS = 8_000L
     }
 }

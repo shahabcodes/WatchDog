@@ -14,3 +14,22 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
 }
+
+// Debug builds made with -PfirebaseEmulator=true talk to the local Firebase
+// emulator suite (for end-to-end testing with throwaway accounts). Release
+// builds never do.
+android {
+    buildFeatures { buildConfig = true }
+    buildTypes {
+        getByName("debug") {
+            buildConfigField(
+                "boolean",
+                "FIREBASE_EMULATOR",
+                (project.findProperty("firebaseEmulator") == "true").toString(),
+            )
+        }
+        getByName("release") {
+            buildConfigField("boolean", "FIREBASE_EMULATOR", "false")
+        }
+    }
+}

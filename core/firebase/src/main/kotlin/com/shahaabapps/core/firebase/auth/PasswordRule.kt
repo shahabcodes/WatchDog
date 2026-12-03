@@ -28,4 +28,26 @@ object PasswordRule {
             else -> null
         }
     }
+
+    /** A sign-in or sign-up failure in plain words (Firebase's own text is technical). */
+    fun signInError(error: Throwable, signUp: Boolean = false): String {
+        friendlyError(error)?.let { return it }
+        val code = (error as? com.google.firebase.auth.FirebaseAuthException)?.errorCode.orEmpty()
+        val text = generateSequence(error) { it.cause }.mapNotNull { it.message }.joinToString(" ")
+        return when {
+            error is com.google.firebase.FirebaseNetworkException ->
+                "No internet connection. Check it and try again."
+            code == "ERROR_EMAIL_ALREADY_IN_USE" || "EMAIL_EXISTS" in text ->
+                "There's already an account with this email. Sign in instead."
+            code == "ERROR_INVALID_EMAIL" || "INVALID_EMAIL" in text -> "That email address doesn't look right."
+            code == "ERROR_TOO_MANY_REQUESTS" || "TOO_MANY_ATTEMPTS" in text ->
+                "Too many tries. Wait a few minutes, then try again."
+            code == "ERROR_USER_DISABLED" -> "This account has been turned off."
+            error is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException ||
+                error is com.google.firebase.auth.FirebaseAuthInvalidUserException ||
+                "INVALID_LOGIN_CREDENTIALS" in text || "password is invalid" in text ->
+                "That email or password isn't right."
+            else -> if (signUp) "Couldn't create the account. Try again." else "Couldn't sign in. Try again."
+        }
+    }
 }

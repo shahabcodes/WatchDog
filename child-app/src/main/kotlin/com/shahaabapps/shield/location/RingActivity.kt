@@ -73,7 +73,11 @@ private val GREEN = Color(0xFF1E8E5A)
 @AndroidEntryPoint
 class RingActivity : ComponentActivity() {
 
-    private var message: String = ""
+    @javax.inject.Inject lateinit var ringController: RingController
+
+    private var message by mutableStateOf("")
+    /** Changes with every ring, so a new ring never shows the last one's "okay" screen. */
+    private var ringId by mutableStateOf(0)
 
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -91,12 +95,14 @@ class RingActivity : ComponentActivity() {
 
         setContent {
             LighthouseType {
-                RingScreen(
-                    message = message,
-                    onStopRinging = { stopRinging() },
-                    onSnooze = { snooze() },
-                    onDone = { finish() },
-                )
+                androidx.compose.runtime.key(ringId) {
+                    RingScreen(
+                        message = message,
+                        onStopRinging = { stopRinging() },
+                        onSnooze = { snooze() },
+                        onDone = { finish() },
+                    )
+                }
             }
         }
     }
@@ -104,6 +110,7 @@ class RingActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         message = intent.getStringExtra(EXTRA_MESSAGE).orEmpty()
+        ringId++
     }
 
     // Volume keys silence the ring (like a normal alarm) and close the screen.
@@ -119,7 +126,7 @@ class RingActivity : ComponentActivity() {
 
     /** Silence the alarm but keep the screen up so the child sees the confirmation. */
     private fun stopRinging() {
-        sendServiceAction(GeofenceSyncService.ACTION_RING_DISMISS)
+        ringController.dismiss()
     }
 
     /** Silence the alarm and close the screen (hardware-button stop). */
@@ -129,16 +136,8 @@ class RingActivity : ComponentActivity() {
     }
 
     private fun snooze() {
-        sendServiceAction(GeofenceSyncService.ACTION_RING_SNOOZE)
+        ringController.snooze()
         finish()
-    }
-
-    private fun sendServiceAction(action: String) {
-        val intent = Intent(this, GeofenceSyncService::class.java).setAction(action)
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
-            else startService(intent)
-        }
     }
 
     private fun showWhenLockedAndTurnScreenOn() {

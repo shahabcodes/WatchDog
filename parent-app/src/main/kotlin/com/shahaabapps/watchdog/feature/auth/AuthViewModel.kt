@@ -16,6 +16,8 @@ import javax.inject.Inject
 
 enum class AuthMode { SIGN_IN, SIGN_UP, FORGOT }
 
+private val EMAIL_RE = Regex("""^[^@\s]+@[^@\s]+\.[^@\s]+$""")
+
 data class AuthUiState(
     val email: String = "",
     val password: String = "",
@@ -35,6 +37,10 @@ data class AuthUiState(
     val isForgot: Boolean get() = mode == AuthMode.FORGOT
 
     /** True only while signing up with two passwords that don't match. */
+    /** True when an email has been typed but doesn't look like one. */
+    val emailInvalid: Boolean
+        get() = email.isNotEmpty() && !EMAIL_RE.matches(email)
+
     val passwordsMismatch: Boolean
         get() = isSignUp && confirmPassword.isNotEmpty() && confirmPassword != password
 
@@ -42,9 +48,9 @@ data class AuthUiState(
         get() = when {
             isSubmitting -> false
             isForgot -> email.contains("@")
-            isSignUp -> email.contains("@") && PasswordRule.problem(password) == null && confirmPassword == password
+            isSignUp -> !emailInvalid && email.isNotEmpty() && PasswordRule.problem(password) == null && confirmPassword == password
             // Sign-in still accepts passwords set before the current rule.
-            else -> email.contains("@") && password.length >= 6
+            else -> !emailInvalid && email.isNotEmpty() && password.length >= 6
         }
 }
 
@@ -55,6 +61,25 @@ class AuthViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    init {
+        // Once signed in, forget the secrets typed to get there: this view model
+        // outlives the session, and after Log out the sign-in form used to still
+        // hold the password, so one tap on Sign in reopened the account.
+        viewModelScope.launch {
+            authRepository.currentUserId.collect { uid ->
+                if (uid != null) {
+                    _uiState.update {
+                        it.copy(
+                            password = "", confirmPassword = "", mfaCode = "", backupCode = "",
+                            mfaRequired = false, useBackupCode = false, isSubmitting = false,
+                            errorMessage = null, infoMessage = null, mode = AuthMode.SIGN_IN,
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     fun onEmailChange(value: String) =
         _uiState.update { it.copy(email = value.trim(), errorMessage = null, infoMessage = null) }
@@ -96,8 +121,7 @@ class AuthViewModel @Inject constructor(
                             is AppResult.Failure -> _uiState.update {
                                 it.copy(
                                     isSubmitting = false,
-                                    errorMessage = PasswordRule.friendlyError(result.error)
-                                        ?: result.error.message ?: "Authentication failed",
+                                    errorMessage = PasswordRule.signInError(result.error, signUp = true),
                                 )
                             }
                         }
@@ -110,7 +134,7 @@ class AuthViewModel @Inject constructor(
                                 }
                             }
                             is AppResult.Failure -> _uiState.update {
-                                it.copy(isSubmitting = false, errorMessage = result.error.message ?: "Authentication failed")
+                                it.copy(isSubmitting = false, errorMessage = PasswordRule.signInError(result.error))
                             }
                         }
                     }

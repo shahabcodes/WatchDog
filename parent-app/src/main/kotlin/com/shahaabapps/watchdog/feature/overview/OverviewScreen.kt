@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Schedule
@@ -321,7 +322,8 @@ fun OverviewScreen(
                             CupertinoListRow(
                                 title = if (added.size == 1) "1 restriction added in Shield" else "${added.size} restrictions added in Shield",
                                 subtitle = added.take(2).joinToString(", ") { com.shahaabapps.core.model.ChildLocks.describe(it.lock).first } +
-                                    (if (added.size > 2) " and more" else "") + ". Only you can remove them.",
+                                    (if (added.size > 2) " and more" else "") +
+                                    if (added.size == 1) ". Only you can remove it." else ". Only you can remove them.",
                                 showDivider = false,
                                 onClick = onOpenChildLocks,
                             )
@@ -376,7 +378,7 @@ fun OverviewScreen(
         state.permissions?.let { perms ->
             item(key = "permissions") {
                 Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.permissions")) {
-                    DashSection("Permissions on ${state.childName}'s phone") {
+                    DashSection("Permissions on ${phoneOf(state.childName)}") {
                         PermissionsCard(
                             perms,
                             showStorage = installGuardEnabled,
@@ -806,14 +808,24 @@ private fun ChildSwitcherSheet(
             Spacer(Modifier.width(12.dp))
             Text("Settings", style = MaterialTheme.typography.bodyLarge, color = AppTheme.colors.secondaryLabel)
         }
-        // Log out
+        // Log out (asks first: one stray tap used to sign out straight away)
+        var confirmLogout by remember { mutableStateOf(false) }
+        if (confirmLogout) {
+            com.shahaabapps.core.ui.components.ConfirmDialog(
+                title = "Log out?",
+                message = "This phone stops getting alerts until you sign in again.",
+                confirmText = "Log out",
+                onConfirm = { confirmLogout = false; onSignOut() },
+                onDismiss = { confirmLogout = false },
+            )
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
                 .tourTarget("sheet.logout")
                 .clip(RoundedCornerShape(18.dp))
-                .clickable(onClick = onSignOut)
+                .clickable { confirmLogout = true }
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
             Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = AppTheme.colors.destructive)
@@ -1630,13 +1642,13 @@ private fun ProtectionIncompleteCard(childName: String, missing: List<String>, o
         }
         missing.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
         Text(
-            "To fix: open Shield on $childName's phone → Protection setup.",
+            "To fix: open Shield on ${phoneOf(childName)} → Protection setup.",
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
         )
         if (onRequestAdmin != null) {
             Text(
-                if (requested) "Asked $childName's phone to turn on uninstall protection" else "Ask $childName's phone to turn it on",
+                if (requested) "Asked ${phoneOf(childName)} to turn on uninstall protection" else "Ask ${phoneOf(childName)} to turn it on",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = if (requested) AppTheme.colors.secondaryLabel else AppTheme.colors.accent,
@@ -1681,9 +1693,11 @@ private fun PermissionsCard(
                 Icons.Filled.Lock,
                 "Uninstall protection",
                 ok = perms.adminActive || !uninstallWanted,
+                // Off by choice isn't "granted": a grey mark, not a green tick.
+                neutral = !perms.adminActive && !uninstallWanted,
                 detail = when {
                     perms.adminActive -> "On"
-                    !uninstallWanted -> "Switched off in Protection settings — Shield can be uninstalled"
+                    !uninstallWanted -> "Not in use: turned off in Protection — Shield can be uninstalled"
                     else -> "Off — Shield can be uninstalled"
                 },
                 permKey = "admin",
@@ -1713,6 +1727,8 @@ private fun PermRow(
     detail: String,
     permKey: String,
     onRequest: (String) -> Unit,
+    /** Not in use by choice: neither a problem nor "granted". */
+    neutral: Boolean = false,
 ) {
     var requested by remember(permKey, ok) { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1736,9 +1752,21 @@ private fun PermRow(
             )
         }
         Icon(
-            if (ok) Icons.Filled.CheckCircle else Icons.Filled.Error,
-            contentDescription = if (ok) "Granted" else "Not granted",
-            tint = if (ok) AppTheme.colors.success else AppTheme.colors.warn,
+            when {
+                neutral -> Icons.Filled.RemoveCircleOutline
+                ok -> Icons.Filled.CheckCircle
+                else -> Icons.Filled.Error
+            },
+            contentDescription = when {
+                neutral -> "Not in use"
+                ok -> "Granted"
+                else -> "Not granted"
+            },
+            tint = when {
+                neutral -> AppTheme.colors.secondaryLabel
+                ok -> AppTheme.colors.success
+                else -> AppTheme.colors.warn
+            },
             modifier = Modifier.size(22.dp),
         )
     }
@@ -1967,6 +1995,8 @@ private fun ProtectionEditor(
                     onValueChange = { if (it.length <= PIN_MAX_LEN && it.all { c -> c.isDigit() }) pin = it },
                     placeholder = "$PIN_MIN_LEN–$PIN_MAX_LEN digits",
                     keyboardType = KeyboardType.NumberPassword,
+                    // Masked: a child looking at this phone mustn't read the PIN.
+                    isPassword = true,
                 )
                 if (pin.isNotEmpty() && !pinValid) {
                     Text("Enter $PIN_MIN_LEN to $PIN_MAX_LEN digits.", color = AppTheme.colors.destructive, style = MaterialTheme.typography.bodySmall)
@@ -2056,6 +2086,13 @@ private fun ProtectionEditor(
                 }
             }
         }
+        if (!canSave) {
+            Text(
+                "Set a removal PIN of $PIN_MIN_LEN to $PIN_MAX_LEN digits above to save.",
+                color = AppTheme.colors.destructive,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         CupertinoPrimaryButton(
             text = "Save",
             enabled = canSave,
@@ -2087,9 +2124,11 @@ private fun MultiWindowBlockPicker(
             "Any app opened that way is always covered and closed. Calls still work."),
     )
     Column {
-        SectionHeader(
-            text = "Pop-up and split-screen view",
-            modifier = Modifier.padding(start = Spacing.md, bottom = Spacing.xs),
+        // Same heading style as "New apps" and "Alerts" in this sheet.
+        Text(
+            "Pop-up and split-screen view",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = Spacing.xs),
         )
         CupertinoCard {
             options.forEachIndexed { index, (option, title, subtitle) ->
@@ -2240,3 +2279,6 @@ private fun WeeklyTrendChart(days: List<DayUsage>) {
     }
 }
 
+/** "Emma's phone", or "your child's phone" before the child has a name. */
+internal fun phoneOf(childName: String): String =
+    if (childName.isBlank()) "your child's phone" else "${childName.trim()}'s phone"

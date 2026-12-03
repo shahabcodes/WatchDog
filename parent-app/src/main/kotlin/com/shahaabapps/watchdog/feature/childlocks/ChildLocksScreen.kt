@@ -33,7 +33,6 @@ import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
-import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -92,7 +91,13 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
                             },
                             leadingIcon = iconFor(item.lock.kind),
                             showDivider = i < list.lastIndex,
-                            trailing = { CupertinoTextButton(text = "Remove", destructive = true, onClick = { removing = item }) },
+                            // A compact button: the shared text button fills its width and
+                            // squeezed the row's title and details out of sight.
+                            trailing = {
+                                androidx.compose.material3.TextButton(onClick = { removing = item }) {
+                                    Text("Remove", color = AppTheme.colors.destructive)
+                                }
+                            },
                         )
                     }
                 }

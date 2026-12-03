@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -362,6 +363,9 @@ fun AuthScreen(
                     placeholder = "you@example.com",
                     keyboardType = KeyboardType.Email,
                 )
+                if (state.emailInvalid) {
+                    Text("Enter a valid email, like you@example.com", color = Color(0xFFC1362B), fontSize = 12.sp)
+                }
             }
 
             AnimatedVisibility(!state.isForgot, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
@@ -402,10 +406,14 @@ fun AuthScreen(
 
             // Terms on sign up.
             if (state.isSignUp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    // The whole line ticks the box, not just the small square.
+                    modifier = Modifier.toggleable(value = agreed, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = { agreed = it }),
+                ) {
                     Checkbox(
                         checked = agreed,
-                        onCheckedChange = { agreed = it },
+                        onCheckedChange = null,
                         colors = CheckboxDefaults.colors(checkedColor = NAVY),
                     )
                     Text(

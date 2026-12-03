@@ -324,6 +324,31 @@ exports.notifyChildLock = onDocumentCreated(
  *
  * Firestore trigger: children/{childId}/commands/screenshot
  */
+/**
+ * The child answered a ring ("I'm okay", or the volume/power button): Shield
+ * marks the ring inactive. Tell the parents, so the ring has an answer.
+ *
+ * Firestore trigger: children/{childId}/live/ring
+ */
+exports.notifyRingAnswered = onDocumentWritten(
+  "children/{childId}/live/ring",
+  async (event) => {
+    const before = event.data && event.data.before && event.data.before.data();
+    const after = event.data && event.data.after && event.data.after.data();
+    if (!before || !after || before.active !== true || after.active !== false) return;
+    const childId = event.params.childId;
+    if (!(await pushAllowed("ringAnswered", childId, 20))) return;
+    const childSnap = await db.doc(`children/${childId}`).get();
+    if (!childSnap.exists) return;
+    const child = childSnap.data() || {};
+    const parents = Array.isArray(child.linkedParents) ? child.linkedParents : [];
+    if (parents.length === 0) return;
+    const name = clip(kids._internal.displayName(child, "Your child"), 60, "Your child");
+    await pairingInternal.notifyParents(parents, `${name} stopped the ring`,
+      "They tapped \"I'm okay\" or pressed a button on their phone.");
+  },
+);
+
 exports.triggerScreenshot = onDocumentWritten(
   "children/{childId}/commands/screenshot",
   async (event) => {

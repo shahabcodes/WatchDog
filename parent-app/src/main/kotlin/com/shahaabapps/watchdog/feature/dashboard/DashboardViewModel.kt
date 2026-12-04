@@ -114,32 +114,32 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    val children: StateFlow<List<ChildAccount>> = authRepository.currentUserId
+    /**
+     * The linked children, or null until the first snapshot for the current user.
+     * [children] and [loading] both come from this one subscription: as two
+     * separate ones, "loading" could end a moment before the list arrived, so the
+     * shell briefly showed "Add a child" (which asks for the camera) to a parent
+     * who has children.
+     */
+    val childrenOrNull: StateFlow<List<ChildAccount>?> = authRepository.currentUserId
         .flatMapLatest { uid ->
-            if (uid == null) flowOf(emptyList())
+            if (uid == null) flowOf(null)
             else childRepository.observeLinkedChildren(uid)
         }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = emptyList(),
+            initialValue = null,
         )
 
-    /**
-     * True until the first children snapshot arrives for the current user, so the
-     * UI shows a spinner — not the empty/first-run "add a child" screen — during
-     * the brief gap right after sign-in before the children query responds.
-     */
-    val loading: StateFlow<Boolean> = authRepository.currentUserId
-        .flatMapLatest { uid ->
-            if (uid == null) flowOf(true)
-            else childRepository.observeLinkedChildren(uid).map { false }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = true,
-        )
+    val children: StateFlow<List<ChildAccount>> = childrenOrNull
+        .map { it.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** True until the first children snapshot arrives (a spinner, not "Add a child"). */
+    val loading: StateFlow<Boolean> = childrenOrNull
+        .map { it == null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     private val _linkState = MutableStateFlow<LinkState>(LinkState.Idle)
     val linkState: StateFlow<LinkState> = _linkState.asStateFlow()

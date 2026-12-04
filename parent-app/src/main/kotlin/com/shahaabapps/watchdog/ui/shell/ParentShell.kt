@@ -69,8 +69,10 @@ fun ParentShell(
     onDeepLinkHandled: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
-    val children by viewModel.children.collectAsStateWithLifecycle()
-    val loading by viewModel.loading.collectAsStateWithLifecycle()
+    // One source for both, so "loaded" and "the list" can never disagree.
+    val childrenOrNull by viewModel.childrenOrNull.collectAsStateWithLifecycle()
+    val children = childrenOrNull.orEmpty()
+    val loading = childrenOrNull == null
     val linkState by viewModel.linkState.collectAsStateWithLifecycle()
 
     // After signing in with a 2FA backup code, 2FA is off: prompt once to set it up again.

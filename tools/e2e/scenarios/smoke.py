@@ -58,7 +58,8 @@ def child_tabs(ctx: Context) -> None:
     child_tab(ctx, "Me")
     dev.wait_for(Sel(text="Me & my family"))  # S/feature/kid/KidMeTab.kt:67
     open_child_rules(ctx)
-    dev.scroll_to(Sel(text="Added on this phone"))  # S/feature/rules/AddRestrictionScreen.kt:42
+    # SectionHeader shows its text in capitals (core/ui SectionHeader.kt).
+    dev.scroll_to(Sel(text="ADDED ON THIS PHONE"))  # S/feature/rules/AddRestrictionScreen.kt:42
     open_add_restriction(ctx)
     dev.wait_for(Sel(text="Add a focus time"))  # S/feature/rules/AddRestrictionLogic.kt
     dev.tap(Sel(desc="Back"))

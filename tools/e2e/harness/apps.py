@@ -5,6 +5,8 @@ parent-app/.../watchdog/ (W/) and child-app/.../shield/ (S/).
 """
 from __future__ import annotations
 
+import re
+
 from .config import CHILD_PACKAGE, PARENT_PACKAGE
 from .device import Device
 from .runner import Context
@@ -135,14 +137,16 @@ def open_add_restriction(ctx: Context) -> Device:
 # ---- target apps on the child phone --------------------------------------------------
 
 # Launchable, non-exempt apps on stock Google-APIs emulator images (package, label).
+# Clock is last: it keeps a small pop-up window open, so Shield covers it with an
+# overlay (WindowGuard) instead of opening BlockActivity.
 CANDIDATE_APPS = (
-    ("com.google.android.deskclock", "Clock"),
     ("com.google.android.calendar", "Calendar"),
     ("com.android.chrome", "Chrome"),
     ("com.google.android.youtube", "YouTube"),
     ("com.google.android.apps.maps", "Maps"),
     ("com.android.camera2", "Camera"),
     ("com.google.android.apps.photos", "Photos"),
+    ("com.google.android.deskclock", "Clock"),
 )
 
 
@@ -168,19 +172,53 @@ def target_app(ctx: Context) -> tuple[str, str]:
 BLOCK_ACTIVITY = "BlockActivity"  # S/enforcement/BlockActivity.kt
 
 
+def shield_cover_shown(dev: Device) -> bool:
+    """Whether Shield has a cover over most of the screen.
+
+    With more than one app window on screen (a pop-up, split screen, or an app's
+    own small pop-up window), Shield covers a blocked app with an accessibility
+    overlay instead of BlockActivity (S/enforcement/WindowGuard.kt ``scan``).
+    uiautomator can't read another app's overlay, so it's found in the window list.
+    """
+    width, height = dev.screen_size()
+    out = dev.adb.shell("dumpsys window windows")
+    for block in re.split(r"\n\s*Window #\d+ ", out):
+        header = block.split("\n", 1)[0]
+        if f"u0 {CHILD_PACKAGE}}}" not in header or "ty=ACCESSIBILITY_OVERLAY" not in block:
+            continue
+        if "mViewVisibility=0x0" not in block:
+            continue
+        size = re.search(r"\((\d+)x(\d+)\)", block)
+        if size and int(size.group(1)) * int(size.group(2)) >= width * height // 2:
+            return True
+    return False
+
+
 def expect_blocked(ctx: Context, package: str, text: str | Sel, timeout: float = 45) -> None:
-    """Opens [package] until Shield's block screen shows [text] (rules take a moment to sync)."""
+    """Opens [package] until Shield blocks it (rules take a moment to sync).
+
+    Shield shows BlockActivity with [text], or (when the app has more than one
+    window) a cover over it; the cover's text can't be read, so that is noted.
+    """
     dev = ctx.child
+    covered = False
 
     def attempt() -> bool:
+        nonlocal covered
         dev.launch(package)
         try:
             dev.wait_for(text, timeout=6)
+            return True
         except WaitTimeout:
+            if dev.top_component()[0] == package and shield_cover_shown(dev):
+                covered = True
+                return True
             dev.home()
             return False
-        return True
     wait_until(attempt, ctx.t(timeout), 0.5, lambda: f"block screen with {text}\n{dev.describe_screen()}")
+    if covered:
+        ctx.note(f"{package} was covered by Shield's overlay (it has more than one window), not BlockActivity")
+        return
     pkg, act = dev.top_component()
     assert pkg == CHILD_PACKAGE and act.endswith(BLOCK_ACTIVITY), f"expected Shield's BlockActivity on top, got {pkg}/{act}"
 
@@ -196,8 +234,8 @@ def expect_opens(ctx: Context, package: str, hold: float = 4.0, timeout: float =
             dev.wait_top(package, timeout=8)
         except WaitTimeout:
             return False
-        try:  # the block screen covers an app within a second; watch for it
-            wait_until(lambda: dev.top_component()[0] != package, hold, 0.4)
+        try:  # the block screen or a cover hides a blocked app within a second
+            wait_until(lambda: dev.top_component()[0] != package or shield_cover_shown(dev), hold, 0.4)
             return False
         except WaitTimeout:
             return True

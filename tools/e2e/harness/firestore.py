@@ -187,4 +187,5 @@ class Firestore:
 
     def ping(self) -> None:
         """Raises [FirestoreError] if the emulator isn't reachable."""
-        self._request("GET", self._url("__e2e_ping__/x"))
+        # A missing doc answers 404, which is fine; __names__ are reserved and refused.
+        self._request("GET", self._url("e2ePing/x"))

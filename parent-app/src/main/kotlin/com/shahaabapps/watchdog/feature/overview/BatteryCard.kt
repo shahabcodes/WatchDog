@@ -1,0 +1,272 @@
+package com.shahaabapps.watchdog.feature.overview
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.BatteryStd
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.TrendingDown
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.model.BatterySample
+import com.shahaabapps.core.model.BatteryStats
+import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.theme.AppFonts
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.Spacing
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.roundToInt
+
+internal data class BatteryInsight(val charge: Boolean, val text: String)
+
+/** Plain-English battery insights from the hourly series: charge runs + heaviest drain. */
+internal fun batteryInsights(
+    hourly: List<BatterySample>,
+    clock: SimpleDateFormat,
+): List<BatteryInsight> {
+    if (hourly.size < 2) return emptyList()
+    fun t(ms: Long) = clock.format(Date(ms))
+    val out = mutableListOf<BatteryInsight>()
+
+    // Charge runs: a non-decreasing stretch with a net rise of at least 10%.
+    var i = 0
+    while (i < hourly.lastIndex) {
+        if (hourly[i + 1].percent > hourly[i].percent) {
+            var j = i
+            while (j < hourly.lastIndex && hourly[j + 1].percent >= hourly[j].percent) j++
+            val from = hourly[i].percent
+            val to = hourly[j].percent
+            if (to - from >= 10) {
+                out += BatteryInsight(true, "On charge ${t(hourly[i].atMillis)}–${t(hourly[j].atMillis)} · $from% → $to%")
+            }
+            i = j
+        } else {
+            i++
+        }
+    }
+
+    // Heaviest discharge between two consecutive readings.
+    var maxDrop = 0
+    var a: BatterySample? = null
+    var b: BatterySample? = null
+    for (k in 0 until hourly.lastIndex) {
+        val d = hourly[k].percent - hourly[k + 1].percent
+        if (d > maxDrop) { maxDrop = d; a = hourly[k]; b = hourly[k + 1] }
+    }
+    if (maxDrop >= 8 && a != null && b != null) {
+        out += BatteryInsight(false, "Heaviest use ${t(a.atMillis)}–${t(b.atMillis)} · −$maxDrop%")
+    }
+    return out
+}
+
+/** Child device battery: level, charging/drain, last charge, and hourly history. */
+@Composable
+internal fun BatteryCard(
+    percentNow: Int,
+    charging: Boolean,
+    drainPerHour: Double,
+    stats: BatteryStats?,
+) {
+    // The heartbeat's reading can be missing (not readable yet) while the hourly
+    // history has one: use the newest of those rather than "No recent reading".
+    val percent = percentNow.takeIf { it > 0 }
+        ?: stats?.hourly?.maxByOrNull { it.atMillis }
+            ?.takeIf { System.currentTimeMillis() - it.atMillis < 3 * 60 * 60_000L }?.percent
+        ?: 0
+    val low = percent in 1..15 && !charging
+    val valueColor = if (low) AppTheme.colors.destructive else AppTheme.colors.accent
+    val status = when {
+        charging && percent >= 100 -> "Charged"
+        charging -> "Charging"
+        drainPerHour > 0.5 -> "Draining about ${drainPerHour.roundToInt()}%/hr"
+        percent > 0 -> "On battery"
+        else -> "No recent reading"
+    }
+    val clock = remember { SimpleDateFormat("h a", Locale.getDefault()) }
+    val insights = remember(stats?.hourly) { batteryInsights(stats?.hourly.orEmpty(), clock) }
+    // Only the hourly "drainage by time" chart/list hides on collapse; the summary,
+    // last-charge line and insights stay visible.
+    val hasHourly = stats?.hourly?.isNotEmpty() == true
+    var expanded by remember { mutableStateOf(false) }
+    CupertinoCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = if (hasHourly) Modifier.clickable { expanded = !expanded } else Modifier,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(AppTheme.colors.accent.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (charging) Icons.Filled.BatteryChargingFull else Icons.Filled.BatteryStd,
+                        contentDescription = null,
+                        tint = AppTheme.colors.accent,
+                    )
+                }
+                Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
+                    Text(
+                        if (percent > 0) "$percent%" else "—",
+                        fontFamily = AppFonts.display,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 30.sp,
+                        color = valueColor,
+                    )
+                    Text(status, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
+                }
+                if (hasHourly) {
+                    Icon(
+                        if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        contentDescription = if (expanded) "Collapse" else "Expand",
+                        tint = AppTheme.colors.secondaryLabel,
+                    )
+                }
+            }
+            // Last charge session.
+            stats?.takeIf { it.lastChargeEndMillis > 0 }?.let { s ->
+                val gained = (s.lastChargeToPercent - s.lastChargeFromPercent).coerceAtLeast(0)
+                Text(
+                    "Last charged ${relativeTime(s.lastChargeEndMillis)} · +$gained% (${s.lastChargeFromPercent}% → ${s.lastChargeToPercent}%)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppTheme.colors.secondaryLabel,
+                )
+            }
+            // Insights: heaviest-use window + charge sessions, from the hourly data.
+            if (insights.isNotEmpty()) {
+                insights.forEach { ins ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            if (ins.charge) Icons.Filled.BatteryChargingFull else Icons.Filled.TrendingDown,
+                            contentDescription = null,
+                            tint = if (ins.charge) AppTheme.colors.success else AppTheme.colors.warn,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            ins.text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(start = Spacing.sm),
+                        )
+                    }
+                }
+            }
+            // Hourly chart is always visible; the per-hour list is expand-only.
+            stats?.hourly?.takeIf { it.isNotEmpty() }?.let { hourly ->
+                Text(
+                    "Battery level over the last ${hourly.size} ${if (hourly.size == 1) "hour" else "hours"}",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppTheme.colors.accent,
+                )
+                Row(modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                    // Y-axis labels.
+                    Column(
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier.fillMaxHeight().padding(end = 6.dp),
+                    ) {
+                        Text("100%", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.secondaryLabel)
+                        Text("50%", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.secondaryLabel)
+                        Text("0%", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.secondaryLabel)
+                    }
+                    // Bars.
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    ) {
+                        hourly.forEach { sample ->
+                            val chargingBar = sample.percent >= 100
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(fraction = (sample.percent / 100f).coerceIn(0.04f, 1f))
+                                    .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                                    .background(
+                                        when {
+                                            sample.percent <= 15 -> AppTheme.colors.destructive
+                                            chargingBar -> AppTheme.colors.success
+                                            else -> AppTheme.colors.accent
+                                        },
+                                    ),
+                            )
+                        }
+                    }
+                }
+                // Time axis: first reading → now.
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        clock.format(Date(hourly.first().atMillis)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AppTheme.colors.secondaryLabel,
+                    )
+                    Text(
+                        "now (${hourly.last().percent}%)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AppTheme.colors.secondaryLabel,
+                    )
+                }
+                // Readable per-hour list (newest first) — expand only.
+                if (expanded) {
+                    HorizontalDivider(color = AppTheme.colors.separator, modifier = Modifier.padding(top = 4.dp))
+                    hourly.asReversed().forEachIndexed { i, sample ->
+                        // chronological "previous" is the next item in the reversed list
+                        val prev = hourly.asReversed().getOrNull(i + 1)
+                        val delta = prev?.let { sample.percent - it.percent }
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Text(
+                                clock.format(Date(sample.atMillis)),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (delta != null && delta != 0) {
+                                Text(
+                                    if (delta > 0) "+$delta%" else "$delta%",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (delta > 0) AppTheme.colors.success else AppTheme.colors.secondaryLabel,
+                                    modifier = Modifier.padding(end = Spacing.sm),
+                                )
+                            }
+                            Text(
+                                "${sample.percent}%",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (sample.percent <= 15) AppTheme.colors.destructive else AppTheme.colors.accent,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

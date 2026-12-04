@@ -7,6 +7,7 @@ import androidx.annotation.RequiresApi
 import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.screenshot.ScreenshotRepository
+import com.shahaabapps.shield.MILLIS_PER_SECOND
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -81,7 +82,7 @@ internal class RemoteScreenshots(
     @RequiresApi(Build.VERSION_CODES.R)
     private fun captureScreenshot(childId: String) {
         val started = SystemClock.elapsedRealtime()
-        fun took() = "${(SystemClock.elapsedRealtime() - started) / 1000}s"
+        fun took() = "${(SystemClock.elapsedRealtime() - started) / MILLIS_PER_SECOND}s"
         scope.launch { screenshotRepository.reportStatus(childId, "capturing") }
         grabber.grab(SHOT_MAX_WIDTH, SHOT_QUALITY, onError = { error ->
             Diag.warn("screenshot", "capture failed after ${took()}: $error")
@@ -98,7 +99,7 @@ internal class RemoteScreenshots(
                 }
                 when (val r = screenshotRepository.uploadScreenshot(childId, bytes)) {
                     is AppResult.Success -> {
-                        Diag.info("screenshot", "sent ${bytes.size / 1024}KB in ${took()}")
+                        Diag.info("screenshot", "sent ${bytes.size / BYTES_PER_KB}KB in ${took()}")
                         screenshotRepository.reportStatus(childId, "ok ${bytes.size}b")
                     }
                     is AppResult.Failure -> {
@@ -124,6 +125,7 @@ internal class RemoteScreenshots(
         // On-demand screenshots: sharp enough to read.
         private const val SHOT_MAX_WIDTH = 1000
         private const val SHOT_QUALITY = 80
+        private const val BYTES_PER_KB = 1024
 
         /**
          * What to do with request [nonce] (its send time) when [lastNonce] was the

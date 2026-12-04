@@ -1,5 +1,6 @@
 package com.shahaabapps.shield.location
 
+import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -22,6 +23,7 @@ import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.device.DeviceRepository
+import com.shahaabapps.shield.MILLIS_PER_MINUTE
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,7 +85,7 @@ class RingController @Inject constructor(
                     .build(),
             )
             session.setPlaybackToRemote(
-                object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 100, 50) {
+                object : VolumeProvider(VOLUME_CONTROL_RELATIVE, REMOTE_MAX_VOLUME, REMOTE_CURRENT_VOLUME) {
                     override fun onAdjustVolume(direction: Int) { dismiss() }
                     override fun onSetVolumeTo(volume: Int) { dismiss() }
                 },
@@ -112,11 +114,18 @@ class RingController @Inject constructor(
         screenOffReceiver = null
     }
 
-    /** Stop the alarm now, then ring again after [SNOOZE_MINUTES] minutes. */
+    /**
+     * Stop the alarm now, then ring again after [SNOOZE_MINUTES] minutes.
+     *
+     * The exact alarm is only set where it is allowed: below Android 12 it needs no
+     * permission, and from 12 on only when canScheduleExactAlarms() says so; otherwise
+     * an inexact alarm is used. Lint can't see that guard, hence the suppression.
+     */
+    @SuppressLint("MissingPermission")
     fun snooze() {
         stopAlarmOnly()
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val triggerAt = System.currentTimeMillis() + SNOOZE_MINUTES * 60_000L
+        val triggerAt = System.currentTimeMillis() + SNOOZE_MINUTES * MILLIS_PER_MINUTE
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
                 am.set(AlarmManager.RTC_WAKEUP, triggerAt, snoozePendingIntent())
@@ -174,15 +183,7 @@ class RingController @Inject constructor(
 
     private fun vibrate() {
         val vibrator = vibrator() ?: return
-        val pattern = longArrayOf(0, 800, 500)
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(pattern, 0)
-            }
-        }
+        runCatching { vibrator.vibrate(VibrationEffect.createWaveform(VIBRATION_PATTERN_MS, 0)) }
     }
 
     private fun vibrator(): Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -209,22 +210,18 @@ class RingController @Inject constructor(
             .setOngoing(true)
             .setAutoCancel(false)
             .setFullScreenIntent(fullScreen, true)
-            .addAction(0, "Snooze ${SNOOZE_MINUTES}m", servicePendingIntent(GeofenceSyncService.ACTION_RING_SNOOZE, 1))
-            .addAction(0, "Dismiss", servicePendingIntent(GeofenceSyncService.ACTION_RING_DISMISS, 2))
+            .addAction(0, "Snooze ${SNOOZE_MINUTES}m", servicePendingIntent(GeofenceSyncService.ACTION_RING_SNOOZE, REQUEST_SNOOZE))
+            .addAction(0, "Dismiss", servicePendingIntent(GeofenceSyncService.ACTION_RING_DISMISS, REQUEST_DISMISS))
         runCatching { notificationManager().notify(RING_NOTIFICATION_ID, builder.build()) }
     }
 
     private fun servicePendingIntent(action: String, requestCode: Int): PendingIntent {
         val intent = Intent(context, GeofenceSyncService::class.java).setAction(action)
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            PendingIntent.getForegroundService(context, requestCode, intent, pendingFlags())
-        } else {
-            PendingIntent.getService(context, requestCode, intent, pendingFlags())
-        }
+        return PendingIntent.getForegroundService(context, requestCode, intent, pendingFlags())
     }
 
     private fun snoozePendingIntent(): PendingIntent =
-        servicePendingIntent(GeofenceSyncService.ACTION_RING_RESUME, 3)
+        servicePendingIntent(GeofenceSyncService.ACTION_RING_RESUME, REQUEST_RESUME)
 
     private fun cancelSnoozeAlarm() {
         runCatching {
@@ -234,20 +231,18 @@ class RingController @Inject constructor(
     }
 
     private fun ensureChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val manager = notificationManager()
-            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-                val channel = NotificationChannel(
-                    CHANNEL_ID,
-                    "Ring device",
-                    NotificationManager.IMPORTANCE_HIGH,
-                ).apply {
-                    description = "Alerts when a parent rings this device"
-                    setSound(null, null) // sound handled by the alarm player
-                    enableVibration(false)
-                }
-                manager.createNotificationChannel(channel)
+        val manager = notificationManager()
+        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Ring device",
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = "Alerts when a parent rings this device"
+                setSound(null, null) // sound handled by the alarm player
+                enableVibration(false)
             }
+            manager.createNotificationChannel(channel)
         }
     }
 
@@ -264,5 +259,17 @@ class RingController @Inject constructor(
         const val CHANNEL_ID = "ring_device"
         const val RING_NOTIFICATION_ID = 43
         const val SNOOZE_MINUTES = 5
+
+        /** Wait, buzz, pause (ms), repeated from the start while ringing. */
+        val VIBRATION_PATTERN_MS = longArrayOf(0, 800, 500)
+
+        /** The volume keys stop the ring: a fake remote volume reports them here. */
+        const val REMOTE_MAX_VOLUME = 100
+        const val REMOTE_CURRENT_VOLUME = 50
+
+        // Distinct PendingIntent request codes for the ring's service actions.
+        const val REQUEST_SNOOZE = 1
+        const val REQUEST_DISMISS = 2
+        const val REQUEST_RESUME = 3
     }
 }

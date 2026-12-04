@@ -92,7 +92,11 @@ internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(vertical = 32.dp, horizontal = 16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(CARD)
+                    .padding(vertical = 32.dp, horizontal = 16.dp),
             ) {
                 Box(Modifier.size(56.dp).clip(CircleShape).background(CHIP), contentAlignment = Alignment.Center) {
                     Icon(list.icon, contentDescription = null, tint = NAVY2, modifier = Modifier.size(28.dp))
@@ -108,7 +112,11 @@ internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
                 MyAppsList.SUPERVISED -> false
             }
             Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CARD).padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(CARD)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -138,7 +146,10 @@ internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
                             color = NAVY2,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { viewModel.cancelAsk(app.askId) }.padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { viewModel.cancelAsk(app.askId) }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }
                 } else if (askable && app.notNow) {

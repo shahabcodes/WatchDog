@@ -1,5 +1,6 @@
 package com.shahaabapps.shield
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -12,6 +13,9 @@ object PermissionNavigator {
 
     const val EXTRA_PERMISSION = "permission"
 
+    // "battery" asks to be exempt from battery optimisation on purpose: parental-control
+    // enforcement and location must keep running in Doze, an accepted use case.
+    @SuppressLint("BatteryLife")
     fun intentFor(context: Context, permission: String): Intent {
         val pkg = context.packageName
         return when (permission) {

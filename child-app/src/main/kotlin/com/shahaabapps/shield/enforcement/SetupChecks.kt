@@ -115,7 +115,9 @@ fun PhoneChecksCard(modifier: Modifier = Modifier) {
                                 runCatching {
                                     context.startActivity(Intent(p.intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                                 }.onFailure {
-                                    runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                    runCatching {
+                                        context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                    }
                                 }
                             })
                         }

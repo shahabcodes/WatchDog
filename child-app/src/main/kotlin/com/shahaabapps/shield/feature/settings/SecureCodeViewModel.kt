@@ -64,10 +64,13 @@ class SecureCodeViewModel @Inject constructor(
                 val parents = childRepository.observeChild(id).first()?.linkedParents ?: emptyList()
                 e2eeManager.reconcileAsChild(id, parents)
             }
-            delay(1_500)
+            delay(RESYNC_BUSY_MS)
             _resyncBusy.value = false
         }
     }
 }
 
 private const val VERIFY_ONLY_CODE = "verify"
+
+/** How long the re-sync button stays busy, so a tap shows it did something. */
+private const val RESYNC_BUSY_MS = 1_500L

@@ -35,6 +35,10 @@ object TrustedClock {
     private const val RESYNC_MS = 6 * 60 * 60 * 1000L
     private const val CLOCK_CHANGED_MS = 5 * 60 * 1000L
 
+    /** The trusted-time floor is saved at most this often. */
+    private const val FLOOR_WRITE_EVERY_MS = 60_000L
+    private const val TIME_FETCH_TIMEOUT_MS = 10_000
+
     @Volatile private var appContext: Context? = null
     @Volatile private var anchorServer = 0L
     @Volatile private var anchorElapsed = 0L
@@ -108,7 +112,7 @@ object TrustedClock {
     }
 
     private fun trustedOrNull(): Long? {
-        if (Build.VERSION.SDK_INT >= 33) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             runCatching { SystemClock.currentNetworkTimeClock().millis() }.getOrNull()?.let { return it }
         }
         if (anchorServer > 0L) return anchorServer + (SystemClock.elapsedRealtime() - anchorElapsed)
@@ -120,7 +124,7 @@ object TrustedClock {
         floor = trusted
         val ctx = appContext ?: return
         val elapsed = SystemClock.elapsedRealtime()
-        if (elapsed - lastFloorWrite > 60_000L) {
+        if (elapsed - lastFloorWrite > FLOOR_WRITE_EVERY_MS) {
             lastFloorWrite = elapsed
             prefs(ctx).edit().putLong(KEY_FLOOR, trusted).apply()
         }
@@ -130,8 +134,8 @@ object TrustedClock {
     private fun fetchServerTime(): Long? = runCatching {
         val conn = (URL(TIME_URL).openConnection() as HttpURLConnection).apply {
             requestMethod = "HEAD"
-            connectTimeout = 10_000
-            readTimeout = 10_000
+            connectTimeout = TIME_FETCH_TIMEOUT_MS
+            readTimeout = TIME_FETCH_TIMEOUT_MS
             useCaches = false
         }
         try {

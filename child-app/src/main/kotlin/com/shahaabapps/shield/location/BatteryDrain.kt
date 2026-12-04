@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import com.shahaabapps.shield.MILLIS_PER_HOUR
 
 /** Reads the battery's level, plug state, temperature and charge counter. */
 internal class BatteryReadings(private val context: Context) {
@@ -12,7 +13,7 @@ internal class BatteryReadings(private val context: Context) {
     fun percent(): Int {
         val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager ?: return 0
         val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        return if (pct in 1..100) pct else 0
+        return if (pct in VALID_BATTERY_PERCENT) pct else 0
     }
 
     /**
@@ -30,7 +31,7 @@ internal class BatteryReadings(private val context: Context) {
     fun tempTenths(): Int = runCatching {
         val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val t = intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
-        if (t in 1..1000) t else 0 // plausible 0.1–100.0 °C
+        if (t in 1..MAX_TEMP_TENTHS) t else 0 // plausible 0.1–100.0 °C
     }.getOrDefault(0)
 
     /** Remaining charge in µAh (fine-grained), or -1 when the device doesn't report it. */
@@ -41,7 +42,15 @@ internal class BatteryReadings(private val context: Context) {
         }.getOrDefault(Int.MIN_VALUE)
         return if (v > 0) v else -1 // Integer.MIN_VALUE / 0 means unsupported
     }
+
+    private companion object {
+        /** Readings above this (tenths of °C, i.e. 100 °C) are bogus. */
+        const val MAX_TEMP_TENTHS = 1000
+    }
 }
+
+/** A valid battery level reading (0 and anything above 100 mean "unknown"). */
+internal val VALID_BATTERY_PERCENT = 1..BatteryDrainEstimator.FULL_PERCENT
 
 /** Battery sampling for the drain-rate estimate reported to the parent. */
 internal class BatteryDrainEstimator {
@@ -64,50 +73,59 @@ internal class BatteryDrainEstimator {
         when {
             charging -> {
                 drainPerHour = 0.0
-                lastBatteryPct = -1
-                lastBatteryTime = 0L
-                lastBatteryCounterUah = -1
+                restartWindow(-1, 0L, -1)
             }
-            pct in 1..100 -> {
-                val counterNow = chargeCounterUah()
-                if (lastBatteryPct !in 1..100 || lastBatteryTime <= 0L) {
-                    lastBatteryPct = pct
-                    lastBatteryTime = now
-                    lastBatteryCounterUah = counterNow
-                } else {
-                    val dtHours = (now - lastBatteryTime) / 3_600_000.0
-                    if (dtHours >= DRAIN_WINDOW_HOURS) {
-                        val rate = when {
-                            // Precise: fine-grained charge-counter delta (µAh), scaled by
-                            // the estimated full capacity — avoids 1% quantization.
-                            lastBatteryCounterUah > 0 && counterNow in 1 until lastBatteryCounterUah -> {
-                                val fullStart = lastBatteryCounterUah / (lastBatteryPct / 100.0)
-                                val fullNow = counterNow / (pct / 100.0)
-                                val fullCap = (fullStart + fullNow) / 2.0
-                                if (fullCap > 0) {
-                                    (lastBatteryCounterUah - counterNow) / fullCap * 100.0 / dtHours
-                                } else {
-                                    0.0
-                                }
-                            }
-                            // Fallback: integer %-per-hour over the window.
-                            pct < lastBatteryPct -> (lastBatteryPct - pct) / dtHours
-                            else -> 0.0
-                        }.coerceIn(0.0, 99.0)
-                        if (rate > 0.0) {
-                            drainPerHour = if (drainPerHour <= 0.0) rate else drainPerHour * 0.5 + rate * 0.5
-                        }
-                        // Restart the window from the current reading either way.
-                        lastBatteryPct = pct
-                        lastBatteryTime = now
-                        lastBatteryCounterUah = counterNow
-                    }
-                }
-            }
+            pct in VALID_BATTERY_PERCENT -> sampleDischarging(pct, now, chargeCounterUah())
         }
     }
 
-    private companion object {
-        const val DRAIN_WINDOW_HOURS = 0.25 // ≥15 min window for a stable drain rate
+    private fun sampleDischarging(pct: Int, now: Long, counterNow: Int) {
+        if (lastBatteryPct !in VALID_BATTERY_PERCENT || lastBatteryTime <= 0L) {
+            restartWindow(pct, now, counterNow)
+            return
+        }
+        val dtHours = (now - lastBatteryTime) / MILLIS_PER_HOUR.toDouble()
+        if (dtHours < DRAIN_WINDOW_HOURS) return
+        val rate = rateOverWindow(pct, counterNow, dtHours)
+        if (rate > 0.0) {
+            drainPerHour = if (drainPerHour <= 0.0) rate else drainPerHour * SMOOTHING + rate * (1 - SMOOTHING)
+        }
+        // Restart the window from the current reading either way.
+        restartWindow(pct, now, counterNow)
+    }
+
+    /** Discharge in %/hour since the window started, clamped to a plausible range. */
+    private fun rateOverWindow(pct: Int, counterNow: Int, dtHours: Double): Double = when {
+        // Precise: fine-grained charge-counter delta (µAh), scaled by
+        // the estimated full capacity — avoids 1% quantization.
+        lastBatteryCounterUah > 0 && counterNow in 1 until lastBatteryCounterUah -> {
+            val fullStart = lastBatteryCounterUah / (lastBatteryPct / FULL_PERCENT_D)
+            val fullNow = counterNow / (pct / FULL_PERCENT_D)
+            val fullCap = (fullStart + fullNow) / 2.0
+            if (fullCap > 0) {
+                (lastBatteryCounterUah - counterNow) / fullCap * FULL_PERCENT_D / dtHours
+            } else {
+                0.0
+            }
+        }
+        // Fallback: integer %-per-hour over the window.
+        pct < lastBatteryPct -> (lastBatteryPct - pct) / dtHours
+        else -> 0.0
+    }.coerceIn(0.0, MAX_DRAIN_PER_HOUR)
+
+    private fun restartWindow(pct: Int, now: Long, counterUah: Int) {
+        lastBatteryPct = pct
+        lastBatteryTime = now
+        lastBatteryCounterUah = counterUah
+    }
+
+    companion object {
+        const val FULL_PERCENT = 100
+        private const val FULL_PERCENT_D = 100.0
+        private const val DRAIN_WINDOW_HOURS = 0.25 // ≥15 min window for a stable drain rate
+
+        /** Weight of the previous estimate when blending in a new window's rate. */
+        private const val SMOOTHING = 0.5
+        private const val MAX_DRAIN_PER_HOUR = 99.0
     }
 }

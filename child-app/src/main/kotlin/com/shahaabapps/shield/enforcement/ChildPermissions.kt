@@ -21,13 +21,10 @@ import java.time.ZoneId
 object ChildPermissions {
 
     fun snapshot(context: Context): DevicePermissions {
-        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
+        val fine = isGranted(context, Manifest.permission.ACCESS_FINE_LOCATION)
+        val coarse = isGranted(context, Manifest.permission.ACCESS_COARSE_LOCATION)
         val background = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
+            isGranted(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         } else {
             fine || coarse // pre-Android 10 had no separate background grant
         }
@@ -38,40 +35,6 @@ object ChildPermissions {
         val notifications = runCatching {
             NotificationManagerCompat.from(context).areNotificationsEnabled()
         }.getOrDefault(false)
-        // Full-screen intent is manifest-granted below Android 14; user-toggleable on 14+.
-        val fullScreenAlarm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            runCatching {
-                (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-                    .canUseFullScreenIntent()
-            }.getOrDefault(false)
-        } else {
-            true
-        }
-        val storage = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
-        } else {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) ==
-                PackageManager.PERMISSION_GRANTED
-        }
-
-        // Device state that stops background location even when permissions are fine.
-        val powerSave = runCatching {
-            (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
-        }.getOrDefault(false)
-        val locationOff = runCatching {
-            val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) !lm.isLocationEnabled
-            else !(lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
-                lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
-        }.getOrDefault(false)
-        val bgRestricted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            runCatching {
-                (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
-                    .isBackgroundRestricted
-            }.getOrDefault(false)
-        } else {
-            false
-        }
 
         return DevicePermissions(
             location = fine || coarse,
@@ -92,12 +55,47 @@ object ChildPermissions {
             homeZone = ChildZone.zone().id,
             notifications = notifications,
             batteryUnrestricted = battery,
-            fullScreenAlarm = fullScreenAlarm,
-            storageAccess = storage,
-            powerSaveMode = powerSave,
-            locationServicesOff = locationOff,
-            backgroundRestricted = bgRestricted,
+            fullScreenAlarm = fullScreenAlarm(context),
+            storageAccess = storageAccess(context),
+            powerSaveMode = powerSaveMode(context),
+            locationServicesOff = locationServicesOff(context),
+            backgroundRestricted = backgroundRestricted(context),
             reportedAtMillis = System.currentTimeMillis(),
         )
     }
+
+    private fun isGranted(context: Context, permission: String): Boolean =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    /** Full-screen intent is manifest-granted below Android 14; user-toggleable on 14+. */
+    private fun fullScreenAlarm(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            runCatching {
+                (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                    .canUseFullScreenIntent()
+            }.getOrDefault(false)
+        } else {
+            true
+        }
+
+    private fun storageAccess(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
+        } else {
+            isGranted(context, Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+
+    // Device state that stops background location even when permissions are fine.
+
+    private fun powerSaveMode(context: Context): Boolean = runCatching {
+        (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
+    }.getOrDefault(false)
+
+    private fun locationServicesOff(context: Context): Boolean = runCatching {
+        !(context.getSystemService(Context.LOCATION_SERVICE) as LocationManager).isLocationEnabled
+    }.getOrDefault(false)
+
+    private fun backgroundRestricted(context: Context): Boolean = runCatching {
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).isBackgroundRestricted
+    }.getOrDefault(false)
 }

@@ -132,7 +132,12 @@ private fun KidBottomBar(current: KidTab, onSelect: (KidTab) -> Unit) {
                 ) {
                     Icon(t.icon, contentDescription = t.label, tint = if (selected) NAVY2 else MUTED, modifier = Modifier.size(20.dp))
                 }
-                Text(t.label, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, color = if (selected) NAVY2 else MUTED)
+                Text(
+                    t.label,
+                    fontSize = 12.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    color = if (selected) NAVY2 else MUTED,
+                )
             }
         }
     }

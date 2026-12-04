@@ -27,6 +27,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.FocusSettings
+import com.shahaabapps.shield.DAYS_PER_WEEK
+import com.shahaabapps.shield.feature.rules.DAY_SHORT_NAMES
+import com.shahaabapps.shield.feature.rules.WEEKDAYS
+import com.shahaabapps.shield.feature.rules.WEEKEND
+import com.shahaabapps.shield.feature.rules.clock
 
 // Kid tabs follow Shield's Appearance setting (light or dark), see KidColors.
 private val CARD: Color @Composable get() = kidColors.card
@@ -43,7 +48,7 @@ internal fun ScheduleCard(focus: FocusSettings, onRules: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("FOCUS TIMES", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        if (!focus.bedtime.enabled && !focus.school.enabled && focus.quietTimes.isEmpty() && focus.schoolTimes.isEmpty()) {
+        if (!focus.hasAnyFocusTime()) {
             Text("No focus times yet.", color = MUTED, fontSize = 13.sp)
         } else {
             if (focus.school.enabled) {
@@ -86,20 +91,13 @@ private fun ScheduleRow(icon: ImageVector, name: String, startMinute: Int, endMi
     }
 }
 
-private fun clock(minuteOfDay: Int): String {
-    val h = (minuteOfDay / 60) % 24
-    val m = minuteOfDay % 60
-    val ampm = if (h < 12) "AM" else "PM"
-    val h12 = when { h == 0 -> 12; h > 12 -> h - 12; else -> h }
-    return "%d:%02d %s".format(h12, m, ampm)
-}
+private fun FocusSettings.hasAnyFocusTime(): Boolean =
+    bedtime.enabled || school.enabled || quietTimes.isNotEmpty() || schoolTimes.isNotEmpty()
 
+/** Like the Rules tab's days label, but no days reads as nothing at all. */
 private fun daysLabel(days: Set<Int>): String = when {
-    days.size == 7 -> "Every day"
-    days == setOf(1, 2, 3, 4, 5) -> "Weekdays"
-    days == setOf(6, 7) -> "Weekends"
-    else -> {
-        val names = listOf("", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-        days.sorted().joinToString(", ") { names.getOrElse(it) { "" } }
-    }
+    days.size == DAYS_PER_WEEK -> "Every day"
+    days == WEEKDAYS -> "Weekdays"
+    days == WEEKEND -> "Weekends"
+    else -> days.sorted().joinToString(", ") { DAY_SHORT_NAMES.getOrElse(it) { "" } }
 }

@@ -7,7 +7,9 @@ import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.firebase.request.observeActiveGrants
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.usage.UsageRepository
+import com.shahaabapps.core.firebase.usage.screenTimeMinutes
 import com.shahaabapps.core.model.FocusSettings
+import com.shahaabapps.shield.DAYS_PER_WEEK
 import com.shahaabapps.shield.enforcement.ChildZone
 import com.shahaabapps.shield.enforcement.PhoneLocks
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -77,7 +79,7 @@ class KidViewModel @Inject constructor(
                 ) { f, g -> f to g },
             ) { usage, apps, rules, totals, (focus, allowedUntil) ->
                 val known = apps.map { it.packageName }.toSet()
-                val total = com.shahaabapps.core.firebase.usage.screenTimeMinutes(usage, known)
+                val total = screenTimeMinutes(usage, known)
                 val ruleByPkg = rules.associateBy { it.packageName }
                 val appList = apps.mapNotNull { app ->
                     val m = usage[app.packageName] ?: 0
@@ -95,8 +97,9 @@ class KidViewModel @Inject constructor(
                         null
                     }
                 }.sortedByDescending { it.minutes }
-                val week = (0L..6L).map { offset ->
-                    val date = today.minusDays(6 - offset)
+                val firstDayBack = DAYS_PER_WEEK - 1L
+                val week = (0L..firstDayBack).map { offset ->
+                    val date = today.minusDays(firstDayBack - offset)
                     KidDay(
                         label = date.dayOfWeek.name.take(1),
                         minutes = totals[date.toString()] ?: 0,

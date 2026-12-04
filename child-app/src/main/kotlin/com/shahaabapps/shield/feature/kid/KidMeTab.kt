@@ -75,7 +75,12 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
                 modifier = Modifier.size(56.dp).clip(CircleShape).background(avatarBrush(child)).border(3.dp, GOLD, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+                Text(
+                    child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 22.sp,
+                )
             }
             Spacer(Modifier.width(14.dp))
             Column {
@@ -95,8 +100,12 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
             SeeRow(Icons.Filled.LocationOn, "Where this phone is", "Live location and today's places")
             SeeRow(Icons.Filled.Apps, "Apps and screen time", "Which apps you use, and for how long")
             SeeRow(Icons.Filled.Image, "Your screen, when asked", "A screenshot if your parent requests one")
-            SeeRow(Icons.Filled.Visibility, "Supervised apps", "Screenshots of these apps while you use them. New apps can be supervised too")
-            SeeRow(Icons.Filled.BatteryStd, "Battery level", "So they know if your phone is low", last = true)
+            SeeRow(
+                Icons.Filled.Visibility,
+                "Supervised apps",
+                "Screenshots of these apps while you use them. New apps can be supervised too",
+            )
+            SeeRow(Icons.Filled.BatteryStd, "Battery level", "So they know if your phone is low")
         }
         Text(
             "They can't open your messages or photos, but screenshots show whatever is on the screen.",
@@ -117,7 +126,12 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CARD).clickable(onClick = onSettings).padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(CARD)
+                .clickable(onClick = onSettings)
+                .padding(16.dp),
         ) {
             Icon(Icons.Filled.Settings, contentDescription = null, tint = NAVY2)
             Spacer(Modifier.width(12.dp))
@@ -142,7 +156,7 @@ private fun SetupCards() {
 }
 
 @Composable
-private fun SeeRow(icon: ImageVector, title: String, detail: String, last: Boolean = false) {
+private fun SeeRow(icon: ImageVector, title: String, detail: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),

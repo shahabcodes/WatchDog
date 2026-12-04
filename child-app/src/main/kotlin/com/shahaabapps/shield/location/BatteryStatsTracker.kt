@@ -22,7 +22,7 @@ class BatteryStatsTracker(context: Context) {
         var lastFrom = prefs.getInt(KEY_LAST_FROM, 0)
         var lastTo = prefs.getInt(KEY_LAST_TO, 0)
 
-        if (percent in 1..100) {
+        if (percent in VALID_BATTERY_PERCENT) {
             if (charging && !wasCharging) {
                 chargeStartMs = now
                 chargeStartPct = percent
@@ -39,7 +39,7 @@ class BatteryStatsTracker(context: Context) {
         // Hourly sample: record at most once per clock-hour bucket.
         var hourly = parse(prefs.getString(KEY_HOURLY, "") ?: "")
         val bucket = now - (now % HOUR_MS)
-        if (percent in 1..100 && prefs.getLong(KEY_LAST_BUCKET, -1L) != bucket) {
+        if (percent in VALID_BATTERY_PERCENT && prefs.getLong(KEY_LAST_BUCKET, -1L) != bucket) {
             hourly = (hourly + BatterySample(now, percent, tempTenthsC)).takeLast(MAX_SAMPLES)
             prefs.edit().putLong(KEY_LAST_BUCKET, bucket).apply()
         }

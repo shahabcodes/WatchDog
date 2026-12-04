@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.shield.MINUTES_PER_HOUR
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -69,14 +70,24 @@ internal fun KidTime(state: KidUiState) {
         }
         if (!week) {
             Column {
-                Text(formatDur(state.totalMinutes), color = NAVY, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+                Text(
+                    formatDur(state.totalMinutes),
+                    color = NAVY,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-1).sp,
+                )
                 Text("on your apps today", color = MUTED, fontSize = 13.sp)
             }
             if (state.apps.isEmpty()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(vertical = 32.dp, horizontal = 16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(CARD)
+                        .padding(vertical = 32.dp, horizontal = 16.dp),
                 ) {
                     Box(
                         modifier = Modifier.size(56.dp).clip(CircleShape).background(CHIP),
@@ -91,7 +102,11 @@ internal fun KidTime(state: KidUiState) {
             state.apps.forEach { app ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CARD).padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(CARD)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
                     AppIcon(
                         base64 = app.iconBase64,
@@ -104,7 +119,10 @@ internal fun KidTime(state: KidUiState) {
                         // Always show the minutes so the list adds up to the total above.
                         Text(
                             when {
-                                app.allowedUntilMillis > 0L -> "${formatDur(app.minutes)} · allowed until ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(app.allowedUntilMillis))}"
+                                app.allowedUntilMillis > 0L -> {
+                                    val until = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(app.allowedUntilMillis))
+                                    "${formatDur(app.minutes)} · allowed until $until"
+                                }
                                 app.blocked -> "${formatDur(app.minutes)} · now blocked"
                                 app.limitMinutes != null -> "${formatDur(app.minutes)} of ${formatDur(app.limitMinutes)}"
                                 else -> formatDur(app.minutes)
@@ -157,7 +175,7 @@ internal fun KidTime(state: KidUiState) {
 
 /** A short value for a narrow week bar: "45m", "2h", "1.5h". */
 private fun barLabel(min: Int): String = when {
-    min < 60 -> "${min}m"
-    min % 60 == 0 -> "${min / 60}h"
-    else -> "%.1fh".format(Locale.US, min / 60f)
+    min < MINUTES_PER_HOUR -> "${min}m"
+    min % MINUTES_PER_HOUR == 0 -> "${min / MINUTES_PER_HOUR}h"
+    else -> "%.1fh".format(Locale.US, min / MINUTES_PER_HOUR.toFloat())
 }

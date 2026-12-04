@@ -34,6 +34,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -117,7 +118,10 @@ internal fun AppPicker(apps: List<InstalledApp>, onPick: (InstalledApp) -> Unit)
                         val label = a.label.ifBlank { a.packageName }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().clickable { onPick(a) }.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onPick(a) }
+                                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
                         ) {
                             AppIcon(base64 = a.icon, label = label, size = 36.dp)
                             Spacer(Modifier.width(Spacing.md))
@@ -152,7 +156,7 @@ internal fun AppHeader(app: InstalledApp?) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LimitDetails(app: InstalledApp?, onDone: (Int) -> Unit) {
-    var minutes by remember { mutableStateOf(60) }
+    var minutes by remember { mutableIntStateOf(60) }
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -178,8 +182,8 @@ internal fun LimitDetails(app: InstalledApp?, onDone: (Int) -> Unit) {
 internal fun HoursDetails(kind: ChildLockKind, app: InstalledApp?, onDone: (TimeWindow, FocusName) -> Unit) {
     val quiet = kind == ChildLockKind.QUIET_TIME
     var name by remember { mutableStateOf(FocusName.BEDTIME) }
-    var start by remember { mutableStateOf(if (quiet) 21 * 60 else 16 * 60) }
-    var end by remember { mutableStateOf(if (quiet) 7 * 60 else 18 * 60) }
+    var start by remember { mutableIntStateOf(if (quiet) 21 * 60 else 16 * 60) }
+    var end by remember { mutableIntStateOf(if (quiet) 7 * 60 else 18 * 60) }
     var days by remember { mutableStateOf(setOf(1, 2, 3, 4, 5, 6, 7)) }
     var picking by remember { mutableStateOf<Boolean?>(null) } // true = start, false = end
     Column(
@@ -206,8 +210,17 @@ internal fun HoursDetails(kind: ChildLockKind, app: InstalledApp?, onDone: (Time
             modifier = Modifier.padding(start = Spacing.md),
         )
         CupertinoCard {
-            CupertinoListRow(title = "From", trailing = { Text(ChildLocks.clock(start), color = AppTheme.colors.accent) }, onClick = { picking = true })
-            CupertinoListRow(title = "Until", showDivider = false, trailing = { Text(ChildLocks.clock(end), color = AppTheme.colors.accent) }, onClick = { picking = false })
+            CupertinoListRow(
+                title = "From",
+                trailing = { Text(ChildLocks.clock(start), color = AppTheme.colors.accent) },
+                onClick = { picking = true },
+            )
+            CupertinoListRow(
+                title = "Until",
+                showDivider = false,
+                trailing = { Text(ChildLocks.clock(end), color = AppTheme.colors.accent) },
+                onClick = { picking = false },
+            )
         }
         SectionHeader(text = "Days", modifier = Modifier.padding(start = Spacing.md))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -257,7 +270,7 @@ internal fun ProtectionDetails(p: ProtectionSettings, locks: List<ChildLock>, on
 
 @Composable
 internal fun SuperviseDetails(app: InstalledApp?, onDone: (Int) -> Unit) {
-    var seconds by remember { mutableStateOf(60) }
+    var seconds by remember { mutableIntStateOf(60) }
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -275,7 +288,8 @@ internal fun SuperviseDetails(app: InstalledApp?, onDone: (Int) -> Unit) {
             }
         }
         Text(
-            "Your parent sees a screenshot taken at a random moment in each interval. If they already supervise it more often, theirs counts.",
+            "Your parent sees a screenshot taken at a random moment in each interval. " +
+                "If they already supervise it more often, theirs counts.",
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
         )
@@ -297,7 +311,11 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
                 Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
             }
-            Text(text, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text,
+                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

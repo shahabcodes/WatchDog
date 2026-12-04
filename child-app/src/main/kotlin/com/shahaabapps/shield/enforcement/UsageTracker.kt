@@ -3,6 +3,8 @@ package com.shahaabapps.shield.enforcement
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import com.shahaabapps.shield.MILLIS_PER_HOUR
+import com.shahaabapps.shield.MILLIS_PER_MINUTE
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -17,12 +19,12 @@ class UsageTracker @Inject constructor(
         context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
 
     fun todayForegroundMinutes(packageName: String): Int =
-        ((todayMillisByPackage()[packageName] ?: 0L) / 60_000L).toInt()
+        ((todayMillisByPackage()[packageName] ?: 0L) / MILLIS_PER_MINUTE).toInt()
 
     /** Today's foreground minutes per package (only those with any usage). */
     fun todayUsageByPackage(): Map<String, Int> =
         todayMillisByPackage()
-            .mapValues { (it.value / 60_000L).toInt() }
+            .mapValues { (it.value / MILLIS_PER_MINUTE).toInt() }
             .filterValues { it > 0 }
 
     /**
@@ -70,7 +72,7 @@ class UsageTracker @Inject constructor(
     internal data class AppEvent(val type: Int, val packageName: String?, val className: String?, val timeStamp: Long)
 
     internal companion object {
-        private const val LOOKBACK_MS = 6 * 60 * 60_000L
+        private const val LOOKBACK_MS = 6 * MILLIS_PER_HOUR
         private const val CACHE_MS = 3_000L
         const val EVENT_RESUMED = 1
         const val EVENT_PAUSED = 2
@@ -84,50 +86,68 @@ class UsageTracker @Inject constructor(
          * [start] up to [now]: an app still open counts up to now.
          */
         fun millisByPackage(events: List<AppEvent>, start: Long, now: Long): Map<String, Long> {
-            val total = HashMap<String, Long>()
-            val openClasses = HashMap<String, MutableSet<String>>()
-            val openSince = HashMap<String, Long>()
-            var lastResumed: String? = null
-
-            fun close(pkg: String, at: Long) {
-                val since = openSince.remove(pkg) ?: return
-                openClasses.remove(pkg)
-                val from = maxOf(since, start)
-                if (at > from) total[pkg] = (total[pkg] ?: 0L) + (at - from)
-            }
-
+            val tally = ForegroundTally(start)
             // The last moment the phone was known to be on, for a restart after it died.
             var lastSeen = 0L
             for (e in events) {
                 val pkg = e.packageName ?: continue
-                val ts = e.timeStamp
                 val before = lastSeen
-                lastSeen = maxOf(lastSeen, ts)
-                when (e.type) {
-                    EVENT_RESUMED -> {
-                        val classes = openClasses.getOrPut(pkg) { HashSet() }
-                        if (classes.isEmpty()) openSince[pkg] = ts
-                        classes += e.className.orEmpty()
-                        lastResumed = pkg
-                    }
-                    EVENT_PAUSED, EVENT_STOPPED -> {
-                        val classes = openClasses[pkg] ?: continue
-                        classes -= e.className.orEmpty()
-                        if (classes.isEmpty()) close(pkg, ts)
-                    }
-                    // Screen off or a shutdown ends every session.
-                    EVENT_SCREEN_OFF, EVENT_SHUTDOWN ->
-                        openSince.keys.toList().forEach { close(it, ts) }
-                    // A start-up after the phone died (no shutdown logged): end what was open
-                    // when it was last seen on, not now, or the hours it was off counted.
-                    EVENT_STARTUP ->
-                        openSince.keys.toList().forEach { close(it, before) }
-                }
+                lastSeen = maxOf(lastSeen, e.timeStamp)
+                tally.add(e, pkg, lastSeenBefore = before)
             }
-            // Only the app last brought forward can still be open; an older one left
-            // "open" lost its close event and must not keep counting.
+            return tally.finish(now)
+        }
+    }
+
+    /** Running foreground sessions and totals while [millisByPackage] walks the events. */
+    private class ForegroundTally(private val start: Long) {
+        private val total = HashMap<String, Long>()
+        private val openClasses = HashMap<String, MutableSet<String>>()
+        private val openSince = HashMap<String, Long>()
+        private var lastResumed: String? = null
+
+        fun add(e: AppEvent, pkg: String, lastSeenBefore: Long) {
+            val ts = e.timeStamp
+            when (e.type) {
+                EVENT_RESUMED -> resume(pkg, e.className.orEmpty(), ts)
+                EVENT_PAUSED, EVENT_STOPPED -> pause(pkg, e.className.orEmpty(), ts)
+                // Screen off or a shutdown ends every session.
+                EVENT_SCREEN_OFF, EVENT_SHUTDOWN -> closeAll(ts)
+                // A start-up after the phone died (no shutdown logged): end what was open
+                // when it was last seen on, not now, or the hours it was off counted.
+                EVENT_STARTUP -> closeAll(lastSeenBefore)
+            }
+        }
+
+        /**
+         * Only the app last brought forward can still be open; an older one left
+         * "open" lost its close event and must not keep counting.
+         */
+        fun finish(now: Long): Map<String, Long> {
             lastResumed?.let { pkg -> if (pkg in openSince) close(pkg, now) }
             return total
+        }
+
+        private fun resume(pkg: String, cls: String, ts: Long) {
+            val classes = openClasses.getOrPut(pkg) { HashSet() }
+            if (classes.isEmpty()) openSince[pkg] = ts
+            classes += cls
+            lastResumed = pkg
+        }
+
+        private fun pause(pkg: String, cls: String, ts: Long) {
+            val classes = openClasses[pkg] ?: return
+            classes -= cls
+            if (classes.isEmpty()) close(pkg, ts)
+        }
+
+        private fun closeAll(at: Long) = openSince.keys.toList().forEach { close(it, at) }
+
+        private fun close(pkg: String, at: Long) {
+            val since = openSince.remove(pkg) ?: return
+            openClasses.remove(pkg)
+            val from = maxOf(since, start)
+            if (at > from) total[pkg] = (total[pkg] ?: 0L) + (at - from)
         }
     }
 }

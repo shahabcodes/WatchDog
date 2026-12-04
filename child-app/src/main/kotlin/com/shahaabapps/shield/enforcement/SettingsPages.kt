@@ -110,8 +110,7 @@ internal object SettingsPages {
         if (className != null && className.contains("Accessibility", ignoreCase = true)) {
             return "$short/${className.substringAfterLast('.')}"
         }
-        val text = eventText?.trim()?.lowercase() ?: return null
-        if (isLockedTitle(text, label, sectionTitles)) return "$short/eventTitle"
-        return null
+        val text = eventText?.trim()?.lowercase()
+        return if (text != null && isLockedTitle(text, label, sectionTitles)) "$short/eventTitle" else null
     }
 }

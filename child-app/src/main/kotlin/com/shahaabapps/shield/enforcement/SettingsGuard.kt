@@ -9,6 +9,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.shahaabapps.core.common.Diag
+import com.shahaabapps.shield.MILLIS_PER_SECOND
 import com.shahaabapps.shield.R
 
 /**
@@ -172,7 +173,7 @@ internal class SettingsGuard(
     private fun endVisit() {
         if (!inVisit) return
         inVisit = false
-        val secs = (SystemClock.uptimeMillis() - visitStartAt) / 1000.0
+        val secs = secondsSince(visitStartAt)
         Diag.info(
             "guard",
             "settings visit #$visit ${"%.1f".format(secs)}s covered=$visitCovered " +
@@ -194,52 +195,68 @@ internal class SettingsGuard(
         runCatching { service.rootInActiveWindow }.getOrNull()?.let(roots::add)
         val windows = runCatching { service.windows }.getOrNull().orEmpty()
         try {
-            for (w in windows) {
-                if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
-                val root = w.root ?: continue
-                val pkg = root.packageName?.toString()
-                // A Settings window titled "Shield" (one of Shield's own pages) or
-                // "Accessibility" / "Installed apps" (the locked section).
-                if (pkg != null && SettingsPages.isLockedWindowTitle(pkg, w.title?.toString(), label, sectionTitles)) {
-                    root.releaseCompat()
-                    return Found(true, "${pkg.substringAfterLast('.')}/title")
-                }
-                roots.add(root)
-            }
+            lockedWindowTitle(windows, label, roots)?.let { return it }
             for (root in roots) {
-                val pkg = root.packageName?.toString() ?: continue
-                if (!ProtectionLocalStore.isSettingsPackage(pkg)) continue
+                val pkg = root.packageName?.toString()
+                if (pkg == null || !ProtectionLocalStore.isSettingsPackage(pkg)) continue
                 settingsShowing = true
-                val cls = root.className?.toString()
-                val page = SettingsPages.pageName(pkg, cls)
-                if (visitPages.size < MAX_VISIT_PAGES) visitPages += page
-                val scan = scanSettingsPage(root, label)
-                val text = scan.text
-                // Turning device admin ON for Shield is the step uninstall protection
-                // asks for: let it through while Shield isn't an admin yet (once it
-                // is, this page offers deactivation and stays locked).
-                if (SettingsPages.isAdminActivation(text) && !DeviceAdmin.isActive(service)) continue
-                // The grant page for a permission the parent requested (opened by
-                // Shield moments ago) may stay open until it's granted.
-                if (GrantPass.allows(service, text)) continue
-                val named = label.isNotBlank() && text.contains(label, ignoreCase = true)
-                val protected = SettingsPages.isProtected(pkg, cls, scan, label, sectionTitles, descriptionHint)
-                if (protected) return Found(true, page)
-                // Shield's name on a page left open: log it once per visit, so a
-                // missed switch page can be traced (no page text is logged).
-                if (named && uncoveredLogged.add(page)) {
-                    Diag.info(
-                        "guard",
-                        "settings page shows Shield but not covered ($page) exactRow=${scan.exactLabel} " +
-                            "switch=${scan.hasSwitch} labelAt=${scan.labelIndex} nodes=${scan.nodes}",
-                    )
-                }
+                protectedPageIn(root, pkg, label)?.let { page -> return Found(true, page) }
             }
             return Found(settingsShowing, null)
         } finally {
             roots.forEach { it.releaseCompat() }
             windows.forEach { it.releaseCompat() }
         }
+    }
+
+    /**
+     * A Settings window titled "Shield" (one of Shield's own pages) or
+     * "Accessibility" / "Installed apps" (the locked section), found from the app
+     * windows' titles alone. The other app windows' roots are added to [roots].
+     */
+    private fun lockedWindowTitle(
+        windows: List<AccessibilityWindowInfo>,
+        label: String,
+        roots: MutableList<AccessibilityNodeInfo>,
+    ): Found? {
+        for (w in windows) {
+            val root = w.takeIf { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }?.root ?: continue
+            val pkg = root.packageName?.toString()
+            if (pkg != null && SettingsPages.isLockedWindowTitle(pkg, w.title?.toString(), label, sectionTitles)) {
+                root.releaseCompat()
+                return Found(true, "${pkg.substringAfterLast('.')}/title")
+            }
+            roots.add(root)
+        }
+        return null
+    }
+
+    /** The page's class (for the log) when the Settings page under [root] must be covered, else null. */
+    private fun protectedPageIn(root: AccessibilityNodeInfo, pkg: String, label: String): String? {
+        val cls = root.className?.toString()
+        val page = SettingsPages.pageName(pkg, cls)
+        if (visitPages.size < MAX_VISIT_PAGES) visitPages += page
+        val scan = scanSettingsPage(root, label)
+        val text = scan.text
+        // Turning device admin ON for Shield is the step uninstall protection
+        // asks for: let it through while Shield isn't an admin yet (once it
+        // is, this page offers deactivation and stays locked).
+        if (SettingsPages.isAdminActivation(text) && !DeviceAdmin.isActive(service)) return null
+        // The grant page for a permission the parent requested (opened by
+        // Shield moments ago) may stay open until it's granted.
+        if (GrantPass.allows(service, text)) return null
+        if (SettingsPages.isProtected(pkg, cls, scan, label, sectionTitles, descriptionHint)) return page
+        // Shield's name on a page left open: log it once per visit, so a
+        // missed switch page can be traced (no page text is logged).
+        val named = label.isNotBlank() && text.contains(label, ignoreCase = true)
+        if (named && uncoveredLogged.add(page)) {
+            Diag.info(
+                "guard",
+                "settings page shows Shield but not covered ($page) exactRow=${scan.exactLabel} " +
+                    "switch=${scan.hasSwitch} labelAt=${scan.labelIndex} nodes=${scan.nodes}",
+            )
+        }
+        return null
     }
 
     private fun showCover(via: String, page: String) {
@@ -266,9 +283,12 @@ internal class SettingsGuard(
         val view = cover ?: return
         cover = null
         runCatching { windowManager.removeView(view) }
-        val secs = (SystemClock.uptimeMillis() - coveredAt) / 1000.0
+        val secs = secondsSince(coveredAt)
         Diag.info("guard", "settings cover #$attempts removed after ${"%.1f".format(secs)}s ($why)")
     }
+
+    private fun secondsSince(uptimeMillis: Long): Double =
+        (SystemClock.uptimeMillis() - uptimeMillis) / MILLIS_PER_SECOND.toDouble()
 
     /** Content-change events only while Settings is open: they're frequent everywhere else. */
     private fun setContentEvents(on: Boolean) {

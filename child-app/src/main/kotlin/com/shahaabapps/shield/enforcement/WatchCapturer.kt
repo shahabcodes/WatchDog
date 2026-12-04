@@ -15,7 +15,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import kotlin.random.Random
 
 /**
  * "Supervised" apps (AppRule.watchEverySeconds): while one is in front and the screen
@@ -52,10 +51,8 @@ internal class WatchCapturer(
     }
 
     private suspend fun CoroutineScope.loop() {
+        val schedule = WatchSchedule()
         var current: String? = null
-        var slotStart = 0L
-        var shotAt = 0L
-        var hiddenSent = false
         while (isActive) {
             val pkg = front()?.takeIf { screenInUse() }
             val interval = pkg?.let { runCatching { intervalFor(it) }.getOrDefault(0) } ?: 0
@@ -64,30 +61,31 @@ internal class WatchCapturer(
                 delay(IDLE_TICK_MS)
                 continue
             }
-            val intervalMs = interval * 1000L
+            val intervalMs = interval * MILLIS_PER_SECOND
             val now = SystemClock.elapsedRealtime()
             if (pkg != current) {
                 // A new visit: start the first interval now.
                 current = pkg
                 hiddenSent = false
                 notify(pkg)
-                slotStart = now
-                shotAt = now + Random.nextLong(intervalMs)
+                schedule.startVisit(now, intervalMs)
             }
-            if (now >= shotAt) {
-                if (isShowing(pkg) && underDailyCap()) {
-                    grab { bytes, hidden ->
-                        if (bytes == null && (!hidden || hiddenSent)) return@grab
-                        if (hidden) hiddenSent = true
-                        send(pkg, bytes)
-                    }
-                }
-                // The next interval: one random moment in it, never sooner than MIN_GAP.
-                slotStart += intervalMs
-                if (slotStart + intervalMs <= now) slotStart = now
-                shotAt = maxOf(slotStart + Random.nextLong(intervalMs), now + MIN_GAP_MS)
+            if (schedule.isDue(now)) {
+                if (isShowing(pkg) && underDailyCap()) shoot(pkg)
+                schedule.advance(now, intervalMs)
             }
-            delay((shotAt - now).coerceIn(200L, ACTIVE_TICK_MS))
+            delay(schedule.waitMs(now))
+        }
+    }
+
+    /** Set once a secure window was reported in this visit, so it's reported only once. */
+    private var hiddenSent = false
+
+    private fun shoot(pkg: String) {
+        grab { bytes, hidden ->
+            if (bytes == null && (!hidden || hiddenSent)) return@grab
+            if (hidden) hiddenSent = true
+            send(pkg, bytes)
         }
     }
 
@@ -140,8 +138,7 @@ internal class WatchCapturer(
 
     private companion object {
         const val IDLE_TICK_MS = 2_000L
-        const val ACTIVE_TICK_MS = 2_000L
-        const val MIN_GAP_MS = 5_000L
+        const val MILLIS_PER_SECOND = 1_000L
         const val NOTICE_EVERY_MS = 10 * 60_000L
         /** Safety cap per child phone per day (cost and data). */
         const val DAILY_CAP = 500

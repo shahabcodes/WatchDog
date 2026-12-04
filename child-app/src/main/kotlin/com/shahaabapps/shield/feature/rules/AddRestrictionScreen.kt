@@ -47,7 +47,9 @@ fun AddedOnPhoneSection(state: PhoneLocksState, onAdd: () -> Unit) {
                 title = title,
                 subtitle = detail,
                 leadingIcon = iconFor(lock.kind),
-                trailing = { Icon(Icons.Filled.Lock, contentDescription = "Only your parent can remove it", tint = AppTheme.colors.secondaryLabel) },
+                trailing = {
+                    Icon(Icons.Filled.Lock, contentDescription = "Only your parent can remove it", tint = AppTheme.colors.secondaryLabel)
+                },
             )
         }
         CupertinoListRow(
@@ -120,7 +122,12 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
             Step.APP -> AppPicker(state.apps, ::pickApp)
             Step.DETAILS -> when (val k = kind) {
                 ChildLockKind.APP_LIMIT -> LimitDetails(app) { minutes ->
-                    pending = ChildLock(kind = k, packageName = app?.packageName.orEmpty(), appLabel = app?.label.orEmpty(), dailyLimitMinutes = minutes)
+                    pending = ChildLock(
+                        kind = k,
+                        packageName = app?.packageName.orEmpty(),
+                        appLabel = app?.label.orEmpty(),
+                        dailyLimitMinutes = minutes,
+                    )
                 }
                 ChildLockKind.APP_HOURS, ChildLockKind.APP_ALLOWED_HOURS, ChildLockKind.QUIET_TIME -> HoursDetails(k, app) { window, name ->
                     pending = ChildLock(
@@ -132,7 +139,12 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
                     )
                 }
                 ChildLockKind.APP_SUPERVISE -> SuperviseDetails(app) { seconds ->
-                    pending = ChildLock(kind = k, packageName = app?.packageName.orEmpty(), appLabel = app?.label.orEmpty(), watchEverySeconds = seconds)
+                    pending = ChildLock(
+                        kind = k,
+                        packageName = app?.packageName.orEmpty(),
+                        appLabel = app?.label.orEmpty(),
+                        watchEverySeconds = seconds,
+                    )
                 }
                 ChildLockKind.PROTECTION -> ProtectionDetails(state.protection, state.locks) { p ->
                     pending = ChildLock(kind = k, protection = p)

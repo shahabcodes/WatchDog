@@ -1,14 +1,10 @@
 package com.shahaabapps.shield.enforcement
 
 import android.accessibilityservice.AccessibilityService
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityWindowInfo
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.blockattempt.BlockAttemptRepository
@@ -111,11 +107,9 @@ class EnforcementService : AccessibilityService() {
         )
     }
 
-    private var lastWindowScanAt = 0L
-    private var windowScanPosted = false
-    private val windowScanRunnable = Runnable {
-        windowScanPosted = false
-        scanWindows()
+    private val windowScans = WindowScanThrottle(mainHandler, WINDOW_SCAN_MIN_MS) {
+        runCatching { windowGuard.scan() }
+            .onFailure { Diag.warn("enforce", "window scan failed", it) }
     }
 
     private val windowGuard by lazy {
@@ -145,15 +139,13 @@ class EnforcementService : AccessibilityService() {
                 (root == null || root == pkg) && inputs.supervised && decider.decide(pkg) == null
             },
             intervalFor = { pkg ->
-                val rule = inputs.rulesByPackage[pkg]
-                when {
-                    !inputs.supervised -> 0
-                    rule != null && rule.watched -> rule.watchEverySeconds
-                    // A new app awaiting review is supervised until the parent decides
-                    // (unless the parent chose to block new apps instead).
-                    rule == null && pkg in inputs.pendingPackages && !decider.newAppsBlocked() -> NEW_APP_WATCH_SECONDS
-                    else -> 0
-                }
+                watchIntervalSeconds(
+                    supervised = inputs.supervised,
+                    rule = inputs.rulesByPackage[pkg],
+                    pending = pkg in inputs.pendingPackages,
+                    newAppsBlocked = decider::newAppsBlocked,
+                    newAppSeconds = NEW_APP_WATCH_SECONDS,
+                )
             },
             labelFor = decider::appLabelFor,
             grab = { onResult -> grabber.grab(WATCH_MAX_WIDTH, WATCH_QUALITY, onResult = onResult) },
@@ -166,10 +158,12 @@ class EnforcementService : AccessibilityService() {
             scope = serviceScope,
             inputs = inputs,
             phoneLocks = phoneLocks,
-            childRepository = childRepository,
-            pendingAppsRepository = pendingAppsRepository,
-            requestRepository = requestRepository,
-            timeZoneRepository = timeZoneRepository,
+            repositories = EnforcementFeeds.Repositories(
+                child = childRepository,
+                pendingApps = pendingAppsRepository,
+                requests = requestRepository,
+                timeZone = timeZoneRepository,
+            ),
             onBlockInputsChanged = ::onBlockInputsChanged,
             onInstallGuardChanged = { installGuard.prewarmBlockedApps() },
         )
@@ -209,25 +203,28 @@ class EnforcementService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         when (event?.eventType) {
             // A pop-up / split / PiP window appeared, moved or closed.
-            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> { requestWindowScan(); return }
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> Unit
-            // Only subscribed while Settings is open (SettingsGuard).
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> windowScans.request()
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> onWindowStateChanged(event)
             // Only subscribed while Settings or the install screen is open.
-            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
-                val pkg = event.packageName?.toString() ?: return
-                if (InstallScreen.isInstaller(pkg)) {
-                    installGuard.onInstallerContent(event.className?.toString())
-                } else {
-                    settingsGuard.onContentChanged(pkg)
-                }
-                return
-            }
-            else -> return
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> onWindowContentChanged(event)
+            else -> Unit
         }
+    }
+
+    private fun onWindowContentChanged(event: AccessibilityEvent) {
+        val pkg = event.packageName?.toString() ?: return
+        if (InstallScreen.isInstaller(pkg)) {
+            installGuard.onInstallerContent(event.className?.toString())
+        } else {
+            settingsGuard.onContentChanged(pkg)
+        }
+    }
+
+    private fun onWindowStateChanged(event: AccessibilityEvent) {
         val packageName = event.packageName?.toString() ?: return
         val className = event.className?.toString()
         // Shield's own window (the block screen) is up: the bridge cover can go.
-        if (packageName == this@EnforcementService.packageName && launcher.bridgeCover.showing) launcher.bridgeCover.hide()
+        if (packageName == this.packageName && launcher.bridgeCover.showing) launcher.bridgeCover.hide()
         if (packageName !in BlockDecider.TRANSIENT_PACKAGES) inputs.lastForegroundPackage = packageName
         val installer = InstallScreen.isInstaller(packageName)
         installGuard.noteForeground(packageName, installer)
@@ -243,43 +240,17 @@ class EnforcementService : AccessibilityService() {
         scanWindows()
         // Android's permission dialog is its own app, drawn over the app that
         // asked: judge the app underneath, or a blocked app's dialog stays up.
-        if (isPermissionDialog(packageName)) appBehindDialog()?.let { enforce(it) }
+        if (isPermissionDialog(packageName)) appBehindPermissionDialog()?.let { enforce(it) }
         enforce(packageName)
     }
 
-    private fun isPermissionDialog(pkg: String): Boolean = pkg.contains("permissioncontroller", ignoreCase = true)
-
-    /** The app window under a permission dialog, if one shows. */
-    private fun appBehindDialog(): String? = runCatching {
-        windows.asSequence()
-            .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-            .mapNotNull { w -> w.root?.let { r -> r.packageName?.toString().also { r.recycle() } } }
-            .firstOrNull { it != packageName && !isPermissionDialog(it) && it !in BlockDecider.TRANSIENT_PACKAGES }
-    }.getOrNull()
-
-    /** Scans app windows at most every [WINDOW_SCAN_MIN_MS]; a burst ends with one trailing scan. */
-    private fun requestWindowScan() {
-        if (windowScanPosted) return
-        val wait = lastWindowScanAt + WINDOW_SCAN_MIN_MS - SystemClock.uptimeMillis()
-        if (wait <= 0) {
-            scanWindows()
-        } else {
-            windowScanPosted = true
-            mainHandler.postDelayed(windowScanRunnable, wait)
-        }
-    }
-
-    private fun scanWindows() {
-        lastWindowScanAt = SystemClock.uptimeMillis()
-        runCatching { windowGuard.scan() }
-            .onFailure { Diag.warn("enforce", "window scan failed", it) }
-    }
+    private fun scanWindows() = windowScans.scanNow()
 
     /** Rules, grants, focus or settings changed: re-decide covered windows now. */
     private fun onBlockInputsChanged() {
         mainHandler.post {
             windowGuard.invalidate()
-            requestWindowScan()
+            windowScans.request()
         }
     }
 
@@ -299,12 +270,7 @@ class EnforcementService : AccessibilityService() {
     private fun neverCover(pkg: String): Boolean =
         pkg == packageName || pkg in BlockDecider.TRANSIENT_PACKAGES || pkg == "android" || pkg == homePackage
 
-    private val homePackage: String? by lazy {
-        runCatching {
-            val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-        }.getOrNull()
-    }
+    private val homePackage: String? by lazy { homeScreenPackage() }
 
     /** "Ask…" tapped on a cover: the same request BlockActivity sends. */
     private fun askFromCover(cover: WindowGuard.Cover) {

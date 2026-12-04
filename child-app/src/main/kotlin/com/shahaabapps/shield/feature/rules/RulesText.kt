@@ -3,6 +3,10 @@ package com.shahaabapps.shield.feature.rules
 import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.ProtectionSettings
+import com.shahaabapps.shield.DAYS_PER_WEEK
+import com.shahaabapps.shield.HOURS_PER_DAY
+import com.shahaabapps.shield.MINUTES_PER_HOUR
+import java.time.DayOfWeek
 
 /** Which "New apps" option the parent chose: 0 block, 1 supervise, 2 allow. */
 internal fun newAppsChoice(p: ProtectionSettings): Int = when {
@@ -32,20 +36,29 @@ internal fun placeDetail(active: Boolean, trigger: GeofenceTrigger): String = wh
     else -> "Your parent is told when you arrive and leave"
 }
 
+private const val HOURS_PER_HALF_DAY = 12
+
+/** A minute of the day in 12-hour time, e.g. "7:05 AM". */
 internal fun clock(minuteOfDay: Int): String {
-    val h = (minuteOfDay / 60) % 24
-    val m = minuteOfDay % 60
-    val h12 = if (h % 12 == 0) 12 else h % 12
-    return "%d:%02d %s".format(h12, m, if (h < 12) "AM" else "PM")
+    val h = (minuteOfDay / MINUTES_PER_HOUR) % HOURS_PER_DAY
+    val m = minuteOfDay % MINUTES_PER_HOUR
+    val h12 = if (h % HOURS_PER_HALF_DAY == 0) HOURS_PER_HALF_DAY else h % HOURS_PER_HALF_DAY
+    return "%d:%02d %s".format(h12, m, if (h < HOURS_PER_HALF_DAY) "AM" else "PM")
 }
 
+/** ISO days of the week (Monday = 1) Monday to Friday. */
+internal val WEEKDAYS = (DayOfWeek.MONDAY.value..DayOfWeek.FRIDAY.value).toSet()
+
+/** ISO Saturday and Sunday. */
+internal val WEEKEND = setOf(DayOfWeek.SATURDAY.value, DayOfWeek.SUNDAY.value)
+
+/** Short day names by ISO day number (index 0 unused). */
+internal val DAY_SHORT_NAMES = listOf("", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
 internal fun daysLabel(days: Set<Int>): String = when {
-    days.size == 7 -> "Every day"
-    days == setOf(1, 2, 3, 4, 5) -> "Weekdays"
-    days == setOf(6, 7) -> "Weekends"
+    days.size == DAYS_PER_WEEK -> "Every day"
+    days == WEEKDAYS -> "Weekdays"
+    days == WEEKEND -> "Weekends"
     days.isEmpty() -> "No days"
-    else -> {
-        val names = listOf("", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-        days.sorted().joinToString(", ") { names.getOrElse(it) { "" } }
-    }
+    else -> days.sorted().joinToString(", ") { DAY_SHORT_NAMES.getOrElse(it) { "" } }
 }

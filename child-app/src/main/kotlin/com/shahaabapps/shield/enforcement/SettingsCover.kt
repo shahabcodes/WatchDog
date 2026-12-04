@@ -3,16 +3,26 @@ package com.shahaabapps.shield.enforcement
 import android.accessibilityservice.AccessibilityService
 import android.graphics.PixelFormat
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.shahaabapps.shield.R
+import com.shahaabapps.shield.enforcement.OverlayStyle.buttonBackground
+import com.shahaabapps.shield.enforcement.OverlayStyle.px
 
 /** The full-screen overlay [SettingsGuard] puts over a locked Settings page. */
 internal object SettingsCover {
+
+    private const val PADDING_DP = 24
+    private const val MESSAGE_TOP_PADDING_DP = 8
+    private const val BUTTON_TOP_MARGIN_DP = 20
+    private const val BUTTON_PADDING_H_DP = 20
+    private const val BUTTON_PADDING_V_DP = 12
+    private const val TITLE_SP = 20f
+    private const val BODY_SP = 14f
 
     fun params() = WindowManager.LayoutParams(
         WindowManager.LayoutParams.MATCH_PARENT,
@@ -31,54 +41,53 @@ internal object SettingsCover {
 
     /** Same look as the block page. [ownLabel] is Shield's name, "Shield" if blank. */
     fun buildView(service: AccessibilityService, ownLabel: String): View {
-        fun dp(v: Int): Int = (v * service.resources.displayMetrics.density).toInt()
-        val navy = 0xFF00133F.toInt()
-        val gold = 0xFFF5B83D.toInt()
         val label = ownLabel.ifBlank { "Shield" }
         val root = LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(navy)
-            setPadding(dp(24), dp(24), dp(24), dp(24))
+            setBackgroundColor(OverlayStyle.NAVY)
+            val padding = service.px(PADDING_DP)
+            setPadding(padding, padding, padding, padding)
             isClickable = true
         }
         root.addView(
             TextView(service).apply {
-                text = "$label settings are locked"
-                setTextColor(0xFFFFFFFF.toInt())
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                text = service.getString(R.string.settings_locked_title, label)
+                setTextColor(OverlayStyle.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
             },
         )
         root.addView(
             TextView(service).apply {
-                text = "Ask a parent to unlock them."
-                setTextColor(0xFFC7D3F0.toInt())
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setText(R.string.settings_locked_message)
+                setTextColor(OverlayStyle.MUTED_ON_DARK)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_SP)
                 gravity = Gravity.CENTER
-                setPadding(0, dp(8), 0, 0)
+                setPadding(0, service.px(MESSAGE_TOP_PADDING_DP), 0, 0)
             },
         )
         root.addView(
-            TextView(service).apply {
-                text = "Go to Home screen"
-                setTextColor(navy)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setPadding(dp(20), dp(12), dp(20), dp(12))
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(18).toFloat()
-                    setColor(gold)
-                }
-                setOnClickListener { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) }
-            },
+            homeButton(service),
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(20) },
+            ).apply { topMargin = service.px(BUTTON_TOP_MARGIN_DP) },
         )
         return root
+    }
+
+    private fun homeButton(service: AccessibilityService) = TextView(service).apply {
+        setText(R.string.settings_locked_home)
+        setTextColor(OverlayStyle.NAVY)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_SP)
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        val h = service.px(BUTTON_PADDING_H_DP)
+        val v = service.px(BUTTON_PADDING_V_DP)
+        setPadding(h, v, h, v)
+        background = service.buttonBackground(OverlayStyle.GOLD)
+        setOnClickListener { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) }
     }
 }

@@ -59,8 +59,13 @@ class InstalledAppsProvider @Inject constructor(
         } else {
             Bitmap.CompressFormat.WEBP
         }
-        bitmap.compress(format, 80, stream)
+        bitmap.compress(format, ICON_QUALITY, stream)
         bitmap.recycle()
         return Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
+    }
+
+    private companion object {
+        /** WEBP quality of the app icons sent to the parent. */
+        const val ICON_QUALITY = 80
     }
 }

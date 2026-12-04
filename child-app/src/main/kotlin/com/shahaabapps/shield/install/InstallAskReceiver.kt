@@ -28,7 +28,7 @@ class InstallAskReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val pkg = intent.getStringExtra(EXTRA_PACKAGE)?.takeIf { it.isNotBlank() } ?: return
-        val label = intent.getStringExtra(EXTRA_LABEL)?.take(100)?.ifBlank { null } ?: pkg
+        val label = intent.getStringExtra(EXTRA_LABEL)?.take(MAX_LABEL_CHARS)?.ifBlank { null } ?: pkg
         val childId = authRepository.currentUserIdOrNull() ?: return
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -36,7 +36,7 @@ class InstallAskReceiver : BroadcastReceiver() {
                 // Offline, the write waits in Firestore's queue and goes out later:
                 // a timeout still counts as asked.
                 val result = runCatching {
-                    withTimeoutOrNull(8_000) {
+                    withTimeoutOrNull(SEND_TIMEOUT_MS) {
                         requestRepository.create(
                             childId,
                             TimeRequest(kind = RequestKind.ALLOW_INSTALL, appPackage = pkg, appLabel = label),
@@ -62,5 +62,9 @@ class InstallAskReceiver : BroadcastReceiver() {
     companion object {
         const val EXTRA_PACKAGE = "pkg"
         const val EXTRA_LABEL = "label"
+        private const val MAX_LABEL_CHARS = 100
+
+        /** Offline, the write waits in Firestore's queue: stop waiting after this. */
+        private const val SEND_TIMEOUT_MS = 8_000L
     }
 }

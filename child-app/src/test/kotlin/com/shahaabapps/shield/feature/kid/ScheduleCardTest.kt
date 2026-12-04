@@ -47,7 +47,8 @@ class ScheduleCardTest {
 
     @Test
     fun showsTimesTheChildAdded() {
-        show(FocusSettings(quietTimes = listOf(FocusWindow(enabled = true, startMinute = 12 * 60, endMinute = 13 * 60, days = setOf(6, 7)))))
+        val lunch = FocusWindow(enabled = true, startMinute = 12 * 60, endMinute = 13 * 60, days = setOf(6, 7))
+        show(FocusSettings(quietTimes = listOf(lunch)))
         compose.onNodeWithText("Quiet time (you added)").assertIsDisplayed()
         compose.onNodeWithText("12:00 PM – 1:00 PM · Weekends").assertIsDisplayed()
     }

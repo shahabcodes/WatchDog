@@ -90,7 +90,7 @@ class ChildAppViewModel @Inject constructor(
     private fun ensureSignedIn() {
         if (authRepository.currentUserIdOrNull() != null) return
         viewModelScope.launch {
-            when (val result = authRepository.signInAnonymously()) {
+            when (authRepository.signInAnonymously()) {
                 is AppResult.Success -> authError.value = null
                 is AppResult.Failure -> authError.value =
                     "Couldn't connect. Check your internet and Firebase setup, then retry."

@@ -11,8 +11,11 @@ import com.shahaabapps.core.model.TimeRequest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -32,6 +35,29 @@ data class AlertItem(
     val phone: String = "",
 )
 
+/** One row of the bell's history (place alerts, answered asks, blocked apps), newest first. */
+sealed interface FeedRow {
+    val atMillis: Long
+    val key: String
+
+    data class Place(val item: AlertItem) : FeedRow {
+        override val atMillis get() = item.event.timestampMillis
+        override val key get() = "p:${item.event.id}:${item.event.timestampMillis}"
+    }
+
+    /** An ask that was approved or turned down ("Not now"). */
+    data class Answered(val request: TimeRequest) : FeedRow {
+        override val atMillis get() = request.respondedAtMillis
+        override val key get() = "r:${request.childId}:${request.id}"
+    }
+
+    /** "Leo tried to open Chrome". */
+    data class Blocked(val attempt: com.shahaabapps.watchdog.messaging.BellLog.Attempt) : FeedRow {
+        override val atMillis get() = attempt.atMillis
+        override val key get() = "b:${attempt.childId}:${attempt.appPackage}:${attempt.atMillis}"
+    }
+}
+
 /** Feed of place arrival/departure alerts for the current child. */
 @HiltViewModel
 class AlertsViewModel @Inject constructor(
@@ -48,10 +74,22 @@ class AlertsViewModel @Inject constructor(
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
 
+    private val child = childRepository.observeChild(childId)
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
     /** The child's name, for "Leo is asking…" ("" until known). */
-    val childName: StateFlow<String> = childRepository.observeChild(childId)
+    val childName: StateFlow<String> = child
         .map { it?.profile?.name.orEmpty().trim() }
         .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), "")
+
+    /** Seeds the child's avatar colour, the same as on every other screen. */
+    val childKey: StateFlow<String> = child
+        .map { it?.kidKey ?: childId }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), childId)
+
+    /** Short messages after an answer ("Leo can use YouTube for 30 min"), or a failure. */
+    private val _messages = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: kotlinx.coroutines.flow.SharedFlow<String> = _messages
 
     /** Every phone of this child (this one first): the feed shows all of them. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -70,30 +108,107 @@ class AlertsViewModel @Inject constructor(
     val initialRequestId: String? = savedStateHandle.get<String>("requestId")?.ifBlank { null }
     val initialAction: String = savedStateHandle.get<String>("action") ?: "VIEW"
 
-    /** The child's pending "asks" awaiting a parent decision. */
+    /** Every recent ask of this child (all phones), newest first. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val pendingRequests: StateFlow<List<TimeRequest>> = phones
+    private val allRequests = phones
         .flatMapLatest { all ->
             combine(all.map { phone ->
                 requestRepository.observe(phone, 30).map { list ->
-                    list.filter { it.status == RequestStatus.PENDING }
-                        .map { it.copy(childId = phone, phone = label(phone, all)) }
+                    list.map { it.copy(childId = phone, phone = label(phone, all)) }
                 }
             }) { lists -> lists.toList().flatten().sortedByDescending { it.createdAtMillis } }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    /** Asks turned down a moment ago: hidden while their Undo is on screen, sent after. */
+    private val decliningIds = MutableStateFlow<Set<String>>(emptySet())
+    private val declineJobs = HashMap<String, kotlinx.coroutines.Job>()
+
+    /** The child's pending "asks" awaiting a parent decision. */
+    val pendingRequests: StateFlow<List<TimeRequest>> = combine(allRequests, decliningIds) { list, hidden ->
+        list.filter { it.status == RequestStatus.PENDING && it.id !in hidden }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Icons of the apps the asks are about (package to Base64 PNG), from the child's app list. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val appIcons: StateFlow<Map<String, String>> = phones
+        .flatMapLatest { all ->
+            combine(all.map { phone ->
+                appRulesRepository.observeInstalledApps(phone)
+                    .map { apps -> apps.mapNotNull { a -> a.icon?.let { a.packageName to it } } }
+                    .onStart { emit(emptyList()) }
+            }) { lists -> lists.toList().flatten().toMap() }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Answers an ask, then clears it from the notification shade and the widget. */
-    private suspend fun answer(phone: String, requestId: String, approved: Boolean, grantUntilMillis: Long) {
+    private suspend fun answer(phone: String, requestId: String, approved: Boolean, grantUntilMillis: Long, appPackage: String? = null): Boolean {
         val r = requestRepository.respond(phone, requestId, approved, grantUntilMillis)
         if (r is com.shahaabapps.core.common.AppResult.Success) {
-            com.shahaabapps.watchdog.messaging.RequestNotices.answered(appContext, requestId)
+            com.shahaabapps.watchdog.messaging.RequestNotices.answered(appContext, requestId, phone, appPackage)
+            return true
+        }
+        _messages.tryEmit(FAILED)
+        return false
+    }
+
+    private fun requestOf(requestId: String): TimeRequest? = pendingRequests.value.firstOrNull { it.id == requestId }
+
+    /** Approve for a while: until [grantUntilMillis] (0: the child's default window). */
+    fun respond(requestId: String, approved: Boolean, grantUntilMillis: Long = 0L) {
+        val request = requestOf(requestId)
+        val phone = request?.childId?.ifBlank { null } ?: childId
+        viewModelScope.launch {
+            if (answer(phone, requestId, approved, grantUntilMillis, request?.appPackage) && approved && request != null) {
+                _messages.tryEmit(approvedMessage(request, grantUntilMillis))
+            }
         }
     }
 
-    fun respond(requestId: String, approved: Boolean, grantUntilMillis: Long = 0L) {
-        val phone = pendingRequests.value.firstOrNull { it.id == requestId }?.childId?.ifBlank { null } ?: childId
-        viewModelScope.launch { answer(phone, requestId, approved, grantUntilMillis) }
+    private fun approvedMessage(request: TimeRequest, grantUntilMillis: Long): String {
+        val who = childName.value.ifBlank { "Your child" }
+        val what = request.appLabel.ifBlank { null }
+        val until = if (grantUntilMillis > 0) {
+            val mins = ((grantUntilMillis - System.currentTimeMillis() + 30_000L) / 60_000L).toInt()
+            if (mins in 1..240) "for ${com.shahaabapps.watchdog.messaging.AskText.duration(mins)}"
+            else "until " + java.time.Instant.ofEpochMilli(grantUntilMillis).atZone(java.time.ZoneId.systemDefault())
+                .format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT))
+        } else null
+        return when {
+            request.kind == com.shahaabapps.core.model.RequestKind.EXTEND_BEDTIME ->
+                "Approved: $who can stay up" + (until?.let { " $it" } ?: " later")
+            what != null -> "Approved: $who can use $what" + (until?.let { " $it" } ?: "")
+            else -> "Approved for $who" + (until?.let { " $it" } ?: "")
+        }
+    }
+
+    /**
+     * "Not now": the ask leaves the list at once, but is only sent after
+     * [UNDO_MS], so Undo can take it back before the child ever hears of it. It
+     * runs outside this screen's scope, so leaving the screen still sends it.
+     */
+    fun notNow(request: TimeRequest) {
+        val phone = request.childId.ifBlank { childId }
+        decliningIds.value = decliningIds.value + request.id
+        declineJobs[request.id]?.cancel()
+        declineJobs[request.id] = commitScope.launch {
+            kotlinx.coroutines.delay(UNDO_MS)
+            declineJobs.remove(request.id)
+            answer(phone, request.id, false, 0L, request.appPackage)
+            decliningIds.value = decliningIds.value - request.id
+        }
+    }
+
+    /** Takes back a "Not now" whose answer hasn't been sent yet. */
+    fun undoNotNow(requestId: String) {
+        val job = declineJobs.remove(requestId)
+        if (job == null) {
+            // Already sent (the snackbar can stay up longer with TalkBack on).
+            _messages.tryEmit("Too late to undo: that answer was already sent")
+            return
+        }
+        job.cancel()
+        decliningIds.value = decliningIds.value - requestId
     }
 
     /**
@@ -112,8 +227,10 @@ class AlertsViewModel @Inject constructor(
             if (saved is com.shahaabapps.core.common.AppResult.Success) {
                 // A new app waiting for review is decided now, too.
                 runCatching { pendingAppsRepository.remove(childId, request.appPackage) }
-                answer(childId, request.id, true, 0L)
-            }
+                if (answer(childId, request.id, true, 0L, request.appPackage)) {
+                    _messages.tryEmit("${request.appLabel.ifBlank { "The app" }} is Supervised: you'll get screenshots while it's in use")
+                }
+            } else _messages.tryEmit(FAILED)
         }
     }
 
@@ -133,8 +250,10 @@ class AlertsViewModel @Inject constructor(
             }
             if (saved is com.shahaabapps.core.common.AppResult.Success) {
                 runCatching { pendingAppsRepository.remove(childId, request.appPackage) }
-                answer(childId, request.id, true, 0L)
-            }
+                if (answer(childId, request.id, true, 0L, request.appPackage)) {
+                    _messages.tryEmit("${request.appLabel.ifBlank { "The app" }} is allowed from now on")
+                }
+            } else _messages.tryEmit(FAILED)
         }
     }
 
@@ -150,8 +269,10 @@ class AlertsViewModel @Inject constructor(
                 com.shahaabapps.core.common.AppResult.Success(Unit)
             }
             if (saved is com.shahaabapps.core.common.AppResult.Success) {
-                answer(childId, request.id, true, 0L)
-            }
+                if (answer(childId, request.id, true, 0L, request.appPackage)) {
+                    _messages.tryEmit("${request.appLabel.ifBlank { "The app" }} can be used at any time now")
+                }
+            } else _messages.tryEmit(FAILED)
         }
     }
 
@@ -164,16 +285,40 @@ class AlertsViewModel @Inject constructor(
         val pkg = request.appPackage
         viewModelScope.launch {
             val guard = kotlinx.coroutines.withTimeoutOrNull(15_000) { installGuardRepository.observe(childId).first() }
-                ?: return@launch
+                ?: run { _messages.tryEmit(FAILED); return@launch }
             val saved = when {
                 pkg.isBlank() || !guard.blocks(pkg) -> com.shahaabapps.core.common.AppResult.Success(Unit)
                 guard.allowlist -> installGuardRepository.setGuard(childId, guard.copy(packages = guard.packages + pkg))
                 else -> installGuardRepository.setGuard(childId, guard.copy(packages = guard.packages - pkg))
             }
             if (saved is com.shahaabapps.core.common.AppResult.Success) {
-                answer(childId, request.id, true, 0L)
+                if (answer(childId, request.id, true, 0L, request.appPackage)) {
+                    _messages.tryEmit("${childName.value.ifBlank { "Your child" }} can install ${request.appLabel.ifBlank { "the app" }}")
+                }
+            } else _messages.tryEmit(FAILED)
+        }
+    }
+
+    /**
+     * The bell's history: place alerts, asks already answered (what was decided
+     * and when) and blocked-app attempts, newest first, since the last "Clear all".
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val history: StateFlow<List<FeedRow>> by lazy {
+        val attempts = phones.flatMapLatest { all ->
+            com.shahaabapps.watchdog.messaging.BellLog.changes.map {
+                val since = com.shahaabapps.watchdog.messaging.BellLog.clearedAt(appContext, childId)
+                since to com.shahaabapps.watchdog.messaging.BellLog.attempts(appContext, all, since)
             }
         }
+        combine(items, allRequests, attempts) { places, requests, (since, blocked) ->
+            val weekAgo = System.currentTimeMillis() - HISTORY_MS
+            val answered = requests.filter {
+                it.status != RequestStatus.PENDING && it.respondedAtMillis > maxOf(since, weekAgo)
+            }
+            (places.map { FeedRow.Place(it) } + answered.map { FeedRow.Answered(it) } + blocked.map { FeedRow.Blocked(it) })
+                .sortedByDescending { it.atMillis }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     }
 
     // Join events with the current geofences so each alert shows the saved
@@ -197,8 +342,23 @@ class AlertsViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Clears the whole notifications feed for this child (every phone). */
+    /**
+     * Clears the whole notifications feed for this child (every phone). Answered
+     * asks stay on record for the child, so they're only hidden from here.
+     */
     fun clearAll() {
+        com.shahaabapps.watchdog.messaging.BellLog.markCleared(appContext, childId)
         viewModelScope.launch { kids.phonesOf(childId).forEach { geofenceRepository.clearEvents(it) } }
+    }
+
+    private companion object {
+        const val UNDO_MS = 5_000L
+        const val HISTORY_MS = 7 * 24 * 60 * 60 * 1000L
+        const val FAILED = "Couldn't send that. Check the connection and try again."
+
+        /** Outlives the screen, so a "Not now" is still sent after leaving it. */
+        val commitScope = kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate,
+        )
     }
 }

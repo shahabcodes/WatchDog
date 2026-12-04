@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget picker preview: the map card's bottom shade, rounded like the card. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="90" android:startColor="#E600133F" android:centerColor="#6600133F" android:endColor="#0000133F" />
+    <corners android:bottomLeftRadius="24dp" android:bottomRightRadius="24dp" />
+</shape>

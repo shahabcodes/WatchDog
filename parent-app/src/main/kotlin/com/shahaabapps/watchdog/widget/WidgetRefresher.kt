@@ -68,6 +68,7 @@ object WidgetRefresher {
         val uid = d.auth().currentUserIdOrNull()
         if (uid == null) {
             WidgetStore.clear(app)
+            com.shahaabapps.watchdog.messaging.BellLog.clear(app)
             WidgetStore.save(app, WidgetSnapshot(signedIn = false))
             Widgets.updateAll(app)
             return
@@ -95,6 +96,7 @@ object WidgetRefresher {
                 locationAtMillis = if (hasFix) location!!.timestampMillis else previous?.locationAtMillis ?: 0L,
                 batteryPercent = child.device.batteryPercent,
                 charging = child.device.charging,
+                kidKey = child.kidKey,
             )
             if (hasFix && (previous == null || previous.latitude != location!!.latitude ||
                     previous.longitude != location.longitude || WidgetStore.loadMap(app, id) == null)
@@ -126,7 +128,11 @@ object WidgetRefresher {
             d.requests().observe(id, 30).firstOrNull().orEmpty()
                 .filter { it.status == RequestStatus.PENDING }
                 .forEach { r ->
-                    requests += WidgetRequest(id, name, r.id, askText(r), r.createdAtMillis)
+                    requests += WidgetRequest(
+                        id, name, r.id, askText(r), r.createdAtMillis,
+                        kidKey = child.kidKey,
+                        approveMinutes = com.shahaabapps.watchdog.messaging.AskText.quickApproveMinutes(r.kind, r.minutes),
+                    )
                 }
         }
         WidgetStore.save(
@@ -142,11 +148,9 @@ object WidgetRefresher {
         Widgets.updateAll(app)
     }
 
-    /** "asks to unlock YouTube", "asks for 15 more minutes of YouTube". */
-    private fun askText(r: TimeRequest): String {
-        val s = r.summary
-        return if (s.startsWith("to ")) "asks $s" else "asks for $s"
-    }
+    /** "asks to unlock YouTube", "asks for 15 more minutes on YouTube". */
+    private fun askText(r: TimeRequest): String =
+        com.shahaabapps.watchdog.messaging.AskText.asks(r.kind, r.appLabel, r.minutes)
 
     /**
      * The latest value once it settles. The first answer in this background

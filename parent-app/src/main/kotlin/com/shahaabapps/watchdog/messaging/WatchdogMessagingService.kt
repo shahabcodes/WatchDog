@@ -34,6 +34,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
     @Inject lateinit var kidDirectory: com.shahaabapps.core.firebase.child.KidDirectory
     @Inject lateinit var geofenceRepository: GeofenceRepository
     @Inject lateinit var blockAttemptRepository: BlockAttemptRepository
+    @Inject lateinit var appRulesRepository: com.shahaabapps.core.firebase.rules.AppRulesRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -51,7 +52,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             return
         }
         // A child's "ask" (unlock an app, more time…): post an interactive
-        // notification with Approve/Reject buttons that deep-link into the app.
+        // notification with Approve / Not now buttons that deep-link into the app.
         // An ask was answered or withdrawn somewhere else (the other parent,
         // another phone, a notification button, the child): clear it here too.
         if (message.data["type"] == "requestDone") {
@@ -81,10 +82,8 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         if (message.data["type"] == "request") {
             // A child with several phones: say which phone asked, when it's known.
             val phone = message.data["childId"]?.let { kidDirectory.labelOf(it) }.orEmpty()
-            val data = if (message.data["multiPhone"] == "1" && phone.isNotEmpty()) {
-                message.data + ("title" to "${message.data["title"].orEmpty()} (on $phone)")
-            } else message.data
-            handleRequestPush(data)
+                .takeIf { message.data["multiPhone"] == "1" }.orEmpty()
+            handleRequestPush(message.data, phone)
             RequestNotices.arrived(this, message.data)
             com.shahaabapps.watchdog.widget.WidgetRefreshWorker.refreshNow(this)
             return
@@ -112,17 +111,52 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         showNotification(this, title, body)
     }
 
-    private fun handleRequestPush(data: Map<String, String>) {
+    private fun handleRequestPush(data: Map<String, String>, phone: String) {
         val childId = data["childId"]?.ifBlank { null } ?: return
         val requestId = data["requestId"]?.ifBlank { null } ?: return
-        val title = data["title"]?.ifBlank { null } ?: "A new request"
-        val body = data["body"]?.ifBlank { null } ?: "Tap to approve or deny."
         val appPackage = data["appPackage"]?.trim()?.takeIf { PKG_RE.matches(it) }
-        if (data["kind"] == "LIFT_HOURS" && appPackage != null) {
+        val kind = runCatching { com.shahaabapps.core.model.RequestKind.valueOf(data["kind"].orEmpty()) }.getOrNull()
+        // Built here from the ask's parts, app first ("YouTube · Leo" / "Asks to
+        // unlock it"), so a long name can't hide which app it's about.
+        val appLabel = data["appLabel"]?.let(::cleanLabel)?.takeIf { it != "an app" }.orEmpty()
+        val childName = data["childName"]?.let(::cleanLabel) ?: "Your child"
+        val title = if (kind != null) AskText.notificationTitle(kind, appLabel, childName)
+            else data["title"]?.ifBlank { null } ?: "A new request"
+        val text = if (kind != null) AskText.notificationText(kind, appLabel, data["minutes"]?.toIntOrNull() ?: 0)
+            else data["body"]?.ifBlank { null } ?: "Approve it or tap Not now."
+        val body = if (phone.isNotEmpty()) "$text · on $phone" else text
+        if (kind == com.shahaabapps.core.model.RequestKind.LIFT_HOURS && appPackage != null) {
             // Opens the app's rule sheet, where the hours are, with Remove / Keep.
             showLiftHoursNotification(this, childId, appPackage, requestId, title, body)
         } else {
             showRequestNotification(this, childId, requestId, title, body)
+        }
+        if (appPackage != null) addAppIcon(childId, requestId, appPackage)
+    }
+
+    /**
+     * Puts the app's icon on the ask's notification once it's known (the child's
+     * app list is read and decrypted after the notification is already up).
+     * Skipped when the ask was answered meanwhile.
+     */
+    private fun addAppIcon(childId: String, requestId: String, appPackage: String) {
+        scope.launch {
+            val icon = kotlinx.coroutines.withTimeoutOrNull(8_000L) {
+                appRulesRepository.observeInstalledApps(childId).first { it.isNotEmpty() }
+                    .firstOrNull { it.packageName == appPackage }?.icon
+            } ?: return@launch
+            val bitmap = runCatching {
+                val bytes = android.util.Base64.decode(icon, android.util.Base64.DEFAULT)
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            }.getOrNull() ?: return@launch
+            val manager = getSystemService(NotificationManager::class.java) ?: return@launch
+            val posted = runCatching { manager.activeNotifications }.getOrNull()
+                ?.firstOrNull { it.id == requestId.hashCode() && it.tag == null } ?: return@launch
+            val updated = NotificationCompat.Builder(this@WatchdogMessagingService, posted.notification)
+                .setLargeIcon(bitmap)
+                .setOnlyAlertOnce(true)
+                .build()
+            runCatching { NotificationManagerCompat.from(this@WatchdogMessagingService).notify(requestId.hashCode(), updated) }
         }
     }
 
@@ -162,6 +196,18 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             // getEvent warms the reader key first (a cold push process has none).
             val attempt = runCatching { blockAttemptRepository.getEvent(childId, eventId) }.getOrNull()
             val label = attempt?.label?.let(::cleanLabel)
+            // The bell keeps a short history of these too ("Leo tried to open Chrome").
+            BellLog.addAttempt(
+                this@WatchdogMessagingService,
+                BellLog.Attempt(
+                    childId = childId,
+                    appPackage = attempt?.packageName.orEmpty(),
+                    label = label.orEmpty(),
+                    reason = attempt?.let { reasonText(it.reason) }.orEmpty(),
+                    atMillis = attempt?.atMillis?.takeIf { it > 0 } ?: System.currentTimeMillis(),
+                    count = attempt?.count ?: 1,
+                ),
+            )
             if (attempt == null || label == null) {
                 showBlockAttemptNotification(
                     this@WatchdogMessagingService, childId, null, eventId,
@@ -412,7 +458,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             )
         }
 
-        /** Interactive "child request" notification: tap to view, or Approve / Reject. */
+        /** Interactive "child request" notification: tap to view, or Approve / Not now. */
         fun showRequestNotification(
             context: Context,
             childId: String,
@@ -430,7 +476,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(requestIntent(context, childId, requestId, ACTION_VIEW))
                 .addAction(0, "Approve", requestIntent(context, childId, requestId, ACTION_APPROVE))
-                .addAction(0, "Reject", requestIntent(context, childId, requestId, ACTION_REJECT))
+                .addAction(0, "Not now", requestIntent(context, childId, requestId, ACTION_REJECT))
                 .build()
             runCatching {
                 NotificationManagerCompat.from(context).notify(requestId.hashCode(), notification)

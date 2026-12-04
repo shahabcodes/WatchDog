@@ -10,8 +10,10 @@ import android.util.Base64
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -47,6 +49,8 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
@@ -78,6 +82,23 @@ private fun ago(millis: Long): String {
         m < 60 -> "${m}m ago"
         m < 24 * 60 -> "${m / 60}h ago"
         else -> "${m / (24 * 60)}d ago"
+    }
+}
+
+/**
+ * A clock time ("2:41 PM", "Mon 2:41 PM", "Mar 3"). A widget is only redrawn on
+ * a refresh, so "just now" would stay on screen long after it stopped being true.
+ */
+private fun clock(millis: Long): String {
+    if (millis <= 0L) return ""
+    val at = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault())
+    val today = java.time.LocalDate.now()
+    val time = at.format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT))
+    return when {
+        at.toLocalDate() == today -> time
+        at.toLocalDate().isAfter(today.minusDays(6)) ->
+            at.format(java.time.format.DateTimeFormatter.ofPattern("EEE")) + " " + time
+        else -> at.format(java.time.format.DateTimeFormatter.ofPattern("MMM d"))
     }
 }
 
@@ -149,28 +170,59 @@ private fun Header(title: String, subtitle: String?, badge: Int? = null, refresh
             if (subtitle != null) Text(subtitle, style = TextStyle(color = Muted, fontSize = 12.sp), maxLines = 1)
         }
         if (refresh) {
-            Text(
-                "↻",
-                modifier = GlanceModifier
-                    .size(32.dp)
-                    .background(ImageProvider(R.drawable.widget_btn_secondary))
-                    .clickable(actionRunCallback<RefreshAction>())
-                    .padding(top = 4.dp),
-                style = TextStyle(color = Accent, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+            IconButton(R.drawable.ic_widget_refresh, "Refresh", actionRunCallback<RefreshAction>(), Accent, R.drawable.widget_btn_secondary)
+        }
+    }
+}
+
+/**
+ * A round icon button: a [visualDp] circle inside a 48dp touch area, read out
+ * by TalkBack as [description].
+ */
+@Composable
+private fun IconButton(
+    icon: Int,
+    description: String,
+    action: androidx.glance.action.Action,
+    tint: androidx.glance.unit.ColorProvider,
+    background: Int,
+    visualDp: Int = 32,
+) {
+    Box(
+        modifier = GlanceModifier
+            .size(48.dp)
+            .clickable(action)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = GlanceModifier.size(visualDp.dp).background(ImageProvider(background)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                provider = ImageProvider(icon),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(tint),
+                modifier = GlanceModifier.size((visualDp * 0.6f).dp),
             )
         }
     }
 }
 
 @Composable
-private fun Empty(icon: String, title: String, body: String?, onClick: Intent? = null) {
+private fun Empty(icon: Int, title: String, body: String?, onClick: Intent? = null) {
     Column(
         modifier = GlanceModifier.fillMaxSize().padding(8.dp)
             .let { m -> if (onClick != null) m.clickable(actionStartActivity(onClick)) else m },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(icon, style = TextStyle(fontSize = 26.sp, textAlign = TextAlign.Center))
+        Image(
+            provider = ImageProvider(icon),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(Accent),
+            modifier = GlanceModifier.size(30.dp),
+        )
         Spacer(GlanceModifier.height(4.dp))
         Text(title, style = TextStyle(color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center), maxLines = 2)
         if (body != null && !short()) Text(body, style = TextStyle(color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center), maxLines = 2)
@@ -193,22 +245,56 @@ private fun BigNumber(number: Int, label: String, line: String?, onClick: Intent
     }
 }
 
+/**
+ * The child's avatar: their initial on the same two-colour gradient as in the
+ * app (seeded with the kid key, so it matches every screen and survives a rename).
+ * [ring] marks the child the map shows; [dim] the others.
+ */
 @Composable
-private fun Avatar(name: String, sizeDp: Int) {
-    Text(
-        name.trim().take(1).uppercase().ifBlank { "?" },
-        modifier = GlanceModifier
-            .size(sizeDp.dp)
-            .background(ImageProvider(R.drawable.widget_avatar))
-            .padding(top = (sizeDp / 5).dp),
-        style = TextStyle(color = Navy, fontSize = (sizeDp * 0.45f).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+private fun Avatar(name: String, kidKey: String, sizeDp: Int, ring: Boolean = false, dim: Boolean = false) {
+    val density = LocalContext.current.resources.displayMetrics.density.coerceAtMost(2f)
+    val px = (sizeDp * density).toInt().coerceAtLeast(16)
+    Image(
+        provider = ImageProvider(avatarBitmap(name, kidKey, px, ring, dim)),
+        contentDescription = null,
+        modifier = GlanceModifier.size(sizeDp.dp),
     )
+}
+
+private fun avatarBitmap(name: String, kidKey: String, px: Int, ring: Boolean, dim: Boolean): Bitmap {
+    val colors = com.shahaabapps.core.ui.theme.Brand.avatarColors(kidKey).map { it.toArgb() }
+    val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    val r = px / 2f
+    val inset = if (ring) px * 0.08f else 0f
+    paint.shader = android.graphics.LinearGradient(
+        0f, 0f, px.toFloat(), px.toFloat(), colors.first(), colors.last(), android.graphics.Shader.TileMode.CLAMP,
+    )
+    if (dim) paint.alpha = 140
+    canvas.drawCircle(r, r, r - inset, paint)
+    paint.shader = null
+    if (ring) {
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeWidth = px * 0.06f
+        paint.color = android.graphics.Color.WHITE
+        canvas.drawCircle(r, r, r - paint.strokeWidth / 2f, paint)
+        paint.style = android.graphics.Paint.Style.FILL
+    }
+    paint.color = android.graphics.Color.WHITE
+    if (dim) paint.alpha = 170
+    paint.textSize = (px - 2 * inset) * 0.44f
+    paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+    paint.textAlign = android.graphics.Paint.Align.CENTER
+    val initial = name.trim().take(1).uppercase().ifBlank { "?" }
+    canvas.drawText(initial, r, r - (paint.descent() + paint.ascent()) / 2f, paint)
+    return bitmap
 }
 
 @Composable
 private fun SignedOut() {
     val context = LocalContext.current
-    Empty("🔒", "Open Watch Dog", "Sign in to see your family here", openApp(context, null, null))
+    Empty(R.drawable.ic_widget_lock, "Open Watch Dog", "Sign in to see your family here", openApp(context, null, null))
 }
 
 // ---------------------------------------------------------------- map widget
@@ -237,40 +323,65 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
     val context = LocalContext.current
     val narrow = narrow()
     val large = !narrow && !short()
+    val openMap = actionStartActivity(openApp(context, child?.id, if (child != null) WatchdogMessagingService.ACTION_OPEN_MAP else null))
+    val kids = snapshot.children
+    // Two or three children fit as avatars across the top (tap one to show it);
+    // more, or a small widget, step through them with the arrow.
+    val pickers = !narrow && kids.size in 2..3
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
             .cornerRadius(28.dp)
             .background(ImageProvider(R.drawable.widget_map_bg))
-            .clickable(actionStartActivity(openApp(context, child?.id, if (child != null) WatchdogMessagingService.ACTION_OPEN_MAP else null))),
+            .clickable(openMap),
     ) {
         if (map != null) {
             Image(
                 provider = ImageProvider(map),
-                contentDescription = "Map",
+                contentDescription = child?.let { "Map of where ${it.name} was last seen" } ?: "Map",
                 contentScale = ContentScale.Crop,
                 modifier = GlanceModifier.fillMaxSize(),
             )
         }
         Column(modifier = GlanceModifier.fillMaxSize()) {
             Row(
-                modifier = GlanceModifier.fillMaxWidth().padding(if (narrow) 8.dp else 12.dp),
+                modifier = GlanceModifier.fillMaxWidth().padding(if (narrow) 2.dp else 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (narrow) {
-                    if (child != null && child.batteryPercent > 0) Battery(child)
-                } else {
-                    Text(
-                        "●  WATCH DOG",
-                        modifier = GlanceModifier.background(ImageProvider(R.drawable.widget_glass_pill)).padding(horizontal = 10.dp, vertical = 5.dp),
-                        style = TextStyle(color = White, fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                    )
+                when {
+                    pickers -> kids.forEach { k ->
+                        Box(
+                            modifier = GlanceModifier
+                                .size(48.dp)
+                                .clickable(actionRunCallback<SelectChildAction>(actionParametersOf(SelectChildAction.CHILD to k.id)))
+                                .semantics { contentDescription = if (k.id == child?.id) "${k.name}, shown" else "Show ${k.name}" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Avatar(k.name, k.kidKey, 32, ring = k.id == child?.id, dim = k.id != child?.id)
+                        }
+                    }
+                    narrow -> {
+                        Spacer(GlanceModifier.width(6.dp))
+                        if (child != null && child.batteryPercent > 0) Battery(child)
+                    }
+                    else -> {
+                        Spacer(GlanceModifier.width(8.dp))
+                        Text(
+                            "WATCH DOG",
+                            modifier = GlanceModifier.background(ImageProvider(R.drawable.widget_glass_pill)).padding(horizontal = 10.dp, vertical = 5.dp),
+                            style = TextStyle(color = White, fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                        )
+                    }
                 }
                 Spacer(GlanceModifier.defaultWeight())
-                if (!narrow) GlassButton("↻", actionRunCallback<RefreshAction>(), 34)
-                if (snapshot.children.size > 1) {
-                    if (!narrow) Spacer(GlanceModifier.width(8.dp))
-                    GlassButton("›", actionRunCallback<NextChildAction>(), if (narrow) 28 else 34)
+                if (!narrow) {
+                    IconButton(R.drawable.ic_widget_refresh, "Refresh", actionRunCallback<RefreshAction>(), White, R.drawable.widget_glass_circle, 34)
+                }
+                if (kids.size > 1 && !pickers) {
+                    IconButton(
+                        R.drawable.ic_widget_chevron_right, "Show next child", actionRunCallback<NextChildAction>(),
+                        White, R.drawable.widget_glass_circle, if (narrow) 28 else 34,
+                    )
                 }
             }
             Spacer(GlanceModifier.defaultWeight())
@@ -290,7 +401,7 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
                     !snapshot.signedIn -> Text("Open Watch Dog to sign in", style = TextStyle(color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 2)
                     child == null -> Text("No children linked yet", style = TextStyle(color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 2)
                     else -> {
-                        Avatar(child.name, if (narrow) 26 else if (large) 44 else 38)
+                        Avatar(child.name, child.kidKey, if (narrow) 26 else if (large) 44 else 38)
                         Spacer(GlanceModifier.width(if (narrow) 8.dp else 10.dp))
                         Column(modifier = GlanceModifier.defaultWeight()) {
                             Text(
@@ -298,17 +409,22 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
                                 style = TextStyle(color = White, fontSize = if (narrow) 14.sp else if (large) 19.sp else 17.sp, fontWeight = FontWeight.Bold),
                                 maxLines = 1,
                             )
+                            // When the location was taken (not when the widget last
+                            // refreshed), as a clock time that stays true between redraws.
                             Text(
                                 when {
                                     child.latitude == null -> if (narrow) "No location yet" else "Waiting for a location"
-                                    narrow -> ago(child.locationAtMillis)
-                                    else -> "Seen ${ago(child.locationAtMillis)}"
+                                    narrow -> clock(child.locationAtMillis)
+                                    else -> "Seen ${clock(child.locationAtMillis)}"
                                 },
                                 style = TextStyle(color = WhiteSoft, fontSize = if (narrow) 11.sp else 12.sp),
                                 maxLines = 1,
                             )
                         }
                         if (!narrow && child.batteryPercent > 0) Battery(child)
+                        if (!narrow) {
+                            IconButton(R.drawable.ic_widget_chevron_right, "Open map", openMap, White, R.drawable.widget_glass_circle, 30)
+                        }
                     }
                 }
             }
@@ -318,28 +434,29 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
 
 @Composable
 private fun Battery(child: WidgetChild) {
-    Text(
-        (if (child.charging) "⚡ " else "") + "${child.batteryPercent}%",
-        modifier = GlanceModifier.background(ImageProvider(R.drawable.widget_glass_pill)).padding(horizontal = 9.dp, vertical = 4.dp),
-        style = TextStyle(
-            color = if (child.batteryPercent <= 15 && !child.charging) FixedColor(Color(0xFFFF8A8A)) else White,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-        ),
-    )
-}
-
-@Composable
-private fun GlassButton(glyph: String, action: androidx.glance.action.Action, sizeDp: Int) {
-    Text(
-        glyph,
+    val low = child.batteryPercent <= 15 && !child.charging
+    val color = if (low) FixedColor(Color(0xFFFF8A8A)) else White
+    Row(
         modifier = GlanceModifier
-            .size(sizeDp.dp)
-            .background(ImageProvider(R.drawable.widget_glass_circle))
-            .clickable(action)
-            .padding(top = (sizeDp / 12).dp),
-        style = TextStyle(color = White, fontSize = (sizeDp / 2).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-    )
+            .background(ImageProvider(R.drawable.widget_glass_pill))
+            .padding(start = 6.dp, end = 9.dp, top = 4.dp, bottom = 4.dp)
+            .semantics {
+                contentDescription = "Battery ${child.batteryPercent}%" + if (child.charging) ", charging" else ""
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            provider = ImageProvider(if (child.charging) R.drawable.ic_widget_bolt else R.drawable.ic_widget_battery),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(color),
+            modifier = GlanceModifier.size(13.dp),
+        )
+        Spacer(GlanceModifier.width(3.dp))
+        Text(
+            "${child.batteryPercent}%",
+            style = TextStyle(color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+        )
+    }
 }
 
 // ---------------------------------------------------------------- recent apps widget
@@ -377,7 +494,7 @@ private fun AppsContent(snapshot: WidgetSnapshot, icons: Map<String, Bitmap?>) {
             narrow && short -> {
                 val first = snapshot.apps.firstOrNull()
                 if (first == null) {
-                    Empty("✨", "No new apps", null)
+                    Empty(R.drawable.ic_widget_apps, "No new apps", null)
                 } else {
                     BigNumber(
                         if (toReview > 0) toReview else snapshot.apps.size,
@@ -388,8 +505,9 @@ private fun AppsContent(snapshot: WidgetSnapshot, icons: Map<String, Bitmap?>) {
                 }
             }
             snapshot.apps.isEmpty() -> {
-                Header("New apps", if (short) null else "Installed in the last 14 days")
-                Empty("✨", "Nothing new", "No apps installed in the last 14 days")
+                // One message, not the same thing in the header and the body.
+                Header("New apps", null)
+                Empty(R.drawable.ic_widget_apps, "Nothing new", "No apps installed in the last 14 days")
             }
             // 4 x 2: a row of tiles.
             short -> {
@@ -544,31 +662,37 @@ private fun RequestsContent(snapshot: WidgetSnapshot) {
             narrow && short -> {
                 val first = snapshot.requests.firstOrNull()
                 if (first == null) {
-                    Empty("✅", "No requests", null)
+                    Empty(R.drawable.ic_widget_check_circle, "All caught up", null)
                 } else {
                     BigNumber(n, if (n == 1) "request" else "requests", "${first.childName} ${first.text}", view(first))
                 }
             }
+            // One message, not the same thing in the header and the body.
             n == 0 -> {
-                Header("Requests", if (short) null else "All caught up")
-                Empty("✅", "No requests", "Your children's asks will show up here")
+                Header("Requests", null)
+                Empty(R.drawable.ic_widget_check_circle, "All caught up", "No asks right now")
             }
-            // 4 x 2: the newest ask with its buttons; the rest are counted.
-            short -> {
-                Header("Requests", if (n > 1) "+${n - 1} more" else null, badge = n)
-                RequestCard(snapshot.requests.first(), compactButtons = false, onOpen = view(snapshot.requests.first()))
+            // Short, or narrow: the newest ask whole, with its buttons; the rest
+            // are counted (a second card would be cut off half-way).
+            short || narrow -> {
+                val first = snapshot.requests.first()
+                Header("Requests", if (n > 1 && !narrow) "+${n - 1} more" else null, badge = n, refresh = !narrow)
+                RequestCard(first, compactButtons = narrow, onOpen = view(first))
+                if (narrow && n > 1) {
+                    Text(
+                        "+${n - 1} more",
+                        modifier = GlanceModifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp).clickable(actionStartActivity(view(first))),
+                        style = TextStyle(color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                    )
+                }
             }
             else -> {
-                Header(
-                    "Requests",
-                    if (narrow) null else if (n == 1) "1 ask waiting" else "$n asks waiting",
-                    badge = n,
-                    refresh = !narrow,
-                )
+                Header("Requests", if (n == 1) "1 ask waiting" else "$n asks waiting", badge = n)
                 LazyColumn {
                     items(snapshot.requests, itemId = { it.requestId.hashCode().toLong() }) { r ->
                         Column {
-                            RequestCard(r, compactButtons = narrow, onOpen = view(r))
+                            RequestCard(r, compactButtons = false, onOpen = view(r))
                             Spacer(GlanceModifier.height(8.dp))
                         }
                     }
@@ -580,6 +704,7 @@ private fun RequestsContent(snapshot: WidgetSnapshot) {
 
 @Composable
 private fun RequestCard(r: WidgetRequest, compactButtons: Boolean, onOpen: Intent) {
+    val context = LocalContext.current
     Column(
         modifier = GlanceModifier
             .fillMaxWidth()
@@ -591,48 +716,82 @@ private fun RequestCard(r: WidgetRequest, compactButtons: Boolean, onOpen: Inten
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!compactButtons) {
-                Avatar(r.childName, 32)
+                Avatar(r.childName, r.kidKey, 32)
                 Spacer(GlanceModifier.width(10.dp))
             }
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(r.childName, style = TextStyle(color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
                 Text(r.text, style = TextStyle(color = Ink, fontSize = 13.sp), maxLines = if (compactButtons) 3 else 2)
             }
-            if (!compactButtons) Text(ago(r.createdAtMillis), style = TextStyle(color = Muted, fontSize = 11.sp))
+            if (!compactButtons) Text(clock(r.createdAtMillis), style = TextStyle(color = Muted, fontSize = 11.sp))
         }
-        Spacer(GlanceModifier.height(if (compactButtons) 8.dp else 10.dp))
+        Spacer(GlanceModifier.height(if (compactButtons) 6.dp else 8.dp))
+        // Approve grants what one tap in the app would (see AskText); asks that
+        // change a rule for good open the app's confirm instead.
+        val approve = if (r.approveMinutes > 0) {
+            actionRunCallback<RespondAction>(
+                actionParametersOf(
+                    RespondAction.CHILD to r.childId,
+                    RespondAction.REQUEST to r.requestId,
+                    RespondAction.APPROVED to true,
+                    RespondAction.MINUTES to r.approveMinutes,
+                ),
+            )
+        } else {
+            actionStartActivity(openApp(context, r.childId, WatchdogMessagingService.ACTION_APPROVE, requestId = r.requestId))
+        }
+        val notNow = actionRunCallback<RespondAction>(
+            actionParametersOf(
+                RespondAction.CHILD to r.childId,
+                RespondAction.REQUEST to r.requestId,
+                RespondAction.APPROVED to false,
+            ),
+        )
+        val approveLabel = if (r.approveMinutes > 0) {
+            "Approve for ${com.shahaabapps.watchdog.messaging.AskText.duration(r.approveMinutes)}"
+        } else "Approve"
         Row(modifier = GlanceModifier.fillMaxWidth()) {
-            ActionButton(if (compactButtons) "✓" else "Approve", primary = true, r, approved = true)
+            ActionButton(if (compactButtons) null else "Approve", approveLabel, R.drawable.ic_widget_check, primary = true, approve)
             Spacer(GlanceModifier.width(8.dp))
-            ActionButton(if (compactButtons) "✕" else "Not now", primary = false, r, approved = false)
+            ActionButton(if (compactButtons) null else "Not now", "Not now", R.drawable.ic_widget_close, primary = false, notNow)
         }
     }
 }
 
+/** A 48dp-high answer button: its label, or (when narrow) just its icon. */
 @Composable
-private fun androidx.glance.layout.RowScope.ActionButton(label: String, primary: Boolean, r: WidgetRequest, approved: Boolean) {
-    Text(
-        label,
+private fun androidx.glance.layout.RowScope.ActionButton(
+    label: String?,
+    description: String,
+    icon: Int,
+    primary: Boolean,
+    action: androidx.glance.action.Action,
+) {
+    val color = if (primary) OnPrimary else Accent
+    Box(
         modifier = GlanceModifier
             .defaultWeight()
+            .height(48.dp)
             .background(ImageProvider(if (primary) R.drawable.widget_btn_primary else R.drawable.widget_btn_secondary))
-            .padding(vertical = 9.dp)
-            .clickable(
-                actionRunCallback<RespondAction>(
-                    actionParametersOf(
-                        RespondAction.CHILD to r.childId,
-                        RespondAction.REQUEST to r.requestId,
-                        RespondAction.APPROVED to approved,
-                    ),
-                ),
-            ),
-        style = TextStyle(
-            color = if (primary) OnPrimary else Accent,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        ),
-    )
+            .clickable(action)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (label == null) {
+            Image(
+                provider = ImageProvider(icon),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(color),
+                modifier = GlanceModifier.size(22.dp),
+            )
+        } else {
+            Text(
+                label,
+                style = TextStyle(color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 // ---------------------------------------------------------------- actions
@@ -656,19 +815,34 @@ class NextChildAction : ActionCallback {
     }
 }
 
+/** Shows the tapped child on the map widgets. */
+class SelectChildAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val childId = parameters[CHILD] ?: return
+        WidgetStore.setMapChildId(context, childId)
+        ChildMapWidget().updateAll(context)
+    }
+
+    companion object {
+        val CHILD = ActionParameters.Key<String>("childId")
+    }
+}
+
 /** Approve / Not now on a request, straight from the widget. */
 class RespondAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val childId = parameters[CHILD] ?: return
         val requestId = parameters[REQUEST] ?: return
         val approved = parameters[APPROVED] ?: return
+        val minutes = parameters[MINUTES] ?: 0
         // Hide it at once (here and in the notification shade); a failed answer
         // comes back with the next refresh.
         WidgetStore.removeRequest(context, requestId)
         RequestsWidget().updateAll(context)
-        runCatching { androidx.core.app.NotificationManagerCompat.from(context).cancel(requestId.hashCode()) }
+        com.shahaabapps.watchdog.messaging.RequestNotices.answered(context, requestId)
+        val grantUntil = if (approved && minutes > 0) System.currentTimeMillis() + minutes * 60_000L else 0L
         val result = withTimeoutOrNull(8_000L) {
-            WidgetRefresher.deps(context).requests().respond(childId, requestId, approved)
+            WidgetRefresher.deps(context).requests().respond(childId, requestId, approved, grantUntil)
         }
         Diag.action("widget.respond", "approved=$approved ok=${result is com.shahaabapps.core.common.AppResult.Success}")
         if (result !is com.shahaabapps.core.common.AppResult.Success) WidgetRefreshWorker.refreshNow(context)
@@ -678,6 +852,7 @@ class RespondAction : ActionCallback {
         val CHILD = ActionParameters.Key<String>("childId")
         val REQUEST = ActionParameters.Key<String>("requestId")
         val APPROVED = ActionParameters.Key<Boolean>("approved")
+        val MINUTES = ActionParameters.Key<Int>("minutes")
     }
 }
 

@@ -258,6 +258,22 @@ internal fun ScreenshotViewer(
         return
     }
     val context = androidx.compose.ui.platform.LocalContext.current
+    // Deleting one screenshot asks first, with the same dialog as deleting several
+    // (it used to delete at once, a tap away from Share and Save).
+    var confirmDelete by remember { mutableStateOf<LocalShot?>(null) }
+    confirmDelete?.let { shot ->
+        com.shahaabapps.core.ui.components.ConfirmDialog(
+            title = "Delete this screenshot?",
+            message = "It's removed from this phone and won't download again. This can't be undone.",
+            confirmText = "Delete",
+            destructive = true,
+            onConfirm = {
+                confirmDelete = null
+                onDelete(shot)
+            },
+            onDismiss = { confirmDelete = null },
+        )
+    }
     val pagerState = rememberPagerState(
         initialPage = startIndex.coerceIn(0, shots.lastIndex),
         pageCount = { shots.size },
@@ -318,7 +334,7 @@ internal fun ScreenshotViewer(
                     IconButton(onClick = { current?.let { shareLocalShot(context, it) } }) {
                         Icon(Icons.Filled.Share, contentDescription = "Share", tint = Color.White)
                     }
-                    IconButton(onClick = { current?.let { onDelete(it) } }) {
+                    IconButton(onClick = { current?.let { confirmDelete = it } }) {
                         Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = Color.White)
                     }
                 }

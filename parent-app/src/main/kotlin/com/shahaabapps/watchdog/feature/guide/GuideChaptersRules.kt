@@ -1,0 +1,210 @@
+package com.shahaabapps.watchdog.feature.guide
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.ChildCare
+import androidx.compose.material.icons.filled.GetApp
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.QuestionAnswer
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.VerifiedUser
+
+private fun step(title: String, body: String) = GuideStep(title, body)
+
+/** The App guide's chapters from "Rules" on (rules, family and account, the child's side, help), in reading order. */
+internal val rulesChapters: List<GuideChapter> = listOf(
+    GuideChapter(
+        id = "app_rules",
+        title = "App rules and limits",
+        icon = Icons.Filled.Timer,
+        tagline = "Block an app, supervise it, cap it, or set its hours.",
+        whereToFind = "Apps → tap an app",
+        steps = listOf(
+            step("Allowed, Supervised or Blocked", "\"Allowed\" follows the limit and hours below. \"Blocked\" blocks the app at all times; its limit and hours are kept for when you allow it again."),
+            step("Supervised", "The app stays allowed, and Shield sends you screenshots of it at random moments while it's open: every 5 minutes, or 1, 2 or 4 a minute. Your child sees a short notice when a supervised app opens. Apps that hide their screen, such as banking apps, show \"This app hides its screen\" instead."),
+            step("See the screenshots", "Supervised apps are marked \"Supervised\". Tap \"Supervised apps\" at the top of Apps, or \"View screenshots\" in an app's rule, to see them by visit. They stay on the server for 3 days and on your phone for 14."),
+            step("Daily limit", "Pick \"15m\", \"30m\", \"1h\", \"2h\" or \"3h\" as the most time per day, or \"No limit\"."),
+            step("Allowed hours", "Tap \"Add hours\" to add a window, which starts as 8:00 AM – 11:00 AM. Tap a time to change it, or X to remove the window. Outside these windows the app is blocked."),
+            step("Save or remove", "Tap \"Save\" to send the rule to your child's phone. To clear a rule, tap \"Remove rule\", then \"Remove\"."),
+        ),
+        tip = "If you swipe the sheet away without saving, your changes are lost. Limits and hours follow your child's time zone, set in Focus times. Changing a rule cancels any extra time you approved earlier for that app.",
+    ),
+    GuideChapter(
+        id = "requests",
+        title = "Requests and notifications",
+        icon = Icons.Filled.QuestionAnswer,
+        tagline = "Answer your child's asks.",
+        whereToFind = "Dashboard → bell",
+        steps = listOf(
+            step("Your child asks", "Your child can ask for more time, to unlock an app, to stay up later, to use an app during school, or to use a blocked app supervised. Their requests show under \"REQUESTS\"."),
+            step("Approve", "One tap gives what your child asked for, or 30 minutes. \"Other options\" lists other lengths, \"Until a time\", and for a blocked app \"Always\" or \"Supervised\". Supervised makes the app Supervised until you change it in Apps."),
+            step("Not now", "\"Not now\" turns the request down; it doesn't snooze it. Tap \"Undo\" within a few seconds to take it back. Your child is told kindly and can ask again later."),
+            step("From a notification", "\"Approve\" on the notification opens the options in Watch Dog. \"Not now\" answers straight away, with Undo. The bell keeps answered asks and blocked apps under \"Today\" and \"Earlier\"."),
+            step("Place history", "\"TODAY\" and \"EARLIER\" list arrivals and departures. \"Clear all\" deletes this history straight away, for every parent."),
+        ),
+        tip = "Safety alerts, such as protection being turned off or fake GPS, arrive only as phone notifications. They don't appear on this screen.",
+    ),
+    GuideChapter(
+        id = "focus_modes",
+        title = "Bedtime and School",
+        icon = Icons.Filled.Bedtime,
+        tagline = "Set the hours when apps pause.",
+        whereToFind = "Dashboard → Focus times",
+        steps = listOf(
+            step("Time zone", "Schedules follow your child's home time zone. Tap the time zone row, then choose \"Use the phone's zone\" or search for a city. Your choice saves as soon as you pick it."),
+            step("Turn a mode on", "Switch on \"Bedtime\" or \"School\". Apps are blocked during these hours, but phone calls still work."),
+            step("Set times and days", "Tap \"Start\" or \"End\" to pick a time. A window can run past midnight. Tap the letters M T W T F S S to choose the days."),
+            step("Allowed apps", "Tap \"Allowed apps\", tick the apps that stay usable, then tap \"Done\". \"None — everything is blocked\" means no apps are allowed."),
+            step("Save", "Tap \"Save\" to send both modes to your child's phone. The Dashboard then shows a banner such as \"Bedtime at 9:00 PM\"."),
+        ),
+        tip = "If you swipe the sheet away without tapping Save, changes to times, days and apps are lost. If your child's phone stays on another time zone for 2 hours, you get a \"Travelling\" alert.",
+    ),
+    GuideChapter(
+        id = "protection",
+        title = "Protection",
+        icon = Icons.Filled.Lock,
+        tagline = "Keep Shield on, and new apps in check.",
+        whereToFind = "Dashboard → PROTECTION → Prevent uninstall",
+        steps = listOf(
+            step("Prevent uninstall", "Turn on \"Prevent uninstall\", type a \"New removal PIN (15–20 digits)\", and tap \"Save\". Write the PIN down: Watch Dog can never show it again, only reset it."),
+            step("Finish on their phone", "On your child's phone, open Shield → Me → \"Protect this app\", tap \"Enable\", then \"Activate this device admin app\". Until then, the \"Protection incomplete\" card on Home offers \"Ask {child}'s phone to turn it on\"."),
+            step("Lock Shield's settings", "This keeps your child out of the Settings pages that could switch Shield off. Your removal PIN unlocks them on the phone."),
+            step("New apps", "New apps your child installs are blocked, or work with a screenshot every minute, until you decide (choose which in Protection). They appear on the Dashboard under \"NEW APPS TO REVIEW\", where you tap \"Keep supervised\", \"Allow\" or \"Block\"."),
+            step("Block pop-up and split-screen view", "Choose \"Off\", \"Bedtime & school\" or \"Always\": while it's on, an app your child opens in a pop-up window, split screen or picture-in-picture is covered and closed, so blocked apps can't hide there."),
+            step("Choose your alerts", "Under \"Alerts\", turn \"Protection turned off\", \"Date or time changed\", \"Fake GPS\", \"Travelling\" and \"Not checking in\" on or off. \"Protection turned off\" also covers USB debugging being turned on and a parent's phone waiting for approval on your child's phone."),
+        ),
+        tip = "Changes here apply only when you tap \"Save\". \"Reset PIN\" sets a new PIN, and turning protection off keeps the old one. Choosing \"Allow\" for a new app also removes any limit or hours you set for it.",
+    ),
+    GuideChapter(
+        id = "app_installs",
+        title = "App installs",
+        icon = Icons.Filled.GetApp,
+        tagline = "Control apps from outside the Play Store.",
+        whereToFind = "Dashboard → Protection → New apps → Apps from outside the Play Store",
+        steps = listOf(
+            step("Switch it on", "Turn on \"Control sideloaded installs\" to block apps installed or updated from outside the Play Store."),
+            step("Pick a mode", "Turn on \"Allow only the apps I pick\" to block everything you haven't picked. Leave it off to block only the apps you pick."),
+            step("Choose apps", "Flip the switch next to each app. You can search by name or package, and sort with \"Selected first\", \"Name A–Z\", \"Name Z–A\" or \"Package\"."),
+            step("Add by package name", "For an app that isn't on the phone yet, type its package name (for example com.android.chrome). Then tap \"Allow this package\" or \"Block this package\"."),
+            step("File access needed", "Shield needs All-files access on your child's phone for this to work. If it's missing, tap \"Request\" on the \"Install control (file access)\" row on the Phone screen (Dashboard → Phone details)."),
+        ),
+        tip = "Every change saves straight away, so there's no Save button. Installs from a computer over USB can't be stopped, but you are notified about them.",
+    ),
+    GuideChapter(
+        id = "alerts",
+        title = "Alerts you'll get",
+        icon = Icons.Filled.NotificationsActive,
+        tagline = "What pings your phone, and why.",
+        whereToFind = "Android notification shade → Watch Dog",
+        steps = listOf(
+            step("Allow notifications", "When Watch Dog first opens, it asks to send notifications. Tap \"Allow\", or alerts can't reach you."),
+            step("Places", "You get \"{child} arrived at …\" and \"{child} left …\" for places that have alerts on. The place name is decrypted on your phone, so the server never sees it."),
+            step("Requests and new apps", "Requests from your child come with \"Approve\" and \"Not now\" buttons. \"New app on {child}'s phone\" means Shield blocked an app that was just installed."),
+            step("Blocked apps", "\"{child} tried to open …\" says which blocked app and why, such as \"Bedtime\" or \"Daily limit reached\". You get at most one per app every 10 minutes, with \"tried 4 times\" when your child kept trying. Tap it to see that app's rules. The app's name is decrypted on your phone, so the server never sees it."),
+            step("Protection changes", "\"Shield protection changed on {child}'s phone\" means something was weakened, such as app blocking, the clock, fake GPS or USB debugging. It also comes when a parent's phone (yours or someone else's) is waiting for \"Approve a parent's phone?\" on your child's phone; tapping \"Approve\" in Shield clears it. If that wasn't you, someone may have your Watch Dog login. While something stays off, \"{child}'s phone isn't fully protected\" reminds you once a day."),
+            step("Check-ins and travel", "\"No contact with {child}'s phone\" means Shield hasn't checked in for 3 hours, and \"{child}'s phone is back\" follows when it does. A time-zone alert suggests switching Focus when your child travels."),
+            step("Family changes", "You're told when a parent is added or removed, and when a reinstalled phone is restored. These alerts can't be turned off."),
+            step("Tune them", "Turn safety alerts on or off for each child in Dashboard → Protection → \"Alerts\". In Android settings, Watch Dog's notifications are grouped as \"Place alerts\", \"Child requests\" and \"Blocked apps\"."),
+        ),
+        tip = "Muting \"Place alerts\" in Android also mutes safety and family alerts. Signing out stops all alerts on this phone.",
+    ),
+    GuideChapter(
+        id = "manage_children",
+        title = "Children and co-parents",
+        icon = Icons.Filled.People,
+        tagline = "Parents, restores and removals.",
+        whereToFind = "Dashboard → name pill → Manage children",
+        steps = listOf(
+            step("See every child", "Each card shows \"Online\" or \"Offline\". Tap ⋮ for \"Parents\", the restore options and \"Remove\"."),
+            step("Parents of a child", "Tap ⋮ → \"Parents\" to see every parent account. Yours is marked \"(you)\"."),
+            step("Remove another parent", "Tap \"Remove\" next to a parent, then \"Ask to remove\". Nothing changes until it's approved on your child's phone, and every parent is told."),
+            step("Reinstalled Shield?", "Don't add the phone as a new child. On that phone, open Shield and tap \"Reconnecting this child's device? Skip setup\" to show its QR code."),
+            step("Restore it", "In Watch Dog, tap ⋮ → \"Restore reinstalled phone: scan its code\" (or \"choose a photo of the code\") and scan that code. Your child keeps their places, rules and history, and Shield restarts once."),
+            step("Restore waiting", "If another parent also looks after this child, the restore waits 30 minutes. During that time, any parent can tap \"Restore waiting · Cancel\" to stop it."),
+            step("Remove a child", "Tap ⋮ → \"Remove\", then \"Remove\" again to confirm. This unlinks only your account. If you were the last parent, Shield's restrictions turn off on that phone."),
+        ),
+        tip = "A restore only works once Shield has stopped checking in from the original install, so wait 10 minutes after reinstalling. A request to remove a parent expires after 24 hours.",
+    ),
+    GuideChapter(
+        id = "settings",
+        title = "Settings",
+        icon = Icons.Filled.Settings,
+        tagline = "Appearance, maps and your account.",
+        whereToFind = "Dashboard → name pill → Settings",
+        steps = listOf(
+            step("Appearance", "Pick \"System\", \"Light\" or \"Dark\". The change applies right away."),
+            step("Map style", "Pick \"3D\", \"Standard\", \"Bright\", \"Muted\", \"Dark\" or \"Auto\" (dark at night). Every map in Watch Dog uses your choice."),
+            step("Reset password", "Tap \"Reset password\", then \"Send link\", to email yourself a link for setting a new password."),
+            step("Sign out", "\"Sign out\" works at once, without asking first. This phone stops getting alerts, and your children's phones stop sharing data with it. Signing back in on the same phone doesn't need a new approval on your child's phone."),
+            step("About", "Scroll down to see your version number and \"What's new\"."),
+        ),
+        tip = "Appearance and map style are saved on this phone only. \"Log out\" in the Your children sheet does the same as \"Sign out\".",
+    ),
+    GuideChapter(
+        id = "security",
+        title = "Two-factor and password",
+        icon = Icons.Filled.VerifiedUser,
+        tagline = "A second lock on your account.",
+        whereToFind = "Dashboard → name pill → Settings → Two-factor authentication",
+        steps = listOf(
+            step("Turn on", "Tap \"Turn on\". If asked, tap \"Send verification email\", tap the link in the email, then \"I've verified — continue\". Re-enter your password and tap \"Continue\"."),
+            step("Link your authenticator", "Scan the QR code with Google Authenticator or a similar app, or tap the setup key to copy it. Enter the 6-digit code and tap \"Verify & turn on\"."),
+            step("Save your backup codes", "You get 10 backup codes, shown only this once. Use \"Copy all\" or \"Share / save\" to keep them somewhere safe, then tap \"I've saved them\"."),
+            step("Manage backup codes", "The Backup codes card shows how many you have left. \"Get new backup codes\" gives you a new set, and the old codes stop working."),
+            step("Turn it off", "Tap \"Turn off two-factor authentication\" and confirm with your password and a code."),
+            step("Change password", "In Settings, tap \"Change password\". Enter your current password and the new one twice, then tap \"Change password\". If two-factor is on, you also enter a code."),
+        ),
+        tip = "If you sign in with a backup code, two-factor turns off and a \"Two-factor is off\" notice offers \"Set up now\". The two-factor screens can't be screenshotted, which keeps your codes safe.",
+    ),
+    GuideChapter(
+        id = "diagnostics",
+        title = "Diagnostics",
+        icon = Icons.Filled.BugReport,
+        tagline = "A log to help fix problems.",
+        whereToFind = "Dashboard → name pill → Settings → Diagnostics",
+        steps = listOf(
+            step("Collect diagnostics", "This is on by default. It records errors, warnings and actions with their date and time. It never records locations or content."),
+            step("Choose a log", "Pick \"This phone\", \"My account (all my phones)\" or one of your children's phones. The log loads straight away; tap \"Refresh\" to reload it."),
+            step("Read the events", "The newest events come first. Errors are red, warnings amber, and everything else grey."),
+            step("Send it", "Tap \"Copy\" or \"Share\" to send the log to support."),
+        ),
+        tip = "If \"My account\" shows \"alert NOT sent (no phone registered)\", no phone was signed in to get that alert.",
+    ),
+    GuideChapter(
+        id = "child_view",
+        title = "What your child sees",
+        icon = Icons.Filled.ChildCare,
+        tagline = "Shield, from their side.",
+        whereToFind = "Child's phone → Shield → Home · My time · My apps · Me",
+        steps = listOf(
+            step("My apps", "Shield's \"My apps\" tab shows your child which apps are Blocked, Has limits (a limit or set hours) and Supervised, and why. From a blocked app, \"Ask to use it with screenshots\" asks you to let them use it while you get screenshots."),
+            step("You're protected", "Shield's Home tab shows \"You're protected\", today's screen time and their Focus times."),
+            step("Block screens", "When a limit, bedtime or school time starts, your child sees a block screen with a button to ask you. If you approve, the app opens again by itself."),
+            step("Asking you", "\"Ask for more time\" sends you a request for 30 more minutes (shown when a limit, Bedtime or School applies; while waiting, your child can cancel the ask). Block screens offer asks such as \"Ask for 15 more minutes\", \"Ask to allow it\" or, for a blocked app, \"Ask to use it supervised\". Your child then sees \"Sent to your parent. Waiting…\"."),
+            step("What you can see", "Their Me tab shows \"WHAT YOUR PARENT CAN SEE\": location, apps and screen time, their screen when you ask, and battery. It also tells them you can't read their messages or see their photos."),
+            step("Locked settings", "With \"Lock Shield's settings\" on, opening those pages sends them back to the home screen with \"Shield settings are locked. Ask a parent to unlock them.\""),
+        ),
+        tip = "To remove Shield, open Me → SET UP, tap \"Enter PIN\" next to \"Allow removal\" on the \"Uninstall protection\" card, and enter your PIN. This gives a 2-minute window and switches off uninstall protection; if Shield isn't removed, tap \"Enable\" on \"Protect this app\" again.",
+    ),
+    GuideChapter(
+        id = "troubleshooting",
+        title = "Troubleshooting",
+        icon = Icons.Filled.Build,
+        tagline = "Quick fixes for common problems.",
+        whereToFind = "Dashboard → Phone details → Location health",
+        steps = listOf(
+            step("Location unknown", "Check \"LOCATION HEALTH\" on the Dashboard and fix what it says on your child's phone. Then tap \"Refresh\"."),
+            step("Location or history stuck", "This often happens after reinstalling Watch Dog. On your child's phone, open Shield → Me → Settings → \"Re-sync security\". If the Verify banner shows on Home, \"Reconcile secure link\" on its screen does the same from your phone."),
+            step("A new phone for you", "If you signed in on a new phone, or reinstalled Watch Dog (or cleared its data), open Shield on your child's phone and tap \"Approve\" on \"Approve a parent's phone?\". Until then, your new phone can't see their data. Signing out and back in on the same phone doesn't need a new approval. If Shield asks anyway, update both phones to the latest version."),
+            step("You're offline", "You can keep making changes. The pill says \"Waiting to sync\" while you're offline, then \"Syncing…\" and \"Synced\" once you're back online."),
+            step("Pairing won't work", "Scan the newest code from Shield. If the camera doesn't react, use \"Scan QR from gallery\", or leave the screen and open it again."),
+            step("No alerts arriving", "Allow notifications for Watch Dog in Android settings. Then check Diagnostics → \"My account\" to see whether each alert was sent."),
+        ),
+        tip = "If Shield was reinstalled on your child's phone, restore it from Manage children rather than adding a new child.",
+    ),
+)

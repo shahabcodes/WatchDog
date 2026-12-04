@@ -58,10 +58,14 @@ class UsageTracker @Inject constructor(
         }
 
         val e = android.app.usage.UsageEvents.Event()
+        // The last moment the phone was known to be on, for a restart after it died.
+        var lastSeen = 0L
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
             val pkg = e.packageName ?: continue
             val ts = e.timeStamp
+            val before = lastSeen
+            lastSeen = maxOf(lastSeen, ts)
             when (e.eventType) {
                 EVENT_RESUMED -> {
                     val classes = openClasses.getOrPut(pkg) { HashSet() }
@@ -74,9 +78,13 @@ class UsageTracker @Inject constructor(
                     classes -= e.className.orEmpty()
                     if (classes.isEmpty()) close(pkg, ts)
                 }
-                // Screen off or a restart ends every session.
-                EVENT_SCREEN_OFF, EVENT_SHUTDOWN, EVENT_STARTUP ->
+                // Screen off or a shutdown ends every session.
+                EVENT_SCREEN_OFF, EVENT_SHUTDOWN ->
                     openSince.keys.toList().forEach { close(it, ts) }
+                // A start-up after the phone died (no shutdown logged): end what was open
+                // when it was last seen on, not now, or the hours it was off counted.
+                EVENT_STARTUP ->
+                    openSince.keys.toList().forEach { close(it, before) }
             }
         }
         // Only the app last brought forward can still be open; an older one left

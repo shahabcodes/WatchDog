@@ -16,54 +16,31 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DirectionsSubway
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocalAirport
-import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Mosque
-import androidx.compose.material.icons.filled.Park
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.ShoppingBag
-import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shahaabapps.core.model.FocusWindow
-import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.MultiWindowBlock
 import com.shahaabapps.core.model.TrackingMode
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
-import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.GuardianHeader
-import com.shahaabapps.core.ui.components.SectionHeader
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
-import com.shahaabapps.shield.feature.kid.MyApp
-import com.shahaabapps.shield.feature.kid.MyAppsViewModel
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.HorizontalDivider
 import com.shahaabapps.shield.feature.kid.MyAppsState
+import com.shahaabapps.shield.feature.kid.MyAppsViewModel
 
 /**
  * Every rule the parent set in Watch Dog, laid out like Watch Dog's own controls,
@@ -76,7 +53,7 @@ fun RulesScreen(
     appsViewModel: MyAppsViewModel = hiltViewModel(),
     locksViewModel: PhoneLocksViewModel = hiltViewModel(),
 ) {
-    var adding by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     if (adding) {
         AddRestrictionScreen(onBack = { adding = false }, viewModel = locksViewModel)
         return
@@ -156,11 +133,7 @@ fun RulesContent(
 
             // ---- New apps ----------------------------------------------------------
             Section("New apps")
-            val newApps = when {
-                !s.protection.blockNewApps -> 2
-                s.protection.newAppsBlocked -> 0
-                else -> 1
-            }
+            val newApps = newAppsChoice(s.protection)
             CupertinoCard {
                 Choice("Block until reviewed", "Newly installed apps stay blocked until your parent allows them", newApps == 0, divider = true)
                 Choice("Supervise until reviewed", "They work straight away, with a screenshot every minute, until your parent reviews them", newApps == 1, divider = true)
@@ -253,161 +226,5 @@ fun RulesContent(
                 Locked("Blocked app attempts", "When you try to open a blocked app", a.blockedApps, divider = false)
             }
         }
-    }
-}
-
-@Composable
-private fun Section(text: String) {
-    SectionHeader(text = text, modifier = Modifier.padding(start = Spacing.md))
-}
-
-@Composable
-private fun Note(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodySmall,
-        color = AppTheme.colors.secondaryLabel,
-        modifier = Modifier.padding(horizontal = Spacing.md),
-    )
-}
-
-/** A switch the child can see but not move. */
-@Composable
-private fun Locked(title: String, subtitle: String, on: Boolean, divider: Boolean) {
-    CupertinoListRow(
-        title = title,
-        subtitle = subtitle,
-        showDivider = divider,
-        modifier = Modifier.semantics { contentDescription = "$title: ${if (on) "on" else "off"}, set by your parent" },
-        trailing = { LockedSwitch(on) },
-    )
-}
-
-/**
- * The switch in its normal colours (so "on" reads as on), with every touch
- * swallowed so the child can't move it.
- */
-@Composable
-private fun LockedSwitch(on: Boolean) {
-    Box {
-        CupertinoSwitch(checked = on, onCheckedChange = {})
-        Box(
-            Modifier
-                .matchParentSize()
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) awaitPointerEvent().changes.forEach { it.consume() }
-                    }
-                },
-        )
-    }
-}
-
-/** One option of a parent's choice; the chosen one has a tick. */
-@Composable
-private fun Choice(title: String, subtitle: String, selected: Boolean, divider: Boolean) {
-    CupertinoListRow(
-        title = title,
-        subtitle = subtitle,
-        showDivider = divider,
-        trailing = {
-            if (selected) Icon(Icons.Filled.Check, contentDescription = "Chosen by your parent", tint = AppTheme.colors.accent)
-        },
-    )
-}
-
-@Composable
-private fun FocusRow(name: String, icon: ImageVector, w: FocusWindow, label: (String) -> String, divider: Boolean) {
-    val subtitle = if (!w.enabled) {
-        "Off"
-    } else {
-        buildString {
-            append("${clock(w.startMinute)} – ${clock(w.endMinute)} · ${daysLabel(w.days)}")
-            append("\nApps pause")
-            if (w.allowedPackages.isNotEmpty()) {
-                append(", except ")
-                append(w.allowedPackages.map(label).sortedBy { it.lowercase() }.joinToString(", "))
-            }
-        }
-    }
-    CupertinoListRow(
-        title = name,
-        subtitle = subtitle,
-        leadingIcon = icon,
-        showDivider = divider,
-        modifier = Modifier.semantics { contentDescription = "$name: $subtitle" },
-        trailing = { LockedSwitch(w.enabled) },
-    )
-}
-
-@Composable
-private fun AppList(apps: List<MyApp>, empty: String) {
-    if (apps.isEmpty()) {
-        Note(empty)
-        return
-    }
-    CupertinoCard {
-        apps.forEachIndexed { i, app ->
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                ) {
-                    AppIcon(base64 = app.iconBase64, label = app.label, size = 36.dp)
-                    Spacer(Modifier.width(Spacing.md))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(app.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                        Text(app.detail, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
-                    }
-                }
-                if (i < apps.lastIndex) {
-                    HorizontalDivider(
-                        color = AppTheme.colors.separator,
-                        modifier = Modifier.padding(start = Spacing.md + 36.dp + Spacing.md),
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun placeDetail(active: Boolean, trigger: GeofenceTrigger): String = when {
-    !active -> "Alerts off"
-    trigger == GeofenceTrigger.ENTER -> "Your parent is told when you arrive"
-    trigger == GeofenceTrigger.EXIT -> "Your parent is told when you leave"
-    else -> "Your parent is told when you arrive and leave"
-}
-
-private fun placeIcon(key: String?): ImageVector = when (key) {
-    "home" -> Icons.Filled.Home
-    "school" -> Icons.Filled.School
-    "work" -> Icons.Filled.Work
-    "mosque" -> Icons.Filled.Mosque
-    "gym" -> Icons.Filled.FitnessCenter
-    "park" -> Icons.Filled.Park
-    "shop" -> Icons.Filled.ShoppingBag
-    "food" -> Icons.Filled.Restaurant
-    "hospital" -> Icons.Filled.LocalHospital
-    "airport" -> Icons.Filled.LocalAirport
-    "metro" -> Icons.Filled.DirectionsSubway
-    "friends" -> Icons.Filled.Groups
-    else -> Icons.Filled.Place
-}
-
-private fun clock(minuteOfDay: Int): String {
-    val h = (minuteOfDay / 60) % 24
-    val m = minuteOfDay % 60
-    val h12 = if (h % 12 == 0) 12 else h % 12
-    return "%d:%02d %s".format(h12, m, if (h < 12) "AM" else "PM")
-}
-
-private fun daysLabel(days: Set<Int>): String = when {
-    days.size == 7 -> "Every day"
-    days == setOf(1, 2, 3, 4, 5) -> "Weekdays"
-    days == setOf(6, 7) -> "Weekends"
-    days.isEmpty() -> "No days"
-    else -> {
-        val names = listOf("", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-        days.sorted().joinToString(", ") { names.getOrElse(it) { "" } }
     }
 }

@@ -1,0 +1,225 @@
+package com.shahaabapps.watchdog.util
+
+import android.graphics.Paint
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.painter.Painter
+
+// ---- Draw helpers (call inside the OpenFreeMap `overlay` DrawScope) ----
+
+fun DrawScope.drawGeoCircle(
+    controller: OpenFreeMapController,
+    lat: Double,
+    lng: Double,
+    radiusMeters: Double,
+    fill: Color,
+    stroke: Color,
+    strokeWidthPx: Float,
+) {
+    val center = controller.toScreen(lat, lng) ?: return
+    val r = controller.pixelsForMeters(lat, radiusMeters)
+    if (r <= 0f) return
+    drawCircle(color = fill, radius = r, center = center)
+    drawCircle(color = stroke, radius = r, center = center, style = Stroke(width = strokeWidthPx))
+}
+
+fun DrawScope.drawGeoPolygon(
+    controller: OpenFreeMapController,
+    points: List<Pair<Double, Double>>,
+    fill: Color,
+    stroke: Color,
+    strokeWidthPx: Float,
+) {
+    if (points.size < 3) return
+    val path = Path()
+    points.forEachIndexed { i, (la, ln) ->
+        val o = controller.toScreen(la, ln) ?: return
+        if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
+    }
+    path.close()
+    drawPath(path, color = fill)
+    drawPath(path, color = stroke, style = Stroke(width = strokeWidthPx))
+}
+
+fun DrawScope.drawGeoPolyline(
+    controller: OpenFreeMapController,
+    points: List<Pair<Double, Double>>,
+    color: Color,
+    widthPx: Float,
+) {
+    if (points.size < 2) return
+    for (run in visibleRuns(controller, points)) {
+        val path = Path()
+        run.forEachIndexed { i, o -> if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
+        drawPath(path, color = color, style = Stroke(width = widthPx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/**
+ * A Google-Maps-navigation-style route line: a darker casing under a lighter
+ * core, smoothed into a flowing curve (Catmull-Rom spline) instead of jagged
+ * straight segments, with rounded caps/joins.
+ */
+fun DrawScope.drawGeoRoute(
+    controller: OpenFreeMapController,
+    points: List<Pair<Double, Double>>,
+    core: Color,
+    casing: Color,
+    coreWidthPx: Float,
+    casingWidthPx: Float,
+) {
+    if (points.size < 2) return
+    // Draw each visible run separately, so a hidden point (e.g. behind the tilted
+    // camera) breaks the line instead of aborting it or drawing a stray spur.
+    for (run in visibleRuns(controller, points)) {
+        val path = smoothPath(run)
+        drawPath(path, color = casing, style = Stroke(width = casingWidthPx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(path, color = core, style = Stroke(width = coreWidthPx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** Builds a smooth curve through [pts] using a Catmull-Rom → cubic Bézier conversion. */
+private fun smoothPath(pts: List<Offset>): Path {
+    val path = Path()
+    if (pts.isEmpty()) return path
+    path.moveTo(pts[0].x, pts[0].y)
+    if (pts.size < 3) {
+        for (i in 1 until pts.size) path.lineTo(pts[i].x, pts[i].y)
+        return path
+    }
+    for (i in 0 until pts.size - 1) {
+        val p0 = pts[if (i - 1 < 0) 0 else i - 1]
+        val p1 = pts[i]
+        val p2 = pts[i + 1]
+        val p3 = pts[if (i + 2 >= pts.size) pts.size - 1 else i + 2]
+        val c1x = p1.x + (p2.x - p0.x) / 6f
+        val c1y = p1.y + (p2.y - p0.y) / 6f
+        val c2x = p2.x - (p3.x - p1.x) / 6f
+        val c2y = p2.y - (p3.y - p1.y) / 6f
+        path.cubicTo(c1x, c1y, c2x, c2y, p2.x, p2.y)
+    }
+    return path
+}
+
+/** A circular themed badge with a tinted icon, like the old Google map markers. */
+fun DrawScope.drawMapMarker(
+    controller: OpenFreeMapController,
+    lat: Double,
+    lng: Double,
+    accent: Color,
+    diameterPx: Float,
+    icon: Painter? = null,
+    iconPx: Float = diameterPx * 0.55f,
+    ring: Color = Color.White,
+) {
+    val o = controller.toScreen(lat, lng) ?: return
+    val r = diameterPx / 2f
+    // Soft drop shadow for depth.
+    drawCircle(color = Color.Black.copy(alpha = 0.16f), radius = r * 0.98f, center = Offset(o.x, o.y + r * 0.32f))
+    drawCircle(color = ring, radius = r, center = o)
+    drawCircle(color = accent, radius = r * 0.84f, center = o)
+    if (icon != null) {
+        translate(left = o.x - iconPx / 2f, top = o.y - iconPx / 2f) {
+            with(icon) { draw(size = Size(iconPx, iconPx), colorFilter = ColorFilter.tint(Color.White)) }
+        }
+    }
+}
+
+/** A stop pin with a chronological number, matching the timeline list. */
+fun DrawScope.drawNumberedMarker(
+    controller: OpenFreeMapController,
+    lat: Double,
+    lng: Double,
+    accent: Color,
+    diameterPx: Float,
+    number: Int,
+    ring: Color = Color.White,
+) {
+    val o = controller.toScreen(lat, lng) ?: return
+    val r = diameterPx / 2f
+    drawCircle(color = Color.Black.copy(alpha = 0.16f), radius = r * 0.98f, center = Offset(o.x, o.y + r * 0.32f))
+    drawCircle(color = ring, radius = r, center = o)
+    drawCircle(color = accent, radius = r * 0.84f, center = o)
+    val paint = Paint().apply {
+        color = android.graphics.Color.WHITE
+        textAlign = Paint.Align.CENTER
+        textSize = diameterPx * 0.5f
+        isFakeBoldText = true
+        isAntiAlias = true
+    }
+    val baseline = o.y - (paint.descent() + paint.ascent()) / 2f
+    drawContext.canvas.nativeCanvas.drawText(number.toString(), o.x, baseline, paint)
+}
+
+/** A Google-Maps-style "current location" dot: soft halo + white-bordered core. */
+fun DrawScope.drawLiveDot(
+    controller: OpenFreeMapController,
+    lat: Double,
+    lng: Double,
+    accent: Color,
+    coreDiameterPx: Float,
+    haloDiameterPx: Float = coreDiameterPx * 2.8f,
+    pulse: Float = 0f,
+) {
+    val o = controller.toScreen(lat, lng) ?: return
+    val core = coreDiameterPx / 2f
+    // Expanding pulse ring (0..1), fading as it grows.
+    if (pulse > 0f) {
+        val pr = core * 1.1f + pulse * coreDiameterPx * 1.8f
+        drawCircle(color = accent.copy(alpha = 0.32f * (1f - pulse)), radius = pr, center = o)
+    }
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(accent.copy(alpha = 0.26f), accent.copy(alpha = 0.08f), Color.Transparent),
+            center = o,
+            radius = haloDiameterPx / 2f,
+        ),
+        radius = haloDiameterPx / 2f,
+        center = o,
+    )
+    drawCircle(color = Color.White, radius = core * 1.5f, center = o)
+    drawCircle(color = accent, radius = core, center = o)
+    drawCircle(color = Color.White.copy(alpha = 0.85f), radius = core * 0.32f, center = o)
+}
+
+/** A small hollow vertex dot for area drawing. */
+fun DrawScope.drawVertex(
+    controller: OpenFreeMapController,
+    lat: Double,
+    lng: Double,
+    accent: Color,
+    diameterPx: Float,
+) {
+    val o = controller.toScreen(lat, lng) ?: return
+    val r = diameterPx / 2f
+    drawCircle(color = Color.White, radius = r, center = o)
+    drawCircle(color = accent, radius = r, center = o, style = Stroke(width = diameterPx * 0.12f))
+    drawCircle(color = accent, radius = r * 0.5f, center = o)
+}
+
+/** Splits projected points into runs of consecutive visible points (nulls break a run). */
+private fun visibleRuns(controller: OpenFreeMapController, points: List<Pair<Double, Double>>): List<List<Offset>> {
+    val runs = ArrayList<List<Offset>>()
+    var cur = ArrayList<Offset>()
+    for ((la, ln) in points) {
+        val o = controller.toScreen(la, ln)
+        if (o == null) {
+            if (cur.size >= 2) runs.add(cur)
+            cur = ArrayList()
+        } else {
+            cur.add(o)
+        }
+    }
+    if (cur.size >= 2) runs.add(cur)
+    return runs
+}

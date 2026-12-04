@@ -1,0 +1,93 @@
+package com.shahaabapps.watchdog.util
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
+import kotlin.math.abs
+
+/**
+ * Controls an [OpenFreeMap]: holds the live [MapLibreMap], exposes camera moves,
+ * and projects geographic coordinates to screen pixels so overlays (markers,
+ * geofence circles, paths) can be drawn in a Compose Canvas on top of the tiles.
+ */
+class OpenFreeMapController internal constructor(
+    initialLat: Double,
+    initialLng: Double,
+    initialZoom: Double,
+) {
+    internal var map: MapLibreMap? = null
+    /** Bumped on every camera move so overlays re-project. */
+    internal val tick = mutableIntStateOf(0)
+    internal val initial = Triple(initialLat, initialLng, initialZoom)
+
+    fun hasMap(): Boolean = map != null
+
+    fun moveTo(lat: Double, lng: Double, zoom: Double) {
+        map?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lng), zoom))
+    }
+
+    fun animateTo(lat: Double, lng: Double, zoom: Double, durationMs: Int = 700) {
+        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lng), zoom), durationMs)
+    }
+
+    /** Frame all [points] (route + stops) within the viewport with padding. */
+    fun fitBounds(points: List<Pair<Double, Double>>, paddingPx: Int = 140, durationMs: Int = 700) {
+        val m = map ?: return
+        if (points.isEmpty()) return
+        if (points.size == 1) {
+            animateTo(points[0].first, points[0].second, 16.5, durationMs)
+            return
+        }
+        val builder = LatLngBounds.Builder()
+        points.forEach { builder.include(LatLng(it.first, it.second)) }
+        runCatching {
+            m.animateCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), paddingPx), durationMs)
+        }
+    }
+
+    /**
+     * Screen pixel position of a coordinate, or null before the map is ready or
+     * when the point can't be shown. With the camera tilted (3D style), points
+     * behind the camera project to bogus mirrored positions, which drew stray
+     * route lines across the map; those are detected by projecting back and
+     * checking we land near the original point.
+     */
+    fun toScreen(lat: Double, lng: Double): Offset? {
+        val m = map ?: return null
+        val proj = m.projection
+        val p = proj.toScreenLocation(LatLng(lat, lng))
+        if (!p.x.isFinite() || !p.y.isFinite()) return null
+        // Far outside the viewport the coordinates get huge; nothing to draw there.
+        if (abs(p.x) > MAX_SCREEN_COORD || abs(p.y) > MAX_SCREEN_COORD) return null
+        if (m.cameraPosition.tilt > 0.5) {
+            val back = proj.fromScreenLocation(p)
+            val err = distanceMeters(lat, lng, back.latitude, back.longitude)
+            val target = m.cameraPosition.target
+            val fromCenter = if (target != null) distanceMeters(lat, lng, target.latitude, target.longitude) else 0.0
+            if (err > maxOf(100.0, fromCenter * 0.1)) return null
+        }
+        return Offset(p.x, p.y)
+    }
+
+    /** How many screen pixels a distance in metres spans at the given latitude. */
+    fun pixelsForMeters(lat: Double, meters: Double): Float {
+        val m = map ?: return 0f
+        val metersPerPixel = m.projection.getMetersPerPixelAtLatitude(lat)
+        if (metersPerPixel <= 0.0) return 0f
+        return (meters / metersPerPixel).toFloat()
+    }
+}
+
+@Composable
+fun rememberOpenFreeMapController(
+    lat: Double,
+    lng: Double,
+    zoom: Double,
+): OpenFreeMapController = remember { OpenFreeMapController(lat, lng, zoom) }
+
+private const val MAX_SCREEN_COORD = 100_000f

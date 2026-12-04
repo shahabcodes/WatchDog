@@ -1,0 +1,56 @@
+package com.shahaabapps.watchdog.util
+
+import java.time.LocalTime
+
+/** OpenFreeMap "liberty" vector style — free, OpenStreetMap-based, no API key. */
+const val OPENFREEMAP_STYLE = "https://tiles.openfreemap.org/styles/liberty"
+
+/** OpenFreeMap "dark" vector style, used at night. */
+const val OPENFREEMAP_DARK_STYLE = "https://tiles.openfreemap.org/styles/dark"
+
+/** Default camera pitch so the map shows a 3D (tilted, building-extruded) view. */
+const val MAP_TILT_DEGREES = 50.0
+
+/** True between 18:00 and 06:00 local time — when the map should go dark. */
+fun isNightNow(): Boolean = isNightHour(LocalTime.now().hour)
+
+/** True for hours 18–23 and 0–5. */
+internal fun isNightHour(hour: Int): Boolean = hour < 6 || hour >= 18
+
+/**
+ * The map styles a parent can pick (Settings → Map style). OpenFreeMap's own
+ * "3D" option is just the Liberty vector style rendered with a camera pitch
+ * (the style extrudes buildings when tilted), so 3D = Liberty + tilt here.
+ * [AUTO] keeps the old behaviour: Liberty by day, Dark at night.
+ */
+enum class MapStyle(
+    val label: String,
+    val description: String,
+    private val styleUrl: String,
+    val tiltDegrees: Double,
+    private val auto: Boolean = false,
+) {
+    THREE_D("3D", "Tilted view with buildings", OPENFREEMAP_STYLE, MAP_TILT_DEGREES),
+    LIBERTY("Standard", "Flat, detailed streets", OPENFREEMAP_STYLE, 0.0),
+    BRIGHT("Bright", "Light, high-contrast", "https://tiles.openfreemap.org/styles/bright", 0.0),
+    POSITRON("Muted", "Soft, low-contrast colours", "https://tiles.openfreemap.org/styles/positron", 0.0),
+    DARK("Dark", "Dark everywhere", OPENFREEMAP_DARK_STYLE, 0.0),
+    AUTO("Auto", "Dark at night, light by day", OPENFREEMAP_STYLE, 0.0, auto = true);
+
+    /** The tile style URL to load, accounting for time of day when [auto]. */
+    fun resolvedStyleUrl(): String = resolvedStyleUrl(isNightNow())
+
+    internal fun resolvedStyleUrl(night: Boolean): String =
+        if (auto && night) OPENFREEMAP_DARK_STYLE else styleUrl
+
+    /** A short cache-key token that varies when the resolved style changes. */
+    fun cacheToken(): String = cacheToken(isNightNow())
+
+    internal fun cacheToken(night: Boolean): String = if (auto) "auto${if (night) "d" else "l"}" else name
+
+    companion object {
+        val DEFAULT = THREE_D
+        fun from(name: String?): MapStyle =
+            entries.firstOrNull { it.name == name } ?: DEFAULT
+    }
+}

@@ -105,10 +105,16 @@ internal fun isForBlockScreen(request: TimeRequest, pkg: String, shownAt: Long):
     request.respondedAtMillis >= shownAt &&
         (request.appPackage == pkg && pkg.isNotBlank() || request.kind == RequestKind.EXTEND_BEDTIME)
 
-/** The parent approved an ask for this screen (hours lifted only changes the rule, so it doesn't count). */
-internal fun approvedForBlockScreen(requests: List<TimeRequest>, pkg: String, shownAt: Long): Boolean =
+/**
+ * The parent approved an ask for this screen (hours lifted only changes the rule, so
+ * it doesn't count). An app approval older than the app's last rule change
+ * ([ruleUpdatedAt]) was voided by it (as in GrantWindows.appAllowed): without this,
+ * an approval from just before a re-block closed the block screen again and again.
+ */
+internal fun approvedForBlockScreen(requests: List<TimeRequest>, pkg: String, shownAt: Long, ruleUpdatedAt: Long = 0L): Boolean =
     requests.any { r ->
-        r.status == RequestStatus.APPROVED && isForBlockScreen(r, pkg, shownAt) && r.kind != RequestKind.LIFT_HOURS
+        r.status == RequestStatus.APPROVED && isForBlockScreen(r, pkg, shownAt) && r.kind != RequestKind.LIFT_HOURS &&
+            (r.kind == RequestKind.EXTEND_BEDTIME || r.respondedAtMillis >= ruleUpdatedAt)
     }
 
 /** When the parent last said "Not now" to an ask for this screen, or null if they haven't. */

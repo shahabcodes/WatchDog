@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E2E · Watch Dog &amp; Shield</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #ffffff; --line: #e3e6eb; --text: #1b1f24; --muted: #646d78;
+    --accent: #1f5fd6; --pass: #1a7f45; --fail: #c62a2a; --skip: #8a6d00; --run: #1f5fd6;
+    --pass-bg: #e5f4ea; --fail-bg: #fbe8e8; --skip-bg: #fbf3d6; --run-bg: #e6eefc;
+    --parent: #6b3fd1; --child: #0d7f86; --data: #8a5a12;
+    --radius: 10px; --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111418; --panel: #1a1e24; --line: #2a3039; --text: #e6e9ee; --muted: #9aa3ae;
+      --accent: #6c9cff; --pass: #4cc27a; --fail: #ff6b6b; --skip: #e2b93b; --run: #6c9cff;
+      --pass-bg: #173323; --fail-bg: #3a1c1c; --skip-bg: #3a3116; --run-bg: #1a2a48;
+      --parent: #a88bff; --child: #4fd1d9; --data: #e0a95a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; white-space: nowrap; }
+  .env { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.ok { background: var(--pass); } .dot.bad { background: var(--fail); }
+  main { display: grid; grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 14px; padding: 14px 18px; align-items: start; }
+  @media (max-width: 1200px) {
+    main { grid-template-columns: 280px minmax(0, 1fr); }
+    .phones { grid-column: 1 / -1; position: static; }
+    .phones section { display: grid; grid-template-columns: 1fr 1fr; }
+    .phones .head { grid-column: 1 / -1; }
+    .screen img { max-width: 260px; margin: 0 auto; }
+  }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  section > h2 { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0; padding: 12px 14px 8px; font-weight: 600; }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 6px 12px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.danger { color: var(--fail); }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type=search], select { font: inherit; width: 100%; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  label.opt { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  /* picker */
+  .picker { position: sticky; top: 62px; max-height: calc(100vh - 80px); display: flex; flex-direction: column; }
+  .picker .tools { padding: 0 14px 10px; display: grid; gap: 8px; }
+  .picker .list { overflow: auto; padding: 0 6px 8px; border-top: 1px solid var(--line); }
+  .group { margin-top: 8px; }
+  .group > .ghead { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-weight: 600; text-transform: capitalize; }
+  .test { display: flex; align-items: flex-start; gap: 8px; padding: 4px 8px 4px 22px; border-radius: 6px; cursor: pointer; }
+  .test:hover { background: var(--bg); }
+  .test .name { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+  .test .needs { font-size: 11px; color: var(--muted); }
+  .picker .actions { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  /* run */
+  .runbar { padding: 14px; display: grid; gap: 10px; }
+  .runhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .runhead select { width: auto; min-width: 230px; }
+  .counts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .count { padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .count.pass { background: var(--pass-bg); color: var(--pass); } .count.fail { background: var(--fail-bg); color: var(--fail); }
+  .count.skip { background: var(--skip-bg); color: var(--skip); } .count.left { background: var(--bg); color: var(--muted); }
+  .bar { height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; display: flex; }
+  .bar span { display: block; height: 100%; transition: width .4s; }
+  .state { font-weight: 650; }
+  .banner { padding: 10px 14px; border-radius: 8px; background: var(--fail-bg); color: var(--fail); white-space: pre-wrap; font-size: 13px; }
+  .now { margin-top: 14px; padding-bottom: 6px; }
+  .now .title { padding: 0 14px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .now .title b { font-family: var(--mono); font-size: 14px; }
+  .now .doc { padding: 2px 14px 8px; color: var(--muted); }
+  .steps { list-style: none; margin: 0; padding: 0 14px 8px; font-family: var(--mono); font-size: 12px; max-height: 260px; overflow: auto; }
+  .steps li { display: grid; grid-template-columns: 48px 54px 1fr; gap: 8px; padding: 3px 0; border-top: 1px dashed var(--line); }
+  .steps li:first-child { border-top: 0; }
+  .steps .when { color: var(--muted); text-align: right; }
+  .role { font-weight: 700; } .role.parent { color: var(--parent); } .role.child { color: var(--child); } .role.data { color: var(--data); } .role.note { color: var(--accent); }
+  .results { margin-top: 14px; }
+  .row { border-top: 1px solid var(--line); }
+  .row > .line { display: grid; grid-template-columns: 74px minmax(0, 1fr) 64px; gap: 10px; align-items: center; padding: 8px 14px; cursor: pointer; }
+  .row > .line:hover { background: var(--bg); }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; text-align: center; }
+  .badge.PASS { background: var(--pass-bg); color: var(--pass); } .badge.FAIL { background: var(--fail-bg); color: var(--fail); }
+  .badge.SKIP { background: var(--skip-bg); color: var(--skip); } .badge.RUNNING { background: var(--run-bg); color: var(--run); }
+  .badge.QUEUED, .badge.NOTRUN { background: var(--bg); color: var(--muted); }
+  .row .tname { font-family: var(--mono); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .tdoc { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .secs { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row .more { display: none; padding: 0 14px 12px 98px; }
+  .row.open .more { display: block; }
+  pre { margin: 6px 0; padding: 10px; background: var(--bg); border-radius: 8px; overflow: auto; font-size: 12px; max-height: 340px; white-space: pre-wrap; }
+  .arts { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+  .arts a { font-size: 12px; color: var(--accent); }
+  .arts img { width: 120px; border-radius: 6px; border: 1px solid var(--line); display: block; }
+  .empty { padding: 26px 14px; color: var(--muted); text-align: center; }
+  /* phones */
+  .phones { display: grid; gap: 14px; position: sticky; top: 62px; }
+  .phones .head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 6px; }
+  .phones .head h2 { padding: 0; }
+  .screen { padding: 0 14px 12px; }
+  .screen img { width: 100%; border-radius: 12px; border: 1px solid var(--line); background: #000; display: block; min-height: 120px; }
+  .screen .cap { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; justify-content: space-between; }
+  .console { margin-top: 14px; }
+  .console pre { margin: 0 14px 14px; max-height: 200px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: .95; }
+</style>
+</head>
+<body>
+<header>
+  <h1>E2E · Watch Dog &amp; Shield</h1>
+  <div class="env" id="env"></div>
+</header>
+<main>
+  <section class="picker">
+    <h2>Tests</h2>
+    <div class="tools">
+      <input type="search" id="filter" placeholder="Filter tests">
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <label class="opt"><input type="checkbox" id="push"> FCM push tests</label>
+        <label class="opt"><input type="checkbox" id="keepGoing"> Ignore pre-flight</label>
+      </div>
+    </div>
+    <div class="list" id="picker"></div>
+    <div class="actions">
+      <button class="primary" id="runSel">Run selected</button>
+      <button id="runAll">Run all</button>
+      <button id="runFailed" title="Run the failed tests of the run shown">Rerun failed</button>
+    </div>
+  </section>
+
+  <div>
+    <section class="runbar">
+      <div class="runhead">
+        <select id="runPick" title="Run to show"></select>
+        <span class="state" id="state"></span>
+        <span style="color:var(--muted)" id="elapsed"></span>
+        <span style="margin-left:auto;display:flex;gap:8px">
+          <button id="stopAfter" title="Finish the current test (its cleanup runs), then stop">Stop after this test</button>
+          <button class="danger" id="killNow" title="End the run at once">Kill now</button>
+        </span>
+      </div>
+      <div class="counts" id="counts"></div>
+      <div class="bar" id="bar"></div>
+      <div id="banner"></div>
+    </section>
+
+    <section class="now" id="nowBox">
+      <h2>Now</h2>
+      <div class="title"><b id="nowName">—</b><span style="color:var(--muted)" id="nowTime"></span></div>
+      <div class="doc" id="nowDoc"></div>
+      <ul class="steps" id="steps"></ul>
+    </section>
+
+    <section class="results">
+      <h2>Results</h2>
+      <div id="rows"><div class="empty">No run yet. Pick tests on the left and press Run.</div></div>
+    </section>
+
+    <section class="console">
+      <h2>Console (runs started here)</h2>
+      <pre id="console">—</pre>
+    </section>
+  </div>
+
+  <div class="phones">
+    <section>
+      <div class="head"><h2>Phones</h2><label class="opt"><input type="checkbox" id="live" checked> Live</label></div>
+      <div class="screen"><img id="shot-parent" alt="Parent phone (Watch Dog)"><div class="cap"><span>Parent · Watch Dog</span><span id="cap-parent"></span></div></div>
+      <div class="screen"><img id="shot-child" alt="Child phone (Shield)"><div class="cap"><span>Child · Shield</span><span id="cap-child"></span></div></div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const api = async (path, body) => {
+  const res = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+};
+const toast = (text) => { const t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 3500); };
+const fmtSecs = (s) => s >= 60 ? `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, "0")}s` : `${s.toFixed(s < 10 ? 1 : 0)}s`;
+
+let allTests = [];
+let picked = new Set(JSON.parse(localStorage.getItem("e2e.picked") || "[]"));
+let follow = true;          // show the newest / running run
+let shown = null;           // run id on screen
+let run = null;             // parsed state of the shown run
+let current = null;         // the running run (status)
+
+/* ---------- test picker ---------- */
+function savePicked() { localStorage.setItem("e2e.picked", JSON.stringify([...picked])); updateButtons(); }
+function renderPicker() {
+  const box = $("picker"); box.textContent = "";
+  const q = $("filter").value.trim().toLowerCase();
+  const groups = new Map();
+  for (const t of allTests) {
+    if (q && !(t.name.includes(q) || t.doc.toLowerCase().includes(q))) continue;
+    if (!groups.has(t.group)) groups.set(t.group, []);
+    groups.get(t.group).push(t);
+  }
+  for (const [group, tests] of groups) {
+    const g = el("div", "group");
+    const head = el("label", "ghead"); const all = el("input"); all.type = "checkbox";
+    all.checked = tests.every((t) => picked.has(t.name));
+    all.indeterminate = !all.checked && tests.some((t) => picked.has(t.name));
+    all.onchange = () => { tests.forEach((t) => all.checked ? picked.add(t.name) : picked.delete(t.name)); savePicked(); renderPicker(); };
+    head.append(all, el("span", null, `${group.replace(/_/g, " ")} (${tests.length})`));
+    g.append(head);
+    for (const t of tests) {
+      const row = el("label", "test"); row.title = t.doc;
+      const cb = el("input"); cb.type = "checkbox"; cb.checked = picked.has(t.name);
+      cb.onchange = () => { cb.checked ? picked.add(t.name) : picked.delete(t.name); savePicked(); renderPicker(); };
+      const text = el("div"); text.append(el("div", "name", t.name), el("div", "needs", t.needs.length ? t.needs.join(" + ") : "skipped by design"));
+      row.append(cb, text); g.append(row);
+    }
+    box.append(g);
+  }
+  if (!groups.size) box.append(el("div", "empty", "No test matches."));
+}
+
+/* ---------- run state from events ---------- */
+function newRun(id) { return { id, next: 0, tests: [], byName: new Map(), steps: [], current: null, start: null, end: null, preflight: [], summary: null }; }
+function apply(ev) {
+  const r = run;
+  switch (ev.kind) {
+    case "run_start":
+      r.start = ev.t; r.tests = ev.tests;
+      for (const t of ev.tests) r.byName.set(t.name, { ...t, status: "QUEUED", steps: [] });
+      break;
+    case "preflight": r.preflight = ev.problems || []; break;
+    case "test_start": {
+      const t = r.byName.get(ev.test); if (t) { t.status = "RUNNING"; t.started = ev.t; t.steps = []; }
+      r.current = ev.test; r.steps = []; break;
+    }
+    case "step": case "note": {
+      const s = { t: ev.t, role: ev.kind === "note" ? "note" : ev.role, text: ev.text };
+      r.steps.push(s); if (r.steps.length > 300) r.steps.shift();
+      const t = r.byName.get(r.current); if (t) t.steps.push(s);
+      break;
+    }
+    case "test_end": {
+      const t = r.byName.get(ev.test);
+      if (t) Object.assign(t, { status: ev.status, seconds: ev.seconds, detail: ev.detail, notes: ev.notes, artifacts: ev.artifacts });
+      if (r.current === ev.test) r.current = null;
+      break;
+    }
+    case "run_end": r.end = ev; r.current = null;
+      for (const t of r.byName.values()) if (t.status === "QUEUED" || t.status === "RUNNING") t.status = "NOTRUN";
+      break;
+  }
+}
+
+/* ---------- rendering ---------- */
+function renderRun() {
+  const r = run;
+  const counts = { PASS: 0, FAIL: 0, SKIP: 0, left: 0 };
+  for (const t of r ? r.byName.values() : []) {
+    if (t.status in counts) counts[t.status]++; else counts.left++;
+  }
+  const total = r ? r.tests.length : 0;
+  const c = $("counts"); c.textContent = "";
+  if (r && r.summary && !r.tests.length) {   // a run from before live events: counts only
+    c.append(el("span", "count pass", `${r.summary.passed} passed`), el("span", "count fail", `${r.summary.failed} failed`), el("span", "count skip", `${r.summary.skipped} skipped`));
+  } else if (r) {
+    c.append(el("span", "count pass", `${counts.PASS} passed`), el("span", "count fail", `${counts.FAIL} failed`),
+      el("span", "count skip", `${counts.SKIP} skipped`), el("span", "count left", `${counts.left} ${r.end ? "not run" : "to go"}`));
+  }
+  const bar = $("bar"); bar.textContent = "";
+  if (total) for (const [k, color] of [["PASS", "var(--pass)"], ["FAIL", "var(--fail)"], ["SKIP", "var(--skip)"]]) {
+    const s = el("span"); s.style.width = `${(counts[k] / total) * 100}%`; s.style.background = color; bar.append(s);
+  }
+  const state = !r ? "" : r.summary ? r.summary.state : "";
+  const label = { running: "Running", starting: "Starting", done: counts.FAIL || (r && r.summary && r.summary.failed) ? "Finished with failures" : "Finished", stopped: "Stopped", aborted: "Didn't start", interrupted: "Interrupted" }[state] || "";
+  $("state").textContent = label;
+  $("state").style.color = state === "running" ? "var(--run)" : (label.includes("fail") || state === "aborted" || state === "interrupted") ? "var(--fail)" : state === "done" ? "var(--pass)" : "var(--muted)";
+  if (r && r.start) {
+    const endT = r.end ? r.end.t : (state === "running" ? Date.now() / 1000 : r.lastT || r.start);
+    $("elapsed").textContent = `${new Date(r.start * 1000).toLocaleString()} · ${fmtSecs(endT - r.start)}`;
+  } else $("elapsed").textContent = "";
+
+  const banner = $("banner"); banner.textContent = "";
+  const problems = [...(r && r.preflight || [])];
+  if (r && r.end && r.end.aborted) problems.unshift(r.end.aborted);
+  if (problems.length) banner.append(el("div", "banner", problems.join("\n")));
+
+  const running = current && current.state !== undefined;
+  $("stopAfter").disabled = !running; $("killNow").disabled = !running;
+  updateButtons();
+  renderNow(); renderRows();
+}
+
+function renderNow() {
+  const r = run; const t = r && r.current ? r.byName.get(r.current) : null;
+  $("nowName").textContent = t ? t.name : (r && r.end ? "Run finished" : r && r.start ? "Between tests" : "—");
+  $("nowDoc").textContent = t ? t.doc : "";
+  $("nowTime").textContent = t && t.started ? fmtSecs(Date.now() / 1000 - t.started) : "";
+  const ul = $("steps"); ul.textContent = "";
+  const steps = t ? t.steps : [];
+  for (const s of steps.slice(-60).reverse()) {
+    const li = el("li");
+    li.append(el("span", "when", t && t.started ? `+${(s.t - t.started).toFixed(1)}s` : ""), el("span", `role ${s.role}`, s.role), el("span", null, s.text));
+    ul.append(li);
+  }
+  if (!steps.length && t) { const li = el("li"); li.append(el("span"), el("span"), el("span", null, "starting…")); ul.append(li); }
+}
+
+const openRows = new Set();
+function renderRows() {
+  const box = $("rows"); const r = run;
+  if (!r || (!r.tests.length && !r.summary)) { box.textContent = ""; box.append(el("div", "empty", "No run yet. Pick tests on the left and press Run.")); return; }
+  if (!r.tests.length) { box.textContent = ""; box.append(el("div", "empty", "This run is from before live progress: open its report.")); appendReportLink(box); return; }
+  box.textContent = "";
+  for (const t of r.byName.values()) {
+    const row = el("div", "row" + (openRows.has(t.name) ? " open" : ""));
+    const line = el("div", "line");
+    const name = el("div"); name.append(el("div", "tname", t.name), el("div", "tdoc", t.doc));
+    const secs = t.status === "RUNNING" && t.started ? fmtSecs(Date.now() / 1000 - t.started) : t.seconds != null ? fmtSecs(t.seconds) : "";
+    line.append(el("span", `badge ${t.status}`, t.status === "NOTRUN" ? "NOT RUN" : t.status), name, el("span", "secs", secs));
+    line.onclick = () => { openRows.has(t.name) ? openRows.delete(t.name) : openRows.add(t.name); row.classList.toggle("open"); };
+    const more = el("div", "more");
+    if (t.detail) more.append(el("pre", null, t.detail));
+    for (const n of t.notes || []) more.append(el("div", null, `• ${n}`));
+    if ((t.artifacts || []).length) {
+      const arts = el("div", "arts");
+      for (const a of t.artifacts) {
+        const file = a.split(" ")[0]; const url = `/api/runs/${r.id}/files/${encodeURIComponent(file)}`;
+        const link = el("a"); link.href = url; link.target = "_blank"; link.rel = "noopener";
+        if (file.endsWith(".png")) { const img = el("img"); img.src = url; img.alt = file; img.loading = "lazy"; link.append(img); }
+        link.append(el("div", null, file)); arts.append(link);
+      }
+      more.append(arts);
+    }
+    if (t.status === "RUNNING" || (!t.detail && !(t.notes || []).length && !(t.artifacts || []).length)) {
+      const steps = t.steps.slice(-12).map((s) => `${s.role.padEnd(6)} ${s.text}`).join("\n");
+      more.append(el("pre", null, steps || "No details."));
+    }
+    row.append(line, more); box.append(row);
+  }
+  if (r.end) appendReportLink(box);
+}
+function appendReportLink(box) {
+  const p = el("div", "empty"); const a = el("a", null, "Open report.md");
+  a.href = `/api/runs/${run.id}/files/report.md`; a.target = "_blank"; a.rel = "noopener"; a.style.color = "var(--accent)";
+  p.append(a); box.append(p);
+}
+
+function updateButtons() {
+  const busy = !!current;
+  $("runSel").disabled = busy || !picked.size;
+  $("runSel").textContent = picked.size ? `Run selected (${picked.size})` : "Run selected";
+  $("runAll").disabled = busy;
+  const failed = run ? [...run.byName.values()].filter((t) => t.status === "FAIL").map((t) => t.name) : [];
+  $("runFailed").disabled = busy || !failed.length;
+  $("runFailed").dataset.tests = JSON.stringify(failed);
+}
+
+/* ---------- polling ---------- */
+async function loadRuns() {
+  const runs = await api("/api/runs");
+  const sel = $("runPick"); const keep = shown;
+  sel.textContent = "";
+  const liveOpt = el("option", null, "Follow the latest run"); liveOpt.value = ""; sel.append(liveOpt);
+  for (const r of runs) {
+    const o = el("option", null, `${r.id.replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)$/, "$3/$2 $4:$5")} · ${r.state === "running" ? "running" : `${r.passed}✓ ${r.failed}✗ ${r.skipped} skip`}`);
+    o.value = r.id; sel.append(o);
+  }
+  sel.value = follow ? "" : keep || "";
+  return runs;
+}
+
+async function tick() {
+  try {
+    const status = await api("/api/status");
+    current = status.current;
+    $("console").textContent = status.console || "—";
+    if (follow) {
+      const runs = await api("/api/runs");
+      const want = current && current.id ? current.id : runs.length ? runs[0].id : null;
+      if (want && want !== shown) { shown = want; run = newRun(want); openRows.clear(); loadRuns(); }
+    }
+    if (shown) {
+      if (!run || run.id !== shown) run = newRun(shown);
+      const data = await api(`/api/runs/${shown}/events?after=${run.next}`);
+      for (const ev of data.events) { apply(ev); run.lastT = ev.t; }
+      run.next = data.next; run.summary = data.summary;
+    }
+    renderRun();
+  } catch (e) { console.warn(e); }
+}
+
+async function env() {
+  try {
+    const data = await api("/api/environment");
+    const box = $("env"); box.textContent = "";
+    for (const [key, label] of [["firestore", "Firestore"], ["parent", "Parent"], ["child", "Child"]]) {
+      const v = data[key] || { ok: false, text: "?" };
+      const p = el("span", "pill"); p.title = v.text;
+      p.append(el("span", `dot ${v.ok ? "ok" : "bad"}`), el("span", null, `${label} · ${v.text}`));
+      box.append(p);
+    }
+  } catch (e) { console.warn(e); }
+}
+
+function screens() {
+  for (const role of ["parent", "child"]) {
+    if (!$("live").checked || screens.busy[role]) continue;
+    screens.busy[role] = true;
+    const img = new Image();
+    img.onload = () => { $(`shot-${role}`).src = img.src; $(`cap-${role}`).textContent = new Date().toLocaleTimeString(); screens.busy[role] = false; };
+    img.onerror = () => { $(`cap-${role}`).textContent = "offline"; screens.busy[role] = false; };
+    img.src = `/api/screen/${role}?t=${Date.now()}`;
+  }
+}
+screens.busy = {};
+
+/* ---------- actions ---------- */
+async function start(tests) {
+  try {
+    const res = await api("/api/run", { tests, push: $("push").checked, keepGoing: $("keepGoing").checked });
+    follow = true; shown = null; $("runPick").value = ""; toast(res.text);
+    setTimeout(tick, 700);
+  } catch (e) { toast(e.message); }
+}
+$("runSel").onclick = () => start(allTests.filter((t) => picked.has(t.name)).map((t) => t.name));
+$("runAll").onclick = () => start([]);
+$("runFailed").onclick = () => start(JSON.parse($("runFailed").dataset.tests || "[]"));
+$("stopAfter").onclick = async () => { try { toast((await api("/api/stop", { now: false })).text); } catch (e) { toast(e.message); } };
+$("killNow").onclick = async () => {
+  if (!confirm("Kill the run now?\n\nThe current test's cleanup won't run, so data it seeded (rules, focus times, asks) stays in the emulator. Prefer \"Stop after this test\".")) return;
+  try { toast((await api("/api/stop", { now: true })).text); } catch (e) { toast(e.message); }
+};
+$("runPick").onchange = () => {
+  const v = $("runPick").value; follow = !v; shown = v || null; run = v ? newRun(v) : null; openRows.clear(); tick();
+};
+$("filter").oninput = renderPicker;
+
+(async function boot() {
+  allTests = await api("/api/tests");
+  picked = new Set([...picked].filter((n) => allTests.some((t) => t.name === n)));
+  renderPicker(); await loadRuns(); env(); tick();
+  setInterval(tick, 1000);
+  setInterval(screens, 1500); screens();
+  setInterval(env, 10000);
+  setInterval(loadRuns, 8000);
+})();
+</script>
+</body>
+</html>

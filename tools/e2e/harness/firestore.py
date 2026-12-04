@@ -14,6 +14,8 @@ import urllib.request
 from datetime import datetime, timezone
 from typing import Any
 
+from . import progress
+
 # ---- typed-value conversion (pure) -------------------------------------------
 
 
@@ -148,6 +150,7 @@ class Firestore:
 
     def set_raw(self, path: str, fields: dict[str, Any]) -> None:
         """Replaces a document with raw REST [fields] (creates it if missing)."""
+        progress.step("data", f"write {_short(path)}")
         self._request("PATCH", self._url(path), {"fields": fields})
 
     def set(self, path: str, data: dict[str, Any]) -> None:
@@ -156,15 +159,18 @@ class Firestore:
 
     def patch(self, path: str, data: dict[str, Any]) -> None:
         """Updates only the top-level keys in [data] (creates the doc if missing)."""
+        progress.step("data", f"update {_short(path)} ({', '.join(data)})")
         query = [("updateMask.fieldPaths", _field_path(k)) for k in data]
         self._request("PATCH", self._url(path, query), {"fields": to_fields(data)})
 
     def delete(self, path: str) -> None:
         """Deletes a document (no error if it doesn't exist)."""
+        progress.step("data", f"delete {_short(path)}")
         self._request("DELETE", self._url(path))
 
     def create(self, collection: str, data: dict[str, Any]) -> str:
         """Adds a document with an auto id; returns the id."""
+        progress.step("data", f"add to {_short(collection)}")
         doc = self._request("POST", self._url(collection), {"fields": to_fields(data)}) or {}
         return str(doc.get("name", "")).rsplit("/", 1)[-1]
 
@@ -189,3 +195,8 @@ class Firestore:
         """Raises [FirestoreError] if the emulator isn't reachable."""
         # A missing doc answers 404, which is fine; __names__ are reserved and refused.
         self._request("GET", self._url("e2ePing/x"))
+
+
+def _short(path: str) -> str:
+    """A document path without the ``children/<uid>/`` prefix, for progress lines."""
+    return re.sub(r"^children/[^/]+/", "", path)

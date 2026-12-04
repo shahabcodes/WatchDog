@@ -5,6 +5,32 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.380
+
+### Added
+- Watch Dog: a live "Show me how" guide for each feature.
+- Screenshots: asks before deleting one from the viewer.
+- An end-to-end test suite that drives both apps on two phones (tools/e2e), with a
+  local dashboard to run it and watch each step and both screens live.
+
+### Changed
+- Supervised screenshots load newest first, without the wait.
+- Code quality: long files split up, detekt and lint fail on any finding (no baselines),
+  screen tests without a phone, and CI runs unit, Cloud Functions and security-rules tests.
+
+### Fixed
+- A blocked app opened over the closing home screen could stay usable for up to
+  20 seconds before Shield blocked it. It's now blocked as soon as the opening animation ends.
+- A parent blocking an app the child is using now applies at once, not at the next check.
+- Re-blocking an app within a minute of approving it didn't stick: the block screen
+  took the old approval as new and kept closing. An approval now only counts if it's
+  newer than the app's last rule change.
+- An app off during set hours showed "Time's up" instead of the hours message.
+- The block screen could miss a parent's approval when the child's phone clock ran slightly ahead.
+- Watch Dog no longer asks for the camera on launch when a parent already has children.
+- The shared encryption key no longer overrides an older parent phone's key.
+- The "Remove times" button had no width on some screens.
+
 ## 0.1.378
 
 ### Fixed

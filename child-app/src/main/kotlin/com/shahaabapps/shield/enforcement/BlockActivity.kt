@@ -69,21 +69,21 @@ class BlockActivity : ComponentActivity() {
             }
         }
 
-        watchAnswers(pkg)
+        watchAnswers(pkg, intent.getLongExtra(EXTRA_RULE_UPDATED_AT, 0L))
     }
 
     /**
      * If the parent approves while this screen is up, dismiss it and reopen the
      * app — no need for the child to back out and relaunch.
      */
-    private fun watchAnswers(pkg: String) {
+    private fun watchAnswers(pkg: String, ruleUpdatedAt: Long) {
         val childId = authRepository.currentUserIdOrNull() ?: return
         // The parent's phone stamps its answer with its own clock: compare with
         // trusted time (not this phone's, which may run fast), with some slack.
         val shownAt = TrustedClock.now() - CLOCK_SLACK_MS
         lifecycleScope.launch {
             requestRepository.observe(childId, RECENT_REQUESTS).collectLatest { reqs ->
-                if (approvedForBlockScreen(reqs, pkg, shownAt)) openAppAndFinish(pkg)
+                if (approvedForBlockScreen(reqs, pkg, shownAt, ruleUpdatedAt)) openAppAndFinish(pkg)
                 // "Not now": say so here and let the child ask again later.
                 lastDeniedForBlockScreen(reqs, pkg, shownAt)?.let { if (it > notNowAt) notNowAt = it }
             }
@@ -123,6 +123,7 @@ class BlockActivity : ComponentActivity() {
         const val EXTRA_APP_LABEL = "extra_app_label"
         const val EXTRA_APP_PACKAGE = "extra_app_package"
         const val EXTRA_REASON = "extra_reason"
+        const val EXTRA_RULE_UPDATED_AT = "extra_rule_updated_at"
 
         /** How many of the latest requests to watch for an answer to this screen's ask. */
         private const val RECENT_REQUESTS = 20L

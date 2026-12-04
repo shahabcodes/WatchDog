@@ -58,6 +58,13 @@ class BlockTextTest {
     }
 
     @Test
+    fun `an approval voided by a later rule change does not count`() {
+        val approval = answered(RequestStatus.APPROVED, shownAt + 1)
+        assertFalse(approvedForBlockScreen(listOf(approval), pkg, shownAt, ruleUpdatedAt = shownAt + 2))
+        assertTrue(approvedForBlockScreen(listOf(approval), pkg, shownAt, ruleUpdatedAt = shownAt + 1))
+    }
+
+    @Test
     fun `a bedtime approval counts on any app's screen`() {
         val bedtime = answered(RequestStatus.APPROVED, shownAt, kind = RequestKind.EXTEND_BEDTIME, app = "")
         assertTrue(approvedForBlockScreen(listOf(bedtime), pkg, shownAt))

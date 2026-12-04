@@ -21,7 +21,11 @@ internal class BlockLauncher(
     private var lastBlockedPackage: String? = null
     private var lastBlockAtMillis: Long = 0L
 
-    fun blockApp(packageName: String, label: String, reason: String?, kind: BlockAttemptReason) {
+    /**
+     * [ruleUpdatedAt] is when the parent last changed the app's rule: an approval
+     * older than that was voided by the change, so the block screen ignores it.
+     */
+    fun blockApp(packageName: String, label: String, reason: String?, kind: BlockAttemptReason, ruleUpdatedAt: Long = 0L) {
         // Debounce repeated events for the same app.
         val now = System.currentTimeMillis()
         if (packageName == lastBlockedPackage && now - lastBlockAtMillis < DEBOUNCE_MS) return
@@ -40,6 +44,7 @@ internal class BlockLauncher(
             putExtra(BlockActivity.EXTRA_APP_LABEL, label)
             putExtra(BlockActivity.EXTRA_APP_PACKAGE, packageName)
             putExtra(BlockActivity.EXTRA_REASON, reason)
+            putExtra(BlockActivity.EXTRA_RULE_UPDATED_AT, ruleUpdatedAt)
         }
         context.startActivity(intent)
     }

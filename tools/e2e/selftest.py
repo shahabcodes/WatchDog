@@ -218,6 +218,7 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual([t.name for t in select(tests, "smoke")], ["smoke_a", "smoke_c"])
         self.assertEqual([t.name for t in select(tests, "*_b")], ["block_b"])
         self.assertEqual(len(select(tests, None)), 3)
+        self.assertEqual([t.name for t in select(tests, "block_b, smoke_c")], ["block_b", "smoke_c"])
 
 
 class ListOutputTest(unittest.TestCase):

@@ -79,10 +79,7 @@ class EnforcementService : AccessibilityService() {
     private val recheckLoop by lazy {
         RecheckLoop(
             scope = serviceScope,
-            frontPackage = {
-                runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
-                    ?: inputs.lastForegroundPackage
-            },
+            frontPackage = ::frontPackage,
             onRecheck = { front ->
                 runCatching {
                     scanWindows()
@@ -107,9 +104,24 @@ class EnforcementService : AccessibilityService() {
         )
     }
 
-    private val windowScans = WindowScanThrottle(mainHandler, WINDOW_SCAN_MIN_MS) {
+    private val windowScans = WindowScanThrottle(mainHandler, WINDOW_SCAN_MIN_MS, ::scanAndRecheckFront)
+
+    /** The app in front: the active window's, else the last one seen opening. */
+    private fun frontPackage(): String? =
+        runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull() ?: inputs.lastForegroundPackage
+
+    /**
+     * Scans the windows, then checks the app in front again if it has just left a
+     * pop-up / split. An app opening over the closing launcher briefly shares the
+     * screen with it, so it looks partial and is skipped by [enforce]; without this
+     * it would stay open until the next [RecheckLoop] round.
+     */
+    private fun scanAndRecheckFront() {
+        val wasPartial = windowGuard.partialPackages
         runCatching { windowGuard.scan() }
             .onFailure { Diag.warn("enforce", "window scan failed", it) }
+        val front = frontPackage() ?: return
+        if (front in wasPartial && front !in windowGuard.partialPackages) enforce(front)
     }
 
     private val windowGuard by lazy {
@@ -251,6 +263,8 @@ class EnforcementService : AccessibilityService() {
         mainHandler.post {
             windowGuard.invalidate()
             windowScans.request()
+            // A rule changed for the app in use: apply it now, not at the next recheck.
+            frontPackage()?.let(::enforce)
         }
     }
 
@@ -264,7 +278,8 @@ class EnforcementService : AccessibilityService() {
         // a full-screen BlockActivity would open underneath a floating pop-up.
         if (packageName in windowGuard.partialPackages) return
         val decision = decider.decide(packageName) ?: return
-        launcher.blockApp(packageName, decision.label, decision.reason, decision.kind)
+        val ruleUpdatedAt = inputs.rulesByPackage[packageName]?.updatedAtMillis ?: 0L
+        launcher.blockApp(packageName, decision.label, decision.reason, decision.kind, ruleUpdatedAt)
     }
 
     private fun neverCover(pkg: String): Boolean =

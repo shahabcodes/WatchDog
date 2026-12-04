@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+from . import progress
 from .config import CHILD_PACKAGE, PARENT_PACKAGE, Config
 from .device import Device
 from .firestore import Firestore
@@ -44,10 +45,12 @@ def test(name: str, needs: tuple[str, ...] = ("parent", "child")) -> Callable[[C
 
 
 def select(tests: list[TestCase], pattern: str | None) -> list[TestCase]:
-    """Tests whose name contains [pattern] (or matches it as a glob)."""
-    if not pattern:
+    """Tests whose name contains [pattern] (or matches it as a glob); a comma
+    separates several patterns (the dashboard sends the picked names that way)."""
+    parts = [p.strip() for p in (pattern or "").split(",") if p.strip()]
+    if not parts:
         return list(tests)
-    return [t for t in tests if pattern in t.name or fnmatch.fnmatch(t.name, pattern)]
+    return [t for t in tests if any(p in t.name or fnmatch.fnmatch(t.name, p) for p in parts)]
 
 
 class Context:
@@ -100,6 +103,7 @@ class Context:
     def note(self, text: str) -> None:
         """Adds a line to the report (measurements, observations)."""
         self.notes.append(text)
+        progress.emit("note", test=self.name, text=text)
         print(f"      . {text}", flush=True)
 
     def remember(self, key: str, value: Any) -> None:

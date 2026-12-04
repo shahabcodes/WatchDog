@@ -5,6 +5,7 @@ import re
 import shlex
 from pathlib import Path
 
+from . import progress
 from .adb import Adb, AdbError
 from .uitree import Node, Sel, as_sel, find_all, find_first, parse_dump, summarize
 from .waits import WaitTimeout, wait_until
@@ -22,6 +23,10 @@ class Device:
         self.scale = timeout_scale
         self.last_xml = ""
 
+    def step(self, text: str) -> None:
+        """Reports what this phone is being asked to do (dashboard live view)."""
+        progress.step(self.name, text)
+
     # ---- UI tree ---------------------------------------------------------
 
     def dump(self) -> list[Node]:
@@ -29,8 +34,12 @@ class Device:
         last_error = ""
         for _ in range(4):
             raw = self.adb.text("exec-out", "uiautomator", "dump", "/dev/tty", timeout=20)
-            if "<hierarchy" not in raw:
-                self.adb.shell("uiautomator dump /sdcard/e2e_ui.xml", timeout=20)
+            if "could not get idle state" in raw:
+                raw = self._dump_without_animations()
+            elif "<hierarchy" not in raw:
+                # Remove the previous file first: a failed dump leaves it in place, and
+                # reading it back showed an old screen as if it were the current one.
+                self.adb.shell("rm -f /sdcard/e2e_ui.xml; uiautomator dump /sdcard/e2e_ui.xml", timeout=20)
                 raw = self.adb.text("exec-out", "cat", "/sdcard/e2e_ui.xml", timeout=10)
             if "<hierarchy" in raw:
                 try:
@@ -42,6 +51,17 @@ class Device:
             else:
                 last_error = raw.strip()[:200]
         raise AdbError(f"[{self.name}] uiautomator dump failed: {last_error}")
+
+    def _dump_without_animations(self) -> str:
+        """A dump of a screen that never goes idle (an endless animation, like the
+        ring screen): animations are switched off just for the dump, then restored."""
+        old = self.adb.shell("settings get global animator_duration_scale").strip()
+        self.adb.shell("settings put global animator_duration_scale 0")
+        try:
+            return self.adb.text("exec-out", "uiautomator", "dump", "/dev/tty", timeout=20)
+        finally:
+            restore = "settings delete global animator_duration_scale" if old in ("", "null") else                 f"settings put global animator_duration_scale {old}"
+            self.adb.shell(restore)
 
     def find(self, target: str | Sel) -> Node | None:
         """The first node matching [target] now, or None."""
@@ -64,6 +84,7 @@ class Device:
 
     def wait_for(self, target: str | Sel, timeout: float = 15, interval: float = 0.4) -> Node:
         """Waits until [target] is on screen; fails with what IS on screen."""
+        self.step(f"wait for {as_sel(target)}")
         try:
             return wait_until(lambda: self.find(target), timeout * self.scale, interval, f"[{self.name}] {as_sel(target)}")
         except WaitTimeout as e:
@@ -71,6 +92,7 @@ class Device:
 
     def wait_any(self, targets: list[str | Sel], timeout: float = 15) -> tuple[int, Node]:
         """Waits until one of [targets] shows; returns (index, node)."""
+        self.step("wait for any of " + ", ".join(str(as_sel(t)) for t in targets))
         def probe() -> tuple[int, Node] | None:
             nodes = self.dump()
             for i, t in enumerate(targets):
@@ -88,12 +110,15 @@ class Device:
         wait_until(lambda: not self.exists(target), timeout * self.scale, 0.4, f"[{self.name}] {as_sel(target)} to go away")
 
     def scroll_to(self, target: str | Sel, max_swipes: int = 8, up: bool = True) -> Node:
-        """Swipes the content until [target] shows (fails after [max_swipes])."""
-        for _ in range(max_swipes + 1):
-            node = self.find(target)
-            if node:
-                return node
-            self.swipe(up=up)
+        """Swipes the content until [target] shows, then the other way if a list kept
+        an earlier scroll position (fails after [max_swipes] each way)."""
+        self.step(f"scroll to {as_sel(target)}")
+        for direction in (up, not up):
+            for _ in range(max_swipes + 1):
+                node = self.find(target)
+                if node:
+                    return node
+                self.swipe(up=direction)
         raise WaitTimeout(f"[{self.name}] {as_sel(target)} not found after {max_swipes} swipes\n{self.describe_screen()}")
 
     # ---- input -------------------------------------------------------------
@@ -101,6 +126,7 @@ class Device:
     def tap(self, target: str | Sel | Node, timeout: float = 15) -> Node:
         """Taps a node (waiting for it first when given a selector)."""
         node = target if isinstance(target, Node) else self.wait_for(target, timeout)
+        self.step(f"tap '{node.text or node.desc or node.res_id}'")
         self.tap_xy(*node.center)
         return node
 
@@ -110,6 +136,7 @@ class Device:
 
     def type_text(self, text: str) -> None:
         """Types into the focused field (spaces become %s for `input text`)."""
+        self.step(f"type {len(text)} characters")  # never the text: it may be a password
         self.adb.shell("input text " + shlex.quote(text.replace(" ", "%s")))
 
     def key(self, keycode: str | int) -> None:
@@ -118,10 +145,12 @@ class Device:
 
     def back(self) -> None:
         """Presses Back."""
+        self.step("press Back")
         self.key("KEYCODE_BACK")
 
     def home(self) -> None:
         """Presses Home."""
+        self.step("press Home")
         self.key("KEYCODE_HOME")
 
     def wake(self) -> None:
@@ -139,7 +168,9 @@ class Device:
     def swipe(self, up: bool = True) -> None:
         """Scrolls content: [up] moves the finger up (shows content further down)."""
         w, h = self.screen_size()
-        x, low, high = w // 2, int(h * 0.75), int(h * 0.30)
+        # Both ways stay in the lower part: a fixed header (Apps tab filters) ends
+        # around 40% down, and a swipe starting on it scrolls nothing.
+        x, low, high = w // 2, int(h * 0.80), int(h * 0.45)
         start, end = (low, high) if up else (high, low)
         self.adb.shell(f"input swipe {x} {start} {x} {end} 350")
 
@@ -153,6 +184,7 @@ class Device:
 
     def launch(self, package: str) -> None:
         """Starts [package]'s launcher activity (brings an existing task forward)."""
+        self.step(f"open {package}")
         component = self.launcher_activity(package)
         if component:
             self.adb.shell(f"am start -n {component}")
@@ -161,10 +193,12 @@ class Device:
 
     def start_intent(self, args: str) -> str:
         """``am start`` with raw [args] (e.g. an action and a data URI)."""
+        self.step(f"start {args}")
         return self.adb.shell(f"am start {args}")
 
     def force_stop(self, package: str) -> None:
         """Force-stops [package]. Never use on Shield: it kills its accessibility service."""
+        self.step(f"force-stop {package}")
         self.adb.shell(f"am force-stop {package}")
 
     def is_installed(self, package: str) -> bool:

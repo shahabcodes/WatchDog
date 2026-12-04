@@ -20,6 +20,10 @@ def verify_flow(ctx: Context) -> None:
         ctx.skip(f"no 'Verify {ctx.cfg.child_name}'s phone' banner: the phone is already verified "
                  "(the banner only shows while the key is unverified)")
     dev.tap(Sel(text="Verify"))
+    # The screen asks for the camera (to scan the QR) on first use: allow it once.
+    i, _node = dev.wait_any([Sel(text="Only this time"), Sel(text="Verify secure connection")], timeout=20)
+    if i == 0:
+        dev.tap(Sel(text="Only this time"))
     dev.wait_for(Sel(text="Verify secure connection"))
     dev.wait_for(Sel(text="Scan QR from gallery"))
     dev.tap(Sel(desc="Back"))

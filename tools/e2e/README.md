@@ -102,6 +102,32 @@ python tools/e2e/selftest.py            # harness self-test, no devices
 - **Shield is never force-stopped:** that would unbind its accessibility service.
   Watch Dog is restarted when a test needs a cold start.
 
+## Dashboard
+
+```
+python tools/e2e/dashboard.py           # opens http://127.0.0.1:8765/ in the browser
+python tools/e2e/dashboard.py --port 9000 --no-open
+```
+
+A local web page (it only listens on 127.0.0.1) to run the suite and watch it:
+
+- **Tests:** tick tests or whole areas, then **Run selected**, **Run all**, or
+  **Rerun failed** (the failures of the run on screen). The ticks are remembered.
+  "FCM push tests" and "Ignore pre-flight" are `--push` and `--keep-going`.
+- **Now:** the running test and every step as it happens: what each phone is asked
+  to do (open, tap, wait for, scroll to, press Back) and each Firestore write.
+- **Results:** each test's status and time. Click one for the failure, notes,
+  screenshots, UI dumps and logcat.
+- **Phones:** both screens, refreshed every 1.5 s (untick **Live** to pause).
+- **Stop after this test** lets the current test finish and clean up. **Kill now**
+  ends the run at once, so that test's cleanup doesn't run: check what it seeded.
+- **History:** the run picker lists earlier runs; "Follow the latest run" shows the
+  running one. Runs started with `run.py` from a terminal show up too.
+
+Each run writes its events to `out/<run>/progress.jsonl` (run_start, test_start,
+step, note, test_end, run_end); a `STOP` file in that folder ends the run after
+the current test. Closing the dashboard doesn't stop a run it started.
+
 ## SKIPs by design
 
 | Test | Why |
@@ -117,6 +143,7 @@ python tools/e2e/selftest.py            # harness self-test, no devices
 
 ```
 run.py              CLI runner
+dashboard.py        local web dashboard (dashboard/index.html): run tests, live steps, phone screens
 selftest.py         unit tests of the harness (sample dump, value conversion, runner, --list)
 harness/
   config.py         settings (flags > env > .env > defaults)
@@ -129,6 +156,7 @@ harness/
   apps.py           navigation in Watch Dog and Shield, block/open expectations
   runner.py         @test registry, Context, run loop, report
   waits.py          wait_until (no fixed sleeps)
+  progress.py       live events for the dashboard (out/<run>/progress.jsonl)
 scenarios/          the tests, one module per area, run in the order of scenarios/__init__.py
 samples/            a saved uiautomator dump for selftest.py
 ```

@@ -30,18 +30,26 @@ def dismiss_parent_dialogs(dev: Device) -> None:
         dev.tap(Sel(text="Later"))
 
 
+# Android's runtime permission prompt (camera, location, ...): a screen that asked
+# and was left open (e.g. the QR scanner) asks again when the app comes back.
+PERMISSION_PROMPT = Sel(text="Only this time")
+
+
 def open_parent(ctx: Context, fresh: bool = False) -> Device:
     """Brings Watch Dog to the Dashboard tab (restarting it when [fresh])."""
     dev = ctx.parent
     if fresh:
         dev.force_stop(PARENT_PACKAGE)
     dev.launch(PARENT_PACKAGE)
-    for _ in range(5):
-        i, _node = dev.wait_any([Sel(text="Dashboard"), Sel(text="Two-factor is off"), Sel(desc="Back")], timeout=30)
+    for _ in range(6):
+        i, _node = dev.wait_any([Sel(text="Dashboard"), Sel(text="Two-factor is off"), PERMISSION_PROMPT,
+                                 Sel(desc="Back")], timeout=30)
         if i == 0:
             break
         if i == 1:
             dismiss_parent_dialogs(dev)
+        elif i == 2:
+            dev.tap(PERMISSION_PROMPT)
         else:
             dev.back()
     dev.tap(Sel(text="Dashboard"))
@@ -102,10 +110,18 @@ def open_shield(ctx: Context) -> Device:
     dev = ctx.child
     dev.launch(CHILD_PACKAGE)
     for _ in range(6):
-        i, _node = dev.wait_any([Sel(text="My time"), Sel(desc="Back"), Sel(text="Done")], timeout=20)
+        try:
+            i, _node = dev.wait_any([Sel(text="My time"), Sel(desc="Back"), Sel(text="Done"), PERMISSION_PROMPT],
+                                    timeout=10)
+        except WaitTimeout:
+            # A sub-screen scrolled past its top bar hides its Back button: use the system key.
+            dev.back()
+            continue
         if i == 0:
             break
-        dev.tap(Sel(desc="Back") if i == 1 else Sel(text="Done"))
+        dev.tap(Sel(desc="Back") if i == 1 else Sel(text="Done") if i == 2 else PERMISSION_PROMPT)
+    else:
+        dev.wait_for(Sel(text="My time"))
     child_tab(ctx, "Home")
     return dev
 

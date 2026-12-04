@@ -6,6 +6,8 @@ Places are seeded in Firestore; positions are set with ``adb emu geo fix``.
 """
 from __future__ import annotations
 
+import time
+
 from harness.apps import open_bell, open_parent, parent_tab, select_child
 from harness.runner import Context, test
 from harness.seed import delete_new_docs, new_docs, seed_place
@@ -53,18 +55,23 @@ def published(ctx: Context) -> None:
     dev.wait_for(Sel(text_regex=r"^Updated "), timeout=30)  # W/feature/geofence/MapText.kt:33-42
 
 
-@test("locate_button_reaches_child")
+@test("refresh_reaches_child_locate_opens_map")
 def locate(ctx: Context) -> None:
-    """Dashboard "Locate" sends commands/location and the child answers with a fix."""
+    """Dashboard "Refresh" sends commands/location and the child answers with a fix; "Locate" opens the Map.
+
+    W/feature/overview/OverviewScreen.kt: Refresh -> OverviewViewModel.refresh ->
+    requestLocation; Locate only jumps to the Map tab (the App guide says so).
+    """
     select_child(ctx, ctx.cfg.child_name)
     nonce_before = int((ctx.fs.get(ctx.paths.locate_command) or {}).get("nonce", 0))
     fix_before = _fix_time(ctx)
     geo_fix(ctx, *AWAY)
     dev = open_parent(ctx)
-    dev.tap(Sel(text="Locate"))
+    dev.tap(dev.scroll_to(Sel(text="Refresh")))
     wait_until(lambda: int((ctx.fs.get(ctx.paths.locate_command) or {}).get("nonce", 0)) > nonce_before,
-               ctx.t(20), 1.0, "Locate to write commands/location")
+               ctx.t(20), 1.0, "Refresh to write commands/location")
     wait_until(lambda: _fix_time(ctx) > fix_before, ctx.t(60), 1.0, "a new live/location fix")
+    dev.tap(Sel(text="Locate"))
     dev.wait_any([Sel(text="Live"), Sel(text_regex=r"^Updated ")], timeout=20)
 
 
@@ -98,21 +105,33 @@ def _event(ctx: Context, before: set[str], place_id: str, transition: str) -> di
     return None
 
 
+# S/location/GeofenceRegistrar.kt DWELL_DELAY_MS and GeofenceTransitionChecker.EXIT_CONFIRM_MS:
+# an arrival counts after 3 min inside, a departure after 2 min beyond the edge.
+DWELL_S = {"ENTER": 180, "EXIT": 120}
+# Fixes only come as often as the tracking mode allows; a locate request forces one.
+LOCATE_EVERY_S = 20
+
+
 def _move_until(ctx: Context, point: tuple[float, float], before: set[str], place_id: str, transition: str) -> None:
-    """Keeps reporting [point] (with tiny jitter) until the [transition] event appears."""
+    """Keeps reporting [point] (with tiny jitter), asking for fresh fixes, until the
+    [transition] event appears (which takes the dwell time plus a fix or two)."""
     step = [0]
+    last_locate = [0.0]
 
     def probe() -> dict | None:
         step[0] += 1
         jitter = (step[0] % 3) * 0.00001
         geo_fix(ctx, point[0] + jitter, point[1])
+        if time.time() - last_locate[0] >= LOCATE_EVERY_S:
+            last_locate[0] = time.time()
+            ctx.fs.set(ctx.paths.locate_command, {"nonce": now_ms()})
         return _event(ctx, before, place_id, transition)
-    wait_until(probe, ctx.t(180), 5.0, f"a {transition} geofenceEvent for the test place")
+    wait_until(probe, ctx.t(DWELL_S[transition] + 150), 5.0, f"a {transition} geofenceEvent for the test place")
 
 
 @test("geofence_arrive_and_leave_alerts")
 def geofence(ctx: Context) -> None:
-    """Moving into and out of a place writes ENTER/EXIT events; the bell shows "Arrived at"/"Left"."""
+    """Moving into and out of a place writes ENTER/EXIT events; the bell shows "Arrived at"/"Left" (slow: ~6-9 min)."""
     name = f"E2E Place {now_ms() % 100000}"
     geo_fix(ctx, *AWAY)
     before = delete_new_docs(ctx, ctx.paths.geofence_events)

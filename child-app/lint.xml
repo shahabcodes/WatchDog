@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android lint configuration for child-app (picked up automatically from the module directory). -->
+<lint>
+    <!--
+        Dependency and plugin versions live in the shared gradle/libs.versions.toml and are
+        bumped there for every module at once (a deliberate, tested upgrade), not per app.
+    -->
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+
+    <!-- The org.json test-only dependency is pinned locally for unit tests (see build.gradle.kts). -->
+    <issue id="UseTomlInstead">
+        <ignore path="build.gradle.kts" />
+    </issue>
+
+    <!--
+        canTakeScreenshot is simply ignored below Android 11; Shield only takes
+        screenshots behind an SDK_INT >= R check.
+    -->
+    <issue id="UnusedAttribute">
+        <ignore path="src/main/res/xml/enforcement_accessibility_config.xml" />
+    </issue>
+</lint>

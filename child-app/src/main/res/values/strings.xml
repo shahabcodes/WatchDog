@@ -3,4 +3,9 @@
     <string name="app_name">Shield</string>
     <string name="accessibility_description">Shield uses this to see which app is open so it can apply the time limits and blocks set by a parent. It also reads the text of Settings screens, only to recognise and lock Shield’s own settings. It doesn’t read or store other screen content.</string>
     <string name="device_admin_description">Lets Watch Dog stop Shield from being uninstalled. A parent turns this off with a PIN.</string>
+    <!-- Views drawn over blocked windows by the accessibility service. -->
+    <string name="cover_ask_sent">Sent to your parent. Waiting…</string>
+    <string name="settings_locked_title">%1$s settings are locked</string>
+    <string name="settings_locked_message">Ask a parent to unlock them.</string>
+    <string name="settings_locked_home">Go to Home screen</string>
 </resources>

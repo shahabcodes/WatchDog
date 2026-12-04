@@ -19,14 +19,19 @@ internal class EnforcementFeeds(
     private val scope: CoroutineScope,
     private val inputs: EnforcementInputs,
     private val phoneLocks: PhoneLocks,
-    private val childRepository: ChildRepository,
-    private val pendingAppsRepository: PendingAppsRepository,
-    private val requestRepository: RequestRepository,
-    private val timeZoneRepository: ChildTimeZoneRepository,
+    private val repositories: Repositories,
     /** Rules, grants, focus or settings changed. */
     private val onBlockInputsChanged: () -> Unit,
     private val onInstallGuardChanged: () -> Unit,
 ) {
+    /** Where the parent's side of the inputs is read from (besides [PhoneLocks]). */
+    class Repositories(
+        val child: ChildRepository,
+        val pendingApps: PendingAppsRepository,
+        val requests: RequestRepository,
+        val timeZone: ChildTimeZoneRepository,
+    )
+
     /** Rules, supervision, the review list, focus, install guard and approvals. */
     fun startRuleFeeds(childId: String) {
         scope.launch {
@@ -36,7 +41,7 @@ internal class EnforcementFeeds(
             }
         }
         scope.launch {
-            childRepository.observeChild(childId).collectLatest { child ->
+            repositories.child.observeChild(childId).collectLatest { child ->
                 inputs.supervised = child?.isLinked == true
                 onBlockInputsChanged()
             }
@@ -44,7 +49,7 @@ internal class EnforcementFeeds(
         // New apps awaiting a parent's review stay blocked until a parent allows
         // them (only a parent can clear this list; the child can't).
         scope.launch {
-            pendingAppsRepository.observe(childId).collectLatest { list ->
+            repositories.pendingApps.observe(childId).collectLatest { list ->
                 inputs.pendingPackages = list.map { it.packageName }.toSet()
             }
         }
@@ -63,7 +68,7 @@ internal class EnforcementFeeds(
         // When the parent approves an ask, grant a time-boxed exception so the
         // app actually opens (otherwise it stays "off limits" despite approval).
         scope.launch {
-            requestRepository.observe(childId, 20).collectLatest {
+            repositories.requests.observe(childId, RECENT_REQUESTS).collectLatest {
                 inputs.grants = GrantWindows.from(it)
                 onBlockInputsChanged()
                 NotNowNotifier.onRequests(context, it)
@@ -76,7 +81,7 @@ internal class EnforcementFeeds(
         // Schedules follow the child's home time zone (set by the parent), not the
         // phone's zone setting.
         scope.launch {
-            timeZoneRepository.observe(childId).collectLatest { ChildZone.setParentZone(it) }
+            repositories.timeZone.observe(childId).collectLatest { ChildZone.setParentZone(it) }
         }
         scope.launch {
             // Server-confirmed only: an error or a missing/cached doc must not turn
@@ -96,5 +101,10 @@ internal class EnforcementFeeds(
                 }
             }
         }
+    }
+
+    private companion object {
+        /** How many of the latest requests the approvals (grants) are computed from. */
+        const val RECENT_REQUESTS = 20L
     }
 }

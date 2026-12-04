@@ -141,7 +141,9 @@ class RuleEvaluatorTest {
     @Test
     fun `re-blocking after an approval voids it`() {
         val grants = GrantWindows.from(
-            listOf(TimeRequest(kind = RequestKind.UNLOCK_APP, appPackage = pkg, status = RequestStatus.APPROVED, respondedAtMillis = 5_000)),
+            listOf(
+                TimeRequest(kind = RequestKind.UNLOCK_APP, appPackage = pkg, status = RequestStatus.APPROVED, respondedAtMillis = 5_000),
+            ),
         )
         assertTrue(grants.appAllowed(pkg, 6_000, ruleUpdatedAt = 5_000))
         assertFalse(grants.appAllowed(pkg, 6_000, ruleUpdatedAt = 5_001))

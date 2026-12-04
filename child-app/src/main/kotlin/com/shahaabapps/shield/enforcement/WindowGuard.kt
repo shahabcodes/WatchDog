@@ -106,15 +106,10 @@ internal class WindowGuard(
             // open underneath it. Covering a truly full-screen app is harmless.
             partialPackages = apps.map { it.pkg }.toSet()
 
-            val keep = HashSet<Int>()
-            for (app in apps) {
-                if (neverCover(app.pkg)) continue
-                val cover = decide(app.pkg) ?: continue
-                keep += app.window.id
+            coverBlocked(apps) { app, cover ->
                 show(app, cover)
                 maybeClose(app, windows)
             }
-            shown.keys.filter { it !in keep }.forEach(::remove)
         } finally {
             windows.forEach { it.releaseCompat() }
         }
@@ -127,14 +122,18 @@ internal class WindowGuard(
 
     /** Covers the pinned app (the only app window) while it's blocked, with how to unpin it. */
     private fun coverPinned(appWindows: List<AccessibilityWindowInfo>) {
-        val keep = HashSet<Int>()
         val pinned = appWindows.mapNotNull { w -> packageOf(w)?.let { AppWindow(w, it, Rect().also(w::getBoundsInScreen), Mode.PINNED) } }
         partialPackages = pinned.map { it.pkg }.toSet()
-        for (app in pinned) {
-            if (neverCover(app.pkg)) continue
-            val cover = decide(app.pkg) ?: continue
+        coverBlocked(pinned) { app, cover -> show(app, cover.copy(message = cover.message + "\n\n" + UNPIN_HINT)) }
+    }
+
+    /** Calls [onBlocked] for each of [apps] that must be covered now, and drops every other cover. */
+    private fun coverBlocked(apps: List<AppWindow>, onBlocked: (AppWindow, Cover) -> Unit) {
+        val keep = HashSet<Int>()
+        for (app in apps) {
+            val cover = (if (neverCover(app.pkg)) null else decide(app.pkg)) ?: continue
             keep += app.window.id
-            show(app, cover.copy(message = cover.message + "\n\n" + UNPIN_HINT))
+            onBlocked(app, cover)
         }
         shown.keys.filter { it !in keep }.forEach(::remove)
     }
@@ -178,7 +177,7 @@ internal class WindowGuard(
         if (existing != null && existing.cover == cover) {
             // Same block: follow the window if it was moved or resized.
             val p = existing.params
-            if (p.x != app.bounds.left || p.y != app.bounds.top || p.width != app.bounds.width() || p.height != app.bounds.height()) {
+            if (!p.matches(app.bounds)) {
                 p.x = app.bounds.left; p.y = app.bounds.top
                 p.width = app.bounds.width(); p.height = app.bounds.height()
                 runCatching { windowManager.updateViewLayout(existing.view, p) }
@@ -195,6 +194,9 @@ internal class WindowGuard(
         Diag.info("enforce", "blocked in ${app.mode.diag} reason=${cover.reason}")
         onCovered(cover)
     }
+
+    private fun WindowManager.LayoutParams.matches(bounds: Rect): Boolean =
+        x == bounds.left && y == bounds.top && width == bounds.width() && height == bounds.height()
 
     private fun remove(windowId: Int) {
         val s = shown.remove(windowId) ?: return
@@ -244,7 +246,7 @@ internal class WindowGuard(
 
     /** The window's bounds grown by the caption slop, where its close controls may sit. */
     private fun captionArea(bounds: Rect): Rect {
-        val slop = views.dp(48)
+        val slop = views.dp(CAPTION_SLOP_DP)
         return Rect(bounds).apply { inset(-slop, -slop) }
     }
 
@@ -268,6 +270,8 @@ internal class WindowGuard(
     private companion object {
         const val DECISION_TTL_MS = 3_000L
         const val MAX_CLOSE_ATTEMPTS = 2
+        /** How far around a window its system caption / close controls may sit. */
+        const val CAPTION_SLOP_DP = 48
         /** Shown on a pinned app's cover: Samsung's unpin gestures (buttons and gestures). */
         const val UNPIN_HINT = "This app is pinned. To leave it, touch and hold Back and Recents together " +
             "(with gesture navigation, swipe up and hold)."

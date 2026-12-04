@@ -40,6 +40,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -79,7 +81,7 @@ class RingActivity : ComponentActivity() {
 
     private var message by mutableStateOf("")
     /** Changes with every ring, so a new ring never shows the last one's "okay" screen. */
-    private var ringId by mutableStateOf(0)
+    private var ringId by mutableIntStateOf(0)
 
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -98,7 +100,7 @@ class RingActivity : ComponentActivity() {
         setContent {
             LighthouseType {
                 SystemBarIcons(lightBackground = false)
-                androidx.compose.runtime.key(ringId) {
+                key(ringId) {
                     RingScreen(
                         message = message,
                         onStopRinging = { stopRinging() },
@@ -144,16 +146,8 @@ class RingActivity : ComponentActivity() {
     }
 
     private fun showWhenLockedAndTurnScreenOn() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-            setTurnScreenOn(true)
-        } else {
-            @Suppress("DEPRECATION")
-            window.addFlags(
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
-            )
-        }
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
     }
 
     override fun onDestroy() {
@@ -237,11 +231,8 @@ private fun RingScreen(
 @Composable
 private fun Beacon(ringing: Boolean) {
     val reduceMotion = remember {
-        try {
-            ValueAnimator.getDurationScale() == 0f
-        } catch (_: Throwable) {
-            false
-        }
+        // The system-wide animator duration scale is only readable from Android 13.
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ValueAnimator.getDurationScale() == 0f
     }
     val progress = if (ringing && !reduceMotion) {
         val transition = rememberInfiniteTransition(label = "ripple")

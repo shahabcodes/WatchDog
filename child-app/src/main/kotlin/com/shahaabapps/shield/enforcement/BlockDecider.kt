@@ -3,6 +3,7 @@ package com.shahaabapps.shield.enforcement
 import android.content.Context
 import com.shahaabapps.core.model.BlockAttemptReason
 import com.shahaabapps.core.model.MultiWindowBlock
+import com.shahaabapps.shield.minuteOfDay
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -44,43 +45,38 @@ internal class BlockDecider(
         val appAllowed = grants.appAllowed(packageName, now, ruleUpdatedAt)
         val focusSuppressed = grants.focusSuppressed(now)
 
-        // Focus windows (Bedtime / School) block everything except essentials
-        // and the apps the parent allowlisted for the active window. A parent
-        // approval (this app, or a bedtime extension) lifts it temporarily.
-        val focusReason = activeFocusReason()
-        if (focusReason != null && !focusSuppressed && !appAllowed &&
-            packageName !in inputs.focusExempt && packageName !in activeFocusAllowed()
-        ) {
-            val kind = if (variantFor(focusReason) == BlockVariant.BEDTIME) BlockAttemptReason.BEDTIME else BlockAttemptReason.SCHOOL
-            return BlockDecision(appLabelFor(packageName), focusReason, kind)
-        }
+        return focusBlock(packageName, lifted = focusSuppressed || appAllowed)
+            ?: installGuardBlock(packageName)
+            ?: ruleBlock(packageName, appAllowed)
+    }
 
-        // Install guard — launch-time block ONLY in blocklist mode (explicitly
-        // named apps the parent wants dead). Allowlist mode controls *installs*
-        // via the download quarantine and must NOT disable already-installed apps
-        // (doing so would block the launcher/other apps across the device).
+    /**
+     * Focus windows (Bedtime / School) block everything except essentials and the
+     * apps the parent allowlisted for the active window. A parent approval (this
+     * app, or a bedtime extension) [lifted] it temporarily.
+     */
+    private fun focusBlock(packageName: String, lifted: Boolean): BlockDecision? {
+        val focusReason = activeFocusReason() ?: return null
+        if (lifted || packageName in inputs.focusExempt || packageName in activeFocusAllowed()) return null
+        val kind = if (variantFor(focusReason) == BlockVariant.BEDTIME) BlockAttemptReason.BEDTIME else BlockAttemptReason.SCHOOL
+        return BlockDecision(appLabelFor(packageName), focusReason, kind)
+    }
+
+    /**
+     * Install guard — launch-time block ONLY in blocklist mode (explicitly named
+     * apps the parent wants dead). Allowlist mode controls *installs* via the
+     * download quarantine and must NOT disable already-installed apps (doing so
+     * would block the launcher/other apps across the device).
+     */
+    private fun installGuardBlock(packageName: String): BlockDecision? {
         val installGuard = inputs.installGuard
-        if (!installGuard.allowlist && installGuard.blocks(packageName) && isSideloaded(packageName)) {
-            return BlockDecision(
-                appLabelFor(packageName),
-                INSTALL_GUARD_REASON,
-                BlockAttemptReason.INSTALL_GUARD,
-            )
-        }
+        if (installGuard.allowlist || !installGuard.blocks(packageName) || !isSideloaded(packageName)) return null
+        return BlockDecision(appLabelFor(packageName), INSTALL_GUARD_REASON, BlockAttemptReason.INSTALL_GUARD)
+    }
 
-        val rule = inputs.rulesByPackage[packageName]
-        if (rule == null) {
-            // A new app awaiting review, while the parent chose to block new apps:
-            // blocked until they decide (an approved ask lets it through meanwhile).
-            if (packageName in inputs.pendingPackages && newAppsBlocked() && !appAllowed) {
-                return BlockDecision(
-                    appLabelFor(packageName),
-                    "This new app is waiting for your parent to allow it.",
-                    BlockAttemptReason.REVIEW,
-                )
-            }
-            return null
-        }
+    /** The app's own rule (hard block, daily limit, hours), or new-app review when it has none. */
+    private fun ruleBlock(packageName: String, appAllowed: Boolean): BlockDecision? {
+        val rule = inputs.rulesByPackage[packageName] ?: return newAppBlock(packageName, appAllowed)
         // A parent-approved unlock / more-time lets this app through its rule
         // (hard block or daily limit) until the grant expires.
         if (appAllowed) return null
@@ -91,11 +87,21 @@ internal class BlockDecider(
             Calendar.getInstance(TimeZone.getTimeZone(ChildZone.zone()))
                 .apply { timeInMillis = TrustedClock.now() },
         )
-        return if (decision.block) {
-            BlockDecision(rule.appLabel.ifBlank { packageName }, decision.reason, decision.kind ?: BlockAttemptReason.BLOCKED)
-        } else {
-            null
-        }
+        if (!decision.block) return null
+        return BlockDecision(rule.appLabel.ifBlank { packageName }, decision.reason, decision.kind ?: BlockAttemptReason.BLOCKED)
+    }
+
+    /**
+     * A new app awaiting review, while the parent chose to block new apps: blocked
+     * until they decide (an approved ask lets it through meanwhile).
+     */
+    private fun newAppBlock(packageName: String, appAllowed: Boolean): BlockDecision? {
+        if (packageName !in inputs.pendingPackages || !newAppsBlocked() || appAllowed) return null
+        return BlockDecision(
+            appLabelFor(packageName),
+            "This new app is waiting for your parent to allow it.",
+            BlockAttemptReason.REVIEW,
+        )
     }
 
     /**
@@ -161,7 +167,7 @@ internal class BlockDecider(
     /** Returns a child-facing reason when a focus window is active now, else null. */
     private fun activeFocusReason(): String? {
         val now = ChildZone.now()
-        val minute = now.hour * 60 + now.minute
+        val minute = minuteOfDay(now.hour, now.minute)
         val iso = now.dayOfWeek.value // 1=Mon..7=Sun
         val focus = inputs.focus
         return when {
@@ -177,7 +183,7 @@ internal class BlockDecider(
     /** Packages the parent allowlisted for whichever focus window is active now. */
     private fun activeFocusAllowed(): Set<String> {
         val now = ChildZone.now()
-        val minute = now.hour * 60 + now.minute
+        val minute = minuteOfDay(now.hour, now.minute)
         val iso = now.dayOfWeek.value
         val focus = inputs.focus
         val allowed = mutableSetOf<String>()

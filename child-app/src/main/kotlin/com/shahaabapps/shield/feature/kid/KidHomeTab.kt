@@ -30,7 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +57,7 @@ import com.shahaabapps.shield.feature.ask.AskViewModel
 import com.shahaabapps.shield.feature.ask.askedAgo
 import com.shahaabapps.shield.feature.ask.kidAskSummary
 import com.shahaabapps.shield.feature.profile.ProfileViewModel
+import com.shahaabapps.shield.minuteOfDay
 import com.shahaabapps.shield.ui.ShieldMark
 import java.time.LocalDateTime
 
@@ -84,7 +85,7 @@ internal fun KidHome(
     val context = LocalContext.current
     val protectionVm: ProtectionStatusViewModel = hiltViewModel()
     val protection by protectionVm.settings.collectAsStateWithLifecycle()
-    var setupSteps by remember { mutableStateOf(SetupChecks.pendingSteps(context, protection.uninstallBlocked)) }
+    var setupSteps by remember { mutableIntStateOf(SetupChecks.pendingSteps(context, protection.uninstallBlocked)) }
     LifecycleResumeEffect(protection.uninstallBlocked) {
         setupSteps = SetupChecks.pendingSteps(context, protection.uninstallBlocked)
         onPauseOrDispose { }
@@ -106,13 +107,24 @@ internal fun KidHome(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Hi ${child.profile.name.ifBlank { "there" }}", color = NAVY, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)
+                Text(
+                    "Hi ${child.profile.name.ifBlank { "there" }}",
+                    color = NAVY,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.6).sp,
+                )
             }
             Box(
                 modifier = Modifier.size(48.dp).clip(CircleShape).background(avatarBrush(child)).border(3.dp, GOLD, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                Text(
+                    child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 20.sp,
+                )
             }
         }
 
@@ -155,8 +167,12 @@ internal fun KidHome(
                 Column {
                     Text("You're protected", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Text(
-                        if (child.linkedParents.isEmpty()) "Connected to your family · location shared"
-                        else "Connected to ${child.linkedParents.size} parent${if (child.linkedParents.size == 1) "" else "s"} · location shared",
+                        if (child.linkedParents.isEmpty()) {
+                            "Connected to your family · location shared"
+                        } else {
+                            val parents = child.linkedParents.size
+                            "Connected to $parents parent${if (parents == 1) "" else "s"} · location shared"
+                        },
                         color = kidColors.heroSub,
                         fontSize = 13.sp,
                     )
@@ -167,7 +183,11 @@ internal fun KidHome(
         if (activeFocus != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CHIP).padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(CHIP)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 Icon(Icons.Filled.Schedule, contentDescription = null, tint = NAVY2, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
@@ -186,7 +206,13 @@ internal fun KidHome(
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Screen time today", color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Text("${formatDur(state.totalMinutes)} used.", color = MUTED, fontSize = 13.sp)
-                    Text("See my apps", color = NAVY2, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onSeeApps).padding(vertical = 2.dp))
+                    Text(
+                        "See my apps",
+                        color = NAVY2,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.clickable(onClick = onSeeApps).padding(vertical = 2.dp),
+                    )
                 }
             }
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -208,7 +234,11 @@ internal fun KidHome(
         if (waiting != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CARD).padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(CARD)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(GOLD))
                 Spacer(Modifier.width(10.dp))
@@ -220,13 +250,24 @@ internal fun KidHome(
                         fontSize = 12.sp,
                     )
                 }
-                Text("Cancel", color = NAVY2, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.clickable { askVm.cancel(waiting.id) }.padding(start = 8.dp))
+                Text(
+                    "Cancel",
+                    color = NAVY2,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    modifier = Modifier.clickable { askVm.cancel(waiting.id) }.padding(start = 8.dp),
+                )
             }
         } else if (hasTimeLimit) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(18.dp)).border(2.dp, NAVY2, RoundedCornerShape(18.dp)).clickable { askVm.askMoreTime(30) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .border(2.dp, NAVY2, RoundedCornerShape(18.dp))
+                    .clickable { askVm.askMoreTime(30) },
             ) {
                 Icon(Icons.Filled.MoreTime, contentDescription = null, tint = NAVY2, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
@@ -269,9 +310,25 @@ private fun ScreenTimeRing(usedMinutes: Int, capMinutes: Int) {
             val stroke = 12.dp.toPx()
             val d = size.minDimension - stroke
             val topLeft = Offset((size.width - d) / 2f, (size.height - d) / 2f)
-            drawArc(color = track, startAngle = 0f, sweepAngle = 360f, useCenter = false, topLeft = topLeft, size = Size(d, d), style = Stroke(width = stroke))
+            drawArc(
+                color = track,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = Size(d, d),
+                style = Stroke(width = stroke),
+            )
             if (frac > 0f) {
-                drawArc(color = GOLD, startAngle = -90f, sweepAngle = 360f * frac, useCenter = false, topLeft = topLeft, size = Size(d, d), style = Stroke(width = stroke, cap = StrokeCap.Round))
+                drawArc(
+                    color = GOLD,
+                    startAngle = -90f,
+                    sweepAngle = 360f * frac,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = Size(d, d),
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
             }
         }
         Text(formatDur(usedMinutes), color = NAVY, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
@@ -280,7 +337,7 @@ private fun ScreenTimeRing(usedMinutes: Int, capMinutes: Int) {
 
 private fun activeFocusLabel(focus: FocusSettings): String? {
     val now = LocalDateTime.now()
-    val minute = now.hour * 60 + now.minute
+    val minute = minuteOfDay(now.hour, now.minute)
     val iso = now.dayOfWeek.value
     fun on(w: FocusWindow) = w.activeAt(minute, iso)
     return when {

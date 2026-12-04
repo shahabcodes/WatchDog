@@ -1,0 +1,109 @@
+package com.shahaabapps.shield.enforcement
+
+import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.model.RequestStatus
+import com.shahaabapps.core.model.TimeRequest
+
+/** Minutes the block screen asks for (more time, or staying up past bedtime). */
+private const val ASK_MINUTES = 15
+
+/** Blocked by the app's allowed/blocked hours (RuleEvaluator's HOURS reasons). */
+internal fun isHoursBlock(reason: String): Boolean =
+    reason.startsWith("Blocked at this time") || reason.startsWith("Outside allowed hours")
+
+// Shared with the pop-up / split-screen cover (WindowGuard) so both say the same.
+internal enum class BlockVariant { TIMESUP, BEDTIME, SCHOOL, BLOCKED }
+
+internal fun variantFor(reason: String): BlockVariant {
+    val r = reason.lowercase()
+    return when {
+        "bedtime" in r -> BlockVariant.BEDTIME
+        "school" in r -> BlockVariant.SCHOOL
+        "limit" in r || "time" in r || "up" in r -> BlockVariant.TIMESUP
+        else -> BlockVariant.BLOCKED
+    }
+}
+
+internal fun blockTitle(variant: BlockVariant, label: String): String = when (variant) {
+    BlockVariant.TIMESUP -> "Time's up for $label"
+    BlockVariant.BEDTIME -> "Bedtime. Time to wind down"
+    BlockVariant.SCHOOL -> "School time. Stay focused"
+    BlockVariant.BLOCKED -> "$label is off for now"
+}
+
+/**
+ * The line under the title, in plain words for the child. [reason] is the
+ * enforcement reason (matched by [variantFor] / [isHoursBlock], so it isn't
+ * shown as-is).
+ */
+internal fun blockMessage(variant: BlockVariant, label: String, reason: String): String = when {
+    isInstallBlock(reason) ->
+        "$label didn't come from the Play Store, so it's off for now. You can ask your parent for it below."
+    reason.startsWith("This new app") -> "$label is new, so it waits for your parent to say yes. You can ask them below."
+    reason.startsWith("Blocked at this time") -> "Your parent turned $label off at this time of day."
+    reason.startsWith("Outside allowed hours") -> "Your parent lets you use $label only at set hours."
+    variant == BlockVariant.TIMESUP -> "You've used all of today's time for $label. You can ask for a little more below."
+    variant == BlockVariant.BEDTIME -> "$label is resting until Bedtime is over."
+    variant == BlockVariant.SCHOOL -> "$label is resting until School time is over."
+    else -> "Your parent turned $label off. You can ask them for it below."
+}
+
+internal fun askLabelFor(variant: BlockVariant): String = when (variant) {
+    BlockVariant.TIMESUP -> "Ask for 15 more minutes"
+    BlockVariant.BEDTIME -> "Ask to stay up 15 minutes"
+    BlockVariant.SCHOOL -> "Ask to use this app"
+    BlockVariant.BLOCKED -> "Ask to allow it"
+}
+
+/** Why the install guard stops a sideloaded app (EnforcementService's block reason). */
+internal const val INSTALL_GUARD_REASON = "This app isn't allowed to be installed from outside the Play Store."
+
+internal fun isInstallBlock(reason: String?): Boolean = reason == INSTALL_GUARD_REASON
+
+/** The request the "Ask…" button sends to the parent for this kind of block. */
+internal fun askRequestFor(variant: BlockVariant, pkg: String, label: String, reason: String? = null): TimeRequest = when {
+    // Stopped by the install guard: a time grant can't lift it, so ask to allow the app.
+    isInstallBlock(reason) -> TimeRequest(kind = RequestKind.ALLOW_INSTALL, appPackage = pkg, appLabel = label)
+    else -> timeAsk(variant, pkg, label)
+}
+
+private fun timeAsk(variant: BlockVariant, pkg: String, label: String): TimeRequest = when (variant) {
+    BlockVariant.TIMESUP ->
+        TimeRequest(kind = RequestKind.MORE_TIME, appPackage = pkg, appLabel = label, minutes = ASK_MINUTES)
+    BlockVariant.BEDTIME -> TimeRequest(kind = RequestKind.EXTEND_BEDTIME, minutes = ASK_MINUTES)
+    BlockVariant.SCHOOL -> TimeRequest(kind = RequestKind.USE_IN_SCHOOL, appPackage = pkg, appLabel = label)
+    BlockVariant.BLOCKED -> TimeRequest(kind = RequestKind.UNLOCK_APP, appPackage = pkg, appLabel = label)
+}
+
+/** The optional second ask on the block screen: its texts and the request kind it sends. */
+internal data class SecondAskSpec(val title: String, val subtitle: String, val kind: RequestKind)
+
+/** Hours blocks can ask to remove the hours; plain blocks can ask for supervised use; others have none. */
+internal fun secondAskFor(variant: BlockVariant, pkg: String, reason: String): SecondAskSpec? = when {
+    pkg.isBlank() || isInstallBlock(reason) -> null
+    isHoursBlock(reason) ->
+        SecondAskSpec("Ask to remove the set hours", "So you can use it at any time", RequestKind.LIFT_HOURS)
+    variant == BlockVariant.BLOCKED ->
+        SecondAskSpec(
+            "Ask to use it with screenshots",
+            "Your parent would see screenshots while you use it",
+            RequestKind.SUPERVISED_ACCESS,
+        )
+    else -> null
+}
+
+/** Whether [request] was answered after the screen for [pkg] appeared at [shownAt] and concerns it. */
+internal fun isForBlockScreen(request: TimeRequest, pkg: String, shownAt: Long): Boolean =
+    request.respondedAtMillis >= shownAt &&
+        (request.appPackage == pkg && pkg.isNotBlank() || request.kind == RequestKind.EXTEND_BEDTIME)
+
+/** The parent approved an ask for this screen (hours lifted only changes the rule, so it doesn't count). */
+internal fun approvedForBlockScreen(requests: List<TimeRequest>, pkg: String, shownAt: Long): Boolean =
+    requests.any { r ->
+        r.status == RequestStatus.APPROVED && isForBlockScreen(r, pkg, shownAt) && r.kind != RequestKind.LIFT_HOURS
+    }
+
+/** When the parent last said "Not now" to an ask for this screen, or null if they haven't. */
+internal fun lastDeniedForBlockScreen(requests: List<TimeRequest>, pkg: String, shownAt: Long): Long? =
+    requests.filter { it.status == RequestStatus.DENIED && isForBlockScreen(it, pkg, shownAt) }
+        .maxOfOrNull { it.respondedAtMillis }

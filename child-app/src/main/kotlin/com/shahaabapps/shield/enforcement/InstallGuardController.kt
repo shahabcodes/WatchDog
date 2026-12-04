@@ -1,6 +1,7 @@
 package com.shahaabapps.shield.enforcement
 
 import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.Handler
@@ -63,7 +64,7 @@ internal class InstallGuardController(
         // it opens: watch its content while it's up, so the update is stopped
         // as soon as the name shows, before Update can be tapped.
         if (packageName !in BlockDecider.TRANSIENT_PACKAGES) contentEvents.want("installer", installer && inputs.installGuard.enabled)
-        if (installer && inputs.supervised && inputs.installGuard.enabled && blockedAppsCache?.third?.isNotEmpty() == true) {
+        if (installer && guardsInstalledApps()) {
             // Cover the installer while it reads which app it is (rotating it used to
             // leave Update usable for about a second before the block); lifted
             // shortly if it isn't a blocked app.
@@ -73,6 +74,10 @@ internal class InstallGuardController(
         }
         return installer && guardSideloadUpdate(className, eventText)
     }
+
+    /** The install guard is on and blocks at least one installed app (as last built). */
+    private fun guardsInstalledApps(): Boolean =
+        inputs.supervised && inputs.installGuard.enabled && blockedAppsCache?.third?.isNotEmpty() == true
 
     /** Install-screen content changed: check it now, then at most every [INSTALLER_CHECK_MS]. */
     fun onInstallerContent(className: String?) {
@@ -166,6 +171,9 @@ internal class InstallGuardController(
      * Installed apps (not system apps, not Shield) the install guard blocks, by
      * name. Rebuilt only when the policy changes, or every few minutes for new apps.
      */
+    // The manifest's <queries> make every launchable app visible, which covers every
+    // app the child can open; the broad QUERY_ALL_PACKAGES is deliberately not used.
+    @SuppressLint("QueryPermissionsNeeded")
     private fun blockedInstalledApps(): Map<String, String> {
         val guard = inputs.installGuard
         val now = SystemClock.uptimeMillis()

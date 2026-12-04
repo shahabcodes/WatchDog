@@ -33,53 +33,17 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val event = GeofencingEvent.fromIntent(intent) ?: return
         if (event.hasError()) return
-
-        val gmsTransition = event.geofenceTransition
         val childId = authRepository.currentUserIdOrNull() ?: return
         val triggering = event.triggeringGeofences ?: return
-        val lat = event.triggeringLocation?.latitude ?: 0.0
-        val lng = event.triggeringLocation?.longitude ?: 0.0
-        val now = System.currentTimeMillis()
 
-        // Accuracy gate: near a small place, a fuzzy fix can appear inside/outside
-        // when it isn't. Ignore transitions from untrustworthy fixes. Departures get
-        // a stricter gate — a phantom overnight "left" from a drifted low-power fix is
-        // the usual cause of repeat home visits, so an EXIT must come from a confident fix.
+        val gmsTransition = event.geofenceTransition
         val triggerLoc = event.triggeringLocation
-        // Transitions from a fake (mock) location are ignored.
-        if (triggerLoc != null && MockLocationGuard.reject(context, triggerLoc)) return
-        val acc = triggerLoc?.takeIf { it.hasAccuracy() }?.accuracy
-        if (acc != null && acc > ACCURACY_MAX_METERS) return
-        if (gmsTransition == GmsGeofence.GEOFENCE_TRANSITION_EXIT && acc != null && acc > EXIT_ACCURACY_MAX_METERS) return
+        val lat = triggerLoc?.latitude ?: 0.0
+        val lng = triggerLoc?.longitude ?: 0.0
+        val now = System.currentTimeMillis()
+        if (!trustworthy(context, gmsTransition, triggerLoc)) return
 
-        // Map Play Services transitions to our model, honouring the inner/outer
-        // geofence design: DWELL on the inner fence = "arrived", EXIT on the
-        // outer (radius + buffer) fence = "left". Raw ENTER is ignored.
-        //
-        // A "left" alert only fires if we previously recorded an "arrived" for the
-        // same place — so merely passing within the outer fence (and leaving it)
-        // without ever dwelling inside no longer reports a spurious departure.
-        // Arrivals (inner DWELL) are reported immediately. Departures (outer EXIT)
-        // are collected as CANDIDATES and confirmed with a fresh fix below — the OS
-        // can fire a phantom EXIT from a bad fix (reporting "left" while actually
-        // inside), so we don't flip state or report until we've verified it.
-        val enters = ArrayList<String>()
-        val exitCandidates = ArrayList<String>()
-        triggering.forEach { gf ->
-            val reqId = gf.requestId
-            when {
-                gmsTransition == GmsGeofence.GEOFENCE_TRANSITION_DWELL && !reqId.endsWith(EXIT_GEOFENCE_SUFFIX) -> {
-                    if (!GeofenceStateStore.isInside(context, reqId)) {
-                        GeofenceStateStore.setInside(context, reqId, true)
-                        enters += reqId
-                    }
-                }
-                gmsTransition == GmsGeofence.GEOFENCE_TRANSITION_EXIT && reqId.endsWith(EXIT_GEOFENCE_SUFFIX) -> {
-                    val baseId = reqId.removeSuffix(EXIT_GEOFENCE_SUFFIX)
-                    if (GeofenceStateStore.isInside(context, baseId)) exitCandidates += baseId
-                }
-            }
-        }
+        val (enters, exitCandidates) = sortTransitions(context, gmsTransition, triggering.map { it.requestId })
         if (enters.isEmpty() && exitCandidates.isEmpty()) return
 
         val pendingResult = goAsync()
@@ -100,6 +64,54 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
+    }
+
+    /**
+     * Accuracy gate: near a small place, a fuzzy fix can appear inside/outside
+     * when it isn't. Ignore transitions from untrustworthy fixes. Departures get
+     * a stricter gate — a phantom overnight "left" from a drifted low-power fix is
+     * the usual cause of repeat home visits, so an EXIT must come from a confident fix.
+     * Transitions from a fake (mock) location are ignored.
+     */
+    private fun trustworthy(context: Context, gmsTransition: Int, triggerLoc: Location?): Boolean {
+        if (triggerLoc != null && MockLocationGuard.reject(context, triggerLoc)) return false
+        val acc = triggerLoc?.takeIf { it.hasAccuracy() }?.accuracy ?: return true
+        val maxAccuracy = if (gmsTransition == GmsGeofence.GEOFENCE_TRANSITION_EXIT) EXIT_ACCURACY_MAX_METERS else ACCURACY_MAX_METERS
+        return acc <= maxAccuracy
+    }
+
+    /**
+     * Map Play Services transitions to our model, honouring the inner/outer
+     * geofence design: DWELL on the inner fence = "arrived", EXIT on the
+     * outer (radius + buffer) fence = "left". Raw ENTER is ignored.
+     *
+     * A "left" alert only fires if we previously recorded an "arrived" for the
+     * same place — so merely passing within the outer fence (and leaving it)
+     * without ever dwelling inside no longer reports a spurious departure.
+     * Arrivals (inner DWELL) are recorded here and returned first. Departures (outer EXIT)
+     * are returned as CANDIDATES to confirm with a fresh fix — the OS
+     * can fire a phantom EXIT from a bad fix (reporting "left" while actually
+     * inside), so state isn't flipped or reported until it's verified.
+     */
+    private fun sortTransitions(context: Context, gmsTransition: Int, requestIds: List<String>): Pair<List<String>, List<String>> {
+        val enters = ArrayList<String>()
+        val exitCandidates = ArrayList<String>()
+        requestIds.forEach { reqId ->
+            val outerFence = reqId.endsWith(EXIT_GEOFENCE_SUFFIX)
+            when {
+                gmsTransition == GmsGeofence.GEOFENCE_TRANSITION_DWELL && !outerFence -> {
+                    if (!GeofenceStateStore.isInside(context, reqId)) {
+                        GeofenceStateStore.setInside(context, reqId, true)
+                        enters += reqId
+                    }
+                }
+                gmsTransition == GmsGeofence.GEOFENCE_TRANSITION_EXIT && outerFence -> {
+                    val baseId = reqId.removeSuffix(EXIT_GEOFENCE_SUFFIX)
+                    if (GeofenceStateStore.isInside(context, baseId)) exitCandidates += baseId
+                }
+            }
+        }
+        return enters to exitCandidates
     }
 
     private suspend fun report(childId: String, geofenceId: String, transition: GeofenceTransition, lat: Double, lng: Double, now: Long) {

@@ -61,27 +61,34 @@ object GrantPass {
     internal fun pageCheck(perm: String, text: String, permissions: () -> DevicePermissions?): PageCheck {
         val t = text.lowercase()
         // App info and switch-off pages stay locked whatever the pass.
-        if (listOf("force stop", "uninstall", "deactivate", "clear data", "clear storage").any { it in t }) return PageCheck.DENY
-        val cues = when (perm) {
-            "storage" -> listOf("all files", "manage all files", "management of all files")
-            "notifications" -> listOf("notification")
-            "battery" -> listOf("background", "battery")
-            "fullScreenAlarm" -> listOf("full screen", "full-screen")
-            "usageAccess" -> listOf("usage")
-            "location" -> listOf("allow all the time")
-            else -> return PageCheck.DENY
-        }
-        if (cues.none { it in t }) return PageCheck.DENY
+        val cues = GRANT_PAGE_CUES[perm]
+        val grantPage = cues != null && LOCKED_PAGE_CUES.none { it in t } && cues.any { it in t }
+        if (!grantPage) return PageCheck.DENY
         val p = permissions() ?: return PageCheck.DENY
-        val missing = when (perm) {
-            "storage" -> !p.storageAccess
-            "notifications" -> !p.notifications
-            "battery" -> !p.batteryUnrestricted
-            "fullScreenAlarm" -> !p.fullScreenAlarm
-            "usageAccess" -> !p.usageAccess
-            "location" -> !p.locationAlways
-            else -> false
-        }
+        val missing = IS_MISSING[perm]?.invoke(p) == true
         return if (missing) PageCheck.ALLOW else PageCheck.GRANTED
     }
+
+    /** Pages that stay locked whatever the pass (App info, switching something off). */
+    private val LOCKED_PAGE_CUES = listOf("force stop", "uninstall", "deactivate", "clear data", "clear storage")
+
+    /** Words on each permission's grant page. */
+    private val GRANT_PAGE_CUES = mapOf(
+        "storage" to listOf("all files", "manage all files", "management of all files"),
+        "notifications" to listOf("notification"),
+        "battery" to listOf("background", "battery"),
+        "fullScreenAlarm" to listOf("full screen", "full-screen"),
+        "usageAccess" to listOf("usage"),
+        "location" to listOf("allow all the time"),
+    )
+
+    /** Whether each permission is still missing. */
+    private val IS_MISSING: Map<String, (DevicePermissions) -> Boolean> = mapOf(
+        "storage" to { !it.storageAccess },
+        "notifications" to { !it.notifications },
+        "battery" to { !it.batteryUnrestricted },
+        "fullScreenAlarm" to { !it.fullScreenAlarm },
+        "usageAccess" to { !it.usageAccess },
+        "location" to { !it.locationAlways },
+    )
 }

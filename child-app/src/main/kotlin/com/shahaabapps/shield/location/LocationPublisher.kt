@@ -7,6 +7,7 @@ import com.shahaabapps.core.firebase.device.DeviceRepository
 import com.shahaabapps.core.model.ChildLocation
 import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.model.TravelStop
+import com.shahaabapps.shield.MILLIS_PER_SECOND
 import com.shahaabapps.shield.data.PendingTrailDao
 import com.shahaabapps.shield.data.PendingTrailPoint
 import kotlinx.coroutines.CoroutineScope
@@ -61,37 +62,44 @@ internal class LocationPublisher(
         // A raw fix was delivered to the app (the OS/GPS is producing fixes).
         status.lastFixMillis = now
         status.lastAccuracy = loc.accuracy
+        val prev = accepted
+        val rejection = rejectionFor(loc, prev, now)
+        when {
+            rejection != null -> {
+                status.outcome = rejection; status.outcomeMillis = now
+                status.record(childId)
+            }
+            // First fix ever (or after a restart): trust it.
+            prev == null -> commitAccepted(childId, loc, now)
+            else -> followFix(childId, prev, loc, now)
+        }
+    }
+
+    /** Why [loc] can't be used at all (the status outcome), or null when it can. */
+    private fun rejectionFor(loc: Location, prev: Location?, now: Long): String? = when {
         // Fake GPS (a mock-location app): never publish it; the parent is alerted
         // via the gpsGenuine guard flag.
-        if (MockLocationGuard.reject(context, loc)) {
-            status.outcome = "rejected_mock"; status.outcomeMillis = now
-            status.record(childId)
-            return
-        }
-        val prev = accepted
-
-        // First fix ever (or after a restart): trust it.
-        if (prev == null) {
-            commitAccepted(childId, loc, now)
-            return
-        }
+        MockLocationGuard.reject(context, loc) -> "rejected_mock"
+        prev == null -> null
         // 1. Accuracy gate — ignore poor fixes. Relax it while the device is moving
         //    (travelling): a stricter gate drops valid highway fixes, leaving holes.
-        val moving = loc.hasSpeed() && loc.speed > MOVING_SPEED_MPS
-        val maxAccuracy = if (moving) ACCURACY_MAX_MOVING_METERS else ACCURACY_MAX_METERS
-        if (loc.accuracy > maxAccuracy) {
-            status.outcome = "rejected_low_accuracy"; status.outcomeMillis = now
-            status.record(childId)
-            return
-        }
+        loc.accuracy > maxAccuracyFor(loc) -> "rejected_low_accuracy"
         // 2. Teleport gate — ignore impossibly fast jumps.
-        val dtSec = ((now - acceptedTime).coerceAtLeast(1L)) / 1000.0
+        prev.distanceTo(loc) / secondsSinceAccepted(now) > MAX_SPEED_MPS -> "rejected_teleport"
+        else -> null
+    }
+
+    private fun maxAccuracyFor(loc: Location): Float {
+        val moving = loc.hasSpeed() && loc.speed > MOVING_SPEED_MPS
+        return if (moving) ACCURACY_MAX_MOVING_METERS else ACCURACY_MAX_METERS
+    }
+
+    private fun secondsSinceAccepted(now: Long): Double =
+        ((now - acceptedTime).coerceAtLeast(1L)) / MILLIS_PER_SECOND.toDouble()
+
+    /** A usable fix after [prev]: hold still within the noise, or confirm a real move. */
+    private fun followFix(childId: String, prev: Location, loc: Location, now: Long) {
         val dist = prev.distanceTo(loc)
-        if (dist / dtSec > MAX_SPEED_MPS) {
-            status.outcome = "rejected_teleport"; status.outcomeMillis = now
-            status.record(childId)
-            return
-        }
         // 3. Jitter gate — within combined accuracy noise = still stationary.
         val noise = maxOf(prev.accuracy, loc.accuracy) + MOVE_MARGIN_METERS
         if (dist <= noise) {
@@ -108,16 +116,17 @@ internal class LocationPublisher(
         //    Hold the live marker at the last confirmed position until then, so an
         //    unconfirmed Wi-Fi/cell fix can't teleport it to a nearby place.
         val tent = tentativeMove
-        if (tent == null) {
-            tentativeMove = loc
-            publishLive(childId, prev.latitude, prev.longitude, prev.accuracy, now)
-            return
-        }
-        if (tent.distanceTo(loc) <= noise || prev.distanceTo(loc) > noise) {
-            commitAccepted(childId, loc, now) // confirmed movement
-        } else {
-            tentativeMove = null // bounced back — it was a blip
-            publishLive(childId, prev.latitude, prev.longitude, prev.accuracy, now)
+        when {
+            tent == null -> {
+                tentativeMove = loc
+                publishLive(childId, prev.latitude, prev.longitude, prev.accuracy, now)
+            }
+            tent.distanceTo(loc) <= noise || prev.distanceTo(loc) > noise ->
+                commitAccepted(childId, loc, now) // confirmed movement
+            else -> {
+                tentativeMove = null // bounced back — it was a blip
+                publishLive(childId, prev.latitude, prev.longitude, prev.accuracy, now)
+            }
         }
     }
 

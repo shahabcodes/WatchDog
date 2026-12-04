@@ -25,7 +25,10 @@ internal class UninstallGuard(
         if (ProtectionLocalStore.isUninstallScreen(packageName, className, text, ownAppLabel()) ||
             (DeviceAdmin.isActive(service) && ProtectionLocalStore.isAdminRemovalScreen(packageName, className, text))
         ) {
-            Diag.warn("guard", "uninstall/admin-removal screen bounced pkg=$packageName class=${className.orEmpty().substringAfterLast('.')}")
+            Diag.warn(
+                "guard",
+                "uninstall/admin-removal screen bounced pkg=$packageName class=${className.orEmpty().substringAfterLast('.')}",
+            )
             service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
         }
     }

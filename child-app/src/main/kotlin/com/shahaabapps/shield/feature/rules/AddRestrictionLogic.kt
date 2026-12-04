@@ -47,7 +47,11 @@ internal fun kindGroups(protection: ProtectionSettings, locks: List<ChildLock>):
             Triple(ChildLockKind.QUIET_TIME, "Add a focus time", "Bedtime, School or quiet time: all apps pause, except calls"),
         ),
         "App installs" to listOf(
-            Triple(ChildLockKind.INSTALL_ALL, "Stop new apps from outside the Play Store", "No app can be installed or updated from anywhere else"),
+            Triple(
+                ChildLockKind.INSTALL_ALL,
+                "Stop new apps from outside the Play Store",
+                "No app can be installed or updated from anywhere else",
+            ),
             Triple(ChildLockKind.INSTALL_BLOCK, "Block installing one app", "From outside the Play Store, updates included"),
         ).filter { it.first != ChildLockKind.INSTALL_ALL || locks.none { l -> l.kind == ChildLockKind.INSTALL_ALL } },
         "Protection" to listOf(

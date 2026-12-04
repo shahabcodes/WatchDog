@@ -3,6 +3,7 @@ package com.shahaabapps.shield.enforcement
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.shield.MILLIS_PER_MINUTE
 
 /**
  * Temporary parent-approved exceptions, recomputed from the requests feed.
@@ -41,17 +42,7 @@ internal data class GrantWindows(
             val since = HashMap<String, Long>()
             var focusUntil = 0L
             for (r in requests) {
-                if (r.status != RequestStatus.APPROVED) continue
-                // Approving supervised access changes the app's rule instead (Supervised).
-                // Allowing an install changes the install guard instead (no time grant).
-                if (r.kind == RequestKind.SUPERVISED_ACCESS || r.kind == RequestKind.LIFT_HOURS ||
-                    r.kind == RequestKind.ALLOW_INSTALL
-                ) continue
-                val base = if (r.respondedAtMillis > 0) r.respondedAtMillis else r.createdAtMillis
-                if (base <= 0L) continue
-                // The parent can set an explicit end when approving; otherwise use the
-                // default window for this kind.
-                val until = if (r.grantUntilMillis > 0L) r.grantUntilMillis else base + grantDurationMs(r)
+                val (base, until) = timeGrantOf(r) ?: continue
                 val pkg = r.appPackage
                 when {
                     // Bedtime extension (and general "more time" with no app) lifts the
@@ -66,14 +57,39 @@ internal data class GrantWindows(
             return GrantWindows(apps, since, focusUntil)
         }
 
+        /**
+         * The time-boxed exception an approved ask gives, as (approved at, until), or
+         * null when it gives none. Approving supervised access changes the app's rule
+         * instead (Supervised), lifting hours changes the rule too, and allowing an
+         * install changes the install guard instead (no time grant).
+         */
+        private fun timeGrantOf(r: TimeRequest): Pair<Long, Long>? {
+            if (r.status != RequestStatus.APPROVED || r.kind in RULE_CHANGING_KINDS) return null
+            val base = if (r.respondedAtMillis > 0) r.respondedAtMillis else r.createdAtMillis
+            if (base <= 0L) return null
+            // The parent can set an explicit end when approving; otherwise use the
+            // default window for this kind.
+            val until = if (r.grantUntilMillis > 0L) r.grantUntilMillis else base + grantDurationMs(r)
+            return base to until
+        }
+
+        private val RULE_CHANGING_KINDS =
+            setOf(RequestKind.SUPERVISED_ACCESS, RequestKind.LIFT_HOURS, RequestKind.ALLOW_INSTALL)
+
+        /** An approved "more time" / bedtime extension without minutes lasts this long. */
+        private const val DEFAULT_EXTRA_MINUTES = 15
+
+        /** An approved unlock / school use without minutes lasts this long. */
+        private const val DEFAULT_UNLOCK_MINUTES = 60
+
         /** How long an approved ask stays in effect, from when the parent approved it. */
         private fun grantDurationMs(r: TimeRequest): Long {
             val minutes = when (r.kind) {
-                RequestKind.MORE_TIME, RequestKind.EXTEND_BEDTIME -> if (r.minutes > 0) r.minutes else 15
+                RequestKind.MORE_TIME, RequestKind.EXTEND_BEDTIME -> if (r.minutes > 0) r.minutes else DEFAULT_EXTRA_MINUTES
                 RequestKind.UNLOCK_APP, RequestKind.USE_IN_SCHOOL, RequestKind.SUPERVISED_ACCESS,
-                RequestKind.LIFT_HOURS, RequestKind.ALLOW_INSTALL -> if (r.minutes > 0) r.minutes else 60
+                RequestKind.LIFT_HOURS, RequestKind.ALLOW_INSTALL -> if (r.minutes > 0) r.minutes else DEFAULT_UNLOCK_MINUTES
             }
-            return minutes * 60_000L
+            return minutes * MILLIS_PER_MINUTE
         }
     }
 }

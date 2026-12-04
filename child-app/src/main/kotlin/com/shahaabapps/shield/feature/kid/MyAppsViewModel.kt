@@ -16,6 +16,7 @@ import com.shahaabapps.shield.enforcement.PhoneLocks
 import com.shahaabapps.shield.enforcement.ProtectionLocalStore
 import com.shahaabapps.shield.feature.ask.NOT_NOW_SHOWN_MS
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -52,7 +53,7 @@ data class MyAppsState(
 
 @HiltViewModel
 class MyAppsViewModel @Inject constructor(
-    @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
+    @ApplicationContext private val context: Context,
     authRepository: AuthRepository,
     appRulesRepository: AppRulesRepository,
     pendingAppsRepository: PendingAppsRepository,
@@ -112,18 +113,9 @@ class MyAppsViewModel @Inject constructor(
                     .mapNotNull { r ->
                         val parts = buildList {
                             r.dailyLimitMinutes?.let { add("${usage[r.packageName] ?: 0}m of ${formatLimit(it)} today") }
-                            if (r.schedule.isNotEmpty()) {
-                                add(
-                                    (if (r.scheduleBlocks) "Closed " else "Open ") +
-                                        r.schedule.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" },
-                                )
-                            }
-                            if (r.lockedAllowedHours.isNotEmpty()) {
-                                add("Open " + r.lockedAllowedHours.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" })
-                            }
-                            if (r.lockedHours.isNotEmpty()) {
-                                add("Closed " + r.lockedHours.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" })
-                            }
+                            if (r.schedule.isNotEmpty()) add((if (r.scheduleBlocks) "Closed " else "Open ") + hoursText(r.schedule))
+                            if (r.lockedAllowedHours.isNotEmpty()) add("Open " + hoursText(r.lockedAllowedHours))
+                            if (r.lockedHours.isNotEmpty()) add("Closed " + hoursText(r.lockedHours))
                         }
                         app(r.packageName, r.appLabel, parts.joinToString(" · "))
                             ?.copy(hasHours = r.schedule.isNotEmpty(), askedHours = hoursAsks[r.packageName]?.waiting() == true)
@@ -131,7 +123,9 @@ class MyAppsViewModel @Inject constructor(
                     }
                 val ruled = rules.map { it.packageName }.toSet()
                 val supervised = rules.filter { it.watched }
-                    .mapNotNull { app(it.packageName, it.appLabel, "Your parent sees screenshots of it, ${often(it.watchEverySeconds)}") } +
+                    .mapNotNull {
+                        app(it.packageName, it.appLabel, "Your parent sees screenshots of it, ${watchOften(it.watchEverySeconds)}")
+                    } +
                     (if (newBlocked) emptyList() else pending.filter { it.packageName !in ruled })
                         .mapNotNull { app(it.packageName, it.label, "New app: your parent sees screenshots of it until they decide") }
                 MyAppsState(
@@ -173,27 +167,6 @@ class MyAppsViewModel @Inject constructor(
                     TimeRequest(kind = RequestKind.LIFT_HOURS, appPackage = app.packageName, appLabel = app.label),
                 )
             }
-        }
-    }
-
-    private companion object {
-        fun formatLimit(min: Int): String = when {
-            min % 60 == 0 -> "${min / 60}h"
-            min > 60 -> "${min / 60}h ${min % 60}m"
-            else -> "${min}m"
-        }
-
-        fun clock(minuteOfDay: Int): String {
-            val h = (minuteOfDay / 60) % 24
-            val m = minuteOfDay % 60
-            val h12 = if (h % 12 == 0) 12 else h % 12
-            return "%d:%02d %s".format(h12, m, if (h < 12) "AM" else "PM")
-        }
-
-        fun often(seconds: Int): String = when {
-            seconds >= 300 -> "about every ${seconds / 60} minutes"
-            seconds >= 60 -> "about once a minute"
-            else -> "about ${60 / seconds} times a minute"
         }
     }
 }

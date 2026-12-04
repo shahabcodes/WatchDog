@@ -1,9 +1,11 @@
 package com.shahaabapps.shield.enforcement
 
+import com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.ChildLock
 import com.shahaabapps.core.model.ChildLockKind
 import com.shahaabapps.core.model.ChildLocks
+import com.shahaabapps.core.model.FocusName
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.MultiWindowBlock
@@ -22,7 +24,10 @@ class ChildLocksTest {
 
     @Test
     fun `a block added on the phone blocks an app the parent allows`() {
-        val rules = ChildLocks.applyToRules(emptyList(), listOf(ChildLock(kind = ChildLockKind.APP_BLOCK, packageName = tiktok, appLabel = "TikTok")))
+        val rules = ChildLocks.applyToRules(
+            emptyList(),
+            listOf(ChildLock(kind = ChildLockKind.APP_BLOCK, packageName = tiktok, appLabel = "TikTok")),
+        )
         assertTrue(rules.single().blocked)
         assertEquals("TikTok", rules.single().appLabel)
     }
@@ -39,7 +44,10 @@ class ChildLocksTest {
     @Test
     fun `a phone lock never lifts the parent's block or hours`() {
         val parent = listOf(AppRule(packageName = tiktok, blocked = true, schedule = listOf(TimeWindow(600, 700)), updatedAtMillis = 5))
-        val merged = ChildLocks.applyToRules(parent, listOf(ChildLock(kind = ChildLockKind.APP_LIMIT, packageName = tiktok, dailyLimitMinutes = 60)))
+        val merged = ChildLocks.applyToRules(
+            parent,
+            listOf(ChildLock(kind = ChildLockKind.APP_LIMIT, packageName = tiktok, dailyLimitMinutes = 60)),
+        )
         val r = merged.single()
         assertTrue(r.blocked)
         assertEquals(parent.single().schedule, r.schedule)
@@ -48,14 +56,20 @@ class ChildLocksTest {
     @Test
     fun `a new lock voids an older approval`() {
         val parent = listOf(AppRule(packageName = tiktok, updatedAtMillis = 100))
-        val r = ChildLocks.applyToRules(parent, listOf(ChildLock(kind = ChildLockKind.APP_BLOCK, packageName = tiktok, createdAtMillis = 500)))
+        val r = ChildLocks.applyToRules(
+            parent,
+            listOf(ChildLock(kind = ChildLockKind.APP_BLOCK, packageName = tiktok, createdAtMillis = 500)),
+        )
         assertEquals(500L, r.single().updatedAtMillis)
     }
 
     @Test
     fun `blocked hours added on the phone block the app then`() {
         val window = TimeWindow(startMinuteOfDay = 16 * 60, endMinuteOfDay = 18 * 60)
-        val rule = ChildLocks.applyToRules(emptyList(), listOf(ChildLock(kind = ChildLockKind.APP_HOURS, packageName = tiktok, window = window))).single()
+        val rule = ChildLocks.applyToRules(
+            emptyList(),
+            listOf(ChildLock(kind = ChildLockKind.APP_HOURS, packageName = tiktok, window = window)),
+        ).single()
         fun at(hour: Int) = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, 0) }
         assertTrue(RuleEvaluator.evaluate(rule, 0, at(17)).block)
         assertFalse(RuleEvaluator.evaluate(rule, 0, at(19)).block)
@@ -75,7 +89,8 @@ class ChildLocksTest {
     fun `install blocks apply in every parent mode`() {
         val lock = listOf(ChildLock(kind = ChildLockKind.INSTALL_BLOCK, packageName = tiktok))
         assertTrue(ChildLocks.applyToGuard(InstallGuard(), lock).blocks(tiktok))
-        assertTrue(ChildLocks.applyToGuard(InstallGuard(enabled = true, packages = listOf("a.b")), lock).let { it.blocks(tiktok) && it.blocks("a.b") })
+        val guard = ChildLocks.applyToGuard(InstallGuard(enabled = true, packages = listOf("a.b")), lock)
+        assertTrue(guard.blocks(tiktok) && guard.blocks("a.b"))
         // Allow-only mode: the parent allowed it, the phone takes it back off.
         val allow = ChildLocks.applyToGuard(InstallGuard(enabled = true, allowlist = true, packages = listOf(tiktok, "a.b")), lock)
         assertTrue(allow.blocks(tiktok))
@@ -84,7 +99,12 @@ class ChildLocksTest {
 
     @Test
     fun `protection switches only turn on`() {
-        val parent = ProtectionSettings(uninstallBlocked = false, lockSettings = true, multiWindowBlock = MultiWindowBlock.FOCUS, blockNewApps = false)
+        val parent = ProtectionSettings(
+            uninstallBlocked = false,
+            lockSettings = true,
+            multiWindowBlock = MultiWindowBlock.FOCUS,
+            blockNewApps = false,
+        )
         val p = ChildLocks.applyToProtection(
             parent,
             listOf(
@@ -101,7 +121,10 @@ class ChildLocksTest {
     @Test
     fun `allowed hours added on the phone close the app outside them`() {
         val window = TimeWindow(startMinuteOfDay = 18 * 60, endMinuteOfDay = 20 * 60)
-        val rule = ChildLocks.applyToRules(emptyList(), listOf(ChildLock(kind = ChildLockKind.APP_ALLOWED_HOURS, packageName = tiktok, window = window))).single()
+        val rule = ChildLocks.applyToRules(
+            emptyList(),
+            listOf(ChildLock(kind = ChildLockKind.APP_ALLOWED_HOURS, packageName = tiktok, window = window)),
+        ).single()
         fun at(hour: Int) = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, 0) }
         assertFalse(RuleEvaluator.evaluate(rule, 0, at(19)).block)
         assertTrue(RuleEvaluator.evaluate(rule, 0, at(10)).block)
@@ -111,8 +134,12 @@ class ChildLocksTest {
     fun `the more frequent supervision wins`() {
         val lock = ChildLock(kind = ChildLockKind.APP_SUPERVISE, packageName = tiktok, watchEverySeconds = 60)
         assertEquals(60, ChildLocks.applyToRules(emptyList(), listOf(lock)).single().watchEverySeconds)
-        assertEquals(15, ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok, watchEverySeconds = 15)), listOf(lock)).single().watchEverySeconds)
-        assertEquals(60, ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok, watchEverySeconds = 300)), listOf(lock)).single().watchEverySeconds)
+        assertEquals(
+            15,
+            ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok, watchEverySeconds = 15)), listOf(lock)).single().watchEverySeconds,
+        )
+        val rules = ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok, watchEverySeconds = 300)), listOf(lock))
+        assertEquals(60, rules.single().watchEverySeconds)
     }
 
     @Test
@@ -129,7 +156,7 @@ class ChildLocksTest {
     fun `a school time added on the phone counts as school`() {
         val focus = ChildLocks.applyToFocus(
             FocusSettings(),
-            listOf(ChildLock(kind = ChildLockKind.QUIET_TIME, focusName = com.shahaabapps.core.model.FocusName.SCHOOL, window = TimeWindow(9 * 60, 12 * 60))),
+            listOf(ChildLock(kind = ChildLockKind.QUIET_TIME, focusName = FocusName.SCHOOL, window = TimeWindow(9 * 60, 12 * 60))),
         )
         assertEquals(1, focus.schoolTimes.size)
         assertTrue(focus.quietTimes.isEmpty())
@@ -150,14 +177,17 @@ class ChildLocksTest {
 
     @Test
     fun `every kind survives being saved and read back`() {
-        com.shahaabapps.core.model.ChildLockKind.entries.forEach { kind ->
+        ChildLockKind.entries.forEach { kind ->
             val lock = ChildLock(
                 id = "x", kind = kind, createdAtMillis = 7, packageName = tiktok, appLabel = "TikTok", dailyLimitMinutes = 30,
                 window = TimeWindow(60, 120, setOf(1, 3)), protection = ProtectionLock.SUPERVISE_NEW_APPS,
-                focusName = com.shahaabapps.core.model.FocusName.SCHOOL, watchEverySeconds = 15,
+                focusName = FocusName.SCHOOL, watchEverySeconds = 15,
             )
-            val json = com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository.encode(lock)
-            assertEquals(lock, com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository.decode("x", org.json.JSONObject(json.toString()), 7))
+            val json = FirebaseChildLockRepository.encode(lock)
+            assertEquals(
+                lock,
+                FirebaseChildLockRepository.decode("x", org.json.JSONObject(json.toString()), 7),
+            )
         }
     }
 }

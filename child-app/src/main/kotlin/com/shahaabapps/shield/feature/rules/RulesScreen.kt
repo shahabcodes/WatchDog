@@ -135,8 +135,18 @@ fun RulesContent(
             Section("New apps")
             val newApps = newAppsChoice(s.protection)
             CupertinoCard {
-                Choice("Block until reviewed", "Newly installed apps stay blocked until your parent allows them", newApps == 0, divider = true)
-                Choice("Supervise until reviewed", "They work straight away, with a screenshot every minute, until your parent reviews them", newApps == 1, divider = true)
+                Choice(
+                    "Block until reviewed",
+                    "Newly installed apps stay blocked until your parent allows them",
+                    newApps == 0,
+                    divider = true,
+                )
+                Choice(
+                    "Supervise until reviewed",
+                    "They work straight away, with a screenshot every minute, until your parent reviews them",
+                    newApps == 1,
+                    divider = true,
+                )
                 Choice("Allow", "They work straight away with no review", newApps == 2, divider = false)
             }
 
@@ -145,14 +155,29 @@ fun RulesContent(
             val mw = s.protection.multiWindowBlock
             CupertinoCard {
                 Choice("Off", "Apps can open in a pop-up, split screen or picture-in-picture.", mw == MultiWindowBlock.OFF, divider = true)
-                Choice("During focus times", "Only during Bedtime and School, any app opened that way is covered and closed.", mw == MultiWindowBlock.FOCUS, divider = true)
-                Choice("Always", "Any app opened that way is always covered and closed. Calls still work.", mw == MultiWindowBlock.ALWAYS, divider = false)
+                Choice(
+                    "During focus times",
+                    "Only during Bedtime and School, any app opened that way is covered and closed.",
+                    mw == MultiWindowBlock.FOCUS,
+                    divider = true,
+                )
+                Choice(
+                    "Always",
+                    "Any app opened that way is always covered and closed. Calls still work.",
+                    mw == MultiWindowBlock.ALWAYS,
+                    divider = false,
+                )
             }
 
             // ---- Protection ----------------------------------------------------------
             Section("Protection")
             CupertinoCard {
-                Locked("Prevent uninstall", "Shield can't be removed without your parent's PIN", s.protection.uninstallBlocked, divider = true)
+                Locked(
+                    "Prevent uninstall",
+                    "Shield can't be removed without your parent's PIN",
+                    s.protection.uninstallBlocked,
+                    divider = true,
+                )
                 Locked(
                     "Lock Shield's settings",
                     "Keeps the phone's Settings pages that switch Shield off (accessibility, usage access, app info) closed",
@@ -165,9 +190,19 @@ fun RulesContent(
             Section("App installs")
             val guard = s.installGuard
             CupertinoCard {
-                Locked("Check apps from outside the Play Store", "Apps installed or updated from somewhere else are checked first", guard.enabled, divider = guard.enabled)
+                Locked(
+                    "Check apps from outside the Play Store",
+                    "Apps installed or updated from somewhere else are checked first",
+                    guard.enabled,
+                    divider = guard.enabled,
+                )
                 if (guard.enabled) {
-                    Locked("Allow only picked apps", "Only the apps your parent picked can be installed from outside the Play Store", guard.allowlist, divider = false)
+                    Locked(
+                        "Allow only picked apps",
+                        "Only the apps your parent picked can be installed from outside the Play Store",
+                        guard.allowlist,
+                        divider = false,
+                    )
                 }
             }
             if (guard.enabled) {
@@ -209,8 +244,18 @@ fun RulesContent(
             // ---- Location ----------------------------------------------------------------
             Section("Location accuracy")
             CupertinoCard {
-                Choice("Saver", "Lowest battery use. The path is less precise, especially while travelling.", s.tracking == TrackingMode.SAVER, divider = true)
-                Choice("Balanced", "Precise while moving, light on battery when still.", s.tracking == TrackingMode.ADAPTIVE, divider = true)
+                Choice(
+                    "Saver",
+                    "Lowest battery use. The path is less precise, especially while travelling.",
+                    s.tracking == TrackingMode.SAVER,
+                    divider = true,
+                )
+                Choice(
+                    "Balanced",
+                    "Precise while moving, light on battery when still.",
+                    s.tracking == TrackingMode.ADAPTIVE,
+                    divider = true,
+                )
                 Choice("High", "Most precise everywhere. Uses the most battery.", s.tracking == TrackingMode.HIGH, divider = false)
             }
 
@@ -218,7 +263,12 @@ fun RulesContent(
             Section("Alerts your parent gets")
             val a = s.alerts
             CupertinoCard {
-                Locked("Protection turned off", "App blocking, screen-time tracking or uninstall protection was switched off", a.protectionOff, divider = true)
+                Locked(
+                    "Protection turned off",
+                    "App blocking, screen-time tracking or uninstall protection was switched off",
+                    a.protectionOff,
+                    divider = true,
+                )
                 Locked("Date or time changed", "The phone's clock was set by hand", a.clockChanged, divider = true)
                 Locked("Fake GPS", "A fake-location app is feeding made-up positions", a.fakeGps, divider = true)
                 Locked("Travelling", "The phone has been on another time zone for 2 hours", a.travel, divider = true)

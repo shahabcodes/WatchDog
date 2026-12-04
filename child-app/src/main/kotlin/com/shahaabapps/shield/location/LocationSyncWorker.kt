@@ -15,6 +15,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.shahaabapps.core.firebase.auth.AuthRepository
@@ -60,31 +61,43 @@ class LocationSyncWorker(
 
         // Heartbeat first, so the parent's "last seen" + battery stay fresh even
         // when the foreground service is dead and even if the location fix fails.
-        runCatching {
-            val bm = applicationContext.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
-            val pct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 1..100 } ?: 0
-            val batteryIntent = runCatching {
-                applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            }.getOrNull()
-            val plugged = (batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
-            val tempTenths = (batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0).takeIf { it in 1..1000 } ?: 0
-            deps.childRepository().heartbeat(childId, Build.MODEL, pct, plugged, 0.0, tempTenths)
-            // Keep battery history + charge-session tracking going even if the
-            // foreground service is dead (shares the same persisted state).
-            val stats = BatteryStatsTracker(applicationContext).record(pct, plugged, System.currentTimeMillis(), tempTenths)
-            deps.childRepository().updateBatteryStats(childId, stats)
-        }
+        runCatching { sendHeartbeat(deps, childId) }
 
+        val loc = if (hasLocationPermission()) currentGenuineLocation() else null
+        if (loc != null) publish(deps, childId, loc)
+        return Result.success()
+    }
+
+    private suspend fun sendHeartbeat(deps: Deps, childId: String) {
+        val bm = applicationContext.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+        val pct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 1..MAX_PERCENT } ?: 0
+        val batteryIntent = runCatching {
+            applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        }.getOrNull()
+        val plugged = (batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+        val tempTenths = (batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0)
+            .takeIf { it in 1..MAX_TEMP_TENTHS } ?: 0
+        deps.childRepository().heartbeat(childId, Build.MODEL, pct, plugged, 0.0, tempTenths)
+        // Keep battery history + charge-session tracking going even if the
+        // foreground service is dead (shares the same persisted state).
+        val stats = BatteryStatsTracker(applicationContext).record(pct, plugged, System.currentTimeMillis(), tempTenths)
+        deps.childRepository().updateBatteryStats(childId, stats)
+    }
+
+    private fun hasLocationPermission(): Boolean {
         val fine = ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.ACCESS_FINE_LOCATION)
         val coarse = ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.ACCESS_COARSE_LOCATION)
-        if (fine != PackageManager.PERMISSION_GRANTED && coarse != PackageManager.PERMISSION_GRANTED) {
-            return Result.success()
-        }
+        return fine == PackageManager.PERMISSION_GRANTED || coarse == PackageManager.PERMISSION_GRANTED
+    }
 
+    /** A current fix, or null when none came or it is fake (mock location). */
+    private suspend fun currentGenuineLocation(): Location? {
         val fused = LocationServices.getFusedLocationProviderClient(applicationContext)
-        val loc = awaitCurrentLocation(fused) ?: return Result.success()
-        if (MockLocationGuard.reject(applicationContext, loc)) return Result.success()
+        val loc = awaitCurrentLocation(fused) ?: return null
+        return loc.takeUnless { MockLocationGuard.reject(applicationContext, it) }
+    }
 
+    private suspend fun publish(deps: Deps, childId: String, loc: Location) {
         val now = System.currentTimeMillis()
         val date = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toString()
         // Live + breadcrumb written directly (Firestore queues offline). Also buffer
@@ -113,13 +126,10 @@ class LocationSyncWorker(
             )
         }
         LocationFlushWorker.flushNow(applicationContext)
-        return Result.success()
     }
 
     @SuppressLint("MissingPermission")
-    private suspend fun awaitCurrentLocation(
-        fused: com.google.android.gms.location.FusedLocationProviderClient,
-    ): Location? = suspendCancellableCoroutine { cont ->
+    private suspend fun awaitCurrentLocation(fused: FusedLocationProviderClient): Location? = suspendCancellableCoroutine { cont ->
         runCatching {
             fused.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
                 .addOnSuccessListener { loc -> if (cont.isActive) cont.resume(loc) }
@@ -130,9 +140,16 @@ class LocationSyncWorker(
     companion object {
         private const val NAME = "location-backstop"
 
+        /** WorkManager's shortest periodic interval. */
+        private const val BACKSTOP_INTERVAL_MINUTES = 15L
+        private const val MAX_PERCENT = 100
+
+        /** Battery temperature readings above 100 °C are bogus. */
+        private const val MAX_TEMP_TENTHS = 1000
+
         /** Registers the periodic backstop (keeps any existing schedule). */
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<LocationSyncWorker>(15, TimeUnit.MINUTES).build()
+            val request = PeriodicWorkRequestBuilder<LocationSyncWorker>(BACKSTOP_INTERVAL_MINUTES, TimeUnit.MINUTES).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 NAME,
                 ExistingPeriodicWorkPolicy.KEEP,

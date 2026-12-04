@@ -19,34 +19,32 @@ internal class CloseControls {
      * [area] is the window's bounds grown by the caption slop. Returns what was
      * clicked (class / view id), or null.
      */
-    fun close(window: AccessibilityWindowInfo, area: Rect, all: List<AccessibilityWindowInfo>): String? {
-        window.root?.let { root ->
-            try {
-                if (root.actionList.any { it.id == AccessibilityNodeInfo.ACTION_DISMISS } &&
-                    root.performAction(AccessibilityNodeInfo.ACTION_DISMISS)
-                ) {
-                    return "dismiss ${describe(root)}"
-                }
-                findAndClick(root, area, inAppWindow = true)?.let { return it }
-            } finally {
-                root.releaseCompat()
+    fun close(window: AccessibilityWindowInfo, area: Rect, all: List<AccessibilityWindowInfo>): String? =
+        closeInOwnWindow(window, area)
+            ?: all.asSequence()
+                .filter { it.id != window.id && overlapsArea(it, area) }
+                .firstNotNullOfOrNull { w -> w.root?.let { root -> closeInOtherWindow(root, area) } }
+
+    /** PiP "Dismiss" on the window's root, else the caption's close button drawn in the window. */
+    private fun closeInOwnWindow(window: AccessibilityWindowInfo, area: Rect): String? {
+        val root = window.root ?: return null
+        try {
+            if (root.actionList.any { it.id == AccessibilityNodeInfo.ACTION_DISMISS } &&
+                root.performAction(AccessibilityNodeInfo.ACTION_DISMISS)
+            ) {
+                return "dismiss ${describe(root)}"
             }
+            return findAndClick(root, area, inAppWindow = true)
+        } finally {
+            root.releaseCompat()
         }
-        for (w in all) {
-            if (w.id == window.id) continue
-            if (w.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD ||
-                w.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY
-            ) continue
-            val b = Rect().also(w::getBoundsInScreen)
-            if (!Rect.intersects(b, area)) continue
-            val root = w.root ?: continue
-            try {
-                findAndClick(root, area, inAppWindow = false)?.let { return it }
-            } finally {
-                root.releaseCompat()
-            }
-        }
-        return null
+    }
+
+    /** A close control in a SystemUI / Samsung window drawn over the pop-up; releases [root]. */
+    private fun closeInOtherWindow(root: AccessibilityNodeInfo, area: Rect): String? = try {
+        findAndClick(root, area, inAppWindow = false)
+    } finally {
+        root.releaseCompat()
     }
 
     /**
@@ -55,29 +53,39 @@ internal class CloseControls {
      */
     fun systemIdsNear(area: Rect, all: List<AccessibilityWindowInfo>): String {
         val ids = LinkedHashSet<String>()
-        for (w in all) {
-            if (w.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD ||
-                w.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY
-            ) continue
-            if (!Rect.intersects(Rect().also(w::getBoundsInScreen), area)) continue
-            val root = w.root ?: continue
-            val queue = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
-            var visited = 0
-            while (queue.isNotEmpty()) {
-                val node = queue.removeFirst()
-                if (visited < MAX_NODES && ids.size < MAX_LOGGED_IDS) {
-                    visited++
-                    val id = node.viewIdResourceName.orEmpty()
-                    if (isSystemId(id) && Rect.intersects(Rect().also(node::getBoundsInScreen), area)) {
-                        ids += id.substringAfter(":id/")
-                    }
-                    for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
-                }
-                node.releaseCompat()
-            }
-        }
+        all.asSequence()
+            .filter { overlapsArea(it, area) }
+            .forEach { w -> w.root?.let { root -> collectSystemIds(root, area, ids) } }
         return ids.joinToString(",")
     }
+
+    /** Bounded BFS adding the system view ids inside [area] to [ids]; releases every node. */
+    private fun collectSystemIds(root: AccessibilityNodeInfo, area: Rect, ids: MutableSet<String>) {
+        val queue = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
+        var visited = 0
+        while (queue.isNotEmpty()) {
+            val node = queue.removeFirst()
+            if (visited < MAX_NODES && ids.size < MAX_LOGGED_IDS) {
+                visited++
+                val id = node.viewIdResourceName.orEmpty()
+                if (isSystemId(id) && Rect.intersects(Rect().also(node::getBoundsInScreen), area)) {
+                    ids += id.substringAfter(":id/")
+                }
+                addChildren(node, queue)
+            }
+            node.releaseCompat()
+        }
+    }
+
+    private fun addChildren(node: AccessibilityNodeInfo, queue: ArrayDeque<AccessibilityNodeInfo>) {
+        for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
+    }
+
+    /** A window other than the keyboard or an accessibility overlay that overlaps [area]. */
+    private fun overlapsArea(w: AccessibilityWindowInfo, area: Rect): Boolean =
+        w.type != AccessibilityWindowInfo.TYPE_INPUT_METHOD &&
+            w.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY &&
+            Rect.intersects(Rect().also(w::getBoundsInScreen), area)
 
     /** Bounded BFS for a close control; every node but [root] is released here. */
     private fun findAndClick(root: AccessibilityNodeInfo, area: Rect, inAppWindow: Boolean): String? {
@@ -90,7 +98,7 @@ internal class CloseControls {
             if (result == null && visited < MAX_NODES) {
                 visited++
                 if (isCloseControl(node, area, inAppWindow)) result = click(node)
-                if (result == null) for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
+                if (result == null) addChildren(node, queue)
             }
             if (node !== root) node.releaseCompat()
         }
@@ -111,7 +119,7 @@ internal class CloseControls {
     private fun click(node: AccessibilityNodeInfo): String? {
         if (node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return describe(node)
         var parent = node.parent
-        repeat(3) {
+        repeat(MAX_CLICK_ANCESTORS) {
             val p = parent ?: return null
             if (p.isClickable && p.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
                 return describe(p).also { p.releaseCompat() }
@@ -129,6 +137,9 @@ internal class CloseControls {
     companion object {
         private const val MAX_LOGGED_IDS = 12
         private const val MAX_NODES = 300
+
+        /** How far up from a close icon to look for its clickable button. */
+        private const val MAX_CLICK_ANCESTORS = 3
 
         private val CLOSE_LABELS = setOf("close", "close app", "close window", "dismiss")
         /** View ids of system-drawn captions / controls (AOSP decor caption, SystemUI, Samsung). */

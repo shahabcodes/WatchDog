@@ -72,6 +72,7 @@ class LocationFlushWorker(
 
     companion object {
         private const val BATCH = 300
+        private const val PERIODIC_FLUSH_MINUTES = 30L
         private const val ONE_TIME = "location-flush"
         private const val PERIODIC = "location-flush-periodic"
 
@@ -89,7 +90,7 @@ class LocationFlushWorker(
 
         /** Periodic backstop in case a one-off flush was dropped. */
         fun schedulePeriodic(context: Context) {
-            val request = PeriodicWorkRequestBuilder<LocationFlushWorker>(30, TimeUnit.MINUTES)
+            val request = PeriodicWorkRequestBuilder<LocationFlushWorker>(PERIODIC_FLUSH_MINUTES, TimeUnit.MINUTES)
                 .setConstraints(networkConstraint)
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(

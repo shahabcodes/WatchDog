@@ -88,9 +88,7 @@ class GeofenceSyncService : Service() {
             ACTION_RING_DISMISS -> { ringController.dismiss(); true }
             else -> false
         }
-        try {
-            startForegroundCompat()
-        } catch (t: Throwable) {
+        runCatching { startForegroundCompat() }.onFailure { t ->
             Diag.warn("service", "location service couldn't start in the foreground", t)
             // Only give up when it isn't already running: a ring action on a live
             // service must not stop location sync.
@@ -109,8 +107,31 @@ class GeofenceSyncService : Service() {
         apkInstallGuard = ApkInstallGuard(
             this, scope, phoneLocks, authRepository,
         ).also { it.start() }
-        // Establish E2EE readiness in this (possibly Activity-less) process so that
-        // location/trail writes here are encrypted once every parent is wrapped.
+        startKeySync(childId)
+        startGeofenceSync(childId)
+        startRingSync(childId)
+        // Presence heartbeat: keep lastSeen fresh so the parent shows "Online",
+        // and report battery level, charging state and recent drain rate.
+        scope.launch {
+            while (true) {
+                heartbeat(childId)
+                delay(HEARTBEAT_MS)
+            }
+        }
+        startParentRequests(childId)
+        sampler.start(childId)
+        // Register the periodic backstop so location keeps flowing even if this
+        // foreground service is later killed by the OS.
+        runCatching { LocationSyncWorker.schedule(this) }
+        // Backstop that uploads any buffered breadcrumbs when the network returns.
+        runCatching { LocationFlushWorker.schedulePeriodic(this) }
+    }
+
+    /**
+     * Establish E2EE readiness in this (possibly Activity-less) process so that
+     * location/trail writes here are encrypted once every parent is wrapped.
+     */
+    private fun startKeySync(childId: String) {
         scope.launch {
             // Run on each snapshot (not debounced) so a parent that publishes its
             // key after being linked is wrapped on the next heartbeat; E2eeManager
@@ -126,6 +147,9 @@ class GeofenceSyncService : Service() {
                 uids.forEach { parentUid -> runCatching { e2eeManager.honorResync(childId, parentUid) } }
             }
         }
+    }
+
+    private fun startGeofenceSync(childId: String) {
         scope.launch {
             geofenceRepository.observeGeofences(childId).collectLatest { list ->
                 geofences.activeGeofences = list
@@ -142,6 +166,9 @@ class GeofenceSyncService : Service() {
                 runCatching { registrar.register(list) }
             }
         }
+    }
+
+    private fun startRingSync(childId: String) {
         scope.launch {
             deviceRepository.observeRing(childId).collectLatest { ring ->
                 when {
@@ -153,14 +180,10 @@ class GeofenceSyncService : Service() {
                 }
             }
         }
-        // Presence heartbeat: keep lastSeen fresh so the parent shows "Online",
-        // and report battery level, charging state and recent drain rate.
-        scope.launch {
-            while (true) {
-                heartbeat(childId)
-                delay(HEARTBEAT_MS)
-            }
-        }
+    }
+
+    /** Unlinking, on-demand fixes and the tracking accuracy the parent chose. */
+    private fun startParentRequests(childId: String) {
         // Stop everything if the device is unlinked (no longer supervised).
         scope.launch {
             childRepository.observeChild(childId).collectLatest { child ->
@@ -181,12 +204,6 @@ class GeofenceSyncService : Service() {
         scope.launch {
             trackingRepository.observe(childId).collectLatest { mode -> sampler.setTrackingMode(mode) }
         }
-        sampler.start(childId)
-        // Register the periodic backstop so location keeps flowing even if this
-        // foreground service is later killed by the OS.
-        runCatching { LocationSyncWorker.schedule(this) }
-        // Backstop that uploads any buffered breadcrumbs when the network returns.
-        runCatching { LocationFlushWorker.schedulePeriodic(this) }
     }
 
     /** One heartbeat: battery, permissions and protection reminder, then the writes. */
@@ -226,13 +243,11 @@ class GeofenceSyncService : Service() {
 
     private fun startForegroundCompat() {
         val channelId = "geofence_sync"
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (manager.getNotificationChannel(channelId) == null) {
-                manager.createNotificationChannel(
-                    NotificationChannel(channelId, "Location protection", NotificationManager.IMPORTANCE_LOW),
-                )
-            }
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (manager.getNotificationChannel(channelId) == null) {
+            manager.createNotificationChannel(
+                NotificationChannel(channelId, "Location protection", NotificationManager.IMPORTANCE_LOW),
+            )
         }
         val notification: Notification = Notification.Builder(this, channelId)
             .setContentTitle("Shield is active")
@@ -293,13 +308,7 @@ class GeofenceSyncService : Service() {
             val intent = Intent(context, GeofenceSyncService::class.java)
             // Starting a foreground service can throw (e.g. background-start
             // restrictions on Android 12+); never let that crash the app.
-            runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(intent)
-                } else {
-                    context.startService(intent)
-                }
-            }
+            runCatching { context.startForegroundService(intent) }
         }
     }
 }

@@ -1,0 +1,105 @@
+package com.shahaabapps.shield.feature.kid
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.model.FocusSettings
+
+// Kid tabs follow Shield's Appearance setting (light or dark), see KidColors.
+private val CARD: Color @Composable get() = kidColors.card
+private val NAVY: Color @Composable get() = kidColors.ink
+private val NAVY2: Color @Composable get() = kidColors.accent
+private val MUTED: Color @Composable get() = kidColors.muted
+private val CHIP: Color @Composable get() = kidColors.chip
+
+/** Shows the child's focus times (Bedtime / School) so the day is predictable. */
+@Composable
+internal fun ScheduleCard(focus: FocusSettings, onRules: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("FOCUS TIMES", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        if (!focus.bedtime.enabled && !focus.school.enabled && focus.quietTimes.isEmpty() && focus.schoolTimes.isEmpty()) {
+            Text("No focus times yet.", color = MUTED, fontSize = 13.sp)
+        } else {
+            if (focus.school.enabled) {
+                ScheduleRow(Icons.Filled.School, "School", focus.school.startMinute, focus.school.endMinute, focus.school.days)
+            }
+            if (focus.bedtime.enabled) {
+                ScheduleRow(Icons.Filled.Bedtime, "Bedtime", focus.bedtime.startMinute, focus.bedtime.endMinute, focus.bedtime.days)
+            }
+            focus.schoolTimes.forEach { q ->
+                ScheduleRow(Icons.Filled.School, "School (you added)", q.startMinute, q.endMinute, q.days)
+            }
+            focus.quietTimes.forEach { q ->
+                ScheduleRow(Icons.Filled.Bedtime, "Quiet time (you added)", q.startMinute, q.endMinute, q.days)
+            }
+        }
+        Text(
+            "See all rules",
+            color = NAVY2,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            modifier = Modifier.clickable(onClick = onRules).padding(vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun ScheduleRow(icon: ImageVector, name: String, startMinute: Int, endMinute: Int, days: Set<Int>) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(CHIP),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = NAVY2, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(name, color = NAVY, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text("${clock(startMinute)} – ${clock(endMinute)} · ${daysLabel(days)}", color = MUTED, fontSize = 12.sp)
+        }
+    }
+}
+
+private fun clock(minuteOfDay: Int): String {
+    val h = (minuteOfDay / 60) % 24
+    val m = minuteOfDay % 60
+    val ampm = if (h < 12) "AM" else "PM"
+    val h12 = when { h == 0 -> 12; h > 12 -> h - 12; else -> h }
+    return "%d:%02d %s".format(h12, m, ampm)
+}
+
+private fun daysLabel(days: Set<Int>): String = when {
+    days.size == 7 -> "Every day"
+    days == setOf(1, 2, 3, 4, 5) -> "Weekdays"
+    days == setOf(6, 7) -> "Weekends"
+    else -> {
+        val names = listOf("", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+        days.sorted().joinToString(", ") { names.getOrElse(it) { "" } }
+    }
+}

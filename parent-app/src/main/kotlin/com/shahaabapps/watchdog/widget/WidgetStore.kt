@@ -16,6 +16,8 @@ data class WidgetChild(
     val locationAtMillis: Long,
     val batteryPercent: Int,
     val charging: Boolean,
+    /** Seeds the avatar colour, as on every other screen (the kid, or this phone). */
+    val kidKey: String = id,
 )
 
 /** A recently installed app on a child's phone. */
@@ -40,6 +42,9 @@ data class WidgetRequest(
     val requestId: String,
     val text: String,
     val createdAtMillis: Long,
+    val kidKey: String = childId,
+    /** What one tap on Approve grants, in minutes; 0: answered in the app instead. */
+    val approveMinutes: Int = 0,
 )
 
 data class WidgetSnapshot(
@@ -88,6 +93,7 @@ object WidgetStore {
                     locationAtMillis = it.optLong("locAt"),
                     batteryPercent = it.optInt("battery"),
                     charging = it.optBoolean("charging"),
+                    kidKey = it.optString("kidKey").ifBlank { it.getString("id") },
                 )
             },
             apps = o.optJSONArray("apps").objects().map {
@@ -109,6 +115,8 @@ object WidgetStore {
                     requestId = it.getString("id"),
                     text = it.optString("text"),
                     createdAtMillis = it.optLong("at"),
+                    kidKey = it.optString("kidKey").ifBlank { it.getString("childId") },
+                    approveMinutes = it.optInt("approveMin"),
                 )
             },
         )
@@ -136,6 +144,7 @@ object WidgetStore {
                             .put("locAt", it.locationAtMillis)
                             .put("battery", it.batteryPercent)
                             .put("charging", it.charging)
+                            .put("kidKey", it.kidKey)
                     },
                 ),
             )
@@ -156,6 +165,7 @@ object WidgetStore {
                     snapshot.requests.map {
                         JSONObject().put("childId", it.childId).put("childName", it.childName)
                             .put("id", it.requestId).put("text", it.text).put("at", it.createdAtMillis)
+                            .put("kidKey", it.kidKey).put("approveMin", it.approveMinutes)
                     },
                 ),
             )

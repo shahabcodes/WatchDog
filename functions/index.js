@@ -527,7 +527,7 @@ exports.notifyNewApp = onDocumentCreated(
 
 /**
  * When the child sends an "ask" (more time, unlock an app, use in school, extend
- * bedtime), push every linked parent so they can approve/deny.
+ * bedtime), push every linked parent so they can approve it or say not now.
  *
  * Firestore trigger: children/{childId}/requests/{requestId}
  */
@@ -617,20 +617,24 @@ exports.notifyChildRequest = onDocumentCreated(
     if (parents.length === 0) return;
     const childName = clip(kids._internal.displayName(child, "Your child"), 60, "Your child");
 
-    let title;
+    // App first ("YouTube · Leo"), the ask as the text, so a long name can't hide
+    // the app. Watch Dog builds the same from the fields below; this is the
+    // fallback for older app versions.
+    const hasApp = appLabel !== "an app" && data.kind !== "EXTEND_BEDTIME";
+    const title = hasApp ? `${appLabel} · ${childName}` : childName;
+    let body;
     switch (data.kind) {
-      case "UNLOCK_APP": title = `${childName} wants to unlock ${appLabel}`; break;
-      case "USE_IN_SCHOOL": title = `${childName} wants ${appLabel} during school`; break;
-      case "SUPERVISED_ACCESS": title = `${childName} asks to use ${appLabel} with supervision`; break;
-      case "LIFT_HOURS": title = `${childName} asks to remove the set hours on ${appLabel}`; break;
-      case "ALLOW_INSTALL": title = `${childName} wants to install ${appLabel}`; break;
-      case "EXTEND_BEDTIME":
-        title = minutes > 0 ? `${childName} wants ${minutes} more min before bedtime` : `${childName} wants to extend bedtime`;
+      case "UNLOCK_APP": body = hasApp ? "Asks to unlock it" : "Asks to unlock an app"; break;
+      case "USE_IN_SCHOOL": body = hasApp ? "Asks to use it during school" : "Asks to use an app during school"; break;
+      case "SUPERVISED_ACCESS": body = hasApp ? "Asks to use it with supervision" : "Asks to use an app with supervision"; break;
+      case "LIFT_HOURS": body = hasApp ? "Asks to remove its set hours" : "Asks to remove an app's set hours"; break;
+      case "ALLOW_INSTALL":
+        body = hasApp ? "Asks to install it from outside the Play Store" : "Asks to install an app from outside the Play Store";
         break;
+      case "EXTEND_BEDTIME": body = minutes > 0 ? `Asks to stay up ${minutes} more minutes` : "Asks to stay up later"; break;
       default:
-        title = minutes > 0 ? `${childName} is asking for ${minutes} more minutes` : `${childName} sent you a request`;
+        body = minutes <= 0 ? "Asks for more time" : hasApp ? `Asks for ${minutes} more minutes on it` : `Asks for ${minutes} more minutes`;
     }
-    const body = data.kind === "LIFT_HOURS" ? "Tap to see the app's hours." : "Tap to approve or deny.";
     // Only a plain package name goes in the push (it opens that app's rule sheet).
     const appPackage = typeof data.appPackage === "string" && /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/.test(data.appPackage) &&
       data.appPackage.length <= 200 ? data.appPackage : "";
@@ -643,7 +647,7 @@ exports.notifyChildRequest = onDocumentCreated(
     if (tokenDocs.length === 0) return;
 
     // Data-only so the parent app always builds the notification itself (with
-    // Approve/Reject action buttons). A top-level `notification` payload would
+    // Approve / Not now action buttons). A top-level `notification` payload would
     // make the system tray show it silently while backgrounded, skipping our
     // onMessageReceived and dropping the action buttons.
     const message = {

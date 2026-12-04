@@ -39,22 +39,22 @@ object RequestNotices {
         val requestId = data["requestId"]?.ifBlank { null } ?: return
         val kind = runCatching { com.shahaabapps.core.model.RequestKind.valueOf(data["kind"].orEmpty()) }
             .getOrDefault(com.shahaabapps.core.model.RequestKind.MORE_TIME)
-        val summary = com.shahaabapps.core.model.TimeRequest(
-            kind = kind,
-            appLabel = data["appLabel"].orEmpty(),
-            minutes = data["minutes"]?.toIntOrNull() ?: 0,
-        ).summary
-        val text = if (summary.startsWith("to ")) "asks $summary" else "asks for $summary"
+        val appLabel = data["appLabel"].orEmpty().takeIf { it != "an app" }.orEmpty()
+        val minutes = data["minutes"]?.toIntOrNull() ?: 0
         scope.launch {
             runCatching {
+                // The kid's colour, from the last refresh (the phone id until then).
+                val kidKey = WidgetStore.load(app).children.firstOrNull { it.id == childId }?.kidKey ?: childId
                 WidgetStore.addRequest(
                     app,
                     com.shahaabapps.watchdog.widget.WidgetRequest(
                         childId = childId,
                         childName = data["childName"]?.ifBlank { null } ?: "Your child",
                         requestId = requestId,
-                        text = text,
+                        text = AskText.asks(kind, appLabel, minutes),
                         createdAtMillis = System.currentTimeMillis(),
+                        kidKey = kidKey,
+                        approveMinutes = AskText.quickApproveMinutes(kind, minutes),
                     ),
                 )
                 Widgets.updateAll(app)

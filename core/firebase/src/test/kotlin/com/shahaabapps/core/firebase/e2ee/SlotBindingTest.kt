@@ -96,9 +96,9 @@ class SlotBindingTest {
         assertEquals("kid1|s", str(b.writerAad("kid1", writerIsChild = true, slot = "s")))
         b.noteParentDevices("p1", allDevicesReadSlots = false)
         assertEquals("kid1", str(b.writerAad("kid1", writerIsChild = true, slot = "s")))
-        // Sticky until the shared-key flag resets it.
+        // Follows the parent's current phones: once the older one is gone, slots again.
         b.noteParentDevices("p1", allDevicesReadSlots = true)
-        assertEquals("kid1", str(b.writerAad("kid1", writerIsChild = true, slot = "s")))
+        assertEquals("kid1|s", str(b.writerAad("kid1", writerIsChild = true, slot = "s")))
     }
 
     @Test fun parentWriterFollowsTheChildsCapability() {
@@ -126,5 +126,38 @@ class SlotBindingTest {
         val back = RingCodec.decode(key)
         assertEquals(1, back.size)
         assertArrayEquals(key, back[0])
+    }
+
+    // A parent reads slot-bound data only when its shared key AND every listed phone do.
+    @Test fun parentReadsWhenKeyAndAllPhonesDo() =
+        assertEquals(true, SlotBinding.combinedParentReads(sharedKeyReads = true, allDevicesRead = true))
+
+    @Test fun oneOlderPhoneStopsSlotBindingEvenIfTheKeySaysYes() =
+        assertEquals(false, SlotBinding.combinedParentReads(sharedKeyReads = true, allDevicesRead = false))
+
+    @Test fun keyThatCantReadStopsSlotBinding() =
+        assertEquals(false, SlotBinding.combinedParentReads(sharedKeyReads = false, allDevicesRead = true))
+
+    @Test fun keyAloneDecidesBeforePhonesAreListed() =
+        assertEquals(true, SlotBinding.combinedParentReads(sharedKeyReads = true, allDevicesRead = null))
+
+    @Test fun phonesAloneDecideBeforeTheKeyIsChecked() {
+        assertEquals(true, SlotBinding.combinedParentReads(sharedKeyReads = null, allDevicesRead = true))
+        assertEquals(false, SlotBinding.combinedParentReads(sharedKeyReads = null, allDevicesRead = false))
+        assertEquals(null, SlotBinding.combinedParentReads(sharedKeyReads = null, allDevicesRead = null))
+    }
+
+    @Test fun theSharedKeyNoLongerOverridesAnOlderPhone() {
+        val b = SlotBinding()
+        b.currentParents = setOf("p1")
+        b.noteParentDevices("p1", allDevicesReadSlots = false)
+        b.setParentReadsSlots("p1", true) // used to overwrite the phones' answer
+        assertEquals("kid1", str(b.writerAad("kid1", writerIsChild = true, slot = "s")))
+    }
+
+    @Test fun childWritesSlotsOnlyWhenEveryParentReads() {
+        val reads = mapOf("p1" to SlotBinding.combinedParentReads(true, true), "p2" to SlotBinding.combinedParentReads(true, false))
+        assertEquals(false, SlotBinding.childWritesSlots(setOf("p1", "p2")) { reads[it] })
+        assertEquals(true, SlotBinding.childWritesSlots(setOf("p1")) { reads[it] })
     }
 }

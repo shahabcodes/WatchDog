@@ -13,8 +13,10 @@ import java.util.concurrent.ConcurrentHashMap
 internal class SlotBinding {
     /** Parent side: children whose Shield reads slot-bound payloads. */
     private val childReadsSlots = ConcurrentHashMap<String, Boolean>()
-    /** Child side: linked parents whose Watch Dog reads slot-bound payloads. */
-    private val parentReadsSlots = ConcurrentHashMap<String, Boolean>()
+    /** Child side: whether each linked parent's shared key reads slot-bound payloads. */
+    private val parentKeyReadsSlots = ConcurrentHashMap<String, Boolean>()
+    /** Child side: whether every one of each parent's listed phones reads them (absent = no list yet). */
+    private val parentDevicesReadSlots = ConcurrentHashMap<String, Boolean>()
     @Volatile var currentParents: Set<String> = emptySet()
 
     /** Parent side: record a child's capability (from its plaintext status flags). */
@@ -22,13 +24,19 @@ internal class SlotBinding {
 
     /** Child side: a parent reads slots only while every one of its listed phones does. */
     fun noteParentDevices(parentUid: String, allDevicesReadSlots: Boolean) {
-        parentReadsSlots[parentUid] = (parentReadsSlots[parentUid] ?: true) && allDevicesReadSlots
+        parentDevicesReadSlots[parentUid] = allDevicesReadSlots
     }
 
     /** Child side: the parent's capability from its shared-key flag. */
-    fun setParentReadsSlots(parentUid: String, reads: Boolean) { parentReadsSlots[parentUid] = reads }
+    fun setParentReadsSlots(parentUid: String, reads: Boolean) { parentKeyReadsSlots[parentUid] = reads }
 
-    private fun childWritesSlots(): Boolean = childWritesSlots(currentParents) { parentReadsSlots[it] }
+    // Both must agree. The shared-key flag used to overwrite the per-phone one, so
+    // one older parent phone that can't open slot-bound data was ignored. Readers
+    // always open the older binding too, so being stricter never hides data.
+    private fun childWritesSlots(): Boolean = childWritesSlots(currentParents) { parentReads(it) }
+
+    private fun parentReads(parentUid: String): Boolean? =
+        combinedParentReads(parentKeyReadsSlots[parentUid], parentDevicesReadSlots[parentUid])
 
     /** The binding a writer uses now: slot-bound once the readers support it. */
     fun writerAad(childId: String, writerIsChild: Boolean, slot: String?): ByteArray {
@@ -37,6 +45,16 @@ internal class SlotBinding {
     }
 
     companion object {
+        /**
+         * A parent reads slot-bound payloads only when its shared key says so and,
+         * once its phones are listed, every phone does too. Null while unknown.
+         */
+        fun combinedParentReads(sharedKeyReads: Boolean?, allDevicesRead: Boolean?): Boolean? = when {
+            sharedKeyReads == null -> allDevicesRead
+            allDevicesRead == null -> sharedKeyReads
+            else -> sharedKeyReads && allDevicesRead
+        }
+
         /** Whether the child seals slot-bound: only once every linked parent reads slots. */
         fun childWritesSlots(parents: Set<String>, parentReads: (String) -> Boolean?): Boolean =
             parents.isNotEmpty() && parents.all { parentReads(it) == true }

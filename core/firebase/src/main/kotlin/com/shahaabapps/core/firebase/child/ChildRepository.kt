@@ -4,6 +4,8 @@ import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.UserProfile
 import kotlinx.coroutines.flow.Flow
+import com.shahaabapps.core.model.BatteryStats
+import com.shahaabapps.core.model.DevicePermissions
 
 /**
  * Child account documents and the QR pairing handshake.
@@ -78,10 +80,10 @@ interface ChildRepository {
     ): AppResult<Unit>
 
     /** Child reports which special-access permissions it currently has granted. */
-    suspend fun updatePermissions(childId: String, permissions: com.shahaabapps.core.model.DevicePermissions): AppResult<Unit>
+    suspend fun updatePermissions(childId: String, permissions: DevicePermissions): AppResult<Unit>
 
     /** Child reports detailed battery history (hourly levels + last charge). */
-    suspend fun updateBatteryStats(childId: String, stats: com.shahaabapps.core.model.BatteryStats): AppResult<Unit>
+    suspend fun updateBatteryStats(childId: String, stats: BatteryStats): AppResult<Unit>
 
     /** Reinstalled phone: the one-time sign-in a parent's restore left for [installId], or null. */
     fun observeRestoreToken(installId: String): Flow<String?>

@@ -1,7 +1,7 @@
 # detekt configuration for Watch Dog / Shield.
 # Built on top of detekt's default config (buildUponDefaultConfig = true), so only
-# the deviations are listed here. Existing findings live in each module's
-# detekt-baseline.xml; anything new fails `gradle detekt`.
+# the deviations are listed here. There is no baseline: any finding fails
+# `gradle detekt`.
 
 config:
   validation: true

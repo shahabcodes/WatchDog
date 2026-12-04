@@ -70,8 +70,7 @@ jobs:
       - name: Check Cloud Functions syntax
         run: for f in functions/*.js functions/lib/*.js; do node --check "$f"; done
 
-      # Static analysis. Existing findings are in each module's detekt-baseline.xml
-      # and lint-baseline.xml; only new issues fail the build.
+      # Static analysis. No baselines: any detekt finding or lint issue fails the build.
       - name: Detekt
         run: gradle detekt --no-daemon --stacktrace
 

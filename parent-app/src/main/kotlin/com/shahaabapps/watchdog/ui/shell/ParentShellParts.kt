@@ -1,0 +1,97 @@
+package com.shahaabapps.watchdog.ui.shell
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
+import com.shahaabapps.watchdog.feature.dashboard.LinkState
+import com.shahaabapps.watchdog.feature.kids.AnotherPhoneDialog
+import com.shahaabapps.watchdog.feature.kids.KidView
+import com.shahaabapps.watchdog.feature.kids.MergeStateDialog
+import com.shahaabapps.watchdog.feature.kids.PhoneSwitcherBar
+import com.shahaabapps.watchdog.feature.kids.phoneLabel
+
+// Pieces of the parent shell: the bottom bar, and what shows over the screens.
+
+/**
+ * The "What's new" pointer may show: not yet shown, no two-factor notice up, not
+ * over a notification deep link, and once there are children.
+ */
+internal fun whatsNewCanShow(alreadyShown: Boolean, mfaNoticeShowing: Boolean, deepLinked: Boolean, hasChildren: Boolean): Boolean =
+    !alreadyShown && !mfaNoticeShowing && !deepLinked && hasChildren
+
+/** The phone switcher (for a child with several phones) above the tab bar. */
+@Composable
+internal fun ShellBottomBar(selectedKid: KidView, currentChildId: String, currentTab: String, switchTab: (String) -> Unit) {
+    Column {
+        if (selectedKid.merged) {
+            PhoneSwitcherBar(
+                phones = selectedKid.phones.map {
+                    it.childId to phoneLabel(it, selectedKid.phones)
+                },
+                selectedId = currentChildId,
+                onSelect = { id -> if (id != currentChildId) switchTab("$currentTab/$id") },
+            )
+        }
+        ParentBottomBar(currentTab = currentTab) { tab ->
+            switchTab("${tab.route}/$currentChildId")
+        }
+        // Back on Map or Apps goes to the Dashboard (it closed the app).
+        BackHandler(enabled = currentTab != Tab.OVERVIEW.route) {
+            switchTab("${Tab.OVERVIEW.route}/$currentChildId")
+        }
+    }
+}
+
+/** Over the screens: pairing and merge dialogs, and the sync or signed-out pill at the bottom. */
+@Composable
+internal fun BoxScope.ShellOverlays(
+    viewModel: DashboardViewModel,
+    linkState: LinkState,
+    children: List<ChildAccount>,
+    kids: List<KidView>,
+    selectedKid: KidView,
+) {
+    // A newly paired phone: a new child, or another phone of one already here?
+    val ls = linkState
+    if (ls is LinkState.Success && ls.childId != null) {
+        val newPhone = children.firstOrNull { it.childId == ls.childId }
+        val others = kids.filter { ls.childId !in it.phoneIds }
+        if (newPhone != null && newPhone.kid == null && others.isNotEmpty()) {
+            AnotherPhoneDialog(
+                kids = others,
+                onPick = { kid ->
+                    viewModel.clearLinkState()
+                    viewModel.mergePhones(kid.phoneIds.first(), listOf(ls.childId), kid.name)
+                },
+                onNewChild = { viewModel.clearLinkState() },
+            )
+        }
+    }
+    val mergeState by viewModel.mergeState.collectAsStateWithLifecycle()
+    MergeStateDialog(mergeState, onDismiss = viewModel::clearMergeState)
+    val syncPending by viewModel.syncPending.collectAsStateWithLifecycle()
+    val online by viewModel.online.collectAsStateWithLifecycle()
+    val sessionExpired by viewModel.sessionExpired.collectAsStateWithLifecycle()
+    if (sessionExpired) {
+        SignedOutBanner(
+            onSignIn = { viewModel.signOut() },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
+        )
+    } else {
+        SyncPill(
+            pending = syncPending,
+            online = online,
+            childName = selectedKid.name,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
+        )
+    }
+}

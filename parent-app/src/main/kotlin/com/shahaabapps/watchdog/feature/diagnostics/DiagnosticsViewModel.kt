@@ -93,7 +93,10 @@ class DiagnosticsViewModel @Inject constructor(
             val result = runCatching {
                 val since = System.currentTimeMillis() - DIAGNOSTICS_WINDOW_DAYS * DAY_MS
                 val data = FirebaseFunctions.getInstance().getHttpsCallable("readDiagnostics")
-                    .callSafely(name = "readDiagnostics", data = hashMapOf("uid" to source.uid, "sinceMillis" to since, "limit" to MAX_DIAGNOSTICS_ROWS))
+                    .callSafely(
+                        name = "readDiagnostics",
+                        data = hashMapOf("uid" to source.uid, "sinceMillis" to since, "limit" to MAX_DIAGNOSTICS_ROWS),
+                    )
                     .getData() as? Map<*, *>
                 (data?.get("events") as? List<*>).orEmpty().mapNotNull { e ->
                     val m = e as? Map<*, *> ?: return@mapNotNull null

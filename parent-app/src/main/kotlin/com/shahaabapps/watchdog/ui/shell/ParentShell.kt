@@ -1,10 +1,8 @@
 package com.shahaabapps.watchdog.ui.shell
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -34,7 +32,6 @@ import androidx.navigation.compose.rememberNavController
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourController
 import com.shahaabapps.core.ui.tour.TourExit
@@ -45,12 +42,8 @@ import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.Walkthrough
 import com.shahaabapps.watchdog.feature.installguard.InstallGuide
-import com.shahaabapps.watchdog.feature.kids.AnotherPhoneDialog
 import com.shahaabapps.watchdog.feature.kids.KidView
-import com.shahaabapps.watchdog.feature.kids.MergeStateDialog
-import com.shahaabapps.watchdog.feature.kids.PhoneSwitcherBar
 import com.shahaabapps.watchdog.feature.kids.groupKids
-import com.shahaabapps.watchdog.feature.kids.phoneLabel
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.RequestDeepLink
 import kotlinx.coroutines.delay
@@ -241,7 +234,7 @@ fun ParentShell(
     // had the walk-through, over Home, not over a deep link.
     var whatsNewShown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showMfaOffNotice, children.isNotEmpty()) {
-        if (whatsNewShown || showMfaOffNotice || deepLink != null || children.isEmpty()) return@LaunchedEffect
+        if (!whatsNewCanShow(whatsNewShown, showMfaOffNotice, deepLink != null, children.isNotEmpty())) return@LaunchedEffect
         if (!guidePrefs.walkthroughSeen ||
             guidePrefs.featureTourSeen(InstallGuide.ID)
         ) return@LaunchedEffect
@@ -295,26 +288,7 @@ fun ParentShell(
                 // avoids double-padding the screens that add their own header insets.
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
-                    if (showChrome) {
-                        Column {
-                            if (selectedKid.merged) {
-                                PhoneSwitcherBar(
-                                    phones = selectedKid.phones.map {
-                                        it.childId to phoneLabel(it, selectedKid.phones)
-                                    },
-                                    selectedId = currentChildId,
-                                    onSelect = { id -> if (id != currentChildId) switchTab("$currentTab/$id") },
-                                )
-                            }
-                            ParentBottomBar(currentTab = currentTab) { tab ->
-                                switchTab("${tab.route}/$currentChildId")
-                            }
-                            // Back on Map or Apps goes to the Dashboard (it closed the app).
-                            BackHandler(enabled = currentTab != Tab.OVERVIEW.route) {
-                                switchTab("${Tab.OVERVIEW.route}/$currentChildId")
-                            }
-                        }
-                    }
+                    if (showChrome) ShellBottomBar(selectedKid, currentChildId, currentTab, switchTab)
                 },
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) {
@@ -339,40 +313,7 @@ fun ParentShell(
                             guide = GuideActions(startWalkthrough, exitGuide, showFeatureGuide),
                         )
                     }
-                    // A newly paired phone: a new child, or another phone of one already here?
-                    val ls = linkState
-                    if (ls is LinkState.Success && ls.childId != null) {
-                        val newPhone = children.firstOrNull { it.childId == ls.childId }
-                        val others = kids.filter { ls.childId !in it.phoneIds }
-                        if (newPhone != null && newPhone.kid == null && others.isNotEmpty()) {
-                            AnotherPhoneDialog(
-                                kids = others,
-                                onPick = { kid ->
-                                    viewModel.clearLinkState()
-                                    viewModel.mergePhones(kid.phoneIds.first(), listOf(ls.childId), kid.name)
-                                },
-                                onNewChild = { viewModel.clearLinkState() },
-                            )
-                        }
-                    }
-                    val mergeState by viewModel.mergeState.collectAsStateWithLifecycle()
-                    MergeStateDialog(mergeState, onDismiss = viewModel::clearMergeState)
-                    val syncPending by viewModel.syncPending.collectAsStateWithLifecycle()
-                    val online by viewModel.online.collectAsStateWithLifecycle()
-                    val sessionExpired by viewModel.sessionExpired.collectAsStateWithLifecycle()
-                    if (sessionExpired) {
-                        SignedOutBanner(
-                            onSignIn = { viewModel.signOut() },
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
-                        )
-                    } else {
-                        SyncPill(
-                            pending = syncPending,
-                            online = online,
-                            childName = selectedKid.name,
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
-                        )
-                    }
+                    ShellOverlays(viewModel, linkState, children, kids, selectedKid)
                 }
             }
             // Over everything, bottom bar included.

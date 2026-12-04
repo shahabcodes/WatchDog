@@ -60,12 +60,7 @@ internal fun locationHealth(
         }
         perms?.let { addAll(permissionHints(it)) }
         // Fallback when there's no exact report yet (e.g. child on an older build).
-        if (exact == null && status == null) {
-            val fixAge = if (locationTimestampMillis > 0) now - locationTimestampMillis else -1L
-            if (online && fixAge > FIX_STALE_MS) {
-                add("The phone is online, but location last updated ${healthAgo(locationTimestampMillis, now)}.")
-            }
-        }
+        if (status == null) staleFixHint(online, locationTimestampMillis, now)?.let(::add)
     }
 
     val healthy = exact?.startsWith("Location is updating normally") == true ||
@@ -103,6 +98,16 @@ private fun fixCause(s: LocationStatus, now: Long): String? = when {
     s.lastPublishMillis > 0 && (now - s.lastPublishMillis) <= FIX_STALE_MS ->
         "Location is updating normally — last sent ${healthAgo(s.lastPublishMillis, now)}."
     else -> null
+}
+
+/** Without a report from the service: the phone is online but its last fix is old. */
+private fun staleFixHint(online: Boolean, locationTimestampMillis: Long, now: Long): String? {
+    val fixAge = if (locationTimestampMillis > 0) now - locationTimestampMillis else -1L
+    return if (online && fixAge > FIX_STALE_MS) {
+        "The phone is online, but location last updated ${healthAgo(locationTimestampMillis, now)}."
+    } else {
+        null
+    }
 }
 
 /** Device settings that stop background location, as fix hints. */

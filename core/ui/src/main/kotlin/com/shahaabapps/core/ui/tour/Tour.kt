@@ -268,6 +268,12 @@ fun TourScene(name: String, show: (Boolean) -> Unit) {
     }
 }
 
+/** How long a lazy list gets to lay out after a scroll before the tour looks again. */
+private const val SEEK_SETTLE_MS = 48L
+
+/** How much of the viewport each paging step scrolls. */
+private const val PAGE_FRACTION = 0.75f
+
 /** Lets the tour page through a lazy list to find a target that isn't composed yet. */
 @Composable
 fun TourScroller(state: LazyListState) {
@@ -278,7 +284,7 @@ fun TourScroller(state: LazyListState) {
             pageThrough(state, found)
             if (!found()) {
                 state.scrollToItem(0)
-                delay(48)
+                delay(SEEK_SETTLE_MS)
                 pageThrough(state, found)
             }
         }
@@ -289,7 +295,7 @@ fun TourScroller(state: LazyListState) {
 
 private suspend fun pageThrough(state: LazyListState, found: () -> Boolean) {
     while (!found() && state.canScrollForward) {
-        state.scrollBy(state.layoutInfo.viewportSize.height * 0.75f)
-        delay(48)
+        state.scrollBy(state.layoutInfo.viewportSize.height * PAGE_FRACTION)
+        delay(SEEK_SETTLE_MS)
     }
 }

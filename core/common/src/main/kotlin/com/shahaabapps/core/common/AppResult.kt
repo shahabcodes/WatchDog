@@ -16,12 +16,13 @@ inline fun <T, R> AppResult<T>.map(transform: (T) -> R): AppResult<R> = when (th
     is AppResult.Failure -> this
 }
 
-inline fun <T> runCatchingResult(block: () -> T): AppResult<T> = try {
-    AppResult.Success(block())
-} catch (t: Throwable) {
-    if (t is CancellationException) throw t
-    // Inlined, so this trace starts in the caller: it names the failing call when
-    // the error itself was raised on a library thread (it logged "?").
-    Diag.failure(t, callSite = Throwable())
-    AppResult.Failure(t)
-}
+inline fun <T> runCatchingResult(block: () -> T): AppResult<T> = runCatching(block).fold(
+    onSuccess = { AppResult.Success(it) },
+    onFailure = { t ->
+        if (t is CancellationException) throw t
+        // Inlined, so this trace starts in the caller: it names the failing call when
+        // the error itself was raised on a library thread (it logged "?").
+        Diag.failure(t, callSite = Throwable("call site"))
+        AppResult.Failure(t)
+    },
+)

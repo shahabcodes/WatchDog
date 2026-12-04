@@ -28,6 +28,8 @@ import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.theme.ThemeMode
 
 /** The appearance + accent controls, shared by both apps' settings screens. */
+// palette and onPaletteChange stay so both apps' call sites are unchanged; no accent picker is shown.
+@Suppress("UNUSED_PARAMETER")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ThemeSettingsSection(

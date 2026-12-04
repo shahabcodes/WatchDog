@@ -16,10 +16,11 @@ import javax.crypto.spec.SecretKeySpec
 internal object Aead {
     private const val IV_LEN = 12
     private const val TAG_BITS = 128
+    private const val KEY_LEN = 32
     private val rng = SecureRandom()
 
     fun seal(key: ByteArray, plaintext: ByteArray, aad: ByteArray? = null): ByteArray {
-        require(key.size == 32) { "AEAD key must be 32 bytes" }
+        require(key.size == KEY_LEN) { "AEAD key must be 32 bytes" }
         val iv = ByteArray(IV_LEN).also { rng.nextBytes(it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, iv))
@@ -29,7 +30,7 @@ internal object Aead {
     }
 
     fun open(key: ByteArray, blob: ByteArray, aad: ByteArray? = null): ByteArray {
-        require(key.size == 32) { "AEAD key must be 32 bytes" }
+        require(key.size == KEY_LEN) { "AEAD key must be 32 bytes" }
         require(blob.size > IV_LEN) { "Ciphertext too short" }
         val iv = blob.copyOfRange(0, IV_LEN)
         val ct = blob.copyOfRange(IV_LEN, blob.size)

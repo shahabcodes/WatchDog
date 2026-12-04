@@ -1,7 +1,6 @@
 package com.shahaabapps.core.common.crypto
 
 import android.content.Context
-import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
@@ -72,7 +71,7 @@ class DeviceKeyStore @Inject constructor(
         val iv = blob.copyOfRange(0, IV_LEN)
         val ct = blob.copyOfRange(IV_LEN, blob.size)
         val cipher = Cipher.getInstance(TRANSFORM)
-        cipher.init(Cipher.DECRYPT_MODE, masterKey(), GCMParameterSpec(128, iv))
+        cipher.init(Cipher.DECRYPT_MODE, masterKey(), GCMParameterSpec(TAG_BITS, iv))
         return cipher.doFinal(ct)
     }
 
@@ -99,13 +98,13 @@ class DeviceKeyStore @Inject constructor(
                 // Same rule as the identity: retry, never overwrite an existing key.
                 var k: ByteArray? = null
                 for (attempt in 0 until IDENTITY_READ_ATTEMPTS) {
-                    k = runCatching { openLocal(file.readBytes()) }.getOrNull()?.takeIf { it.size == 32 }
+                    k = runCatching { openLocal(file.readBytes()) }.getOrNull()?.takeIf { it.size == LOCAL_KEY_LEN }
                     if (k != null) break
                     if (attempt < IDENTITY_READ_ATTEMPTS - 1) Thread.sleep(IDENTITY_RETRY_MS)
                 }
-                k ?: throw IllegalStateException("Local key couldn't be read; keeping it unchanged")
+                checkNotNull(k) { "Local key couldn't be read; keeping it unchanged" }
             } else null
-            val key = loaded ?: ByteArray(32).also { SecureRandom().nextBytes(it) }.also {
+            val key = loaded ?: ByteArray(LOCAL_KEY_LEN).also { SecureRandom().nextBytes(it) }.also {
                 file.parentFile?.mkdirs()
                 runCatching { file.writeBytes(sealLocal(it)) }
             }
@@ -116,6 +115,9 @@ class DeviceKeyStore @Inject constructor(
 
     // ---- identity persistence ----
 
+    // Keystore read failures surface as many unrelated types (GeneralSecurityException,
+    // ProviderException, IOException, IllegalArgumentException); every one is retried.
+    @Suppress("TooGenericExceptionCaught")
     private fun ensureIdentity(): Pair<ByteArray, ByteArray> {
         cachedPublic?.let { pub -> cachedPrivate?.let { priv -> return pub to priv } }
         synchronized(lock) {
@@ -182,7 +184,7 @@ class DeviceKeyStore @Inject constructor(
         // master key would make everything sealed with the old one unreadable.
         if (ks.containsAlias(MASTER_ALIAS)) {
             val entry = ks.getEntry(MASTER_ALIAS, null) as? KeyStore.SecretKeyEntry
-                ?: throw IllegalStateException("Keystore master key exists but couldn't be loaded")
+                ?: error("Keystore master key exists but couldn't be loaded")
             return entry.secretKey
         }
         return generateMasterKey(strongBox = true)
@@ -196,17 +198,16 @@ class DeviceKeyStore @Inject constructor(
         )
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
+            .setKeySize(MASTER_KEY_BITS)
             .apply {
-                if (strongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    setIsStrongBoxBacked(true)
-                }
+                // minSdk 28, so StrongBox can always be requested.
+                if (strongBox) setIsStrongBoxBacked(true)
             }
             .build()
         return try {
             gen.init(spec)
             gen.generateKey()
-        } catch (e: StrongBoxUnavailableException) {
+        } catch (ignored: StrongBoxUnavailableException) {
             // No secure element — fall back to the TEE-backed Keystore.
             generateMasterKey(strongBox = false)
         }
@@ -217,6 +218,9 @@ class DeviceKeyStore @Inject constructor(
         const val MASTER_ALIAS = "wd_e2ee_master_v1"
         const val TRANSFORM = "AES/GCM/NoPadding"
         const val IV_LEN = 12
+        const val TAG_BITS = 128
+        const val LOCAL_KEY_LEN = 32
+        const val MASTER_KEY_BITS = 256
         const val FORMAT_VERSION = 1
         const val IDENTITY_READ_ATTEMPTS = 3
         const val IDENTITY_RETRY_MS = 300L

@@ -34,19 +34,22 @@ import javax.crypto.KeyAgreement
 object E2ee {
     private const val CURVE = "secp256r1" // NIST P-256
     private const val KEK_INFO = "watch-dog/e2ee/kek/v1"
+    private const val KEY_LEN = 32
+    private const val FINGERPRINT_BYTES = 8
+    private const val BYTE_MASK = 0xFF
     private val rng = SecureRandom()
 
     private val unsignedLex = Comparator<ByteArray> { a, b ->
         val n = minOf(a.size, b.size)
         for (i in 0 until n) {
-            val d = (a[i].toInt() and 0xFF) - (b[i].toInt() and 0xFF)
+            val d = (a[i].toInt() and BYTE_MASK) - (b[i].toInt() and BYTE_MASK)
             if (d != 0) return@Comparator d
         }
         a.size - b.size
     }
 
     /** A fresh random 256-bit data key. */
-    fun newDataKey(): ByteArray = ByteArray(32).also { rng.nextBytes(it) }
+    fun newDataKey(): ByteArray = ByteArray(KEY_LEN).also { rng.nextBytes(it) }
 
     /** A new P-256 keypair for a device identity. */
     fun newKeyPair(): KeyPair =
@@ -65,7 +68,7 @@ object E2ee {
 
     /** A short, human-comparable fingerprint of a public key (first 8 bytes of its SHA-256, hex). */
     fun fingerprint(publicKey: ByteArray): String =
-        sha256(publicKey).take(8).joinToString("") { "%02x".format(it) }
+        sha256(publicKey).take(FINGERPRINT_BYTES).joinToString("") { "%02x".format(it) }
 
     /** Raw ECDH shared secret between our private key and the peer's public key. */
     fun sharedSecret(myPrivate: PrivateKey, peerPublic: PublicKey): ByteArray =
@@ -83,7 +86,7 @@ object E2ee {
     fun deriveKek(sharedSecret: ByteArray, myPublic: ByteArray, peerPublic: ByteArray): ByteArray {
         val (a, b) = listOf(myPublic, peerPublic).sortedWith(unsignedLex)
         val salt = sha256(a + b)
-        return Hkdf.derive(sharedSecret, salt, KEK_INFO.toByteArray(Charsets.UTF_8), 32)
+        return Hkdf.derive(sharedSecret, salt, KEK_INFO.toByteArray(Charsets.UTF_8), KEY_LEN)
     }
 
     /** Wrap [dataKey] so only the holder of [peerPublic]'s private key can unwrap it. */

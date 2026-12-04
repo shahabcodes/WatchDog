@@ -13,8 +13,11 @@ internal object Hkdf {
     private const val HASH_LEN = 32
     private const val ALGO = "HmacSHA256"
 
+    /** RFC 5869: the output is at most 255 hash blocks long. */
+    private const val MAX_BLOCKS = 255
+
     fun derive(ikm: ByteArray, salt: ByteArray, info: ByteArray, length: Int = 32): ByteArray {
-        require(length in 1..(255 * HASH_LEN)) { "Invalid HKDF length: $length" }
+        require(length in 1..(MAX_BLOCKS * HASH_LEN)) { "Invalid HKDF length: $length" }
         val mac = Mac.getInstance(ALGO)
 
         // Extract: PRK = HMAC(salt, ikm). An empty salt becomes a zero block.

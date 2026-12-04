@@ -181,7 +181,7 @@ object ChildLocks {
                 FocusName.QUIET -> "Quiet time"
             } to "All apps pause except calls: $hours"
             ChildLockKind.INSTALL_BLOCK -> "Block installing $app" to "Not from outside the Play Store, updates included"
-            ChildLockKind.INSTALL_ALL -> "Block all sideloaded installs" to
+            ChildLockKind.INSTALL_ALL -> "Stop new apps from outside the Play Store" to
                 "No app can be installed or updated from outside the Play Store"
             ChildLockKind.PROTECTION -> when (lock.protection) {
                 ProtectionLock.PREVENT_UNINSTALL -> "Prevent uninstall" to "Shield can't be removed without the parent's PIN"

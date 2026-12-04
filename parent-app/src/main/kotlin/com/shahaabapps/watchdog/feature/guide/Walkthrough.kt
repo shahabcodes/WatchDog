@@ -61,7 +61,7 @@ object Walkthrough {
         step(MAP, "map.fresh", "How fresh", "How old the last location is. The dot dims once it's over 5 minutes old."),
         step(MAP, "map.recenter", "Back to your child", "Flies the map back to your child's current location."),
         step(MAP, "map.add", "Add a place", "Tap + and pick a type, then tap the spot on the map. Name it, set the radius and choose arrival or leaving alerts."),
-        step(MAP, "add.categories", "Pick a type", "Choose what you're adding, such as \"Home\" or \"School\". In Live view, a tap on the map then drops that place.", scene = "map.add"),
+        step(MAP, "add.categories", "Pick a type", "Choose what you're adding, such as \"Home\" or \"School\". Then tap the spot on the map, or search for the address.", scene = "map.add"),
         step(MAP, "add.area", "Draw an area", "Tap at least 3 points around the edge, then \"Save area\". Use undo or \"Clear all\" to fix mistakes.", scene = "map.add"),
         step(MAP, "map.places", "Your places", "Opens \"Places & areas\", with every place and the latest arrivals and departures."),
         step(MAP, "places.list", "Places & areas", "Tap a place to fly to it, or ⋮ for \"Edit\" or \"Delete\".", scene = "map.places"),

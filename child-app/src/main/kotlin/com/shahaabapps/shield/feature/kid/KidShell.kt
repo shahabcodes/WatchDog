@@ -87,8 +87,9 @@ private val MUTED: Color @Composable get() = kidColors.muted
 private val CHIP: Color @Composable get() = kidColors.chip
 private val TRACK: Color @Composable get() = kidColors.track
 
-/** Shield's own avatar keeps the brand navy in both themes (white initial on it). */
-private val AVATAR = Color(0xFF012169)
+/** The child's avatar colours: the same as in Watch Dog, seeded by the kid key. */
+private fun avatarBrush(child: ChildAccount) =
+    androidx.compose.ui.graphics.Brush.linearGradient(com.shahaabapps.core.ui.theme.Brand.avatarColors(child.kidKey))
 
 private enum class KidTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Filled.Home),
@@ -219,7 +220,7 @@ private fun KidHome(
                 Text("Hi ${child.profile.name.ifBlank { "there" }}", color = NAVY, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)
             }
             Box(
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(AVATAR).border(3.dp, GOLD, CircleShape),
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(avatarBrush(child)).border(3.dp, GOLD, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
@@ -471,7 +472,7 @@ private fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> Un
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
         ) {
             Box(
-                modifier = Modifier.size(56.dp).clip(CircleShape).background(AVATAR).border(3.dp, GOLD, CircleShape),
+                modifier = Modifier.size(56.dp).clip(CircleShape).background(avatarBrush(child)).border(3.dp, GOLD, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)

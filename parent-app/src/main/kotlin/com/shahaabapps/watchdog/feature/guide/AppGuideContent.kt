@@ -183,7 +183,7 @@ object AppGuideContent {
             whereToFind = "Bottom bar → Map",
             steps = listOf(
                 step("Live view", "The map centres on your child every time you open it. A pill shows how fresh the location is, for example \"Updated 3 min ago\", and the dot dims once it's over 5 minutes old. Tap the round location button to fly back to your child."),
-                step("Add a place", "Tap + and pick a type, such as \"Home\" or \"School\". Then tap the spot on the map, as the hint at the top says. In Live view, any tap on the map starts a new place of the selected type (Home by default). Swipe the sheet away if you didn't mean to."),
+                step("Add a place", "Tap + and pick a type, such as \"Home\" or \"School\". Then tap the spot on the map, or search for an address, as the banner at the top says. Tap \"Cancel\" on the banner to stop. Taps on the map do nothing else, so you can look around freely."),
                 step("Name it and set alerts", "In \"New place\", type a name, pick an icon and drag the radius slider (50 to 1000 m). Choose \"Notify on arrival\" and \"Notify on leaving\", then tap \"Save place\"."),
                 step("Draw an area", "Tap + → \"Draw area\", then tap at least 3 points around the edge. Use undo or \"Clear all\" to fix mistakes. Tap \"Save area\", name the area, and tap \"Save area\" again."),
                 step("Manage places", "Tap the \"Places\" button to open \"Places & areas\". Tap a place to fly to it, or tap ⋮ for \"Edit\" or \"Delete\". \"Recent activity\" lists the latest arrivals and departures."),
@@ -214,9 +214,9 @@ object AppGuideContent {
             whereToFind = "Bottom bar → Apps",
             steps = listOf(
                 step("Today's total", "The top of the screen shows \"Screen time today\" for the child you picked on the Dashboard. It updates as Shield reports usage."),
-                step("Filter", "Show \"All apps\", or only \"Restricted\" (a daily limit or hours), \"Blocked\" or \"Supervised\" apps."),
+                step("Filter", "Show \"All apps\", or only \"Has limits\" (a daily limit or hours), \"Blocked\" or \"Supervised\" apps."),
                 step("Find an app", "Type in \"Search apps\", or sort the list with \"Used time\", \"Name\" or \"Installed on\". \"Installed on\" also shows each app's install date."),
-                step("Read the cards", "Each card shows today's time with a bar. \"Blocked\" means the app is blocked, \"Supervised\" that it sends you screenshots, and \"Restricted\" that it has a daily limit, or allowed or blocked hours."),
+                step("Read the cards", "Each card shows today's time with a bar. \"Blocked\" means the app is blocked, \"Supervised\" that it sends you screenshots, and \"Has limits\" that it has a daily limit, or allowed or blocked hours."),
                 step("On the Dashboard too", "The Dashboard compares \"Screen time today\" with yesterday and lists the top 5 apps. \"THIS WEEK\" shows a 7-day chart with the daily average."),
                 step("Empty list?", "If you see \"Waiting for app list\", open Shield on your child's phone so it sends its list of apps."),
             ),
@@ -386,7 +386,7 @@ object AppGuideContent {
             tagline = "Shield, from their side.",
             whereToFind = "Child's phone → Shield → Home · My time · My apps · Me",
             steps = listOf(
-                step("My apps", "Shield's \"My apps\" tab shows your child which apps are Blocked, Restricted (a limit or set hours) and Supervised, and why. From a blocked app, \"Ask supervised\" asks you to let them use it with screenshots."),
+                step("My apps", "Shield's \"My apps\" tab shows your child which apps are Blocked, Has limits (a limit or set hours) and Supervised, and why. From a blocked app, \"Ask to use it with screenshots\" asks you to let them use it while you get screenshots."),
                 step("You're protected", "Shield's Home tab shows \"You're protected\", today's screen time and their Focus times."),
                 step("Block screens", "When a limit, bedtime or school time starts, your child sees a block screen with a button to ask you. If you approve, the app opens again by itself."),
                 step("Asking you", "\"Ask for more time\" sends you a request for 30 more minutes (shown when a limit, Bedtime or School applies; while waiting, your child can cancel the ask). Block screens offer asks such as \"Ask for 15 more minutes\", \"Ask to allow it\" or, for a blocked app, \"Ask to use it supervised\". Your child then sees \"Sent to your parent. Waiting…\"."),

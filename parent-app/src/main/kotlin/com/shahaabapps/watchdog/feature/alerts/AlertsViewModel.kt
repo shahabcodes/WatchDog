@@ -35,6 +35,28 @@ data class AlertItem(
     val phone: String = "",
 )
 
+/** How far back answered asks stay in the bell. */
+internal const val HISTORY_MS = 7 * 24 * 60 * 60 * 1000L
+
+/**
+ * The bell's history, newest first: place alerts, asks already answered in the
+ * last week (and since "Clear all" at [clearedAt]), and blocked-app attempts.
+ */
+internal fun mergeHistory(
+    places: List<AlertItem>,
+    requests: List<TimeRequest>,
+    blocked: List<com.shahaabapps.watchdog.messaging.BellLog.Attempt>,
+    clearedAt: Long,
+    nowMillis: Long,
+): List<FeedRow> {
+    val weekAgo = nowMillis - HISTORY_MS
+    val answered = requests.filter {
+        it.status != RequestStatus.PENDING && it.respondedAtMillis > maxOf(clearedAt, weekAgo)
+    }
+    return (places.map { FeedRow.Place(it) } + answered.map { FeedRow.Answered(it) } + blocked.map { FeedRow.Blocked(it) })
+        .sortedByDescending { it.atMillis }
+}
+
 /** One row of the bell's history (place alerts, answered asks, blocked apps), newest first. */
 sealed interface FeedRow {
     val atMillis: Long
@@ -312,12 +334,7 @@ class AlertsViewModel @Inject constructor(
             }
         }
         combine(items, allRequests, attempts) { places, requests, (since, blocked) ->
-            val weekAgo = System.currentTimeMillis() - HISTORY_MS
-            val answered = requests.filter {
-                it.status != RequestStatus.PENDING && it.respondedAtMillis > maxOf(since, weekAgo)
-            }
-            (places.map { FeedRow.Place(it) } + answered.map { FeedRow.Answered(it) } + blocked.map { FeedRow.Blocked(it) })
-                .sortedByDescending { it.atMillis }
+            mergeHistory(places, requests, blocked, clearedAt = since, nowMillis = System.currentTimeMillis())
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     }
 
@@ -353,7 +370,6 @@ class AlertsViewModel @Inject constructor(
 
     private companion object {
         const val UNDO_MS = 5_000L
-        const val HISTORY_MS = 7 * 24 * 60 * 60 * 1000L
         const val FAILED = "Couldn't send that. Check the connection and try again."
 
         /** Outlives the screen, so a "Not now" is still sent after leaving it. */

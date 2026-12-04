@@ -1,5 +1,8 @@
 package com.shahaabapps.watchdog.feature.alerts
 
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.map
+import com.shahaabapps.core.common.flow.tickerFlow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,7 +38,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,7 +63,6 @@ import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.ui.Anim
 import com.shahaabapps.watchdog.ui.AnimatedEmpty
 import java.time.LocalDate
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Who's asking: the child's name, or "Your child" before it's known. */
@@ -91,12 +92,8 @@ private fun AlertsScreenContent(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // "2 min ago" moves on while the screen is open.
-    val now by produceState(System.currentTimeMillis()) {
-        while (true) {
-            delay(60_000L)
-            value = System.currentTimeMillis()
-        }
-    }
+    val now by remember { tickerFlow(60_000L).map { System.currentTimeMillis() } }
+        .collectAsState(System.currentTimeMillis())
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(it, withDismissAction = true) }
     }

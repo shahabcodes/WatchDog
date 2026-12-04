@@ -94,6 +94,7 @@ private fun isIgnoringBatteryOptimizations(context: Context): Boolean {
 
 @SuppressLint("BatteryLife")
 private fun requestBatteryExemption(context: Context) {
+    com.shahaabapps.shield.enforcement.GrantPass.open(context, "battery")
     runCatching {
         context.startActivity(
             Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {

@@ -679,10 +679,14 @@ private fun BlockedRow(attempt: com.shahaabapps.watchdog.messaging.BellLog.Attem
     FeedLine(
         icon = Icons.Filled.Block,
         highlight = false,
-        title = "${LocalAsker.current} tried to open ${attempt.label.ifBlank { "a blocked app" }}",
+        title = if (attempt.reason == com.shahaabapps.watchdog.messaging.WatchdogMessagingService.UPDATED_OUTSIDE) {
+            "${LocalAsker.current} updated ${attempt.label.ifBlank { "a blocked app" }}"
+        } else {
+            "${LocalAsker.current} tried to open ${attempt.label.ifBlank { "a blocked app" }}"
+        },
         detail = listOf(
             attempt.reason,
-            if (attempt.count > 1) "tried ${attempt.count} times" else "",
+            if (attempt.count > 1 && attempt.reason != com.shahaabapps.watchdog.messaging.WatchdogMessagingService.UPDATED_OUTSIDE) "tried ${attempt.count} times" else "",
             timeLabel(attempt.atMillis),
         ),
     )

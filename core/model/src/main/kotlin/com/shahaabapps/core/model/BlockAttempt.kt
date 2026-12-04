@@ -30,6 +30,11 @@ enum class BlockAttemptReason {
     INSTALL_GUARD,
     /** Opened in a pop-up / split-screen window while those are switched off. */
     MULTI_WINDOW,
+    /**
+     * Updated from outside the Play Store although the install guard blocks it
+     * (e.g. `adb install` from a computer, which no app can stop): reported after.
+     */
+    SIDELOAD_UPDATED,
     ;
 
     companion object {

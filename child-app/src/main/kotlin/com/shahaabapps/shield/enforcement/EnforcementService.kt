@@ -101,7 +101,16 @@ class EnforcementService : AccessibilityService() {
             // Re-evaluate the install source on (re)install so the install guard's
             // launch-time block reflects where this copy actually came from.
             sideloadedCache.remove(pkg)
-            if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
+            if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) {
+                // An update the install guard should have stopped got in anyway: from a
+                // computer (adb install, which no app can block) or another installer.
+                // Tell the parent; it used to pass unnoticed.
+                if (installGuard.enabled && installGuard.blocks(pkg) && isSideloaded(pkg)) {
+                    com.shahaabapps.core.common.Diag.warn("guard", "blocked app updated from outside the Play Store")
+                    blockAttempts.record(pkg, appLabelFor(pkg), BlockAttemptReason.SIDELOAD_UPDATED)
+                }
+                return
+            }
             if (!ProtectionLocalStore.isBlockNewApps(this@EnforcementService)) return
             handleNewApp(pkg)
         }

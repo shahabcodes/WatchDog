@@ -236,6 +236,9 @@ internal class SettingsGuard(
                 ) {
                     continue
                 }
+                // The grant page for a permission the parent requested (opened by
+                // Shield moments ago) may stay open until it's granted.
+                if (GrantPass.allows(service, text)) continue
                 val named = label.isNotBlank() && text.contains(label, ignoreCase = true)
                 val protected = ProtectionLocalStore.isProtectedSettingsScreen(cls, text, label) ||
                     // The whole Accessibility section is locked: Samsung's accessibility

@@ -52,6 +52,8 @@ fun InstallGuardSetupCard(
             showDivider = false,
             onClick = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    // "Lock Shield's settings" would bounce the page otherwise.
+                    com.shahaabapps.shield.enforcement.GrantPass.open(context, "storage")
                     runCatching {
                         context.startActivity(
                             Intent(

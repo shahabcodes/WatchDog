@@ -214,10 +214,12 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                     "$childName tried to open a blocked app", "Tap to see their app rules.",
                 )
             } else {
-                val tries = if (attempt.count > 1) " · tried ${attempt.count} times" else ""
+                val tries = if (attempt.count > 1 && attempt.reason != BlockAttemptReason.SIDELOAD_UPDATED) " · tried ${attempt.count} times" else ""
+                // An update forced in from outside the Play Store happened; it wasn't just tried.
+                val title = if (attempt.reason == BlockAttemptReason.SIDELOAD_UPDATED) "$childName updated $label" else "$childName tried to open $label"
                 showBlockAttemptNotification(
                     this@WatchdogMessagingService, childId, attempt.packageName.ifBlank { null }, eventId,
-                    "$childName tried to open $label", reasonText(attempt.reason) + tries,
+                    title, reasonText(attempt.reason) + tries,
                 )
             }
             pruneOldAttempts(childId)
@@ -280,6 +282,9 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             }
         }
 
+        /** Second line for an app updated from outside the Play Store despite the block. */
+        const val UPDATED_OUTSIDE = "Updated from outside the Play Store (from a computer or another installer)"
+
         /** The notification's second line: why the app was blocked. */
         private fun reasonText(reason: BlockAttemptReason): String = when (reason) {
             BlockAttemptReason.BLOCKED -> "Blocked by you"
@@ -290,6 +295,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             BlockAttemptReason.REVIEW -> "Waiting for your review"
             BlockAttemptReason.INSTALL_GUARD -> "Not installed from the Play Store"
             BlockAttemptReason.MULTI_WINDOW -> "Pop-up and split-screen view are off"
+            BlockAttemptReason.SIDELOAD_UPDATED -> UPDATED_OUTSIDE
         }
 
         /**

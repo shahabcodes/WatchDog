@@ -60,6 +60,8 @@ class MainActivity : ComponentActivity() {
     /** A "fix a permission" push was tapped — open the exact settings screen for it. */
     private fun handlePermissionIntent(intent: Intent?) {
         val permission = intent?.getStringExtra(PermissionNavigator.EXTRA_PERMISSION) ?: return
+        // "Lock Shield's settings" would bounce the page that grants it.
+        com.shahaabapps.shield.enforcement.GrantPass.open(this, permission)
         runCatching { startActivity(PermissionNavigator.intentFor(this, permission)) }
         Toast.makeText(this, "Please turn on ${PermissionNavigator.label(permission)}", Toast.LENGTH_LONG).show()
     }

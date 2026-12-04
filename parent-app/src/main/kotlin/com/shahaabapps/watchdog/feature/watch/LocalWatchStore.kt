@@ -49,6 +49,12 @@ object LocalWatchStore {
         else File(dir, "$millis.jpg").writeBytes(image)
     }
 
+    /** Every capture time on this phone or deleted from it, so those aren't fetched again. */
+    fun knownMillis(context: Context, parentUid: String, childId: String): MutableSet<Long> =
+        (list(context, parentUid, childId).map { it.capturedAtMillis } +
+            deletedDir(context, parentUid, childId).listFiles().orEmpty().mapNotNull { it.name.toLongOrNull() })
+            .toHashSet()
+
     /** Newest capture time stored for this child (child's clock), 0 when none. */
     fun newestMillis(context: Context, parentUid: String, childId: String): Long = maxOf(
         list(context, parentUid, childId).maxOfOrNull { it.capturedAtMillis } ?: 0L,

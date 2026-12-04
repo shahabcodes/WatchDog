@@ -55,25 +55,35 @@ class FirebaseWatchShotRepository @Inject constructor(
         Unit
     }
 
-    override fun observeAfter(childId: String, afterMillis: Long): Flow<List<WatchShotRecord>> = callbackFlow {
+    // Newest first, in small pages: it was the oldest 500 with their images inline,
+    // so the screen waited on megabytes before showing the shot just taken.
+    override fun observeNewest(childId: String, afterMillis: Long, limit: Long): Flow<List<WatchShotRecord>> = callbackFlow {
         val registration = shots(childId)
             .whereGreaterThan("capturedAtMillis", afterMillis)
-            .orderBy("capturedAtMillis", Query.Direction.ASCENDING)
-            .limit(PAGE)
+            .orderBy("capturedAtMillis", Query.Direction.DESCENDING)
+            .limit(limit)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) return@addSnapshotListener
-                trySend(
-                    snapshot.documents.mapNotNull { doc ->
-                        WatchShotRecord(
-                            id = doc.id,
-                            capturedAtMillis = doc.getLong("capturedAtMillis") ?: return@mapNotNull null,
-                            sealedMeta = doc.getString("e") ?: return@mapNotNull null,
-                            sealedImage = doc.getString("data").orEmpty(),
-                        )
-                    },
-                )
+                trySend(snapshot.documents.mapNotNull { it.toRecord() })
             }
         awaitClose { registration.remove() }
+    }
+
+    override suspend fun fetchOlder(childId: String, afterMillis: Long, beforeMillis: Long, limit: Long): List<WatchShotRecord> =
+        runCatching {
+            shots(childId)
+                .whereGreaterThan("capturedAtMillis", afterMillis)
+                .whereLessThan("capturedAtMillis", beforeMillis)
+                .orderBy("capturedAtMillis", Query.Direction.DESCENDING)
+                .limit(limit)
+                .get().await()
+                .documents.mapNotNull { it.toRecord() }
+        }.getOrDefault(emptyList())
+
+    private fun com.google.firebase.firestore.DocumentSnapshot.toRecord(): WatchShotRecord? {
+        val at = getLong("capturedAtMillis") ?: return null
+        val meta = getString("e") ?: return null
+        return WatchShotRecord(id = id, capturedAtMillis = at, sealedMeta = meta, sealedImage = getString("data").orEmpty())
     }
 
     override suspend fun open(childId: String, record: WatchShotRecord): WatchShot? {
@@ -106,7 +116,6 @@ class FirebaseWatchShotRepository @Inject constructor(
         const val CHILDREN = "children"
         const val SHOTS = "watchShots"
         const val DAY_MS = 24L * 60 * 60 * 1000
-        const val PAGE = 500L
         // Firestore docs are capped at 1 MiB; the rules allow 900k characters.
         const val MAX_DATA_CHARS = 880_000
     }

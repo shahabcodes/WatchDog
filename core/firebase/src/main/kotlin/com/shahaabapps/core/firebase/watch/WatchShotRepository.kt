@@ -27,8 +27,15 @@ interface WatchShotRepository {
         capturedAtMillis: Long,
     ): AppResult<Unit>
 
-    /** Parent: shots captured after [afterMillis] (child clock), live, oldest first. */
-    fun observeAfter(childId: String, afterMillis: Long): Flow<List<WatchShotRecord>>
+    /**
+     * Parent: the newest [limit] shots captured after [afterMillis] (child clock),
+     * live, newest first. Images are inline, so a small page shows the latest
+     * quickly; older ones come through [fetchOlder].
+     */
+    fun observeNewest(childId: String, afterMillis: Long, limit: Long): Flow<List<WatchShotRecord>>
+
+    /** Parent: up to [limit] shots after [afterMillis] and before [beforeMillis], newest first. */
+    suspend fun fetchOlder(childId: String, afterMillis: Long, beforeMillis: Long, limit: Long): List<WatchShotRecord>
 
     /** Parent: decrypt one record; null when it can't be opened yet. */
     suspend fun open(childId: String, record: WatchShotRecord): WatchShot?

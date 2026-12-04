@@ -64,7 +64,16 @@ class WatchShotsViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WatchShotsUiState(selectedApp = selected.value))
 
+    /** Reload requests, merged: shots now arrive one by one, often many at once. */
+    private val reloads = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+
     init {
+        viewModelScope.launch(Dispatchers.IO) {
+            for (unused in reloads) {
+                entries.value = LocalWatchStore.list(context, parentUid, childId)
+                kotlinx.coroutines.delay(RELOAD_GAP_MS)
+            }
+        }
         refresh()
         viewModelScope.launch { watchShotSync.run(childId) { refresh() } }
     }
@@ -83,14 +92,14 @@ class WatchShotsViewModel @Inject constructor(
     }
 
     private fun refresh() {
-        viewModelScope.launch(Dispatchers.IO) {
-            entries.value = LocalWatchStore.list(context, parentUid, childId)
-        }
+        reloads.trySend(Unit)
     }
 
     private companion object {
         /** Captures of one app this close together belong to the same visit. */
         const val SESSION_GAP_MS = 10 * 60_000L
+        /** At most this often while shots stream in (the first one shows at once). */
+        const val RELOAD_GAP_MS = 250L
 
         fun sessionsOf(entries: List<WatchEntry>): List<WatchSession> {
             val sessions = mutableListOf<WatchSession>()

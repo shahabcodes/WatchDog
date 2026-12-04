@@ -1,12 +1,12 @@
 package com.shahaabapps.core.firebase.usage
 
+import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
+import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -21,15 +21,18 @@ class ChildDay @Inject constructor(
     private val zones: ChildTimeZoneRepository,
 ) {
     fun today(childId: String): Flow<LocalDate> =
-        combine(zones.observe(childId).onStart { emit(null) }, minuteTicks()) { zoneId, _ ->
-            val zone = zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.systemDefault()
-            LocalDate.now(zone)
+        combine(zones.observe(childId).onStart { emit(null) }, tickerFlow(60_000)) { zoneId, _ ->
+            childDate(zoneId)
         }.distinctUntilChanged()
 
-    private fun minuteTicks(): Flow<Unit> = flow {
-        while (true) {
-            emit(Unit)
-            delay(60_000)
+    internal companion object {
+        /**
+         * The date now in [zoneId] (an IANA id); the phone's own zone when it is
+         * unset or not a zone Java knows.
+         */
+        fun childDate(zoneId: String?, clock: Clock = Clock.systemDefaultZone()): LocalDate {
+            val zone = zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: clock.zone
+            return LocalDate.now(clock.withZone(zone))
         }
     }
 }

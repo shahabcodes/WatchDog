@@ -1,16 +1,20 @@
 package com.shahaabapps.core.firebase.request
 
 import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.common.runCatchingResult
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.model.activeGrants
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
@@ -40,6 +44,18 @@ interface RequestRepository {
     /** Child withdraws a pending ask. */
     suspend fun cancel(childId: String, requestId: String): AppResult<Unit>
 }
+
+/**
+ * Apps the parent let through for now (see [activeGrants]), by package, to when.
+ * Re-checked every [refreshMs] so a grant drops out once it runs out.
+ */
+fun RequestRepository.observeActiveGrants(
+    childId: String,
+    limit: Long = 30,
+    refreshMs: Long = 30_000,
+    nowMillis: () -> Long = System::currentTimeMillis,
+): Flow<Map<String, Long>> =
+    combine(observe(childId, limit), tickerFlow(refreshMs)) { list, _ -> activeGrants(list, nowMillis()) }
 
 class FirebaseRequestRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
@@ -80,7 +96,7 @@ class FirebaseRequestRepository @Inject constructor(
         grantUntilMillis: Long,
     ): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("request.respond", "childId=$childId requestId=$requestId")
+            Diag.action("request.respond", "childId=$childId requestId=$requestId")
             requests(childId).document(requestId).update(
                 mapOf(
                     "status" to (if (approved) RequestStatus.APPROVED else RequestStatus.DENIED).name,

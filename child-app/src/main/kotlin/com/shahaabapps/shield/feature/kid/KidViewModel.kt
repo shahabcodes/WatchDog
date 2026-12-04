@@ -3,7 +3,7 @@ package com.shahaabapps.shield.feature.kid
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.firebase.auth.AuthRepository
-import com.shahaabapps.core.firebase.focus.FocusRepository
+import com.shahaabapps.core.firebase.request.observeActiveGrants
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.model.FocusSettings
@@ -69,16 +69,7 @@ class KidViewModel @Inject constructor(
                 combine(
                     phoneLocks.focus(childId),
                     // Apps the parent let through for now: they aren't "now blocked".
-                    combine(
-                        requestRepository.observe(childId, 30),
-                        kotlinx.coroutines.flow.flow { while (true) { emit(Unit); kotlinx.coroutines.delay(30_000) } },
-                    ) { list, _ ->
-                        val now = System.currentTimeMillis()
-                        list.filter {
-                            it.status == com.shahaabapps.core.model.RequestStatus.APPROVED &&
-                                it.appPackage.isNotBlank() && it.grantUntilMillis > now
-                        }.groupBy { it.appPackage }.mapValues { (_, r) -> r.maxOf { it.grantUntilMillis } }
-                    },
+                    requestRepository.observeActiveGrants(childId),
                 ) { f, g -> f to g },
             ) { usage, apps, rules, totals, (focus, allowedUntil) ->
                 val known = apps.map { it.packageName }.toSet()

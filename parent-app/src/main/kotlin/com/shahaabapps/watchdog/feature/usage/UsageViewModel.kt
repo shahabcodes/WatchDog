@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.usage
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.firebase.request.observeActiveGrants
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.model.AppRule
@@ -184,16 +185,7 @@ class UsageViewModel @Inject constructor(
      * package, to when. The list said "Blocked" right after approving.
      */
     val allowedUntil: StateFlow<Map<String, Long>> =
-        kotlinx.coroutines.flow.combine(
-            requestRepository.observe(childId, 30),
-            kotlinx.coroutines.flow.flow { while (true) { emit(Unit); kotlinx.coroutines.delay(30_000) } },
-        ) { list, _ ->
-            val now = System.currentTimeMillis()
-            list.filter {
-                it.status == com.shahaabapps.core.model.RequestStatus.APPROVED &&
-                    it.appPackage.isNotBlank() && it.grantUntilMillis > now
-            }.groupBy { it.appPackage }.mapValues { (_, r) -> r.maxOf { it.grantUntilMillis } }
-        }
+        requestRepository.observeActiveGrants(childId)
             .catch { emit(emptyMap()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 

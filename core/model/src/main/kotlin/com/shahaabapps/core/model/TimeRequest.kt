@@ -53,3 +53,13 @@ data class TimeRequest(
             RequestKind.ALLOW_INSTALL -> "to install ${appLabel.ifBlank { "an app" }} from outside the Play Store"
         }
 }
+
+/**
+ * Apps the parent let through for now: approved asks for an app whose
+ * [TimeRequest.grantUntilMillis] is still after [nowMillis], by package, to the
+ * latest such time.
+ */
+fun activeGrants(requests: List<TimeRequest>, nowMillis: Long): Map<String, Long> =
+    requests.filter {
+        it.status == RequestStatus.APPROVED && it.appPackage.isNotBlank() && it.grantUntilMillis > nowMillis
+    }.groupBy { it.appPackage }.mapValues { (_, r) -> r.maxOf { it.grantUntilMillis } }

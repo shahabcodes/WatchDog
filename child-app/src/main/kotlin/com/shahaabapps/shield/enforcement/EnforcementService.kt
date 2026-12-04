@@ -139,6 +139,8 @@ class EnforcementService : AccessibilityService() {
     @Volatile private var multiWindowBlock: MultiWindowBlock = MultiWindowBlock.OFF
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    /** Covers a just-caught app until the block screen is up (closes a ~1 s usable gap). */
+    private val bridgeCover by lazy { BridgeCover(this) }
     private var lastWindowScanAt = 0L
     private var windowScanPosted = false
     private val windowScanRunnable = Runnable {
@@ -389,6 +391,8 @@ class EnforcementService : AccessibilityService() {
         }
         val packageName = event.packageName?.toString() ?: return
         val className = event.className?.toString()
+        // Shield's own window (the block screen) is up: the bridge cover can go.
+        if (packageName == this@EnforcementService.packageName && bridgeCover.showing) bridgeCover.hide()
         if (packageName !in TRANSIENT_PACKAGES) lastForegroundPackage = packageName
         val installer = com.shahaabapps.shield.install.InstallScreen.isInstaller(packageName)
         if (!installer && packageName !in TRANSIENT_PACKAGES) installSource = packageName
@@ -400,6 +404,14 @@ class EnforcementService : AccessibilityService() {
         // it opens: watch its content while it's up, so the update is stopped
         // as soon as the name shows, before Update can be tapped.
         if (packageName !in TRANSIENT_PACKAGES) contentEvents.want("installer", installer && installGuard.enabled)
+        if (installer && supervised && installGuard.enabled && blockedAppsCache?.third?.isNotEmpty() == true) {
+            // Cover the installer while it reads which app it is (rotating it used to
+            // leave Update usable for about a second before the block); lifted
+            // shortly if it isn't a blocked app.
+            bridgeCover.show(dark = false)
+            mainHandler.removeCallbacks(installerCoverRelease)
+            mainHandler.postDelayed(installerCoverRelease, INSTALLER_COVER_MS)
+        }
         if (installer && guardSideloadUpdate(className, eventText)) return
         settingsGuard.onWindowState(packageName, className, eventText)
 
@@ -820,6 +832,10 @@ class EnforcementService : AccessibilityService() {
         // The app itself is not named: which apps a child uses is end-to-end encrypted.
         com.shahaabapps.core.common.Diag.info("enforce", "app blocked reason=${reason ?: "rule"}")
         blockAttempts.record(packageName, label, kind)
+        // Cover the app now; the block screen takes about a second to appear.
+        val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        bridgeCover.show(dark = night)
 
         val intent = Intent(this, BlockActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -915,6 +931,8 @@ class EnforcementService : AccessibilityService() {
             ?: return false
         com.shahaabapps.core.common.Diag.info("guard", "sideloaded update stopped at the installer")
         performGlobalAction(GLOBAL_ACTION_BACK)
+        // Keep the installer cover up until the block screen replaces it.
+        mainHandler.removeCallbacks(installerCoverRelease)
         blockApp(pkg, appLabelFor(pkg), INSTALL_GUARD_REASON, BlockAttemptReason.INSTALL_GUARD)
         return true
     }
@@ -933,6 +951,8 @@ class EnforcementService : AccessibilityService() {
     }
 
     private var lastInstallerCheckAt = 0L
+    /** The installer turned out not to be updating a blocked app: uncover it. */
+    private val installerCoverRelease = Runnable { bridgeCover.hide() }
     private val installerRecheck = Runnable {
         lastInstallerCheckAt = SystemClock.uptimeMillis()
         guardSideloadUpdate(null, null)
@@ -981,6 +1001,7 @@ class EnforcementService : AccessibilityService() {
         // Info: Android restarts the service within seconds (seen in diagnostics);
         // someone switching it off is logged as a warning by the permission check.
         com.shahaabapps.core.common.Diag.info("service", "enforcement (accessibility) destroyed")
+        bridgeCover.hide()
         recheckJob?.cancel()
         runCatching { watchCapturer.stop() }
         mainHandler.removeCallbacksAndMessages(null)
@@ -1016,6 +1037,8 @@ class EnforcementService : AccessibilityService() {
 
         /** How often the app in front is re-checked while it stays open. */
         private const val RECHECK_MS = 20_000L
+        /** How long the installer stays covered while Shield reads which app it is. */
+        private const val INSTALLER_COVER_MS = 1_500L
         private const val USAGE_SEND_MS = 60_000L
         /** Window changes are scanned at most this often (~3 a second). */
         private const val WINDOW_SCAN_MIN_MS = 333L

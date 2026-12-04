@@ -179,6 +179,24 @@ class UsageViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UsageUiState())
 
+    /**
+     * Apps the parent let through for now (an approved ask still running), by
+     * package, to when. The list said "Blocked" right after approving.
+     */
+    val allowedUntil: StateFlow<Map<String, Long>> =
+        kotlinx.coroutines.flow.combine(
+            requestRepository.observe(childId, 30),
+            kotlinx.coroutines.flow.flow { while (true) { emit(Unit); kotlinx.coroutines.delay(30_000) } },
+        ) { list, _ ->
+            val now = System.currentTimeMillis()
+            list.filter {
+                it.status == com.shahaabapps.core.model.RequestStatus.APPROVED &&
+                    it.appPackage.isNotBlank() && it.grantUntilMillis > now
+            }.groupBy { it.appPackage }.mapValues { (_, r) -> r.maxOf { it.grantUntilMillis } }
+        }
+            .catch { emit(emptyMap()) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     /** The child's pending "remove the set hours" asks, by app package. */
     val hoursAsks: StateFlow<Map<String, com.shahaabapps.core.model.TimeRequest>> =
         requestRepository.observe(childId, 30)

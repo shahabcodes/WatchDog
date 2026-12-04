@@ -26,6 +26,8 @@ data class KidApp(
     val minutes: Int,
     val limitMinutes: Int?,
     val blocked: Boolean,
+    /** Allowed by the parent until then, despite its rule (0 = not). */
+    val allowedUntilMillis: Long = 0L,
 )
 
 data class KidDay(val label: String, val minutes: Int, val isToday: Boolean)
@@ -45,6 +47,7 @@ class KidViewModel @Inject constructor(
     usageRepository: UsageRepository,
     appRulesRepository: AppRulesRepository,
     phoneLocks: com.shahaabapps.shield.enforcement.PhoneLocks,
+    requestRepository: com.shahaabapps.core.firebase.request.RequestRepository,
 ) : ViewModel() {
 
     private val childId: String? = authRepository.currentUserIdOrNull()
@@ -63,8 +66,21 @@ class KidViewModel @Inject constructor(
                     .map { apps -> apps.map { it.packageName }.toSet() }
                     .distinctUntilChanged()
                     .flatMapLatest { usageRepository.observeDailyTotals(childId, today.minusDays(6).toString(), it) },
-                phoneLocks.focus(childId),
-            ) { usage, apps, rules, totals, focus ->
+                combine(
+                    phoneLocks.focus(childId),
+                    // Apps the parent let through for now: they aren't "now blocked".
+                    combine(
+                        requestRepository.observe(childId, 30),
+                        kotlinx.coroutines.flow.flow { while (true) { emit(Unit); kotlinx.coroutines.delay(30_000) } },
+                    ) { list, _ ->
+                        val now = System.currentTimeMillis()
+                        list.filter {
+                            it.status == com.shahaabapps.core.model.RequestStatus.APPROVED &&
+                                it.appPackage.isNotBlank() && it.grantUntilMillis > now
+                        }.groupBy { it.appPackage }.mapValues { (_, r) -> r.maxOf { it.grantUntilMillis } }
+                    },
+                ) { f, g -> f to g },
+            ) { usage, apps, rules, totals, (focus, allowedUntil) ->
                 val known = apps.map { it.packageName }.toSet()
                 val total = com.shahaabapps.core.firebase.usage.screenTimeMinutes(usage, known)
                 val ruleByPkg = rules.associateBy { it.packageName }
@@ -78,6 +94,7 @@ class KidViewModel @Inject constructor(
                             minutes = m,
                             limitMinutes = rule?.dailyLimitMinutes,
                             blocked = rule?.blocked == true,
+                            allowedUntilMillis = allowedUntil[app.packageName] ?: 0L,
                         )
                     } else {
                         null

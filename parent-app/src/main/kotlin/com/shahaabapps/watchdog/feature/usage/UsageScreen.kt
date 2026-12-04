@@ -127,6 +127,7 @@ fun UsageScreen(
     viewModel: UsageViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val allowedUntil by viewModel.allowedUntil.collectAsStateWithLifecycle()
     val child by viewModel.child.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<AppRow?>(null) }
     // Rule saves confirm with a snackbar (what, for whom, Undo) rather than a
@@ -284,6 +285,7 @@ fun UsageScreen(
                     AppCard(
                         modifier = if (row === state.rows.first()) Modifier.tourTarget("activity.app") else Modifier,
                         row = row,
+                        allowedUntilMillis = allowedUntil[row.app.packageName] ?: 0L,
                         showInstalled = state.sort == AppSort.INSTALLED,
                         fraction = (row.minutes.toFloat() / maxMinutes).coerceIn(0f, 1f),
                         onClick = { editing = row },
@@ -347,6 +349,8 @@ fun UsageScreen(
 @Composable
 private fun AppCard(
     row: AppRow,
+    /** An approved ask lets it through until then (0 = none). */
+    allowedUntilMillis: Long,
     showInstalled: Boolean,
     fraction: Float,
     onClick: () -> Unit,
@@ -395,6 +399,8 @@ private fun AppCard(
                     }
                 }
                 val status: Pair<String, Color>? = when {
+                    allowedUntilMillis > 0L && (row.blocked || row.restricted) ->
+                        "Allowed until ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(allowedUntilMillis))}" to AppTheme.colors.success
                     row.blocked -> (if (row.reviewing) "New · Blocked" else "Blocked") to AppTheme.colors.destructive
                     row.supervised -> (if (row.reviewing) "New · Supervised" else "Supervised") to AppTheme.colors.gold
                     row.restricted -> AppFilter.RESTRICTED.label to AppTheme.colors.accent

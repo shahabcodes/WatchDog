@@ -403,6 +403,7 @@ private fun KidTime(state: KidUiState) {
                         // Always show the minutes so the list adds up to the total above.
                         Text(
                             when {
+                                app.allowedUntilMillis > 0L -> "${formatDur(app.minutes)} · allowed until ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(app.allowedUntilMillis))}"
                                 app.blocked -> "${formatDur(app.minutes)} · now blocked"
                                 app.limitMinutes != null -> "${formatDur(app.minutes)} of ${formatDur(app.limitMinutes)}"
                                 else -> formatDur(app.minutes)

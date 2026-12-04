@@ -62,8 +62,36 @@ jobs:
       - name: Unit tests
         run: gradle testDebugUnitTest --no-daemon --stacktrace
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Check Cloud Functions syntax
-        run: for f in functions/*.js; do node --check "$f"; done
+        run: for f in functions/*.js functions/lib/*.js; do node --check "$f"; done
+
+      # Static analysis. Existing findings are in each module's detekt-baseline.xml
+      # and lint-baseline.xml; only new issues fail the build.
+      - name: Detekt
+        run: gradle detekt --no-daemon --stacktrace
+
+      - name: Android lint
+        run: gradle lintDebug --no-daemon --stacktrace
+
+      - name: Cloud Functions unit tests
+        working-directory: functions
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+
+      # Firestore + Storage security rules against the local emulators (Java is
+      # already set up above). demo-* project ids never touch a real project.
+      - name: Security rules tests
+        run: |
+          set -euo pipefail
+          npm install -g firebase-tools --no-audit --no-fund
+          npm ci --prefix firebase/rules-tests --no-audit --no-fund
+          firebase emulators:exec --only firestore,storage --project demo-ci "npm --prefix firebase/rules-tests test"
 
       - name: Build debug APKs
         run: gradle :parent-app:assembleDebug :child-app:assembleDebug --no-daemon --stacktrace

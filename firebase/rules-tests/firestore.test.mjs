@@ -24,7 +24,8 @@ const stranger = () => as(STRANGER, "anonymous");
 
 before(async () => {
   env = await initializeTestEnvironment({
-    projectId: "demo-watchdog",
+    // `firebase emulators:exec --project <id>` exports the project as GCLOUD_PROJECT.
+    projectId: process.env.GCLOUD_PROJECT || "demo-watchdog",
     firestore: { rules: readFileSync(new URL("../firestore.rules", import.meta.url), "utf8") },
   });
 });

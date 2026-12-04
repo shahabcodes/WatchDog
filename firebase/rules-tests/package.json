@@ -1,9 +1,9 @@
 {
   "name": "watchdog-rules-tests",
   "private": true,
-  "description": "Firestore security-rules tests. Run from the repo root: firebase emulators:exec --only firestore --project demo-watchdog \"npm --prefix firebase/rules-tests test\"",
+  "description": "Firestore and Storage security-rules tests. Run from the repo root: firebase emulators:exec --only firestore,storage --project demo-watchdog \"npm --prefix firebase/rules-tests test\"",
   "scripts": {
-    "test": "node --test firestore.test.mjs"
+    "test": "node --test --test-concurrency=1 firestore.test.mjs storage.test.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

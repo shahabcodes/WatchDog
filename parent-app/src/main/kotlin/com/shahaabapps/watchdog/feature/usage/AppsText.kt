@@ -1,0 +1,144 @@
+package com.shahaabapps.watchdog.feature.usage
+
+import com.shahaabapps.core.model.AppRule
+import com.shahaabapps.core.model.TimeWindow
+import java.text.DateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Date
+import java.util.Locale
+
+// Plain text and choices for the Apps screen and its rules sheet (no Compose),
+// so they can be unit tested.
+
+internal val LIMIT_OPTIONS = listOf(null, 15, 30, 60, 120, 180)
+
+/** How often a supervised app is captured: seconds between shots, and its label. */
+internal val WATCH_OPTIONS = listOf(300 to "Every 5 min", 60 to "1 a minute", 30 to "2 a minute", 15 to "4 a minute")
+internal const val DEFAULT_WATCH_SECONDS = 60
+
+/** The times a new "Add times" row starts with: 8:00 AM – 11:00 AM. */
+internal val NEW_WINDOW = 8 * 60 to 11 * 60
+
+/** Every day of the week, as stored on a [TimeWindow]. */
+private val EVERY_DAY = setOf(1, 2, 3, 4, 5, 6, 7)
+
+internal enum class Access { ALLOWED, WATCHED, BLOCKED }
+
+/** The access choices in the rules sheet: what each is called and what it does. */
+internal val ACCESS_OPTIONS = listOf(
+    Triple(Access.ALLOWED, "Allowed", "Can be used, within any daily limit or times below."),
+    // Matches WatchCapturer: one screenshot at a random moment in each chosen
+    // interval, only while the app is on screen; the child sees a notice.
+    Triple(
+        Access.WATCHED,
+        "Supervised",
+        "Allowed, and you get screenshots while it's in use, at random moments. Your child sees a notice when it opens.",
+    ),
+    Triple(Access.BLOCKED, "Blocked", "Can't be opened at all."),
+)
+
+/** The access the rules sheet opens on: a new app is supervised (or blocked) until a rule is saved. */
+internal fun initialAccess(rule: AppRule?, newApp: Boolean, newAppBlocked: Boolean): Access = when {
+    rule?.blocked == true || newAppBlocked -> Access.BLOCKED
+    (rule?.watchEverySeconds ?: 0) > 0 || newApp -> Access.WATCHED
+    else -> Access.ALLOWED
+}
+
+internal fun initialWatchEvery(rule: AppRule?): Int =
+    rule?.watchEverySeconds?.takeIf { it > 0 } ?: DEFAULT_WATCH_SECONDS
+
+/** A limit that isn't one of the preset chips. */
+internal fun isCustomLimit(limit: Int?): Boolean = limit != null && limit !in LIMIT_OPTIONS
+
+/** The schedule to save: every non-empty window, on every day. */
+internal fun scheduleOf(windows: List<Pair<Int, Int>>): List<TimeWindow> =
+    windows.filter { it.first != it.second }
+        .map { TimeWindow(it.first, it.second, EVERY_DAY) }
+
+/** [windows] with the start (or end) of the one at [index] moved to [minutes]. */
+internal fun withWindowEdge(windows: List<Pair<Int, Int>>, index: Int, isStart: Boolean, minutes: Int): List<Pair<Int, Int>> =
+    windows.mapIndexed { idx, w ->
+        if (idx != index) w
+        else if (isStart) minutes to w.second
+        else w.first to minutes
+    }
+
+/** "8:00 AM – 11:00 AM, 3:00 PM – 5:00 PM". */
+internal fun hoursText(windows: List<Pair<Int, Int>>): String =
+    windows.joinToString(", ") { "${formatMinutes(it.first)} – ${formatMinutes(it.second)}" }
+
+internal fun hoursAskBody(hours: String, blocks: Boolean): String =
+    (if (blocks) "Blocked $hours. " else "Allowed only $hours. ") +
+        "Removing them lets the app work at any time; its daily limit stays."
+
+/** "8:05 AM" from minutes after midnight. */
+internal fun formatMinutes(min: Int): String {
+    val h = min / 60
+    val m = min % 60
+    val ampm = if (h < 12) "AM" else "PM"
+    val h12 = when {
+        h == 0 -> 12
+        h > 12 -> h - 12
+        else -> h
+    }
+    return "%d:%02d %s".format(h12, m, ampm)
+}
+
+internal fun limitLabel(minutes: Int?): String = if (minutes == null) "No limit" else formatDuration(minutes)
+
+/** The row's usage figure: "4m of 15m" against a daily limit, else "4m"; "Not used" when idle. */
+internal fun usageLabel(minutes: Int, limit: Int?): String = when {
+    limit != null -> "${formatDuration(minutes.coerceAtLeast(0))} of ${formatDuration(limit)}"
+    minutes <= 0 -> "Not used"
+    else -> formatDuration(minutes)
+}
+
+internal fun usedTodayLabel(minutesToday: Int): String =
+    if (minutesToday <= 0) "Not used today" else "Used ${formatDuration(minutesToday)} today"
+
+/** "12 apps" above the list (blank while loading). */
+internal fun appCountLabel(loading: Boolean, count: Int): String =
+    if (loading) "" else if (count == 1) "1 app" else "$count apps"
+
+/** "2 apps · 14 screenshots today". */
+internal fun watchedSubtitle(apps: Int, shotsToday: Int): String =
+    "${if (apps == 1) "1 app" else "$apps apps"} · " +
+        if (shotsToday == 1) "1 screenshot today" else "$shotsToday screenshots today"
+
+/** Why a filtered or searched list is empty, and what to do (null with no filter or search). */
+internal fun emptyAppsMessage(filter: AppFilter, query: String): Pair<String, String>? = when {
+    query.isNotBlank() -> "No apps called “${query.trim()}”" to
+        "Check the spelling, or clear the search to see every app."
+    filter == AppFilter.ALL -> null
+    filter == AppFilter.SUPERVISED -> "No supervised apps yet" to
+        "Tap any app and choose Supervised to get screenshots while it's in use."
+    filter == AppFilter.BLOCKED -> "No blocked apps" to
+        "Tap any app and choose Blocked to keep it off-limits."
+    else -> "No apps have limits yet" to
+        "Tap any app to set a daily limit or the times it can be used."
+}
+
+/** The colour family of an app's status chip. */
+internal enum class StatusTone { ALLOWED, BLOCKED, SUPERVISED, RESTRICTED }
+
+/** The status chip under an app in the list ("Blocked", "New · Supervised", …), or null for none. */
+internal fun appStatus(
+    row: AppRow,
+    allowedUntilMillis: Long,
+    clock: (Long) -> String = ::shortClock,
+): Pair<String, StatusTone>? = when {
+    allowedUntilMillis > 0L && (row.blocked || row.restricted) ->
+        "Allowed until ${clock(allowedUntilMillis)}" to StatusTone.ALLOWED
+    row.blocked -> (if (row.reviewing) "New · Blocked" else "Blocked") to StatusTone.BLOCKED
+    row.supervised -> (if (row.reviewing) "New · Supervised" else "Supervised") to StatusTone.SUPERVISED
+    row.restricted -> AppFilter.RESTRICTED.label to StatusTone.RESTRICTED
+    else -> null
+}
+
+private fun shortClock(millis: Long): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(millis))
+
+private val dateFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())
+internal fun dateLabel(millis: Long): String =
+    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().format(dateFormatter)

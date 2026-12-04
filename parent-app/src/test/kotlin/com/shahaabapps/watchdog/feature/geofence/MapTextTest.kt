@@ -1,0 +1,145 @@
+package com.shahaabapps.watchdog.feature.geofence
+
+import com.shahaabapps.core.model.GeoPoint
+import com.shahaabapps.core.model.Geofence
+import com.shahaabapps.core.model.GeofenceShape
+import com.shahaabapps.core.model.GeofenceTrigger
+import com.shahaabapps.core.model.TravelStop
+import com.shahaabapps.watchdog.feature.travel.TravelStopItem
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MapTextTest {
+
+    private val min = 60_000L
+
+    private fun item(arrive: Long, leave: Long, place: String? = null, address: String? = null, current: Boolean = false) =
+        TravelStopItem(
+            stop = TravelStop(id = "$arrive", arrivalMillis = arrive, departureMillis = leave),
+            placeName = place,
+            address = address,
+            current = current,
+        )
+
+    @Test
+    fun `ages read as minutes, hours then days`() {
+        assertEquals("just now", agoLabel(59_000))
+        assertEquals("5 min ago", agoLabel(5 * min))
+        assertEquals("2 h ago", agoLabel(130 * min))
+        assertEquals("3 d ago", agoLabel(3 * 1440 * min))
+        assertEquals("", relativeTime(0L, now = 10 * min))
+        assertEquals("4 min ago", relativeTime(6 * min, now = 10 * min))
+    }
+
+    @Test
+    fun `an old fix is flagged as maybe out of date`() {
+        assertEquals("Updated 9 min ago", freshnessLabel(9 * min))
+        assertEquals("Updated 10 min ago", freshnessLabel(OUTDATED_FIX_MS))
+        assertEquals("Updated 11 min ago · may be out of date", freshnessLabel(11 * min))
+    }
+
+    @Test
+    fun `arrive and leave alerts pick the trigger`() {
+        assertEquals(GeofenceTrigger.ENTER_EXIT, triggerFor(enter = true, exit = true))
+        assertEquals(GeofenceTrigger.ENTER, triggerFor(enter = true, exit = false))
+        assertEquals(GeofenceTrigger.EXIT, triggerFor(enter = false, exit = true))
+        // Both off still saves a trigger (the place is just inactive).
+        assertEquals(GeofenceTrigger.ENTER, triggerFor(enter = false, exit = false))
+    }
+
+    @Test
+    fun `alert toggles name the child when known`() {
+        assertEquals("Tell me when Leo arrives", alertToggleTitle("Leo", arrive = true))
+        assertEquals("Tell me when Leo leaves", alertToggleTitle("Leo", arrive = false))
+        assertEquals("Tell me when they arrive", alertToggleTitle(" ", arrive = true))
+        assertEquals("Tell me when they leave", alertToggleTitle(null, arrive = false))
+    }
+
+    @Test
+    fun `place types name the new place and the placing hint`() {
+        assertEquals("School", categoryName("school"))
+        assertEquals("", categoryName("place"))
+        assertEquals("a school", categoryLabel("school"))
+        assertEquals("a friend's house", categoryLabel("friends"))
+        assertEquals("a place", categoryLabel("place"))
+        assertEquals("a place", categoryLabel(""))
+        assertEquals("Tap the map to drop a home", placingHint(area = false, selectedIcon = "home"))
+        assertEquals("Tap points to outline an area (3 or more)", placingHint(area = true, selectedIcon = "home"))
+    }
+
+    @Test
+    fun `sizes and points read plainly`() {
+        assertEquals("1 point", pointsLabel(1))
+        assertEquals("3 points", pointsLabel(3))
+        assertEquals("Size: 150 m around the pin", radiusLabel(150.7f))
+        assertEquals("150 metres", radiusDescription(150.2f))
+        assertEquals("200 m radius", placeDetail(Geofence(radiusMeters = 200f)))
+        val area = Geofence(shape = GeofenceShape.POLYGON, points = List(4) { GeoPoint(0.0, 0.0) })
+        assertEquals("Area · 4 points", placeDetail(area))
+    }
+
+    @Test
+    fun `events use the saved name, else the event's own, else a place`() {
+        assertEquals("Arrived at Home", placeEventTitle(true, "Home", "Old name"))
+        assertEquals("Left Old name", placeEventTitle(false, null, "Old name"))
+        assertEquals("Left a place", placeEventTitle(false, null, ""))
+    }
+
+    @Test
+    fun `the day sheet sums up the trips`() {
+        assertEquals("No trips yet today", daySummary(0, 0.01, "Today"))
+        assertEquals("No trips this day", daySummary(0, 0.0, "Mon, Mar 2"))
+        assertEquals("0 places · 0.3 km", daySummary(0, 0.3, "Today"))
+        assertEquals("1 place · 4.2 km", daySummary(1, 4.21, "Today"))
+        assertEquals("3 places · 12.0 km", daySummary(3, 12.0, "Today"))
+    }
+
+    @Test
+    fun `the digest runs from the first stop to the last`() {
+        val time = { ms: Long -> "t${ms / min}" }
+        assertNull(dayDigest(listOf(item(0, 0, current = true)), time))
+        assertEquals("Home · t5", dayDigest(listOf(item(5 * min, 9 * min, place = "Home")), time))
+        assertEquals(
+            "Home t5 → Main St t60",
+            dayDigest(listOf(item(60 * min, 70 * min, address = "Main St"), item(5 * min, 9 * min, place = "Home"), item(80 * min, 80 * min, current = true)), time),
+        )
+        assertEquals("a stop · t1", dayDigest(listOf(item(min, 2 * min)), time))
+    }
+
+    @Test
+    fun `timeline rows name each stop and how long it was`() {
+        val time = { ms: Long -> "t${ms / min}" }
+        assertEquals("Here now", stopDetail(item(0, 0, current = true), time))
+        assertEquals("t10 – t100 · 1h 30m", stopDetail(item(10 * min, 100 * min), time))
+        assertEquals("Current location", stopTitle(item(0, 0, current = true)))
+        assertEquals("Stop", stopTitle(item(0, 0)))
+        assertEquals("Main St", stopTitle(item(0, 0, address = "Main St")))
+        assertEquals("Home", stopTitle(item(0, 0, place = "Home", address = "Main St")))
+    }
+
+    @Test
+    fun `legs give the time and distance between stops`() {
+        val older = TravelStop(latitude = 0.0, longitude = 0.0, arrivalMillis = 0, departureMillis = 10 * min)
+        val near = TravelStop(latitude = 0.001, longitude = 0.0, arrivalMillis = 22 * min)
+        val far = TravelStop(latitude = 0.1, longitude = 0.0, arrivalMillis = 5 * min)
+        assertEquals("↕ 12m · 111 m", legLabel(near, older))
+        // Overlapping times count as no gap.
+        assertTrue(legLabel(far, older).startsWith("↕ 0m · 11.1 km"))
+    }
+
+    @Test
+    fun `durations, clock minutes and dates read plainly`() {
+        assertEquals("45m", durationShort(45))
+        assertEquals("2h", durationShort(120))
+        assertEquals("1h 5m", durationShort(65))
+        assertEquals("12:00 AM", minuteLabel(0))
+        assertEquals("1:30 PM", minuteLabel(13 * 60 + 30))
+        assertEquals("11:59 PM", minuteLabel(24 * 60 - 1))
+        val today = LocalDate.of(2026, 3, 10)
+        assertEquals("Today", dateLabel(today, today))
+        assertTrue(dateLabel(today.minusDays(1), today) != "Today")
+    }
+}

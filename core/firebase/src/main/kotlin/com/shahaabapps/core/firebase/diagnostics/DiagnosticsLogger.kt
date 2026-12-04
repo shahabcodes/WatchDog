@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.firestore.FieldValue
@@ -58,7 +59,7 @@ class DiagnosticsLogger @Inject constructor(
         if (started) return
         started = true
         Diag.sink = this
-        info("app", "start ${context.packageName} $appVersion on ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} sdk ${android.os.Build.VERSION.SDK_INT}")
+        info("app", "start ${context.packageName} $appVersion on ${Build.MANUFACTURER} ${Build.MODEL} sdk ${Build.VERSION.SDK_INT}")
         var lastUid: String? = uid()
         auth.addAuthStateListener { a ->
             val now = a.currentUser?.uid
@@ -78,16 +79,19 @@ class DiagnosticsLogger @Inject constructor(
             override fun onActivityPaused(a: Activity) {
                 if (--resumed == 0) info("app", "background")
             }
-            override fun onActivityCreated(a: Activity, b: Bundle?) {}
-            override fun onActivityStarted(a: Activity) {}
-            override fun onActivityStopped(a: Activity) {}
-            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
-            override fun onActivityDestroyed(a: Activity) {}
+            override fun onActivityCreated(a: Activity, b: Bundle?) = Unit
+            override fun onActivityStarted(a: Activity) = Unit
+            override fun onActivityStopped(a: Activity) = Unit
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) = Unit
+            override fun onActivityDestroyed(a: Activity) = Unit
         })
         // Crashes: record before the default handler kills the process.
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, e ->
-            runCatching { log(DiagLevel.ERROR, "crash", "${e.javaClass.simpleName}: ${e.message.orEmpty().take(200)} at ${e.stackTrace.firstOrNull()}", e) }
+            runCatching {
+                val summary = "${e.javaClass.simpleName}: ${e.message.orEmpty().take(MAX_CRASH_MESSAGE_CHARS)}"
+                log(DiagLevel.ERROR, "crash", "$summary at ${e.stackTrace.firstOrNull()}", e)
+            }
             previous?.uncaughtException(thread, e)
         }
     }
@@ -128,7 +132,7 @@ class DiagnosticsLogger @Inject constructor(
             val key = "$level|$tag|$message"
             val prev = lastSeen[key]
             lastSeen[key] = event.atMillis
-            if (lastSeen.size > 500) lastSeen.clear()
+            if (lastSeen.size > MAX_REPEAT_KEYS) lastSeen.clear()
             prev != null && event.atMillis - prev < REPEAT_WINDOW_MS
         }
         synchronized(lock) {
@@ -183,7 +187,7 @@ class DiagnosticsLogger @Inject constructor(
             return
         }
         synchronized(lock) {
-            if (event.atMillis - windowStart > 60 * 60 * 1000L) { windowStart = event.atMillis; windowCount = 0 }
+            if (event.atMillis - windowStart > UPLOAD_WINDOW_MS) { windowStart = event.atMillis; windowCount = 0 }
             if (windowCount >= UPLOADS_PER_HOUR) return
             windowCount++
         }
@@ -193,16 +197,16 @@ class DiagnosticsLogger @Inject constructor(
                     mapOf(
                         "at" to FieldValue.serverTimestamp(),
                         "atMillis" to event.atMillis,
-                        "expireAt" to com.google.firebase.Timestamp(Date(event.atMillis + KEEP_MS)),
+                        "expireAt" to Timestamp(Date(event.atMillis + KEEP_MS)),
                         "level" to event.level.name,
-                        "tag" to event.tag.take(40),
-                        "message" to event.message.take(500),
-                        "exception" to (t?.let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}" } ?: "").take(300),
+                        "tag" to event.tag.take(MAX_TAG_CHARS),
+                        "message" to event.message.take(MAX_MESSAGE_CHARS),
+                        "exception" to (t?.let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}" } ?: "").take(MAX_EXCEPTION_CHARS),
                         "uid" to (uid() ?: ""),
                         "install" to installId,
                         "app" to context.packageName,
                         "version" to appVersion,
-                        "model" to (Build.MODEL ?: "").take(60),
+                        "model" to (Build.MODEL ?: "").take(MAX_MODEL_CHARS),
                         "sdk" to Build.VERSION.SDK_INT,
                     ),
                 )
@@ -217,6 +221,15 @@ class DiagnosticsLogger @Inject constructor(
         const val REPEAT_WINDOW_MS = 60_000L
         const val SIGNED_OUT_CAP = 100
         const val KEEP_MS = 30L * 24 * 60 * 60 * 1000
+        const val UPLOAD_WINDOW_MS = 60L * 60 * 1000
+        const val MAX_REPEAT_KEYS = 500
+
+        // Field lengths (characters) kept in a crash line and an uploaded event.
+        const val MAX_CRASH_MESSAGE_CHARS = 200
+        const val MAX_TAG_CHARS = 40
+        const val MAX_MESSAGE_CHARS = 500
+        const val MAX_EXCEPTION_CHARS = 300
+        const val MAX_MODEL_CHARS = 60
     }
 }
 

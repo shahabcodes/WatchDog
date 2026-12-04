@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 
@@ -71,7 +72,7 @@ fun CupertinoSegmentedControl(
                 shadowElevation = 2.dp,
                 border = BorderStroke(1.5.dp, accent),
                 modifier = Modifier
-                    .offset(x = thumbOffset)
+                    .offset { IntOffset(thumbOffset.roundToPx(), 0) }
                     .width(segWidth)
                     .fillMaxHeight(),
             ) {}

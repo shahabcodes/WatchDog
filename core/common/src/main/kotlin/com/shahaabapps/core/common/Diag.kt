@@ -11,6 +11,8 @@ import java.io.IOException
  * decrypted content, typed text or PINs.
  */
 object Diag {
+    /** Longest error message (in characters) copied into a failure line. */
+    private const val MAX_MESSAGE_CHARS = 200
     interface Sink {
         fun log(level: Level, tag: String, message: String, t: Throwable?)
     }
@@ -31,12 +33,14 @@ object Diag {
      * app frame) and what. Connection failures are expected offline, so WARN.
      */
     fun failure(t: Throwable, callSite: Throwable? = null) {
-        fun Throwable.appFrame() = stackTrace.firstOrNull { it.className.startsWith("com.shahaabapps") && !it.className.startsWith("com.shahaabapps.core.common.") }
+        fun Throwable.appFrame() = stackTrace.firstOrNull {
+            it.className.startsWith("com.shahaabapps") && !it.className.startsWith("com.shahaabapps.core.common.")
+        }
         val frame = t.appFrame() ?: callSite?.appFrame()
         val where = frame?.let { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" } ?: "?"
         val offline = generateSequence(t) { it.cause }.any { it is IOException } ||
             t.javaClass.simpleName.contains("Offline")
-        val msg = "$where ${t.javaClass.simpleName}: ${t.message.orEmpty().take(200)}"
+        val msg = "$where ${t.javaClass.simpleName}: ${t.message.orEmpty().take(MAX_MESSAGE_CHARS)}"
         if (offline) warn("fail", msg) else error("fail", msg, t)
     }
 }

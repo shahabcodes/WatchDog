@@ -102,7 +102,9 @@ internal class DeviceWraps(
                 fp in known
             }
             val handed = if (trusted) {
-                runCatching { RingCodec.decode(deviceKeyStore.unwrapDataKeyFrom(unb64(imp.senderPubB64), unb64(imp.wrappedB64))) }.getOrNull()
+                runCatching {
+                    RingCodec.decode(deviceKeyStore.unwrapDataKeyFrom(unb64(imp.senderPubB64), unb64(imp.wrappedB64)))
+                }.getOrNull()
             } else null
             if (handed != null) {
                 ring.merge(handed)
@@ -150,55 +152,72 @@ internal class DeviceWraps(
         val revoked = pins.revokedFps(parentUid)
         noDevices[parentUid] = devices.isEmpty()
         val ringBytes = RingCodec.encode(ring.get())
-        val ringFp = E2ee.fingerprint(ringBytes)
+        val trust = DeviceTrust(hasAnyPin, legacyPin, revoked, ringBytes, E2ee.fingerprint(ringBytes))
         var any = false
         for (d in devices) {
-            val key = "$parentUid/${d.deviceId}"
-            val fp = E2ee.fingerprint(unb64(d.publicKeyB64))
-            val pinned = pins.pin(key)
-            val trusted = SharedKeyPolicy.deviceTrustedOnSight(fp, pinned, hasAnyPin, legacyPin, revoked) ||
-                keys.getDeviceWrap(childId, parentUid, d.deviceId, fresh = true)?.parentKeyFp == fp
-            if (!trusted) {
-                pins.markPending(key, fp, d.model)
-                continue
-            }
-            if (pinned != fp) pins.putPin(key, fp)
-            if (fp in revoked) {
-                pins.setRevoked(parentUid, pins.revokedFps(parentUid) - fp)
-                diagnostics.info("e2ee", "parent phone signed back in, trusted again parent=$parentUid device=${d.deviceId}")
-            }
-            pins.clearPending(key)
-            val existing = keys.getDeviceWrap(childId, parentUid, d.deviceId)
-            if (existing == null || existing.parentKeyFp != fp || existing.ringFp != ringFp) {
-                val wrapped = deviceKeyStore.wrapDataKeyFor(unb64(d.publicKeyB64), ringBytes)
-                keys.putDeviceWrap(childId, parentUid, d.deviceId, b64(wrapped), ringFp, fp)
-            }
-            any = true
+            if (wrapForDevice(childId, parentUid, d, trust)) any = true
         }
-        // Signed-out / removed devices: drop their wrap and rotate the ring.
+        dropGoneDevices(childId, parentUid, devices, revoked)
+        return any
+    }
+
+    /** What [wrapForDevice] checks each of a parent's devices against, and the ring to wrap. */
+    private class DeviceTrust(
+        val hasAnyPin: Boolean,
+        val legacyPin: String?,
+        val revoked: Set<String>,
+        val ringBytes: ByteArray,
+        val ringFp: String,
+    )
+
+    /** Wraps the ring for device [d] if it is trusted (true); otherwise asks for approval (false). */
+    private suspend fun wrapForDevice(childId: String, parentUid: String, d: ParentDevice, trust: DeviceTrust): Boolean {
+        val key = "$parentUid/${d.deviceId}"
+        val fp = E2ee.fingerprint(unb64(d.publicKeyB64))
+        val pinned = pins.pin(key)
+        val trusted = SharedKeyPolicy.deviceTrustedOnSight(fp, pinned, trust.hasAnyPin, trust.legacyPin, trust.revoked) ||
+            keys.getDeviceWrap(childId, parentUid, d.deviceId, fresh = true)?.parentKeyFp == fp
+        if (!trusted) {
+            pins.markPending(key, fp, d.model)
+            return false
+        }
+        if (pinned != fp) pins.putPin(key, fp)
+        if (fp in trust.revoked) {
+            pins.setRevoked(parentUid, pins.revokedFps(parentUid) - fp)
+            diagnostics.info("e2ee", "parent phone signed back in, trusted again parent=$parentUid device=${d.deviceId}")
+        }
+        pins.clearPending(key)
+        val existing = keys.getDeviceWrap(childId, parentUid, d.deviceId)
+        if (existing == null || existing.parentKeyFp != fp || existing.ringFp != trust.ringFp) {
+            val wrapped = deviceKeyStore.wrapDataKeyFor(unb64(d.publicKeyB64), trust.ringBytes)
+            keys.putDeviceWrap(childId, parentUid, d.deviceId, b64(wrapped), trust.ringFp, fp)
+        }
+        return true
+    }
+
+    /** Signed-out / removed devices: drop their wrap and rotate the ring. */
+    private suspend fun dropGoneDevices(childId: String, parentUid: String, devices: List<ParentDevice>, revoked: Set<String>) {
         val current = devices.map { it.deviceId }.toSet()
         val gone = keys.listDeviceWrapIds(childId, parentUid).filter { it !in current }
         pins.pending.keys
             .filter { it.substringBefore('/') == parentUid && it.contains('/') && it.substringAfter('/') !in current }
             .forEach { pins.clearPending(it) }
-        if (gone.isNotEmpty()) {
-            val goneFps = HashSet<String>()
-            gone.forEach { id ->
-                val goneFp = pins.pin("$parentUid/$id")
-                    ?: keys.getDeviceWrap(childId, parentUid, id, fresh = true)?.parentKeyFp
-                goneFp?.let { goneFps += it }
-                keys.deleteDeviceWrap(childId, parentUid, id)
-                pins.removePin("$parentUid/$id")
-            }
-            // The shared key may still be one of these phones' keys; it is refused too.
-            // A key still listed for another of the parent's phones isn't revoked.
-            val stillListed = devices.mapTo(HashSet()) { E2ee.fingerprint(unb64(it.publicKeyB64)) }
-            pins.setRevoked(parentUid, revoked + (goneFps - stillListed))
-            ring.rotate()
-            verifiedParents.clear()
-            diagnostics.info("e2ee", "parent devices removed parent=$parentUid count=${gone.size}; key-ring rotated")
+        if (gone.isEmpty()) return
+        val goneFps = HashSet<String>()
+        gone.forEach { id ->
+            val goneFp = pins.pin("$parentUid/$id")
+                ?: keys.getDeviceWrap(childId, parentUid, id, fresh = true)?.parentKeyFp
+            goneFp?.let { goneFps += it }
+            keys.deleteDeviceWrap(childId, parentUid, id)
+            pins.removePin("$parentUid/$id")
         }
-        return any
+        // The shared key may still be one of these phones' keys; it is refused too.
+        // A key still listed for another of the parent's phones isn't revoked.
+        val stillListed = devices.mapTo(HashSet()) { E2ee.fingerprint(unb64(it.publicKeyB64)) }
+        pins.setRevoked(parentUid, revoked + (goneFps - stillListed))
+        ring.rotate()
+        verifiedParents.clear()
+        diagnostics.info("e2ee", "parent devices removed parent=$parentUid count=${gone.size}; key-ring rotated")
     }
 
     private suspend fun ensureLegacyWrap(childId: String, parentUid: String): Boolean {
@@ -215,12 +234,26 @@ internal class DeviceWraps(
             else -> SharedKeyPolicy.SharedKey.Present(parentFp)
         }
         val pinned = pins.pin(parentUid)
+        val action = legacyAction(childId, parentUid, shared, parentFp, pinned)
+        if (!applyLegacyAction(childId, parentUid, action, shared, parentFp, pinned)) return false
+        putLegacyWrap(childId, parentUid, parentPubB64!!, parentFp!!)
+        return true
+    }
+
+    /** What to do with the parent's shared (per-account) key, checked against this phone's pins. */
+    private suspend fun legacyAction(
+        childId: String,
+        parentUid: String,
+        shared: SharedKeyPolicy.SharedKey,
+        parentFp: String?,
+        pinned: String?,
+    ): SharedKeyPolicy.ChildAction {
         val revoked = pins.revokedFps(parentUid)
         // The extra server reads are only needed when the key differs from the pin,
         // or belongs to a phone that signed out (is it back?).
         val changed = shared is SharedKeyPolicy.SharedKey.Present &&
             (parentFp in revoked || (pinned != null && pinned != parentFp))
-        val action = SharedKeyPolicy.childAction(
+        return SharedKeyPolicy.childAction(
             shared = shared,
             pinnedFp = pinned,
             revokedFps = revoked,
@@ -230,6 +263,17 @@ internal class DeviceWraps(
                 keys.listParentDevicesFresh(parentUid)?.mapTo(HashSet()) { E2ee.fingerprint(unb64(it.publicKeyB64)) }
             } else null,
         )
+    }
+
+    /** Carries out [action]; true when the shared wrap should then be (re)written. */
+    private suspend fun applyLegacyAction(
+        childId: String,
+        parentUid: String,
+        action: SharedKeyPolicy.ChildAction,
+        shared: SharedKeyPolicy.SharedKey,
+        parentFp: String?,
+        pinned: String?,
+    ): Boolean {
         when (action) {
             SharedKeyPolicy.ChildAction.SKIP -> return false
             SharedKeyPolicy.ChildAction.DROP -> {
@@ -251,8 +295,11 @@ internal class DeviceWraps(
                 pins.clearPending(parentUid)
             }
         }
-        val pub = parentPubB64!!
-        val fp = parentFp!!
+        return true
+    }
+
+    /** Writes the shared wrap for the parent key [pub] (fingerprint [fp]) unless it is already current. */
+    private suspend fun putLegacyWrap(childId: String, parentUid: String, pub: String, fp: String) {
         slots.setParentReadsSlots(parentUid, keys.supportsSlotAad(parentUid))
         val ringBytes = RingCodec.encode(ring.get())
         val ringFp = E2ee.fingerprint(ringBytes)
@@ -263,7 +310,6 @@ internal class DeviceWraps(
             val wrapped = deviceKeyStore.wrapDataKeyFor(unb64(pub), ringBytes)
             keys.putWrappedKey(childId, parentUid, b64(wrapped), ringFp, fp)
         }
-        return true
     }
 
     /**

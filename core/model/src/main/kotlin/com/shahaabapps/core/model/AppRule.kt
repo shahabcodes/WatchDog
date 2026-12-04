@@ -48,8 +48,8 @@ data class AppRule(
  */
 data class TimeWindow(
     val startMinuteOfDay: Int = 0,
-    val endMinuteOfDay: Int = 1440,
-    val daysOfWeek: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
+    val endMinuteOfDay: Int = DayTime.MINUTES_PER_DAY,
+    val daysOfWeek: Set<Int> = IsoDays.ALL,
 ) {
     /**
      * Whether [minuteOfDay] on ISO day [isoDayOfWeek] falls inside. An overnight
@@ -60,7 +60,7 @@ data class TimeWindow(
         if (startMinuteOfDay < endMinuteOfDay) {
             return isoDayOfWeek in daysOfWeek && minuteOfDay >= startMinuteOfDay && minuteOfDay < endMinuteOfDay
         }
-        val previousDay = if (isoDayOfWeek == 1) 7 else isoDayOfWeek - 1
+        val previousDay = if (isoDayOfWeek == IsoDays.MONDAY) IsoDays.SUNDAY else isoDayOfWeek - 1
         return (isoDayOfWeek in daysOfWeek && minuteOfDay >= startMinuteOfDay) ||
             (previousDay in daysOfWeek && minuteOfDay < endMinuteOfDay)
     }

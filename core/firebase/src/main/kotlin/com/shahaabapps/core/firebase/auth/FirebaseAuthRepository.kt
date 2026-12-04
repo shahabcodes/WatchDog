@@ -17,7 +17,6 @@ import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.firebase.geofence.GeofenceNameCache
 import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -219,30 +218,23 @@ class FirebaseAuthRepository @Inject constructor(
         backupCodeSignInNotice.also { backupCodeSignInNotice = false }
 
     private suspend fun redeemBackupCode(email: String, password: String, code: String) {
-        functions.getHttpsCallable("redeemMfaBackupCode")
-            .callSafely(name = "redeemMfaBackupCode", data = hashMapOf("email" to email.trim(), "password" to password, "code" to code.trim()))
+        val data = hashMapOf("email" to email.trim(), "password" to password, "code" to code.trim())
+        functions.getHttpsCallable("redeemMfaBackupCode").callSafely(name = "redeemMfaBackupCode", data = data)
     }
 
     private val _signingOut = MutableStateFlow(false)
     override val signingOut: StateFlow<Boolean> = _signingOut
 
+    // A token refresh fails with many unrelated exception types; each one maps to a
+    // verdict (signed out, or unknown) rather than crashing the caller.
+    @Suppress("TooGenericExceptionCaught")
     override suspend fun sessionValid(): Boolean? {
         val user = auth.currentUser ?: return null
         return try {
-            withTimeout(15_000) { user.getIdToken(false).await() }
+            withTimeout(SESSION_CHECK_MS) { user.getIdToken(false).await() }
             true
-        } catch (e: com.google.firebase.FirebaseNetworkException) {
-            null
-        } catch (e: TimeoutCancellationException) {
-            null
-        } catch (e: com.google.firebase.auth.FirebaseAuthInvalidUserException) {
-            false
-        } catch (e: com.google.firebase.auth.FirebaseAuthInvalidCredentialsException) {
-            false
         } catch (e: Exception) {
-            // The refresh token itself was rejected.
-            val m = e.message.orEmpty()
-            if ("INVALID_REFRESH_TOKEN" in m || "TOKEN_EXPIRED" in m || "USER_NOT_FOUND" in m || "USER_DISABLED" in m) false else null
+            SessionVerdict.of(e)
         }
     }
 
@@ -297,5 +289,6 @@ class FirebaseAuthRepository @Inject constructor(
 
     private companion object {
         const val SIGN_OUT_STEP_MS = 6_000L
+        const val SESSION_CHECK_MS = 15_000L
     }
 }

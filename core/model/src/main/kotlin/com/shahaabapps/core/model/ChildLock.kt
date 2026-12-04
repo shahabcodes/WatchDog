@@ -83,7 +83,9 @@ enum class ProtectionLock {
 
 /** Shield's rules with the phone's own restrictions added: always the stricter. */
 object ChildLocks {
-
+    private const val SECONDS_PER_MINUTE = DayTime.SECONDS_PER_MINUTE
+    private const val MINUTES_PER_HOUR = DayTime.MINUTES_PER_HOUR
+    private const val HOURS_PER_HALF_DAY = 12
     private val APP_KINDS = setOf(
         ChildLockKind.APP_BLOCK, ChildLockKind.APP_LIMIT, ChildLockKind.APP_HOURS,
         ChildLockKind.APP_ALLOWED_HOURS, ChildLockKind.APP_SUPERVISE,
@@ -97,24 +99,35 @@ object ChildLocks {
         rules.forEach { byPkg[it.packageName] = it }
         appLocks.forEach { lock ->
             val r = byPkg[lock.packageName] ?: AppRule(packageName = lock.packageName, appLabel = lock.appLabel)
-            byPkg[lock.packageName] = r.copy(
-                appLabel = r.appLabel.ifBlank { lock.appLabel },
-                blocked = r.blocked || lock.kind == ChildLockKind.APP_BLOCK,
-                dailyLimitMinutes = if (lock.kind == ChildLockKind.APP_LIMIT && lock.dailyLimitMinutes > 0) {
-                    minOf(r.dailyLimitMinutes ?: Int.MAX_VALUE, lock.dailyLimitMinutes)
-                } else r.dailyLimitMinutes,
-                lockedHours = if (lock.kind == ChildLockKind.APP_HOURS) r.lockedHours + lock.window else r.lockedHours,
-                lockedAllowedHours = if (lock.kind == ChildLockKind.APP_ALLOWED_HOURS) {
-                    r.lockedAllowedHours + lock.window
-                } else r.lockedAllowedHours,
-                watchEverySeconds = if (lock.kind == ChildLockKind.APP_SUPERVISE && lock.watchEverySeconds > 0) {
-                    if (r.watchEverySeconds > 0) minOf(r.watchEverySeconds, lock.watchEverySeconds) else lock.watchEverySeconds
-                } else r.watchEverySeconds,
-                // A new restriction voids an older approval, as a parent's change does.
-                updatedAtMillis = maxOf(r.updatedAtMillis, lock.createdAtMillis),
-            )
+            byPkg[lock.packageName] = r.withLock(lock)
         }
         return byPkg.values.toList()
+    }
+
+    private fun AppRule.withLock(lock: ChildLock): AppRule = copy(
+        appLabel = appLabel.ifBlank { lock.appLabel },
+        blocked = blocked || lock.kind == ChildLockKind.APP_BLOCK,
+        dailyLimitMinutes = mergedLimit(dailyLimitMinutes, lock),
+        lockedHours = if (lock.kind == ChildLockKind.APP_HOURS) lockedHours + lock.window else lockedHours,
+        lockedAllowedHours = if (lock.kind == ChildLockKind.APP_ALLOWED_HOURS) {
+            lockedAllowedHours + lock.window
+        } else lockedAllowedHours,
+        watchEverySeconds = mergedWatch(watchEverySeconds, lock),
+        // A new restriction voids an older approval, as a parent's change does.
+        updatedAtMillis = maxOf(updatedAtMillis, lock.createdAtMillis),
+    )
+
+    /** The lower of the rule's daily limit and an app-limit lock's. */
+    private fun mergedLimit(current: Int?, lock: ChildLock): Int? =
+        if (lock.kind == ChildLockKind.APP_LIMIT && lock.dailyLimitMinutes > 0) {
+            minOf(current ?: Int.MAX_VALUE, lock.dailyLimitMinutes)
+        } else current
+
+    /** The more frequent of the rule's supervision interval and a supervise lock's. */
+    private fun mergedWatch(current: Int, lock: ChildLock): Int = when {
+        lock.kind != ChildLockKind.APP_SUPERVISE || lock.watchEverySeconds <= 0 -> current
+        current > 0 -> minOf(current, lock.watchEverySeconds)
+        else -> lock.watchEverySeconds
     }
 
     /** Focus: the phone's own Bedtime, School and quiet times run alongside the parent's. */
@@ -168,58 +181,63 @@ object ChildLocks {
     /** A title and a line of detail, the same in Shield and Watch Dog. */
     fun describe(lock: ChildLock): Pair<String, String> {
         val app = lock.appLabel.ifBlank { lock.packageName }
-        val hours = "${clock(lock.window.startMinuteOfDay)} – ${clock(lock.window.endMinuteOfDay)}, ${daysLabel(lock.window.daysOfWeek)}"
+        val window = lock.window
+        val hours = "${clock(window.startMinuteOfDay)} – ${clock(window.endMinuteOfDay)}, ${daysLabel(window.daysOfWeek)}"
         return when (lock.kind) {
             ChildLockKind.APP_BLOCK -> "Block $app" to "Always blocked"
             ChildLockKind.APP_LIMIT -> "Limit $app" to "${minutesLabel(lock.dailyLimitMinutes)} a day"
             ChildLockKind.APP_HOURS -> "Block $app at set hours" to hours
             ChildLockKind.APP_ALLOWED_HOURS -> "$app only at set hours" to "Open $hours"
             ChildLockKind.APP_SUPERVISE -> "Supervise $app" to "Screenshots ${watchLabel(lock.watchEverySeconds)} while it's used"
-            ChildLockKind.QUIET_TIME -> when (lock.focusName) {
-                FocusName.BEDTIME -> "Bedtime"
-                FocusName.SCHOOL -> "School"
-                FocusName.QUIET -> "Quiet time"
-            } to "All apps pause except calls: $hours"
+            ChildLockKind.QUIET_TIME -> focusTitle(lock.focusName) to "All apps pause except calls: $hours"
             ChildLockKind.INSTALL_BLOCK -> "Block installing $app" to "Not from outside the Play Store, updates included"
             ChildLockKind.INSTALL_ALL -> "Stop new apps from outside the Play Store" to
                 "No app can be installed or updated from outside the Play Store"
-            ChildLockKind.PROTECTION -> when (lock.protection) {
-                ProtectionLock.PREVENT_UNINSTALL -> "Prevent uninstall" to "Shield can't be removed without the parent's PIN"
-                ProtectionLock.LOCK_SETTINGS -> "Lock Shield's settings" to "The Settings pages that switch Shield off stay closed"
-                ProtectionLock.BLOCK_POPUPS -> "Block pop-up and split screen" to "Always, any app"
-                ProtectionLock.BLOCK_POPUPS_FOCUS -> "Block pop-up and split screen" to "During Bedtime and School"
-                ProtectionLock.BLOCK_NEW_APPS -> "Block new apps" to "New apps stay blocked until a parent allows them"
-                ProtectionLock.SUPERVISE_NEW_APPS -> "Supervise new apps" to "Screenshots of new apps until a parent reviews them"
-            }
+            ChildLockKind.PROTECTION -> describeProtection(lock.protection)
         }
+    }
+
+    private fun focusTitle(name: FocusName): String = when (name) {
+        FocusName.BEDTIME -> "Bedtime"
+        FocusName.SCHOOL -> "School"
+        FocusName.QUIET -> "Quiet time"
+    }
+
+    private fun describeProtection(protection: ProtectionLock): Pair<String, String> = when (protection) {
+        ProtectionLock.PREVENT_UNINSTALL -> "Prevent uninstall" to "Shield can't be removed without the parent's PIN"
+        ProtectionLock.LOCK_SETTINGS -> "Lock Shield's settings" to "The Settings pages that switch Shield off stay closed"
+        ProtectionLock.BLOCK_POPUPS -> "Block pop-up and split screen" to "Always, any app"
+        ProtectionLock.BLOCK_POPUPS_FOCUS -> "Block pop-up and split screen" to "During Bedtime and School"
+        ProtectionLock.BLOCK_NEW_APPS -> "Block new apps" to "New apps stay blocked until a parent allows them"
+        ProtectionLock.SUPERVISE_NEW_APPS -> "Supervise new apps" to "Screenshots of new apps until a parent reviews them"
     }
 
     /** Supervision choices, as Watch Dog offers them. */
     val WATCH_OPTIONS = listOf(300, 60, 30, 15)
 
     fun watchLabel(seconds: Int): String = when {
-        seconds >= 120 -> "every ${seconds / 60} min"
-        seconds >= 60 -> "once a minute"
-        else -> "${60 / seconds.coerceAtLeast(1)} a minute"
+        seconds >= 2 * SECONDS_PER_MINUTE -> "every ${seconds / SECONDS_PER_MINUTE} min"
+        seconds >= SECONDS_PER_MINUTE -> "once a minute"
+        else -> "${SECONDS_PER_MINUTE / seconds.coerceAtLeast(1)} a minute"
     }
 
     fun minutesLabel(minutes: Int): String = when {
-        minutes < 60 -> "$minutes min"
-        minutes % 60 == 0 -> "${minutes / 60} h"
-        else -> "${minutes / 60} h ${minutes % 60} min"
+        minutes < MINUTES_PER_HOUR -> "$minutes min"
+        minutes % MINUTES_PER_HOUR == 0 -> "${minutes / MINUTES_PER_HOUR} h"
+        else -> "${minutes / MINUTES_PER_HOUR} h ${minutes % MINUTES_PER_HOUR} min"
     }
 
     fun clock(minuteOfDay: Int): String {
-        val h = (minuteOfDay / 60) % 24
-        val m = minuteOfDay % 60
-        val h12 = if (h % 12 == 0) 12 else h % 12
-        return "%d:%02d %s".format(h12, m, if (h < 12) "AM" else "PM")
+        val h = (minuteOfDay / MINUTES_PER_HOUR) % DayTime.HOURS_PER_DAY
+        val m = minuteOfDay % MINUTES_PER_HOUR
+        val h12 = if (h % HOURS_PER_HALF_DAY == 0) HOURS_PER_HALF_DAY else h % HOURS_PER_HALF_DAY
+        return "%d:%02d %s".format(h12, m, if (h < HOURS_PER_HALF_DAY) "AM" else "PM")
     }
 
     fun daysLabel(days: Set<Int>): String = when {
-        days.size == 7 -> "every day"
-        days == setOf(1, 2, 3, 4, 5) -> "weekdays"
-        days == setOf(6, 7) -> "weekends"
+        days.size == IsoDays.DAYS_PER_WEEK -> "every day"
+        days == IsoDays.WEEKDAYS -> "weekdays"
+        days == IsoDays.WEEKEND -> "weekends"
         else -> {
             val names = listOf("", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
             days.sorted().joinToString(", ") { names.getOrElse(it) { "" } }
@@ -229,7 +247,7 @@ object ChildLocks {
     private fun TimeWindow.toFocusWindow() = FocusWindow(
         enabled = true,
         startMinute = startMinuteOfDay,
-        endMinute = endMinuteOfDay % 1440,
+        endMinute = endMinuteOfDay % DayTime.MINUTES_PER_DAY,
         days = daysOfWeek,
     )
 }

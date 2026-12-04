@@ -1,7 +1,9 @@
 package com.shahaabapps.core.firebase.protection
 
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.functions.FirebaseFunctions
 import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.common.runCatchingResult
@@ -94,12 +96,10 @@ class FirebaseProtectionRepository @Inject constructor(
     }
 
     override fun observeConfirmed(childId: String): Flow<ProtectionSettings> = callbackFlow {
-        val registration = doc(childId).addSnapshotListener(
-            com.google.firebase.firestore.MetadataChanges.INCLUDE,
-        ) { snapshot, error ->
-            if (error != null || snapshot == null || !snapshot.exists() || snapshot.metadata.isFromCache) {
-                return@addSnapshotListener
-            }
+        val registration = doc(childId).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+            if (error != null || snapshot == null) return@addSnapshotListener
+            // Only what the server confirmed: not a missing document or a cached copy.
+            if (!snapshot.exists() || snapshot.metadata.isFromCache) return@addSnapshotListener
             trySend(
                 ProtectionSettings(
                     uninstallBlocked = snapshot.getBoolean("uninstallBlocked") ?: false,
@@ -174,7 +174,7 @@ class FirebaseProtectionRepository @Inject constructor(
         (data?.get("unlockUntilMillis") as? Number)?.toLong() ?: error("No unlock returned")
     }
 
-    private val functions get() = com.google.firebase.functions.FirebaseFunctions.getInstance()
+    private val functions get() = FirebaseFunctions.getInstance()
 
     override fun observeAlerts(childId: String): Flow<AlertSettings> = callbackFlow {
         val registration = alertsDoc(childId).addSnapshotListener { snapshot, _ ->

@@ -1,35 +1,5 @@
 <?xml version="1.0" ?>
 <SmellBaseline>
   <ManuallySuppressedIssues/>
-  <CurrentIssues>
-    <ID>CyclomaticComplexMethod:ChildLock.kt$ChildLocks$fun applyToRules(rules: List&lt;AppRule&gt;, locks: List&lt;ChildLock&gt;): List&lt;AppRule&gt;</ID>
-    <ID>CyclomaticComplexMethod:ChildLock.kt$ChildLocks$fun describe(lock: ChildLock): Pair&lt;String, String&gt;</ID>
-    <ID>MagicNumber:AppRule.kt$TimeWindow$3</ID>
-    <ID>MagicNumber:AppRule.kt$TimeWindow$4</ID>
-    <ID>MagicNumber:AppRule.kt$TimeWindow$5</ID>
-    <ID>MagicNumber:AppRule.kt$TimeWindow$6</ID>
-    <ID>MagicNumber:AppRule.kt$TimeWindow$7</ID>
-    <ID>MagicNumber:ChildLock.kt$ChildLocks$12</ID>
-    <ID>MagicNumber:ChildLock.kt$ChildLocks$120</ID>
-    <ID>MagicNumber:ChildLock.kt$ChildLocks$24</ID>
-    <ID>MagicNumber:ChildLock.kt$ChildLocks$3</ID>
-    <ID>MagicNumber:ChildLock.kt$ChildLocks$4</ID>
-    <ID>MagicNumber:ChildLock.kt$ChildLocks$5</ID>
-    <ID>MagicNumber:ChildLock.kt$ChildLocks$6</ID>
-    <ID>MagicNumber:ChildLock.kt$ChildLocks$60</ID>
-    <ID>MagicNumber:ChildLock.kt$ChildLocks$7</ID>
-    <ID>MagicNumber:FocusSettings.kt$FocusSettings$3</ID>
-    <ID>MagicNumber:FocusSettings.kt$FocusSettings$4</ID>
-    <ID>MagicNumber:FocusSettings.kt$FocusSettings$5</ID>
-    <ID>MagicNumber:FocusSettings.kt$FocusWindow$3</ID>
-    <ID>MagicNumber:FocusSettings.kt$FocusWindow$4</ID>
-    <ID>MagicNumber:FocusSettings.kt$FocusWindow$5</ID>
-    <ID>MagicNumber:FocusSettings.kt$FocusWindow$6</ID>
-    <ID>MagicNumber:FocusSettings.kt$FocusWindow$7</ID>
-    <ID>MagicNumber:GeoMath.kt$GeoMath$1.05</ID>
-    <ID>MagicNumber:GeoMath.kt$GeoMath$150f</ID>
-    <ID>MagicNumber:GeoMath.kt$GeoMath$1e-12</ID>
-    <ID>MagicNumber:GeoMath.kt$GeoMath$3</ID>
-    <ID>MagicNumber:GeoMath.kt$GeoMath$50f</ID>
-  </CurrentIssues>
+  <CurrentIssues/>
 </SmellBaseline>

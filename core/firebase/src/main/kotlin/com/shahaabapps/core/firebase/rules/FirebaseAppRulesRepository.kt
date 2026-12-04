@@ -9,7 +9,9 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.KidDirectory
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.model.AppRule
+import com.shahaabapps.core.model.DayTime
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.model.IsoDays
 import com.shahaabapps.core.model.TimeWindow
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -206,7 +208,8 @@ class FirebaseAppRulesRepository @Inject constructor(
     private fun DocumentSnapshot.toInstalledApps(childId: String, viewerUid: String?): List<InstalledApp> {
         val sealed = getString("e")
         if (getBoolean("enc") == true && sealed != null) {
-            val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = "inventory/$id")?.let { JSONArray(it) } ?: return emptyList()
+            val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = "inventory/$id")
+                ?.let { JSONArray(it) } ?: return emptyList()
             return (0 until json.length()).map { i ->
                 val o = json.getJSONObject(i)
                 InstalledApp(
@@ -237,39 +240,48 @@ class FirebaseAppRulesRepository @Inject constructor(
         val updatedAt = (get("updatedAtMillis") as? Long) ?: 0L
         val sealed = getString("e")
         if (getBoolean("enc") == true && sealed != null) {
-            val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = "appRules/$id")?.let { JSONObject(it) } ?: return null
-            val schArr = json.optJSONArray("sch")
-            val schedule = if (schArr == null) emptyList() else (0 until schArr.length()).map { i ->
-                val w = schArr.getJSONObject(i)
-                val d = w.optJSONArray("d")
-                val days = if (d == null) setOf(1, 2, 3, 4, 5, 6, 7)
-                else (0 until d.length()).map { d.getInt(it) }.toSet()
-                TimeWindow(
-                    startMinuteOfDay = w.optInt("s", 0),
-                    endMinuteOfDay = w.optInt("e", 1440),
-                    daysOfWeek = days,
-                )
-            }
-            return AppRule(
-                packageName = json.optString("p"),
-                appLabel = json.optString("l"),
-                dailyLimitMinutes = json.optInt("dl", -1).takeIf { it >= 0 },
-                schedule = schedule,
-                blocked = json.optBoolean("b", false),
-                updatedAtMillis = updatedAt,
-                watchEverySeconds = json.optInt("w", 0).coerceAtLeast(0),
-                scheduleBlocks = json.optBoolean("sb", false),
+            val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = "appRules/$id")
+                ?.let { JSONObject(it) } ?: return null
+            return sealedAppRule(json, updatedAt)
+        }
+        return plainAppRule(updatedAt)
+    }
+
+    private fun sealedAppRule(json: JSONObject, updatedAt: Long): AppRule {
+        val schArr = json.optJSONArray("sch")
+        val schedule = if (schArr == null) emptyList() else (0 until schArr.length()).map { i ->
+            val w = schArr.getJSONObject(i)
+            val d = w.optJSONArray("d")
+            val days = if (d == null) IsoDays.ALL
+            else (0 until d.length()).map { d.getInt(it) }.toSet()
+            TimeWindow(
+                startMinuteOfDay = w.optInt("s", 0),
+                endMinuteOfDay = w.optInt("e", DayTime.MINUTES_PER_DAY),
+                daysOfWeek = days,
             )
         }
+        return AppRule(
+            packageName = json.optString("p"),
+            appLabel = json.optString("l"),
+            dailyLimitMinutes = json.optInt("dl", -1).takeIf { it >= 0 },
+            schedule = schedule,
+            blocked = json.optBoolean("b", false),
+            updatedAtMillis = updatedAt,
+            watchEverySeconds = json.optInt("w", 0).coerceAtLeast(0),
+            scheduleBlocks = json.optBoolean("sb", false),
+        )
+    }
+
+    private fun DocumentSnapshot.plainAppRule(updatedAt: Long): AppRule {
         @Suppress("UNCHECKED_CAST")
         val scheduleRaw = get("schedule") as? List<Map<String, Any?>> ?: emptyList()
         val schedule = scheduleRaw.map { window ->
             @Suppress("UNCHECKED_CAST")
             val days = (window["daysOfWeek"] as? List<Long>)?.map { it.toInt() }?.toSet()
-                ?: setOf(1, 2, 3, 4, 5, 6, 7)
+                ?: IsoDays.ALL
             TimeWindow(
                 startMinuteOfDay = (window["startMinuteOfDay"] as? Long)?.toInt() ?: 0,
-                endMinuteOfDay = (window["endMinuteOfDay"] as? Long)?.toInt() ?: 1440,
+                endMinuteOfDay = (window["endMinuteOfDay"] as? Long)?.toInt() ?: DayTime.MINUTES_PER_DAY,
                 daysOfWeek = days,
             )
         }

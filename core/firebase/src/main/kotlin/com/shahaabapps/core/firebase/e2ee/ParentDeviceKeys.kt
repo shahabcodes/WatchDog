@@ -21,7 +21,7 @@ internal class ParentDeviceKeys(
     fun deviceId(): String {
         val prefs = appContext.getSharedPreferences(DEVICE_PREFS, Context.MODE_PRIVATE)
         prefs.getString(DEVICE_ID, null)?.let { return it }
-        val id = UUID.randomUUID().toString().replace("-", "").take(20)
+        val id = UUID.randomUUID().toString().replace("-", "").take(DEVICE_ID_CHARS)
         prefs.edit().putString(DEVICE_ID, id).apply()
         return id
     }
@@ -36,8 +36,11 @@ internal class ParentDeviceKeys(
         if (shared is AppResult.Success && device is AppResult.Success) {
             diagnostics.info("e2ee", "parent key published parent=$parentUid device=${deviceId()} fp=$fp")
         } else {
-            diagnostics.error("e2ee", "parent key publish failed parent=$parentUid shared=${shared is AppResult.Success} device=${device is AppResult.Success}",
-                (shared as? AppResult.Failure)?.error ?: (device as? AppResult.Failure)?.error)
+            diagnostics.error(
+                "e2ee",
+                "parent key publish failed parent=$parentUid shared=${shared is AppResult.Success} device=${device is AppResult.Success}",
+                (shared as? AppResult.Failure)?.error ?: (device as? AppResult.Failure)?.error,
+            )
         }
     }
 
@@ -63,6 +66,7 @@ internal class ParentDeviceKeys(
     }
 
     private companion object {
+        const val DEVICE_ID_CHARS = 20
         const val DEVICE_PREFS = "e2ee_device"
         const val DEVICE_ID = "id"
     }

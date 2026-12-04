@@ -12,6 +12,9 @@ import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** A battery level worth reporting (0 means unknown). */
+private val VALID_PERCENT = 1..100
+
 /**
  * Shield's writes to its own `device` status: the presence heartbeat, battery
  * stats and permissions. The details are sealed end-to-end when possible;
@@ -35,7 +38,7 @@ internal class ChildDeviceStatus(
             // is E2E-encrypted; only the parent/child apps read it, no Cloud Function does.
             val secret = JSONObject()
                 .put("m", model)
-                .put("bp", if (batteryPercent in 1..100) batteryPercent else 0)
+                .put("bp", if (batteryPercent in VALID_PERCENT) batteryPercent else 0)
                 .put("ch", charging)
                 .put("dr", if (drainPerHour > 0.0) drainPerHour else 0.0)
                 .put("tc", if (temperatureTenthsC > 0) temperatureTenthsC else 0)
@@ -55,7 +58,7 @@ internal class ChildDeviceStatus(
                     put("temperatureTenthsC", FieldValue.delete())
                 } else {
                     put("model", model)
-                    if (batteryPercent in 1..100) put("batteryPercent", batteryPercent)
+                    if (batteryPercent in VALID_PERCENT) put("batteryPercent", batteryPercent)
                     put("charging", charging)
                     if (drainPerHour > 0.0) put("batteryDrainPerHour", drainPerHour)
                     if (temperatureTenthsC > 0) put("temperatureTenthsC", temperatureTenthsC)

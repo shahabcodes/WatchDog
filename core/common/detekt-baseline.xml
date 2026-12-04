@@ -1,23 +1,5 @@
 <?xml version="1.0" ?>
 <SmellBaseline>
   <ManuallySuppressedIssues/>
-  <CurrentIssues>
-    <ID>InstanceOfCheckForException:AppResult.kt$t is CancellationException</ID>
-    <ID>MagicNumber:Aead.kt$Aead$32</ID>
-    <ID>MagicNumber:DeviceKeyStore.kt$DeviceKeyStore$128</ID>
-    <ID>MagicNumber:DeviceKeyStore.kt$DeviceKeyStore$256</ID>
-    <ID>MagicNumber:DeviceKeyStore.kt$DeviceKeyStore$32</ID>
-    <ID>MagicNumber:Diag.kt$Diag$200</ID>
-    <ID>MagicNumber:E2ee.kt$E2ee$0xFF</ID>
-    <ID>MagicNumber:E2ee.kt$E2ee$32</ID>
-    <ID>MagicNumber:E2ee.kt$E2ee$8</ID>
-    <ID>MagicNumber:Hkdf.kt$Hkdf$255</ID>
-    <ID>MaximumLineLength:Diag.kt$Diag$ </ID>
-    <ID>SwallowedException:DeviceKeyStore.kt$DeviceKeyStore$e: StrongBoxUnavailableException</ID>
-    <ID>ThrowingExceptionsWithoutMessageOrCause:AppResult.kt$Throwable()</ID>
-    <ID>TooGenericExceptionCaught:AppResult.kt$t: Throwable</ID>
-    <ID>TooGenericExceptionCaught:DeviceKeyStore.kt$DeviceKeyStore$e: Exception</ID>
-    <ID>UseCheckOrError:DeviceKeyStore.kt$DeviceKeyStore$throw IllegalStateException("Keystore master key exists but couldn't be loaded")</ID>
-    <ID>UseCheckOrError:DeviceKeyStore.kt$DeviceKeyStore$throw IllegalStateException("Local key couldn't be read; keeping it unchanged")</ID>
-  </CurrentIssues>
+  <CurrentIssues/>
 </SmellBaseline>

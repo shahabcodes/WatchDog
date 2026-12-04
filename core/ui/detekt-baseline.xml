@@ -1,32 +1,5 @@
 <?xml version="1.0" ?>
 <SmellBaseline>
   <ManuallySuppressedIssues/>
-  <CurrentIssues>
-    <ID>MagicNumber:Celebration.kt$28f</ID>
-    <ID>MagicNumber:Celebration.kt$30f</ID>
-    <ID>MagicNumber:Celebration.kt$31f</ID>
-    <ID>MagicNumber:Celebration.kt$32.5f</ID>
-    <ID>MagicNumber:Celebration.kt$32f</ID>
-    <ID>MagicNumber:Celebration.kt$33.5f</ID>
-    <ID>MagicNumber:Celebration.kt$34f</ID>
-    <ID>MagicNumber:Celebration.kt$38f</ID>
-    <ID>MagicNumber:Celebration.kt$41f</ID>
-    <ID>MagicNumber:Celebration.kt$43f</ID>
-    <ID>MagicNumber:Celebration.kt$49f</ID>
-    <ID>MagicNumber:Celebration.kt$54f</ID>
-    <ID>MagicNumber:Celebration.kt$56f</ID>
-    <ID>MagicNumber:Celebration.kt$59f</ID>
-    <ID>MagicNumber:Celebration.kt$65f</ID>
-    <ID>MagicNumber:Celebration.kt$67f</ID>
-    <ID>MagicNumber:Celebration.kt$69f</ID>
-    <ID>MagicNumber:Celebration.kt$70f</ID>
-    <ID>MagicNumber:Celebration.kt$74f</ID>
-    <ID>MagicNumber:Celebration.kt$75.5f</ID>
-    <ID>MagicNumber:Celebration.kt$78f</ID>
-    <ID>MagicNumber:Celebration.kt$83.5f</ID>
-    <ID>MagicNumber:Tour.kt$0.75f</ID>
-    <ID>MagicNumber:Tour.kt$48</ID>
-    <ID>UnusedParameter:ThemeSettings.kt$onPaletteChange: (AccentPalette) -&gt; Unit</ID>
-    <ID>UnusedParameter:ThemeSettings.kt$palette: AccentPalette</ID>
-  </CurrentIssues>
+  <CurrentIssues/>
 </SmellBaseline>

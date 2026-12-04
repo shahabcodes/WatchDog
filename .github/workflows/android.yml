@@ -58,6 +58,13 @@ jobs:
             echo "child: using committed placeholder."
           fi
 
+      # A failing test stops the build, so nothing broken is released.
+      - name: Unit tests
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Check Cloud Functions syntax
+        run: for f in functions/*.js; do node --check "$f"; done
+
       - name: Build debug APKs
         run: gradle :parent-app:assembleDebug :child-app:assembleDebug --no-daemon --stacktrace
 

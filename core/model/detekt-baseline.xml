@@ -1,0 +1,135 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ArgumentListWrapping:ChildLock.kt$ChildLocks$( ChildLockKind.APP_BLOCK, ChildLockKind.APP_LIMIT, ChildLockKind.APP_HOURS, ChildLockKind.APP_ALLOWED_HOURS, ChildLockKind.APP_SUPERVISE, )</ID>
+    <ID>ArgumentListWrapping:ChildLock.kt$ChildLocks$(lock.window.daysOfWeek)</ID>
+    <ID>ArgumentListWrapping:ChildLock.kt$ChildLocks$(lock.window.endMinuteOfDay)</ID>
+    <ID>ArgumentListWrapping:ChildLock.kt$ChildLocks$(lock.window.startMinuteOfDay)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$("YouTube only at set hours" to "Open $evening", ChildLocks.describe(lock(ChildLockKind.APP_ALLOWED_HOURS)))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$("a")</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$("a", "b")</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$("b")</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(1, 2, 3, 4, 5)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(6)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(AppRule(packageName = "com.yt", appLabel = "YouTube", blocked = true, updatedAtMillis = 7))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(ChildLock(kind = ChildLockKind.PROTECTION, protection = ProtectionLock.BLOCK_POPUPS_FOCUS))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(ChildLock(kind = ChildLockKind.QUIET_TIME), ChildLock(kind = ChildLockKind.APP_BLOCK))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(ChildLockKind.APP_ALLOWED_HOURS)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(ChildLocks.applyToProtection(parentBlocks, protect(ProtectionLock.SUPERVISE_NEW_APPS)).newAppsBlocked)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(FocusWindow(enabled = true, startMinute = 60, endMinute = 0, days = setOf(6)))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(InstallGuard(enabled = false, allowlist = true, packages = listOf("a")), listOf(installAll))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(InstallGuard(enabled = true, allowlist = false, packages = listOf("a")), listOf(installAll))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(InstallGuard(enabled = true, allowlist = true, packages = listOf("a", "b")), listOf(installBlock("a")))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(InstallGuard(enabled = true, packages = listOf("a")), listOf(installBlock("a"), installBlock("b")))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(MultiWindowBlock.ALWAYS, mw(MultiWindowBlock.FOCUS, ProtectionLock.BLOCK_POPUPS, ProtectionLock.BLOCK_POPUPS_FOCUS))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(MultiWindowBlock.FOCUS, ProtectionLock.BLOCK_POPUPS, ProtectionLock.BLOCK_POPUPS_FOCUS)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(ProtectionLock.PREVENT_UNINSTALL, ProtectionLock.LOCK_SETTINGS)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(ProtectionLock.SUPERVISE_NEW_APPS)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(enabled = false, allowlist = true, packages = listOf("a"))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(enabled = true, allowlist = false, packages = listOf("a"))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(enabled = true, allowlist = true, packages = listOf("a", "b"))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(enabled = true, packages = listOf("a"))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(enabled = true, startMinute = 60, endMinute = 0, days = setOf(6))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(installAll)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(installBlock("a"))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(installBlock("a"), installBlock("b"))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(kind = ChildLockKind.APP_BLOCK)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(kind = ChildLockKind.PROTECTION, protection = ProtectionLock.BLOCK_POPUPS_FOCUS)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(kind = ChildLockKind.PROTECTION, protection = it)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(kind = ChildLockKind.QUIET_TIME)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(listOf(AppRule(packageName = "com.yt", appLabel = "YouTube", blocked = true, updatedAtMillis = 7)), out)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(listOf(FocusWindow(enabled = true, startMinute = 60, endMinute = 0, days = setOf(6))), out.quietTimes)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(lock(ChildLockKind.APP_ALLOWED_HOURS))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(off, protect(ProtectionLock.PREVENT_UNINSTALL, ProtectionLock.LOCK_SETTINGS))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(packageName = "com.yt", appLabel = "YouTube", blocked = true, updatedAtMillis = 7)</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(parentBlocks, protect(ProtectionLock.SUPERVISE_NEW_APPS))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(rules, listOf(ChildLock(kind = ChildLockKind.QUIET_TIME), ChildLock(kind = ChildLockKind.APP_BLOCK)))</ID>
+    <ID>ArgumentListWrapping:ChildLockTest.kt$ChildLockTest$(startMinuteOfDay = 21 * 60, endMinuteOfDay = 7 * 60, daysOfWeek = setOf(1, 2, 3, 4, 5))</ID>
+    <ID>ArgumentListWrapping:ScheduleTest.kt$ScheduleTest$(1, 2, 3, 4, 5)</ID>
+    <ID>ArgumentListWrapping:ScheduleTest.kt$ScheduleTest$(enabled = true, startMinute = 8 * 60, endMinute = 15 * 60, days = setOf(1, 2, 3, 4, 5))</ID>
+    <ID>CyclomaticComplexMethod:ChildLock.kt$ChildLocks$fun applyToRules(rules: List&lt;AppRule&gt;, locks: List&lt;ChildLock&gt;): List&lt;AppRule&gt;</ID>
+    <ID>CyclomaticComplexMethod:ChildLock.kt$ChildLocks$fun describe(lock: ChildLock): Pair&lt;String, String&gt;</ID>
+    <ID>MagicNumber:AppRule.kt$TimeWindow$3</ID>
+    <ID>MagicNumber:AppRule.kt$TimeWindow$4</ID>
+    <ID>MagicNumber:AppRule.kt$TimeWindow$5</ID>
+    <ID>MagicNumber:AppRule.kt$TimeWindow$6</ID>
+    <ID>MagicNumber:AppRule.kt$TimeWindow$7</ID>
+    <ID>MagicNumber:ChildLock.kt$ChildLocks$12</ID>
+    <ID>MagicNumber:ChildLock.kt$ChildLocks$120</ID>
+    <ID>MagicNumber:ChildLock.kt$ChildLocks$24</ID>
+    <ID>MagicNumber:ChildLock.kt$ChildLocks$3</ID>
+    <ID>MagicNumber:ChildLock.kt$ChildLocks$4</ID>
+    <ID>MagicNumber:ChildLock.kt$ChildLocks$5</ID>
+    <ID>MagicNumber:ChildLock.kt$ChildLocks$6</ID>
+    <ID>MagicNumber:ChildLock.kt$ChildLocks$60</ID>
+    <ID>MagicNumber:ChildLock.kt$ChildLocks$7</ID>
+    <ID>MagicNumber:FocusSettings.kt$FocusSettings$3</ID>
+    <ID>MagicNumber:FocusSettings.kt$FocusSettings$4</ID>
+    <ID>MagicNumber:FocusSettings.kt$FocusSettings$5</ID>
+    <ID>MagicNumber:FocusSettings.kt$FocusWindow$3</ID>
+    <ID>MagicNumber:FocusSettings.kt$FocusWindow$4</ID>
+    <ID>MagicNumber:FocusSettings.kt$FocusWindow$5</ID>
+    <ID>MagicNumber:FocusSettings.kt$FocusWindow$6</ID>
+    <ID>MagicNumber:FocusSettings.kt$FocusWindow$7</ID>
+    <ID>MagicNumber:GeoMath.kt$GeoMath$1.05</ID>
+    <ID>MagicNumber:GeoMath.kt$GeoMath$150f</ID>
+    <ID>MagicNumber:GeoMath.kt$GeoMath$1e-12</ID>
+    <ID>MagicNumber:GeoMath.kt$GeoMath$3</ID>
+    <ID>MagicNumber:GeoMath.kt$GeoMath$50f</ID>
+    <ID>MaxLineLength:ChildLock.kt$ChildLocks$ChildLockKind.APP_SUPERVISE -&gt; "Supervise $app" to "Screenshots ${watchLabel(lock.watchEverySeconds)} while it's used"</ID>
+    <ID>MaxLineLength:ChildLock.kt$ChildLocks$ChildLockKind.INSTALL_BLOCK -&gt; "Block installing $app" to "Not from outside the Play Store, updates included"</ID>
+    <ID>MaxLineLength:ChildLock.kt$ChildLocks$ProtectionLock.BLOCK_POPUPS_FOCUS in on &amp;&amp; p.multiWindowBlock == MultiWindowBlock.OFF -&gt; MultiWindowBlock.FOCUS</ID>
+    <ID>MaxLineLength:ChildLock.kt$ChildLocks$ProtectionLock.LOCK_SETTINGS -&gt; "Lock Shield's settings" to "The Settings pages that switch Shield off stay closed"</ID>
+    <ID>MaxLineLength:ChildLock.kt$ChildLocks$ProtectionLock.PREVENT_UNINSTALL -&gt; "Prevent uninstall" to "Shield can't be removed without the parent's PIN"</ID>
+    <ID>MaxLineLength:ChildLock.kt$ChildLocks$ProtectionLock.SUPERVISE_NEW_APPS -&gt; "Supervise new apps" to "Screenshots of new apps until a parent reviews them"</ID>
+    <ID>MaxLineLength:ChildLock.kt$ChildLocks$blockNewApps = p.blockNewApps || ProtectionLock.BLOCK_NEW_APPS in on || ProtectionLock.SUPERVISE_NEW_APPS in on</ID>
+    <ID>MaxLineLength:ChildLock.kt$ChildLocks$if (r.watchEverySeconds &gt; 0) minOf(r.watchEverySeconds, lock.watchEverySeconds) else lock.watchEverySeconds</ID>
+    <ID>MaxLineLength:ChildLock.kt$ChildLocks$val hours = "${clock(lock.window.startMinuteOfDay)} – ${clock(lock.window.endMinuteOfDay)}, ${daysLabel(lock.window.daysOfWeek)}"</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$"Stop new apps from outside the Play Store" to "No app can be installed or updated from outside the Play Store"</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$ChildLocks.applyToGuard(InstallGuard(enabled = false, allowlist = true, packages = listOf("a")), listOf(installAll))</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$ChildLocks.applyToGuard(InstallGuard(enabled = true, allowlist = false, packages = listOf("a")), listOf(installAll))</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$ChildLocks.applyToGuard(InstallGuard(enabled = true, allowlist = true, packages = listOf("a", "b")), listOf(installBlock("a")))</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$ChildLocks.applyToGuard(InstallGuard(enabled = true, packages = listOf("a")), listOf(installBlock("a"), installBlock("b")))</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$ChildLocks.applyToRules(rules, listOf(ChildLock(kind = ChildLockKind.QUIET_TIME), ChildLock(kind = ChildLockKind.APP_BLOCK)))</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$ChildLocks.describe(ChildLock(kind = ChildLockKind.PROTECTION, protection = ProtectionLock.BLOCK_POPUPS_FOCUS)).second</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$assertEquals("YouTube only at set hours" to "Open $evening", ChildLocks.describe(lock(ChildLockKind.APP_ALLOWED_HOURS)))</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$assertEquals(MultiWindowBlock.ALWAYS, mw(MultiWindowBlock.FOCUS, ProtectionLock.BLOCK_POPUPS, ProtectionLock.BLOCK_POPUPS_FOCUS))</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$assertEquals(listOf(AppRule(packageName = "com.yt", appLabel = "YouTube", blocked = true, updatedAtMillis = 7)), out)</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$assertEquals(listOf(FocusWindow(enabled = true, startMinute = 60, endMinute = 0, days = setOf(6))), out.quietTimes)</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$assertTrue(ChildLocks.applyToProtection(parentBlocks, protect(ProtectionLock.SUPERVISE_NEW_APPS)).newAppsBlocked)</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$private fun protect(vararg on: ProtectionLock)</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$private val evenings = TimeWindow(startMinuteOfDay = 21 * 60, endMinuteOfDay = 7 * 60, daysOfWeek = setOf(1, 2, 3, 4, 5))</ID>
+    <ID>MaxLineLength:ChildLockTest.kt$ChildLockTest$val out = ChildLocks.applyToProtection(off, protect(ProtectionLock.PREVENT_UNINSTALL, ProtectionLock.LOCK_SETTINGS))</ID>
+    <ID>MaxLineLength:ScheduleTest.kt$ScheduleTest$private val school = FocusWindow(enabled = true, startMinute = 8 * 60, endMinute = 15 * 60, days = setOf(1, 2, 3, 4, 5))</ID>
+    <ID>MaxLineLength:TimeRequest.kt$RequestKind$enum</ID>
+    <ID>MaxLineLength:TimeRequest.kt$TimeRequest$RequestKind.SUPERVISED_ACCESS -&gt; "to use ${appLabel.ifBlank { "an app" }} with supervision (you get screenshots)"</ID>
+    <ID>MaximumLineLength:ChildLock.kt$ChildLocks$ </ID>
+    <ID>MaximumLineLength:ChildLockTest.kt$ChildLockTest$ </ID>
+    <ID>MaximumLineLength:ScheduleTest.kt$ScheduleTest$ </ID>
+    <ID>MaximumLineLength:TimeRequest.kt$RequestKind$enum</ID>
+    <ID>MaximumLineLength:TimeRequest.kt$TimeRequest$ </ID>
+    <ID>MultiLineIfElse:ChildLock.kt$ChildLocks$r.dailyLimitMinutes</ID>
+    <ID>MultiLineIfElse:ChildLock.kt$ChildLocks$r.lockedAllowedHours</ID>
+    <ID>MultiLineIfElse:ChildLock.kt$ChildLocks$r.watchEverySeconds</ID>
+    <ID>PropertyWrapping:ChildLockTest.kt$ChildLockTest$private val evenings = TimeWindow(startMinuteOfDay = 21 * 60, endMinuteOfDay = 7 * 60, daysOfWeek = setOf(1, 2, 3, 4, 5))</ID>
+    <ID>PropertyWrapping:ScheduleTest.kt$ScheduleTest$private val school = FocusWindow(enabled = true, startMinute = 8 * 60, endMinute = 15 * 60, days = setOf(1, 2, 3, 4, 5))</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:BlockAttempt.kt$BlockAttemptReason.HOURS$/** Outside the app's allowed hours. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:BlockAttempt.kt$BlockAttemptReason.INSTALL_GUARD$/** Installed from outside the Play Store (install guard). */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:BlockAttempt.kt$BlockAttemptReason.LIMIT$/** Its daily limit is used up. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:BlockAttempt.kt$BlockAttemptReason.MULTI_WINDOW$/** Opened in a pop-up / split-screen window while those are switched off. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:BlockAttempt.kt$BlockAttemptReason.REVIEW$/** A new app waiting for the parent's review. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:BlockAttempt.kt$BlockAttemptReason.SIDELOAD_UPDATED$/** * Updated from outside the Play Store although the install guard blocks it * (e.g. `adb install` from a computer, which no app can stop): reported after. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ChildLock.kt$ChildLockKind.APP_ALLOWED_HOURS$/** An app only opens during set hours. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ChildLock.kt$ChildLockKind.APP_HOURS$/** Block an app during set hours. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ChildLock.kt$ChildLockKind.APP_LIMIT$/** A daily time limit on an app. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ChildLock.kt$ChildLockKind.APP_SUPERVISE$/** The parents see screenshots of an app while it's used. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ChildLock.kt$ChildLockKind.INSTALL_ALL$/** Stop every app being installed or updated from outside the Play Store. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ChildLock.kt$ChildLockKind.INSTALL_BLOCK$/** Stop an app being installed or updated from outside the Play Store. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ChildLock.kt$ChildLockKind.PROTECTION$/** Turn on one of the protection switches. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ChildLock.kt$ChildLockKind.QUIET_TIME$/** Block every app (bar calls and essentials) during set hours. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ChildLock.kt$ProtectionLock.BLOCK_POPUPS_FOCUS$/** Pop-up and split screen blocked during Bedtime and School. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ChildLock.kt$ProtectionLock.SUPERVISE_NEW_APPS$/** New apps supervised (screenshots) until a parent reviews them. */</ID>
+    <ID>Wrapping:ChildLock.kt$ChildLocks$-&gt;</ID>
+  </CurrentIssues>
+</SmellBaseline>

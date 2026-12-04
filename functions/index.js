@@ -18,16 +18,9 @@ const kids = require("./kids");
 const pairingInternal = pairing._internal;
 const monitorInternal = require("./monitor")._internal;
 
-// Links and web addresses in child-supplied text: a push that says "sign in at
-// <link>" would look like it came from Watch Dog.
-const LINK_RE = /(https?:\/\/|www\.)\S+|\S+\.(com|net|org|io|app|link|xyz|me|co|info|site|online|ly|gl|page|dev|example)(\/\S*)?(?=\s|$)/gi;
-
-/** Child-supplied text going into a push: one line, no links, at most [max] characters. */
-function clip(value, max, fallback) {
-  const text = String(value || "").replace(LINK_RE, "").replace(/\s+/g, " ").trim();
-  if (!text) return fallback;
-  return text.length > max ? text.slice(0, max - 1) + "…" : text;
-}
+// Child-supplied text going into a push: one line, no links, at most [max]
+// characters (lib/text.js, unit-tested).
+const { clip } = require("./lib/text");
 /**
  * Whether one more push of [kind] for [childId] fits this hour's budget. Pushes
  * are caused by the child's own writes, so a tampered phone can't flood parents.

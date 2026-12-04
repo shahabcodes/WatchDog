@@ -7,6 +7,8 @@ kotlin = "2.1.0"
 ksp = "2.1.0-1.0.29"
 googleServices = "4.4.2"
 crashlytics = "3.0.2"
+# Static analysis
+detekt = "1.23.8"
 
 # AndroidX core
 coreKtx = "1.15.0"
@@ -52,6 +54,7 @@ espresso = "3.6.1"
 robolectric = "4.14.1"
 
 [libraries]
+detekt-formatting = { group = "io.gitlab.arturbosch.detekt", name = "detekt-formatting", version.ref = "detekt" }
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottie" }
 # --- Gradle plugins exposed as libraries for build-logic convention module ---
@@ -140,6 +143,7 @@ compose = [
 ]
 
 [plugins]
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

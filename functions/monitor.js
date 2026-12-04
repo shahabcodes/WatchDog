@@ -1,13 +1,11 @@
 
 
-/** "your child" → "Your child", for the start of a title. */
 /** How long protections may be off before the first reminder (first-time setup). */
 const SETUP_GRACE_MS = 15 * 60 * 1000;
 
-function capitalize(text) {
-  const t = String(text || "");
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
+// "your child" → "Your child"; zone offsets and labels (pure helpers, unit-tested).
+const { capitalize } = require("./lib/text");
+const { offsetMinutes, zoneLabel } = require("./lib/zone");
 /**
  * Tamper alerts. A parental-control app can't stop every way of switching it off
  * on a child's phone, so the parent must at least be told (each alert can be
@@ -80,24 +78,6 @@ async function alertSwitches(childId) {
 async function uninstallWanted(childId) {
   const snap = await db().doc(`children/${childId}/settings/protection`).get().catch(() => null);
   return !!(snap && snap.exists && snap.get("uninstallBlocked") === true);
-}
-
-/** Current UTC offset of an IANA zone in minutes, or null if unknown. */
-function offsetMinutes(zone) {
-  try {
-    const part = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" })
-      .formatToParts(new Date()).find((x) => x.type === "timeZoneName");
-    const m = /GMT([+-])(\d{2}):(\d{2})/.exec(part ? part.value : "");
-    if (!m) return part && part.value === "GMT" ? 0 : null;
-    return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]));
-  } catch (e) {
-    return null;
-  }
-}
-
-/** A short, readable zone name: "Asia/Dubai" → "Dubai". */
-function zoneLabel(zone) {
-  return String(zone || "").split("/").pop().replace(/_/g, " ");
 }
 
 const db = () => getFirestore();

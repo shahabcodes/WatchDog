@@ -1,0 +1,65 @@
+# detekt configuration for Watch Dog / Shield.
+# Built on top of detekt's default config (buildUponDefaultConfig = true), so only
+# the deviations are listed here. Existing findings live in each module's
+# detekt-baseline.xml; anything new fails `gradle detekt`.
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+complexity:
+  LongParameterList:
+    # Composables take state + callbacks as parameters by design.
+    functionThreshold: 8
+    constructorThreshold: 10
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    thresholdInFiles: 25
+    thresholdInClasses: 25
+    thresholdInInterfaces: 25
+    thresholdInObjects: 25
+    ignorePrivate: true
+
+naming:
+  FunctionNaming:
+    # @Composable functions are PascalCase.
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    # Compose colours / dimensions are PascalCase constants.
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+  MatchingDeclarationName:
+    active: false
+
+style:
+  MagicNumber:
+    # UI code is full of dp/sp/alpha/colour literals.
+    ignoreAnnotated: ['Composable', 'Preview']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreNamedArgument: true
+    excludes:
+      - '**/test/**'
+      - '**/ui/theme/**'
+  UnusedPrivateMember:
+    # @Preview composables are only called by the IDE.
+    ignoreAnnotated: ['Preview']
+  WildcardImport:
+    active: false
+  ReturnCount:
+    max: 4
+    excludeGuardClauses: true
+
+formatting:
+  # ktlint rules that fight Compose conventions.
+  FunctionNaming:
+    active: true
+    ignoreWhenAnnotatedWith: ['Composable']
+  NoWildcardImports:
+    active: false
+  PackageName:
+    active: false

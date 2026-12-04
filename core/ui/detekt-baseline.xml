@@ -1,0 +1,116 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ArgumentListWrapping:AppDialog.kt$(1f)</ID>
+    <ID>ArgumentListWrapping:AppDialog.kt$(28.dp)</ID>
+    <ID>ArgumentListWrapping:AppDialog.kt$(dismissText, AppTheme.colors.secondaryLabel, false, true, onDismiss, Modifier.weight(1f))</ID>
+    <ID>ArgumentListWrapping:AppDialog.kt$(horizontal = 24.dp)</ID>
+    <ID>ArgumentListWrapping:AppDialog.kt$(icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(28.dp))</ID>
+    <ID>ArgumentListWrapping:AppDialog.kt$(text = text, color = color, fontSize = 16.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal)</ID>
+    <ID>ArgumentListWrapping:AppDialog.kt$(top = if (icon != null) 14.dp else 0.dp)</ID>
+    <ID>ArgumentListWrapping:BrandTest.kt$BrandTest$("child-")</ID>
+    <ID>ArgumentListWrapping:BrandTest.kt$BrandTest$("child-123")</ID>
+    <ID>ArgumentListWrapping:BrandTest.kt$BrandTest$(123)</ID>
+    <ID>ArgumentListWrapping:BrandTest.kt$BrandTest$(Brand.avatarColors("child-123"), Brand.avatarColors(StringBuilder("child-").append(123).toString()))</ID>
+    <ID>ArgumentListWrapping:BrandTest.kt$BrandTest$(StringBuilder("child-").append(123).toString())</ID>
+    <ID>ArgumentListWrapping:Celebration.kt$(accent)</ID>
+    <ID>ArgumentListWrapping:Celebration.kt$(alpha = 0.8f)</ID>
+    <ID>ArgumentListWrapping:Celebration.kt$(destructive, destructive.copy(alpha = 0.8f))</ID>
+    <ID>ArgumentListWrapping:ConfirmDialog.kt$(horizontal = 24.dp, vertical = 0.dp)</ID>
+    <ID>ArgumentListWrapping:ConfirmDialog.kt$(top = 14.dp)</ID>
+    <ID>ArgumentListWrapping:TourOverlay.kt$(TourExit.FinalLink)</ID>
+    <ID>ArgumentListWrapping:TourOverlay.kt$(link, AppTheme.colors.accent, Modifier.padding(top = 2.dp))</ID>
+    <ID>ArgumentListWrapping:TourOverlay.kt$(top = 2.dp)</ID>
+    <ID>ArgumentListWrapping:Type.kt$(fontFamily = SoraFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp)</ID>
+    <ID>ArgumentListWrapping:Type.kt$(fontFamily = SoraFamily, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 34.sp)</ID>
+    <ID>ArgumentListWrapping:Type.kt$(fontFamily = SoraFamily, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, lineHeight = 40.sp)</ID>
+    <ID>ArgumentListWrapping:Type.kt$(fontFamily = SoraFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp)</ID>
+    <ID>ArgumentListWrapping:Type.kt$(fontFamily = SoraFamily, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp)</ID>
+    <ID>ArgumentListWrapping:Type.kt$(fontFamily = SoraFamily, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 20.sp)</ID>
+    <ID>ArgumentListWrapping:Type.kt$(fontFamily = SoraFamily, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 22.sp)</ID>
+    <ID>ArgumentListWrapping:Type.kt$(fontFamily = SoraFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp)</ID>
+    <ID>ImportOrdering:Avatar.kt$import androidx.compose.foundation.background import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.size import androidx.compose.foundation.shape.CircleShape import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.Color import androidx.compose.ui.layout.ContentScale import androidx.compose.ui.text.font.FontWeight import androidx.compose.ui.unit.Dp import androidx.compose.ui.unit.dp import androidx.compose.ui.unit.sp import coil.compose.AsyncImage import com.shahaabapps.core.ui.theme.Brand import androidx.compose.ui.graphics.Brush</ID>
+    <ID>ImportOrdering:CupertinoCard.kt$import androidx.compose.foundation.clickable import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.padding import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.material3.Surface import androidx.compose.runtime.Composable import androidx.compose.ui.Modifier import androidx.compose.ui.unit.dp import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Spacing import androidx.compose.foundation.BorderStroke</ID>
+    <ID>ImportOrdering:CupertinoControls.kt$import androidx.compose.foundation.background import androidx.compose.foundation.clickable import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.wrapContentHeight import androidx.compose.foundation.layout.heightIn import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Switch import androidx.compose.material3.SwitchDefaults import androidx.compose.material3.Text import androidx.compose.foundation.interaction.collectIsPressedAsState import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.runtime.remember import androidx.compose.ui.graphics.graphicsLayer import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.Color import androidx.compose.ui.text.style.TextAlign import androidx.compose.ui.unit.dp import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Shapes import androidx.compose.foundation.interaction.MutableInteractionSource import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.ui.text.font.FontWeight</ID>
+    <ID>ImportOrdering:CupertinoList.kt$import androidx.compose.foundation.background import androidx.compose.foundation.clickable import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.heightIn import androidx.compose.foundation.layout.padding import androidx.compose.material.icons.Icons import androidx.compose.material.icons.filled.KeyboardArrowRight import androidx.compose.material3.HorizontalDivider import androidx.compose.material3.Icon import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.vector.ImageVector import androidx.compose.ui.text.style.TextOverflow import androidx.compose.ui.unit.dp import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Shapes import com.shahaabapps.core.ui.theme.Spacing import androidx.compose.material3.MaterialTheme</ID>
+    <ID>ImportOrdering:CupertinoSegmentedControl.kt$import androidx.compose.animation.core.animateDpAsState import androidx.compose.animation.core.spring import androidx.compose.foundation.BorderStroke import androidx.compose.foundation.background import androidx.compose.foundation.border import androidx.compose.foundation.clickable import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.BoxWithConstraints import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.fillMaxHeight import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.height import androidx.compose.foundation.layout.offset import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.width import androidx.compose.foundation.selection.selectable import androidx.compose.foundation.selection.selectableGroup import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Surface import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.Color import androidx.compose.ui.text.font.FontWeight import androidx.compose.ui.text.style.TextAlign import androidx.compose.ui.unit.dp import com.shahaabapps.core.ui.theme.AppTheme import androidx.compose.ui.semantics.Role import androidx.compose.ui.unit.Dp</ID>
+    <ID>ImportOrdering:CupertinoTextField.kt$import androidx.compose.foundation.background import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.heightIn import androidx.compose.foundation.layout.padding import androidx.compose.foundation.text.KeyboardOptions import androidx.compose.material3.MaterialTheme import androidx.compose.material3.TextField import androidx.compose.material3.TextFieldDefaults import androidx.compose.runtime.Composable import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.Color import androidx.compose.ui.text.input.KeyboardType import androidx.compose.ui.text.input.VisualTransformation import androidx.compose.ui.unit.dp import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Shapes import androidx.compose.material3.Text import androidx.compose.ui.text.input.PasswordVisualTransformation</ID>
+    <ID>ImportOrdering:GuardianHeader.kt$import androidx.compose.foundation.BorderStroke import androidx.compose.foundation.clickable import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.RowScope import androidx.compose.foundation.layout.Spacer import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.size import androidx.compose.foundation.layout.statusBarsPadding import androidx.compose.foundation.layout.width import androidx.compose.foundation.shape.CircleShape import androidx.compose.material.icons.Icons import androidx.compose.material.icons.automirrored.filled.ArrowBack import androidx.compose.material3.Icon import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Surface import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.unit.dp import androidx.compose.ui.unit.sp import androidx.compose.ui.text.font.FontWeight import com.shahaabapps.core.ui.theme.AppFonts import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Spacing</ID>
+    <ID>ImportOrdering:Hero.kt$import androidx.compose.foundation.background import androidx.compose.foundation.clickable import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.ColumnScope import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.RowScope import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.statusBarsPadding import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.Color import androidx.compose.ui.text.style.TextOverflow import androidx.compose.ui.unit.dp import com.shahaabapps.core.ui.theme.Brand import com.shahaabapps.core.ui.theme.Spacing import androidx.compose.foundation.layout.Box import androidx.compose.foundation.shape.CircleShape</ID>
+    <ID>ImportOrdering:IconBadge.kt$import androidx.compose.foundation.background import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.size import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.material3.Icon import androidx.compose.runtime.Composable import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.Color import androidx.compose.ui.graphics.vector.ImageVector import androidx.compose.ui.unit.dp import androidx.compose.ui.unit.Dp</ID>
+    <ID>ImportOrdering:StatusChip.kt$import androidx.compose.foundation.background import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.size import androidx.compose.foundation.shape.CircleShape import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.Color import androidx.compose.ui.unit.dp import com.shahaabapps.core.ui.theme.Spacing import androidx.compose.foundation.layout.Box</ID>
+    <ID>ImportOrdering:Theme.kt$import androidx.compose.foundation.isSystemInDarkTheme import androidx.compose.material3.MaterialTheme import androidx.compose.material3.darkColorScheme import androidx.compose.material3.lightColorScheme import androidx.compose.runtime.Composable import androidx.compose.runtime.CompositionLocalProvider import androidx.compose.runtime.staticCompositionLocalOf import androidx.compose.ui.graphics.Color import androidx.compose.ui.text.TextStyle import androidx.compose.material3.LocalTextStyle</ID>
+    <ID>ImportOrdering:Type.kt$import androidx.compose.material3.Typography import androidx.compose.ui.text.TextStyle import androidx.compose.ui.text.font.Font import androidx.compose.ui.text.font.FontFamily import androidx.compose.ui.text.font.FontVariation import androidx.compose.ui.text.font.FontWeight import androidx.compose.ui.unit.sp import com.shahaabapps.core.ui.R import androidx.compose.material3.LocalTextStyle import androidx.compose.runtime.Composable import androidx.compose.runtime.CompositionLocalProvider</ID>
+    <ID>MagicNumber:Celebration.kt$28f</ID>
+    <ID>MagicNumber:Celebration.kt$30f</ID>
+    <ID>MagicNumber:Celebration.kt$31f</ID>
+    <ID>MagicNumber:Celebration.kt$32.5f</ID>
+    <ID>MagicNumber:Celebration.kt$32f</ID>
+    <ID>MagicNumber:Celebration.kt$33.5f</ID>
+    <ID>MagicNumber:Celebration.kt$34f</ID>
+    <ID>MagicNumber:Celebration.kt$38f</ID>
+    <ID>MagicNumber:Celebration.kt$41f</ID>
+    <ID>MagicNumber:Celebration.kt$43f</ID>
+    <ID>MagicNumber:Celebration.kt$49f</ID>
+    <ID>MagicNumber:Celebration.kt$54f</ID>
+    <ID>MagicNumber:Celebration.kt$56f</ID>
+    <ID>MagicNumber:Celebration.kt$59f</ID>
+    <ID>MagicNumber:Celebration.kt$65f</ID>
+    <ID>MagicNumber:Celebration.kt$67f</ID>
+    <ID>MagicNumber:Celebration.kt$69f</ID>
+    <ID>MagicNumber:Celebration.kt$70f</ID>
+    <ID>MagicNumber:Celebration.kt$74f</ID>
+    <ID>MagicNumber:Celebration.kt$75.5f</ID>
+    <ID>MagicNumber:Celebration.kt$78f</ID>
+    <ID>MagicNumber:Celebration.kt$83.5f</ID>
+    <ID>MagicNumber:Tour.kt$0.75f</ID>
+    <ID>MagicNumber:Tour.kt$48</ID>
+    <ID>MaxLineLength:AppDialog.kt$DialogAction(dismissText, AppTheme.colors.secondaryLabel, false, true, onDismiss, Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:AppDialog.kt$Icon(icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(28.dp))</ID>
+    <ID>MaxLineLength:AppDialog.kt$Text(text = text, color = color, fontSize = 16.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal)</ID>
+    <ID>MaxLineLength:AppDialog.kt$modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = if (icon != null) 14.dp else 0.dp)</ID>
+    <ID>MaxLineLength:BrandTest.kt$BrandTest$assertEquals(Brand.avatarColors("child-123"), Brand.avatarColors(StringBuilder("child-").append(123).toString()))</ID>
+    <ID>MaxLineLength:Celebration.kt$val themeColors = if (isSave) (gradient.ifEmpty { listOf(accent) }) else listOf(destructive, destructive.copy(alpha = 0.8f))</ID>
+    <ID>MaxLineLength:ConfirmDialog.kt$modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 0.dp).padding(top = 14.dp)</ID>
+    <ID>MaxLineLength:TourOverlay.kt$BubbleTextButton(link, AppTheme.colors.accent, Modifier.padding(top = 2.dp)) { tour.end(TourExit.FinalLink) }</ID>
+    <ID>MaxLineLength:Type.kt$bodyLarge = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 22.sp)</ID>
+    <ID>MaxLineLength:Type.kt$bodyMedium = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 20.sp)</ID>
+    <ID>MaxLineLength:Type.kt$bodySmall = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp)</ID>
+    <ID>MaxLineLength:Type.kt$displayLarge = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, lineHeight = 40.sp)</ID>
+    <ID>MaxLineLength:Type.kt$headlineLarge = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 34.sp)</ID>
+    <ID>MaxLineLength:Type.kt$headlineMedium = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp)</ID>
+    <ID>MaxLineLength:Type.kt$labelMedium = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp)</ID>
+    <ID>MaxLineLength:Type.kt$titleMedium = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp)</ID>
+    <ID>MaximumLineLength:AppDialog.kt$ </ID>
+    <ID>MaximumLineLength:BrandTest.kt$BrandTest$ </ID>
+    <ID>MaximumLineLength:Celebration.kt$ </ID>
+    <ID>MaximumLineLength:ConfirmDialog.kt$ </ID>
+    <ID>MaximumLineLength:TourOverlay.kt$ </ID>
+    <ID>MaximumLineLength:Type.kt$ </ID>
+    <ID>MultiLineIfElse:Avatar.kt$Brand.avatarGradient(name.hashCode())</ID>
+    <ID>MultiLineIfElse:Avatar.kt$Brush.linearGradient(Brand.avatarColors(childId))</ID>
+    <ID>MultiLineIfElse:Celebration.kt$pop.animateTo(1f, spring(dampingRatio = 0.46f, stiffness = Spring.StiffnessLow))</ID>
+    <ID>MultiLineIfElse:Celebration.kt$pop.snapTo(1f)</ID>
+    <ID>NoConsecutiveBlankLines:ThemeSettings.kt$ </ID>
+    <ID>NoConsecutiveBlankLines:Type.kt$ </ID>
+    <ID>NoMultipleSpaces:Celebration.kt$ </ID>
+    <ID>NoMultipleSpaces:Theme.kt$ </ID>
+    <ID>NoUnusedImports:CupertinoControls.kt$com.shahaabapps.core.ui.components.CupertinoControls.kt</ID>
+    <ID>NoUnusedImports:CupertinoSegmentedControl.kt$com.shahaabapps.core.ui.components.CupertinoSegmentedControl.kt</ID>
+    <ID>NoUnusedImports:ThemeSettings.kt$com.shahaabapps.core.ui.components.ThemeSettings.kt</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:LighthouseColors.kt$LighthouseColors$/** 1.5dp outline of secondary buttons and back circles on navy. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:LighthouseColors.kt$LighthouseColors$/** Brand gold — CTA fill and eyebrow labels. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:LighthouseColors.kt$LighthouseColors$/** Brand navy — the light-mode accent. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:LighthouseColors.kt$LighthouseColors$/** Light navy — the dark-mode accent, and accent ink drawn on navy. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:LighthouseColors.kt$LighthouseColors$/** Lilac ink on [Night]. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:LighthouseColors.kt$LighthouseColors$/** Middle stop of the hero gradient. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:LighthouseColors.kt$LighthouseColors$/** Night-tone surface of the Bedtime banner. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:LighthouseColors.kt$LighthouseColors$/** Secondary text on navy (header subtitles). */</ID>
+    <ID>UnusedParameter:ThemeSettings.kt$onPaletteChange: (AccentPalette) -&gt; Unit</ID>
+    <ID>UnusedParameter:ThemeSettings.kt$palette: AccentPalette</ID>
+    <ID>Wrapping:Celebration.kt$listOf(accent)</ID>
+    <ID>Wrapping:CupertinoControls.kt$;</ID>
+    <ID>Wrapping:Tour.kt$TourController$;</ID>
+  </CurrentIssues>
+</SmellBaseline>

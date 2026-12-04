@@ -1,0 +1,43 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ArgumentListWrapping:E2eeTest.kt$E2eeTest$(0)</ID>
+    <ID>ArgumentListWrapping:E2eeTest.kt$E2eeTest$(1)</ID>
+    <ID>ArgumentListWrapping:E2eeTest.kt$E2eeTest$(ByteArray(1), ByteArray(0), ByteArray(0), 255 * 32 + 1)</ID>
+    <ID>ArgumentListWrapping:E2eeTest.kt$E2eeTest$(IllegalArgumentException::class.java)</ID>
+    <ID>ArgumentListWrapping:E2eeTest.kt$E2eeTest$(parent.private, child.public)</ID>
+    <ID>ArgumentListWrapping:E2eeTest.kt$E2eeTest$(wrapped, E2ee.sharedSecret(parent.private, child.public), parentPub, childPub)</ID>
+    <ID>ImportOrdering:DeviceKeyStore.kt$import android.content.Context import android.security.keystore.KeyGenParameterSpec import android.security.keystore.KeyProperties import dagger.hilt.android.qualifiers.ApplicationContext import java.io.DataInputStream import java.io.DataOutputStream import java.io.File import java.security.KeyStore import javax.crypto.Cipher import javax.crypto.KeyGenerator import javax.crypto.SecretKey import javax.crypto.spec.GCMParameterSpec import javax.inject.Inject import javax.inject.Singleton import android.os.Build import android.security.keystore.StrongBoxUnavailableException import java.security.SecureRandom</ID>
+    <ID>ImportOrdering:Dispatchers.kt$import dagger.Module import dagger.Provides import dagger.hilt.InstallIn import dagger.hilt.components.SingletonComponent import javax.inject.Qualifier import kotlinx.coroutines.CoroutineDispatcher import kotlinx.coroutines.Dispatchers</ID>
+    <ID>InstanceOfCheckForException:AppResult.kt$t is CancellationException</ID>
+    <ID>MagicNumber:Aead.kt$Aead$32</ID>
+    <ID>MagicNumber:DeviceKeyStore.kt$DeviceKeyStore$128</ID>
+    <ID>MagicNumber:DeviceKeyStore.kt$DeviceKeyStore$256</ID>
+    <ID>MagicNumber:DeviceKeyStore.kt$DeviceKeyStore$32</ID>
+    <ID>MagicNumber:Diag.kt$Diag$200</ID>
+    <ID>MagicNumber:E2ee.kt$E2ee$0xFF</ID>
+    <ID>MagicNumber:E2ee.kt$E2ee$32</ID>
+    <ID>MagicNumber:E2ee.kt$E2ee$8</ID>
+    <ID>MagicNumber:Hkdf.kt$Hkdf$255</ID>
+    <ID>MaxLineLength:Diag.kt$Diag$fun Throwable.appFrame()</ID>
+    <ID>MaxLineLength:E2eeTest.kt$E2eeTest$assertThrows(IllegalArgumentException::class.java) { Hkdf.derive(ByteArray(1), ByteArray(0), ByteArray(0), 255 * 32 + 1) }</ID>
+    <ID>MaxLineLength:E2eeTest.kt$E2eeTest$val unwrapped = E2ee.unwrapDataKey(wrapped, E2ee.sharedSecret(parent.private, child.public), parentPub, childPub)</ID>
+    <ID>MaximumLineLength:Diag.kt$Diag$ </ID>
+    <ID>MaximumLineLength:E2eeTest.kt$E2eeTest$ </ID>
+    <ID>MultiLineIfElse:DeviceKeyStore.kt$DeviceKeyStore$null</ID>
+    <ID>NoConsecutiveBlankLines:AppResult.kt$ </ID>
+    <ID>NoConsecutiveBlankLines:Diag.kt$ </ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:DeviceKeyStore.kt$DeviceKeyStore$@Volatile private var cachedPrivate: ByteArray? = null</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:DeviceKeyStore.kt$DeviceKeyStore$@Volatile private var cachedPublic: ByteArray? = null</ID>
+    <ID>SwallowedException:DeviceKeyStore.kt$DeviceKeyStore$e: StrongBoxUnavailableException</ID>
+    <ID>ThrowingExceptionsWithoutMessageOrCause:AppResult.kt$Throwable()</ID>
+    <ID>TooGenericExceptionCaught:AppResult.kt$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:DeviceKeyStore.kt$DeviceKeyStore$e: Exception</ID>
+    <ID>UseCheckOrError:DeviceKeyStore.kt$DeviceKeyStore$throw IllegalStateException("Keystore master key exists but couldn't be loaded")</ID>
+    <ID>UseCheckOrError:DeviceKeyStore.kt$DeviceKeyStore$throw IllegalStateException("Local key couldn't be read; keeping it unchanged")</ID>
+    <ID>Wrapping:DeviceKeyStore.kt$DeviceKeyStore$;</ID>
+    <ID>Wrapping:Diag.kt$Diag$it.className.startsWith("com.shahaabapps") &amp;&amp; !it.className.startsWith("com.shahaabapps.core.common.")</ID>
+    <ID>Wrapping:E2eeTest.kt$E2eeTest$Hkdf.derive(ByteArray(1), ByteArray(0), ByteArray(0), 255 * 32 + 1)</ID>
+  </CurrentIssues>
+</SmellBaseline>

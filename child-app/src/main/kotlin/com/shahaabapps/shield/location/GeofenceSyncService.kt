@@ -1,25 +1,15 @@
 package com.shahaabapps.shield.location
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import android.os.Looper
 import android.os.SystemClock
-import androidx.core.content.ContextCompat
-import com.google.android.gms.location.LocationCallback
-import com.google.android.gms.location.LocationRequest
-import com.google.android.gms.location.LocationResult
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.ChildRepository
@@ -27,7 +17,6 @@ import com.shahaabapps.core.firebase.device.DeviceRepository
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.tracking.TrackingRepository
-import com.shahaabapps.core.model.TrackingMode
 import com.shahaabapps.shield.data.PendingTrailDao
 import com.shahaabapps.shield.enforcement.ChildPermissions
 import com.shahaabapps.shield.enforcement.PhoneLocks
@@ -50,7 +39,8 @@ import javax.inject.Inject
  * Foreground service that keeps the child's geofences registered, publishes the
  * device's live location to the parent, and plays the "ring device" alarm.
  *
- * Fixes are filtered and published by [LocationPublisher]; geofence enter/exit
+ * Location sampling is tuned by [LocationSampler]; fixes are filtered and
+ * published by [LocationPublisher]; geofence enter/exit
  * is checked by [GeofenceTransitionChecker]; the heartbeat's battery estimate
  * and permission diagnostics come from [BatteryDrainEstimator] and
  * [PermissionChangeLog].
@@ -72,8 +62,6 @@ class GeofenceSyncService : Service() {
     private var apkInstallGuard: ApkInstallGuard? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val fusedClient by lazy { LocationServices.getFusedLocationProviderClient(this) }
-    private var locationCallback: LocationCallback? = null
     private var started = false
     private var lastRingNonce: String? = null
 
@@ -82,14 +70,8 @@ class GeofenceSyncService : Service() {
     private val status by lazy { LocationStatusRecorder(scope, deviceRepository) }
     private val geofences by lazy { GeofenceTransitionChecker(this, scope, geofenceRepository) }
     private val publisher by lazy { LocationPublisher(this, scope, deviceRepository, pendingTrailDao, status, geofences) }
-
-    // Parent-chosen tracking accuracy + adaptive-sampling state.
-    @Volatile
-    private var trackingMode: TrackingMode = TrackingMode.DEFAULT
-    @Volatile
-    private var denseActive = false
-    @Volatile
-    private var lastMovementMillis = 0L
+    private val samplerLazy = lazy { LocationSampler(this, publisher, status) }
+    private val sampler by samplerLazy
 
     private val battery by lazy { BatteryReadings(this) }
     private val drain = BatteryDrainEstimator()
@@ -190,29 +172,16 @@ class GeofenceSyncService : Service() {
         }
         // Parent pull-to-refresh: publish a fresh high-accuracy fix on demand.
         scope.launch {
-            var lastLocationNonce = 0L
-            var firstEmit = true
+            val gate = FreshRequestGate()
             deviceRepository.observeLocationRequests(childId).collectLatest { nonce ->
-                val recent = TrustedClock.now() - nonce < FRESH_REQUEST_MS
-                if (firstEmit) {
-                    firstEmit = false
-                    lastLocationNonce = nonce
-                    return@collectLatest
-                }
-                if (nonce > lastLocationNonce && recent) {
-                    lastLocationNonce = nonce
-                    publishFreshFix(childId)
-                }
+                if (gate.accept(nonce, TrustedClock.now())) sampler.publishFreshFix(childId)
             }
         }
         // Parent-chosen tracking accuracy — re-tune sampling when it changes.
         scope.launch {
-            trackingRepository.observe(childId).collectLatest { mode ->
-                trackingMode = mode
-                applyLocationRequest(desiredDense(System.currentTimeMillis()))
-            }
+            trackingRepository.observe(childId).collectLatest { mode -> sampler.setTrackingMode(mode) }
         }
-        startLocationUpdates(childId)
+        sampler.start(childId)
         // Register the periodic backstop so location keeps flowing even if this
         // foreground service is later killed by the OS.
         runCatching { LocationSyncWorker.schedule(this) }
@@ -255,93 +224,6 @@ class GeofenceSyncService : Service() {
         status.record(childId, force = true)
     }
 
-    @SuppressLint("MissingPermission")
-    private fun publishFreshFix(childId: String) {
-        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
-        if (fine != PackageManager.PERMISSION_GRANTED && coarse != PackageManager.PERMISSION_GRANTED) return
-        runCatching {
-            fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
-                .addOnSuccessListener { loc -> loc?.let { publisher.publish(childId, it) } }
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun startLocationUpdates(childId: String) {
-        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
-        if (fine != PackageManager.PERMISSION_GRANTED && coarse != PackageManager.PERMISSION_GRANTED) {
-            status.state = "no_permission"
-            status.record(childId, force = true)
-            return
-        }
-
-        // Reset the jitter filter so the first fresh fix is trusted (no line drawn
-        // from a stale position left over from a previous run).
-        publisher.reset()
-
-        // Publish the last-known location right away so the parent sees something
-        // immediately (location callbacks only fire on a *new* computed fix).
-        runCatching {
-            fusedClient.lastLocation.addOnSuccessListener { loc -> loc?.let { publisher.publish(childId, it) } }
-        }
-        // Also actively request a fresh fix once, in case there is no cached one.
-        runCatching {
-            fusedClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
-                .addOnSuccessListener { loc -> loc?.let { publisher.publish(childId, it) } }
-        }
-
-        val callback = object : LocationCallback() {
-            override fun onLocationResult(result: LocationResult) {
-                val loc = result.lastLocation ?: return
-                val now = System.currentTimeMillis()
-                // Movement detection drives adaptive accuracy: speed, or a jump
-                // beyond the move gate from the last trusted position.
-                val moving = (loc.hasSpeed() && loc.speed > LocationPublisher.MOVING_SPEED_MPS) ||
-                    (publisher.accepted?.let { it.distanceTo(loc) > MOVE_DISTANCE_METERS } ?: false)
-                if (moving) lastMovementMillis = now
-                val wantDense = desiredDense(now)
-                if (wantDense != denseActive) applyLocationRequest(wantDense)
-                publisher.publish(childId, loc)
-            }
-        }
-        locationCallback = callback
-        applyLocationRequest(desiredDense(System.currentTimeMillis()))
-        status.state = "tracking"
-        status.record(childId, force = true)
-    }
-
-    /** Whether dense/high-accuracy sampling should be active right now. */
-    private fun desiredDense(now: Long): Boolean = when (trackingMode) {
-        TrackingMode.SAVER -> false
-        TrackingMode.HIGH -> true
-        // Adaptive: dense while moving (and briefly after), light when settled.
-        TrackingMode.ADAPTIVE -> (now - lastMovementMillis) < STILL_TIMEOUT_MS
-    }
-
-    private fun buildLocationRequest(dense: Boolean): LocationRequest =
-        if (dense) {
-            // High accuracy, frequent, no move gate → the trail hugs the route.
-            LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, DENSE_INTERVAL_MS)
-                .setMinUpdateIntervalMillis(DENSE_FASTEST_MS)
-                .setMinUpdateDistanceMeters(0f)
-                .build()
-        } else {
-            // Balanced + move-gated → light on battery while stationary.
-            LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, LOCATION_INTERVAL_MS)
-                .setMinUpdateIntervalMillis(LOCATION_FASTEST_MS)
-                .setMinUpdateDistanceMeters(MOVE_DISTANCE_METERS)
-                .build()
-        }
-
-    @SuppressLint("MissingPermission")
-    private fun applyLocationRequest(dense: Boolean) {
-        val cb = locationCallback ?: return
-        denseActive = dense
-        runCatching { fusedClient.removeLocationUpdates(cb) }
-        runCatching { fusedClient.requestLocationUpdates(buildLocationRequest(dense), cb, Looper.getMainLooper()) }
-    }
-
     private fun startForegroundCompat() {
         val channelId = "geofence_sync"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -379,7 +261,7 @@ class GeofenceSyncService : Service() {
     override fun onDestroy() {
         Diag.warn("service", "location service destroyed")
         super.onDestroy()
-        locationCallback?.let { runCatching { fusedClient.removeLocationUpdates(it) } }
+        if (samplerLazy.isInitialized()) sampler.stop()
         apkInstallGuard?.stop()
         // Best-effort final status on a detached scope (the service scope is about
         // to be cancelled). If the process is killed outright this won't land — the
@@ -399,19 +281,6 @@ class GeofenceSyncService : Service() {
         /** A stop this soon after a task left recents counts as "swiped away". */
         private const val SWIPE_STOP_WINDOW_MS = 10_000L
         private const val NOTIFICATION_ID = 42
-        private const val LOCATION_INTERVAL_MS = 60_000L
-        private const val LOCATION_FASTEST_MS = 30_000L
-
-        // Only honour a fresh-location request this recent (avoids replay on restart).
-        private const val FRESH_REQUEST_MS = 2 * 60_000L
-
-        // Only report location after moving this far — the move-only optimization.
-        private const val MOVE_DISTANCE_METERS = 40f
-
-        // Adaptive high-accuracy sampling while moving (dense), vs balanced when still.
-        private const val DENSE_INTERVAL_MS = 8_000L
-        private const val DENSE_FASTEST_MS = 4_000L
-        private const val STILL_TIMEOUT_MS = 2 * 60_000L // drop to light after this with no movement
 
         // Presence heartbeat interval.
         private const val HEARTBEAT_MS = 2 * 60_000L

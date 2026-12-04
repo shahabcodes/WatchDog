@@ -5,12 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
-import com.shahaabapps.core.model.GeofenceEvent
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,13 +30,8 @@ import com.shahaabapps.core.firebase.installguard.InstallGuardRepository
 import com.shahaabapps.core.firebase.protection.PendingAppsRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.model.AppRule
-import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.watchdog.messaging.BellLog
 import com.shahaabapps.watchdog.messaging.RequestNotices
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,67 +44,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
 
-/**
- * One alert row: the raw event plus the resolved place name and whether that
- * place is a currently-saved location (so unknown places read differently).
- */
-data class AlertItem(
-    val event: GeofenceEvent,
-    val placeName: String?,
-    val known: Boolean,
-    /** Which of the child's phones it came from ("" when the child has one phone). */
-    val phone: String = "",
-)
-
-/** How far back answered asks stay in the bell. */
-internal const val HISTORY_MS = 7 * 24 * 60 * 60 * 1000L
-
-/**
- * The bell's history, newest first: place alerts, asks already answered in the
- * last week (and since "Clear all" at [clearedAt]), and blocked-app attempts.
- */
-internal fun mergeHistory(
-    places: List<AlertItem>,
-    requests: List<TimeRequest>,
-    blocked: List<BellLog.Attempt>,
-    clearedAt: Long,
-    nowMillis: Long,
-): List<FeedRow> {
-    val weekAgo = nowMillis - HISTORY_MS
-    val answered = requests.filter {
-        it.status != RequestStatus.PENDING && it.respondedAtMillis > maxOf(clearedAt, weekAgo)
-    }
-    return (places.map { FeedRow.Place(it) } + answered.map { FeedRow.Answered(it) } + blocked.map { FeedRow.Blocked(it) })
-        .sortedByDescending { it.atMillis }
-}
-
-/** One row of the bell's history (place alerts, answered asks, blocked apps), newest first. */
-sealed interface FeedRow {
-    val atMillis: Long
-    val key: String
-
-    data class Place(val item: AlertItem) : FeedRow {
-        override val atMillis get() = item.event.timestampMillis
-        override val key get() = "p:${item.event.id}:${item.event.timestampMillis}"
-    }
-
-    /** An ask that was approved or turned down ("Not now"). */
-    data class Answered(val request: TimeRequest) : FeedRow {
-        override val atMillis get() = request.respondedAtMillis
-        override val key get() = "r:${request.childId}:${request.id}"
-    }
-
-    /** "Leo tried to open Chrome". */
-    data class Blocked(val attempt: BellLog.Attempt) : FeedRow {
-        override val atMillis get() = attempt.atMillis
-        override val key get() = "b:${attempt.childId}:${attempt.appPackage}:${attempt.atMillis}"
-    }
-}
-
 /** Feed of place arrival/departure alerts for the current child. */
 @HiltViewModel
 class AlertsViewModel @Inject constructor(
-    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: Context,
+    @ApplicationContext private val appContext: Context,
     savedStateHandle: SavedStateHandle,
     private val geofenceRepository: GeofenceRepository,
     private val requestRepository: RequestRepository,
@@ -213,22 +151,8 @@ class AlertsViewModel @Inject constructor(
         }
     }
 
-    private fun approvedMessage(request: TimeRequest, grantUntilMillis: Long): String {
-        val who = childName.value.ifBlank { "Your child" }
-        val what = request.appLabel.ifBlank { null }
-        val until = if (grantUntilMillis > 0) {
-            val mins = ((grantUntilMillis - System.currentTimeMillis() + 30_000L) / 60_000L).toInt()
-            if (mins in 1..240) "for ${com.shahaabapps.watchdog.messaging.AskText.duration(mins)}"
-            else "until " + Instant.ofEpochMilli(grantUntilMillis).atZone(ZoneId.systemDefault())
-                .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
-        } else null
-        return when {
-            request.kind == RequestKind.EXTEND_BEDTIME ->
-                "Approved: $who can stay up" + (until?.let { " $it" } ?: " later")
-            what != null -> "Approved: $who can use $what" + (until?.let { " $it" } ?: "")
-            else -> "Approved for $who" + (until?.let { " $it" } ?: "")
-        }
-    }
+    private fun approvedMessage(request: TimeRequest, grantUntilMillis: Long): String =
+        approvedText(request, grantUntilMillis, childName.value, System.currentTimeMillis())
 
     /**
      * "Not now": the ask leaves the list at once, but is only sent after
@@ -334,11 +258,8 @@ class AlertsViewModel @Inject constructor(
         viewModelScope.launch {
             val guard = withTimeoutOrNull(15_000) { installGuardRepository.observe(childId).first() }
                 ?: run { _messages.tryEmit(FAILED); return@launch }
-            val saved = when {
-                pkg.isBlank() || !guard.blocks(pkg) -> AppResult.Success(Unit)
-                guard.allowlist -> installGuardRepository.setGuard(childId, guard.copy(packages = guard.packages + pkg))
-                else -> installGuardRepository.setGuard(childId, guard.copy(packages = guard.packages - pkg))
-            }
+            val saved = guardAllowing(guard, pkg)?.let { installGuardRepository.setGuard(childId, it) }
+                ?: AppResult.Success(Unit)
             if (saved is AppResult.Success) {
                 if (answer(childId, request.id, true, 0L, request.appPackage)) {
                     _messages.tryEmit("${childName.value.ifBlank { "Your child" }} can install ${request.appLabel.ifBlank { "the app" }}")
@@ -375,14 +296,7 @@ class AlertsViewModel @Inject constructor(
                 geofenceRepository.observeRecentEvents(phone, 50L).map { list -> list.map { phone to it } }
             }) { lists -> lists.toList().flatten() },
             geofenceRepository.observeGeofences(childId),
-        ) { events, geofences ->
-            val byId = geofences.associateBy { it.id }
-            events.sortedByDescending { it.second.timestampMillis }.take(80).map { (phone, e) ->
-                val saved = byId[e.geofenceId]
-                val name = saved?.name?.ifBlank { null } ?: e.geofenceName.ifBlank { null }
-                AlertItem(event = e, placeName = name, known = saved != null || e.geofenceName.isNotBlank(), phone = label(phone, all))
-            }
-        }
+        ) { events, geofences -> alertItems(events, geofences) { phone -> label(phone, all) } }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**

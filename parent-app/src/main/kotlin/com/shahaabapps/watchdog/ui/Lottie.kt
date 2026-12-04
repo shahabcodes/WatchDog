@@ -35,6 +35,9 @@ import com.airbnb.lottie.compose.rememberLottieComposition
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.shahaabapps.core.ui.components.AppDialog
+import kotlinx.coroutines.delay
 
 /**
  * The app's animations (from LottieFiles, under the Lottie Simple License; see
@@ -88,7 +91,7 @@ fun LottieAnim(
         LaunchedEffect(off, progress >= 1f) {
             if (off || progress >= 1f) {
                 // Rest on the last frame for a moment (longer when it's a still).
-                kotlinx.coroutines.delay(if (off) 900 else 350)
+                delay(if (off) 900 else 350)
                 finished?.invoke()
             }
         }
@@ -185,12 +188,12 @@ fun AnimationCredits() {
         color = AppTheme.colors.accent,
         modifier = Modifier
             .padding(top = 2.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(6.dp))
             .clickable { open = true }
             .padding(vertical = 2.dp),
     )
     if (open) {
-        com.shahaabapps.core.ui.components.AppDialog(
+        AppDialog(
             onDismiss = { open = false },
             title = "Animations",
             dismissText = "Close",

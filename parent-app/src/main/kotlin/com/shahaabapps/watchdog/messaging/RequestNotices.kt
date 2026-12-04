@@ -8,6 +8,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.watchdog.widget.WidgetRefreshWorker
+import com.shahaabapps.watchdog.widget.WidgetRequest
 
 /**
  * An ask shows in three places on a parent's phone: Android's notification, the
@@ -25,7 +28,7 @@ object RequestNotices {
     /** A new app was reviewed somewhere: its notification goes. */
     fun newAppReviewed(context: Context, childId: String, pkg: String) {
         runCatching { NotificationManagerCompat.from(context.applicationContext).cancel(newAppTag(childId, pkg), 0) }
-        com.shahaabapps.watchdog.widget.WidgetRefreshWorker.refreshNow(context.applicationContext)
+        WidgetRefreshWorker.refreshNow(context.applicationContext)
     }
 
     /**
@@ -37,8 +40,8 @@ object RequestNotices {
         val app = context.applicationContext
         val childId = data["childId"]?.ifBlank { null } ?: return
         val requestId = data["requestId"]?.ifBlank { null } ?: return
-        val kind = runCatching { com.shahaabapps.core.model.RequestKind.valueOf(data["kind"].orEmpty()) }
-            .getOrDefault(com.shahaabapps.core.model.RequestKind.MORE_TIME)
+        val kind = runCatching { RequestKind.valueOf(data["kind"].orEmpty()) }
+            .getOrDefault(RequestKind.MORE_TIME)
         val appLabel = data["appLabel"].orEmpty().takeIf { it != "an app" }.orEmpty()
         val minutes = data["minutes"]?.toIntOrNull() ?: 0
         scope.launch {
@@ -47,7 +50,7 @@ object RequestNotices {
                 val kidKey = WidgetStore.load(app).children.firstOrNull { it.id == childId }?.kidKey ?: childId
                 WidgetStore.addRequest(
                     app,
-                    com.shahaabapps.watchdog.widget.WidgetRequest(
+                    WidgetRequest(
                         childId = childId,
                         childName = data["childName"]?.ifBlank { null } ?: "Your child",
                         requestId = requestId,

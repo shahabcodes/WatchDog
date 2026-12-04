@@ -17,6 +17,8 @@ import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.model.FocusName
 
 /**
  * Restrictions added on the child's phone ([ChildLock]).
@@ -62,7 +64,7 @@ class FirebaseChildLockRepository @Inject constructor(
 
     override suspend fun add(childId: String, lock: ChildLock): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("childLock.add", "kind=${lock.kind}")
+            Diag.action("childLock.add", "kind=${lock.kind}")
             val doc = locks(childId).document()
             // Sealed like the rest of the rules; the rules only accept a sealed lock.
             val sealed = e2ee.sealString(childId, authRepository.currentUserIdOrNull(), encode(lock).toString(), slot = slot(doc.id))
@@ -74,7 +76,7 @@ class FirebaseChildLockRepository @Inject constructor(
 
     override suspend fun remove(childId: String, lockId: String): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("childLock.remove", "childId=$childId")
+            Diag.action("childLock.remove", "childId=$childId")
             locks(childId).document(lockId).delete().await()
             Unit
         }
@@ -117,7 +119,7 @@ class FirebaseChildLockRepository @Inject constructor(
                     daysOfWeek = days.filter { it in 1..7 }.toSet().ifEmpty { setOf(1, 2, 3, 4, 5, 6, 7) },
                 ),
                 protection = ProtectionLock.of(json.optString("protection")) ?: ProtectionLock.LOCK_SETTINGS,
-                focusName = com.shahaabapps.core.model.FocusName.of(json.optString("focusName")),
+                focusName = FocusName.of(json.optString("focusName")),
                 watchEverySeconds = json.optInt("watchEverySeconds", 0).coerceAtLeast(0),
             )
         }

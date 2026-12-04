@@ -1,5 +1,8 @@
 package com.shahaabapps.core.common
 
+import kotlinx.coroutines.CancellationException
+
+
 /**
  * A lightweight result type for operations that can fail, avoiding exceptions
  * crossing layer boundaries.
@@ -17,7 +20,7 @@ inline fun <T, R> AppResult<T>.map(transform: (T) -> R): AppResult<R> = when (th
 inline fun <T> runCatchingResult(block: () -> T): AppResult<T> = try {
     AppResult.Success(block())
 } catch (t: Throwable) {
-    if (t is kotlinx.coroutines.CancellationException) throw t
+    if (t is CancellationException) throw t
     // Inlined, so this trace starts in the caller: it names the failing call when
     // the error itself was raised on a library thread (it logged "?").
     Diag.failure(t, callSite = Throwable())

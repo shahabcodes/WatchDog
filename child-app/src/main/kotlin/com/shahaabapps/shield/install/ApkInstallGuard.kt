@@ -20,6 +20,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.io.File
+import android.app.DownloadManager
+import android.content.pm.PackageInfo
+import com.shahaabapps.shield.enforcement.PhoneLocks
 
 /**
  * Enforces the parent's sideload policy ([InstallGuard]) by watching the device's
@@ -34,7 +37,7 @@ import java.io.File
 class ApkInstallGuard(
     context: Context,
     private val scope: CoroutineScope,
-    private val phoneLocks: com.shahaabapps.shield.enforcement.PhoneLocks,
+    private val phoneLocks: PhoneLocks,
     private val authRepository: AuthRepository,
 ) {
     private val appContext = context.applicationContext
@@ -133,7 +136,7 @@ class ApkInstallGuard(
         }
     }
 
-    private fun labelOf(info: android.content.pm.PackageInfo, file: File): String? = runCatching {
+    private fun labelOf(info: PackageInfo, file: File): String? = runCatching {
         info.applicationInfo?.let { ai ->
             ai.sourceDir = file.absolutePath
             ai.publicSourceDir = file.absolutePath
@@ -175,7 +178,7 @@ class ApkInstallGuard(
         val downloads = PendingIntent.getActivity(
             appContext,
             pkg.hashCode(),
-            Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         post(

@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
 
 /**
  * Receives silent, high-priority data messages for this device. A screenshot
@@ -41,7 +42,7 @@ class ShieldMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        com.shahaabapps.core.common.Diag.info("push", "received type=${message.data["type"] ?: "notification"}")
+        Diag.info("push", "received type=${message.data["type"] ?: "notification"}")
         when (message.data["type"]) {
             "screenshot" -> {
                 val nonce = message.data["nonce"]?.toLongOrNull() ?: System.currentTimeMillis()

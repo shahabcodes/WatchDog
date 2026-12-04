@@ -2,6 +2,7 @@ package com.shahaabapps.core.firebase.auth
 
 import com.shahaabapps.core.common.AppResult
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Authentication boundary used by both apps. The child app typically uses
@@ -108,5 +109,5 @@ interface AuthRepository {
     suspend fun sessionValid(): Boolean?
 
     /** True while [signOut] is cleaning up (network steps), so the UI can show it. */
-    val signingOut: kotlinx.coroutines.flow.StateFlow<Boolean>
+    val signingOut: StateFlow<Boolean>
 }

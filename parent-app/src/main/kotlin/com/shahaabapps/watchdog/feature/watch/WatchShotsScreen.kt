@@ -70,6 +70,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.shahaabapps.core.ui.components.ConfirmDialog
+import com.shahaabapps.watchdog.ui.Anim
+import com.shahaabapps.watchdog.ui.AnimatedEmpty
 
 private fun keyOf(e: WatchEntry) = "${e.packageName}/${e.capturedAtMillis}"
 
@@ -153,8 +156,8 @@ fun WatchShotsScreen(
         }
         if (state.sessions.isEmpty()) {
             CupertinoCard(modifier = Modifier.padding(Spacing.lg)) {
-                com.shahaabapps.watchdog.ui.AnimatedEmpty(
-                    anim = com.shahaabapps.watchdog.ui.Anim.CAMERA,
+                AnimatedEmpty(
+                    anim = Anim.CAMERA,
                     title = "No screenshots yet",
                     body = "They arrive while your child uses a supervised app and Shield is up to date. " +
                         "Each one stays on the server for 3 days, so open Watch Dog at least that often.",
@@ -212,7 +215,7 @@ fun WatchShotsScreen(
     confirm?.let { ask ->
         val n = ask.entries.size
         val what = if (n == 1) "1 screenshot" else "$n screenshots"
-        com.shahaabapps.core.ui.components.ConfirmDialog(
+        ConfirmDialog(
             title = when (ask) {
                 is DeleteAsk.All -> if (ask.app != null) "Delete all ${ask.app} screenshots?" else "Delete all screenshots?"
                 is DeleteAsk.Visit -> "Delete this visit?"

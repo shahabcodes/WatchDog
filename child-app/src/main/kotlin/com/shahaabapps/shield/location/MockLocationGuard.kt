@@ -4,6 +4,7 @@ import android.content.Context
 import android.location.Location
 import android.os.Build
 import android.os.SystemClock
+import com.shahaabapps.shield.enforcement.TrustedClock
 
 /**
  * Fake-GPS detection. Mock-location apps (enabled via Developer options) can feed a
@@ -28,7 +29,7 @@ object MockLocationGuard {
         if (!isMock(loc)) return false
         lastMockElapsed = SystemClock.elapsedRealtime()
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putLong(KEY_LAST_MOCK, com.shahaabapps.shield.enforcement.TrustedClock.now()).apply()
+            .putLong(KEY_LAST_MOCK, TrustedClock.now()).apply()
         return true
     }
 
@@ -36,6 +37,6 @@ object MockLocationGuard {
     fun gpsGenuine(context: Context): Boolean {
         if (lastMockElapsed > 0L && SystemClock.elapsedRealtime() - lastMockElapsed < FLAG_WINDOW_MS) return false
         val last = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_LAST_MOCK, 0L)
-        return last == 0L || com.shahaabapps.shield.enforcement.TrustedClock.now() - last > FLAG_WINDOW_MS
+        return last == 0L || TrustedClock.now() - last > FLAG_WINDOW_MS
     }
 }

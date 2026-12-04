@@ -22,13 +22,15 @@ import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.firebase.child.KidDirectory
 
 class FirebaseGeofenceRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val e2ee: E2eeManager,
     private val authRepository: AuthRepository,
     @ApplicationContext private val context: Context,
-    private val kids: com.shahaabapps.core.firebase.child.KidDirectory,
+    private val kids: KidDirectory,
 ) : GeofenceRepository {
 
     override fun observeGeofences(childId: String): Flow<List<Geofence>> = callbackFlow {
@@ -51,7 +53,7 @@ class FirebaseGeofenceRepository @Inject constructor(
 
     private suspend fun saveOne(childId: String, geofence: Geofence): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("geofence.saveGeofence", "childId=$childId")
+            Diag.action("geofence.saveGeofence", "childId=$childId")
             val doc = if (geofence.id.isBlank()) geofences(childId).document()
             else geofences(childId).document(geofence.id)
             // Non-sensitive fields stay plaintext so the child's enforcement and the
@@ -91,13 +93,13 @@ class FirebaseGeofenceRepository @Inject constructor(
 
     private suspend fun deleteOne(childId: String, geofenceId: String): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("geofence.deleteGeofence", "childId=$childId geofenceId=$geofenceId")
+            Diag.action("geofence.deleteGeofence", "childId=$childId geofenceId=$geofenceId")
             geofences(childId).document(geofenceId).delete().await()
         }
 
     override suspend fun clearEvents(childId: String): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("geofence.clearEvents", "childId=$childId")
+            Diag.action("geofence.clearEvents", "childId=$childId")
             // Firestore has no "delete collection"; page through and batch-delete.
             while (true) {
                 val snap = events(childId).limit(400).get().await()

@@ -13,6 +13,12 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import android.app.Activity
+import android.app.Application
+import android.os.Build
+import android.os.Bundle
+import com.shahaabapps.core.common.Diag
+import java.util.Date
 
 enum class DiagLevel { INFO, WARN, ERROR }
 
@@ -37,9 +43,9 @@ class DiagnosticsLogger @Inject constructor(
     @ApplicationContext private val context: Context,
     private val firestore: FirebaseFirestore,
     private val auth: FirebaseAuth,
-) : com.shahaabapps.core.common.Diag.Sink {
+) : Diag.Sink {
 
-    override fun log(level: com.shahaabapps.core.common.Diag.Level, tag: String, message: String, t: Throwable?) =
+    override fun log(level: Diag.Level, tag: String, message: String, t: Throwable?) =
         log(DiagLevel.valueOf(level.name), tag, message, t)
 
     @Volatile private var started = false
@@ -48,10 +54,10 @@ class DiagnosticsLogger @Inject constructor(
      * Called once from Application.onCreate: becomes the app-wide [Diag] sink and
      * records the app start, sign-in changes, screens, and foreground/background.
      */
-    fun start(app: android.app.Application) {
+    fun start(app: Application) {
         if (started) return
         started = true
-        com.shahaabapps.core.common.Diag.sink = this
+        Diag.sink = this
         info("app", "start ${context.packageName} $appVersion on ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} sdk ${android.os.Build.VERSION.SDK_INT}")
         var lastUid: String? = uid()
         auth.addAuthStateListener { a ->
@@ -63,20 +69,20 @@ class DiagnosticsLogger @Inject constructor(
                 if (now != null) flushSignedOut()
             }
         }
-        app.registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
+        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             private var resumed = 0
-            override fun onActivityResumed(a: android.app.Activity) {
+            override fun onActivityResumed(a: Activity) {
                 if (resumed++ == 0) info("app", "foreground")
                 info("screen", a.javaClass.simpleName)
             }
-            override fun onActivityPaused(a: android.app.Activity) {
+            override fun onActivityPaused(a: Activity) {
                 if (--resumed == 0) info("app", "background")
             }
-            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
-            override fun onActivityStarted(a: android.app.Activity) {}
-            override fun onActivityStopped(a: android.app.Activity) {}
-            override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
-            override fun onActivityDestroyed(a: android.app.Activity) {}
+            override fun onActivityCreated(a: Activity, b: Bundle?) {}
+            override fun onActivityStarted(a: Activity) {}
+            override fun onActivityStopped(a: Activity) {}
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
+            override fun onActivityDestroyed(a: Activity) {}
         })
         // Crashes: record before the default handler kills the process.
         val previous = Thread.getDefaultUncaughtExceptionHandler()
@@ -187,7 +193,7 @@ class DiagnosticsLogger @Inject constructor(
                     mapOf(
                         "at" to FieldValue.serverTimestamp(),
                         "atMillis" to event.atMillis,
-                        "expireAt" to com.google.firebase.Timestamp(java.util.Date(event.atMillis + KEEP_MS)),
+                        "expireAt" to com.google.firebase.Timestamp(Date(event.atMillis + KEEP_MS)),
                         "level" to event.level.name,
                         "tag" to event.tag.take(40),
                         "message" to event.message.take(500),
@@ -196,8 +202,8 @@ class DiagnosticsLogger @Inject constructor(
                         "install" to installId,
                         "app" to context.packageName,
                         "version" to appVersion,
-                        "model" to (android.os.Build.MODEL ?: "").take(60),
-                        "sdk" to android.os.Build.VERSION.SDK_INT,
+                        "model" to (Build.MODEL ?: "").take(60),
+                        "sdk" to Build.VERSION.SDK_INT,
                     ),
                 )
             }

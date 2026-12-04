@@ -23,6 +23,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
 
 /** A travel stop plus the saved place (geofence) it falls inside, if any. */
 data class TravelStopItem(
@@ -64,7 +65,7 @@ class TravelHistoryViewModel @Inject constructor(
 
     private val filters = combine(selectedDate, fromMinute, toMinute) { d, f, t -> Triple(d, f, t) }
 
-    private val base: kotlinx.coroutines.flow.Flow<TravelHistoryUiState> = combine(
+    private val base: Flow<TravelHistoryUiState> = combine(
         trailFlow,
         deviceRepository.observeTravelHistory(childId),
         geofenceRepository.observeGeofences(childId),

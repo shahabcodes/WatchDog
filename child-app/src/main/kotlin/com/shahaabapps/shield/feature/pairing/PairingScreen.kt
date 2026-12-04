@@ -36,6 +36,7 @@ import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.ui.ShieldMark
+import androidx.compose.material3.AlertDialog
 
 private val CREAM = Color(0xFFFFF6E0)
 private val NAVY = Color(0xFF00133F)
@@ -53,7 +54,7 @@ fun PairingScreen(
     val codeError by keysViewModel.error.collectAsStateWithLifecycle()
     val restoring by keysViewModel.restoring.collectAsStateWithLifecycle()
     if (restoring) {
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { },
             title = { Text("Restoring…") },
             text = { Text("Your parent is restoring this phone. Shield will restart in a moment.") },

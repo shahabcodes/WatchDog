@@ -39,6 +39,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.material3.TextButton
 
 /** "Added on the phone": restrictions the child added in Shield, which only a parent removes. */
 @Composable
@@ -94,7 +95,7 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
                             // A compact button: the shared text button fills its width and
                             // squeezed the row's title and details out of sight.
                             trailing = {
-                                androidx.compose.material3.TextButton(onClick = { removing = item }) {
+                                TextButton(onClick = { removing = item }) {
                                     Text("Remove", color = AppTheme.colors.destructive)
                                 }
                             },

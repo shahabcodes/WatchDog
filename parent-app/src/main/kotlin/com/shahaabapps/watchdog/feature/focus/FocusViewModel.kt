@@ -14,14 +14,20 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.shahaabapps.core.firebase.child.ChildRepository
+import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import kotlinx.coroutines.flow.combine
 
 @HiltViewModel
 class FocusViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val focusRepository: FocusRepository,
     appRulesRepository: AppRulesRepository,
-    private val timeZoneRepository: com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository,
-    childRepository: com.shahaabapps.core.firebase.child.ChildRepository,
+    private val timeZoneRepository: ChildTimeZoneRepository,
+    childRepository: ChildRepository,
 ) : ViewModel() {
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
@@ -39,7 +45,7 @@ class FocusViewModel @Inject constructor(
      * The zone schedules follow (the parent's choice, else what Shield reports it
      * uses) and the zone the phone is set to. Either may be "" until known.
      */
-    val zones: StateFlow<ChildZones> = kotlinx.coroutines.flow.combine(
+    val zones: StateFlow<ChildZones> = combine(
         timeZoneRepository.observe(childId),
         childRepository.observeChild(childId),
     ) { parentZone, child ->
@@ -69,8 +75,8 @@ data class ChildZones(val home: String = "", val phone: String = "") {
             zoneOffset(home) != null && zoneOffset(home) != zoneOffset(phone)
 }
 
-internal fun zoneOffset(id: String): java.time.ZoneOffset? =
-    runCatching { java.time.ZoneId.of(id).rules.getOffset(java.time.Instant.now()) }.getOrNull()
+internal fun zoneOffset(id: String): ZoneOffset? =
+    runCatching { ZoneId.of(id).rules.getOffset(Instant.now()) }.getOrNull()
 
 /** "Asia/Dubai" → "Dubai". */
 fun zoneCity(id: String): String =

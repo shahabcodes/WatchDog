@@ -19,12 +19,22 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+import android.content.Context
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.firebase.geofence.GeofenceNameCache
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 
 class FirebaseAuthRepository @Inject constructor(
     private val auth: FirebaseAuth,
     private val messagingTokenRepository: MessagingTokenRepository,
     private val e2eeManager: E2eeManager,
-    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: Context,
 ) : AuthRepository {
 
     // Pending state between a sign-in that needs MFA and its resolution, and between
@@ -48,14 +58,14 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun signUpWithEmail(email: String, password: String): AppResult<String> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("auth.signUpWithEmail")
+            Diag.action("auth.signUpWithEmail")
             val result = auth.createUserWithEmailAndPassword(email, password).await()
             requireNotNull(result.user?.uid) { "Sign-up succeeded but uid was null" }
         }
 
     override suspend fun signInWithEmail(email: String, password: String): AppResult<SignInOutcome> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("auth.signInWithEmail")
+            Diag.action("auth.signInWithEmail")
             try {
                 val result = auth.signInWithEmailAndPassword(email, password).await()
                 SignInOutcome.Success(requireNotNull(result.user?.uid) { "Sign-in succeeded but uid was null" })
@@ -67,7 +77,7 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun resolveMfa(code: String): AppResult<String> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("auth.resolveMfa")
+            Diag.action("auth.resolveMfa")
             val resolver = requireNotNull(pendingResolver) { "No MFA sign-in in progress" }
             val hint = resolver.hints.firstOrNull { it.factorId == TotpMultiFactorGenerator.FACTOR_ID }
                 ?: error("This account's second factor isn't a TOTP authenticator.")
@@ -79,27 +89,27 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun signInAnonymously(): AppResult<String> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("auth.signInAnonymously")
+            Diag.action("auth.signInAnonymously")
             val result = auth.signInAnonymously().await()
             requireNotNull(result.user?.uid) { "Anonymous sign-in returned null uid" }
         }
 
     override suspend fun signInWithCustomToken(token: String): AppResult<String> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("auth.signInWithCustomToken")
+            Diag.action("auth.signInWithCustomToken")
             val result = auth.signInWithCustomToken(token).await()
             requireNotNull(result.user?.uid) { "Sign-in returned null uid" }
         }
 
     override suspend fun sendPasswordReset(email: String): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("auth.sendPasswordReset")
+            Diag.action("auth.sendPasswordReset")
             auth.sendPasswordResetEmail(email).await()
         }
 
     override suspend fun changePassword(newPassword: String): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("auth.changePassword")
+            Diag.action("auth.changePassword")
             requireNotNull(auth.currentUser) { "Not signed in" }.updatePassword(newPassword).await()
             Unit
         }
@@ -111,7 +121,7 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun sendEmailVerification(): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("auth.sendEmailVerification")
+            Diag.action("auth.sendEmailVerification")
             val user = requireNotNull(auth.currentUser) { "Not signed in" }
             user.sendEmailVerification().await()
             Unit
@@ -122,7 +132,7 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun reauthenticate(password: String): AppResult<SignInOutcome> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("auth.reauthenticate")
+            Diag.action("auth.reauthenticate")
             val user = requireNotNull(auth.currentUser) { "Not signed in" }
             val email = requireNotNull(user.email) { "No email on this account" }
             try {
@@ -160,7 +170,7 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun disableMfa(): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("auth.disableMfa")
+            Diag.action("auth.disableMfa")
             val user = requireNotNull(auth.currentUser) { "Not signed in" }
             user.multiFactor.enrolledFactors.forEach { factor ->
                 user.multiFactor.unenroll(factor).await()
@@ -170,7 +180,7 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun generateBackupCodes(): AppResult<List<String>> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("auth.generateBackupCodes")
+            Diag.action("auth.generateBackupCodes")
             val result = functions.getHttpsCallable("generateMfaBackupCodes").callSafely(name = "generateMfaBackupCodes")
             val codes = (result.getData() as? Map<*, *>)?.get("codes") as? List<*>
             requireNotNull(codes) { "No codes returned" }.map { it.toString() }
@@ -214,17 +224,17 @@ class FirebaseAuthRepository @Inject constructor(
             .callSafely(name = "redeemMfaBackupCode", data = hashMapOf("email" to email.trim(), "password" to password, "code" to code.trim()))
     }
 
-    private val _signingOut = kotlinx.coroutines.flow.MutableStateFlow(false)
-    override val signingOut: kotlinx.coroutines.flow.StateFlow<Boolean> = _signingOut
+    private val _signingOut = MutableStateFlow(false)
+    override val signingOut: StateFlow<Boolean> = _signingOut
 
     override suspend fun sessionValid(): Boolean? {
         val user = auth.currentUser ?: return null
         return try {
-            kotlinx.coroutines.withTimeout(15_000) { user.getIdToken(false).await() }
+            withTimeout(15_000) { user.getIdToken(false).await() }
             true
         } catch (e: com.google.firebase.FirebaseNetworkException) {
             null
-        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+        } catch (e: TimeoutCancellationException) {
             null
         } catch (e: com.google.firebase.auth.FirebaseAuthInvalidUserException) {
             false
@@ -244,10 +254,10 @@ class FirebaseAuthRepository @Inject constructor(
         // a half-done sign-out. Each network step is time-limited, so a slow or
         // missing connection delays sign-out by seconds, never forever.
         try {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+            withContext(NonCancellable) {
                 val start = System.currentTimeMillis()
                 val uid = auth.currentUser?.uid
-                com.shahaabapps.core.common.Diag.action("auth.signOut", "uid=${uid ?: "-"}")
+                Diag.action("auth.signOut", "uid=${uid ?: "-"}")
                 // Detach this device's FCM token from the signed-in account BEFORE
                 // signing out (afterwards the delete would be denied).
                 if (uid != null) {
@@ -266,8 +276,8 @@ class FirebaseAuthRepository @Inject constructor(
                 // different account on this device starts clean.
                 e2eeManager.clearSession()
                 backupCodeSignInNotice = false
-                runCatching { com.shahaabapps.core.firebase.geofence.GeofenceNameCache.clear(appContext) }
-                com.shahaabapps.core.common.Diag.info("auth", "sign-out done in ${System.currentTimeMillis() - start}ms")
+                runCatching { GeofenceNameCache.clear(appContext) }
+                Diag.info("auth", "sign-out done in ${System.currentTimeMillis() - start}ms")
             }
         } finally {
             _signingOut.value = false
@@ -277,12 +287,12 @@ class FirebaseAuthRepository @Inject constructor(
     /** One best-effort sign-out step, at most [SIGN_OUT_STEP_MS]; a failure or timeout is logged, not fatal. */
     private suspend fun step(name: String, block: suspend () -> Unit) {
         val start = System.currentTimeMillis()
-        val done = runCatching { kotlinx.coroutines.withTimeoutOrNull(SIGN_OUT_STEP_MS) { block(); true } }
+        val done = runCatching { withTimeoutOrNull(SIGN_OUT_STEP_MS) { block(); true } }
         val ms = System.currentTimeMillis() - start
         when {
-            done.isFailure -> com.shahaabapps.core.common.Diag.warn("auth", "sign-out: $name failed after ${ms}ms", done.exceptionOrNull())
-            done.getOrNull() == null -> com.shahaabapps.core.common.Diag.warn("auth", "sign-out: $name timed out after ${ms}ms")
-            else -> com.shahaabapps.core.common.Diag.info("auth", "sign-out: $name ok ${ms}ms")
+            done.isFailure -> Diag.warn("auth", "sign-out: $name failed after ${ms}ms", done.exceptionOrNull())
+            done.getOrNull() == null -> Diag.warn("auth", "sign-out: $name timed out after ${ms}ms")
+            else -> Diag.info("auth", "sign-out: $name ok ${ms}ms")
         }
     }
 

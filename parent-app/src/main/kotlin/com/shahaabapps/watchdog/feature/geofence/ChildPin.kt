@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.shahaabapps.watchdog.util.OpenFreeMapController
+import android.graphics.Paint
 
 /**
  * The child's live location as their avatar: a gradient disc (the same colours
@@ -53,9 +54,9 @@ fun DrawScope.drawChildPin(
         alpha = alpha,
     )
     val canvas = drawContext.canvas.nativeCanvas
-    val initialPaint = android.graphics.Paint().apply {
+    val initialPaint = Paint().apply {
         color = Color.White.copy(alpha = alpha).toArgb()
-        textAlign = android.graphics.Paint.Align.CENTER
+        textAlign = Paint.Align.CENTER
         textSize = r * 0.95f
         isFakeBoldText = true
         isAntiAlias = true
@@ -63,9 +64,9 @@ fun DrawScope.drawChildPin(
     canvas.drawText(initial, o.x, o.y - (initialPaint.descent() + initialPaint.ascent()) / 2f, initialPaint)
 
     if (name.isNullOrBlank()) return
-    val labelPaint = android.graphics.Paint().apply {
+    val labelPaint = Paint().apply {
         color = Color(0xFF1C1C1E).copy(alpha = alpha).toArgb()
-        textAlign = android.graphics.Paint.Align.CENTER
+        textAlign = Paint.Align.CENTER
         textSize = labelTextPx
         isFakeBoldText = true
         isAntiAlias = true

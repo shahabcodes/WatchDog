@@ -8,6 +8,14 @@ import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.shahaabapps.core.model.DevicePermissions
+import android.app.ActivityManager
+import android.app.NotificationManager
+import android.location.LocationManager
+import android.os.Environment
+import android.provider.Settings
+import com.shahaabapps.core.firebase.e2ee.E2eeManager
+import com.shahaabapps.shield.location.MockLocationGuard
+import java.time.ZoneId
 
 /** Reads the device's current special-access grants into a [DevicePermissions]. */
 object ChildPermissions {
@@ -33,14 +41,14 @@ object ChildPermissions {
         // Full-screen intent is manifest-granted below Android 14; user-toggleable on 14+.
         val fullScreenAlarm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             runCatching {
-                (context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
+                (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
                     .canUseFullScreenIntent()
             }.getOrDefault(false)
         } else {
             true
         }
         val storage = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            runCatching { android.os.Environment.isExternalStorageManager() }.getOrDefault(false)
+            runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
         } else {
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) ==
                 PackageManager.PERMISSION_GRANTED
@@ -51,14 +59,14 @@ object ChildPermissions {
             (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
         }.getOrDefault(false)
         val locationOff = runCatching {
-            val lm = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+            val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) !lm.isLocationEnabled
-            else !(lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ||
-                lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER))
+            else !(lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
         }.getOrDefault(false)
         val bgRestricted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             runCatching {
-                (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager)
+                (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
                     .isBackgroundRestricted
             }.getOrDefault(false)
         } else {
@@ -72,15 +80,15 @@ object ChildPermissions {
             usageAccess = EnforcementPermissions.hasUsageAccess(context),
             adminActive = runCatching { DeviceAdmin.isActive(context) }.getOrDefault(false),
             clockOk = !TrustedClock.clockLooksChanged(),
-            gpsGenuine = com.shahaabapps.shield.location.MockLocationGuard.gpsGenuine(context),
+            gpsGenuine = MockLocationGuard.gpsGenuine(context),
             parentKeysOk = context.getSharedPreferences(
-                com.shahaabapps.core.firebase.e2ee.E2eeManager.PARENT_PINS_PREFS,
-                android.content.Context.MODE_PRIVATE,
-            ).all.keys.none { it.startsWith(com.shahaabapps.core.firebase.e2ee.E2eeManager.PENDING_PREFIX) },
+                E2eeManager.PARENT_PINS_PREFS,
+                Context.MODE_PRIVATE,
+            ).all.keys.none { it.startsWith(E2eeManager.PENDING_PREFIX) },
             adbOff = runCatching {
-                android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.ADB_ENABLED, 0) == 0
+                Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0
             }.getOrDefault(true),
-            phoneZone = java.time.ZoneId.systemDefault().id,
+            phoneZone = ZoneId.systemDefault().id,
             homeZone = ChildZone.zone().id,
             notifications = notifications,
             batteryUnrestricted = battery,

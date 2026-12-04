@@ -32,6 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 
 /**
  * A modern iOS-style segmented control: a translucent track with a frosted
@@ -43,7 +45,7 @@ fun CupertinoSegmentedControl(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    height: androidx.compose.ui.unit.Dp = 44.dp,
+    height: Dp = 44.dp,
 ) {
     val count = options.size.coerceAtLeast(1)
     val accent = AppTheme.colors.accent
@@ -87,7 +89,7 @@ fun CupertinoSegmentedControl(
                             .clip(RoundedCornerShape(9.dp))
                             .selectable(
                                 selected = selected,
-                                role = androidx.compose.ui.semantics.Role.RadioButton,
+                                role = Role.RadioButton,
                                 onClick = { onSelect(i) },
                             ),
                         contentAlignment = Alignment.Center,

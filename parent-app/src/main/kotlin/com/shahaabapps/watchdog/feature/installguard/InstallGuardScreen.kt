@@ -52,6 +52,11 @@ import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.LaunchedEffect
+import com.shahaabapps.core.model.InstallGuard
+import com.shahaabapps.core.ui.components.CupertinoSwitch
+import kotlinx.coroutines.delay
 
 @Composable
 fun InstallGuardScreen(
@@ -62,7 +67,7 @@ fun InstallGuardScreen(
     val loaded by viewModel.loadedGuard.collectAsStateWithLifecycle()
     val apps by viewModel.installedApps.collectAsStateWithLifecycle()
     InstallGuardContent(
-        guard = loaded ?: com.shahaabapps.core.model.InstallGuard(),
+        guard = loaded ?: InstallGuard(),
         loaded = loaded != null,
         startGuide = startGuide,
         apps = apps,
@@ -76,7 +81,7 @@ fun InstallGuardScreen(
 /** The App installs screen itself, without data loading (a debug preview runs it too). */
 @Composable
 fun InstallGuardContent(
-    guard: com.shahaabapps.core.model.InstallGuard,
+    guard: InstallGuard,
     apps: List<InstalledApp>,
     loaded: Boolean = true,
     startGuide: Boolean = false,
@@ -99,17 +104,17 @@ fun InstallGuardContent(
         if (tour != null && !tour.active) tour.start(InstallGuide.stepsFor(currentGuard.enabled))
     }
     var guideStarted by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(startGuide, loaded) {
+    LaunchedEffect(startGuide, loaded) {
         if (startGuide && loaded && !guideStarted) {
             guideStarted = true
-            kotlinx.coroutines.delay(300) // the screen's slide-in
+            delay(300) // the screen's slide-in
             runGuide()
         }
     }
     // The last two controls sit below the whole app list: jump there (and back
     // up) so each step shows at once instead of the tour paging through.
     val tourTarget = tour?.takeIf { it.active }?.current?.target
-    androidx.compose.runtime.LaunchedEffect(tourTarget) {
+    LaunchedEffect(tourTarget) {
         val last = listState.layoutInfo.totalItemsCount - 1
         when (tourTarget) {
             "installs.addByName" -> listState.scrollToItem((last - 1).coerceAtLeast(0))
@@ -171,7 +176,7 @@ fun InstallGuardContent(
                         title = "Control sideloaded installs",
                         subtitle = "Block apps installed or updated from outside the Play Store",
                         showDivider = false,
-                        trailing = { com.shahaabapps.core.ui.components.CupertinoSwitch(checked = guard.enabled, onCheckedChange = onEnabled) },
+                        trailing = { CupertinoSwitch(checked = guard.enabled, onCheckedChange = onEnabled) },
                     )
                 }
             }
@@ -186,7 +191,7 @@ fun InstallGuardContent(
                                 subtitle = if (guard.allowlist) "Everything else is blocked from sideloading"
                                 else "Off: instead, block only the apps I pick below",
                                 showDivider = false,
-                                trailing = { com.shahaabapps.core.ui.components.CupertinoSwitch(checked = guard.allowlist, onCheckedChange = onAllowlist) },
+                                trailing = { CupertinoSwitch(checked = guard.allowlist, onCheckedChange = onAllowlist) },
                             )
                         }
                     }
@@ -220,7 +225,7 @@ fun InstallGuardContent(
                 } else {
                     items(visibleApps, key = { it.packageName }) { app ->
                         RowCard(horizontal = true, modifier = Modifier.animateItem()) {
-                          androidx.compose.foundation.layout.Box(
+                          Box(
                             if (app === visibleApps.first()) Modifier.tourTarget("installs.app") else Modifier,
                           ) {
                             AppToggleRow(
@@ -287,7 +292,7 @@ fun InstallGuardContent(
                             }
                             append("Your child can ask you to allow one. Installs from a computer (USB/adb) can't be stopped this way; you'll be notified instead. Needs All-files access and Accessibility on the child's phone.")
                         },
-                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.secondaryLabel,
                         modifier = Modifier.padding(horizontal = Spacing.lg + Spacing.md, vertical = Spacing.sm).tourTarget("installs.note"),
                     )
@@ -433,6 +438,6 @@ private fun AppToggleRow(
                 )
             }
         }
-        com.shahaabapps.core.ui.components.CupertinoSwitch(checked = checked, onCheckedChange = onCheckedChange)
+        CupertinoSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

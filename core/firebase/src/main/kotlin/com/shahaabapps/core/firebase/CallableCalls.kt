@@ -5,6 +5,7 @@ import com.google.firebase.functions.HttpsCallableReference
 import com.google.firebase.functions.HttpsCallableResult
 import kotlinx.coroutines.tasks.await
 import java.io.IOException
+import com.shahaabapps.core.common.Diag
 
 /** A Cloud Function couldn't be reached (no internet, timeout). */
 class OfflineException : IOException("No internet connection. Connect and try again.")
@@ -19,18 +20,18 @@ suspend fun HttpsCallableReference.callSafely(data: Any? = null, name: String = 
     val start = System.currentTimeMillis()
     return try {
         (if (data == null) call() else call(data)).await().also {
-            com.shahaabapps.core.common.Diag.info("call", "$name ok ${System.currentTimeMillis() - start}ms")
+            Diag.info("call", "$name ok ${System.currentTimeMillis() - start}ms")
         }
     } catch (e: FirebaseFunctionsException) {
         val ms = System.currentTimeMillis() - start
         if (e.isConnectionFailure()) {
-            com.shahaabapps.core.common.Diag.warn("call", "$name offline ${ms}ms")
+            Diag.warn("call", "$name offline ${ms}ms")
             throw OfflineException()
         }
-        com.shahaabapps.core.common.Diag.warn("call", "$name ${e.code}: ${e.message.orEmpty().take(200)} ${ms}ms")
+        Diag.warn("call", "$name ${e.code}: ${e.message.orEmpty().take(200)} ${ms}ms")
         throw e
     } catch (e: IOException) {
-        com.shahaabapps.core.common.Diag.warn("call", "$name offline ${System.currentTimeMillis() - start}ms")
+        Diag.warn("call", "$name offline ${System.currentTimeMillis() - start}ms")
         throw OfflineException()
     }
 }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
 
 /**
  * Firestore layout: `users/{userId}` holds the profile document.
@@ -36,7 +37,7 @@ class FirebaseProfileRepository @Inject constructor(
 
     override suspend fun saveProfile(profile: UserProfile): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("profile.saveProfile")
+            Diag.action("profile.saveProfile")
             firestore.collection(COLLECTION_USERS)
                 .document(profile.id)
                 .set(profile.toMap())

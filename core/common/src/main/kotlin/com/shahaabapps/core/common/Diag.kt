@@ -1,5 +1,8 @@
 package com.shahaabapps.core.common
 
+import java.io.IOException
+
+
 /**
  * App-wide diagnostics entry point, usable from anywhere (receivers, services,
  * extension functions) without injection. The app's diagnostics logger installs
@@ -32,7 +35,7 @@ object Diag {
         fun Throwable.appFrame() = stackTrace.firstOrNull { it.className.startsWith("com.shahaabapps") && !it.className.startsWith("com.shahaabapps.core.common.") }
         val frame = t.appFrame() ?: callSite?.appFrame()
         val where = frame?.let { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" } ?: "?"
-        val offline = generateSequence(t) { it.cause }.any { it is java.io.IOException } ||
+        val offline = generateSequence(t) { it.cause }.any { it is IOException } ||
             t.javaClass.simpleName.contains("Offline")
         val msg = "$where ${t.javaClass.simpleName}: ${t.message.orEmpty().take(200)}"
         if (offline) warn("fail", msg) else error("fail", msg, t)

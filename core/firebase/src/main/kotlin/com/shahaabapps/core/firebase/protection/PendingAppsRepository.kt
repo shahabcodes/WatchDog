@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
 
 /**
  * Apps auto-blocked on install, awaiting parent review.
@@ -47,7 +48,7 @@ class FirebasePendingAppsRepository @Inject constructor(
 
     override suspend fun add(childId: String, app: PendingApp): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("protection.add", "childId=$childId")
+            Diag.action("protection.add", "childId=$childId")
             collection(childId).document(app.packageName).set(
                 mapOf(
                     "packageName" to app.packageName,
@@ -60,7 +61,7 @@ class FirebasePendingAppsRepository @Inject constructor(
 
     override suspend fun remove(childId: String, packageName: String): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("protection.remove", "childId=$childId")
+            Diag.action("protection.remove", "childId=$childId")
             collection(childId).document(packageName).delete().await()
             Unit
         }

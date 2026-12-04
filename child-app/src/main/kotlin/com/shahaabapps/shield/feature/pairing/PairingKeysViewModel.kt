@@ -15,6 +15,12 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import android.content.Context
+import android.content.Intent
+import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * What the pairing screen shows: this device's public key (pinned by the parent
@@ -25,9 +31,9 @@ import javax.inject.Inject
 class PairingKeysViewModel @Inject constructor(
     private val e2eeManager: E2eeManager,
     private val childRepository: ChildRepository,
-    private val authRepository: com.shahaabapps.core.firebase.auth.AuthRepository,
-    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
-    private val diagnostics: com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger,
+    private val authRepository: AuthRepository,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: Context,
+    private val diagnostics: DiagnosticsLogger,
 ) : ViewModel() {
 
     private val _restoring = MutableStateFlow(false)
@@ -70,7 +76,7 @@ class PairingKeysViewModel @Inject constructor(
         // A parent's scan uses up the code shown. Once that request is answered
         // (or Deny was tapped), get a fresh code straight away instead of leaving
         // a dead one up for up to 10 minutes.
-        val refreshNow = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+        val refreshNow = Channel<Unit>(Channel.CONFLATED)
         authRepository.currentUserIdOrNull()?.let { childId ->
             viewModelScope.launch {
                 var hadRequest = false
@@ -88,7 +94,7 @@ class PairingKeysViewModel @Inject constructor(
                         _error.value = null
                         // Refresh ~30 s before expiry (codes last ~10 minutes).
                         val ttl = r.data.expiresAtMillis - System.currentTimeMillis()
-                        kotlinx.coroutines.withTimeoutOrNull((ttl - REFRESH_MARGIN_MS).coerceIn(MIN_REFRESH_MS, MAX_REFRESH_MS)) {
+                        withTimeoutOrNull((ttl - REFRESH_MARGIN_MS).coerceIn(MIN_REFRESH_MS, MAX_REFRESH_MS)) {
                             refreshNow.receive()
                         }
                     }
@@ -105,7 +111,7 @@ class PairingKeysViewModel @Inject constructor(
     /** Every screen and service read the old account id at start: start over as the restored child. */
     private fun restartApp() {
         val intent = appContext.packageManager.getLaunchIntentForPackage(appContext.packageName) ?: return
-        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         appContext.startActivity(intent)
         Runtime.getRuntime().exit(0)
     }

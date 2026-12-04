@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.firebase.child.KidDirectory
+import com.shahaabapps.core.model.AlertSettings
 
 /**
  * Anti-tamper (uninstall) protection settings.
@@ -58,14 +61,14 @@ interface ProtectionRepository {
     suspend fun verifyRemovalPin(pin: String): AppResult<Long>
 
     /** Which alerts parents get for this child (all on by default). */
-    fun observeAlerts(childId: String): Flow<com.shahaabapps.core.model.AlertSettings>
+    fun observeAlerts(childId: String): Flow<AlertSettings>
 
-    suspend fun saveAlerts(childId: String, alerts: com.shahaabapps.core.model.AlertSettings): AppResult<Unit>
+    suspend fun saveAlerts(childId: String, alerts: AlertSettings): AppResult<Unit>
 }
 
 class FirebaseProtectionRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
-    private val kids: com.shahaabapps.core.firebase.child.KidDirectory,
+    private val kids: KidDirectory,
 ) : ProtectionRepository {
 
     override fun observe(childId: String): Flow<ProtectionSettings> = callbackFlow {
@@ -127,7 +130,7 @@ class FirebaseProtectionRepository @Inject constructor(
         newAppsBlocked: Boolean,
     ): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("protection.save", "childId=$childId")
+            Diag.action("protection.save", "childId=$childId")
             val base = mutableMapOf<String, Any>(
                 "uninstallBlocked" to uninstallBlocked,
                 "blockNewApps" to blockNewApps,
@@ -150,7 +153,7 @@ class FirebaseProtectionRepository @Inject constructor(
                         ),
                         SetOptions.merge(),
                     ).await()
-                }.onFailure { com.shahaabapps.core.common.Diag.warn("kid", "shared new-app policy to $sibling failed", it) }
+                }.onFailure { Diag.warn("kid", "shared new-app policy to $sibling failed", it) }
             }
             // The PIN is hashed and stored server-side, out of the child's reach.
             if (newPin != null) {
@@ -162,13 +165,13 @@ class FirebaseProtectionRepository @Inject constructor(
         }
 
     override suspend fun migratePin(childId: String): AppResult<Unit> = runCatchingResult {
-        com.shahaabapps.core.common.Diag.action("protection.migratePin", "childId=$childId")
+        Diag.action("protection.migratePin", "childId=$childId")
         functions.getHttpsCallable("migratePin").callSafely(name = "migratePin", data = hashMapOf("childId" to childId))
         Unit
     }
 
     override suspend fun verifyRemovalPin(pin: String): AppResult<Long> = runCatchingResult {
-        com.shahaabapps.core.common.Diag.action("protection.verifyRemovalPin")
+        Diag.action("protection.verifyRemovalPin")
         val data = functions.getHttpsCallable("verifyRemovalPin")
             .callSafely(name = "verifyRemovalPin", data = hashMapOf("pin" to pin)).getData() as? Map<*, *>
         (data?.get("unlockUntilMillis") as? Number)?.toLong() ?: error("No unlock returned")
@@ -176,10 +179,10 @@ class FirebaseProtectionRepository @Inject constructor(
 
     private val functions get() = com.google.firebase.functions.FirebaseFunctions.getInstance()
 
-    override fun observeAlerts(childId: String): Flow<com.shahaabapps.core.model.AlertSettings> = callbackFlow {
+    override fun observeAlerts(childId: String): Flow<AlertSettings> = callbackFlow {
         val registration = alertsDoc(childId).addSnapshotListener { snapshot, _ ->
             trySend(
-                com.shahaabapps.core.model.AlertSettings(
+                AlertSettings(
                     protectionOff = snapshot?.getBoolean("protectionOff") ?: true,
                     clockChanged = snapshot?.getBoolean("clockChanged") ?: true,
                     fakeGps = snapshot?.getBoolean("fakeGps") ?: true,
@@ -192,9 +195,9 @@ class FirebaseProtectionRepository @Inject constructor(
         awaitClose { registration.remove() }
     }
 
-    override suspend fun saveAlerts(childId: String, alerts: com.shahaabapps.core.model.AlertSettings): AppResult<Unit> =
+    override suspend fun saveAlerts(childId: String, alerts: AlertSettings): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("protection.saveAlerts", "childId=$childId")
+            Diag.action("protection.saveAlerts", "childId=$childId")
             alertsDoc(childId).set(
                 mapOf(
                     "protectionOff" to alerts.protectionOff,

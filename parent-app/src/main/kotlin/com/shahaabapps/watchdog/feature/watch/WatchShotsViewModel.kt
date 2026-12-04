@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 
 /** One visit to a watched app: its captures, newest first. */
 data class WatchSession(
@@ -65,13 +67,13 @@ class WatchShotsViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WatchShotsUiState(selectedApp = selected.value))
 
     /** Reload requests, merged: shots now arrive one by one, often many at once. */
-    private val reloads = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private val reloads = Channel<Unit>(Channel.CONFLATED)
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
             for (unused in reloads) {
                 entries.value = LocalWatchStore.list(context, parentUid, childId)
-                kotlinx.coroutines.delay(RELOAD_GAP_MS)
+                delay(RELOAD_GAP_MS)
             }
         }
         refresh()

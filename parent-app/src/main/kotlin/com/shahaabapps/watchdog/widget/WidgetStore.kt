@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** One child as the map widget shows them. */
 data class WidgetChild(
@@ -66,7 +67,7 @@ object WidgetStore {
      * redraws them: an update with nothing they read changed was skipped, and
      * an answered ask or the next child never showed.
      */
-    val changes = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    val changes = MutableStateFlow(0L)
     private fun changed() { changes.value = changes.value + 1 }
 
     private const val DIR = "widgets"

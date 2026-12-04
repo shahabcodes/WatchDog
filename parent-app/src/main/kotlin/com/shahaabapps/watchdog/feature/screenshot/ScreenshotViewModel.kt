@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Collections
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
 
 /** Progress of a capture the parent just requested. */
 sealed interface CaptureState {
@@ -111,7 +112,7 @@ class ScreenshotViewModel @Inject constructor(
                                 refresh()
                                 // This is the capture the parent was waiting on — done.
                                 if (waiting && millis > newestShotAtRequest) {
-                                    com.shahaabapps.core.common.Diag.info(
+                                    Diag.info(
                                         "screenshot",
                                         "arrived in ${(System.currentTimeMillis() - requestedAt) / 1000}s",
                                     )
@@ -123,7 +124,7 @@ class ScreenshotViewModel @Inject constructor(
                             is AppResult.Failure -> {
                                 // It used to be ignored, so the wait timed out as
                                 // "Couldn't reach the device" though the shot had arrived.
-                                com.shahaabapps.core.common.Diag.warn(
+                                Diag.warn(
                                     "screenshot",
                                     "arrived but couldn't be opened: ${r.error.message}",
                                 )
@@ -191,7 +192,7 @@ class ScreenshotViewModel @Inject constructor(
 
     private fun fail(message: String): CaptureState.Error {
         if (waiting) {
-            com.shahaabapps.core.common.Diag.warn(
+            Diag.warn(
                 "screenshot",
                 "failed after ${(System.currentTimeMillis() - requestedAt) / 1000}s: $message",
             )

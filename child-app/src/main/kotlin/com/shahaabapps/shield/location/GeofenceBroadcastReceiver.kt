@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
 
 /** Receives geofence transitions and reports them to Firestore for the parent. */
 @AndroidEntryPoint
@@ -102,7 +103,7 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
     }
 
     private suspend fun report(childId: String, geofenceId: String, transition: GeofenceTransition, lat: Double, lng: Double, now: Long) {
-        com.shahaabapps.core.common.Diag.info("geofence", "$transition place=$geofenceId src=os")
+        Diag.info("geofence", "$transition place=$geofenceId src=os")
         geofenceRepository.reportEvent(
             childId,
             GeofenceEvent(geofenceId = geofenceId, transition = transition, latitude = lat, longitude = lng, timestampMillis = now),

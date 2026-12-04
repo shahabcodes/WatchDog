@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.firebase.child.KidDirectory
 
 /**
  * Parent policy for sideloaded installs/updates.
@@ -33,7 +35,7 @@ class FirebaseInstallGuardRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val e2ee: E2eeManager,
     private val authRepository: AuthRepository,
-    private val kids: com.shahaabapps.core.firebase.child.KidDirectory,
+    private val kids: KidDirectory,
 ) : InstallGuardRepository {
 
     override fun observe(childId: String): Flow<InstallGuard> = callbackFlow {
@@ -60,7 +62,7 @@ class FirebaseInstallGuardRepository @Inject constructor(
 
     private suspend fun setOne(childId: String, guard: InstallGuard): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("installguard.setGuard", "childId=$childId")
+            Diag.action("installguard.setGuard", "childId=$childId")
             val uid = authRepository.currentUserIdOrNull()
             val sealed = e2ee.sealString(childId, uid, JSONArray(guard.packages).toString(), slot = "settings/installGuard")
             val data: Map<String, Any> = buildMap {

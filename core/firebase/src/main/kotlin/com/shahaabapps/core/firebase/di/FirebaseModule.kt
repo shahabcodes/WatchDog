@@ -43,6 +43,17 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import com.shahaabapps.core.firebase.FirebaseEmulators
+import com.shahaabapps.core.firebase.childlock.ChildLockRepository
+import com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository
+import com.shahaabapps.core.firebase.e2ee.E2eeKeyRepository
+import com.shahaabapps.core.firebase.e2ee.FirebaseE2eeKeyRepository
+import com.shahaabapps.core.firebase.installguard.FirebaseInstallGuardRepository
+import com.shahaabapps.core.firebase.installguard.InstallGuardRepository
+import com.shahaabapps.core.firebase.tracking.FirebaseTrackingRepository
+import com.shahaabapps.core.firebase.tracking.TrackingRepository
+import com.shahaabapps.core.firebase.watch.FirebaseWatchShotRepository
+import com.shahaabapps.core.firebase.watch.WatchShotRepository
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -50,11 +61,11 @@ object FirebaseModule {
 
     @Provides
     @Singleton
-    fun provideFirebaseAuth(): FirebaseAuth = Firebase.auth.also { com.shahaabapps.core.firebase.FirebaseEmulators.connect() }
+    fun provideFirebaseAuth(): FirebaseAuth = Firebase.auth.also { FirebaseEmulators.connect() }
 
     @Provides
     @Singleton
-    fun provideFirestore(): FirebaseFirestore = Firebase.firestore.also { com.shahaabapps.core.firebase.FirebaseEmulators.connect() }.apply {
+    fun provideFirestore(): FirebaseFirestore = Firebase.firestore.also { FirebaseEmulators.connect() }.apply {
         // Explicitly enable on-disk persistence with a larger cache (256 MB) so
         // location writes made while offline are reliably queued on disk and
         // flushed when the connection returns — even across app kills / reboots.
@@ -72,7 +83,7 @@ object FirebaseModule {
 
     @Provides
     @Singleton
-    fun provideStorage(): FirebaseStorage = Firebase.storage.also { com.shahaabapps.core.firebase.FirebaseEmulators.connect() }
+    fun provideStorage(): FirebaseStorage = Firebase.storage.also { FirebaseEmulators.connect() }
 }
 
 @Module
@@ -106,8 +117,8 @@ interface FirebaseBindsModule {
     @Binds
     @Singleton
     fun bindWatchShotRepository(
-        impl: com.shahaabapps.core.firebase.watch.FirebaseWatchShotRepository,
-    ): com.shahaabapps.core.firebase.watch.WatchShotRepository
+        impl: FirebaseWatchShotRepository,
+    ): WatchShotRepository
 
     @Binds
     @Singleton
@@ -143,17 +154,17 @@ interface FirebaseBindsModule {
 
     @Binds
     @Singleton
-    fun bindTrackingRepository(impl: com.shahaabapps.core.firebase.tracking.FirebaseTrackingRepository): com.shahaabapps.core.firebase.tracking.TrackingRepository
+    fun bindTrackingRepository(impl: FirebaseTrackingRepository): TrackingRepository
 
     @Binds
     @Singleton
-    fun bindE2eeKeyRepository(impl: com.shahaabapps.core.firebase.e2ee.FirebaseE2eeKeyRepository): com.shahaabapps.core.firebase.e2ee.E2eeKeyRepository
+    fun bindE2eeKeyRepository(impl: FirebaseE2eeKeyRepository): E2eeKeyRepository
 
     @Binds
     @Singleton
-    fun bindInstallGuardRepository(impl: com.shahaabapps.core.firebase.installguard.FirebaseInstallGuardRepository): com.shahaabapps.core.firebase.installguard.InstallGuardRepository
+    fun bindInstallGuardRepository(impl: FirebaseInstallGuardRepository): InstallGuardRepository
 
     @Binds
     @Singleton
-    fun bindChildLockRepository(impl: com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository): com.shahaabapps.core.firebase.childlock.ChildLockRepository
+    fun bindChildLockRepository(impl: FirebaseChildLockRepository): ChildLockRepository
 }

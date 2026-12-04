@@ -18,6 +18,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.shahaabapps.core.common.Diag
+import com.shahaabapps.shield.R
 
 /**
  * While the parent's "Lock Shield's settings" is on (and no PIN unlock window is
@@ -397,7 +398,7 @@ internal class SettingsGuard(
 
     /** The start of Shield's accessibility description, shown on its switch page. */
     private val descriptionHint: String by lazy {
-        runCatching { service.getString(com.shahaabapps.shield.R.string.accessibility_description) }
+        runCatching { service.getString(R.string.accessibility_description) }
             .getOrDefault("").take(DESCRIPTION_HINT_CHARS)
     }
 

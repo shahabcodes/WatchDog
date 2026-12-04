@@ -56,6 +56,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.shahaabapps.core.ui.theme.LighthouseType
 
 /** Full-screen block overlay shown when a ruled app is opened and must be blocked. */
 @AndroidEntryPoint
@@ -81,7 +82,7 @@ class BlockActivity : ComponentActivity() {
             val themeName by themePreferences.themeModeName.collectAsState(initial = ThemeMode.SYSTEM.name)
             val themeMode = runCatching { ThemeMode.valueOf(themeName) }.getOrDefault(ThemeMode.SYSTEM)
             AppTheme(themeMode = themeMode) {
-                com.shahaabapps.core.ui.theme.LighthouseType {
+                LighthouseType {
                     val dark = isAppDark
                     val bedtime = variant == BlockVariant.BEDTIME
                     SystemBarIcons(lightBackground = !dark && !bedtime)

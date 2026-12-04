@@ -22,6 +22,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.Brand
 import com.shahaabapps.core.ui.theme.Spacing
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 
 /**
  * A gradient hero header with a rounded bottom edge — the app's signature banner.
@@ -72,9 +74,9 @@ fun HeroIconButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    androidx.compose.foundation.layout.Box(
+    Box(
         modifier = Modifier
-            .clip(androidx.compose.foundation.shape.CircleShape)
+            .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.22f))
             .clickable(onClick = onClick)
             .padding(8.dp),

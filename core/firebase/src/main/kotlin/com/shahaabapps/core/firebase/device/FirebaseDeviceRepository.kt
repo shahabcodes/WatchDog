@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import java.util.UUID
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.model.LocationStatus
 
 class FirebaseDeviceRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
@@ -62,7 +64,7 @@ class FirebaseDeviceRepository @Inject constructor(
 
     override suspend fun sendRing(childId: String, message: String): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("device.sendRing", "childId=$childId")
+            Diag.action("device.sendRing", "childId=$childId")
             val data = mapOf(
                 "active" to true,
                 "message" to message,
@@ -74,7 +76,7 @@ class FirebaseDeviceRepository @Inject constructor(
 
     override suspend fun clearRing(childId: String): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("device.clearRing", "childId=$childId")
+            Diag.action("device.clearRing", "childId=$childId")
             live(childId).document(RING).update("active", false).await()
         }
 
@@ -184,7 +186,7 @@ class FirebaseDeviceRepository @Inject constructor(
     }
 
     override suspend fun requestLocation(childId: String): AppResult<Unit> = runCatchingResult {
-        com.shahaabapps.core.common.Diag.action("device.requestLocation", "childId=$childId")
+        Diag.action("device.requestLocation", "childId=$childId")
         firestore.collection(CHILDREN).document(childId)
             .collection(COMMANDS).document(LOCATION)
             .set(mapOf("nonce" to System.currentTimeMillis())).await()
@@ -192,7 +194,7 @@ class FirebaseDeviceRepository @Inject constructor(
     }
 
     override suspend fun requestPermission(childId: String, permission: String): AppResult<Unit> = runCatchingResult {
-        com.shahaabapps.core.common.Diag.action("device.requestPermission", "childId=$childId permission=$permission")
+        Diag.action("device.requestPermission", "childId=$childId permission=$permission")
         firestore.collection(CHILDREN).document(childId)
             .collection(COMMANDS).document("permissionRequest")
             .set(
@@ -207,7 +209,7 @@ class FirebaseDeviceRepository @Inject constructor(
 
     override suspend fun updateLocationStatus(
         childId: String,
-        status: com.shahaabapps.core.model.LocationStatus,
+        status: LocationStatus,
     ): AppResult<Unit> = runCatchingResult {
         live(childId).document(LOCATION_STATUS).set(
             mapOf(
@@ -223,13 +225,13 @@ class FirebaseDeviceRepository @Inject constructor(
         Unit
     }
 
-    override fun observeLocationStatus(childId: String): Flow<com.shahaabapps.core.model.LocationStatus?> = callbackFlow {
+    override fun observeLocationStatus(childId: String): Flow<LocationStatus?> = callbackFlow {
         val registration = live(childId).document(LOCATION_STATUS).addSnapshotListener { snapshot, error ->
             if (error != null || snapshot == null || !snapshot.exists()) {
                 trySend(null); return@addSnapshotListener
             }
             trySend(
-                com.shahaabapps.core.model.LocationStatus(
+                LocationStatus(
                     state = snapshot.getString("state") ?: "",
                     lastOutcome = snapshot.getString("lastOutcome") ?: "",
                     lastOutcomeMillis = snapshot.getLong("lastOutcomeMillis") ?: 0L,

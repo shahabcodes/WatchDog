@@ -15,6 +15,8 @@ import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.firebase.child.KidDirectory
 
 /**
  * Focus schedules (Bedtime / School) that auto-block apps on the child device.
@@ -34,7 +36,7 @@ class FirebaseFocusRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val e2ee: E2eeManager,
     private val authRepository: AuthRepository,
-    private val kids: com.shahaabapps.core.firebase.child.KidDirectory,
+    private val kids: KidDirectory,
 ) : FocusRepository {
 
     override fun observe(childId: String): Flow<FocusSettings> = callbackFlow {
@@ -55,7 +57,7 @@ class FirebaseFocusRepository @Inject constructor(
 
     private suspend fun saveOne(childId: String, settings: FocusSettings): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("focus.save", "childId=$childId")
+            Diag.action("focus.save", "childId=$childId")
             val uid = authRepository.currentUserIdOrNull()
             val json = JSONObject()
                 .put("bedtime", settings.bedtime.toJson())

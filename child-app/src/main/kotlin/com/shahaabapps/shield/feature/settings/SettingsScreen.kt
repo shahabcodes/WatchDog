@@ -36,6 +36,10 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.feature.pairing.QrCodeGenerator
 import com.shahaabapps.shield.ui.ThemeViewModel
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import com.shahaabapps.core.ui.components.AppDialog
 
 @Composable
 fun SettingsScreen(
@@ -90,7 +94,7 @@ fun SettingsScreen(
 
     if (showCode) {
         val content = qrContent
-        com.shahaabapps.core.ui.components.AppDialog(
+        AppDialog(
             onDismiss = { showCode = false },
             title = "Secure code",
             icon = Icons.Filled.QrCode2,
@@ -100,7 +104,7 @@ fun SettingsScreen(
                 Text(
                     "In Watch Dog, tap \"Verify\" on this child, then scan this code.",
                     color = AppTheme.colors.secondaryLabel,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                 )
                 if (content != null) {
                     Image(
@@ -127,7 +131,7 @@ fun SettingsScreen(
  */
 @Composable
 private fun ShieldAbout() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val version = remember {
         runCatching {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -136,21 +140,21 @@ private fun ShieldAbout() {
     }
     CupertinoCard {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Shield", style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+            Text("Shield", style = MaterialTheme.typography.titleLarge)
             Text(
                 "Keeps this phone safe and connected to your family.",
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 color = AppTheme.colors.secondaryLabel,
             )
             Text(
                 version,
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 color = AppTheme.colors.accent,
                 modifier = Modifier.padding(top = 4.dp),
             )
             Text(
                 "Maps © OpenFreeMap · OpenStreetMap contributors",
-                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.padding(top = 4.dp),
             )

@@ -21,6 +21,20 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
+import com.shahaabapps.core.firebase.e2ee.E2eeManager
+import com.shahaabapps.core.firebase.e2ee.E2eeMigrator
+import com.shahaabapps.core.firebase.installguard.InstallGuardRepository
+import com.shahaabapps.core.firebase.protection.ProtectionRepository
+import com.shahaabapps.core.firebase.tracking.TrackingRepository
+import com.shahaabapps.core.firebase.usage.ChildDay
+import com.shahaabapps.core.model.BatteryStats
+import com.shahaabapps.core.model.DevicePermissions
+import com.shahaabapps.core.model.GeoMath
+import com.shahaabapps.core.model.LocationStatus
+import com.shahaabapps.core.model.TrackingMode
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** One app's screen-time today, for the dashboard usage chart. */
 data class AppUsageItem(
@@ -47,29 +61,29 @@ data class OverviewUiState(
     val charging: Boolean = false,
     val batteryDrainPerHour: Double = 0.0,
     val temperatureTenthsC: Int = 0,
-    val batteryStats: com.shahaabapps.core.model.BatteryStats? = null,
-    val permissions: com.shahaabapps.core.model.DevicePermissions? = null,
+    val batteryStats: BatteryStats? = null,
+    val permissions: DevicePermissions? = null,
     val lastSeenMillis: Long = 0L,
     val deviceModel: String = "",
     val topApps: List<AppUsageItem> = emptyList(),
     val loading: Boolean = true,
 )
 
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class OverviewViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val deviceRepository: DeviceRepository,
-    private val trackingRepository: com.shahaabapps.core.firebase.tracking.TrackingRepository,
+    private val trackingRepository: TrackingRepository,
     usageRepository: UsageRepository,
     appRulesRepository: AppRulesRepository,
     geofenceRepository: GeofenceRepository,
     childRepository: ChildRepository,
-    e2eeManager: com.shahaabapps.core.firebase.e2ee.E2eeManager,
-    e2eeMigrator: com.shahaabapps.core.firebase.e2ee.E2eeMigrator,
-    installGuardRepository: com.shahaabapps.core.firebase.installguard.InstallGuardRepository,
-    protectionRepository: com.shahaabapps.core.firebase.protection.ProtectionRepository,
-    childDay: com.shahaabapps.core.firebase.usage.ChildDay,
+    e2eeManager: E2eeManager,
+    e2eeMigrator: E2eeMigrator,
+    installGuardRepository: InstallGuardRepository,
+    protectionRepository: ProtectionRepository,
+    childDay: ChildDay,
 ) : ViewModel() {
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
@@ -99,7 +113,7 @@ class OverviewViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Child-reported location-pipeline diagnostic (plaintext), for the health card. */
-    val locationStatus: StateFlow<com.shahaabapps.core.model.LocationStatus?> =
+    val locationStatus: StateFlow<LocationStatus?> =
         deviceRepository.observeLocationStatus(childId)
             .distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -125,7 +139,7 @@ class OverviewViewModel @Inject constructor(
         geofences
             .filter { it.active }
             .mapNotNull { g ->
-                val d = com.shahaabapps.core.model.GeoMath.distanceMeters(
+                val d = GeoMath.distanceMeters(
                     loc.latitude, loc.longitude, g.latitude, g.longitude,
                 )
                 if (d <= g.radiusMeters) g.name.ifBlank { "a saved place" } to d else null
@@ -195,7 +209,7 @@ class OverviewViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OverviewUiState())
 
-    private val _isRefreshing = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing
 
     /**
@@ -207,7 +221,7 @@ class OverviewViewModel @Inject constructor(
         viewModelScope.launch {
             _isRefreshing.value = true
             runCatching { deviceRepository.requestLocation(childId) }
-            kotlinx.coroutines.delay(1_200)
+            delay(1_200)
             _isRefreshing.value = false
         }
     }
@@ -222,11 +236,11 @@ class OverviewViewModel @Inject constructor(
     }
 
     /** The current location-tracking accuracy mode for this child. */
-    val trackingMode: StateFlow<com.shahaabapps.core.model.TrackingMode> =
+    val trackingMode: StateFlow<TrackingMode> =
         trackingRepository.observe(childId)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.shahaabapps.core.model.TrackingMode.DEFAULT)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackingMode.DEFAULT)
 
-    fun setTrackingMode(mode: com.shahaabapps.core.model.TrackingMode) {
+    fun setTrackingMode(mode: TrackingMode) {
         viewModelScope.launch { trackingRepository.setMode(childId, mode) }
     }
 

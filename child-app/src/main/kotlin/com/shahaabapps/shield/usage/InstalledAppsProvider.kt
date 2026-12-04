@@ -10,6 +10,8 @@ import com.shahaabapps.core.model.InstalledApp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
 import javax.inject.Inject
+import android.content.pm.ApplicationInfo
+import android.os.Build
 
 /**
  * Lists the launchable (user-facing) apps on the device. Uses the launcher
@@ -37,7 +39,7 @@ class InstalledAppsProvider @Inject constructor(
                         pm.getPackageInfo(pkg, 0).firstInstallTime
                     }.getOrDefault(0L),
                     preinstalled = (info.activityInfo?.applicationInfo?.flags ?: 0) and
-                        (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0,
+                        (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0,
                 )
             }
             .distinctBy { it.packageName }
@@ -52,7 +54,7 @@ class InstalledAppsProvider @Inject constructor(
         drawable.draw(canvas)
         val stream = ByteArrayOutputStream()
         @Suppress("DEPRECATION")
-        val format = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+        val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Bitmap.CompressFormat.WEBP_LOSSY
         } else {
             Bitmap.CompressFormat.WEBP

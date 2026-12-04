@@ -15,6 +15,7 @@ import java.util.Collections
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import android.location.Address
 
 /**
  * Reverse-geocodes coordinates to a short street/area label using Android's
@@ -59,7 +60,7 @@ class AddressResolver @Inject constructor(
      * Picks the most street-specific label across the geocoder's candidates: a
      * street (with number when known) first, then neighbourhood, then city.
      */
-    private fun bestLabel(results: List<android.location.Address>): String? {
+    private fun bestLabel(results: List<Address>): String? {
         results.firstOrNull { !it.thoroughfare.isNullOrBlank() }?.let { a ->
             val number = a.subThoroughfare
             return if (!number.isNullOrBlank()) "$number ${a.thoroughfare}" else a.thoroughfare

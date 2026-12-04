@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.components.AppLoader
 
 @Composable
 fun LoadingScreen(modifier: Modifier = Modifier) {
@@ -26,7 +27,7 @@ fun LoadingScreen(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        com.shahaabapps.core.ui.components.AppLoader(size = 46.dp)
+        AppLoader(size = 46.dp)
         Text(
             text = "Setting up Shield…",
             style = MaterialTheme.typography.bodyMedium,

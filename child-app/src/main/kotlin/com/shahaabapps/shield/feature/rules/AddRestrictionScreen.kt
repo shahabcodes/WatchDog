@@ -68,6 +68,9 @@ import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.SectionHeader
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Color
+import com.shahaabapps.core.model.FocusName
 
 /**
  * "Added on this phone", for the top of the Rules screen: what was added here,
@@ -289,7 +292,7 @@ private fun AppPicker(apps: List<InstalledApp>, onPick: (InstalledApp) -> Unit) 
                             }
                         }
                         if (i < shown.lastIndex) {
-                            androidx.compose.material3.HorizontalDivider(
+                            HorizontalDivider(
                                 color = AppTheme.colors.separator,
                                 modifier = Modifier.padding(start = Spacing.md + 36.dp + Spacing.md),
                             )
@@ -337,9 +340,9 @@ private fun LimitDetails(app: InstalledApp?, onDone: (Int) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HoursDetails(kind: ChildLockKind, app: InstalledApp?, onDone: (TimeWindow, com.shahaabapps.core.model.FocusName) -> Unit) {
+private fun HoursDetails(kind: ChildLockKind, app: InstalledApp?, onDone: (TimeWindow, FocusName) -> Unit) {
     val quiet = kind == ChildLockKind.QUIET_TIME
-    var name by remember { mutableStateOf(com.shahaabapps.core.model.FocusName.BEDTIME) }
+    var name by remember { mutableStateOf(FocusName.BEDTIME) }
     var start by remember { mutableStateOf(if (quiet) 21 * 60 else 16 * 60) }
     var end by remember { mutableStateOf(if (quiet) 7 * 60 else 18 * 60) }
     var days by remember { mutableStateOf(setOf(1, 2, 3, 4, 5, 6, 7)) }
@@ -353,9 +356,9 @@ private fun HoursDetails(kind: ChildLockKind, app: InstalledApp?, onDone: (TimeW
             SectionHeader(text = "Show it as", modifier = Modifier.padding(start = Spacing.md))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 listOf(
-                    com.shahaabapps.core.model.FocusName.BEDTIME to "Bedtime",
-                    com.shahaabapps.core.model.FocusName.SCHOOL to "School",
-                    com.shahaabapps.core.model.FocusName.QUIET to "Quiet time",
+                    FocusName.BEDTIME to "Bedtime",
+                    FocusName.SCHOOL to "School",
+                    FocusName.QUIET to "Quiet time",
                 ).forEach { (n, label) -> Chip(label, selected = n == name) { name = n } }
             }
         }
@@ -471,10 +474,10 @@ private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (selected) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp))
+                Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
             }
-            Text(text, color = if (selected) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+            Text(text, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

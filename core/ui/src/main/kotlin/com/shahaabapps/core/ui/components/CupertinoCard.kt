@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import androidx.compose.foundation.BorderStroke
 
 /**
  * A rounded, softly elevated content card — friendly, pastel-era styling.
@@ -26,7 +27,7 @@ fun CupertinoCard(
         color = AppTheme.colors.card,
         tonalElevation = 0.dp,
         shadowElevation = 1.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, AppTheme.colors.separator),
+        border = BorderStroke(1.dp, AppTheme.colors.separator),
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),

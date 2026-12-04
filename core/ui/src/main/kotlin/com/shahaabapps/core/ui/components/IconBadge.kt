@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 
 /**
  * An iOS Settings-style icon tile (matching Browse Safe): a solid rounded-square
@@ -22,7 +23,7 @@ fun IconBadge(
     icon: ImageVector,
     tint: Color,
     modifier: Modifier = Modifier,
-    size: androidx.compose.ui.unit.Dp = 38.dp,
+    size: Dp = 38.dp,
 ) {
     Box(
         modifier = modifier

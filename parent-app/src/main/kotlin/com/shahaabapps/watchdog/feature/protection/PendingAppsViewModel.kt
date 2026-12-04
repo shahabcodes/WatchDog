@@ -13,13 +13,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.firebase.request.RequestRepository
+import com.shahaabapps.core.model.AppRule
+import com.shahaabapps.core.model.RequestStatus
 
 @HiltViewModel
 class PendingAppsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val pendingAppsRepository: PendingAppsRepository,
     private val appRulesRepository: AppRulesRepository,
-    private val requestRepository: com.shahaabapps.core.firebase.request.RequestRepository,
+    private val requestRepository: RequestRepository,
 ) : ViewModel() {
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
@@ -33,9 +37,9 @@ class PendingAppsViewModel @Inject constructor(
         viewModelScope.launch {
             val saved = appRulesRepository.saveAppRule(
                 childId,
-                com.shahaabapps.core.model.AppRule(packageName = packageName, appLabel = label, watchEverySeconds = 60),
+                AppRule(packageName = packageName, appLabel = label, watchEverySeconds = 60),
             )
-            if (saved is com.shahaabapps.core.common.AppResult.Success) {
+            if (saved is AppResult.Success) {
                 pendingAppsRepository.remove(childId, packageName)
                 answerRequestsFor(packageName, approved = true)
             }
@@ -58,7 +62,7 @@ class PendingAppsViewModel @Inject constructor(
      */
     private suspend fun answerRequestsFor(packageName: String, approved: Boolean) {
         val pending = runCatching { requestRepository.observe(childId, 30).first() }.getOrDefault(emptyList())
-            .filter { it.status == com.shahaabapps.core.model.RequestStatus.PENDING && it.appPackage == packageName }
+            .filter { it.status == RequestStatus.PENDING && it.appPackage == packageName }
         for (r in pending) runCatching { requestRepository.respond(childId, r.id, approved) }
     }
 
@@ -72,9 +76,9 @@ class PendingAppsViewModel @Inject constructor(
         viewModelScope.launch {
             val saved = appRulesRepository.saveAppRule(
                 childId,
-                com.shahaabapps.core.model.AppRule(packageName = packageName, appLabel = label, blocked = true),
+                AppRule(packageName = packageName, appLabel = label, blocked = true),
             )
-            if (saved is com.shahaabapps.core.common.AppResult.Success) {
+            if (saved is AppResult.Success) {
                 pendingAppsRepository.remove(childId, packageName)
                 answerRequestsFor(packageName, approved = false)
             }

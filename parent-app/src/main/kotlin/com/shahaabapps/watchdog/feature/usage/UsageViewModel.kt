@@ -25,6 +25,22 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
+import android.content.Context
+import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.firebase.child.ChildRepository
+import com.shahaabapps.core.firebase.protection.PendingAppsRepository
+import com.shahaabapps.core.firebase.protection.ProtectionRepository
+import com.shahaabapps.core.firebase.request.RequestRepository
+import com.shahaabapps.core.firebase.usage.ChildDay
+import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.model.RequestStatus
+import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.watchdog.feature.watch.LocalWatchStore
+import com.shahaabapps.watchdog.feature.watch.WatchShotSync
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 enum class AppSort(val label: String) {
     USED("Used time"),
@@ -76,20 +92,20 @@ data class UsageUiState(
 /** A snackbar after a rule change: what happened, and how to take it back (if it can be). */
 class RuleNotice(val message: String, val undo: (() -> Unit)? = null)
 
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class UsageViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     usageRepository: UsageRepository,
     private val appRulesRepository: AppRulesRepository,
-    private val pendingAppsRepository: com.shahaabapps.core.firebase.protection.PendingAppsRepository,
-    protectionRepository: com.shahaabapps.core.firebase.protection.ProtectionRepository,
-    watchShotSync: com.shahaabapps.watchdog.feature.watch.WatchShotSync,
-    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
-    private val authRepository: com.shahaabapps.core.firebase.auth.AuthRepository,
-    private val requestRepository: com.shahaabapps.core.firebase.request.RequestRepository,
-    childDay: com.shahaabapps.core.firebase.usage.ChildDay,
-    childRepository: com.shahaabapps.core.firebase.child.ChildRepository,
+    private val pendingAppsRepository: PendingAppsRepository,
+    protectionRepository: ProtectionRepository,
+    watchShotSync: WatchShotSync,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
+    private val authRepository: AuthRepository,
+    private val requestRepository: RequestRepository,
+    childDay: ChildDay,
+    childRepository: ChildRepository,
 ) : ViewModel() {
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
@@ -123,10 +139,10 @@ class UsageViewModel @Inject constructor(
     }
 
     private fun countShotsToday() {
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val start = LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        viewModelScope.launch(Dispatchers.IO) {
+            val start = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
             val uid = authRepository.currentUserIdOrNull() ?: return@launch
-            shotsToday.value = com.shahaabapps.watchdog.feature.watch.LocalWatchStore
+            shotsToday.value = LocalWatchStore
                 .list(context, uid, childId).count { it.capturedAtMillis >= start && it.file != null }
         }
     }
@@ -190,28 +206,28 @@ class UsageViewModel @Inject constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** The child's pending "remove the set hours" asks, by app package. */
-    val hoursAsks: StateFlow<Map<String, com.shahaabapps.core.model.TimeRequest>> =
+    val hoursAsks: StateFlow<Map<String, TimeRequest>> =
         requestRepository.observe(childId, 30)
             .map { list ->
                 list.filter {
-                    it.status == com.shahaabapps.core.model.RequestStatus.PENDING &&
-                        it.kind == com.shahaabapps.core.model.RequestKind.LIFT_HOURS && it.appPackage.isNotBlank()
+                    it.status == RequestStatus.PENDING &&
+                        it.kind == RequestKind.LIFT_HOURS && it.appPackage.isNotBlank()
                 }.associateBy { it.appPackage }
             }
             .catch { emit(emptyMap()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Approve the child's ask: the app keeps its rule but loses its hours. */
-    fun liftHours(request: com.shahaabapps.core.model.TimeRequest) {
+    fun liftHours(request: TimeRequest) {
         viewModelScope.launch {
             val current = runCatching { appRulesRepository.observeAppRules(childId).first() }.getOrDefault(emptyList())
                 .firstOrNull { it.packageName == request.appPackage }
             val saved = if (current != null) {
                 appRulesRepository.saveAppRule(childId, current.copy(schedule = emptyList(), scheduleBlocks = false))
             } else {
-                com.shahaabapps.core.common.AppResult.Success(Unit)
+                AppResult.Success(Unit)
             }
-            if (saved is com.shahaabapps.core.common.AppResult.Success) {
+            if (saved is AppResult.Success) {
                 requestRepository.respond(childId, request.id, true, 0L)
                 val app = current?.appLabel?.ifBlank { null } ?: request.appPackage
                 notify("Set times removed from $app for $whoName")
@@ -222,7 +238,7 @@ class UsageViewModel @Inject constructor(
     }
 
     /** Keep the hours: decline the child's ask. */
-    fun declineHoursAsk(request: com.shahaabapps.core.model.TimeRequest) {
+    fun declineHoursAsk(request: TimeRequest) {
         viewModelScope.launch { requestRepository.respond(childId, request.id, false, 0L) }
     }
 
@@ -254,15 +270,15 @@ class UsageViewModel @Inject constructor(
         val previous = uiState.value.rows.firstOrNull { it.app.packageName == app.packageName }?.rule
         viewModelScope.launch {
             val saved = appRulesRepository.saveAppRule(childId, rule)
-            if (clearReview && saved is com.shahaabapps.core.common.AppResult.Success) {
+            if (clearReview && saved is AppResult.Success) {
                 pendingAppsRepository.remove(childId, app.packageName)
             }
             // Hours removed by hand (or the app blocked/limited without hours):
             // a waiting "remove the hours" ask is answered yes.
-            if (schedule.isEmpty() && saved is com.shahaabapps.core.common.AppResult.Success) {
+            if (schedule.isEmpty() && saved is AppResult.Success) {
                 hoursAsks.value[app.packageName]?.let { requestRepository.respond(childId, it.id, true, 0L) }
             }
-            if (saved is com.shahaabapps.core.common.AppResult.Success) {
+            if (saved is AppResult.Success) {
                 notify(ruleSavedMessage(app.label, rule, child.value?.name)) { restore(app.packageName, previous) }
             } else {
                 notify(couldNotSave)
@@ -285,7 +301,7 @@ class UsageViewModel @Inject constructor(
         val previous = uiState.value.rows.firstOrNull { it.app.packageName == packageName }?.rule
         viewModelScope.launch {
             val removed = appRulesRepository.deleteAppRule(childId, packageName)
-            if (removed is com.shahaabapps.core.common.AppResult.Success) {
+            if (removed is AppResult.Success) {
                 val app = previous?.appLabel?.ifBlank { null } ?: packageName
                 val undo: (() -> Unit)? = previous?.let { rule -> { restore(packageName, rule) } }
                 notify("Rule removed from $app for $whoName", undo)

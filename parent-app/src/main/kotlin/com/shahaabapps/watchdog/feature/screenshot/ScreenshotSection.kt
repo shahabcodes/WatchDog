@@ -64,6 +64,18 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import android.content.ContentValues
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.SecureFlagPolicy
+import com.shahaabapps.core.ui.components.AppLoader
+import com.shahaabapps.core.ui.components.ConfirmDialog
 
 /**
  * Dashboard "Screen" control: request a screenshot of the child's screen and browse
@@ -82,7 +94,7 @@ fun ScreenshotSection(
     val waiting = captureState is CaptureState.Working
     val error = captureState as? CaptureState.Error
     val listState = rememberLazyListState()
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
 
     // Scroll the gallery to the newest (index 0) so it's visible after capture.
     LaunchedEffect(shots.firstOrNull()?.capturedAtMillis) {
@@ -171,7 +183,7 @@ fun ScreenshotSection(
     }
 
     if (confirmDeleteAll) {
-        com.shahaabapps.core.ui.components.ConfirmDialog(
+        ConfirmDialog(
             title = "Delete all screenshots?",
             message = "This removes all ${shots.size} screenshot${if (shots.size == 1) "" else "s"} from this device. This can't be undone.",
             confirmText = "Delete all",
@@ -186,7 +198,7 @@ fun ScreenshotSection(
 }
 
 @Composable
-private fun BulkAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, onClick: () -> Unit) {
+private fun BulkAction(icon: ImageVector, label: String, tint: Color, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 4.dp, horizontal = 2.dp),
@@ -209,7 +221,7 @@ private fun CaptureButton(waiting: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         if (waiting) {
-            com.shahaabapps.core.ui.components.AppLoader(size = 18.dp, color = Color.White, strokeWidth = 2.dp)
+            AppLoader(size = 18.dp, color = Color.White, strokeWidth = 2.dp)
         } else {
             Text("Capture", color = Color.White, fontWeight = FontWeight.SemiBold)
         }
@@ -257,12 +269,12 @@ internal fun ScreenshotViewer(
         LaunchedEffect(Unit) { onClose() }
         return
     }
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     // Deleting one screenshot asks first, with the same dialog as deleting several
     // (it used to delete at once, a tap away from Share and Save).
     var confirmDelete by remember { mutableStateOf<LocalShot?>(null) }
     confirmDelete?.let { shot ->
-        com.shahaabapps.core.ui.components.ConfirmDialog(
+        ConfirmDialog(
             title = "Delete this screenshot?",
             message = "It's removed from this phone and won't download again. This can't be undone.",
             confirmText = "Delete",
@@ -289,7 +301,7 @@ internal fun ScreenshotViewer(
         onDismissRequest = onClose,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn,
+            securePolicy = SecureFlagPolicy.SecureOn,
         ),
     ) {
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 1f - dismissProgress * 0.75f))) {
@@ -302,7 +314,7 @@ internal fun ScreenshotViewer(
                 )
             }
 
-            androidx.compose.animation.AnimatedVisibility(
+            AnimatedVisibility(
                 visible = chromeVisible && dismissProgress == 0f,
                 enter = fadeIn(),
                 exit = fadeOut(),
@@ -351,7 +363,7 @@ private fun ZoomableImage(
     onDismiss: () -> Unit,
 ) {
     var scale by remember(shot.file.path) { mutableStateOf(1f) }
-    var offset by remember(shot.file.path) { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var offset by remember(shot.file.path) { mutableStateOf(Offset.Zero) }
     var dragY by remember(shot.file.path) { mutableStateOf(0f) }
     Box(
         modifier = Modifier
@@ -375,7 +387,7 @@ private fun ZoomableImage(
                             scale > 1f || multiTouch -> {
                                 val zoom = event.calculateZoom()
                                 scale = (scale * zoom).coerceIn(1f, 5f)
-                                offset = if (scale > 1f) offset + pan else androidx.compose.ui.geometry.Offset.Zero
+                                offset = if (scale > 1f) offset + pan else Offset.Zero
                                 event.changes.forEach { if (it.pressed) it.consume() }
                             }
                             else -> {
@@ -408,7 +420,7 @@ private fun ZoomableImage(
                     onDoubleTap = {
                         if (scale > 1f) {
                             scale = 1f
-                            offset = androidx.compose.ui.geometry.Offset.Zero
+                            offset = Offset.Zero
                         } else {
                             scale = 2.5f
                         }
@@ -441,24 +453,24 @@ private fun mimeFor(shot: LocalShot): String =
 /** Writes one screenshot into the device gallery; returns success (no toast). */
 private fun writeToGallery(context: Context, shot: LocalShot): Boolean = runCatching {
     val name = "WatchDog_${shot.capturedAtMillis}.${shot.file.extension.ifBlank { "jpg" }}"
-    val values = android.content.ContentValues().apply {
-        put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name)
-        put(android.provider.MediaStore.Images.Media.MIME_TYPE, mimeFor(shot))
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, name)
+        put(MediaStore.Images.Media.MIME_TYPE, mimeFor(shot))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             put(
-                android.provider.MediaStore.Images.Media.RELATIVE_PATH,
-                android.os.Environment.DIRECTORY_PICTURES + "/WatchDog",
+                MediaStore.Images.Media.RELATIVE_PATH,
+                Environment.DIRECTORY_PICTURES + "/WatchDog",
             )
-            put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+            put(MediaStore.Images.Media.IS_PENDING, 1)
         }
     }
     val resolver = context.contentResolver
-    val uri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
         ?: return@runCatching false
     resolver.openOutputStream(uri)?.use { out -> shot.file.inputStream().use { it.copyTo(out) } }
-    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         values.clear()
-        values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+        values.put(MediaStore.Images.Media.IS_PENDING, 0)
         resolver.update(uri, values, null, null)
     }
     true
@@ -466,19 +478,19 @@ private fun writeToGallery(context: Context, shot: LocalShot): Boolean = runCatc
 
 private fun saveToGallery(context: Context, shot: LocalShot) {
     val ok = writeToGallery(context, shot)
-    android.widget.Toast.makeText(
+    Toast.makeText(
         context,
         if (ok) "Saved to gallery" else "Couldn't save to gallery",
-        android.widget.Toast.LENGTH_SHORT,
+        Toast.LENGTH_SHORT,
     ).show()
 }
 
 private fun saveAllToGallery(context: Context, shots: List<LocalShot>) {
     val saved = shots.count { writeToGallery(context, it) }
-    android.widget.Toast.makeText(
+    Toast.makeText(
         context,
         if (saved > 0) "Saved $saved of ${shots.size} to gallery" else "Couldn't save to gallery",
-        android.widget.Toast.LENGTH_SHORT,
+        Toast.LENGTH_SHORT,
     ).show()
 }
 

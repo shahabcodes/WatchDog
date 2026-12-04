@@ -11,12 +11,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
+import com.shahaabapps.shield.enforcement.PhoneLocks
 
 /** Whether the parent has turned the install guard on (child needs storage access then). */
 @HiltViewModel
 class InstallGuardStatusViewModel @Inject constructor(
     authRepository: AuthRepository,
-    phoneLocks: com.shahaabapps.shield.enforcement.PhoneLocks,
+    phoneLocks: PhoneLocks,
 ) : ViewModel() {
     val enabled: StateFlow<Boolean> =
         (authRepository.currentUserIdOrNull()

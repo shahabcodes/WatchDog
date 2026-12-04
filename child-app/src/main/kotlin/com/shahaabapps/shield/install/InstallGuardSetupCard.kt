@@ -20,6 +20,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
+import android.content.Context
+import android.content.pm.PackageManager
+import com.shahaabapps.shield.enforcement.GrantPass
 
 /**
  * Shown on the child's setup screen only when the parent has turned the install
@@ -53,7 +56,7 @@ fun InstallGuardSetupCard(
             onClick = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     // "Lock Shield's settings" would bounce the page otherwise.
-                    com.shahaabapps.shield.enforcement.GrantPass.open(context, "storage")
+                    GrantPass.open(context, "storage")
                     runCatching {
                         context.startActivity(
                             Intent(
@@ -77,8 +80,8 @@ fun InstallGuardSetupCard(
     }
 }
 
-private fun hasStorageAccess(context: android.content.Context): Boolean = when {
+private fun hasStorageAccess(context: Context): Boolean = when {
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> Environment.isExternalStorageManager()
     else -> ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_EXTERNAL_STORAGE) ==
-        android.content.pm.PackageManager.PERMISSION_GRANTED
+        PackageManager.PERMISSION_GRANTED
 }

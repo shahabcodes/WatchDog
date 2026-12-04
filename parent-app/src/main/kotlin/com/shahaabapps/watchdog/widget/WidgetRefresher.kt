@@ -30,6 +30,10 @@ import org.maplibre.android.MapLibre
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.snapshotter.MapSnapshotter
 import kotlin.coroutines.resume
+import com.shahaabapps.watchdog.messaging.AskText
+import com.shahaabapps.watchdog.messaging.BellLog
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -68,7 +72,7 @@ object WidgetRefresher {
         val uid = d.auth().currentUserIdOrNull()
         if (uid == null) {
             WidgetStore.clear(app)
-            com.shahaabapps.watchdog.messaging.BellLog.clear(app)
+            BellLog.clear(app)
             WidgetStore.save(app, WidgetSnapshot(signedIn = false))
             Widgets.updateAll(app)
             return
@@ -131,7 +135,7 @@ object WidgetRefresher {
                     requests += WidgetRequest(
                         id, name, r.id, askText(r), r.createdAtMillis,
                         kidKey = child.kidKey,
-                        approveMinutes = com.shahaabapps.watchdog.messaging.AskText.quickApproveMinutes(r.kind, r.minutes),
+                        approveMinutes = AskText.quickApproveMinutes(r.kind, r.minutes),
                     )
                 }
         }
@@ -150,16 +154,16 @@ object WidgetRefresher {
 
     /** "asks to unlock YouTube", "asks for 15 more minutes on YouTube". */
     private fun askText(r: TimeRequest): String =
-        com.shahaabapps.watchdog.messaging.AskText.asks(r.kind, r.appLabel, r.minutes)
+        AskText.asks(r.kind, r.appLabel, r.minutes)
 
     /**
      * The latest value once it settles. The first answer in this background
      * refresh is usually the phone's cached copy (a new ask wasn't in it, so the
      * widget missed it); the server's answer follows within a moment.
      */
-    private suspend fun <T> Flow<T>.firstOrNull(): T? = kotlinx.coroutines.coroutineScope {
+    private suspend fun <T> Flow<T>.firstOrNull(): T? = coroutineScope {
         var latest: T? = null
-        val first = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val first = CompletableDeferred<Unit>()
         val job = launch {
             runCatching { collect { latest = it; first.complete(Unit) } }
             first.complete(Unit)

@@ -14,6 +14,9 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.inject.Inject
 import javax.inject.Singleton
+import android.os.Build
+import android.security.keystore.StrongBoxUnavailableException
+import java.security.SecureRandom
 
 /**
  * This device's long-lived E2EE identity keypair (P-256), plus local secret
@@ -102,7 +105,7 @@ class DeviceKeyStore @Inject constructor(
                 }
                 k ?: throw IllegalStateException("Local key couldn't be read; keeping it unchanged")
             } else null
-            val key = loaded ?: ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }.also {
+            val key = loaded ?: ByteArray(32).also { SecureRandom().nextBytes(it) }.also {
                 file.parentFile?.mkdirs()
                 runCatching { file.writeBytes(sealLocal(it)) }
             }
@@ -195,7 +198,7 @@ class DeviceKeyStore @Inject constructor(
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256)
             .apply {
-                if (strongBox && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                if (strongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     setIsStrongBoxBacked(true)
                 }
             }
@@ -203,7 +206,7 @@ class DeviceKeyStore @Inject constructor(
         return try {
             gen.init(spec)
             gen.generateKey()
-        } catch (e: android.security.keystore.StrongBoxUnavailableException) {
+        } catch (e: StrongBoxUnavailableException) {
             // No secure element — fall back to the TEE-backed Keystore.
             generateMasterKey(strongBox = false)
         }

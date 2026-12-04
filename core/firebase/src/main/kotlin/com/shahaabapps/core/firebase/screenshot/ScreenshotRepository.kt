@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import android.util.Base64
+import com.shahaabapps.core.common.Diag
+import java.net.URL
 
 /**
  * On-demand screen capture of the child device.
@@ -69,7 +72,7 @@ class FirebaseScreenshotRepository @Inject constructor(
 ) : ScreenshotRepository {
 
     override suspend fun requestCapture(childId: String): AppResult<Unit> = runCatchingResult {
-        com.shahaabapps.core.common.Diag.action("screenshot.requestCapture", "childId=$childId")
+        Diag.action("screenshot.requestCapture", "childId=$childId")
         commandDoc(childId).set(mapOf("nonce" to System.currentTimeMillis())).await()
         Unit
     }
@@ -139,7 +142,7 @@ class FirebaseScreenshotRepository @Inject constructor(
                 // Fast path: carry the bytes inline in the Firestore doc, so the
                 // parent's realtime listener delivers them directly — no Storage
                 // upload, no downloadUrl round-trip, no parent download.
-                val base64 = android.util.Base64.encodeToString(payload, android.util.Base64.NO_WRAP)
+                val base64 = Base64.encodeToString(payload, Base64.NO_WRAP)
                 screenshotsCollection(childId).add(
                     mapOf(
                         "data" to base64,
@@ -172,11 +175,11 @@ class FirebaseScreenshotRepository @Inject constructor(
             val raw = when {
                 // Fast path: bytes are inline in the doc — no network at all.
                 shot.data.isNotBlank() ->
-                    android.util.Base64.decode(shot.data, android.util.Base64.NO_WRAP)
+                    Base64.decode(shot.data, Base64.NO_WRAP)
                 // Download via the stored download URL (token-authenticated,
                 // independent of Storage read rules) — falling back to the SDK by path.
                 shot.url.isNotBlank() -> withContext(Dispatchers.IO) {
-                    java.net.URL(shot.url).openStream().use { it.readBytes() }
+                    URL(shot.url).openStream().use { it.readBytes() }
                 }
                 else -> withContext(Dispatchers.IO) {
                     val ref = storage.reference.child(
@@ -212,7 +215,7 @@ class FirebaseScreenshotRepository @Inject constructor(
     }
 
     override suspend fun delete(childId: String, id: String): AppResult<Unit> = runCatchingResult {
-        com.shahaabapps.core.common.Diag.action("screenshot.delete", "childId=$childId id=$id")
+        Diag.action("screenshot.delete", "childId=$childId id=$id")
         screenshotsCollection(childId).document(id).delete().await()
         Unit
     }

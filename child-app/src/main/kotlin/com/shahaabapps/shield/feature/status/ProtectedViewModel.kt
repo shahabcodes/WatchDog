@@ -16,10 +16,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import javax.inject.Inject
+import android.content.Context
+import android.os.Build
+import com.shahaabapps.shield.enforcement.ChildZone
 
 @HiltViewModel
 class ProtectedViewModel @Inject constructor(
-    @ApplicationContext private val context: android.content.Context,
+    @ApplicationContext private val context: Context,
     private val authRepository: AuthRepository,
     private val appRulesRepository: AppRulesRepository,
     private val usageRepository: UsageRepository,
@@ -32,7 +35,7 @@ class ProtectedViewModel @Inject constructor(
     fun reportState() {
         val childId = authRepository.currentUserIdOrNull() ?: return
         viewModelScope.launch {
-            runCatching { childRepository.heartbeat(childId, android.os.Build.MODEL) }
+            runCatching { childRepository.heartbeat(childId, Build.MODEL) }
             runCatching { childRepository.updatePermissions(childId, ChildPermissions.snapshot(context)) }
 
             val apps = withContext(Dispatchers.IO) { installedAppsProvider.launchableApps() }
@@ -40,7 +43,7 @@ class ProtectedViewModel @Inject constructor(
 
             val usage = withContext(Dispatchers.IO) { usageTracker.todayUsageByPackage() }
             if (usage.isNotEmpty()) {
-                usageRepository.reportUsage(childId, com.shahaabapps.shield.enforcement.ChildZone.today().toString(), usage)
+                usageRepository.reportUsage(childId, ChildZone.today().toString(), usage)
             }
         }
     }

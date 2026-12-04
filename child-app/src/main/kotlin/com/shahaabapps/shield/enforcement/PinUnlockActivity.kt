@@ -38,6 +38,8 @@ import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import dagger.hilt.android.AndroidEntryPoint
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.shield.ui.SystemBarIcons
 
 /** Asks for the parent's removal PIN; on success, allows Shield removal for a short window. */
 @AndroidEntryPoint
@@ -46,7 +48,7 @@ class PinUnlockActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             AppTheme {
-                com.shahaabapps.shield.ui.SystemBarIcons(lightBackground = !com.shahaabapps.shield.ui.isAppDark)
+                SystemBarIcons(lightBackground = !com.shahaabapps.shield.ui.isAppDark)
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     PinUnlockScreen(onDone = { finish() })
                 }
@@ -103,7 +105,7 @@ private fun PinUnlockScreen(
                 scope.launch {
                     val problem = viewModel.verifyPin(pin)
                     checking = false
-                    com.shahaabapps.core.common.Diag.info("pin", if (problem == null) "removal PIN accepted: uninstall window open" else "removal PIN refused")
+                    Diag.info("pin", if (problem == null) "removal PIN accepted: uninstall window open" else "removal PIN refused")
                     if (problem == null) {
                         ProtectionLocalStore.unlock(context)
                         DeviceAdmin.remove(context)

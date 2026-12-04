@@ -26,6 +26,11 @@ import com.shahaabapps.shield.ui.ThemeViewModel
 import com.shahaabapps.shield.ui.isAppDark
 import com.shahaabapps.core.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
+import com.shahaabapps.core.ui.components.CelebrationHost
+import com.shahaabapps.core.ui.theme.LighthouseType
+import com.shahaabapps.shield.enforcement.GrantPass
+import com.shahaabapps.shield.feature.kid.KidShell
+import com.shahaabapps.shield.feature.pairing.ParentRequestPrompt
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -43,7 +48,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    com.shahaabapps.core.ui.components.CelebrationHost {
+                    CelebrationHost {
                         ChildAppRoot()
                     }
                 }
@@ -61,7 +66,7 @@ class MainActivity : ComponentActivity() {
     private fun handlePermissionIntent(intent: Intent?) {
         val permission = intent?.getStringExtra(PermissionNavigator.EXTRA_PERMISSION) ?: return
         // "Lock Shield's settings" would bounce the page that grants it.
-        com.shahaabapps.shield.enforcement.GrantPass.open(this, permission)
+        GrantPass.open(this, permission)
         runCatching { startActivity(PermissionNavigator.intentFor(this, permission)) }
         Toast.makeText(this, "Please turn on ${PermissionNavigator.label(permission)}", Toast.LENGTH_LONG).show()
     }
@@ -80,12 +85,12 @@ private fun ChildAppRoot(
         ChildAppState.Loading -> LoadingScreen(Modifier)
         is ChildAppState.Error -> ErrorScreen(message = current.message, onRetry = viewModel::retry)
         is ChildAppState.NeedsProfile -> ProfileSetupScreen(onSaved = { /* state reacts automatically */ })
-        is ChildAppState.Pairing -> com.shahaabapps.core.ui.theme.LighthouseType { PairingScreen(child = current.child) }
-        is ChildAppState.Protected -> com.shahaabapps.core.ui.theme.LighthouseType { com.shahaabapps.shield.feature.kid.KidShell(child = current.child) }
+        is ChildAppState.Pairing -> LighthouseType { PairingScreen(child = current.child) }
+        is ChildAppState.Protected -> LighthouseType { KidShell(child = current.child) }
     }
     // A parent who redeemed a pairing code waits for approval on this phone
     // (first pairing, or a co-parent joining a supervised phone).
     if (state is ChildAppState.Pairing || state is ChildAppState.Protected) {
-        com.shahaabapps.shield.feature.pairing.ParentRequestPrompt()
+        ParentRequestPrompt()
     }
 }

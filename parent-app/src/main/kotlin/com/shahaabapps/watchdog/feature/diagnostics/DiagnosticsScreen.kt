@@ -36,6 +36,12 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.LaunchedEffect
+import com.shahaabapps.watchdog.feature.guide.FeatureGuides
+import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 
 @Composable
 fun DiagnosticsScreen(
@@ -46,10 +52,10 @@ fun DiagnosticsScreen(
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val clock = remember { SimpleDateFormat("MMM d HH:mm:ss", Locale.getDefault()) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.refresh() }
+    LaunchedEffect(Unit) { viewModel.refresh() }
 
     Column(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
-        GuardianHeader(title = "Diagnostics", onBack = onBack) { com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(com.shahaabapps.watchdog.feature.guide.FeatureGuides.DIAGNOSTICS) }
+        GuardianHeader(title = "Diagnostics", onBack = onBack) { ShowMeHowButton(FeatureGuides.DIAGNOSTICS) }
         Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             CupertinoCard(modifier = Modifier.tourTarget("diag.collect")) {
                 CupertinoListRow(
@@ -60,12 +66,12 @@ fun DiagnosticsScreen(
                 )
             }
             // Whose diagnostics: this phone, my account, or a child's phone.
-            androidx.compose.foundation.lazy.LazyRow(
+            LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 modifier = Modifier.tourTarget("diag.sources"),
             ) {
                 items(state.sources) { src ->
-                    androidx.compose.material3.FilterChip(
+                    FilterChip(
                         selected = src.key == state.selected,
                         onClick = { viewModel.select(src.key) },
                         label = { Text(src.label) },
@@ -74,7 +80,7 @@ fun DiagnosticsScreen(
             }
             if (state.loading) Text("Loading…", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
             state.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.destructive) }
-            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 CupertinoTextButton(
                     text = "Refresh",
                     onClick = viewModel::refresh,

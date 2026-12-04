@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
+import com.shahaabapps.core.common.AppResult
 
 @HiltViewModel
 class ProtectionStatusViewModel @Inject constructor(
@@ -32,8 +33,8 @@ class ProtectionStatusViewModel @Inject constructor(
     /** Checks a typed removal PIN on the server; null = OK, else an error message. */
     suspend fun verifyPin(pin: String): String? =
         when (val r = protectionRepository.verifyRemovalPin(pin)) {
-            is com.shahaabapps.core.common.AppResult.Success -> null
+            is AppResult.Success -> null
             // Offline errors already read "No internet connection…" (callSafely).
-            is com.shahaabapps.core.common.AppResult.Failure -> r.error.message ?: "Incorrect PIN"
+            is AppResult.Failure -> r.error.message ?: "Incorrect PIN"
         }
 }

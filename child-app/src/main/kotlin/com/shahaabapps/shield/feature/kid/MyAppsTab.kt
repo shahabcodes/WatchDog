@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.shield.feature.ask.askedAgo
+import com.shahaabapps.core.ui.components.AppIcon
 
 private val CARD: Color @Composable get() = kidColors.card
 private val NAVY: Color @Composable get() = kidColors.ink
@@ -111,7 +112,7 @@ internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    com.shahaabapps.core.ui.components.AppIcon(base64 = app.iconBase64, label = app.label, size = 40.dp)
+                    AppIcon(base64 = app.iconBase64, label = app.label, size = 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(app.label, color = NAVY, fontWeight = FontWeight.Bold, fontSize = 14.sp)

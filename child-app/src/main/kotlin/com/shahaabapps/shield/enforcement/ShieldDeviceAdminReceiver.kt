@@ -6,6 +6,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import kotlinx.coroutines.launch
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.firebase.child.ChildRepository
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Device-admin receiver. While Shield is an active device admin, Android disables
@@ -15,26 +21,26 @@ import kotlinx.coroutines.launch
  */
 @dagger.hilt.android.AndroidEntryPoint
 class ShieldDeviceAdminReceiver : DeviceAdminReceiver() {
-    @javax.inject.Inject lateinit var childRepository: com.shahaabapps.core.firebase.child.ChildRepository
-    @javax.inject.Inject lateinit var authRepository: com.shahaabapps.core.firebase.auth.AuthRepository
+    @Inject lateinit var childRepository: ChildRepository
+    @Inject lateinit var authRepository: AuthRepository
 
     override fun onDisableRequested(context: Context, intent: Intent): CharSequence =
         "Turning this off lets Shield be uninstalled. A parent PIN is required to remove protection."
 
     override fun onDisabled(context: Context, intent: Intent) {
-        com.shahaabapps.core.common.Diag.warn("admin", "device admin turned OFF")
+        Diag.warn("admin", "device admin turned OFF")
         report(context)
     }
 
     override fun onEnabled(context: Context, intent: Intent) {
-        com.shahaabapps.core.common.Diag.info("admin", "device admin turned on")
+        Diag.info("admin", "device admin turned on")
         report(context)
     }
 
     private fun report(context: Context) {
         val childId = authRepository.currentUserIdOrNull() ?: return
         val pending = goAsync()
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+        CoroutineScope(Dispatchers.IO).launch {
             runCatching { childRepository.updatePermissions(childId, ChildPermissions.snapshot(context.applicationContext)) }
             pending.finish()
         }

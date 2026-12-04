@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.Spacing
+import androidx.compose.foundation.layout.Box
 
 /** Small pill with a status dot, e.g. "Online" / "Protected". */
 @Composable
@@ -29,7 +30,7 @@ fun StatusChip(
             .background(color.copy(alpha = 0.14f))
             .padding(horizontal = Spacing.sm, vertical = 4.dp),
     ) {
-        androidx.compose.foundation.layout.Box(
+        Box(
             modifier = Modifier
                 .size(7.dp)
                 .clip(CircleShape)

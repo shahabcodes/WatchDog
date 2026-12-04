@@ -24,6 +24,14 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import android.graphics.BitmapFactory
+import android.util.Base64
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.firebase.child.KidDirectory
+import com.shahaabapps.core.firebase.rules.AppRulesRepository
+import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.watchdog.widget.WidgetRefreshWorker
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Receives geofence, request and blocked-app pushes and keeps the parent's FCM token in Firestore. */
 @AndroidEntryPoint
@@ -31,10 +39,10 @@ class WatchdogMessagingService : FirebaseMessagingService() {
 
     @Inject lateinit var tokenRepository: MessagingTokenRepository
     @Inject lateinit var authRepository: AuthRepository
-    @Inject lateinit var kidDirectory: com.shahaabapps.core.firebase.child.KidDirectory
+    @Inject lateinit var kidDirectory: KidDirectory
     @Inject lateinit var geofenceRepository: GeofenceRepository
     @Inject lateinit var blockAttemptRepository: BlockAttemptRepository
-    @Inject lateinit var appRulesRepository: com.shahaabapps.core.firebase.rules.AppRulesRepository
+    @Inject lateinit var appRulesRepository: AppRulesRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -44,7 +52,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        com.shahaabapps.core.common.Diag.info("push", "received type=${message.data["type"] ?: "notification"}")
+        Diag.info("push", "received type=${message.data["type"] ?: "notification"}")
         // Geofence alerts arrive data-only and content-free: the place name is
         // E2E-encrypted, so decrypt the event on-device, then post the notification.
         if (message.data["type"] == "geofence") {
@@ -70,7 +78,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                 message.data["title"]?.ifBlank { null } ?: "New app on your child's phone",
                 message.data["body"]?.ifBlank { null } ?: "Tap to review it.",
             )
-            com.shahaabapps.watchdog.widget.WidgetRefreshWorker.refreshNow(this)
+            WidgetRefreshWorker.refreshNow(this)
             return
         }
         if (message.data["type"] == "newAppDone") {
@@ -85,7 +93,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                 .takeIf { message.data["multiPhone"] == "1" }.orEmpty()
             handleRequestPush(message.data, phone)
             RequestNotices.arrived(this, message.data)
-            com.shahaabapps.watchdog.widget.WidgetRefreshWorker.refreshNow(this)
+            WidgetRefreshWorker.refreshNow(this)
             return
         }
         // The child tried a blocked app: also data-only and content-free (which
@@ -103,7 +111,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             return
         }
         // Anything else (a new app, a place alert…) may change what the widgets show.
-        com.shahaabapps.watchdog.widget.WidgetRefreshWorker.refreshNow(this)
+        WidgetRefreshWorker.refreshNow(this)
         // Foreground messages (and other data-only messages) land here; post manually.
         val notif = message.notification
         val title = notif?.title ?: message.data["title"] ?: "Watch Dog"
@@ -115,7 +123,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         val childId = data["childId"]?.ifBlank { null } ?: return
         val requestId = data["requestId"]?.ifBlank { null } ?: return
         val appPackage = data["appPackage"]?.trim()?.takeIf { PKG_RE.matches(it) }
-        val kind = runCatching { com.shahaabapps.core.model.RequestKind.valueOf(data["kind"].orEmpty()) }.getOrNull()
+        val kind = runCatching { RequestKind.valueOf(data["kind"].orEmpty()) }.getOrNull()
         // Built here from the ask's parts, app first ("YouTube · Leo" / "Asks to
         // unlock it"), so a long name can't hide which app it's about.
         val appLabel = data["appLabel"]?.let(::cleanLabel)?.takeIf { it != "an app" }.orEmpty()
@@ -125,7 +133,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         val text = if (kind != null) AskText.notificationText(kind, appLabel, data["minutes"]?.toIntOrNull() ?: 0)
             else data["body"]?.ifBlank { null } ?: "Approve it or tap Not now."
         val body = if (phone.isNotEmpty()) "$text · on $phone" else text
-        if (kind == com.shahaabapps.core.model.RequestKind.LIFT_HOURS && appPackage != null) {
+        if (kind == RequestKind.LIFT_HOURS && appPackage != null) {
             // Opens the app's rule sheet, where the hours are, with Remove / Keep.
             showLiftHoursNotification(this, childId, appPackage, requestId, title, body)
         } else {
@@ -141,13 +149,13 @@ class WatchdogMessagingService : FirebaseMessagingService() {
      */
     private fun addAppIcon(childId: String, requestId: String, appPackage: String) {
         scope.launch {
-            val icon = kotlinx.coroutines.withTimeoutOrNull(8_000L) {
+            val icon = withTimeoutOrNull(8_000L) {
                 appRulesRepository.observeInstalledApps(childId).first { it.isNotEmpty() }
                     .firstOrNull { it.packageName == appPackage }?.icon
             } ?: return@launch
             val bitmap = runCatching {
-                val bytes = android.util.Base64.decode(icon, android.util.Base64.DEFAULT)
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                val bytes = Base64.decode(icon, Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             }.getOrNull() ?: return@launch
             val manager = getSystemService(NotificationManager::class.java) ?: return@launch
             val posted = runCatching { manager.activeNotifications }.getOrNull()

@@ -40,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import androidx.compose.ui.graphics.Color
+import com.shahaabapps.core.ui.components.AppLoader
+import com.shahaabapps.watchdog.feature.dashboard.MergeState
 
 /** The phone chips over the bottom bar, for a child with more than one phone. */
 @Composable
@@ -73,13 +76,13 @@ fun PhoneSwitcherBar(
                     Icon(
                         Icons.Filled.PhoneAndroid,
                         contentDescription = null,
-                        tint = if (selected) androidx.compose.ui.graphics.Color.White else AppTheme.colors.secondaryLabel,
+                        tint = if (selected) Color.White else AppTheme.colors.secondaryLabel,
                         modifier = Modifier.size(15.dp),
                     )
                     Text(
                         label,
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onBackground,
+                        color = if (selected) Color.White else MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.padding(start = 5.dp),
                     )
                 }
@@ -238,20 +241,20 @@ fun AnotherPhoneDialog(
 
 /** Progress and outcome of a merge. */
 @Composable
-fun MergeStateDialog(state: com.shahaabapps.watchdog.feature.dashboard.MergeState, onDismiss: () -> Unit) {
+fun MergeStateDialog(state: MergeState, onDismiss: () -> Unit) {
     when (state) {
-        com.shahaabapps.watchdog.feature.dashboard.MergeState.Working -> AppDialog(
+        MergeState.Working -> AppDialog(
             onDismiss = { },
             title = "Merging…",
             dismissText = null,
             dismissOnOutsideTouch = false,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                com.shahaabapps.core.ui.components.AppLoader(size = 22.dp)
+                AppLoader(size = 22.dp)
                 Text("  Copying the rules to every phone.")
             }
         }
-        is com.shahaabapps.watchdog.feature.dashboard.MergeState.Done -> AppDialog(
+        is MergeState.Done -> AppDialog(
             onDismiss = onDismiss,
             title = "Phones merged",
             icon = Icons.Filled.CheckCircle,
@@ -262,14 +265,14 @@ fun MergeStateDialog(state: com.shahaabapps.watchdog.feature.dashboard.MergeStat
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        is com.shahaabapps.watchdog.feature.dashboard.MergeState.Error -> AppDialog(
+        is MergeState.Error -> AppDialog(
             onDismiss = onDismiss,
             title = "Couldn't merge",
             dismissText = "OK",
         ) {
             Text(state.message, style = MaterialTheme.typography.bodyMedium)
         }
-        com.shahaabapps.watchdog.feature.dashboard.MergeState.Idle -> Unit
+        MergeState.Idle -> Unit
     }
 }
 

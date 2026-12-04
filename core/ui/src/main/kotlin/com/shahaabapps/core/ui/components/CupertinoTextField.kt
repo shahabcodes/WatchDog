@@ -17,6 +17,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Shapes
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 /**
  * A rounded, filled text field in the iOS style (no underline, grouped-card fill).
@@ -35,11 +37,11 @@ fun CupertinoTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = singleLine,
-        placeholder = { androidx.compose.material3.Text(placeholder) },
+        placeholder = { Text(placeholder) },
         textStyle = MaterialTheme.typography.bodyLarge,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         visualTransformation = if (isPassword) {
-            androidx.compose.ui.text.input.PasswordVisualTransformation()
+            PasswordVisualTransformation()
         } else {
             VisualTransformation.None
         },

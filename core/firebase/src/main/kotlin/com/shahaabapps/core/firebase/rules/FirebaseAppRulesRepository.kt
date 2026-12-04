@@ -16,12 +16,15 @@ import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.firebase.child.KidDirectory
+import java.security.MessageDigest
 
 class FirebaseAppRulesRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val e2ee: E2eeManager,
     private val authRepository: AuthRepository,
-    private val kids: com.shahaabapps.core.firebase.child.KidDirectory,
+    private val kids: KidDirectory,
 ) : AppRulesRepository {
 
     override fun observeAppRules(childId: String): Flow<List<AppRule>> = callbackFlow {
@@ -47,7 +50,7 @@ class FirebaseAppRulesRepository @Inject constructor(
 
     private suspend fun saveOne(childId: String, rule: AppRule): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("rules.saveAppRule", "childId=$childId")
+            Diag.action("rules.saveAppRule", "childId=$childId")
             // The rule's package, label, limits and schedule are sensitive. Seal them
             // and store under a HASHED doc id so the package name isn't in the path
             // either. updatedAtMillis stays plaintext (a non-sensitive timestamp the
@@ -109,7 +112,7 @@ class FirebaseAppRulesRepository @Inject constructor(
 
     private suspend fun deleteOne(childId: String, packageName: String): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("rules.deleteAppRule", "childId=$childId")
+            Diag.action("rules.deleteAppRule", "childId=$childId")
             // Delete both the hashed and any legacy plaintext-id doc for this package.
             runCatching { appRulesCollection(childId).document(ruleDocId(packageName)).delete().await() }
             runCatching { appRulesCollection(childId).document(packageName).delete().await() }
@@ -132,7 +135,7 @@ class FirebaseAppRulesRepository @Inject constructor(
 
     /** Stable, non-reversible document id for a rule so the package isn't in the path. */
     private fun ruleDocId(packageName: String): String {
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val digest = MessageDigest.getInstance("SHA-256")
             .digest(packageName.toByteArray(Charsets.UTF_8))
         return digest.joinToString("") { "%02x".format(it) }
     }

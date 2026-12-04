@@ -19,6 +19,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
+import android.content.Context
+import com.shahaabapps.shield.enforcement.ChildZone
+import com.shahaabapps.shield.enforcement.PhoneLocks
+import com.shahaabapps.shield.enforcement.ProtectionLocalStore
+import com.shahaabapps.shield.feature.ask.NOT_NOW_SHOWN_MS
 
 /** One app the parent has a rule for, as the child sees it in "My apps". */
 data class MyApp(
@@ -48,13 +53,13 @@ data class MyAppsState(
 
 @HiltViewModel
 class MyAppsViewModel @Inject constructor(
-    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
     authRepository: AuthRepository,
     appRulesRepository: AppRulesRepository,
     pendingAppsRepository: PendingAppsRepository,
     usageRepository: UsageRepository,
     private val requestRepository: RequestRepository,
-    phoneLocks: com.shahaabapps.shield.enforcement.PhoneLocks,
+    phoneLocks: PhoneLocks,
 ) : ViewModel() {
 
     private val childId: String? = authRepository.currentUserIdOrNull()
@@ -67,7 +72,7 @@ class MyAppsViewModel @Inject constructor(
                 appRulesRepository.observeInstalledApps(childId),
                 phoneLocks.appRules(childId),
                 pendingAppsRepository.observe(childId),
-                usageRepository.observeUsage(childId, com.shahaabapps.shield.enforcement.ChildZone.today().toString()),
+                usageRepository.observeUsage(childId, ChildZone.today().toString()),
                 requestRepository.observe(childId, 30),
             ) { apps, rules, pending, usage, requests ->
                 val byPkg = apps.associateBy { it.packageName }
@@ -79,7 +84,7 @@ class MyAppsViewModel @Inject constructor(
                 val now = System.currentTimeMillis()
                 fun TimeRequest.waiting() = status == RequestStatus.PENDING
                 fun TimeRequest.saidNotNow() =
-                    status == RequestStatus.DENIED && now - respondedAtMillis < com.shahaabapps.shield.feature.ask.NOT_NOW_SHOWN_MS
+                    status == RequestStatus.DENIED && now - respondedAtMillis < NOT_NOW_SHOWN_MS
                 fun MyApp.withAsk(r: TimeRequest?) = when {
                     r == null -> this
                     r.waiting() -> copy(askId = r.id, askedAtMillis = r.createdAtMillis)
@@ -90,8 +95,8 @@ class MyAppsViewModel @Inject constructor(
                     MyApp(pkg, it.label.ifBlank { fallback.ifBlank { pkg } }, it.icon, detail, supervisedAsks[pkg]?.waiting() == true)
                 }
                 val ruledPkgs = rules.map { it.packageName }.toSet()
-                val newBlocked = com.shahaabapps.shield.enforcement.ProtectionLocalStore.isBlockNewApps(context) &&
-                    com.shahaabapps.shield.enforcement.ProtectionLocalStore.isNewAppsBlocked(context)
+                val newBlocked = ProtectionLocalStore.isBlockNewApps(context) &&
+                    ProtectionLocalStore.isNewAppsBlocked(context)
                 val newApps = pending.filter { it.packageName !in ruledPkgs }
                 val blocked = (
                     rules.filter { it.blocked }

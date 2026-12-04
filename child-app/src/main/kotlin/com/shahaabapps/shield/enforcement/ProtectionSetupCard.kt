@@ -22,6 +22,7 @@ import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.ui.SetupActionButton
+import android.content.Intent
 
 /**
  * Shown only when a parent has turned on uninstall protection: prompts the child
@@ -53,7 +54,7 @@ fun ProtectionSetupCard(
                     showDivider = false,
                     trailing = {
                         SetupActionButton("Enter PIN", onClick = {
-                            context.startActivity(android.content.Intent(context, PinUnlockActivity::class.java))
+                            context.startActivity(Intent(context, PinUnlockActivity::class.java))
                         })
                     },
                 )

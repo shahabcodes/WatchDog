@@ -18,6 +18,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import javax.inject.Inject
+import com.shahaabapps.core.firebase.request.RequestRepository
+import com.shahaabapps.shield.enforcement.ChildZone
+import com.shahaabapps.shield.enforcement.PhoneLocks
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 /** One app's screen time today, for the child's "My time" list. */
 data class KidApp(
@@ -40,19 +44,19 @@ data class KidUiState(
     val loading: Boolean = true,
 )
 
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class KidViewModel @Inject constructor(
     authRepository: AuthRepository,
     usageRepository: UsageRepository,
     appRulesRepository: AppRulesRepository,
-    phoneLocks: com.shahaabapps.shield.enforcement.PhoneLocks,
-    requestRepository: com.shahaabapps.core.firebase.request.RequestRepository,
+    phoneLocks: PhoneLocks,
+    requestRepository: RequestRepository,
 ) : ViewModel() {
 
     private val childId: String? = authRepository.currentUserIdOrNull()
     // The day Shield files screen time under (the child's home zone).
-    private val today: LocalDate = com.shahaabapps.shield.enforcement.ChildZone.today()
+    private val today: LocalDate = ChildZone.today()
 
     private val source =
         if (childId == null) {

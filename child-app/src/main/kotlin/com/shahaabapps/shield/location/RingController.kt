@@ -24,6 +24,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 import javax.inject.Singleton
+import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.firebase.device.DeviceRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Plays a loud alarm and shows a full-screen notification when the parent rings
@@ -33,10 +38,10 @@ import javax.inject.Singleton
 @Singleton
 class RingController @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val deviceRepository: com.shahaabapps.core.firebase.device.DeviceRepository,
-    private val authRepository: com.shahaabapps.core.firebase.auth.AuthRepository,
+    private val deviceRepository: DeviceRepository,
+    private val authRepository: AuthRepository,
 ) {
-    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var player: MediaPlayer? = null
     private var lastMessage: String = ""
     private var mediaSession: MediaSession? = null

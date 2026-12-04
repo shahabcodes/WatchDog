@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.material3.LocalTextStyle
 
 /** User-selectable light/dark preference. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -99,8 +100,8 @@ fun AppTheme(
             // Make Figtree the default for plain Text() that sets only size/weight
             // (they otherwise fall back to the system font).
             CompositionLocalProvider(
-                androidx.compose.material3.LocalTextStyle provides
-                    androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(fontFamily = AppFonts.body)),
+                LocalTextStyle provides
+                    LocalTextStyle.current.merge(TextStyle(fontFamily = AppFonts.body)),
                 content = content,
             )
         }

@@ -46,6 +46,9 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.ui.platform.LocalContext
+import com.shahaabapps.core.ui.theme.Shapes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,7 +58,7 @@ fun ProfileSetupScreen(
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -86,7 +89,7 @@ fun ProfileSetupScreen(
                     .clip(CircleShape)
                     .clickable {
                         photoPicker.launch(
-                            androidx.activity.result.PickVisualMediaRequest(
+                            PickVisualMediaRequest(
                                 ActivityResultContracts.PickVisualMedia.ImageOnly,
                             ),
                         )
@@ -177,7 +180,7 @@ private fun DateRow(
         color = if (dateOfBirthMillis == null) AppTheme.colors.secondaryLabel else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(com.shahaabapps.core.ui.theme.Shapes.field)
+            .clip(Shapes.field)
             .clickable(onClick = onClick)
             .padding(16.dp),
     )

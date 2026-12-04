@@ -32,6 +32,18 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+import com.shahaabapps.core.firebase.SyncStatus
+import com.shahaabapps.core.firebase.child.ParentInfo
+import com.shahaabapps.watchdog.feature.kids.KidSync
+import com.shahaabapps.watchdog.feature.kids.MergePreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface LinkState {
     data object Idle : LinkState
@@ -69,8 +81,8 @@ class DashboardViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val childRepository: ChildRepository,
     private val e2eeManager: E2eeManager,
-    syncStatus: com.shahaabapps.core.firebase.SyncStatus,
-    private val kidSync: com.shahaabapps.watchdog.feature.kids.KidSync,
+    syncStatus: SyncStatus,
+    private val kidSync: KidSync,
 ) : ViewModel() {
 
     /** Saved changes not yet sent to the server (e.g. made while offline). */
@@ -180,17 +192,17 @@ class DashboardViewModel @Inject constructor(
             val joined = children.map { list -> list.any { it.childId == childId } }
             val uid = authRepository.currentUserIdOrNull()
             // true = approved, false = the child tapped Deny, null = no answer in time.
-            val answer: Boolean? = kotlinx.coroutines.withTimeoutOrNull(APPROVAL_WAIT_MS) {
-                val answered = if (uid == null) kotlinx.coroutines.flow.emptyFlow() else
+            val answer: Boolean? = withTimeoutOrNull(APPROVAL_WAIT_MS) {
+                val answered = if (uid == null) emptyFlow() else
                     childRepository.observeOwnParentRequest(childId, uid)
                         .dropWhile { !it } // until it's been seen waiting
                         .filter { !it }
                         .map {
                             // Gone either way: approval also adds us to the child, a
                             // moment later. No join within a few seconds means Deny.
-                            kotlinx.coroutines.withTimeoutOrNull(DENY_SETTLE_MS) { joined.first { j -> j } } ?: false
+                            withTimeoutOrNull(DENY_SETTLE_MS) { joined.first { j -> j } } ?: false
                         }
-                kotlinx.coroutines.flow.merge(joined.filter { it }, answered).first()
+                merge(joined.filter { it }, answered).first()
             }
             val state = _linkState.value
             if (state is LinkState.AwaitingApproval && state.childId == childId) {
@@ -207,7 +219,7 @@ class DashboardViewModel @Inject constructor(
     val verifyState: StateFlow<VerifyState> = _verifyState.asStateFlow()
 
     /** Returns whether [childId]'s key has been pinned (verified out-of-band). */
-    fun keyVerified(childId: String): kotlinx.coroutines.flow.Flow<Boolean> =
+    fun keyVerified(childId: String): Flow<Boolean> =
         e2eeManager.observeChildKeyVerified(childId).map { it != null }
 
     /**
@@ -248,7 +260,7 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             _reconcileBusy.value = true
             runCatching { e2eeManager.reconcileAsParent(childId, parentId) }
-            kotlinx.coroutines.delay(1_500)
+            delay(1_500)
             _reconcileBusy.value = false
         }
     }
@@ -270,17 +282,17 @@ class DashboardViewModel @Inject constructor(
 
     // ---- One child, several phones ------------------------------------------
 
-    private val _mergePreview = MutableStateFlow<com.shahaabapps.watchdog.feature.kids.MergePreview?>(null)
+    private val _mergePreview = MutableStateFlow<MergePreview?>(null)
     /** What the merge being set up would replace on the other phones (null while counting). */
-    val mergePreview: StateFlow<com.shahaabapps.watchdog.feature.kids.MergePreview?> = _mergePreview.asStateFlow()
-    private var previewJob: kotlinx.coroutines.Job? = null
+    val mergePreview: StateFlow<MergePreview?> = _mergePreview.asStateFlow()
+    private var previewJob: Job? = null
 
     fun loadMergePreview(keepFrom: String, others: List<String>) {
         previewJob?.cancel()
         _mergePreview.value = null
         previewJob = viewModelScope.launch {
             _mergePreview.value = runCatching { kidSync.preview(keepFrom, others) }
-                .getOrDefault(com.shahaabapps.watchdog.feature.kids.MergePreview())
+                .getOrDefault(MergePreview())
         }
     }
 
@@ -326,7 +338,7 @@ class DashboardViewModel @Inject constructor(
     data class ParentsDialog(
         val childId: String,
         val childName: String,
-        val parents: List<com.shahaabapps.core.firebase.child.ParentInfo>? = null,
+        val parents: List<ParentInfo>? = null,
         val pendingRemovals: Set<String> = emptySet(),
         val message: String? = null,
         val busy: Boolean = false,
@@ -334,7 +346,7 @@ class DashboardViewModel @Inject constructor(
 
     private val _parentsDialog = MutableStateFlow<ParentsDialog?>(null)
     val parentsDialog: StateFlow<ParentsDialog?> = _parentsDialog.asStateFlow()
-    private var parentsJob: kotlinx.coroutines.Job? = null
+    private var parentsJob: Job? = null
 
     val myUid: String? get() = authRepository.currentUserIdOrNull()
 
@@ -446,13 +458,13 @@ class DashboardViewModel @Inject constructor(
         .distinctUntilChanged()
         .flatMapLatest { ids ->
             if (ids.isEmpty()) flowOf(emptySet())
-            else kotlinx.coroutines.flow.combine(ids.map { id -> observePendingRestore(id) }) { flags ->
+            else combine(ids.map { id -> observePendingRestore(id) }) { flags ->
                 ids.filterIndexed { i, _ -> flags[i] }.toSet()
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
-    private fun observePendingRestore(childId: String) = kotlinx.coroutines.flow.callbackFlow {
+    private fun observePendingRestore(childId: String) = callbackFlow {
         val reg = com.google.firebase.firestore.FirebaseFirestore.getInstance()
             .collection("pendingRestores").document(childId)
             .addSnapshotListener { snap, err -> trySend(err == null && snap?.exists() == true) }

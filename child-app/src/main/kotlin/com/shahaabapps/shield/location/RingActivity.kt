@@ -54,6 +54,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.theme.LighthouseType
+import android.animation.ValueAnimator
+import com.shahaabapps.shield.ui.SystemBarIcons
+import javax.inject.Inject
 
 // Lighthouse palette (fixed — the ring alarm is always on-brand, like the block screen).
 private val NAVY_DEEP = Color(0xFF00133F)
@@ -73,7 +76,7 @@ private val GREEN = Color(0xFF1E8E5A)
 @AndroidEntryPoint
 class RingActivity : ComponentActivity() {
 
-    @javax.inject.Inject lateinit var ringController: RingController
+    @Inject lateinit var ringController: RingController
 
     private var message by mutableStateOf("")
     /** Changes with every ring, so a new ring never shows the last one's "okay" screen. */
@@ -95,7 +98,7 @@ class RingActivity : ComponentActivity() {
 
         setContent {
             LighthouseType {
-                com.shahaabapps.shield.ui.SystemBarIcons(lightBackground = false)
+                SystemBarIcons(lightBackground = false)
                 androidx.compose.runtime.key(ringId) {
                     RingScreen(
                         message = message,
@@ -236,7 +239,7 @@ private fun RingScreen(
 private fun Beacon(ringing: Boolean) {
     val reduceMotion = remember {
         try {
-            android.animation.ValueAnimator.getDurationScale() == 0f
+            ValueAnimator.getDurationScale() == 0f
         } catch (_: Throwable) {
             false
         }

@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.firebase.e2ee.E2eeManager
+import kotlinx.coroutines.flow.combine
 
 /**
  * Parents who redeemed this phone's pairing code wait here for approval. Nothing
@@ -32,8 +35,8 @@ import javax.inject.Inject
 @HiltViewModel
 class ParentRequestViewModel @Inject constructor(
     private val childRepository: ChildRepository,
-    authRepository: com.shahaabapps.core.firebase.auth.AuthRepository,
-    private val e2eeManager: com.shahaabapps.core.firebase.e2ee.E2eeManager,
+    authRepository: AuthRepository,
+    private val e2eeManager: E2eeManager,
 ) : ViewModel() {
 
     private val childId = authRepository.currentUserIdOrNull()
@@ -64,7 +67,7 @@ class ParentRequestViewModel @Inject constructor(
      * The key is "uid" (older Watch Dog) or "uid/deviceId" (one per device).
      */
     val keyChange: StateFlow<Pair<String, String>?> =
-        kotlinx.coroutines.flow.combine(e2eeManager.parentKeyChanges, serverEmails) { changes, emails ->
+        combine(e2eeManager.parentKeyChanges, serverEmails) { changes, emails ->
             changes.keys.firstOrNull()?.let { key ->
                 val uid = key.substringBefore('/')
                 val email = e2eeManager.parentEmail(uid).ifBlank { emails[uid].orEmpty() }

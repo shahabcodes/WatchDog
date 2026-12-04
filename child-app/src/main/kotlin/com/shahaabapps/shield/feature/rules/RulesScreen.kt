@@ -61,6 +61,9 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.feature.kid.MyApp
 import com.shahaabapps.shield.feature.kid.MyAppsViewModel
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.HorizontalDivider
+import com.shahaabapps.shield.feature.kid.MyAppsState
 
 /**
  * Every rule the parent set in Watch Dog, laid out like Watch Dog's own controls,
@@ -89,7 +92,7 @@ fun RulesScreen(
 @Composable
 fun RulesContent(
     s: RulesState,
-    apps: com.shahaabapps.shield.feature.kid.MyAppsState,
+    apps: MyAppsState,
     onBack: () -> Unit,
     locks: PhoneLocksState = PhoneLocksState(),
     onAdd: () -> Unit = {},
@@ -286,9 +289,9 @@ private fun Locked(title: String, subtitle: String, on: Boolean, divider: Boolea
  */
 @Composable
 private fun LockedSwitch(on: Boolean) {
-    androidx.compose.foundation.layout.Box {
+    Box {
         CupertinoSwitch(checked = on, onCheckedChange = {})
-        androidx.compose.foundation.layout.Box(
+        Box(
             Modifier
                 .matchParentSize()
                 .pointerInput(Unit) {
@@ -358,7 +361,7 @@ private fun AppList(apps: List<MyApp>, empty: String) {
                     }
                 }
                 if (i < apps.lastIndex) {
-                    androidx.compose.material3.HorizontalDivider(
+                    HorizontalDivider(
                         color = AppTheme.colors.separator,
                         modifier = Modifier.padding(start = Spacing.md + 36.dp + Spacing.md),
                     )

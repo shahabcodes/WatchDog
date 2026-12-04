@@ -27,6 +27,11 @@ import com.shahaabapps.watchdog.ui.RequestDeepLink
 import com.shahaabapps.watchdog.ui.ThemeViewModel
 import com.shahaabapps.watchdog.ui.shell.ParentShell
 import dagger.hilt.android.AndroidEntryPoint
+import androidx.compose.runtime.LaunchedEffect
+import androidx.core.app.NotificationManagerCompat
+import com.shahaabapps.core.ui.components.AppLoader
+import com.shahaabapps.core.ui.components.CelebrationHost
+import com.shahaabapps.watchdog.widget.WidgetRefreshWorker
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -48,7 +53,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    com.shahaabapps.core.ui.components.CelebrationHost {
+                    CelebrationHost {
                         ParentAppRoot(
                             deepLink = pendingDeepLink.value,
                             onDeepLinkHandled = { pendingDeepLink.value = null },
@@ -63,7 +68,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // Leaving Watch Dog: bring the home-screen widgets up to date (or clear them
         // after a sign-out).
-        com.shahaabapps.watchdog.widget.WidgetRefreshWorker.refreshNow(this)
+        WidgetRefreshWorker.refreshNow(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -105,7 +110,7 @@ class MainActivity : ComponentActivity() {
         // Acted on — clear the status-bar notification. Action buttons (unlike a
         // content tap with setAutoCancel) never dismiss it on their own.
         runCatching {
-            androidx.core.app.NotificationManagerCompat.from(this).cancel(requestId.hashCode())
+            NotificationManagerCompat.from(this).cancel(requestId.hashCode())
         }
         // Don't re-fire this deep-link if the activity is recreated (rotation,
         // process restart) — consume the extras from the intent.
@@ -129,7 +134,7 @@ private fun ParentAppRoot(
         ParentAppState.SignedOut -> AuthFlow()
         is ParentAppState.NeedsProfile -> ProfileSetupScreen(onSaved = { /* state reacts automatically */ })
         is ParentAppState.Ready -> {
-            androidx.compose.runtime.LaunchedEffect(current.profile.id) {
+            LaunchedEffect(current.profile.id) {
                 viewModel.registerFcmToken(current.profile.id)
             }
             ParentShell(
@@ -144,6 +149,6 @@ private fun ParentAppRoot(
 @Composable
 private fun LoadingScreen() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        com.shahaabapps.core.ui.components.AppLoader(size = 46.dp)
+        AppLoader(size = 46.dp)
     }
 }

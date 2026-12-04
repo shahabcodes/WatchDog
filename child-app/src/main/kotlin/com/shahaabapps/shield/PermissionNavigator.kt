@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import com.shahaabapps.shield.enforcement.DeviceAdmin
 
 /** Maps a requested permission to the exact settings screen that grants it. */
 object PermissionNavigator {
@@ -15,7 +16,7 @@ object PermissionNavigator {
         val pkg = context.packageName
         return when (permission) {
             "accessibility" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-            "admin" -> com.shahaabapps.shield.enforcement.DeviceAdmin.addIntent(context)
+            "admin" -> DeviceAdmin.addIntent(context)
             "usageAccess" -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
             "notifications" -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, pkg)

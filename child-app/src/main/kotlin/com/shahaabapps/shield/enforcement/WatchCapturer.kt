@@ -15,6 +15,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.random.Random
+import com.shahaabapps.core.common.AppResult
 
 /**
  * "Supervised" apps (AppRule.watchEverySeconds): while one is in front and the screen
@@ -96,11 +97,11 @@ internal class WatchCapturer(
         val at = TrustedClock.now()
         scope.launch(Dispatchers.IO) {
             when (val r = repository.upload(id, pkg, label, bytes, at)) {
-                is com.shahaabapps.core.common.AppResult.Success -> {
+                is AppResult.Success -> {
                     countShot()
                     Diag.info("watch", if (bytes == null) "app hid its screen" else "shot sent ${bytes.size}b")
                 }
-                is com.shahaabapps.core.common.AppResult.Failure ->
+                is AppResult.Failure ->
                     Diag.warn("watch", "shot not sent: ${r.error.message}")
             }
         }

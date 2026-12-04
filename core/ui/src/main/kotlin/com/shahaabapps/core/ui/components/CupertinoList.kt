@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
+import androidx.compose.material3.MaterialTheme
 
 /**
  * A grouped, inset-rounded list section in the iOS Settings style, with an
@@ -39,7 +40,7 @@ fun CupertinoListSection(
         if (header != null) {
             Text(
                 text = header.uppercase(),
-                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.padding(
                     start = Spacing.listHorizontal,
@@ -58,7 +59,7 @@ fun CupertinoListSection(
         if (footer != null) {
             Text(
                 text = footer,
-                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.padding(
                     start = Spacing.listHorizontal,
@@ -107,15 +108,15 @@ fun CupertinoListRow(
             ) {
                 Text(
                     text = title,
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
-                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = AppTheme.colors.secondaryLabel,
                     )
                 }

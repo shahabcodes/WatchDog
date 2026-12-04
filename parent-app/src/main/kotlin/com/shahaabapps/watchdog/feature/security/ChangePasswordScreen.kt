@@ -27,6 +27,7 @@ import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.ui.OtpInput
 
 @Composable
 fun ChangePasswordScreen(
@@ -78,7 +79,7 @@ fun ChangePasswordScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = AppTheme.colors.secondaryLabel,
                     )
-                    com.shahaabapps.watchdog.ui.OtpInput(
+                    OtpInput(
                         value = state.code,
                         onValueChange = viewModel::onCode,
                         modifier = Modifier.fillMaxWidth(),

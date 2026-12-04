@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.shahaabapps.core.model.AlertSettings
+import com.shahaabapps.core.model.MultiWindowBlock
 
 @HiltViewModel
 class ProtectionViewModel @Inject constructor(
@@ -35,17 +37,17 @@ class ProtectionViewModel @Inject constructor(
     }
 
     /** Which alerts parents get for this child. */
-    val alerts: StateFlow<com.shahaabapps.core.model.AlertSettings> = protectionRepository.observeAlerts(childId)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.shahaabapps.core.model.AlertSettings())
+    val alerts: StateFlow<AlertSettings> = protectionRepository.observeAlerts(childId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AlertSettings())
 
     /** [newPin] is the plaintext PIN to (re)set, or null to keep the existing one. */
     fun save(
         uninstallBlocked: Boolean,
         blockNewApps: Boolean,
         lockSettings: Boolean,
-        multiWindowBlock: com.shahaabapps.core.model.MultiWindowBlock,
+        multiWindowBlock: MultiWindowBlock,
         newPin: String?,
-        alerts: com.shahaabapps.core.model.AlertSettings,
+        alerts: AlertSettings,
         newAppsBlocked: Boolean = false,
     ) {
         viewModelScope.launch {

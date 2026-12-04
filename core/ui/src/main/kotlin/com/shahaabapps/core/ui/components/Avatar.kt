@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.shahaabapps.core.ui.theme.Brand
+import androidx.compose.ui.graphics.Brush
 
 /**
  * Circular avatar showing the photo when available, otherwise a gradient tile
@@ -38,7 +39,7 @@ fun Avatar(
             .size(size)
             .clip(CircleShape)
             .background(
-                if (childId != null) androidx.compose.ui.graphics.Brush.linearGradient(Brand.avatarColors(childId))
+                if (childId != null) Brush.linearGradient(Brand.avatarColors(childId))
                 else Brand.avatarGradient(name.hashCode()),
             ),
         contentAlignment = Alignment.Center,

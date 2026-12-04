@@ -59,6 +59,9 @@ import com.shahaabapps.shield.feature.settings.SettingsScreen
 import com.shahaabapps.shield.location.AlertsSetupCard
 import com.shahaabapps.shield.location.BatterySetupCard
 import com.shahaabapps.shield.location.LocationSetupCard
+import com.shahaabapps.shield.feature.ask.AskViewModel
+import com.shahaabapps.shield.install.InstallGuardSetupCard
+import com.shahaabapps.shield.ui.ShieldMark
 
 @Composable
 fun ProtectedScreen(
@@ -68,7 +71,7 @@ fun ProtectedScreen(
 ) {
     LaunchedEffect(child.childId) { viewModel.reportState() }
 
-    val askVm: com.shahaabapps.shield.feature.ask.AskViewModel = hiltViewModel()
+    val askVm: AskViewModel = hiltViewModel()
     val pendingAsk by askVm.pending.collectAsStateWithLifecycle()
 
     var showSettings by remember { mutableStateOf(false) }
@@ -97,7 +100,7 @@ fun ProtectedScreen(
                     Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White.copy(alpha = 0.9f))
                 }
             }
-            com.shahaabapps.shield.ui.ShieldMark(
+            ShieldMark(
                 modifier = Modifier.padding(top = Spacing.sm),
                 size = 84.dp,
             )
@@ -149,7 +152,7 @@ fun ProtectedScreen(
             BatterySetupCard()
             AlertsSetupCard()
             ProtectionSetupCard()
-            com.shahaabapps.shield.install.InstallGuardSetupCard()
+            InstallGuardSetupCard()
         }
     }
 }

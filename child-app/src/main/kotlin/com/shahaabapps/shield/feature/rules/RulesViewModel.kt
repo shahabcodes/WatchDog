@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
+import com.shahaabapps.core.firebase.child.ChildRepository
 
 /**
  * Everything the parent set for this phone, for Shield's read-only "Rules" screen.
@@ -57,7 +58,7 @@ class RulesViewModel @Inject constructor(
     geofenceRepository: GeofenceRepository,
     trackingRepository: TrackingRepository,
     appRulesRepository: AppRulesRepository,
-    childRepository: com.shahaabapps.core.firebase.child.ChildRepository,
+    childRepository: ChildRepository,
 ) : ViewModel() {
 
     private val childId: String? = authRepository.currentUserIdOrNull()

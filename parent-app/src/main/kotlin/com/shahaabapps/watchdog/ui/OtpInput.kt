@@ -28,6 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.theme.AppTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 
 /**
  * A modern segmented one-time-code field: [length] rounded boxes that accept only
@@ -48,8 +50,8 @@ fun OtpInput(
         value = value,
         onValueChange = { onValueChange(it.filter(Char::isDigit).take(length)) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        textStyle = TextStyle(color = androidx.compose.ui.graphics.Color.Transparent),
-        cursorBrush = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Transparent),
+        textStyle = TextStyle(color = Color.Transparent),
+        cursorBrush = SolidColor(Color.Transparent),
         modifier = modifier.focusRequester(focus),
         decorationBox = {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

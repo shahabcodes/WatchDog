@@ -24,6 +24,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Shapes
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 
 /** An iOS-green toggle. */
 @Composable
@@ -43,9 +46,9 @@ fun CupertinoSwitch(
             checkedTrackColor = AppTheme.colors.accent,
             // Off was a pale track with a white thumb on a white card (well under 3:1):
             // an outlined track and a dark thumb show both that it's a switch and that it's off.
-            uncheckedThumbColor = androidx.compose.material3.MaterialTheme.colorScheme.outline,
-            uncheckedTrackColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest,
-            uncheckedBorderColor = androidx.compose.material3.MaterialTheme.colorScheme.outline,
+            uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            uncheckedBorderColor = MaterialTheme.colorScheme.outline,
         ),
     )
 }
@@ -62,7 +65,7 @@ fun CupertinoPrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(
         if (pressed && enabled) 0.96f else 1f,
@@ -74,7 +77,7 @@ fun CupertinoPrimaryButton(
             .fillMaxWidth()
             .heightIn(min = 54.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(if (enabled) AppTheme.colors.gold else AppTheme.colors.gold.copy(alpha = 0.4f))
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(vertical = 15.dp),
@@ -84,7 +87,7 @@ fun CupertinoPrimaryButton(
             text = text,
             color = AppTheme.colors.onGold,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            fontWeight = FontWeight.Bold,
         )
     }
 }

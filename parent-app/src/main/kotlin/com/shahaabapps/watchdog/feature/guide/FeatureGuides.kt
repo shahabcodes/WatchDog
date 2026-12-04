@@ -9,6 +9,9 @@ import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourStep
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
 
 /**
  * One short live guide per feature: coach marks over the real controls, started
@@ -143,10 +146,10 @@ fun ShowMeHowButton(guide: String, onMap: Boolean = false) {
     val start = { if (!tour.active) tour.start(FeatureGuides.steps(guide)) }
     if (onMap) {
         // A card-coloured circle, readable over the map like the screen's other buttons.
-        androidx.compose.material3.Surface(
-            shape = androidx.compose.foundation.shape.CircleShape,
+        Surface(
+            shape = CircleShape,
             color = AppTheme.colors.card,
-            border = androidx.compose.foundation.BorderStroke(1.dp, AppTheme.colors.separator),
+            border = BorderStroke(1.dp, AppTheme.colors.separator),
             shadowElevation = 4.dp,
         ) {
             IconButton(onClick = start) {

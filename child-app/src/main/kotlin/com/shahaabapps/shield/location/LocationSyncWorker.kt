@@ -25,6 +25,14 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
+import android.content.Intent
+import android.content.IntentFilter
+import android.location.Location
+import android.os.BatteryManager
+import android.os.Build
+import com.shahaabapps.core.firebase.child.ChildRepository
+import com.shahaabapps.shield.data.PendingTrailDao
+import com.shahaabapps.shield.data.PendingTrailPoint
 
 /**
  * A periodic safety net: even if the foreground [GeofenceSyncService] is killed by
@@ -41,8 +49,8 @@ class LocationSyncWorker(
     interface Deps {
         fun deviceRepository(): DeviceRepository
         fun authRepository(): AuthRepository
-        fun childRepository(): com.shahaabapps.core.firebase.child.ChildRepository
-        fun pendingTrailDao(): com.shahaabapps.shield.data.PendingTrailDao
+        fun childRepository(): ChildRepository
+        fun pendingTrailDao(): PendingTrailDao
     }
 
     @SuppressLint("MissingPermission")
@@ -53,14 +61,14 @@ class LocationSyncWorker(
         // Heartbeat first, so the parent's "last seen" + battery stay fresh even
         // when the foreground service is dead and even if the location fix fails.
         runCatching {
-            val bm = applicationContext.getSystemService(Context.BATTERY_SERVICE) as? android.os.BatteryManager
-            val pct = bm?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 1..100 } ?: 0
+            val bm = applicationContext.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+            val pct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 1..100 } ?: 0
             val batteryIntent = runCatching {
-                applicationContext.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+                applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             }.getOrNull()
-            val plugged = (batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
-            val tempTenths = (batteryIntent?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0).takeIf { it in 1..1000 } ?: 0
-            deps.childRepository().heartbeat(childId, android.os.Build.MODEL, pct, plugged, 0.0, tempTenths)
+            val plugged = (batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+            val tempTenths = (batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0).takeIf { it in 1..1000 } ?: 0
+            deps.childRepository().heartbeat(childId, Build.MODEL, pct, plugged, 0.0, tempTenths)
             // Keep battery history + charge-session tracking going even if the
             // foreground service is dead (shares the same persisted state).
             val stats = BatteryStatsTracker(applicationContext).record(pct, plugged, System.currentTimeMillis(), tempTenths)
@@ -96,7 +104,7 @@ class LocationSyncWorker(
         }
         runCatching {
             deps.pendingTrailDao().insert(
-                com.shahaabapps.shield.data.PendingTrailPoint(
+                PendingTrailPoint(
                     childId = childId,
                     lat = loc.latitude,
                     lng = loc.longitude,
@@ -111,7 +119,7 @@ class LocationSyncWorker(
     @SuppressLint("MissingPermission")
     private suspend fun awaitCurrentLocation(
         fused: com.google.android.gms.location.FusedLocationProviderClient,
-    ): android.location.Location? = suspendCancellableCoroutine { cont ->
+    ): Location? = suspendCancellableCoroutine { cont ->
         runCatching {
             fused.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
                 .addOnSuccessListener { loc -> if (cont.isActive) cont.resume(loc) }

@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.compose.runtime.LaunchedEffect
 
 /**
  * The parent accounts supervising this phone, by email, so the child (and anyone
@@ -70,7 +71,7 @@ fun SupervisedByCard(
     mutedColor: Color,
     viewModel: SupervisedByViewModel = hiltViewModel(),
 ) {
-    androidx.compose.runtime.LaunchedEffect(linkedParentIds) { viewModel.refresh() }
+    LaunchedEffect(linkedParentIds) { viewModel.refresh() }
     val emails by viewModel.emails.collectAsStateWithLifecycle()
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cardColor).padding(16.dp),

@@ -11,6 +11,9 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.R
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 
 private fun fig(weight: Int, fw: FontWeight) =
     Font(R.font.figtree, fw, variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
@@ -54,11 +57,11 @@ object AppFonts {
 }
 
 /** Makes every Text inside default to Sora — the Lighthouse screens' typeface. */
-@androidx.compose.runtime.Composable
-fun LighthouseType(content: @androidx.compose.runtime.Composable () -> Unit) {
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.material3.LocalTextStyle provides
-            androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(fontFamily = SoraFamily)),
+@Composable
+fun LighthouseType(content: @Composable () -> Unit) {
+    CompositionLocalProvider(
+        LocalTextStyle provides
+            LocalTextStyle.current.merge(TextStyle(fontFamily = SoraFamily)),
         content = content,
     )
 }

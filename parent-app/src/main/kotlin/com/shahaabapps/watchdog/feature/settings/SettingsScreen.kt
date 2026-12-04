@@ -45,6 +45,11 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.util.MapStyle
+import androidx.compose.ui.text.style.TextAlign
+import com.shahaabapps.core.ui.components.AppDialog
+import com.shahaabapps.watchdog.feature.guide.FeatureGuides
+import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
+import com.shahaabapps.watchdog.ui.AnimationCredits
 
 @Composable
 fun SettingsScreen(
@@ -71,7 +76,7 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        GuardianHeader(title = "Settings", onBack = onBack) { com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(com.shahaabapps.watchdog.feature.guide.FeatureGuides.SETTINGS) }
+        GuardianHeader(title = "Settings", onBack = onBack) { ShowMeHowButton(FeatureGuides.SETTINGS) }
 
         ThemeSettingsSection(
             mode = mode,
@@ -177,7 +182,7 @@ fun SettingsScreen(
             appName = "Watch Dog",
             tagline = "Parental controls for your family.",
             modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.about"),
-            credits = { com.shahaabapps.watchdog.ui.AnimationCredits() },
+            credits = { AnimationCredits() },
         )
     }
 
@@ -202,7 +207,7 @@ fun SettingsScreen(
     }
 
     resetMessage?.let { message ->
-        com.shahaabapps.core.ui.components.AppDialog(
+        AppDialog(
             onDismiss = viewModel::clearResetMessage,
             title = "Password reset",
             icon = Icons.Filled.LockReset,
@@ -210,7 +215,7 @@ fun SettingsScreen(
         ) {
             Text(
                 message,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = TextAlign.Center,
                 color = AppTheme.colors.secondaryLabel,
             )
         }

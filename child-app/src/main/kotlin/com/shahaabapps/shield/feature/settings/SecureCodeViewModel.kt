@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.delay
 
 /**
  * Builds the "secure code" QR the parent re-scans to verify this device's E2EE
@@ -63,7 +64,7 @@ class SecureCodeViewModel @Inject constructor(
                 val parents = childRepository.observeChild(id).first()?.linkedParents ?: emptyList()
                 e2eeManager.reconcileAsChild(id, parents)
             }
-            kotlinx.coroutines.delay(1_500)
+            delay(1_500)
             _resyncBusy.value = false
         }
     }

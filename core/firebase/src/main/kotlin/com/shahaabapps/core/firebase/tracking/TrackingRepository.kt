@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+import com.shahaabapps.core.common.Diag
 
 /**
  * Location-tracking accuracy mode chosen by the parent.
@@ -38,7 +39,7 @@ class FirebaseTrackingRepository @Inject constructor(
 
     override suspend fun setMode(childId: String, mode: TrackingMode): AppResult<Unit> =
         runCatchingResult {
-            com.shahaabapps.core.common.Diag.action("tracking.setMode", "childId=$childId mode=$mode")
+            Diag.action("tracking.setMode", "childId=$childId mode=$mode")
             doc(childId).set(
                 mapOf("mode" to mode.name, "updatedAtMillis" to System.currentTimeMillis()),
             ).await()

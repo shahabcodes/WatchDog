@@ -23,13 +23,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.shahaabapps.core.firebase.child.ChildRepository
 
 @HiltViewModel
 class GeofenceViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val geofenceRepository: GeofenceRepository,
     private val deviceRepository: DeviceRepository,
-    childRepository: com.shahaabapps.core.firebase.child.ChildRepository,
+    childRepository: ChildRepository,
 ) : ViewModel() {
 
     val childId: String = checkNotNull(savedStateHandle["childId"])

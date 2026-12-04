@@ -43,6 +43,9 @@ import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.shahaabapps.watchdog.ui.OtpInput
+import com.shahaabapps.watchdog.util.SecureScreen
 
 @Composable
 fun MfaScreen(
@@ -52,7 +55,7 @@ fun MfaScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // QR codes, setup keys and backup codes: keep them out of screenshots/Recents.
-    com.shahaabapps.watchdog.util.SecureScreen()
+    SecureScreen()
 
     Column(
         modifier = Modifier
@@ -141,7 +144,7 @@ fun MfaScreen(
                         onValueChange = viewModel::onPassword,
                         singleLine = true,
                         label = { Text("Password") },
-                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth(),
@@ -192,7 +195,7 @@ fun MfaScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = AppTheme.colors.secondaryLabel,
                         )
-                        com.shahaabapps.watchdog.ui.OtpInput(
+                        OtpInput(
                             value = state.code,
                             onValueChange = viewModel::onCode,
                             modifier = Modifier.fillMaxWidth(),
@@ -292,7 +295,7 @@ fun MfaScreen(
                         }
                     }
                     Text("Enter the 6-digit code", style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
-                    com.shahaabapps.watchdog.ui.OtpInput(
+                    OtpInput(
                         value = state.code,
                         onValueChange = viewModel::onCode,
                         modifier = Modifier.fillMaxWidth(),

@@ -1,8 +1,6 @@
 package com.shahaabapps.watchdog.feature.dashboard
 
 import com.shahaabapps.core.common.flow.tickerFlow
-import com.shahaabapps.core.firebase.callSafely
-
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.common.AppResult
@@ -12,10 +10,8 @@ import com.shahaabapps.core.firebase.child.LinkOutcome
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.PairingCodec
-import com.google.firebase.functions.FirebaseFunctions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +26,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import com.shahaabapps.core.firebase.SyncStatus
 import com.shahaabapps.core.firebase.child.ParentInfo
@@ -39,41 +34,9 @@ import com.shahaabapps.watchdog.feature.kids.MergePreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withTimeoutOrNull
-
-sealed interface LinkState {
-    data object Idle : LinkState
-    data object Linking : LinkState
-    /** The code was accepted; the child's phone must tap Approve. */
-    data class AwaitingApproval(val childId: String) : LinkState
-    data class Success(val childName: String?, val childId: String? = null) : LinkState
-    data class Error(val message: String) : LinkState
-}
-
-sealed interface MergeState {
-    data object Idle : MergeState
-    data object Working : MergeState
-    data class Done(val name: String) : MergeState
-    data class Error(val message: String) : MergeState
-}
-
-sealed interface VerifyState {
-    data object Idle : VerifyState
-    data object Success : VerifyState
-    data class Error(val message: String) : VerifyState
-}
-
-sealed interface ReconnectState {
-    data object Idle : ReconnectState
-    data object Working : ReconnectState
-    /** Done; [waitMinutes] > 0 when it waits for the other parents first. */
-    data class Success(val waitMinutes: Int = 0) : ReconnectState
-    data class Error(val message: String) : ReconnectState
-}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -206,11 +169,7 @@ class DashboardViewModel @Inject constructor(
             }
             val state = _linkState.value
             if (state is LinkState.AwaitingApproval && state.childId == childId) {
-                _linkState.value = when (answer) {
-                    true -> LinkState.Success(null, childId)
-                    false -> LinkState.Error("Your child's phone said no. If that was a mistake, scan a fresh code from Shield.")
-                    null -> LinkState.Error("The child's phone didn't approve in time. Scan a fresh code to try again.")
-                }
+                _linkState.value = approvalOutcome(answer, childId)
             }
         }
     }
@@ -230,17 +189,15 @@ class DashboardViewModel @Inject constructor(
     fun verifyKeyFromQr(contents: String?, expectedChildId: String? = null) {
         val pairing = PairingCodec.decode(contents)
         val key = pairing?.childPublicKey
-        when {
-            pairing == null -> _verifyState.value = VerifyState.Error("That isn't a valid pairing code.")
-            expectedChildId != null && pairing.childId != expectedChildId ->
-                _verifyState.value = VerifyState.Error("That code is for a different device.")
-            key == null -> _verifyState.value =
-                VerifyState.Error("This device's app is out of date — update Shield, then try again.")
-            else -> viewModelScope.launch {
-                runCatching { e2eeManager.pinChildKey(pairing.childId, key) }
-                    .onSuccess { _verifyState.value = VerifyState.Success }
-                    .onFailure { _verifyState.value = VerifyState.Error("Couldn't verify. Try again.") }
-            }
+        val problem = verifyQrProblem(pairing, expectedChildId)
+        if (problem != null || pairing == null || key == null) {
+            _verifyState.value = VerifyState.Error(problem.orEmpty())
+            return
+        }
+        viewModelScope.launch {
+            runCatching { e2eeManager.pinChildKey(pairing.childId, key) }
+                .onSuccess { _verifyState.value = VerifyState.Success }
+                .onFailure { _verifyState.value = VerifyState.Error("Couldn't verify. Try again.") }
         }
     }
 
@@ -344,9 +301,8 @@ class DashboardViewModel @Inject constructor(
         val busy: Boolean = false,
     )
 
-    private val _parentsDialog = MutableStateFlow<ParentsDialog?>(null)
-    val parentsDialog: StateFlow<ParentsDialog?> = _parentsDialog.asStateFlow()
-    private var parentsJob: Job? = null
+    private val parents = ParentsPanel(viewModelScope, childRepository)
+    val parentsDialog: StateFlow<ParentsDialog?> = parents.state
 
     val myUid: String? get() = authRepository.currentUserIdOrNull()
 
@@ -361,127 +317,27 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    fun openParents(childId: String, childName: String) {
-        _parentsDialog.value = ParentsDialog(childId, childName)
-        parentsJob?.cancel()
-        parentsJob = viewModelScope.launch {
-            when (val r = childRepository.linkedParentInfo(childId)) {
-                is AppResult.Success -> _parentsDialog.value = _parentsDialog.value?.copy(parents = r.data)
-                is AppResult.Failure -> _parentsDialog.value = _parentsDialog.value?.copy(
-                    parents = emptyList(), message = r.error.message ?: "Couldn't load the parents.",
-                )
-            }
-            childRepository.observeParentRemovals(childId).collect { list ->
-                _parentsDialog.value = _parentsDialog.value?.copy(pendingRemovals = list.map { it.parentId }.toSet())
-            }
-        }
-    }
+    fun openParents(childId: String, childName: String) = parents.open(childId, childName)
 
-    fun closeParents() {
-        parentsJob?.cancel()
-        _parentsDialog.value = null
-    }
+    fun closeParents() = parents.close()
 
-    fun requestRemoval(parentId: String) {
-        val d = _parentsDialog.value ?: return
-        _parentsDialog.value = d.copy(busy = true, message = null)
-        viewModelScope.launch {
-            val r = childRepository.requestParentRemoval(d.childId, parentId)
-            _parentsDialog.value = _parentsDialog.value?.copy(
-                busy = false,
-                message = when (r) {
-                    is AppResult.Success -> "Asked ${d.childName}'s phone to approve. Nothing changes until it does."
-                    is AppResult.Failure -> r.error.message ?: "Couldn't send the request."
-                },
-            )
-        }
-    }
+    fun requestRemoval(parentId: String) = parents.requestRemoval(parentId)
 
-    private val _reconnectState = MutableStateFlow<ReconnectState>(ReconnectState.Idle)
-    val reconnectState: StateFlow<ReconnectState> = _reconnectState.asStateFlow()
+    private val restore = ChildRestore(viewModelScope, authRepository, e2eeManager, children)
+    val reconnectState: StateFlow<ReconnectState> = restore.state
 
     /**
      * Restore a reinstalled Shield as the same child: [oldChildId] is the child in
-     * the list, [contents] the QR scanned on the reinstalled phone. Encrypted data
-     * is bound to the child's id and key, so the reinstalled phone takes over the
-     * old record (a one-time sign-in from the server) and this phone hands it the
-     * old data key, wrapped for the new install's key from the QR.
+     * the list, [contents] the QR scanned on the reinstalled phone.
      */
-    fun reconnectChild(oldChildId: String, contents: String?) {
-        val pairing = PairingCodec.decode(contents)
-        val newKey = pairing?.childPublicKey
-        if (pairing == null || newKey == null) {
-            _reconnectState.value = ReconnectState.Error("That QR code isn't a valid pairing code. Scan the QR (not the typed code).")
-            return
-        }
-        val me = authRepository.currentUserIdOrNull() ?: return
-        _reconnectState.value = ReconnectState.Working
-        viewModelScope.launch {
-            // Without the old key the restored phone couldn't read its places and rules.
-            val ring = e2eeManager.ringForRestore(oldChildId, me)
-            if (ring == null) {
-                _reconnectState.value = ReconnectState.Error(
-                    "Couldn't read this child's encryption key on this phone. Open the child's page once, then try again.",
-                )
-                return@launch
-            }
-            if (!e2eeManager.handRingToRestoredChild(oldChildId, me, newKey, ring)) {
-                _reconnectState.value = ReconnectState.Error("Couldn't prepare the restore. Check the internet connection.")
-                return@launch
-            }
-            val data = hashMapOf(
-                "oldChildId" to oldChildId,
-                "newChildId" to pairing.childId,
-                "code" to pairing.code,
-            )
-            _reconnectState.value = runCatching {
-                FirebaseFunctions.getInstance().getHttpsCallable("restoreChild").callSafely(name = "restoreChild", data = data)
-            }.fold(
-                onSuccess = { r ->
-                    val until = ((r.getData() as? Map<*, *>)?.get("pendingUntilMillis") as? Number)?.toLong() ?: 0L
-                    val wait = if (until > 0) ((until - System.currentTimeMillis()) / 60_000L).toInt().coerceAtLeast(1) else 0
-                    ReconnectState.Success(wait)
-                },
-                onFailure = {
-                    runCatching { e2eeManager.cancelRingHandoff(oldChildId, me) }
-                    ReconnectState.Error(it.message ?: "Couldn't restore this phone.")
-                },
-            )
-        }
-    }
+    fun reconnectChild(oldChildId: String, contents: String?) = restore.reconnect(oldChildId, contents)
 
-    fun clearReconnectState() { _reconnectState.value = ReconnectState.Idle }
+    fun clearReconnectState() = restore.clear()
 
     /** Children with a restore waiting for the other parents (cancellable). */
-    val pendingRestores: StateFlow<Set<String>> = children
-        .map { list -> list.map { it.childId } }
-        .distinctUntilChanged()
-        .flatMapLatest { ids ->
-            if (ids.isEmpty()) flowOf(emptySet())
-            else combine(ids.map { id -> observePendingRestore(id) }) { flags ->
-                ids.filterIndexed { i, _ -> flags[i] }.toSet()
-            }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+    val pendingRestores: StateFlow<Set<String>> = restore.pendingRestores
 
-    private fun observePendingRestore(childId: String) = callbackFlow {
-        val reg = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-            .collection("pendingRestores").document(childId)
-            .addSnapshotListener { snap, err -> trySend(err == null && snap?.exists() == true) }
-        awaitClose { reg.remove() }
-    }
-
-    fun cancelRestore(childId: String) {
-        viewModelScope.launch {
-            _reconnectState.value = runCatching {
-                FirebaseFunctions.getInstance().getHttpsCallable("cancelRestore")
-                    .callSafely(name = "cancelRestore", data = hashMapOf("childId" to childId))
-            }.fold(
-                onSuccess = { ReconnectState.Idle },
-                onFailure = { ReconnectState.Error(it.message ?: "Couldn't cancel the restore.") },
-            )
-        }
-    }
+    fun cancelRestore(childId: String) = restore.cancel(childId)
 
     private companion object {
         const val APPROVAL_WAIT_MS = 15 * 60_000L

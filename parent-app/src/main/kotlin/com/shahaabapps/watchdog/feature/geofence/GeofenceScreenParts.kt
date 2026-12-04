@@ -1,0 +1,236 @@
+package com.shahaabapps.watchdog.feature.geofence
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FitScreen
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.model.ChildLocation
+import com.shahaabapps.core.model.Geofence
+import com.shahaabapps.core.model.GeofenceEvent
+import com.shahaabapps.core.model.GeofenceTrigger
+import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.tour.TourLayer
+import com.shahaabapps.core.model.TrailPoint
+import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.util.OpenFreeMapController
+import java.time.LocalDate
+
+/**
+ * Each time the Map tab is (re)opened, fly the camera to the child's
+ * current location, zoomed in. `remember` (not saveable) resets on re-entry
+ * so switching back to the tab always re-centers on the child.
+ */
+@Composable
+internal fun CenterOnChildWhenOpened(
+    controller: OpenFreeMapController,
+    childLocation: ChildLocation?,
+    geofences: List<Geofence>,
+) {
+    var didInitialCenter by remember { mutableStateOf(false) }
+    LaunchedEffect(childLocation, geofences, controller.hasMap()) {
+        if (!didInitialCenter && controller.hasMap()) {
+            val target = childLocation?.let { it.latitude to it.longitude }
+                ?: geofences.firstOrNull()?.let { it.latitude to it.longitude }
+            if (target != null) {
+                didInitialCenter = true
+                runCatching { controller.animateTo(target.first, target.second, 17.5) }
+            }
+        }
+    }
+}
+
+/**
+ * Only when there's no live fix to center on, fall back to framing the
+ * day's trail (otherwise the current-location center wins, so opening
+ * the tab always lands zoomed in on the child).
+ */
+@Composable
+internal fun FrameDayWithoutFix(
+    controller: OpenFreeMapController,
+    historyMode: Boolean,
+    trail: List<TrailPoint>,
+    childLocation: ChildLocation?,
+) {
+    var historyCentered by remember { mutableStateOf(false) }
+    LaunchedEffect(historyMode) { if (!historyMode) historyCentered = false }
+    LaunchedEffect(historyMode, trail.size, childLocation, controller.hasMap()) {
+        if (historyMode && childLocation == null && !historyCentered && trail.isNotEmpty() && controller.hasMap()) {
+            historyCentered = true
+            val (cLat, cLng) = trailCenter(trail)!!
+            runCatching { controller.moveTo(cLat, cLng, 16.5) }
+        }
+    }
+}
+
+/** The Today replay's clock: [progress] runs 0..1 across the day's trail. */
+@Stable
+internal class DayPlayback(val progress: Animatable<Float, AnimationVector1D>) {
+    var playing by mutableStateOf(false)
+    var speed by mutableStateOf(1f)
+}
+
+/** Playback for the Map tab's Today view; resets when the day or data changes or Today is left. */
+@Composable
+internal fun rememberDayPlayback(historyMode: Boolean, date: LocalDate, trailSize: Int, rangeMs: Long): DayPlayback {
+    val playback = remember { DayPlayback(Animatable(0f)) }
+    // Reset playback whenever the day/data changes or we leave history.
+    LaunchedEffect(historyMode, date, trailSize) {
+        playback.playing = false
+        runCatching { playback.progress.snapTo(0f) }
+    }
+    // Drive playback (see playbackDurationMs); 2x / 4x skim faster.
+    LaunchedEffect(playback.playing, playback.speed) {
+        if (playback.playing && rangeMs > 0L) {
+            val remaining = (1f - playback.progress.value).coerceAtLeast(0f)
+            val durationMs = playbackDurationMs(rangeMs, remaining, playback.speed)
+            // No runCatching: a speed change cancels this effect, and swallowing
+            // the CancellationException here would wrongly pause playback. Let it
+            // propagate; `playing = false` then runs only on a natural finish.
+            playback.progress.animateTo(1f, tween(durationMs, easing = LinearEasing))
+            playback.playing = false
+        }
+    }
+    return playback
+}
+
+/** Which of the Today date / From / To pickers is open. */
+@Stable
+internal class HistoryPickers {
+    var date by mutableStateOf(false)
+    var from by mutableStateOf(false)
+    var to by mutableStateOf(false)
+}
+
+/** The Today date and time-range pickers, whichever [pickers] has open. */
+@Composable
+internal fun HistoryPickerDialogs(
+    pickers: HistoryPickers,
+    date: LocalDate,
+    fromMinute: Int,
+    toMinute: Int,
+    onPickDate: (LocalDate) -> Unit,
+    onPickRange: (from: Int, to: Int) -> Unit,
+) {
+    if (pickers.date) {
+        DayPickerDialog(
+            date = date,
+            onPick = { onPickDate(it) },
+            onDismiss = { pickers.date = false },
+        )
+    }
+    if (pickers.from) {
+        TimeRangePickerDialog(
+            initialMinutes = fromMinute,
+            onDismiss = { pickers.from = false },
+            onConfirm = { onPickRange(it, toMinute); pickers.from = false },
+        )
+    }
+    if (pickers.to) {
+        TimeRangePickerDialog(
+            initialMinutes = toMinute,
+            onDismiss = { pickers.to = false },
+            onConfirm = { onPickRange(fromMinute, it); pickers.to = false },
+        )
+    }
+}
+
+/** "Places & areas": the saved places and recent arrivals / departures. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PlacesListSheet(
+    geofences: List<Geofence>,
+    events: List<GeofenceEvent>,
+    onDismiss: () -> Unit,
+    onDelete: (String) -> Unit,
+    onEdit: (Geofence) -> Unit,
+    onFocus: (Geofence) -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        TourLayer()
+        PlacesList(
+            geofences = geofences,
+            events = events,
+            onDelete = onDelete,
+            onEdit = onEdit,
+            onFocus = onFocus,
+        )
+    }
+}
+
+/** Editing a saved place: name, radius, icon and alerts. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun EditPlaceSheet(
+    geofence: Geofence,
+    childName: String?,
+    onDismiss: () -> Unit,
+    onSave: (name: String, radius: Float, icon: String, trigger: GeofenceTrigger, active: Boolean) -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        EditGeofenceEditor(
+            geofence = geofence,
+            childName = childName,
+            onSave = onSave,
+        )
+    }
+}
+
+/**
+ * The round buttons on the map's edge: "Fit the whole day" and "Recenter" in
+ * Today, else "Go to current location" bottom-right like Google Maps, floated
+ * above the Places FAB ([bottomLane] is kept clear below it).
+ */
+@Composable
+internal fun BoxScope.MapSideButtons(
+    historyMode: Boolean,
+    bottomLane: Dp,
+    onFitDay: () -> Unit,
+    onRecenterDay: () -> Unit,
+    onGoToChild: () -> Unit,
+) {
+    if (historyMode) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = Spacing.md)
+                .tourTarget("today.fit"),
+        ) {
+            MapRoundButton(Icons.Filled.FitScreen, "Fit the whole day", onFitDay)
+            MapRoundButton(Icons.Filled.MyLocation, "Recenter", onRecenterDay)
+        }
+    } else {
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = Spacing.lg, bottom = bottomLane + 72.dp)
+                .tourTarget("map.recenter"),
+        ) {
+            MapRoundButton(Icons.Filled.MyLocation, "Go to current location", onGoToChild)
+        }
+    }
+}

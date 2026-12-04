@@ -1,0 +1,49 @@
+package com.shahaabapps.watchdog.feature.geofence
+
+import com.shahaabapps.core.model.TrailPoint
+import com.shahaabapps.core.model.TravelStop
+import com.shahaabapps.watchdog.feature.travel.TravelStopItem
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MapFramingTest {
+    private val now = 1_700_000_000_000L
+
+    @Test fun centerPrefersChildThenPlaceThenEvent() {
+        assertEquals(1.0 to 1.0, initialMapCenter(1.0 to 1.0, 2.0 to 2.0, 3.0 to 3.0))
+        assertEquals(2.0 to 2.0, initialMapCenter(null, 2.0 to 2.0, 3.0 to 3.0))
+        assertEquals(3.0 to 3.0, initialMapCenter(null, null, 3.0 to 3.0))
+    }
+
+    @Test fun centerFallsBackToDoha() {
+        assertEquals(25.2854 to 51.5310, initialMapCenter(null, null, null))
+    }
+
+    @Test fun fitPointsTakeTrailStopsThenChild() {
+        val trail = listOf(TrailPoint(1.0, 2.0, 10), TrailPoint(3.0, 4.0, 20))
+        val stops = listOf(TravelStopItem(stop = TravelStop(id = "s", latitude = 5.0, longitude = 6.0, arrivalMillis = 1, departureMillis = 2), placeName = null))
+        assertEquals(listOf(1.0 to 2.0, 3.0 to 4.0, 5.0 to 6.0, 7.0 to 8.0), dayFitPoints(trail, stops, 7.0 to 8.0))
+        assertEquals(listOf(1.0 to 2.0, 3.0 to 4.0), dayFitPoints(trail, emptyList(), null))
+    }
+
+    @Test fun fixAgeIsNullWhenUnknown() {
+        assertNull(fixAgeMs(null, now))
+        assertNull(fixAgeMs(0, now))
+        assertEquals(90_000L, fixAgeMs(now - 90_000, now))
+    }
+
+    @Test fun staleAfterFiveMinutes() {
+        assertFalse(isStaleFix(null))
+        assertFalse(isStaleFix(STALE_FIX_MS))
+        assertTrue(isStaleFix(STALE_FIX_MS + 1))
+    }
+
+    @Test fun pinInitial() {
+        assertEquals("L", childInitialOf(" leo"))
+        assertEquals("?", childInitialOf("   "))
+        assertEquals("?", childInitialOf(null))
+    }
+}

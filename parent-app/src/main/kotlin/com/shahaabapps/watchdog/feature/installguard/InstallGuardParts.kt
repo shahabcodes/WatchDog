@@ -1,0 +1,167 @@
+package com.shahaabapps.watchdog.feature.installguard
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.core.ui.components.CupertinoSwitch
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.Spacing
+
+/**
+ * A single row rendered on the themed card colour so consecutive lazy items read
+ * as one continuous card, with the top/bottom items rounded.
+ */
+@Composable
+internal fun RowCard(
+    top: Boolean = false,
+    bottom: Boolean = false,
+    horizontal: Boolean = false,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val shape = RoundedCornerShape(
+        topStart = if (top) 14.dp else 0.dp,
+        topEnd = if (top) 14.dp else 0.dp,
+        bottomStart = if (bottom) 14.dp else 0.dp,
+        bottomEnd = if (bottom) 14.dp else 0.dp,
+    )
+    Column(
+        modifier = modifier
+            .padding(horizontal = if (horizontal) Spacing.lg else 0.dp)
+            .fillMaxWidth()
+            .clip(shape)
+            .background(AppTheme.colors.card),
+    ) { content() }
+}
+
+/** A horizontally scrollable row of single-select sort pills. */
+@Composable
+internal fun SortPills(selected: AppSort, onSelect: (AppSort) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        AppSort.entries.forEach { sort ->
+            Pill(text = sort.label, selected = sort == selected, onClick = { onSelect(sort) })
+        }
+    }
+}
+
+/** A rounded, tappable filter chip that fills in when selected. */
+@Composable
+internal fun Pill(text: String, selected: Boolean, onClick: () -> Unit) {
+    val bg by animateColorAsState(
+        if (selected) AppTheme.colors.accent else AppTheme.colors.card,
+        label = "pillBg",
+    )
+    val fg by animateColorAsState(
+        if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+        label = "pillFg",
+    )
+    val border by animateColorAsState(
+        if (selected) AppTheme.colors.accent else AppTheme.colors.separator,
+        label = "pillBorder",
+    )
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = fg,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+    )
+}
+
+/** A rounded, icon-led search bar with a clear button. */
+@Composable
+internal fun SearchField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        placeholder = { Text("Search apps") },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = AppTheme.colors.secondaryLabel) },
+        trailingIcon = {
+            if (value.isNotEmpty()) {
+                IconButton(onClick = { onValueChange("") }) {
+                    Icon(Icons.Filled.Close, contentDescription = "Clear", tint = AppTheme.colors.secondaryLabel)
+                }
+            }
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = AppTheme.colors.card,
+            unfocusedContainerColor = AppTheme.colors.card,
+            focusedBorderColor = AppTheme.colors.accent,
+            unfocusedBorderColor = AppTheme.colors.separator,
+        ),
+        modifier = modifier,
+    )
+}
+
+/** An app row: launcher icon, name + package, and a toggle. */
+@Composable
+internal fun AppToggleRow(
+    icon: String?,
+    label: String,
+    sub: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = 8.dp),
+    ) {
+        AppIcon(base64 = icon, label = label, size = 38.dp)
+        Column(modifier = Modifier.weight(1f).padding(horizontal = Spacing.md)) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (sub != null) {
+                Text(
+                    sub,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppTheme.colors.secondaryLabel,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        CupertinoSwitch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}

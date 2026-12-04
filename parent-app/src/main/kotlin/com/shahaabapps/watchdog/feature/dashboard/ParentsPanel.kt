@@ -1,0 +1,57 @@
+package com.shahaabapps.watchdog.feature.dashboard
+
+import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.firebase.child.ChildRepository
+import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel.ParentsDialog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** The "Parents" dialog's state and actions, for [DashboardViewModel] (runs in its [scope]). */
+internal class ParentsPanel(
+    private val scope: CoroutineScope,
+    private val childRepository: ChildRepository,
+) {
+    private val _state = MutableStateFlow<ParentsDialog?>(null)
+    val state: StateFlow<ParentsDialog?> = _state.asStateFlow()
+    private var job: Job? = null
+
+    fun open(childId: String, childName: String) {
+        _state.value = ParentsDialog(childId, childName)
+        job?.cancel()
+        job = scope.launch {
+            when (val r = childRepository.linkedParentInfo(childId)) {
+                is AppResult.Success -> _state.value = _state.value?.copy(parents = r.data)
+                is AppResult.Failure -> _state.value = _state.value?.copy(
+                    parents = emptyList(), message = r.error.message ?: "Couldn't load the parents.",
+                )
+            }
+            childRepository.observeParentRemovals(childId).collect { list ->
+                _state.value = _state.value?.copy(pendingRemovals = list.map { it.parentId }.toSet())
+            }
+        }
+    }
+
+    fun close() {
+        job?.cancel()
+        _state.value = null
+    }
+
+    fun requestRemoval(parentId: String) {
+        val d = _state.value ?: return
+        _state.value = d.copy(busy = true, message = null)
+        scope.launch {
+            val r = childRepository.requestParentRemoval(d.childId, parentId)
+            _state.value = _state.value?.copy(
+                busy = false,
+                message = when (r) {
+                    is AppResult.Success -> "Asked ${d.childName}'s phone to approve. Nothing changes until it does."
+                    is AppResult.Failure -> r.error.message ?: "Couldn't send the request."
+                },
+            )
+        }
+    }
+}

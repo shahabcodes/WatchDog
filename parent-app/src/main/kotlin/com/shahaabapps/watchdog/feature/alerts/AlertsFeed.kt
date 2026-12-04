@@ -1,0 +1,123 @@
+package com.shahaabapps.watchdog.feature.alerts
+
+import com.shahaabapps.core.model.Geofence
+import com.shahaabapps.core.model.GeofenceEvent
+import com.shahaabapps.core.model.InstallGuard
+import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.model.RequestStatus
+import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.watchdog.messaging.AskText
+import com.shahaabapps.watchdog.messaging.BellLog
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/**
+ * One alert row: the raw event plus the resolved place name and whether that
+ * place is a currently-saved location (so unknown places read differently).
+ */
+data class AlertItem(
+    val event: GeofenceEvent,
+    val placeName: String?,
+    val known: Boolean,
+    /** Which of the child's phones it came from ("" when the child has one phone). */
+    val phone: String = "",
+)
+
+/** How far back answered asks stay in the bell. */
+internal const val HISTORY_MS = 7 * 24 * 60 * 60 * 1000L
+
+/**
+ * The bell's history, newest first: place alerts, asks already answered in the
+ * last week (and since "Clear all" at [clearedAt]), and blocked-app attempts.
+ */
+internal fun mergeHistory(
+    places: List<AlertItem>,
+    requests: List<TimeRequest>,
+    blocked: List<BellLog.Attempt>,
+    clearedAt: Long,
+    nowMillis: Long,
+): List<FeedRow> {
+    val weekAgo = nowMillis - HISTORY_MS
+    val answered = requests.filter {
+        it.status != RequestStatus.PENDING && it.respondedAtMillis > maxOf(clearedAt, weekAgo)
+    }
+    return (places.map { FeedRow.Place(it) } + answered.map { FeedRow.Answered(it) } + blocked.map { FeedRow.Blocked(it) })
+        .sortedByDescending { it.atMillis }
+}
+
+/** One row of the bell's history (place alerts, answered asks, blocked apps), newest first. */
+sealed interface FeedRow {
+    val atMillis: Long
+    val key: String
+
+    data class Place(val item: AlertItem) : FeedRow {
+        override val atMillis get() = item.event.timestampMillis
+        override val key get() = "p:${item.event.id}:${item.event.timestampMillis}"
+    }
+
+    /** An ask that was approved or turned down ("Not now"). */
+    data class Answered(val request: TimeRequest) : FeedRow {
+        override val atMillis get() = request.respondedAtMillis
+        override val key get() = "r:${request.childId}:${request.id}"
+    }
+
+    /** "Leo tried to open Chrome". */
+    data class Blocked(val attempt: BellLog.Attempt) : FeedRow {
+        override val atMillis get() = attempt.atMillis
+        override val key get() = "b:${attempt.childId}:${attempt.appPackage}:${attempt.atMillis}"
+    }
+}
+
+/**
+ * The bell's place alerts: the newest 80 [events] (phone, event), each named after
+ * its saved place in [geofences] (else the event's own name), and marked unknown
+ * when it has neither. [phoneLabel] names the phone ("" for a child with one).
+ */
+internal fun alertItems(
+    events: List<Pair<String, GeofenceEvent>>,
+    geofences: List<Geofence>,
+    phoneLabel: (String) -> String,
+): List<AlertItem> {
+    val byId = geofences.associateBy { it.id }
+    return events.sortedByDescending { it.second.timestampMillis }.take(80).map { (phone, e) ->
+        val saved = byId[e.geofenceId]
+        val name = saved?.name?.ifBlank { null } ?: e.geofenceName.ifBlank { null }
+        AlertItem(event = e, placeName = name, known = saved != null || e.geofenceName.isNotBlank(), phone = phoneLabel(phone))
+    }
+}
+
+/** What to say after approving [request] until [grantUntilMillis] (0: the default window). */
+internal fun approvedText(
+    request: TimeRequest,
+    grantUntilMillis: Long,
+    childName: String,
+    nowMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): String {
+    val who = childName.ifBlank { "Your child" }
+    val what = request.appLabel.ifBlank { null }
+    val until = if (grantUntilMillis > 0) {
+        val mins = ((grantUntilMillis - nowMillis + 30_000L) / 60_000L).toInt()
+        if (mins in 1..240) "for ${AskText.duration(mins)}"
+        else "until " + Instant.ofEpochMilli(grantUntilMillis).atZone(zone)
+            .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+    } else null
+    return when {
+        request.kind == RequestKind.EXTEND_BEDTIME ->
+            "Approved: $who can stay up" + (until?.let { " $it" } ?: " later")
+        what != null -> "Approved: $who can use $what" + (until?.let { " $it" } ?: "")
+        else -> "Approved for $who" + (until?.let { " $it" } ?: "")
+    }
+}
+
+/**
+ * The install guard that lets [pkg] be installed (added to the allowed list, or
+ * taken off the blocked one), or null when [guard] doesn't block it.
+ */
+internal fun guardAllowing(guard: InstallGuard, pkg: String): InstallGuard? = when {
+    pkg.isBlank() || !guard.blocks(pkg) -> null
+    guard.allowlist -> guard.copy(packages = guard.packages + pkg)
+    else -> guard.copy(packages = guard.packages - pkg)
+}

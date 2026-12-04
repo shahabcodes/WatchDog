@@ -5,7 +5,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Color as AndroidColor
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
@@ -48,11 +47,12 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider as FixedColor
 import com.shahaabapps.core.ui.theme.Brand
 import com.shahaabapps.watchdog.MainActivity
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
+import android.graphics.Color as AndroidColor
+import androidx.glance.unit.ColorProvider as FixedColor
 
 // ---------------------------------------------------------------- shared look
 

@@ -2,6 +2,7 @@ package com.shahaabapps.shield.enforcement
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.protection.ProtectionRepository
 import com.shahaabapps.core.model.ProtectionSettings
@@ -11,7 +12,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
-import com.shahaabapps.core.common.AppResult
 
 @HiltViewModel
 class ProtectionStatusViewModel @Inject constructor(

@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.installguard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -17,18 +20,23 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
+import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.SectionHeader
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -36,14 +44,6 @@ import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.foundation.layout.Box
-import androidx.compose.runtime.LaunchedEffect
-import com.shahaabapps.core.model.InstallGuard
-import com.shahaabapps.core.ui.components.CupertinoSwitch
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.delay
 
 @Composable
@@ -197,17 +197,17 @@ fun InstallGuardContent(
                 } else {
                     items(visibleApps, key = { it.packageName }) { app ->
                         RowCard(horizontal = true, modifier = Modifier.animateItem()) {
-                          Box(
-                            if (app === visibleApps.first()) Modifier.tourTarget("installs.app") else Modifier,
-                          ) {
-                            AppToggleRow(
-                                icon = app.icon,
-                                label = app.label.ifBlank { app.packageName },
-                                sub = app.packageName,
-                                checked = app.packageName in selectedSet,
-                                onCheckedChange = { onToggle(app.packageName, it) },
-                            )
-                          }
+                            Box(
+                                if (app === visibleApps.first()) Modifier.tourTarget("installs.app") else Modifier,
+                            ) {
+                                AppToggleRow(
+                                    icon = app.icon,
+                                    label = app.label.ifBlank { app.packageName },
+                                    sub = app.packageName,
+                                    checked = app.packageName in selectedSet,
+                                    onCheckedChange = { onToggle(app.packageName, it) },
+                                )
+                            }
                         }
                     }
                 }

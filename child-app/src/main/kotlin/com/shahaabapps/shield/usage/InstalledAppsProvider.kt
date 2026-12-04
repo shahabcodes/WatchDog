@@ -2,16 +2,16 @@ package com.shahaabapps.shield.usage
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.util.Base64
 import com.shahaabapps.core.model.InstalledApp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
 import javax.inject.Inject
-import android.content.pm.ApplicationInfo
-import android.os.Build
 
 /**
  * Lists the launchable (user-facing) apps on the device. Uses the launcher

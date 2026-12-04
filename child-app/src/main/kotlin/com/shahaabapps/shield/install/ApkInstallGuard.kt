@@ -1,10 +1,12 @@
 package com.shahaabapps.shield.install
 
+import android.app.DownloadManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
@@ -15,14 +17,12 @@ import androidx.core.content.ContextCompat
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.enforcement.PhoneLocks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.io.File
-import android.app.DownloadManager
-import android.content.pm.PackageInfo
-import com.shahaabapps.shield.enforcement.PhoneLocks
 
 /**
  * Enforces the parent's sideload policy ([InstallGuard]) by watching the device's
@@ -215,14 +215,14 @@ class ApkInstallGuard(
         internal fun builder(context: Context) = NotificationCompat.Builder(context, CHANNEL_ID)
 
         private fun ensureChannel(appContext: Context) {
-        val mgr = appContext.getSystemService(NotificationManager::class.java) ?: return
-        if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
-            mgr.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Install guard", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Tells you when a blocked app install is stopped." },
-            )
+            val mgr = appContext.getSystemService(NotificationManager::class.java) ?: return
+            if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
+                mgr.createNotificationChannel(
+                    NotificationChannel(CHANNEL_ID, "Install guard", NotificationManager.IMPORTANCE_DEFAULT)
+                        .apply { description = "Tells you when a blocked app install is stopped." },
+                )
+            }
         }
-    }
     }
 
     private fun hasStorageAccess(): Boolean = when {

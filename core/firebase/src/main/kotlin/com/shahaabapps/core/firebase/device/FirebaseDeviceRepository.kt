@@ -6,10 +6,12 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.common.runCatchingResult
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.model.ChildLocation
+import com.shahaabapps.core.model.LocationStatus
 import com.shahaabapps.core.model.RingCommand
 import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.model.TravelStop
@@ -19,8 +21,6 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import java.util.UUID
 import javax.inject.Inject
-import com.shahaabapps.core.common.Diag
-import com.shahaabapps.core.model.LocationStatus
 
 class FirebaseDeviceRepository @Inject constructor(
     private val firestore: FirebaseFirestore,

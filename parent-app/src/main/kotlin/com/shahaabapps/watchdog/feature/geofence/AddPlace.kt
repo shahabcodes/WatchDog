@@ -67,7 +67,8 @@ internal fun AddPlaceSheets(
     draft: PlaceDraft,
     childName: String?,
     onLeaveToday: () -> Unit,
-    onSaveCircle: (name: String, lat: Double, lng: Double, radius: Float, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit,
+    onSaveCircle:
+    (name: String, lat: Double, lng: Double, radius: Float, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit,
     onSaveArea: (name: String, points: List<GeoPoint>, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit,
 ) {
     // "What do you want to add?" sheet (compact picker on the map)

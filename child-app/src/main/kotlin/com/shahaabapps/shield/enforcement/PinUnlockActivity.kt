@@ -1,7 +1,5 @@
 package com.shahaabapps.shield.enforcement
 
-import kotlinx.coroutines.launch
-
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.model.PIN_MAX_LEN
 import com.shahaabapps.core.model.PIN_MIN_LEN
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
@@ -37,9 +36,9 @@ import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
-import dagger.hilt.android.AndroidEntryPoint
-import com.shahaabapps.core.common.Diag
 import com.shahaabapps.shield.ui.SystemBarIcons
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 /** Asks for the parent's removal PIN; on success, allows Shield removal for a short window. */
 @AndroidEntryPoint

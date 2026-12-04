@@ -14,9 +14,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.ui.components.CelebrationHost
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.LighthouseType
+import com.shahaabapps.shield.enforcement.GrantPass
+import com.shahaabapps.shield.feature.kid.KidShell
 import com.shahaabapps.shield.feature.pairing.PairingScreen
+import com.shahaabapps.shield.feature.pairing.ParentRequestPrompt
 import com.shahaabapps.shield.feature.profile.ProfileSetupScreen
-import com.shahaabapps.shield.feature.status.ProtectedScreen
 import com.shahaabapps.shield.ui.ChildAppState
 import com.shahaabapps.shield.ui.ChildAppViewModel
 import com.shahaabapps.shield.ui.ErrorScreen
@@ -24,13 +29,7 @@ import com.shahaabapps.shield.ui.LoadingScreen
 import com.shahaabapps.shield.ui.SystemBarIcons
 import com.shahaabapps.shield.ui.ThemeViewModel
 import com.shahaabapps.shield.ui.isAppDark
-import com.shahaabapps.core.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
-import com.shahaabapps.core.ui.components.CelebrationHost
-import com.shahaabapps.core.ui.theme.LighthouseType
-import com.shahaabapps.shield.enforcement.GrantPass
-import com.shahaabapps.shield.feature.kid.KidShell
-import com.shahaabapps.shield.feature.pairing.ParentRequestPrompt
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {

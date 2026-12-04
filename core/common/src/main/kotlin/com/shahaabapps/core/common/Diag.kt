@@ -2,7 +2,6 @@ package com.shahaabapps.core.common
 
 import java.io.IOException
 
-
 /**
  * App-wide diagnostics entry point, usable from anywhere (receivers, services,
  * extension functions) without injection. The app's diagnostics logger installs

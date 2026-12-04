@@ -32,9 +32,9 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider as FixedColor
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
+import androidx.glance.unit.ColorProvider as FixedColor
 
 /** Apps installed on the children's phones in the last two weeks, newest first. */
 class RecentAppsWidget : GlanceAppWidget() {

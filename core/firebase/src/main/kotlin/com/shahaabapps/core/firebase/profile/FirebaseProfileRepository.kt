@@ -1,17 +1,17 @@
 package com.shahaabapps.core.firebase.profile
 
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.storage.FirebaseStorage
 import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.common.runCatchingResult
 import com.shahaabapps.core.model.UserProfile
 import com.shahaabapps.core.model.UserRole
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
-import com.shahaabapps.core.common.Diag
 
 /**
  * Firestore layout: `users/{userId}` holds the profile document.

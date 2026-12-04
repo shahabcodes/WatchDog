@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.PowerManager
 import android.os.SystemClock
 import android.widget.Toast
+import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.watch.WatchShotRepository
 import kotlinx.coroutines.CoroutineScope
@@ -15,7 +16,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.random.Random
-import com.shahaabapps.core.common.AppResult
 
 /**
  * "Supervised" apps (AppRule.watchEverySeconds): while one is in front and the screen

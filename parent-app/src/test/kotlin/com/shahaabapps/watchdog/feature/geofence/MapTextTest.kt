@@ -6,11 +6,11 @@ import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.TravelStop
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class MapTextTest {
 

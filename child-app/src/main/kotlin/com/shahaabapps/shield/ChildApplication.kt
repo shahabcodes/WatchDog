@@ -1,13 +1,13 @@
 package com.shahaabapps.shield
 
 import android.app.Application
-import com.shahaabapps.shield.location.LocationFlushWorker
-import com.shahaabapps.shield.location.LocationSyncWorker
-import dagger.hilt.android.HiltAndroidApp
 import com.shahaabapps.core.firebase.AppCheckSetup
 import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger
 import com.shahaabapps.shield.enforcement.ChildZone
 import com.shahaabapps.shield.enforcement.TrustedClock
+import com.shahaabapps.shield.location.LocationFlushWorker
+import com.shahaabapps.shield.location.LocationSyncWorker
+import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
 @HiltAndroidApp

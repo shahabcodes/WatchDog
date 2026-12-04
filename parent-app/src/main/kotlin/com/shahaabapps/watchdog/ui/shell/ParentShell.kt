@@ -289,102 +289,102 @@ fun ParentShell(
     }
 
     CompositionLocalProvider(LocalTour provides tour) {
-    Box(Modifier.fillMaxSize()) {
-    Scaffold(
-        containerColor = AppTheme.colors.groupedBackground,
-        // No top bar: each screen owns its top (status-bar) inset. Zeroing the
-        // content insets keeps the Map full-bleed behind the status bar and
-        // avoids double-padding the screens that add their own header insets.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (showChrome) {
-                Column {
-                    if (selectedKid.merged) {
-                        PhoneSwitcherBar(
-                            phones = selectedKid.phones.map {
-                                it.childId to phoneLabel(it, selectedKid.phones)
-                            },
-                            selectedId = currentChildId,
-                            onSelect = { id -> if (id != currentChildId) switchTab("$currentTab/$id") },
+        Box(Modifier.fillMaxSize()) {
+            Scaffold(
+                containerColor = AppTheme.colors.groupedBackground,
+                // No top bar: each screen owns its top (status-bar) inset. Zeroing the
+                // content insets keeps the Map full-bleed behind the status bar and
+                // avoids double-padding the screens that add their own header insets.
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                bottomBar = {
+                    if (showChrome) {
+                        Column {
+                            if (selectedKid.merged) {
+                                PhoneSwitcherBar(
+                                    phones = selectedKid.phones.map {
+                                        it.childId to phoneLabel(it, selectedKid.phones)
+                                    },
+                                    selectedId = currentChildId,
+                                    onSelect = { id -> if (id != currentChildId) switchTab("$currentTab/$id") },
+                                )
+                            }
+                            ParentBottomBar(currentTab = currentTab) { tab ->
+                                switchTab("${tab.route}/$currentChildId")
+                            }
+                            // Back on Map or Apps goes to the Dashboard (it closed the app).
+                            BackHandler(enabled = currentTab != Tab.OVERVIEW.route) {
+                                switchTab("${Tab.OVERVIEW.route}/$currentChildId")
+                            }
+                        }
+                    }
+                },
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding)) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = "${Tab.OVERVIEW.route}/$initialChild",
+                        modifier = Modifier.fillMaxSize(),
+                        // Instant tab switches — no crossfade that would overlap two heavy
+                        // screens (the Map tab's live map) mid-transition.
+                        enterTransition = { EnterTransition.None },
+                        exitTransition = { ExitTransition.None },
+                        popEnterTransition = { EnterTransition.None },
+                        popExitTransition = { ExitTransition.None },
+                    ) {
+                        parentNavGraph(
+                            navController = navController,
+                            profile = profile,
+                            viewModel = viewModel,
+                            children = { children },
+                            linkState = { linkState },
+                            kids = kids,
+                            selectedKid = selectedKid,
+                            currentChildId = currentChildId,
+                            phoneToOpen = { phoneToOpen(it) },
+                            switchTab = switchTab,
+                            startWalkthrough = startWalkthrough,
+                            exitGuide = exitGuide,
+                            showFeatureGuide = showFeatureGuide,
                         )
                     }
-                    ParentBottomBar(currentTab = currentTab) { tab ->
-                        switchTab("${tab.route}/$currentChildId")
+                    // A newly paired phone: a new child, or another phone of one already here?
+                    val ls = linkState
+                    if (ls is LinkState.Success && ls.childId != null) {
+                        val newPhone = children.firstOrNull { it.childId == ls.childId }
+                        val others = kids.filter { ls.childId !in it.phoneIds }
+                        if (newPhone != null && newPhone.kid == null && others.isNotEmpty()) {
+                            AnotherPhoneDialog(
+                                kids = others,
+                                onPick = { kid ->
+                                    viewModel.clearLinkState()
+                                    viewModel.mergePhones(kid.phoneIds.first(), listOf(ls.childId), kid.name)
+                                },
+                                onNewChild = { viewModel.clearLinkState() },
+                            )
+                        }
                     }
-                    // Back on Map or Apps goes to the Dashboard (it closed the app).
-                    BackHandler(enabled = currentTab != Tab.OVERVIEW.route) {
-                        switchTab("${Tab.OVERVIEW.route}/$currentChildId")
+                    val mergeState by viewModel.mergeState.collectAsStateWithLifecycle()
+                    MergeStateDialog(mergeState, onDismiss = viewModel::clearMergeState)
+                    val syncPending by viewModel.syncPending.collectAsStateWithLifecycle()
+                    val online by viewModel.online.collectAsStateWithLifecycle()
+                    val sessionExpired by viewModel.sessionExpired.collectAsStateWithLifecycle()
+                    if (sessionExpired) {
+                        SignedOutBanner(
+                            onSignIn = { viewModel.signOut() },
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
+                        )
+                    } else {
+                        SyncPill(
+                            pending = syncPending,
+                            online = online,
+                            childName = selectedKid.name,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
+                        )
                     }
                 }
             }
-        },
-    ) { padding ->
-      Box(Modifier.fillMaxSize().padding(padding)) {
-        NavHost(
-            navController = navController,
-            startDestination = "${Tab.OVERVIEW.route}/$initialChild",
-            modifier = Modifier.fillMaxSize(),
-            // Instant tab switches — no crossfade that would overlap two heavy
-            // screens (the Map tab's live map) mid-transition.
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None },
-        ) {
-            parentNavGraph(
-                navController = navController,
-                profile = profile,
-                viewModel = viewModel,
-                children = { children },
-                linkState = { linkState },
-                kids = kids,
-                selectedKid = selectedKid,
-                currentChildId = currentChildId,
-                phoneToOpen = { phoneToOpen(it) },
-                switchTab = switchTab,
-                startWalkthrough = startWalkthrough,
-                exitGuide = exitGuide,
-                showFeatureGuide = showFeatureGuide,
-            )
+            // Over everything, bottom bar included.
+            TourHost(tour, tourNavigator)
         }
-        // A newly paired phone: a new child, or another phone of one already here?
-        val ls = linkState
-        if (ls is LinkState.Success && ls.childId != null) {
-            val newPhone = children.firstOrNull { it.childId == ls.childId }
-            val others = kids.filter { ls.childId !in it.phoneIds }
-            if (newPhone != null && newPhone.kid == null && others.isNotEmpty()) {
-                AnotherPhoneDialog(
-                    kids = others,
-                    onPick = { kid ->
-                        viewModel.clearLinkState()
-                        viewModel.mergePhones(kid.phoneIds.first(), listOf(ls.childId), kid.name)
-                    },
-                    onNewChild = { viewModel.clearLinkState() },
-                )
-            }
-        }
-        val mergeState by viewModel.mergeState.collectAsStateWithLifecycle()
-        MergeStateDialog(mergeState, onDismiss = viewModel::clearMergeState)
-        val syncPending by viewModel.syncPending.collectAsStateWithLifecycle()
-        val online by viewModel.online.collectAsStateWithLifecycle()
-        val sessionExpired by viewModel.sessionExpired.collectAsStateWithLifecycle()
-        if (sessionExpired) {
-            SignedOutBanner(
-                onSignIn = { viewModel.signOut() },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
-            )
-        } else {
-            SyncPill(
-                pending = syncPending,
-                online = online,
-                childName = selectedKid.name,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
-            )
-        }
-      }
-    }
-    // Over everything, bottom bar included.
-    TourHost(tour, tourNavigator)
-    }
     }
 }

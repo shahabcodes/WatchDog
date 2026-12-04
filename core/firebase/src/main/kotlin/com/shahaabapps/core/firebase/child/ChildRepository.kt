@@ -1,11 +1,11 @@
 package com.shahaabapps.core.firebase.child
 
 import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.model.BatteryStats
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.model.UserProfile
 import kotlinx.coroutines.flow.Flow
-import com.shahaabapps.core.model.BatteryStats
-import com.shahaabapps.core.model.DevicePermissions
 
 /**
  * Child account documents and the QR pairing handshake.

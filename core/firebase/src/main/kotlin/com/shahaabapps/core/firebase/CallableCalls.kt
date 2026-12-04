@@ -3,9 +3,9 @@ package com.shahaabapps.core.firebase
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.HttpsCallableReference
 import com.google.firebase.functions.HttpsCallableResult
+import com.shahaabapps.core.common.Diag
 import kotlinx.coroutines.tasks.await
 import java.io.IOException
-import com.shahaabapps.core.common.Diag
 
 /** A Cloud Function couldn't be reached (no internet, timeout). */
 class OfflineException : IOException("No internet connection. Connect and try again.")

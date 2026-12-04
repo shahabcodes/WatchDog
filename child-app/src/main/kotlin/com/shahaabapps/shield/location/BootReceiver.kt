@@ -1,10 +1,10 @@
 package com.shahaabapps.shield.location
 
+import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.Manifest
 
 /** Restarts geofence syncing after the device reboots. */
 class BootReceiver : BroadcastReceiver() {

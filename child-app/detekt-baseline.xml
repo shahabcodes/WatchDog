@@ -2,310 +2,9 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>AnnotationOnSeparateLine:InstallGuardController.kt$InstallGuardController$@Suppress("DEPRECATION") packageManager.getInstallerPackageName(pkg)</ID>
-    <ID>AnnotationOnSeparateLine:MockLocationGuard.kt$MockLocationGuard$@Suppress("DEPRECATION") loc.isFromMockProvider</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(ChildLocks.clock(end), color = AppTheme.colors.accent)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(ChildLocks.clock(start), color = AppTheme.colors.accent)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(Icons.Filled.Check, contentDescription = "Chosen", tint = AppTheme.colors.accent)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(Icons.Filled.Lock, contentDescription = "Only your parent can remove it", tint = AppTheme.colors.secondaryLabel)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(Spacing.sm)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(TimeWindow(startMinuteOfDay = start, endMinuteOfDay = if (end == 0) 1440 else end, daysOfWeek = days), name)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(a)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(a.packageName, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(app.label.ifBlank { app.packageName }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(bottom = Spacing.xl)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(c)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(end)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(horizontal = Spacing.lg)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(horizontal = Spacing.md, vertical = Spacing.sm)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm))</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(initialHour = (initialMinute / 60) % 24, initialMinute = initialMinute % 60, is24Hour = false)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(k, app)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(onDismiss = { error = null }, title = "Not added", confirmText = "OK", onConfirm = { error = null }, dismissText = null)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(rememberScrollState())</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(start)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(startMinuteOfDay = start, endMinuteOfDay = if (end == 0) 1440 else end, daysOfWeek = days)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(text, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(title = "From", trailing = { Text(ChildLocks.clock(start), color = AppTheme.colors.accent) }, onClick = { picking = true })</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(title = "Until", showDivider = false, trailing = { Text(ChildLocks.clock(end), color = AppTheme.colors.accent) }, onClick = { picking = false })</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(title = title, subtitle = detail, showDivider = i &lt; choices.lastIndex, onClick = { onPick(c) })</ID>
-    <ID>ArgumentListWrapping:AddRestrictionScreen.kt$(value = query, onValueChange = { query = it }, placeholder = "Search apps", modifier = Modifier.fillMaxWidth())</ID>
-    <ID>ArgumentListWrapping:ApkInstallGuard.kt$ApkInstallGuard$( appContext, pkg, NotificationCompat.Builder(appContext, CHANNEL_ID) .setContentTitle("Install blocked") .setContentText(text) .setStyle(NotificationCompat.BigTextStyle().bigText(text)) .apply { if (canAsk) addAction(0, "Ask to install", ask) }, )</ID>
-    <ID>ArgumentListWrapping:ApkInstallGuard.kt$ApkInstallGuard$( appContext, pkg, NotificationCompat.Builder(appContext, CHANNEL_ID) .setContentTitle("You can install $label") .setContentText("Your parent allowed it. Open it from Downloads to install.") .setContentIntent(downloads), )</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$("This new app")</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$(0xFF4A5878)</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$(0xFFC7D3F0)</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$(blockMessage(variant, label, reason), color = sub, fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 22.sp)</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$(reason)</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$(second.subtitle, color = if (dark &amp;&amp; !bedtime) Color(0xFFC7D3F0) else Color(0xFF4A5878), fontSize = 12.sp)</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$(title, color = fg, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 30.sp)</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$(variant, label, reason)</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$BlockActivity$("Ask to remove the set hours", "So you can use it at any time")</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$BlockActivity$("Ask to use it with screenshots", "Your parent would see screenshots while you use it")</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$BlockActivity$(TimeRequest(kind = RequestKind.SUPERVISED_ACCESS, appPackage = pkg, appLabel = label))</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$BlockActivity$(kind = RequestKind.SUPERVISED_ACCESS, appPackage = pkg, appLabel = label)</ID>
-    <ID>ArgumentListWrapping:BlockActivity.kt$BlockActivity$(reason)</ID>
-    <ID>ArgumentListWrapping:BlockAttemptRecorder.kt$BlockAttemptRecorder$("enforce", "block attempt recorded reason=${reason.name} count=$count")</ID>
-    <ID>ArgumentListWrapping:BlockAttemptRecorder.kt$BlockAttemptRecorder$(packageName = packageName, label = label, reason = reason, count = count, atMillis = now)</ID>
-    <ID>ArgumentListWrapping:BlockDecider.kt$BlockDecider$(rule.appLabel.ifBlank { packageName }, decision.reason, decision.kind ?: BlockAttemptReason.BLOCKED)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$("a.b")</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$("x", org.json.JSONObject(json.toString()), 7)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(15, ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok, watchEverySeconds = 15)), listOf(lock)).single().watchEverySeconds)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(60, ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok, watchEverySeconds = 300)), listOf(lock)).single().watchEverySeconds)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(600, 700)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(9 * 60, 12 * 60)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(AppRule(packageName = tiktok, blocked = true, schedule = listOf(TimeWindow(600, 700)), updatedAtMillis = 5))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(AppRule(packageName = tiktok, watchEverySeconds = 15))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(AppRule(packageName = tiktok, watchEverySeconds = 300))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(ChildLock(kind = ChildLockKind.APP_ALLOWED_HOURS, packageName = tiktok, window = window))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(ChildLock(kind = ChildLockKind.APP_BLOCK, packageName = tiktok, appLabel = "TikTok"))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(ChildLock(kind = ChildLockKind.APP_BLOCK, packageName = tiktok, createdAtMillis = 500))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(ChildLock(kind = ChildLockKind.APP_HOURS, packageName = tiktok, window = window))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(ChildLock(kind = ChildLockKind.APP_LIMIT, packageName = tiktok, dailyLimitMinutes = 60))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(ChildLock(kind = ChildLockKind.QUIET_TIME, focusName = com.shahaabapps.core.model.FocusName.SCHOOL, window = TimeWindow(9 * 60, 12 * 60)))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(ChildLock(kind = ChildLockKind.QUIET_TIME, window = TimeWindow(startMinuteOfDay = 13 * 60, endMinuteOfDay = 14 * 60)))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(ChildLocks.applyToGuard(InstallGuard(enabled = true, packages = listOf("a.b")), lock).let { it.blocks(tiktok) &amp;&amp; it.blocks("a.b") })</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(InstallGuard(enabled = true, allowlist = true, packages = listOf("a.b")), all)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(InstallGuard(enabled = true, allowlist = true, packages = listOf(tiktok, "a.b")), lock)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(InstallGuard(enabled = true, packages = listOf("a.b")), lock)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(TimeWindow(600, 700))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(emptyList(), listOf(ChildLock(kind = ChildLockKind.APP_ALLOWED_HOURS, packageName = tiktok, window = window)))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(emptyList(), listOf(ChildLock(kind = ChildLockKind.APP_BLOCK, packageName = tiktok, appLabel = "TikTok")))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(emptyList(), listOf(ChildLock(kind = ChildLockKind.APP_HOURS, packageName = tiktok, window = window)))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(enabled = true, allowlist = true, packages = listOf("a.b"))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(enabled = true, allowlist = true, packages = listOf(tiktok, "a.b"))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(enabled = true, packages = listOf("a.b"))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(json.toString())</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(kind = ChildLockKind.APP_ALLOWED_HOURS, packageName = tiktok, window = window)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(kind = ChildLockKind.APP_BLOCK, packageName = tiktok, appLabel = "TikTok")</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(kind = ChildLockKind.APP_BLOCK, packageName = tiktok, createdAtMillis = 500)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(kind = ChildLockKind.APP_HOURS, packageName = tiktok, window = window)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(kind = ChildLockKind.APP_LIMIT, packageName = tiktok, dailyLimitMinutes = 60)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(kind = ChildLockKind.QUIET_TIME, focusName = com.shahaabapps.core.model.FocusName.SCHOOL, window = TimeWindow(9 * 60, 12 * 60))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(kind = ChildLockKind.QUIET_TIME, window = TimeWindow(startMinuteOfDay = 13 * 60, endMinuteOfDay = 14 * 60))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(listOf(AppRule(packageName = tiktok, watchEverySeconds = 15)), listOf(lock))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(listOf(AppRule(packageName = tiktok, watchEverySeconds = 300)), listOf(lock))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(lock)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(lock, com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository.decode("x", org.json.JSONObject(json.toString()), 7))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(multiWindowBlock = MultiWindowBlock.ALWAYS, blockNewApps = true, newAppsBlocked = true)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(packageName = tiktok, blocked = true, schedule = listOf(TimeWindow(600, 700)), updatedAtMillis = 5)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(packageName = tiktok, watchEverySeconds = 15)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(packageName = tiktok, watchEverySeconds = 300)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(parent, listOf(ChildLock(kind = ChildLockKind.APP_BLOCK, packageName = tiktok, createdAtMillis = 500)))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(parent, listOf(ChildLock(kind = ChildLockKind.APP_LIMIT, packageName = tiktok, dailyLimitMinutes = 60)))</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(startMinuteOfDay = 13 * 60, endMinuteOfDay = 14 * 60)</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(tiktok, "a.b")</ID>
-    <ID>ArgumentListWrapping:ChildLocksTest.kt$ChildLocksTest$(uninstallBlocked = false, lockSettings = true, multiWindowBlock = MultiWindowBlock.FOCUS, blockNewApps = false)</ID>
-    <ID>ArgumentListWrapping:CloseControls.kt$CloseControls.Companion$( "android:id/", "com.android.internal:id/", "com.android.systemui:id/", "com.samsung.android.", )</ID>
-    <ID>ArgumentListWrapping:EnforcementService.kt$EnforcementService$(it)</ID>
-    <ID>ArgumentListWrapping:EnforcementService.kt$EnforcementService$(this, inputs, usageTracker)</ID>
-    <ID>ArgumentListWrapping:EnforcementSetupCard.kt$("App blocking and screen time", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)</ID>
-    <ID>ArgumentListWrapping:GeofenceBroadcastReceiver.kt$GeofenceBroadcastReceiver$(geofenceId = geofenceId, transition = transition, latitude = lat, longitude = lng, timestampMillis = now)</ID>
-    <ID>ArgumentListWrapping:GeofenceSyncService.kt$GeofenceSyncService$(this, scope, deviceRepository, pendingTrailDao, status, geofences)</ID>
-    <ID>ArgumentListWrapping:GeofenceTransitionChecker.kt$GeofenceTransitionChecker$(childId, g, GeofenceTransition.ENTER, lat, lng, now, acc, distToCenter)</ID>
-    <ID>ArgumentListWrapping:GeofenceTransitionChecker.kt$GeofenceTransitionChecker$(childId, g, GeofenceTransition.EXIT, lat, lng, now, acc, distToCenter)</ID>
-    <ID>ArgumentListWrapping:GrantPass.kt$GrantPass$("force stop", "uninstall", "deactivate", "clear data", "clear storage")</ID>
-    <ID>ArgumentListWrapping:InstallAskReceiver.kt$InstallAskReceiver$( context, pkg, ApkInstallGuard.builder(context) .setContentTitle(if (sent) "Asked your parent" else "Couldn't ask your parent") .setContentText( if (sent) "You'll get a notification here if they allow $label." else "Check your connection and download $label again.", ), )</ID>
-    <ID>ArgumentListWrapping:InstallGuardController.kt$InstallGuardController$("installer", installer &amp;&amp; inputs.installGuard.enabled)</ID>
-    <ID>ArgumentListWrapping:InstallScreenTest.kt$InstallScreenTest$("Files", "For your security, your phone isn't allowed to install unknown apps from this source.")</ID>
-    <ID>ArgumentListWrapping:InstallScreenTest.kt$InstallScreenTest$("TikTok")</ID>
-    <ID>ArgumentListWrapping:InstallScreenTest.kt$InstallScreenTest$("TikTok", "Do you want to uninstall this app?")</ID>
-    <ID>ArgumentListWrapping:InstallScreenTest.kt$InstallScreenTest$("com.zhiliaoapp.musically", InstallScreen.updateTarget(texts, "android.app.AlertDialog", blocked, null))</ID>
-    <ID>ArgumentListWrapping:InstallScreenTest.kt$InstallScreenTest$(InstallScreen.updateTarget(listOf("TikTok"), "com.android.packageinstaller.UninstallerActivity", blocked, null))</ID>
-    <ID>ArgumentListWrapping:InstallScreenTest.kt$InstallScreenTest$(InstallScreen.updateTarget(listOf("TikTok", "Do you want to uninstall this app?"), null, blocked, null))</ID>
-    <ID>ArgumentListWrapping:InstallScreenTest.kt$InstallScreenTest$(listOf("TikTok"), "com.android.packageinstaller.UninstallerActivity", blocked, null)</ID>
-    <ID>ArgumentListWrapping:InstallScreenTest.kt$InstallScreenTest$(listOf("TikTok", "Do you want to uninstall this app?"), null, blocked, null)</ID>
-    <ID>ArgumentListWrapping:InstallScreenTest.kt$InstallScreenTest$(texts, "android.app.AlertDialog", blocked, null)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$("Cancel", color = NAVY2, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.clickable { askVm.cancel(waiting.id) }.padding(start = 8.dp))</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$("Hi ${child.profile.name.ifBlank { "there" }}", color = NAVY, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$("See my apps", color = NAVY2, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onSeeApps).padding(vertical = 2.dp))</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$("Your parent said not now when you asked $what. You can ask again later.", color = MUTED, fontSize = 13.sp)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(16.dp)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(18.dp)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(1f)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(2.dp, NAVY2, RoundedCornerShape(18.dp))</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(22.dp)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(3.dp, GOLD, CircleShape)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(30)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(48.dp)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(54.dp)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(CARD)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(CHIP)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(CircleShape)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(RoundedCornerShape(16.dp))</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(RoundedCornerShape(18.dp))</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(RoundedCornerShape(22.dp))</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(avatarBrush(child))</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(child)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(color = GOLD, startAngle = -90f, sweepAngle = 360f * frac, useCenter = false, topLeft = topLeft, size = Size(d, d), style = Stroke(width = stroke, cap = StrokeCap.Round))</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(color = track, startAngle = 0f, sweepAngle = 360f, useCenter = false, topLeft = topLeft, size = Size(d, d), style = Stroke(width = stroke))</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(d, d)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(horizontal = 14.dp, vertical = 12.dp)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(if (appsUsed &gt; 0) "$appsUsed" else "0", if (appsUsed == 1) "app today" else "apps today", Modifier.weight(1f))</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(kidColors.hero)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(onClick = onSeeApps)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(start = 8.dp)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(usedMinutes = state.totalMinutes, capMinutes = state.apps.mapNotNull { it.limitMinutes }.sum())</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(vertical = 2.dp)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(waiting.id)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(width = stroke)</ID>
-    <ID>ArgumentListWrapping:KidHomeTab.kt$(width = stroke, cap = StrokeCap.Round)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$( if (child.linkedParents.isEmpty()) "Connected to your family" else "Connected to ${child.linkedParents.size} parent${if (child.linkedParents.size == 1) "" else "s"}", color = MUTED, fontSize = 13.sp, )</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$("Me &amp; my family", color = NAVY, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$("WHAT YOUR PARENT CAN SEE", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(16.dp)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(18.dp)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(3.dp, GOLD, CircleShape)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(56.dp)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(CARD)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(CircleShape)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(Icons.Filled.Visibility, "Supervised apps", "Screenshots of these apps while you use them. New apps can be supervised too")</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(RoundedCornerShape(18.dp))</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(avatarBrush(child))</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(child)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(horizontal = 14.dp)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(onClick = onRules)</ID>
-    <ID>ArgumentListWrapping:KidMeTab.kt$(onClick = onSettings)</ID>
-    <ID>ArgumentListWrapping:KidScheduleCard.kt$(Icons.Filled.Bedtime, "Bedtime", focus.bedtime.startMinute, focus.bedtime.endMinute, focus.bedtime.days)</ID>
-    <ID>ArgumentListWrapping:KidScheduleCard.kt$(Icons.Filled.School, "School", focus.school.startMinute, focus.school.endMinute, focus.school.days)</ID>
-    <ID>ArgumentListWrapping:KidShell.kt$(20.dp)</ID>
-    <ID>ArgumentListWrapping:KidShell.kt$(t.icon, contentDescription = t.label, tint = if (selected) NAVY2 else MUTED, modifier = Modifier.size(20.dp))</ID>
-    <ID>ArgumentListWrapping:KidShell.kt$(t.label, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, color = if (selected) NAVY2 else MUTED)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$( when { app.allowedUntilMillis &gt; 0L -&gt; "${formatDur(app.minutes)} · allowed until ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(app.allowedUntilMillis))}" app.blocked -&gt; "${formatDur(app.minutes)} · now blocked" app.limitMinutes != null -&gt; "${formatDur(app.minutes)} of ${formatDur(app.limitMinutes)}" else -&gt; formatDur(app.minutes) }, color = MUTED, fontSize = 12.sp, )</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(16.dp)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(1f)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(200.dp)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(22.dp)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(28.dp)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(CARD)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(Date(app.allowedUntilMillis))</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(DateFormat.SHORT)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(Icons.Filled.HourglassEmpty, contentDescription = null, tint = NAVY2, modifier = Modifier.size(28.dp))</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(RoundedCornerShape(16.dp))</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(RoundedCornerShape(22.dp))</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(app.allowedUntilMillis)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(app.limitMinutes)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(app.minutes)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(barLabel(d.minutes), color = MUTED, fontSize = 10.sp, maxLines = 1, softWrap = false)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(d.minutes)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(formatDur(state.totalMinutes), color = NAVY, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(horizontal = 12.dp, vertical = 10.dp)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(modifier = Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(state.totalMinutes)</ID>
-    <ID>ArgumentListWrapping:KidTimeTab.kt$(vertical = 32.dp, horizontal = 16.dp)</ID>
-    <ID>ArgumentListWrapping:LocationPublisher.kt$LocationPublisher$(childId = childId, lat = loc.latitude, lng = loc.longitude, timestampMillis = now)</ID>
-    <ID>ArgumentListWrapping:LocationSyncWorker.kt$LocationSyncWorker$(applicationContext)</ID>
-    <ID>ArgumentListWrapping:LocationSyncWorker.kt$LocationSyncWorker$(pct, plugged, System.currentTimeMillis(), tempTenths)</ID>
-    <ID>ArgumentListWrapping:MockLocationGuard.kt$MockLocationGuard$(KEY_LAST_MOCK, 0L)</ID>
-    <ID>ArgumentListWrapping:MockLocationGuard.kt$MockLocationGuard$(PREFS, Context.MODE_PRIVATE)</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$( "These apps work, but your parent can see screenshots of them, taken at random moments while you use them.", color = MUTED, fontSize = 13.sp, )</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$( "\"Ask for any time\" asks your parent to let you use the app at any hour (any daily limit stays).", color = MUTED, fontSize = 12.sp, )</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$( "\"Ask to use it\" asks your parent to let you use the app while they see screenshots of it.", color = MUTED, fontSize = 12.sp, )</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(16.dp)</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(22.dp)</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(8.dp)</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(CARD)</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(RoundedCornerShape(16.dp))</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(RoundedCornerShape(22.dp))</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(RoundedCornerShape(8.dp))</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(app)</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(app.askId)</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(horizontal = 12.dp, vertical = 10.dp)</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(horizontal = 8.dp, vertical = 4.dp)</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(list.empty, color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)</ID>
-    <ID>ArgumentListWrapping:MyAppsTab.kt$(vertical = 32.dp, horizontal = 16.dp)</ID>
-    <ID>ArgumentListWrapping:MyAppsViewModel.kt$MyAppsViewModel$("${usage[r.packageName] ?: 0}m of ${formatLimit(it)} today")</ID>
-    <ID>ArgumentListWrapping:MyAppsViewModel.kt$MyAppsViewModel$("Closed " + r.lockedHours.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" })</ID>
-    <ID>ArgumentListWrapping:MyAppsViewModel.kt$MyAppsViewModel$("Open " + r.lockedAllowedHours.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" })</ID>
-    <ID>ArgumentListWrapping:MyAppsViewModel.kt$MyAppsViewModel$(hasHours = r.schedule.isNotEmpty(), askedHours = hoursAsks[r.packageName]?.waiting() == true)</ID>
-    <ID>ArgumentListWrapping:MyAppsViewModel.kt$MyAppsViewModel$(it)</ID>
-    <ID>ArgumentListWrapping:MyAppsViewModel.kt$MyAppsViewModel$(kind = RequestKind.SUPERVISED_ACCESS, appPackage = app.packageName, appLabel = app.label)</ID>
-    <ID>ArgumentListWrapping:MyAppsViewModel.kt$MyAppsViewModel$(pkg, it.label.ifBlank { fallback.ifBlank { pkg } }, it.icon, detail, supervisedAsks[pkg]?.waiting() == true)</ID>
-    <ID>ArgumentListWrapping:NotNowNotifier.kt$NotNowNotifier$(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)</ID>
-    <ID>ArgumentListWrapping:NotNowNotifier.kt$NotNowNotifier$(context, MainActivity::class.java)</ID>
-    <ID>ArgumentListWrapping:PairingKeysViewModel.kt$PairingKeysViewModel$("restore", "restore sign-in failed install=$installId", (signIn as? AppResult.Failure)?.error)</ID>
-    <ID>ArgumentListWrapping:ParentRequestPrompt.kt$("Keep")</ID>
-    <ID>ArgumentListWrapping:ParentRequestPrompt.kt$("Remove")</ID>
-    <ID>ArgumentListWrapping:ParentRequestPrompt.kt$(enabled = !busy, onClick = { viewModel.respondRemoval(rm, approve = false) })</ID>
-    <ID>ArgumentListWrapping:ParentRequestPrompt.kt$(enabled = !busy, onClick = { viewModel.respondRemoval(rm, approve = true) })</ID>
-    <ID>ArgumentListWrapping:ParentRequestPrompt.kt$(rm, approve = false)</ID>
-    <ID>ArgumentListWrapping:ParentRequestPrompt.kt$(rm, approve = true)</ID>
-    <ID>ArgumentListWrapping:PhoneLocks.kt$PhoneLocks$("at", it.createdAtMillis)</ID>
-    <ID>ArgumentListWrapping:PhoneLocks.kt$PhoneLocks$("id", it.id)</ID>
-    <ID>ArgumentListWrapping:PhoneLocks.kt$PhoneLocks$("lock", FirebaseChildLockRepository.encode(it))</ID>
-    <ID>ArgumentListWrapping:PhoneLocks.kt$PhoneLocks$(JSONObject().put("id", it.id).put("at", it.createdAtMillis).put("lock", FirebaseChildLockRepository.encode(it)))</ID>
-    <ID>ArgumentListWrapping:PhoneLocks.kt$PhoneLocks$(it)</ID>
-    <ID>ArgumentListWrapping:PhoneLocksViewModel.kt$PhoneLocksViewModel$(ProtectionSettings())</ID>
-    <ID>ArgumentListWrapping:PhoneLocksViewModel.kt$PhoneLocksViewModel$(childId)</ID>
-    <ID>ArgumentListWrapping:PhoneLocksViewModel.kt$PhoneLocksViewModel$(emptyList())</ID>
-    <ID>ArgumentListWrapping:PhoneLocksViewModel.kt$PhoneLocksViewModel$(false)</ID>
-    <ID>ArgumentListWrapping:PinUnlockActivity.kt$("pin", if (problem == null) "removal PIN accepted: uninstall window open" else "removal PIN refused")</ID>
-    <ID>ArgumentListWrapping:PinUnlockActivity.kt$(48.dp)</ID>
-    <ID>ArgumentListWrapping:PinUnlockActivity.kt$(Icons.Filled.Lock, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(48.dp))</ID>
-    <ID>ArgumentListWrapping:PinUnlockActivity.kt$(it, color = AppTheme.colors.destructive, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)</ID>
-    <ID>ArgumentListWrapping:ProtectionLocalStore.kt$ProtectionLocalStore$( "Accessibility", "UsageAccess", "AppInfo", "InstalledAppDetails", "AppDetails", "AppPermission", "AppStorage", )</ID>
-    <ID>ArgumentListWrapping:ProtectionSetupCard.kt$("Turn on", onClick = { context.startActivity(DeviceAdmin.addIntent(context)) })</ID>
-    <ID>ArgumentListWrapping:ProtectionSetupCard.kt$("Uninstall protection", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)</ID>
-    <ID>ArgumentListWrapping:ProtectionSetupCard.kt$(DeviceAdmin.addIntent(context))</ID>
-    <ID>ArgumentListWrapping:ProtectionSetupCard.kt$(context)</ID>
-    <ID>ArgumentListWrapping:RuleEvaluatorTest.kt$RuleEvaluatorTest$(TimeRequest(kind = RequestKind.EXTEND_BEDTIME, status = RequestStatus.APPROVED, respondedAtMillis = 5_000))</ID>
-    <ID>ArgumentListWrapping:RuleEvaluatorTest.kt$RuleEvaluatorTest$(TimeRequest(kind = RequestKind.UNLOCK_APP, appPackage = pkg, status = RequestStatus.APPROVED, respondedAtMillis = 5_000))</ID>
-    <ID>ArgumentListWrapping:RuleEvaluatorTest.kt$RuleEvaluatorTest$(kind = RequestKind.EXTEND_BEDTIME, status = RequestStatus.APPROVED, respondedAtMillis = 5_000)</ID>
-    <ID>ArgumentListWrapping:RuleEvaluatorTest.kt$RuleEvaluatorTest$(kind = RequestKind.UNLOCK_APP, appPackage = pkg, status = RequestStatus.APPROVED, respondedAtMillis = 5_000)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("Allow only picked apps", "Only the apps your parent picked can be installed from outside the Play Store", guard.allowlist, divider = false)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("Always", "Any app opened that way is always covered and closed. Calls still work.", mw == MultiWindowBlock.ALWAYS, divider = false)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("Balanced", "Precise while moving, light on battery when still.", s.tracking == TrackingMode.ADAPTIVE, divider = true)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("Block until reviewed", "Newly installed apps stay blocked until your parent allows them", newApps == 0, divider = true)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("Check apps from outside the Play Store", "Apps installed or updated from somewhere else are checked first", guard.enabled, divider = guard.enabled)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("During focus times", "Only during Bedtime and School, any app opened that way is covered and closed.", mw == MultiWindowBlock.FOCUS, divider = true)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("High", "Most precise everywhere. Uses the most battery.", s.tracking == TrackingMode.HIGH, divider = false)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("Not checking in", "No contact with the phone for 3 hours, and when it's back", a.noCheckIn, divider = true)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("Off", "Apps can open in a pop-up, split screen or picture-in-picture.", mw == MultiWindowBlock.OFF, divider = true)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("Prevent uninstall", "Shield can't be removed without your parent's PIN", s.protection.uninstallBlocked, divider = true)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("Protection turned off", "App blocking, screen-time tracking or uninstall protection was switched off", a.protectionOff, divider = true)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("Saver", "Lowest battery use. The path is less precise, especially while travelling.", s.tracking == TrackingMode.SAVER, divider = true)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("Supervise until reviewed", "They work straight away, with a screenshot every minute, until your parent reviews them", newApps == 1, divider = true)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$("These work, but your parent sees screenshots of them, taken at random moments while you use them.")</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$(18.dp)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$(Icons.Filled.Check, contentDescription = "Chosen by your parent", tint = AppTheme.colors.accent)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$(Icons.Filled.Lock, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(18.dp))</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$(app.detail, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)</ID>
-    <ID>ArgumentListWrapping:RulesScreen.kt$(if (guard.allowlist) "None yet, so no app from outside the Play Store can be installed." else "None yet.")</ID>
-    <ID>ArgumentListWrapping:ScreenshotRepeatTest.kt$ScreenshotRepeatTest$(ScreenshotAction.CAPTURE, action(nonce = last + RemoteScreenshots.SCREENSHOT_REPEAT_MS, last = last))</ID>
-    <ID>ArgumentListWrapping:ScreenshotRepeatTest.kt$ScreenshotRepeatTest$(ScreenshotAction.SHARE_LAST, action(nonce = last + RemoteScreenshots.SCREENSHOT_REPEAT_MS - 1, last = last))</ID>
-    <ID>ArgumentListWrapping:ScreenshotRepeatTest.kt$ScreenshotRepeatTest$(nonce = last + RemoteScreenshots.SCREENSHOT_REPEAT_MS - 1, last = last)</ID>
-    <ID>ArgumentListWrapping:ScreenshotRepeatTest.kt$ScreenshotRepeatTest$(nonce = last + RemoteScreenshots.SCREENSHOT_REPEAT_MS, last = last)</ID>
-    <ID>ArgumentListWrapping:SettingsGuard.kt$SettingsGuard.Companion$( "accessibility", "installed apps", "installed services", "downloaded apps", "downloaded services", "accessibility shortcuts", )</ID>
-    <ID>ArgumentListWrapping:SettingsGuard.kt$SettingsGuard.Companion$( "accessibility_settings", "accessibility_settings_title", "accessibility_title", "accessibility_installed_service_title", "accessibility_services_title", "accessibility_installed_apps", "accessibility_downloaded_services", )</ID>
-    <ID>ArgumentListWrapping:SetupChecks.kt$(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))</ID>
-    <ID>ArgumentListWrapping:SetupChecks.kt$(Intent.FLAG_ACTIVITY_NEW_TASK)</ID>
-    <ID>ArgumentListWrapping:SetupChecks.kt$(Settings.ACTION_SETTINGS)</ID>
-    <ID>ArgumentListWrapping:SetupChecks.kt$SetupChecks$(Context.POWER_SERVICE)</ID>
-    <ID>ArgumentListWrapping:SetupChecks.kt$SetupChecks$(context.packageName)</ID>
-    <ID>ArgumentListWrapping:ShieldDeviceAdminReceiver.kt$ShieldDeviceAdminReceiver$(childId, ChildPermissions.snapshot(context.applicationContext))</ID>
-    <ID>ArgumentListWrapping:ShieldDeviceAdminReceiver.kt$ShieldDeviceAdminReceiver$(context.applicationContext)</ID>
-    <ID>ArgumentListWrapping:ShieldMessagingService.kt$ShieldMessagingService$("Your family asked you to turn on ${PermissionNavigator.label(permission)}. Tap to fix it.")</ID>
-    <ID>ArgumentListWrapping:ShieldMessagingService.kt$ShieldMessagingService$(NotificationCompat.BigTextStyle().bigText("Your family asked you to turn on ${PermissionNavigator.label(permission)}. Tap to fix it."))</ID>
-    <ID>ArgumentListWrapping:ShieldMessagingService.kt$ShieldMessagingService$(permission)</ID>
-    <ID>ArgumentListWrapping:UninstallGuard.kt$UninstallGuard$("guard", "uninstall/admin-removal screen bounced pkg=$packageName class=${className.orEmpty().substringAfterLast('.')}")</ID>
-    <ID>ArgumentListWrapping:UninstallGuard.kt$UninstallGuard$('.')</ID>
-    <ID>ArgumentListWrapping:WindowGuard.kt$WindowGuard$(r.width(), r.height(), w.isInPictureInPictureMode)</ID>
-    <ID>ArgumentListWrapping:WindowGuard.kt$WindowGuard$(w)</ID>
-    <ID>ArgumentListWrapping:WindowGuard.kt$WindowGuard$(w, it, Rect().also(w::getBoundsInScreen), Mode.PINNED)</ID>
-    <ID>ArgumentListWrapping:WindowGuard.kt$WindowGuard$(w::getBoundsInScreen)</ID>
-    <ID>ArgumentListWrapping:WindowGuard.kt$WindowGuard.Mode.FULLSCREEN$("large window")</ID>
-    <ID>ArgumentListWrapping:WindowGuard.kt$WindowGuard.Mode.PINNED$("pinned app")</ID>
-    <ID>ArgumentListWrapping:WindowGuard.kt$WindowGuard.Mode.PIP$("pip")</ID>
-    <ID>ArgumentListWrapping:WindowGuard.kt$WindowGuard.Mode.POPUP$("popup")</ID>
-    <ID>ArgumentListWrapping:WindowGuard.kt$WindowGuard.Mode.SPLIT$("split")</ID>
     <ID>ComplexCondition:BlockDecider.kt$BlockDecider$focusReason != null &amp;&amp; !focusSuppressed &amp;&amp; !appAllowed &amp;&amp; packageName !in inputs.focusExempt &amp;&amp; packageName !in activeFocusAllowed()</ID>
     <ID>ComplexCondition:InstallGuardController.kt$InstallGuardController$installer &amp;&amp; inputs.supervised &amp;&amp; inputs.installGuard.enabled &amp;&amp; blockedAppsCache?.third?.isNotEmpty() == true</ID>
     <ID>ComplexCondition:KidScheduleCard.kt$!focus.bedtime.enabled &amp;&amp; !focus.school.enabled &amp;&amp; focus.quietTimes.isEmpty() &amp;&amp; focus.schoolTimes.isEmpty()</ID>
-    <ID>ComplexCondition:SettingsGuard.kt$SettingsGuard$(text.contains("activate device admin app", ignoreCase = true) || text.contains("activate this device admin app", ignoreCase = true)) &amp;&amp; !text.contains("deactivate", ignoreCase = true) &amp;&amp; !DeviceAdmin.isActive(service)</ID>
-    <ID>ComplexCondition:SettingsGuard.kt$SettingsGuard$pkg != null &amp;&amp; ProtectionLocalStore.isSettingsPackage(pkg) &amp;&amp; title != null &amp;&amp; ((label.isNotBlank() &amp;&amp; title == label.lowercase()) || title in sectionTitles)</ID>
     <ID>ComplexCondition:WindowGuard.kt$WindowGuard$p.x != app.bounds.left || p.y != app.bounds.top || p.width != app.bounds.width() || p.height != app.bounds.height()</ID>
     <ID>CyclomaticComplexMethod:BlockActivity.kt$BlockActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:BlockDecider.kt$BlockDecider$fun decide(packageName: String): BlockDecision?</ID>
@@ -317,51 +16,13 @@
     <ID>CyclomaticComplexMethod:GrantPass.kt$GrantPass$internal fun pageCheck(perm: String, text: String, permissions: () -&gt; DevicePermissions?): PageCheck</ID>
     <ID>CyclomaticComplexMethod:GrantWindows.kt$GrantWindows.Companion$fun from(requests: List&lt;TimeRequest&gt;): GrantWindows</ID>
     <ID>CyclomaticComplexMethod:SettingsGuard.kt$SettingsGuard$private fun findProtectedPage(): Found</ID>
-    <ID>CyclomaticComplexMethod:SettingsGuard.kt$SettingsGuard$private fun scan(root: AccessibilityNodeInfo, label: String): PageScan</ID>
+    <ID>CyclomaticComplexMethod:SettingsPageScan.kt$internal fun scanSettingsPage(root: AccessibilityNodeInfo, label: String): PageScan</ID>
     <ID>CyclomaticComplexMethod:UsageTracker.kt$UsageTracker.Companion$fun millisByPackage(events: List&lt;AppEvent&gt;, start: Long, now: Long): Map&lt;String, Long&gt;</ID>
     <ID>CyclomaticComplexMethod:WatchCapturer.kt$WatchCapturer$private suspend fun CoroutineScope.loop()</ID>
-    <ID>ImportOrdering:AddRestrictionScreen.kt$import androidx.activity.compose.BackHandler import androidx.compose.foundation.background import androidx.compose.foundation.clickable import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.ExperimentalLayoutApi import androidx.compose.foundation.layout.FlowRow import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.Spacer import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.navigationBarsPadding import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.size import androidx.compose.foundation.layout.width import androidx.compose.foundation.rememberScrollState import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.foundation.verticalScroll import androidx.compose.material.icons.Icons import androidx.compose.material.icons.filled.Add import androidx.compose.material.icons.filled.Bedtime import androidx.compose.material.icons.filled.Block import androidx.compose.material.icons.filled.Check import androidx.compose.material.icons.filled.GetApp import androidx.compose.material.icons.filled.Lock import androidx.compose.material.icons.filled.Schedule import androidx.compose.material.icons.filled.Shield import androidx.compose.material.icons.filled.Timer import androidx.compose.material.icons.filled.Visibility import androidx.compose.material3.ExperimentalMaterial3Api import androidx.compose.material3.Icon import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Text import androidx.compose.material3.TimePicker import androidx.compose.material3.rememberTimePickerState import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.setValue import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.vector.ImageVector import androidx.compose.ui.text.font.FontWeight import androidx.compose.ui.unit.dp import androidx.hilt.navigation.compose.hiltViewModel import androidx.lifecycle.compose.collectAsStateWithLifecycle import com.shahaabapps.core.model.ChildLock import com.shahaabapps.core.model.ChildLockKind import com.shahaabapps.core.model.ChildLocks import com.shahaabapps.core.model.InstalledApp import com.shahaabapps.core.model.MultiWindowBlock import com.shahaabapps.core.model.ProtectionLock import com.shahaabapps.core.model.ProtectionSettings import com.shahaabapps.core.model.TimeWindow import com.shahaabapps.core.ui.components.AppDialog import com.shahaabapps.core.ui.components.AppIcon import com.shahaabapps.core.ui.components.ConfirmDialog import com.shahaabapps.core.ui.components.CupertinoCard import com.shahaabapps.core.ui.components.CupertinoListRow import com.shahaabapps.core.ui.components.CupertinoPrimaryButton import com.shahaabapps.core.ui.components.CupertinoTextField import com.shahaabapps.core.ui.components.GuardianHeader import com.shahaabapps.core.ui.components.SectionHeader import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Spacing import androidx.compose.material3.HorizontalDivider import androidx.compose.ui.graphics.Color import com.shahaabapps.core.model.FocusName</ID>
-    <ID>ImportOrdering:ApkInstallGuard.kt$import android.app.NotificationChannel import android.app.NotificationManager import android.app.PendingIntent import android.content.Context import android.content.Intent import android.content.pm.PackageManager import android.os.Build import android.os.Environment import android.os.FileObserver import androidx.core.app.NotificationCompat import androidx.core.app.NotificationManagerCompat import androidx.core.content.ContextCompat import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.model.InstallGuard import com.shahaabapps.shield.R import kotlinx.coroutines.CoroutineScope import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.flow.collectLatest import kotlinx.coroutines.launch import java.io.File import android.app.DownloadManager import android.content.pm.PackageInfo import com.shahaabapps.shield.enforcement.PhoneLocks</ID>
-    <ID>ImportOrdering:BatterySetupCard.kt$import android.annotation.SuppressLint import android.content.Context import android.content.Intent import android.net.Uri import android.os.PowerManager import android.provider.Settings import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Column import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.setValue import androidx.compose.ui.Modifier import androidx.compose.ui.platform.LocalContext import androidx.lifecycle.compose.LifecycleResumeEffect import com.shahaabapps.core.ui.components.CupertinoCard import com.shahaabapps.core.ui.components.CupertinoListRow import com.shahaabapps.core.ui.components.StatusChip import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Spacing import com.shahaabapps.shield.ui.SetupActionButton import com.shahaabapps.shield.enforcement.GrantPass</ID>
-    <ID>ImportOrdering:BlockActivity.kt$import android.content.Intent import android.os.Bundle import androidx.activity.ComponentActivity import androidx.activity.compose.setContent import androidx.compose.foundation.background import androidx.compose.foundation.border import androidx.compose.foundation.clickable import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.Spacer import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.height import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.size import androidx.compose.foundation.shape.CircleShape import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.material.icons.Icons import androidx.compose.material.icons.filled.Bedtime import androidx.compose.material.icons.filled.Block import androidx.compose.material.icons.filled.School import androidx.compose.material.icons.filled.Schedule import androidx.compose.material3.Icon import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.LaunchedEffect import androidx.compose.runtime.collectAsState import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.setValue import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.Color import androidx.compose.ui.graphics.vector.ImageVector import androidx.compose.ui.text.font.FontWeight import androidx.compose.ui.text.style.TextAlign import androidx.compose.ui.unit.dp import androidx.compose.ui.unit.sp import androidx.lifecycle.lifecycleScope import com.shahaabapps.core.common.datastore.ThemePreferences import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.request.RequestRepository import com.shahaabapps.core.model.RequestKind import com.shahaabapps.core.model.RequestStatus import com.shahaabapps.core.model.TimeRequest import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.ThemeMode import com.shahaabapps.shield.ui.SystemBarIcons import com.shahaabapps.shield.ui.isAppDark import dagger.hilt.android.AndroidEntryPoint import kotlinx.coroutines.flow.collectLatest import kotlinx.coroutines.launch import javax.inject.Inject import com.shahaabapps.core.ui.theme.LighthouseType</ID>
-    <ID>ImportOrdering:BootReceiver.kt$import android.content.BroadcastReceiver import android.content.Context import android.content.Intent import android.content.pm.PackageManager import android.Manifest</ID>
-    <ID>ImportOrdering:ChildApplication.kt$import android.app.Application import com.shahaabapps.shield.location.LocationFlushWorker import com.shahaabapps.shield.location.LocationSyncWorker import dagger.hilt.android.HiltAndroidApp import com.shahaabapps.core.firebase.AppCheckSetup import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger import com.shahaabapps.shield.enforcement.ChildZone import com.shahaabapps.shield.enforcement.TrustedClock import javax.inject.Inject</ID>
-    <ID>ImportOrdering:ChildPermissions.kt$import android.Manifest import android.content.Context import android.content.pm.PackageManager import android.os.Build import android.os.PowerManager import androidx.core.app.NotificationManagerCompat import androidx.core.content.ContextCompat import com.shahaabapps.core.model.DevicePermissions import android.app.ActivityManager import android.app.NotificationManager import android.location.LocationManager import android.os.Environment import android.provider.Settings import com.shahaabapps.core.firebase.e2ee.E2eeManager import com.shahaabapps.shield.location.MockLocationGuard import java.time.ZoneId</ID>
-    <ID>ImportOrdering:GeofenceBroadcastReceiver.kt$import android.annotation.SuppressLint import android.content.BroadcastReceiver import android.content.Context import android.content.Intent import android.location.Location import com.google.android.gms.location.Geofence as GmsGeofence import com.google.android.gms.location.GeofencingEvent import com.google.android.gms.location.LocationServices import com.google.android.gms.location.Priority import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.geofence.GeofenceRepository import com.shahaabapps.core.model.GeoMath import com.shahaabapps.core.model.GeofenceEvent import com.shahaabapps.core.model.GeofenceTransition import dagger.hilt.android.AndroidEntryPoint import kotlinx.coroutines.CoroutineScope import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.launch import kotlinx.coroutines.tasks.await import kotlinx.coroutines.withTimeoutOrNull import javax.inject.Inject import com.shahaabapps.core.common.Diag</ID>
-    <ID>ImportOrdering:GeofenceRegistrar.kt$import android.annotation.SuppressLint import android.app.PendingIntent import android.content.Context import android.content.Intent import android.os.Build import com.google.android.gms.location.Geofence as GmsGeofence import com.google.android.gms.location.GeofencingRequest import com.google.android.gms.location.LocationServices import com.shahaabapps.core.model.Geofence import com.shahaabapps.core.model.GeofenceTrigger import dagger.hilt.android.qualifiers.ApplicationContext import javax.inject.Inject</ID>
-    <ID>ImportOrdering:InstallGuardSetupCard.kt$import android.content.Intent import android.net.Uri import android.os.Build import android.os.Environment import android.provider.Settings import androidx.activity.compose.rememberLauncherForActivityResult import androidx.activity.result.contract.ActivityResultContracts import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.setValue import androidx.compose.ui.Modifier import androidx.compose.ui.platform.LocalContext import androidx.core.content.ContextCompat import androidx.hilt.navigation.compose.hiltViewModel import androidx.lifecycle.compose.LifecycleResumeEffect import androidx.lifecycle.compose.collectAsStateWithLifecycle import com.shahaabapps.core.ui.components.CupertinoCard import com.shahaabapps.core.ui.components.CupertinoListRow import android.content.Context import android.content.pm.PackageManager import com.shahaabapps.shield.enforcement.GrantPass</ID>
-    <ID>ImportOrdering:InstallGuardStatusViewModel.kt$import androidx.lifecycle.ViewModel import androidx.lifecycle.viewModelScope import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.installguard.InstallGuardRepository import dagger.hilt.android.lifecycle.HiltViewModel import kotlinx.coroutines.flow.SharingStarted import kotlinx.coroutines.flow.StateFlow import kotlinx.coroutines.flow.flowOf import kotlinx.coroutines.flow.map import kotlinx.coroutines.flow.stateIn import javax.inject.Inject import com.shahaabapps.shield.enforcement.PhoneLocks</ID>
-    <ID>ImportOrdering:InstalledAppsProvider.kt$import android.content.Context import android.content.Intent import android.graphics.Bitmap import android.graphics.Canvas import android.graphics.drawable.Drawable import android.util.Base64 import com.shahaabapps.core.model.InstalledApp import dagger.hilt.android.qualifiers.ApplicationContext import java.io.ByteArrayOutputStream import javax.inject.Inject import android.content.pm.ApplicationInfo import android.os.Build</ID>
-    <ID>ImportOrdering:KidViewModel.kt$import androidx.lifecycle.ViewModel import androidx.lifecycle.viewModelScope import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.request.observeActiveGrants import com.shahaabapps.core.firebase.rules.AppRulesRepository import com.shahaabapps.core.firebase.usage.UsageRepository import com.shahaabapps.core.model.FocusSettings import dagger.hilt.android.lifecycle.HiltViewModel import kotlinx.coroutines.flow.SharingStarted import kotlinx.coroutines.flow.StateFlow import kotlinx.coroutines.flow.combine import kotlinx.coroutines.flow.distinctUntilChanged import kotlinx.coroutines.flow.flatMapLatest import kotlinx.coroutines.flow.flowOf import kotlinx.coroutines.flow.map import kotlinx.coroutines.flow.stateIn import java.time.LocalDate import javax.inject.Inject import com.shahaabapps.core.firebase.request.RequestRepository import com.shahaabapps.shield.enforcement.ChildZone import com.shahaabapps.shield.enforcement.PhoneLocks import kotlinx.coroutines.ExperimentalCoroutinesApi</ID>
-    <ID>ImportOrdering:LocationSyncWorker.kt$import android.Manifest import android.annotation.SuppressLint import android.content.Context import android.content.pm.PackageManager import androidx.core.content.ContextCompat import androidx.work.CoroutineWorker import androidx.work.ExistingPeriodicWorkPolicy import androidx.work.PeriodicWorkRequestBuilder import androidx.work.WorkManager import androidx.work.WorkerParameters import com.google.android.gms.location.LocationServices import com.google.android.gms.location.Priority import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.device.DeviceRepository import com.shahaabapps.core.model.ChildLocation import com.shahaabapps.core.model.TrailPoint import dagger.hilt.EntryPoint import dagger.hilt.InstallIn import dagger.hilt.android.EntryPointAccessors import dagger.hilt.components.SingletonComponent import kotlinx.coroutines.suspendCancellableCoroutine import java.time.Instant import java.time.ZoneId import java.util.concurrent.TimeUnit import kotlin.coroutines.resume import android.content.Intent import android.content.IntentFilter import android.location.Location import android.os.BatteryManager import android.os.Build import com.shahaabapps.core.firebase.child.ChildRepository import com.shahaabapps.shield.data.PendingTrailDao import com.shahaabapps.shield.data.PendingTrailPoint</ID>
-    <ID>ImportOrdering:MainActivity.kt$import android.content.Intent import android.os.Bundle import android.widget.Toast import androidx.activity.ComponentActivity import androidx.activity.compose.setContent import androidx.activity.enableEdgeToEdge import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Surface import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.ui.Modifier import androidx.hilt.navigation.compose.hiltViewModel import androidx.lifecycle.compose.collectAsStateWithLifecycle import com.shahaabapps.shield.feature.pairing.PairingScreen import com.shahaabapps.shield.feature.profile.ProfileSetupScreen import com.shahaabapps.shield.feature.status.ProtectedScreen import com.shahaabapps.shield.ui.ChildAppState import com.shahaabapps.shield.ui.ChildAppViewModel import com.shahaabapps.shield.ui.ErrorScreen import com.shahaabapps.shield.ui.LoadingScreen import com.shahaabapps.shield.ui.SystemBarIcons import com.shahaabapps.shield.ui.ThemeViewModel import com.shahaabapps.shield.ui.isAppDark import com.shahaabapps.core.ui.theme.AppTheme import dagger.hilt.android.AndroidEntryPoint import com.shahaabapps.core.ui.components.CelebrationHost import com.shahaabapps.core.ui.theme.LighthouseType import com.shahaabapps.shield.enforcement.GrantPass import com.shahaabapps.shield.feature.kid.KidShell import com.shahaabapps.shield.feature.pairing.ParentRequestPrompt</ID>
-    <ID>ImportOrdering:MyAppsTab.kt$import androidx.compose.foundation.background import androidx.compose.foundation.clickable import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.Spacer import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.size import androidx.compose.foundation.layout.statusBarsPadding import androidx.compose.foundation.layout.width import androidx.compose.foundation.rememberScrollState import androidx.compose.foundation.shape.CircleShape import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.foundation.verticalScroll import androidx.compose.material.icons.Icons import androidx.compose.material.icons.filled.Block import androidx.compose.material.icons.filled.Schedule import androidx.compose.material.icons.filled.Visibility import androidx.compose.material3.Icon import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.setValue import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.Color import androidx.compose.ui.graphics.vector.ImageVector import androidx.compose.ui.text.font.FontWeight import androidx.compose.ui.text.style.TextAlign import androidx.compose.ui.unit.dp import androidx.compose.ui.unit.sp import androidx.hilt.navigation.compose.hiltViewModel import androidx.lifecycle.compose.collectAsStateWithLifecycle import com.shahaabapps.shield.feature.ask.askedAgo import com.shahaabapps.core.ui.components.AppIcon</ID>
-    <ID>ImportOrdering:MyAppsViewModel.kt$import androidx.lifecycle.ViewModel import androidx.lifecycle.viewModelScope import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.protection.PendingAppsRepository import com.shahaabapps.core.firebase.request.RequestRepository import com.shahaabapps.core.firebase.rules.AppRulesRepository import com.shahaabapps.core.firebase.usage.UsageRepository import com.shahaabapps.core.model.RequestKind import com.shahaabapps.core.model.RequestStatus import com.shahaabapps.core.model.TimeRequest import dagger.hilt.android.lifecycle.HiltViewModel import kotlinx.coroutines.flow.SharingStarted import kotlinx.coroutines.flow.StateFlow import kotlinx.coroutines.flow.combine import kotlinx.coroutines.flow.flowOf import kotlinx.coroutines.flow.stateIn import kotlinx.coroutines.launch import java.time.LocalDate import javax.inject.Inject import android.content.Context import com.shahaabapps.shield.enforcement.ChildZone import com.shahaabapps.shield.enforcement.PhoneLocks import com.shahaabapps.shield.enforcement.ProtectionLocalStore import com.shahaabapps.shield.feature.ask.NOT_NOW_SHOWN_MS</ID>
-    <ID>ImportOrdering:PairingKeysViewModel.kt$import androidx.lifecycle.ViewModel import androidx.lifecycle.viewModelScope import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.firebase.child.ChildRepository import com.shahaabapps.core.firebase.e2ee.E2eeManager import dagger.hilt.android.lifecycle.HiltViewModel import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.delay import kotlinx.coroutines.flow.MutableStateFlow import kotlinx.coroutines.flow.StateFlow import kotlinx.coroutines.flow.asStateFlow import kotlinx.coroutines.flow.filterNotNull import kotlinx.coroutines.flow.first import kotlinx.coroutines.launch import javax.inject.Inject import android.content.Context import android.content.Intent import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger import kotlinx.coroutines.channels.Channel import kotlinx.coroutines.withTimeoutOrNull</ID>
-    <ID>ImportOrdering:PairingScreen.kt$import androidx.compose.foundation.Image import androidx.compose.foundation.background import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.size import androidx.compose.foundation.layout.statusBarsPadding import androidx.compose.foundation.rememberScrollState import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.foundation.verticalScroll import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.runtime.remember import androidx.hilt.navigation.compose.hiltViewModel import androidx.lifecycle.compose.collectAsStateWithLifecycle import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.Color import androidx.compose.ui.text.font.FontFamily import androidx.compose.ui.text.font.FontWeight import androidx.compose.ui.text.style.TextAlign import androidx.compose.ui.unit.dp import androidx.compose.ui.unit.sp import com.shahaabapps.core.model.ChildAccount import com.shahaabapps.core.model.PairingCodec import com.shahaabapps.core.model.PairingData import com.shahaabapps.core.ui.components.AppLoader import com.shahaabapps.core.ui.theme.AppFonts import com.shahaabapps.core.ui.theme.Spacing import com.shahaabapps.shield.ui.ShieldMark import androidx.compose.material3.AlertDialog</ID>
-    <ID>ImportOrdering:ParentRequestPrompt.kt$import androidx.compose.material3.AlertDialog import androidx.compose.material3.Text import androidx.compose.material3.TextButton import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.hilt.navigation.compose.hiltViewModel import androidx.lifecycle.ViewModel import androidx.lifecycle.compose.collectAsStateWithLifecycle import androidx.lifecycle.viewModelScope import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.firebase.child.ChildRepository import com.shahaabapps.core.firebase.child.ParentRemoval import com.shahaabapps.core.firebase.child.ParentRequest import dagger.hilt.android.lifecycle.HiltViewModel import kotlinx.coroutines.flow.MutableStateFlow import kotlinx.coroutines.flow.SharingStarted import kotlinx.coroutines.flow.StateFlow import kotlinx.coroutines.flow.asStateFlow import kotlinx.coroutines.flow.flowOf import kotlinx.coroutines.flow.map import kotlinx.coroutines.flow.stateIn import kotlinx.coroutines.launch import javax.inject.Inject import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.e2ee.E2eeManager import kotlinx.coroutines.flow.combine</ID>
-    <ID>ImportOrdering:PinUnlockActivity.kt$import kotlinx.coroutines.launch import android.os.Bundle import androidx.activity.ComponentActivity import androidx.activity.compose.setContent import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.size import androidx.compose.material.icons.Icons import androidx.compose.material.icons.filled.Lock import androidx.compose.material3.Icon import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Surface import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.setValue import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.platform.LocalContext import androidx.compose.ui.text.input.KeyboardType import androidx.compose.ui.text.style.TextAlign import androidx.compose.ui.unit.dp import androidx.hilt.navigation.compose.hiltViewModel import androidx.lifecycle.compose.collectAsStateWithLifecycle import com.shahaabapps.core.model.PIN_MAX_LEN import com.shahaabapps.core.model.PIN_MIN_LEN import com.shahaabapps.core.ui.components.CupertinoPrimaryButton import com.shahaabapps.core.ui.components.CupertinoTextButton import com.shahaabapps.core.ui.components.CupertinoTextField import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Spacing import dagger.hilt.android.AndroidEntryPoint import com.shahaabapps.core.common.Diag import com.shahaabapps.shield.ui.SystemBarIcons</ID>
-    <ID>ImportOrdering:ProtectedScreen.kt$import androidx.compose.foundation.background import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.size import androidx.compose.foundation.rememberScrollState import androidx.compose.foundation.shape.CircleShape import androidx.compose.foundation.verticalScroll import androidx.compose.material.icons.Icons import androidx.compose.material.icons.filled.CheckCircle import androidx.compose.material.icons.filled.Settings import androidx.compose.material.icons.filled.Shield import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.material3.Icon import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.LaunchedEffect import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.setValue import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.Color import androidx.compose.ui.text.style.TextAlign import androidx.compose.ui.unit.dp import androidx.hilt.navigation.compose.hiltViewModel import androidx.lifecycle.compose.collectAsStateWithLifecycle import androidx.compose.foundation.BorderStroke import androidx.compose.foundation.border import androidx.compose.foundation.clickable import androidx.compose.foundation.layout.Spacer import androidx.compose.foundation.layout.height import androidx.compose.foundation.layout.width import androidx.compose.material.icons.filled.MoreTime import com.shahaabapps.core.model.TimeRequest import androidx.compose.foundation.layout.statusBarsPadding import androidx.compose.material3.IconButton import androidx.compose.material3.Surface import androidx.compose.ui.text.font.FontWeight import androidx.compose.ui.unit.sp import com.shahaabapps.core.model.ChildAccount import com.shahaabapps.core.ui.components.CupertinoCard import com.shahaabapps.core.ui.components.StatusChip import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Brand import com.shahaabapps.core.ui.theme.Spacing import com.shahaabapps.shield.enforcement.EnforcementSetupCard import com.shahaabapps.shield.enforcement.ProtectionSetupCard import com.shahaabapps.shield.feature.settings.SettingsScreen import com.shahaabapps.shield.location.AlertsSetupCard import com.shahaabapps.shield.location.BatterySetupCard import com.shahaabapps.shield.location.LocationSetupCard import com.shahaabapps.shield.feature.ask.AskViewModel import com.shahaabapps.shield.install.InstallGuardSetupCard import com.shahaabapps.shield.ui.ShieldMark</ID>
-    <ID>ImportOrdering:ProtectedViewModel.kt$import androidx.lifecycle.ViewModel import androidx.lifecycle.viewModelScope import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.child.ChildRepository import com.shahaabapps.core.firebase.rules.AppRulesRepository import com.shahaabapps.core.firebase.usage.UsageRepository import com.shahaabapps.shield.enforcement.ChildPermissions import com.shahaabapps.shield.enforcement.UsageTracker import com.shahaabapps.shield.usage.InstalledAppsProvider import dagger.hilt.android.lifecycle.HiltViewModel import dagger.hilt.android.qualifiers.ApplicationContext import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.launch import kotlinx.coroutines.withContext import java.time.LocalDate import javax.inject.Inject import android.content.Context import android.os.Build import com.shahaabapps.shield.enforcement.ChildZone</ID>
-    <ID>ImportOrdering:ProtectionSetupCard.kt$import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Column import androidx.compose.material.icons.Icons import androidx.compose.material.icons.filled.Lock import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.setValue import androidx.compose.ui.Modifier import androidx.compose.ui.platform.LocalContext import androidx.hilt.navigation.compose.hiltViewModel import androidx.lifecycle.compose.LifecycleResumeEffect import androidx.lifecycle.compose.collectAsStateWithLifecycle import com.shahaabapps.core.ui.components.CupertinoCard import com.shahaabapps.core.ui.components.CupertinoListRow import com.shahaabapps.core.ui.components.StatusChip import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Spacing import com.shahaabapps.shield.ui.SetupActionButton import android.content.Intent</ID>
-    <ID>ImportOrdering:ProtectionStatusViewModel.kt$import androidx.lifecycle.ViewModel import androidx.lifecycle.viewModelScope import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.protection.ProtectionRepository import com.shahaabapps.core.model.ProtectionSettings import dagger.hilt.android.lifecycle.HiltViewModel import kotlinx.coroutines.flow.MutableStateFlow import kotlinx.coroutines.flow.SharingStarted import kotlinx.coroutines.flow.StateFlow import kotlinx.coroutines.flow.stateIn import javax.inject.Inject import com.shahaabapps.core.common.AppResult</ID>
-    <ID>ImportOrdering:RingActivity.kt$import android.content.BroadcastReceiver import android.content.Context import android.content.Intent import android.content.IntentFilter import android.os.Build import android.os.Bundle import android.view.KeyEvent import android.view.WindowManager import androidx.activity.ComponentActivity import androidx.activity.compose.setContent import dagger.hilt.android.AndroidEntryPoint import androidx.compose.animation.core.FastOutSlowInEasing import androidx.compose.animation.core.LinearEasing import androidx.compose.animation.core.RepeatMode import androidx.compose.animation.core.animateFloat import androidx.compose.animation.core.infiniteRepeatable import androidx.compose.animation.core.rememberInfiniteTransition import androidx.compose.animation.core.tween import androidx.compose.foundation.background import androidx.compose.foundation.border import androidx.compose.foundation.clickable import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.Spacer import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.height import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.size import androidx.compose.foundation.shape.CircleShape import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.material.icons.Icons import androidx.compose.material.icons.filled.Check import androidx.compose.material.icons.filled.NotificationsActive import androidx.compose.material.icons.filled.Snooze import androidx.compose.material3.Icon import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.setValue import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.draw.scale import androidx.compose.ui.graphics.Color import androidx.compose.ui.text.font.FontWeight import androidx.compose.ui.text.style.TextAlign import androidx.compose.ui.unit.dp import androidx.compose.ui.unit.sp import com.shahaabapps.core.ui.theme.LighthouseType import android.animation.ValueAnimator import com.shahaabapps.shield.ui.SystemBarIcons import javax.inject.Inject</ID>
-    <ID>ImportOrdering:RingController.kt$import android.app.AlarmManager import android.app.NotificationChannel import android.app.NotificationManager import android.app.PendingIntent import android.content.BroadcastReceiver import android.content.Context import android.content.Intent import android.content.IntentFilter import android.media.AudioAttributes import android.media.AudioManager import android.media.MediaPlayer import android.media.RingtoneManager import android.media.VolumeProvider import android.media.session.MediaSession import android.media.session.PlaybackState import android.os.Build import android.os.VibrationEffect import android.os.Vibrator import android.os.VibratorManager import androidx.core.app.NotificationCompat import dagger.hilt.android.qualifiers.ApplicationContext import javax.inject.Inject import kotlinx.coroutines.launch import javax.inject.Singleton import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.device.DeviceRepository import kotlinx.coroutines.CoroutineScope import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.SupervisorJob</ID>
-    <ID>ImportOrdering:RulesScreen.kt$import androidx.activity.compose.BackHandler import androidx.compose.foundation.background import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.Spacer import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.navigationBarsPadding import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.size import androidx.compose.foundation.layout.width import androidx.compose.foundation.rememberScrollState import androidx.compose.foundation.verticalScroll import androidx.compose.material.icons.Icons import androidx.compose.material.icons.filled.Bedtime import androidx.compose.material.icons.filled.Check import androidx.compose.material.icons.filled.DirectionsSubway import androidx.compose.material.icons.filled.FitnessCenter import androidx.compose.material.icons.filled.Groups import androidx.compose.material.icons.filled.Home import androidx.compose.material.icons.filled.LocalAirport import androidx.compose.material.icons.filled.LocalHospital import androidx.compose.material.icons.filled.Lock import androidx.compose.material.icons.filled.Mosque import androidx.compose.material.icons.filled.Park import androidx.compose.material.icons.filled.Place import androidx.compose.material.icons.filled.Restaurant import androidx.compose.material.icons.filled.School import androidx.compose.material.icons.filled.ShoppingBag import androidx.compose.material.icons.filled.Work import androidx.compose.material3.Icon import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.runtime.setValue import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.graphics.vector.ImageVector import androidx.compose.ui.input.pointer.pointerInput import androidx.compose.ui.semantics.contentDescription import androidx.compose.ui.semantics.semantics import androidx.compose.ui.text.font.FontWeight import androidx.compose.ui.unit.dp import androidx.hilt.navigation.compose.hiltViewModel import androidx.lifecycle.compose.collectAsStateWithLifecycle import com.shahaabapps.core.model.FocusWindow import com.shahaabapps.core.model.GeofenceTrigger import com.shahaabapps.core.model.MultiWindowBlock import com.shahaabapps.core.model.TrackingMode import com.shahaabapps.core.ui.components.AppIcon import com.shahaabapps.core.ui.components.CupertinoCard import com.shahaabapps.core.ui.components.CupertinoListRow import com.shahaabapps.core.ui.components.CupertinoSwitch import com.shahaabapps.core.ui.components.GuardianHeader import com.shahaabapps.core.ui.components.SectionHeader import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Spacing import com.shahaabapps.shield.feature.kid.MyApp import com.shahaabapps.shield.feature.kid.MyAppsViewModel import androidx.compose.foundation.layout.Box import androidx.compose.material3.HorizontalDivider import com.shahaabapps.shield.feature.kid.MyAppsState</ID>
-    <ID>ImportOrdering:RulesViewModel.kt$import androidx.lifecycle.ViewModel import androidx.lifecycle.viewModelScope import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.focus.FocusRepository import com.shahaabapps.core.firebase.geofence.GeofenceRepository import com.shahaabapps.core.firebase.installguard.InstallGuardRepository import com.shahaabapps.core.firebase.protection.ProtectionRepository import com.shahaabapps.core.firebase.rules.AppRulesRepository import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository import com.shahaabapps.core.firebase.tracking.TrackingRepository import com.shahaabapps.core.model.AlertSettings import com.shahaabapps.core.model.FocusSettings import com.shahaabapps.core.model.Geofence import com.shahaabapps.core.model.InstallGuard import com.shahaabapps.core.model.ProtectionSettings import com.shahaabapps.core.model.TrackingMode import dagger.hilt.android.lifecycle.HiltViewModel import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.SharingStarted import kotlinx.coroutines.flow.StateFlow import kotlinx.coroutines.flow.catch import kotlinx.coroutines.flow.combine import kotlinx.coroutines.flow.flowOf import kotlinx.coroutines.flow.onStart import kotlinx.coroutines.flow.stateIn import javax.inject.Inject import com.shahaabapps.core.firebase.child.ChildRepository</ID>
-    <ID>ImportOrdering:SecureCodeViewModel.kt$import androidx.lifecycle.ViewModel import androidx.lifecycle.viewModelScope import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.child.ChildRepository import com.shahaabapps.core.firebase.e2ee.E2eeManager import com.shahaabapps.core.model.PairingCodec import com.shahaabapps.core.model.PairingData import dagger.hilt.android.lifecycle.HiltViewModel import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.flow.MutableStateFlow import kotlinx.coroutines.flow.SharingStarted import kotlinx.coroutines.flow.StateFlow import kotlinx.coroutines.flow.first import kotlinx.coroutines.flow.flowOf import kotlinx.coroutines.flow.flowOn import kotlinx.coroutines.flow.map import kotlinx.coroutines.flow.stateIn import kotlinx.coroutines.launch import javax.inject.Inject import kotlinx.coroutines.delay</ID>
-    <ID>ImportOrdering:SettingsScreen.kt$import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.padding import androidx.compose.foundation.rememberScrollState import androidx.compose.foundation.verticalScroll import androidx.compose.foundation.Image import androidx.compose.material.icons.Icons import androidx.compose.material.icons.automirrored.filled.ArrowBack import androidx.compose.material.icons.filled.QrCode2 import androidx.compose.material.icons.filled.Sync import androidx.compose.material3.Icon import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.setValue import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.graphics.Color import androidx.compose.ui.unit.dp import androidx.hilt.navigation.compose.hiltViewModel import androidx.lifecycle.compose.collectAsStateWithLifecycle import androidx.compose.foundation.background import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.size import com.shahaabapps.core.ui.components.CupertinoCard import com.shahaabapps.core.ui.components.CupertinoListRow import com.shahaabapps.core.ui.components.GuardianHeader import com.shahaabapps.core.ui.components.SectionHeader import com.shahaabapps.core.ui.components.ThemeSettingsSection import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Spacing import com.shahaabapps.shield.feature.pairing.QrCodeGenerator import com.shahaabapps.shield.ui.ThemeViewModel import androidx.compose.material3.MaterialTheme import androidx.compose.ui.platform.LocalContext import androidx.compose.ui.text.style.TextAlign import com.shahaabapps.core.ui.components.AppDialog</ID>
-    <ID>ImportOrdering:ShieldDeviceAdminReceiver.kt$import android.app.admin.DeviceAdminReceiver import android.app.admin.DevicePolicyManager import android.content.ComponentName import android.content.Context import android.content.Intent import kotlinx.coroutines.launch import com.shahaabapps.core.common.Diag import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.child.ChildRepository import javax.inject.Inject import kotlinx.coroutines.CoroutineScope import kotlinx.coroutines.Dispatchers</ID>
-    <ID>ImportOrdering:ShieldMessagingService.kt$import android.app.NotificationChannel import android.app.NotificationManager import android.app.PendingIntent import android.content.Intent import android.os.Build import androidx.core.app.NotificationCompat import androidx.core.app.NotificationManagerCompat import com.google.firebase.messaging.FirebaseMessagingService import com.google.firebase.messaging.RemoteMessage import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository import com.shahaabapps.shield.MainActivity import com.shahaabapps.shield.PermissionNavigator import com.shahaabapps.shield.enforcement.EnforcementService import dagger.hilt.android.AndroidEntryPoint import kotlinx.coroutines.CoroutineScope import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.SupervisorJob import kotlinx.coroutines.launch import javax.inject.Inject import com.shahaabapps.core.common.Diag</ID>
-    <ID>ImportOrdering:StateScreens.kt$import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.size import androidx.compose.material.icons.Icons import androidx.compose.material.icons.filled.CloudOff import androidx.compose.material3.Icon import androidx.compose.material3.MaterialTheme import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.text.style.TextAlign import androidx.compose.ui.unit.dp import com.shahaabapps.core.ui.components.CupertinoPrimaryButton import com.shahaabapps.core.ui.theme.AppTheme import com.shahaabapps.core.ui.theme.Spacing import com.shahaabapps.core.ui.components.AppLoader</ID>
-    <ID>ImportOrdering:SupervisedBy.kt$import android.content.Context import androidx.compose.foundation.background import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.padding import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.material3.Text import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clip import androidx.compose.ui.graphics.Color import androidx.compose.ui.text.font.FontWeight import androidx.compose.ui.unit.dp import androidx.compose.ui.unit.sp import androidx.hilt.navigation.compose.hiltViewModel import androidx.lifecycle.ViewModel import androidx.lifecycle.compose.collectAsStateWithLifecycle import androidx.lifecycle.viewModelScope import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.firebase.child.ChildRepository import dagger.hilt.android.lifecycle.HiltViewModel import dagger.hilt.android.qualifiers.ApplicationContext import kotlinx.coroutines.flow.MutableStateFlow import kotlinx.coroutines.flow.StateFlow import kotlinx.coroutines.flow.asStateFlow import kotlinx.coroutines.launch import javax.inject.Inject import androidx.compose.runtime.LaunchedEffect</ID>
-    <ID>ImportOrdering:WatchCapturer.kt$import android.app.KeyguardManager import android.content.Context import android.os.PowerManager import android.os.SystemClock import android.widget.Toast import com.shahaabapps.core.common.Diag import com.shahaabapps.core.firebase.watch.WatchShotRepository import kotlinx.coroutines.CoroutineScope import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.Job import kotlinx.coroutines.delay import kotlinx.coroutines.isActive import kotlinx.coroutines.launch import java.time.LocalDate import kotlin.random.Random import com.shahaabapps.core.common.AppResult</ID>
-    <ID>Indentation:ApkInstallGuard.kt$ApkInstallGuard.Companion$ </ID>
-    <ID>Indentation:KidHomeTab.kt$ </ID>
+    <ID>Filename:SettingsPageScan.kt$com.shahaabapps.shield.enforcement.SettingsPageScan.kt</ID>
     <ID>LongMethod:ChildPermissions.kt$ChildPermissions$fun snapshot(context: Context): DevicePermissions</ID>
     <ID>LongMethod:CoverViews.kt$CoverViews$fun buildView(cover: Cover, bounds: Rect): View</ID>
     <ID>LongMethod:GeofenceSyncService.kt$GeofenceSyncService$private fun startSyncing()</ID>
-    <ID>LongMethod:SettingsGuard.kt$SettingsGuard$private fun findProtectedPage(): Found</ID>
     <ID>LongParameterList:EnforcementFeeds.kt$EnforcementFeeds$( private val context: Context, private val scope: CoroutineScope, private val inputs: EnforcementInputs, private val phoneLocks: PhoneLocks, private val childRepository: ChildRepository, private val pendingAppsRepository: PendingAppsRepository, private val requestRepository: RequestRepository, private val timeZoneRepository: ChildTimeZoneRepository, /** Rules, grants, focus or settings changed. */ private val onBlockInputsChanged: () -&gt; Unit, private val onInstallGuardChanged: () -&gt; Unit, )</ID>
     <ID>LongParameterList:GeofenceTransitionChecker.kt$GeofenceTransitionChecker$( childId: String, g: Geofence, transition: GeofenceTransition, lat: Double, lng: Double, now: Long, accuracy: Float, distanceMeters: Double, )</ID>
     <ID>LoopWithTooManyJumpStatements:CloseControls.kt$CloseControls$for</ID>
@@ -441,23 +102,23 @@
     <ID>MagicNumber:RuleEvaluator.kt$RuleEvaluator$6</ID>
     <ID>MagicNumber:RuleEvaluator.kt$RuleEvaluator$60</ID>
     <ID>MagicNumber:RuleEvaluator.kt$RuleEvaluator$7</ID>
-    <ID>MagicNumber:RulesScreen.kt$12</ID>
-    <ID>MagicNumber:RulesScreen.kt$24</ID>
-    <ID>MagicNumber:RulesScreen.kt$3</ID>
-    <ID>MagicNumber:RulesScreen.kt$4</ID>
-    <ID>MagicNumber:RulesScreen.kt$5</ID>
-    <ID>MagicNumber:RulesScreen.kt$6</ID>
-    <ID>MagicNumber:RulesScreen.kt$60</ID>
-    <ID>MagicNumber:RulesScreen.kt$7</ID>
+    <ID>MagicNumber:RulesText.kt$12</ID>
+    <ID>MagicNumber:RulesText.kt$24</ID>
+    <ID>MagicNumber:RulesText.kt$3</ID>
+    <ID>MagicNumber:RulesText.kt$4</ID>
+    <ID>MagicNumber:RulesText.kt$5</ID>
+    <ID>MagicNumber:RulesText.kt$6</ID>
+    <ID>MagicNumber:RulesText.kt$60</ID>
+    <ID>MagicNumber:RulesText.kt$7</ID>
     <ID>MagicNumber:SecureCodeViewModel.kt$SecureCodeViewModel$1_500</ID>
+    <ID>MagicNumber:SettingsCover.kt$SettingsCover$12</ID>
+    <ID>MagicNumber:SettingsCover.kt$SettingsCover$14f</ID>
+    <ID>MagicNumber:SettingsCover.kt$SettingsCover$18</ID>
+    <ID>MagicNumber:SettingsCover.kt$SettingsCover$20</ID>
+    <ID>MagicNumber:SettingsCover.kt$SettingsCover$20f</ID>
+    <ID>MagicNumber:SettingsCover.kt$SettingsCover$24</ID>
+    <ID>MagicNumber:SettingsCover.kt$SettingsCover$8</ID>
     <ID>MagicNumber:SettingsGuard.kt$SettingsGuard$1000.0</ID>
-    <ID>MagicNumber:SettingsGuard.kt$SettingsGuard$12</ID>
-    <ID>MagicNumber:SettingsGuard.kt$SettingsGuard$14f</ID>
-    <ID>MagicNumber:SettingsGuard.kt$SettingsGuard$18</ID>
-    <ID>MagicNumber:SettingsGuard.kt$SettingsGuard$20</ID>
-    <ID>MagicNumber:SettingsGuard.kt$SettingsGuard$20f</ID>
-    <ID>MagicNumber:SettingsGuard.kt$SettingsGuard$24</ID>
-    <ID>MagicNumber:SettingsGuard.kt$SettingsGuard$8</ID>
     <ID>MagicNumber:TrustedClock.kt$TrustedClock$10_000</ID>
     <ID>MagicNumber:TrustedClock.kt$TrustedClock$33</ID>
     <ID>MagicNumber:TrustedClock.kt$TrustedClock$60_000L</ID>
@@ -465,287 +126,29 @@
     <ID>MagicNumber:WatchCapturer.kt$WatchCapturer$1000L</ID>
     <ID>MagicNumber:WatchCapturer.kt$WatchCapturer$200L</ID>
     <ID>MagicNumber:WindowGuard.kt$WindowGuard$48</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$"You can add limits to this phone yourself. They can't be undone here: only your parent can remove them, in Watch Dog."</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$"Your parent sees a screenshot taken at a random moment in each interval. If they already supervise it more often, theirs counts."</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$)</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$AppDialog</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$ChildLockKind.APP_HOURS</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$CupertinoListRow(title = "From", trailing = { Text(ChildLocks.clock(start), color = AppTheme.colors.accent) }, onClick = { picking = true })</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$CupertinoListRow(title = "Until", showDivider = false, trailing = { Text(ChildLocks.clock(end), color = AppTheme.colors.accent) }, onClick = { picking = false })</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$CupertinoListRow(title = title, subtitle = detail, showDivider = i &lt; choices.lastIndex, onClick = { onPick(c) })</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$CupertinoTextField(value = query, onValueChange = { query = it }, placeholder = "Search apps", modifier = Modifier.fillMaxWidth())</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$FlowRow</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$Text(a.packageName, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$Text(app.label.ifBlank { app.packageName }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$Text(text, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$Triple(ChildLockKind.APP_SUPERVISE, "Supervise an app", "Your parent sees screenshots while you use it")</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$Triple(ChildLockKind.INSTALL_ALL, "Stop new apps from outside the Play Store", "No app can be installed or updated from anywhere else")</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$Triple(ChildLockKind.INSTALL_BLOCK, "Block installing one app", "From outside the Play Store, updates included")</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$Triple(ChildLockKind.QUIET_TIME, "Add a focus time", "Bedtime, School or quiet time: all apps pause, except calls")</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$modifier = Modifier.fillMaxWidth().clickable { onPick(a) }.padding(horizontal = Spacing.md, vertical = Spacing.sm)</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl)</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$onClick = { onDone(TimeWindow(startMinuteOfDay = start, endMinuteOfDay = if (end == 0) 1440 else end, daysOfWeek = days), name) }</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$pending = ChildLock(kind = k, packageName = app?.packageName.orEmpty(), appLabel = app?.label.orEmpty(), dailyLimitMinutes = minutes)</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$pending = ChildLock(kind = k, packageName = app?.packageName.orEmpty(), appLabel = app?.label.orEmpty(), watchEverySeconds = seconds)</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) || it.packageName.contains(query.trim(), ignoreCase = true)</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$this != null &amp;&amp; this != ChildLockKind.QUIET_TIME &amp;&amp; this != ChildLockKind.PROTECTION &amp;&amp; this != ChildLockKind.INSTALL_ALL</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$trailing = { Icon(Icons.Filled.Lock, contentDescription = "Only your parent can remove it", tint = AppTheme.colors.secondaryLabel) }</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$trailing = { if (s == seconds) Icon(Icons.Filled.Check, contentDescription = "Chosen", tint = AppTheme.colors.accent) }</ID>
-    <ID>MaxLineLength:AddRestrictionScreen.kt$val state = rememberTimePickerState(initialHour = (initialMinute / 60) % 24, initialMinute = initialMinute % 60, is24Hour = false)</ID>
-    <ID>MaxLineLength:ApkInstallGuard.kt$ApkInstallGuard$observers = watchDirs().mapNotNull { dir -&gt; runCatching { observerFor(dir).also { it.startWatching() } }.getOrNull() }</ID>
-    <ID>MaxLineLength:AskText.kt$RequestKind.MORE_TIME -&gt; if (r.appLabel.isNotBlank()) "for ${r.minutes} more minutes of $app" else "for ${r.minutes} more minutes"</ID>
-    <ID>MaxLineLength:BlockActivity.kt$BlockActivity$isHoursBlock(reason)</ID>
-    <ID>MaxLineLength:BlockActivity.kt$BlockActivity$respondedAtMillis &gt;= shownAt &amp;&amp; (appPackage == pkg &amp;&amp; pkg.isNotBlank() || kind == RequestKind.EXTEND_BEDTIME)</ID>
-    <ID>MaxLineLength:BlockActivity.kt$BlockActivity$send(TimeRequest(kind = RequestKind.SUPERVISED_ACCESS, appPackage = pkg, appLabel = label))</ID>
-    <ID>MaxLineLength:BlockActivity.kt$BlockActivity$variant == BlockVariant.BLOCKED</ID>
-    <ID>MaxLineLength:BlockActivity.kt$Text(blockMessage(variant, label, reason), color = sub, fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 22.sp)</ID>
-    <ID>MaxLineLength:BlockActivity.kt$Text(second.subtitle, color = if (dark &amp;&amp; !bedtime) Color(0xFFC7D3F0) else Color(0xFF4A5878), fontSize = 12.sp)</ID>
-    <ID>MaxLineLength:BlockActivity.kt$Text(title, color = fg, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 30.sp)</ID>
-    <ID>MaxLineLength:BlockActivity.kt$internal</ID>
-    <ID>MaxLineLength:BlockActivity.kt$isInstallBlock(reason) -&gt; "$label didn't come from the Play Store, so it's off for now. You can ask your parent for it below."</ID>
-    <ID>MaxLineLength:BlockActivity.kt$reason.startsWith("This new app") -&gt; "$label is new, so it waits for your parent to say yes. You can ask them below."</ID>
-    <ID>MaxLineLength:BlockActivity.kt$variant == BlockVariant.TIMESUP -&gt; "You've used all of today's time for $label. You can ask for a little more below."</ID>
-    <ID>MaxLineLength:BlockAttemptRecorder.kt$BlockAttemptRecorder$is AppResult.Success -&gt; Diag.info("enforce", "block attempt recorded reason=${reason.name} count=$count")</ID>
-    <ID>MaxLineLength:BlockAttemptRecorder.kt$BlockAttemptRecorder$val attempt = BlockAttempt(packageName = packageName, label = label, reason = reason, count = count, atMillis = now)</ID>
-    <ID>MaxLineLength:BlockDecider.kt$BlockDecider$BlockDecision(rule.appLabel.ifBlank { packageName }, decision.reason, decision.kind ?: BlockAttemptReason.BLOCKED)</ID>
-    <ID>MaxLineLength:BlockDecider.kt$BlockDecider$if (pkg in inputs.focusExempt || pkg in CALL_PACKAGES || packageManager.getLaunchIntentForPackage(pkg) == null) return null</ID>
-    <ID>MaxLineLength:BlockDecider.kt$BlockDecider$val kind = if (variantFor(focusReason) == BlockVariant.BEDTIME) BlockAttemptReason.BEDTIME else BlockAttemptReason.SCHOOL</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$assertEquals(15, ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok, watchEverySeconds = 15)), listOf(lock)).single().watchEverySeconds)</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$assertEquals(60, ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok, watchEverySeconds = 300)), listOf(lock)).single().watchEverySeconds)</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$assertEquals(lock, com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository.decode("x", org.json.JSONObject(json.toString()), 7))</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$assertTrue(ChildLocks.applyToGuard(InstallGuard(enabled = true, packages = listOf("a.b")), lock).let { it.blocks(tiktok) &amp;&amp; it.blocks("a.b") })</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$id = "x"</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$listOf(ChildLock(kind = ChildLockKind.QUIET_TIME, focusName = com.shahaabapps.core.model.FocusName.SCHOOL, window = TimeWindow(9 * 60, 12 * 60)))</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$listOf(ChildLock(kind = ChildLockKind.QUIET_TIME, window = TimeWindow(startMinuteOfDay = 13 * 60, endMinuteOfDay = 14 * 60)))</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$val allow = ChildLocks.applyToGuard(InstallGuard(enabled = true, allowlist = true, packages = listOf("a.b")), all)</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$val allow = ChildLocks.applyToGuard(InstallGuard(enabled = true, allowlist = true, packages = listOf(tiktok, "a.b")), lock)</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$val merged = ChildLocks.applyToRules(parent, listOf(ChildLock(kind = ChildLockKind.APP_LIMIT, packageName = tiktok, dailyLimitMinutes = 60)))</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$val parent = ProtectionSettings(uninstallBlocked = false, lockSettings = true, multiWindowBlock = MultiWindowBlock.FOCUS, blockNewApps = false)</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$val parent = listOf(AppRule(packageName = tiktok, blocked = true, schedule = listOf(TimeWindow(600, 700)), updatedAtMillis = 5))</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$val r = ChildLocks.applyToRules(parent, listOf(ChildLock(kind = ChildLockKind.APP_BLOCK, packageName = tiktok, createdAtMillis = 500)))</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$val rule = ChildLocks.applyToRules(emptyList(), listOf(ChildLock(kind = ChildLockKind.APP_ALLOWED_HOURS, packageName = tiktok, window = window))).single()</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$val rule = ChildLocks.applyToRules(emptyList(), listOf(ChildLock(kind = ChildLockKind.APP_HOURS, packageName = tiktok, window = window))).single()</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$val rules = ChildLocks.applyToRules(emptyList(), listOf(ChildLock(kind = ChildLockKind.APP_BLOCK, packageName = tiktok, appLabel = "TikTok")))</ID>
-    <ID>MaxLineLength:ChildLocksTest.kt$ChildLocksTest$val strict = ProtectionSettings(multiWindowBlock = MultiWindowBlock.ALWAYS, blockNewApps = true, newAppsBlocked = true)</ID>
-    <ID>MaxLineLength:EnforcementService.kt$EnforcementService$if (packageName == this@EnforcementService.packageName &amp;&amp; launcher.bridgeCover.showing) launcher.bridgeCover.hide()</ID>
-    <ID>MaxLineLength:EnforcementService.kt$EnforcementService$private val decider: BlockDecider by lazy { BlockDecider(this, inputs, usageTracker) { installGuard.isSideloaded(it) } }</ID>
-    <ID>MaxLineLength:EnforcementSetupCard.kt$Text("App blocking and screen time", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)</ID>
-    <ID>MaxLineLength:GeofenceBroadcastReceiver.kt$GeofenceBroadcastReceiver$?:</ID>
-    <ID>MaxLineLength:GeofenceBroadcastReceiver.kt$GeofenceBroadcastReceiver$GeofenceEvent(geofenceId = geofenceId, transition = transition, latitude = lat, longitude = lng, timestampMillis = now)</ID>
-    <ID>MaxLineLength:GeofenceBroadcastReceiver.kt$GeofenceBroadcastReceiver$if (gmsTransition == GmsGeofence.GEOFENCE_TRANSITION_EXIT &amp;&amp; acc != null &amp;&amp; acc &gt; EXIT_ACCURACY_MAX_METERS) return</ID>
-    <ID>MaxLineLength:GeofenceBroadcastReceiver.kt$GeofenceBroadcastReceiver$private suspend</ID>
-    <ID>MaxLineLength:GeofenceSyncService.kt$GeofenceSyncService$private val publisher by lazy { LocationPublisher(this, scope, deviceRepository, pendingTrailDao, status, geofences) }</ID>
-    <ID>MaxLineLength:GeofenceTransitionChecker.kt$GeofenceTransitionChecker$"$transition place=${g.id} src=check acc=${accuracy.toInt()}m dist=${distanceMeters.toInt()}m radius=${g.radiusMeters.toInt()}m"</ID>
-    <ID>MaxLineLength:GeofenceTransitionChecker.kt$GeofenceTransitionChecker$if (wantsEnter) reportTransition(childId, g, GeofenceTransition.ENTER, lat, lng, now, acc, distToCenter)</ID>
-    <ID>MaxLineLength:GeofenceTransitionChecker.kt$GeofenceTransitionChecker$if (wantsExit) reportTransition(childId, g, GeofenceTransition.EXIT, lat, lng, now, acc, distToCenter)</ID>
-    <ID>MaxLineLength:GrantPass.kt$GrantPass$if (listOf("force stop", "uninstall", "deactivate", "clear data", "clear storage").any { it in t }) return PageCheck.DENY</ID>
-    <ID>MaxLineLength:InstallGuardController.kt$InstallGuardController$if</ID>
-    <ID>MaxLineLength:InstallGuardController.kt$InstallGuardController$if (packageName !in BlockDecider.TRANSIENT_PACKAGES) contentEvents.want("installer", installer &amp;&amp; inputs.installGuard.enabled)</ID>
-    <ID>MaxLineLength:InstallScreenTest.kt$InstallScreenTest$assertEquals("com.zhiliaoapp.musically", InstallScreen.updateTarget(texts, "android.app.AlertDialog", blocked, null))</ID>
-    <ID>MaxLineLength:InstallScreenTest.kt$InstallScreenTest$assertNull(InstallScreen.updateTarget(listOf("TikTok"), "com.android.packageinstaller.UninstallerActivity", blocked, null))</ID>
-    <ID>MaxLineLength:InstallScreenTest.kt$InstallScreenTest$assertNull(InstallScreen.updateTarget(listOf("TikTok", "Do you want to uninstall this app?"), null, blocked, null))</ID>
-    <ID>MaxLineLength:InstallScreenTest.kt$InstallScreenTest$val texts = listOf("Files", "For your security, your phone isn't allowed to install unknown apps from this source.")</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$MiniStat(if (appsUsed &gt; 0) "$appsUsed" else "0", if (appsUsed == 1) "app today" else "apps today", Modifier.weight(1f))</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$ScreenTimeRing(usedMinutes = state.totalMinutes, capMinutes = state.apps.mapNotNull { it.limitMinutes }.sum())</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$Text("Cancel", color = NAVY2, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.clickable { askVm.cancel(waiting.id) }.padding(start = 8.dp))</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$Text("Hi ${child.profile.name.ifBlank { "there" }}", color = NAVY, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$Text("See my apps", color = NAVY2, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onSeeApps).padding(vertical = 2.dp))</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$Text("Your parent said not now when you asked $what. You can ask again later.", color = MUTED, fontSize = 13.sp)</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$Text(child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$drawArc(color = GOLD, startAngle = -90f, sweepAngle = 360f * frac, useCenter = false, topLeft = topLeft, size = Size(d, d), style = Stroke(width = stroke, cap = StrokeCap.Round))</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$drawArc(color = track, startAngle = 0f, sweepAngle = 360f, useCenter = false, topLeft = topLeft, size = Size(d, d), style = Stroke(width = stroke))</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$else</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CHIP).padding(horizontal = 14.dp, vertical = 12.dp)</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CARD).padding(horizontal = 14.dp, vertical = 12.dp)</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CHIP).padding(horizontal = 14.dp, vertical = 12.dp)</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(kidColors.hero).padding(16.dp)</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(18.dp)).border(2.dp, NAVY2, RoundedCornerShape(18.dp)).clickable { askVm.askMoreTime(30) }</ID>
-    <ID>MaxLineLength:KidHomeTab.kt$modifier = Modifier.size(48.dp).clip(CircleShape).background(avatarBrush(child)).border(3.dp, GOLD, CircleShape)</ID>
-    <ID>MaxLineLength:KidMeTab.kt$SeeRow(Icons.Filled.Visibility, "Supervised apps", "Screenshots of these apps while you use them. New apps can be supervised too")</ID>
-    <ID>MaxLineLength:KidMeTab.kt$Text("Me &amp; my family", color = NAVY, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)</ID>
-    <ID>MaxLineLength:KidMeTab.kt$Text("WHAT YOUR PARENT CAN SEE", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)</ID>
-    <ID>MaxLineLength:KidMeTab.kt$Text(child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)</ID>
-    <ID>MaxLineLength:KidMeTab.kt$else</ID>
-    <ID>MaxLineLength:KidMeTab.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CARD).clickable(onClick = onRules).padding(16.dp)</ID>
-    <ID>MaxLineLength:KidMeTab.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CARD).clickable(onClick = onSettings).padding(16.dp)</ID>
-    <ID>MaxLineLength:KidMeTab.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CARD).padding(horizontal = 14.dp)</ID>
-    <ID>MaxLineLength:KidMeTab.kt$modifier = Modifier.size(56.dp).clip(CircleShape).background(avatarBrush(child)).border(3.dp, GOLD, CircleShape)</ID>
-    <ID>MaxLineLength:KidScheduleCard.kt$ScheduleRow(Icons.Filled.Bedtime, "Bedtime", focus.bedtime.startMinute, focus.bedtime.endMinute, focus.bedtime.days)</ID>
-    <ID>MaxLineLength:KidScheduleCard.kt$ScheduleRow(Icons.Filled.School, "School", focus.school.startMinute, focus.school.endMinute, focus.school.days)</ID>
-    <ID>MaxLineLength:KidScheduleCard.kt$if</ID>
-    <ID>MaxLineLength:KidShell.kt$Icon(t.icon, contentDescription = t.label, tint = if (selected) NAVY2 else MUTED, modifier = Modifier.size(20.dp))</ID>
-    <ID>MaxLineLength:KidShell.kt$Text(t.label, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, color = if (selected) NAVY2 else MUTED)</ID>
-    <ID>MaxLineLength:KidTimeTab.kt$Column</ID>
-    <ID>MaxLineLength:KidTimeTab.kt$Icon(Icons.Filled.HourglassEmpty, contentDescription = null, tint = NAVY2, modifier = Modifier.size(28.dp))</ID>
-    <ID>MaxLineLength:KidTimeTab.kt$Text(barLabel(d.minutes), color = MUTED, fontSize = 10.sp, maxLines = 1, softWrap = false)</ID>
-    <ID>MaxLineLength:KidTimeTab.kt$Text(formatDur(state.totalMinutes), color = NAVY, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)</ID>
-    <ID>MaxLineLength:KidTimeTab.kt$app.allowedUntilMillis &gt; 0L -&gt; "${formatDur(app.minutes)} · allowed until ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(app.allowedUntilMillis))}"</ID>
-    <ID>MaxLineLength:KidTimeTab.kt$app.limitMinutes != null -&gt; "${formatDur(app.minutes)} of ${formatDur(app.limitMinutes)}"</ID>
-    <ID>MaxLineLength:KidTimeTab.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CARD).padding(horizontal = 12.dp, vertical = 10.dp)</ID>
-    <ID>MaxLineLength:KidTimeTab.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(vertical = 32.dp, horizontal = 16.dp)</ID>
-    <ID>MaxLineLength:KidTimeTab.kt$modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp)</ID>
-    <ID>MaxLineLength:LocationPublisher.kt$LocationPublisher$PendingTrailPoint(childId = childId, lat = loc.latitude, lng = loc.longitude, timestampMillis = now)</ID>
-    <ID>MaxLineLength:LocationSyncWorker.kt$LocationSyncWorker$val stats = BatteryStatsTracker(applicationContext).record(pct, plugged, System.currentTimeMillis(), tempTenths)</ID>
-    <ID>MaxLineLength:LocationSyncWorker.kt$LocationSyncWorker$val tempTenths = (batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0).takeIf { it in 1..1000 } ?: 0</ID>
-    <ID>MaxLineLength:MockLocationGuard.kt$MockLocationGuard$val last = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_LAST_MOCK, 0L)</ID>
-    <ID>MaxLineLength:MyAppsTab.kt$"These apps work, but your parent can see screenshots of them, taken at random moments while you use them."</ID>
-    <ID>MaxLineLength:MyAppsTab.kt$Text(list.empty, color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:MyAppsTab.kt$if (list == MyAppsList.BLOCKED) viewModel.askSupervised(app) else viewModel.askLiftHours(app)</ID>
-    <ID>MaxLineLength:MyAppsTab.kt$modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { viewModel.cancelAsk(app.askId) }.padding(horizontal = 8.dp, vertical = 4.dp)</ID>
-    <ID>MaxLineLength:MyAppsTab.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CARD).padding(horizontal = 12.dp, vertical = 10.dp)</ID>
-    <ID>MaxLineLength:MyAppsTab.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(vertical = 32.dp, horizontal = 16.dp)</ID>
-    <ID>MaxLineLength:MyAppsViewModel.kt$MyAppsViewModel$.</ID>
-    <ID>MaxLineLength:MyAppsViewModel.kt$MyAppsViewModel$?.</ID>
-    <ID>MaxLineLength:MyAppsViewModel.kt$MyAppsViewModel$MyApp(pkg, it.label.ifBlank { fallback.ifBlank { pkg } }, it.icon, detail, supervisedAsks[pkg]?.waiting() == true)</ID>
-    <ID>MaxLineLength:MyAppsViewModel.kt$MyAppsViewModel$TimeRequest(kind = RequestKind.SUPERVISED_ACCESS, appPackage = app.packageName, appLabel = app.label)</ID>
-    <ID>MaxLineLength:MyAppsViewModel.kt$MyAppsViewModel$add("Closed " + r.lockedHours.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" })</ID>
-    <ID>MaxLineLength:MyAppsViewModel.kt$MyAppsViewModel$add("Open " + r.lockedAllowedHours.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" })</ID>
-    <ID>MaxLineLength:MyAppsViewModel.kt$MyAppsViewModel$r.dailyLimitMinutes?.let { add("${usage[r.packageName] ?: 0}m of ${formatLimit(it)} today") }</ID>
-    <ID>MaxLineLength:MyAppsViewModel.kt$MyAppsViewModel$r.schedule.joinToString(", ") { "${clock(it.startMinuteOfDay)} – ${clock(it.endMinuteOfDay)}" }</ID>
-    <ID>MaxLineLength:NotNowNotifier.kt$NotNowNotifier$Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)</ID>
-    <ID>MaxLineLength:PairingKeysViewModel.kt$PairingKeysViewModel$diagnostics.error("restore", "restore sign-in failed install=$installId", (signIn as? AppResult.Failure)?.error)</ID>
-    <ID>MaxLineLength:ParentRequestPrompt.kt$TextButton(enabled = !busy, onClick = { viewModel.respondRemoval(rm, approve = false) }) { Text("Keep") }</ID>
-    <ID>MaxLineLength:ParentRequestPrompt.kt$TextButton(enabled = !busy, onClick = { viewModel.respondRemoval(rm, approve = true) }) { Text("Remove") }</ID>
-    <ID>MaxLineLength:PhoneLocks.kt$PhoneLocks$arr.put(JSONObject().put("id", it.id).put("at", it.createdAtMillis).put("lock", FirebaseChildLockRepository.encode(it)))</ID>
-    <ID>MaxLineLength:PhoneLocksViewModel.kt$PhoneLocksViewModel$appRulesRepository.observeInstalledApps(childId).onStart { emit(emptyList()) }.catch { emit(emptyList()) }</ID>
-    <ID>MaxLineLength:PhoneLocksViewModel.kt$PhoneLocksViewModel$apps = apps.filter { it.packageName != SHIELD }.sortedBy { it.label.ifBlank { it.packageName }.lowercase() }</ID>
-    <ID>MaxLineLength:PhoneLocksViewModel.kt$PhoneLocksViewModel$childRepository.observeChild(childId).map { it?.isLinked == true }.onStart { emit(false) }.catch { emit(false) }</ID>
-    <ID>MaxLineLength:PhoneLocksViewModel.kt$PhoneLocksViewModel$phoneLocks.protection(childId).onStart { emit(ProtectionSettings()) }.catch { emit(ProtectionSettings()) }</ID>
-    <ID>MaxLineLength:PinUnlockActivity.kt$Diag.info("pin", if (problem == null) "removal PIN accepted: uninstall window open" else "removal PIN refused")</ID>
-    <ID>MaxLineLength:PinUnlockActivity.kt$Icon(Icons.Filled.Lock, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(48.dp))</ID>
-    <ID>MaxLineLength:PinUnlockActivity.kt$Text(it, color = AppTheme.colors.destructive, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:ProtectionSetupCard.kt$Text("Uninstall protection", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)</ID>
-    <ID>MaxLineLength:ProtectionSetupCard.kt$trailing = { SetupActionButton("Turn on", onClick = { context.startActivity(DeviceAdmin.addIntent(context)) }) }</ID>
-    <ID>MaxLineLength:RemoteScreenshots.kt$RemoteScreenshots.Companion$return if (nonce - lastNonce &lt; SCREENSHOT_REPEAT_MS) ScreenshotAction.SHARE_LAST else ScreenshotAction.CAPTURE</ID>
-    <ID>MaxLineLength:RuleEvaluatorTest.kt$RuleEvaluatorTest$listOf(TimeRequest(kind = RequestKind.EXTEND_BEDTIME, status = RequestStatus.APPROVED, respondedAtMillis = 5_000))</ID>
-    <ID>MaxLineLength:RuleEvaluatorTest.kt$RuleEvaluatorTest$listOf(TimeRequest(kind = RequestKind.UNLOCK_APP, appPackage = pkg, status = RequestStatus.APPROVED, respondedAtMillis = 5_000))</ID>
-    <ID>MaxLineLength:RulesScreen.kt$"Keeps the phone's Settings pages that switch Shield off (accessibility, usage access, app info) closed"</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Choice("Always", "Any app opened that way is always covered and closed. Calls still work.", mw == MultiWindowBlock.ALWAYS, divider = false)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Choice("Balanced", "Precise while moving, light on battery when still.", s.tracking == TrackingMode.ADAPTIVE, divider = true)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Choice("Block until reviewed", "Newly installed apps stay blocked until your parent allows them", newApps == 0, divider = true)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Choice("During focus times", "Only during Bedtime and School, any app opened that way is covered and closed.", mw == MultiWindowBlock.FOCUS, divider = true)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Choice("High", "Most precise everywhere. Uses the most battery.", s.tracking == TrackingMode.HIGH, divider = false)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Choice("Off", "Apps can open in a pop-up, split screen or picture-in-picture.", mw == MultiWindowBlock.OFF, divider = true)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Choice("Saver", "Lowest battery use. The path is less precise, especially while travelling.", s.tracking == TrackingMode.SAVER, divider = true)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Choice("Supervise until reviewed", "They work straight away, with a screenshot every minute, until your parent reviews them", newApps == 1, divider = true)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Icon(Icons.Filled.Lock, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(18.dp))</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Locked("Allow only picked apps", "Only the apps your parent picked can be installed from outside the Play Store", guard.allowlist, divider = false)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Locked("Check apps from outside the Play Store", "Apps installed or updated from somewhere else are checked first", guard.enabled, divider = guard.enabled)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Locked("Not checking in", "No contact with the phone for 3 hours, and when it's back", a.noCheckIn, divider = true)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Locked("Prevent uninstall", "Shield can't be removed without your parent's PIN", s.protection.uninstallBlocked, divider = true)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Locked("Protection turned off", "App blocking, screen-time tracking or uninstall protection was switched off", a.protectionOff, divider = true)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Note("These work, but your parent sees screenshots of them, taken at random moments while you use them.")</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Note(if (guard.allowlist) "None yet, so no app from outside the Play Store can be installed." else "None yet.")</ID>
-    <ID>MaxLineLength:RulesScreen.kt$Text(app.detail, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)</ID>
-    <ID>MaxLineLength:RulesScreen.kt$if (selected) Icon(Icons.Filled.Check, contentDescription = "Chosen by your parent", tint = AppTheme.colors.accent)</ID>
-    <ID>MaxLineLength:RulesViewModel.kt$Part1</ID>
-    <ID>MaxLineLength:ScreenshotRepeatTest.kt$ScreenshotRepeatTest$assertEquals(ScreenshotAction.CAPTURE, action(nonce = last + RemoteScreenshots.SCREENSHOT_REPEAT_MS, last = last))</ID>
-    <ID>MaxLineLength:ScreenshotRepeatTest.kt$ScreenshotRepeatTest$assertEquals(ScreenshotAction.SHARE_LAST, action(nonce = last + RemoteScreenshots.SCREENSHOT_REPEAT_MS - 1, last = last))</ID>
-    <ID>MaxLineLength:SettingsGuard.kt$SettingsGuard$if</ID>
-    <ID>MaxLineLength:SetupChecks.kt$SetupChecks$(context.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(context.packageName)</ID>
-    <ID>MaxLineLength:SetupChecks.kt$SetupChecks$context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED</ID>
-    <ID>MaxLineLength:SetupChecks.kt$SetupChecks$val fine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED</ID>
-    <ID>MaxLineLength:SetupChecks.kt$runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }</ID>
-    <ID>MaxLineLength:ShieldDeviceAdminReceiver.kt$ShieldDeviceAdminReceiver$runCatching { childRepository.updatePermissions(childId, ChildPermissions.snapshot(context.applicationContext)) }</ID>
-    <ID>MaxLineLength:ShieldMessagingService.kt$ShieldMessagingService$.</ID>
-    <ID>MaxLineLength:UninstallGuard.kt$UninstallGuard$Diag.warn("guard", "uninstall/admin-removal screen bounced pkg=$packageName class=${className.orEmpty().substringAfterLast('.')}")</ID>
-    <ID>MaxLineLength:WindowGuard.kt$WindowGuard$Mode</ID>
-    <ID>MaxLineLength:WindowGuard.kt$WindowGuard$if</ID>
-    <ID>MaxLineLength:WindowGuard.kt$WindowGuard$val pinned = appWindows.mapNotNull { w -&gt; packageOf(w)?.let { AppWindow(w, it, Rect().also(w::getBoundsInScreen), Mode.PINNED) } }</ID>
-    <ID>MaxLineLength:WindowGuard.kt$WindowGuard$windows = raw.map { (w, _, r) -&gt; WindowClassifier.Shape(r.width(), r.height(), w.isInPictureInPictureMode) }</ID>
+    <ID>MaximumLineLength:AddRestrictionLogic.kt$ </ID>
+    <ID>MaximumLineLength:AddRestrictionParts.kt$ </ID>
     <ID>MaximumLineLength:AddRestrictionScreen.kt$ </ID>
-    <ID>MaximumLineLength:ApkInstallGuard.kt$ApkInstallGuard$ </ID>
-    <ID>MaximumLineLength:AskText.kt$ </ID>
-    <ID>MaximumLineLength:BlockActivity.kt$ </ID>
     <ID>MaximumLineLength:BlockActivity.kt$BlockActivity$ </ID>
-    <ID>MaximumLineLength:BlockActivity.kt$internal</ID>
-    <ID>MaximumLineLength:BlockAttemptRecorder.kt$BlockAttemptRecorder$ </ID>
-    <ID>MaximumLineLength:BlockDecider.kt$BlockDecider$ </ID>
     <ID>MaximumLineLength:ChildLocksTest.kt$ChildLocksTest$ </ID>
-    <ID>MaximumLineLength:EnforcementService.kt$EnforcementService$ </ID>
-    <ID>MaximumLineLength:EnforcementSetupCard.kt$ </ID>
-    <ID>MaximumLineLength:GeofenceBroadcastReceiver.kt$GeofenceBroadcastReceiver$ </ID>
-    <ID>MaximumLineLength:GeofenceSyncService.kt$GeofenceSyncService$ </ID>
     <ID>MaximumLineLength:GeofenceTransitionChecker.kt$GeofenceTransitionChecker$ </ID>
-    <ID>MaximumLineLength:GrantPass.kt$GrantPass$ </ID>
-    <ID>MaximumLineLength:InstallGuardController.kt$InstallGuardController$ </ID>
-    <ID>MaximumLineLength:InstallScreenTest.kt$InstallScreenTest$ </ID>
     <ID>MaximumLineLength:KidHomeTab.kt$ </ID>
     <ID>MaximumLineLength:KidMeTab.kt$ </ID>
-    <ID>MaximumLineLength:KidScheduleCard.kt$ </ID>
     <ID>MaximumLineLength:KidShell.kt$ </ID>
     <ID>MaximumLineLength:KidTimeTab.kt$ </ID>
-    <ID>MaximumLineLength:LocationPublisher.kt$LocationPublisher$ </ID>
-    <ID>MaximumLineLength:LocationSyncWorker.kt$LocationSyncWorker$ </ID>
-    <ID>MaximumLineLength:MockLocationGuard.kt$MockLocationGuard$ </ID>
     <ID>MaximumLineLength:MyAppsTab.kt$ </ID>
     <ID>MaximumLineLength:MyAppsViewModel.kt$MyAppsViewModel$ </ID>
-    <ID>MaximumLineLength:NotNowNotifier.kt$NotNowNotifier$ </ID>
-    <ID>MaximumLineLength:PairingKeysViewModel.kt$PairingKeysViewModel$ </ID>
-    <ID>MaximumLineLength:ParentRequestPrompt.kt$ </ID>
-    <ID>MaximumLineLength:PhoneLocks.kt$PhoneLocks$ </ID>
-    <ID>MaximumLineLength:PhoneLocksViewModel.kt$PhoneLocksViewModel$ </ID>
-    <ID>MaximumLineLength:PinUnlockActivity.kt$ </ID>
-    <ID>MaximumLineLength:ProtectionSetupCard.kt$ </ID>
-    <ID>MaximumLineLength:RemoteScreenshots.kt$RemoteScreenshots.Companion$ </ID>
     <ID>MaximumLineLength:RuleEvaluatorTest.kt$RuleEvaluatorTest$ </ID>
     <ID>MaximumLineLength:RulesScreen.kt$ </ID>
-    <ID>MaximumLineLength:RulesViewModel.kt$Part1$private</ID>
-    <ID>MaximumLineLength:ScreenshotRepeatTest.kt$ScreenshotRepeatTest$ </ID>
-    <ID>MaximumLineLength:SettingsGuard.kt$SettingsGuard$ </ID>
+    <ID>MaximumLineLength:ScheduleCardTest.kt$ScheduleCardTest$ </ID>
     <ID>MaximumLineLength:SetupChecks.kt$ </ID>
-    <ID>MaximumLineLength:SetupChecks.kt$SetupChecks$ </ID>
-    <ID>MaximumLineLength:ShieldDeviceAdminReceiver.kt$ShieldDeviceAdminReceiver$ </ID>
     <ID>MaximumLineLength:ShieldMessagingService.kt$ShieldMessagingService$ </ID>
     <ID>MaximumLineLength:UninstallGuard.kt$UninstallGuard$ </ID>
-    <ID>MaximumLineLength:WindowGuard.kt$WindowGuard$ </ID>
-    <ID>MultiLineIfElse:BatteryStatsTracker.kt$BatteryStatsTracker$emptyList()</ID>
-    <ID>MultiLineIfElse:BatteryStatsTracker.kt$BatteryStatsTracker$s.split(",").mapNotNull { part -&gt; val bits = part.split(":") val t = bits.getOrNull(0)?.toLongOrNull() val p = bits.getOrNull(1)?.toIntOrNull() // Temperature is a later addition — tolerate old 2-field samples. val temp = bits.getOrNull(2)?.toIntOrNull() ?: 0 if (t != null &amp;&amp; p != null) BatterySample(t, p, temp) else null }</ID>
-    <ID>MultiLineIfElse:BatteryStatsTracker.kt$BatteryStatsTracker$s.split(",").mapNotNull { part -&gt; val bits = part.split(":") val t = bits.getOrNull(0)?.toLongOrNull() val temp = bits.getOrNull(1)?.toIntOrNull() if (t != null &amp;&amp; temp != null) BatterySample(t, 0, temp) else null }</ID>
-    <ID>MultiLineIfElse:ChildPermissions.kt$ChildPermissions$!(lm.isProviderEnabled(LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))</ID>
-    <ID>MultiLineIfElse:ChildPermissions.kt$ChildPermissions$!lm.isLocationEnabled</ID>
-    <ID>MultiLineIfElse:CloseControls.kt$CloseControls$continue</ID>
-    <ID>MultiLineIfElse:GrantWindows.kt$GrantWindows.Companion$continue</ID>
-    <ID>MultiLineIfElse:InstallAskReceiver.kt$InstallAskReceiver$"Check your connection and download $label again."</ID>
-    <ID>MultiLineIfElse:InstallAskReceiver.kt$InstallAskReceiver$"You'll get a notification here if they allow $label."</ID>
-    <ID>MultiLineIfElse:KidComponents.kt$add("uninstall protection")</ID>
-    <ID>MultiLineIfElse:KidHomeTab.kt$"Connected to ${child.linkedParents.size} parent${if (child.linkedParents.size == 1) "" else "s"} · location shared"</ID>
-    <ID>MultiLineIfElse:KidHomeTab.kt$"Connected to your family · location shared"</ID>
-    <ID>MultiLineIfElse:KidMeTab.kt$"Connected to ${child.linkedParents.size} parent${if (child.linkedParents.size == 1) "" else "s"}"</ID>
-    <ID>MultiLineIfElse:KidMeTab.kt$"Connected to your family"</ID>
-    <ID>MultiLineIfElse:MockLocationGuard.kt$MockLocationGuard$@Suppress("DEPRECATION") loc.isFromMockProvider</ID>
-    <ID>MultiLineIfElse:MockLocationGuard.kt$MockLocationGuard$loc.isMock</ID>
-    <ID>MultiLineIfElse:RulesScreen.kt$"They're shared with your other ${s.phones - 1} phones. Time limits count on each phone."</ID>
-    <ID>MultiLineIfElse:RulesScreen.kt$"They're shared with your other phone. Time limits count on each phone."</ID>
-    <ID>MultiLineIfElse:SecureCodeViewModel.kt$SecureCodeViewModel$PairingCodec.encode(PairingData(childId, VERIFY_ONLY_CODE, pub))</ID>
-    <ID>MultiLineIfElse:SecureCodeViewModel.kt$SecureCodeViewModel$null</ID>
-    <ID>MultiLineIfElse:SettingsScreen.kt$"Fixes a parent stuck on “can't see location”"</ID>
-    <ID>MultiLineIfElse:SettingsScreen.kt$"Re-sharing your key with the parent…"</ID>
     <ID>NestedBlockDepth:BatteryDrain.kt$BatteryDrainEstimator$fun sample(pct: Int, charging: Boolean, now: Long, chargeCounterUah: () -&gt; Int)</ID>
     <ID>NestedBlockDepth:CloseControls.kt$CloseControls$fun systemIdsNear(area: Rect, all: List&lt;AccessibilityWindowInfo&gt;): String</ID>
     <ID>NestedBlockDepth:CloseControls.kt$CloseControls$private fun findAndClick(root: AccessibilityNodeInfo, area: Rect, inAppWindow: Boolean): String?</ID>
     <ID>NestedBlockDepth:GeofenceTransitionChecker.kt$GeofenceTransitionChecker$@Synchronized fun check(childId: String, lat: Double, lng: Double, acc: Float, now: Long)</ID>
-    <ID>NestedBlockDepth:SettingsGuard.kt$SettingsGuard$private fun scan(root: AccessibilityNodeInfo, label: String): PageScan</ID>
-    <ID>NoUnusedImports:InstallGuardStatusViewModel.kt$com.shahaabapps.shield.install.InstallGuardStatusViewModel.kt</ID>
-    <ID>NoUnusedImports:KidHomeTab.kt$com.shahaabapps.shield.feature.kid.KidHomeTab.kt</ID>
-    <ID>NoUnusedImports:MainActivity.kt$com.shahaabapps.shield.MainActivity.kt</ID>
-    <ID>NoUnusedImports:MyAppsViewModel.kt$com.shahaabapps.shield.feature.kid.MyAppsViewModel.kt</ID>
-    <ID>NoUnusedImports:PairingScreen.kt$com.shahaabapps.shield.feature.pairing.PairingScreen.kt</ID>
-    <ID>NoUnusedImports:PhoneLocksViewModel.kt$com.shahaabapps.shield.feature.rules.PhoneLocksViewModel.kt</ID>
-    <ID>NoUnusedImports:ProtectedScreen.kt$com.shahaabapps.shield.feature.status.ProtectedScreen.kt</ID>
-    <ID>NoUnusedImports:ProtectedViewModel.kt$com.shahaabapps.shield.feature.status.ProtectedViewModel.kt</ID>
-    <ID>NoUnusedImports:RingActivity.kt$com.shahaabapps.shield.location.RingActivity.kt</ID>
-    <ID>NoUnusedImports:SettingsGuard.kt$com.shahaabapps.shield.enforcement.SettingsGuard.kt</ID>
-    <ID>NoUnusedImports:SettingsScreen.kt$com.shahaabapps.shield.feature.settings.SettingsScreen.kt</ID>
-    <ID>ParameterListWrapping:BlockActivity.kt$(variant: BlockVariant, pkg: String, label: String, reason: String? = null)</ID>
-    <ID>ParameterListWrapping:WindowGuard.kt$WindowGuard.Mode$(val diag: String)</ID>
-    <ID>PropertyWrapping:AddRestrictionScreen.kt$val state = rememberTimePickerState(initialHour = (initialMinute / 60) % 24, initialMinute = initialMinute % 60, is24Hour = false)</ID>
-    <ID>PropertyWrapping:BlockAttemptRecorder.kt$BlockAttemptRecorder$val attempt = BlockAttempt(packageName = packageName, label = label, reason = reason, count = count, atMillis = now)</ID>
-    <ID>PropertyWrapping:ChildLocksTest.kt$ChildLocksTest$val parent = ProtectionSettings(uninstallBlocked = false, lockSettings = true, multiWindowBlock = MultiWindowBlock.FOCUS, blockNewApps = false)</ID>
-    <ID>PropertyWrapping:ChildLocksTest.kt$ChildLocksTest$val parent = listOf(AppRule(packageName = tiktok, blocked = true, schedule = listOf(TimeWindow(600, 700)), updatedAtMillis = 5))</ID>
-    <ID>PropertyWrapping:ChildLocksTest.kt$ChildLocksTest$val strict = ProtectionSettings(multiWindowBlock = MultiWindowBlock.ALWAYS, blockNewApps = true, newAppsBlocked = true)</ID>
-    <ID>PropertyWrapping:InstallScreenTest.kt$InstallScreenTest$val texts = listOf("Files", "For your security, your phone isn't allowed to install unknown apps from this source.")</ID>
+    <ID>NestedBlockDepth:SettingsPageScan.kt$internal fun scanSettingsPage(root: AccessibilityNodeInfo, label: String): PageScan</ID>
     <ID>ReturnCount:BlockDecider.kt$BlockDecider$fun decide(packageName: String): BlockDecision?</ID>
     <ID>ReturnCount:EnforcementService.kt$EnforcementService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
     <ID>ReturnCount:GeofenceBroadcastReceiver.kt$GeofenceBroadcastReceiver$override fun onReceive(context: Context, intent: Intent)</ID>
@@ -753,103 +156,9 @@
     <ID>ReturnCount:LocationPublisher.kt$LocationPublisher$fun publish(childId: String, loc: Location)</ID>
     <ID>ReturnCount:LocationSyncWorker.kt$LocationSyncWorker$@SuppressLint("MissingPermission") override suspend fun doWork(): Result</ID>
     <ID>ReturnCount:RuleEvaluator.kt$RuleEvaluator$fun evaluate( rule: AppRule?, usedMinutesToday: Int, now: Calendar = Calendar.getInstance(), ): Decision</ID>
-    <ID>ReturnCount:SettingsGuard.kt$SettingsGuard$private fun instantPage(pkg: String, className: String?, eventText: String?): String?</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:BlockActivity.kt$BlockActivity$@Inject lateinit var authRepository: AuthRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:BlockActivity.kt$BlockActivity$@Inject lateinit var themePreferences: ThemePreferences</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:ChildZone.kt$ChildZone$@Volatile private var parentZone: String? = null</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:EnforcementService.kt$EnforcementService$/** The parent's rules with this phone's own restrictions on top. */ @Inject lateinit var phoneLocks: PhoneLocks</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:EnforcementService.kt$EnforcementService$@Inject lateinit var blockAttemptRepository: BlockAttemptRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:EnforcementService.kt$EnforcementService$@Inject lateinit var childRepository: ChildRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:EnforcementService.kt$EnforcementService$@Inject lateinit var pendingAppsRepository: PendingAppsRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:EnforcementService.kt$EnforcementService$@Inject lateinit var requestRepository: RequestRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:EnforcementService.kt$EnforcementService$@Inject lateinit var screenshotRepository: ScreenshotRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:EnforcementService.kt$EnforcementService$@Inject lateinit var timeZoneRepository: ChildTimeZoneRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:EnforcementService.kt$EnforcementService$@Inject lateinit var usageRepository: UsageRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:EnforcementService.kt$EnforcementService$@Inject lateinit var usageTracker: UsageTracker</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:EnforcementService.kt$EnforcementService$@Inject lateinit var watchShotRepository: WatchShotRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:GeofenceBroadcastReceiver.kt$GeofenceBroadcastReceiver$@Inject lateinit var authRepository: AuthRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:GeofenceSyncService.kt$GeofenceSyncService$@Inject lateinit var authRepository: AuthRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:GeofenceSyncService.kt$GeofenceSyncService$@Inject lateinit var childRepository: ChildRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:GeofenceSyncService.kt$GeofenceSyncService$@Inject lateinit var deviceRepository: DeviceRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:GeofenceSyncService.kt$GeofenceSyncService$@Inject lateinit var e2eeManager: E2eeManager</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:GeofenceSyncService.kt$GeofenceSyncService$@Inject lateinit var pendingTrailDao: PendingTrailDao</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:GeofenceSyncService.kt$GeofenceSyncService$@Inject lateinit var phoneLocks: PhoneLocks</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:GeofenceSyncService.kt$GeofenceSyncService$@Inject lateinit var registrar: GeofenceRegistrar</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:GeofenceSyncService.kt$GeofenceSyncService$@Inject lateinit var ringController: RingController</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:GeofenceSyncService.kt$GeofenceSyncService$@Inject lateinit var trackingRepository: TrackingRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:InstallAskReceiver.kt$InstallAskReceiver$@Inject lateinit var authRepository: AuthRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:InstalledAppsProvider.kt$InstalledAppsProvider$@Suppress("DEPRECATION") val format = if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.R) { Bitmap.CompressFormat.WEBP_LOSSY } else { Bitmap.CompressFormat.WEBP }</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:InstalledAppsProvider.kt$InstalledAppsProvider$@Suppress("DEPRECATION", "QueryPermissionsNeeded") val resolveInfos = pm.queryIntentActivities(intent, 0)</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:LocationSampler.kt$LocationSampler$@Volatile private var denseActive = false</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:LocationSampler.kt$LocationSampler$@Volatile private var lastMovementMillis = 0L</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:LocationStatusRecorder.kt$LocationStatusRecorder$@Volatile private var lastStatusWriteMillis = 0L</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:LocationStatusRecorder.kt$LocationStatusRecorder$@Volatile var lastAccuracy = 0f</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:LocationStatusRecorder.kt$LocationStatusRecorder$@Volatile var lastFixMillis = 0L</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:LocationStatusRecorder.kt$LocationStatusRecorder$@Volatile var lastPublishMillis = 0L</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:LocationStatusRecorder.kt$LocationStatusRecorder$@Volatile var outcome = ""</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:LocationStatusRecorder.kt$LocationStatusRecorder$@Volatile var outcomeMillis = 0L</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:ShieldDeviceAdminReceiver.kt$ShieldDeviceAdminReceiver$@Inject lateinit var authRepository: AuthRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:ShieldMessagingService.kt$ShieldMessagingService$@Inject lateinit var authRepository: AuthRepository</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:TrustedClock.kt$TrustedClock$@Volatile private var anchorElapsed = 0L</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:TrustedClock.kt$TrustedClock$@Volatile private var anchorServer = 0L</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:TrustedClock.kt$TrustedClock$@Volatile private var floor = 0L</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:TrustedClock.kt$TrustedClock$@Volatile private var lastFloorWrite = 0L</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:CloseControls.kt$CloseControls.Companion$/** View ids of system-drawn captions / controls (AOSP decor caption, SystemUI, Samsung). */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:EnforcementService.kt$EnforcementService$/** The parent's rules with this phone's own restrictions on top. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:GeofenceBroadcastReceiver.kt$GeofenceBroadcastReceiver.Companion$// Departures need a confident fix (the 100 m exit buffer must mean something).</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:KidViewModel.kt$KidViewModel$// The day Shield files screen time under (the child's home zone).</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:MockLocationGuard.kt$MockLocationGuard$/** Stay flagged this long after the last fake fix. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:MyAppsViewModel.kt$MyAppsViewModel$// Newest ask per app for each kind (requests come newest first).</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:PairingKeysViewModel.kt$PairingKeysViewModel$/** A parent restored this phone as an existing child; signing in as it. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:RingActivity.kt$RingActivity$/** Changes with every ring, so a new ring never shows the last one's "okay" screen. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SettingsGuard.kt$SettingsGuard$/** A cover put up from the event alone stays this long even if the page can't be read yet. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SettingsGuard.kt$SettingsGuard$/** Numbers each covered attempt, so repeated log lines aren't dropped as repeats. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SettingsGuard.kt$SettingsGuard.Companion$/** A page whose first texts include exactly "Shield" is titled with it. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SettingsGuard.kt$SettingsGuard.Companion$/** Extra looks after a page opens, while its content loads. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SettingsGuard.kt$SettingsGuard.Companion$/** On-screen changes come in bursts: check at most this often. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SettingsGuard.kt$SettingsGuard.Companion$/** Press Home again this often while the page is still showing. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SettingsGuard.kt$SettingsGuard.Companion$/** Settings' own string names for those titles (AOSP and Samsung). */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SettingsGuard.kt$SettingsGuard.Companion$/** Shield's switch page while loading had 12 nodes; lists of apps have far more. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SupervisedBy.kt$SupervisedByViewModel$/** Null until known. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:WatchCapturer.kt$WatchCapturer.Companion$/** Safety cap per child phone per day (cost and data). */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:WindowGuard.kt$WindowGuard$/** Per-package decisions, briefly cached: a check can query usage stats. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:WindowGuard.kt$WindowGuard.Companion$/** After pressing Home, how long before a window still showing is logged. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:WindowGuard.kt$WindowGuard.Companion$/** Shown on a pinned app's cover: Samsung's unpin gestures (buttons and gestures). */</ID>
+    <ID>ReturnCount:SettingsPages.kt$SettingsPages$fun instantPage( pkg: String, className: String?, eventText: String?, label: String, sectionTitles: Set&lt;String&gt;, ): String?</ID>
     <ID>TooGenericExceptionCaught:GeofenceSyncService.kt$GeofenceSyncService$t: Throwable</ID>
     <ID>UnusedParameter:KidMeTab.kt$last: Boolean = false</ID>
     <ID>UnusedPrivateProperty:ChildAppViewModel.kt$ChildAppViewModel$val result = authRepository.signInAnonymously()</ID>
-    <ID>Wrapping:AddRestrictionScreen.kt$Icon(Icons.Filled.Lock, contentDescription = "Only your parent can remove it", tint = AppTheme.colors.secondaryLabel)</ID>
-    <ID>Wrapping:AddRestrictionScreen.kt$Text(ChildLocks.clock(end), color = AppTheme.colors.accent)</ID>
-    <ID>Wrapping:AddRestrictionScreen.kt$Text(ChildLocks.clock(start), color = AppTheme.colors.accent)</ID>
-    <ID>Wrapping:AddRestrictionScreen.kt$app.packageName</ID>
-    <ID>Wrapping:AddRestrictionScreen.kt$error = null</ID>
-    <ID>Wrapping:AddRestrictionScreen.kt$onDone(TimeWindow(startMinuteOfDay = start, endMinuteOfDay = if (end == 0) 1440 else end, daysOfWeek = days), name)</ID>
-    <ID>Wrapping:AddRestrictionScreen.kt$picking = false</ID>
-    <ID>Wrapping:AddRestrictionScreen.kt$picking = true</ID>
-    <ID>Wrapping:AddRestrictionScreen.kt$query = it</ID>
-    <ID>Wrapping:ApkInstallGuard.kt$ApkInstallGuard$;</ID>
-    <ID>Wrapping:BlockActivity.kt$;</ID>
-    <ID>Wrapping:ChildAppViewModel.kt$ChildAppViewModel$-&gt;</ID>
-    <ID>Wrapping:ChildLocksTest.kt$ChildLocksTest$;</ID>
-    <ID>Wrapping:ChildLocksTest.kt$ChildLocksTest$it.blocks(tiktok) &amp;&amp; it.blocks("a.b")</ID>
-    <ID>Wrapping:ChildPermissions.kt$ChildPermissions$(</ID>
-    <ID>Wrapping:EnforcementService.kt$EnforcementService$;</ID>
-    <ID>Wrapping:GeofenceBroadcastReceiver.kt$GeofenceBroadcastReceiver$it &lt;= EXIT_ACCURACY_MAX_METERS</ID>
-    <ID>Wrapping:GeofenceSyncService.kt$GeofenceSyncService$;</ID>
-    <ID>Wrapping:GrantPass.kt$GrantPass$it in t</ID>
-    <ID>Wrapping:GrantPassTest.kt$GrantPassTest$;</ID>
-    <ID>Wrapping:GrantWindows.kt$GrantWindows.Companion$;</ID>
-    <ID>Wrapping:InstallGuardStatusViewModel.kt$InstallGuardStatusViewModel$(</ID>
-    <ID>Wrapping:KidHomeTab.kt$askVm.askMoreTime(30)</ID>
-    <ID>Wrapping:KidHomeTab.kt$askVm.cancel(waiting.id)</ID>
-    <ID>Wrapping:KidScheduleCard.kt$;</ID>
-    <ID>Wrapping:LocationPublisher.kt$LocationPublisher$;</ID>
-    <ID>Wrapping:MyAppsTab.kt$viewModel.cancelAsk(app.askId)</ID>
-    <ID>Wrapping:PinUnlockActivity.kt$;</ID>
-    <ID>Wrapping:RingActivity.kt$;</ID>
-    <ID>Wrapping:RingActivity.kt$RingActivity$;</ID>
-    <ID>Wrapping:SettingsGuard.kt$SettingsGuard$(</ID>
-    <ID>Wrapping:WindowGuard.kt$WindowGuard$;</ID>
-    <ID>Wrapping:WindowGuard.kt$WindowGuard$AppWindow(w, it, Rect().also(w::getBoundsInScreen), Mode.PINNED)</ID>
   </CurrentIssues>
 </SmellBaseline>

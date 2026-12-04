@@ -23,10 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.MoreTime
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -204,7 +202,7 @@ internal fun KidHome(
         // Ask for more time — only when a time limit actually applies.
         val hasTimeLimit = state.apps.any { it.limitMinutes != null } ||
             state.focus.bedtime.enabled || state.focus.school.enabled || state.focus.quietTimes.isNotEmpty() ||
-                state.focus.schoolTimes.isNotEmpty()
+            state.focus.schoolTimes.isNotEmpty()
         val waiting = pendingAsk
         if (waiting == null) answeredNo?.let { NotNowNote(kidAskSummary(it)) }
         if (waiting != null) {

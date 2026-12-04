@@ -3,23 +3,23 @@ package com.shahaabapps.watchdog.feature.focus
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.focus.FocusRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
+import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.InstalledApp
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import com.shahaabapps.core.firebase.child.ChildRepository
-import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
-import kotlinx.coroutines.flow.combine
+import javax.inject.Inject
 
 @HiltViewModel
 class FocusViewModel @Inject constructor(

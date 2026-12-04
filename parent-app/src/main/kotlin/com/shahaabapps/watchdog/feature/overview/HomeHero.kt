@@ -222,53 +222,53 @@ private fun HomeTopRow(
         }
         // Settings (reachable only through the child switcher before) and the bell, together at the end.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp)) {
-        // This screen's live guide.
-        ShowMeHowButton(FeatureGuides.DASHBOARD, onMap = true)
-        Spacer(Modifier.width(8.dp))
-        Surface(
-            shape = CircleShape,
-            color = AppTheme.colors.card,
-            border = BorderStroke(1.dp, AppTheme.colors.separator),
-            modifier = Modifier.size(48.dp).tourTarget("home.settings").clickable(onClick = onOpenSettings),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onBackground)
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        // Notifications bell; the dot shows only while this child has an ask
-        // waiting (it was always drawn, so parents learned to ignore it).
-        Box {
+            // This screen's live guide.
+            ShowMeHowButton(FeatureGuides.DASHBOARD, onMap = true)
+            Spacer(Modifier.width(8.dp))
             Surface(
                 shape = CircleShape,
                 color = AppTheme.colors.card,
                 border = BorderStroke(1.dp, AppTheme.colors.separator),
-                modifier = Modifier.size(48.dp).tourTarget("home.bell").clickable(onClick = onOpenAlerts),
+                modifier = Modifier.size(48.dp).tourTarget("home.settings").clickable(onClick = onOpenSettings),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Filled.Notifications,
-                        contentDescription = when (waitingAsks) {
-                            0 -> "Notifications"
-                            1 -> "Notifications, 1 ask waiting"
-                            else -> "Notifications, $waitingAsks asks waiting"
-                        },
-                        tint = MaterialTheme.colorScheme.onBackground,
+                    Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onBackground)
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            // Notifications bell; the dot shows only while this child has an ask
+            // waiting (it was always drawn, so parents learned to ignore it).
+            Box {
+                Surface(
+                    shape = CircleShape,
+                    color = AppTheme.colors.card,
+                    border = BorderStroke(1.dp, AppTheme.colors.separator),
+                    modifier = Modifier.size(48.dp).tourTarget("home.bell").clickable(onClick = onOpenAlerts),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Filled.Notifications,
+                            contentDescription = when (waitingAsks) {
+                                0 -> "Notifications"
+                                1 -> "Notifications, 1 ask waiting"
+                                else -> "Notifications, $waitingAsks asks waiting"
+                            },
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
+                if (waitingAsks > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 10.dp, end = 11.dp)
+                            .size(9.dp)
+                            .clip(CircleShape)
+                            .background(AppTheme.colors.destructive)
+                            .border(2.dp, AppTheme.colors.card, CircleShape),
                     )
                 }
             }
-            if (waitingAsks > 0) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 10.dp, end = 11.dp)
-                        .size(9.dp)
-                        .clip(CircleShape)
-                        .background(AppTheme.colors.destructive)
-                        .border(2.dp, AppTheme.colors.card, CircleShape),
-                )
-            }
-        }
         }
     }
 }

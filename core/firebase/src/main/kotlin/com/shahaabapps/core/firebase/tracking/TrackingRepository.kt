@@ -1,15 +1,15 @@
 package com.shahaabapps.core.firebase.tracking
 
+import com.google.firebase.firestore.FirebaseFirestore
 import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.common.runCatchingResult
 import com.shahaabapps.core.model.TrackingMode
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
-import com.shahaabapps.core.common.Diag
 
 /**
  * Location-tracking accuracy mode chosen by the parent.

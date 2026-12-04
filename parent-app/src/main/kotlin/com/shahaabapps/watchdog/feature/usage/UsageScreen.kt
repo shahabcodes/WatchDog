@@ -101,146 +101,146 @@ fun UsageScreen(
     TourScene("activity.rule") { open -> editing = if (open) state.rows.firstOrNull() else null }
 
     Box(modifier = Modifier.fillMaxSize()) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.groupedBackground)
-            .then(if (embedded) Modifier.statusBarsPadding() else Modifier),
-    ) {
-        if (embedded) {
-            Column(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md, bottom = Spacing.sm)) {
-                // Rules are per child: say whose apps these are.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    child?.let {
-                        Avatar(
-                            name = it.name,
-                            photoUrl = it.photoUrl,
-                            size = 36.dp,
-                            childId = it.kidKey,
-                            modifier = Modifier.padding(end = Spacing.sm),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AppTheme.colors.groupedBackground)
+                .then(if (embedded) Modifier.statusBarsPadding() else Modifier),
+        ) {
+            if (embedded) {
+                Column(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md, bottom = Spacing.sm)) {
+                    // Rules are per child: say whose apps these are.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        child?.let {
+                            Avatar(
+                                name = it.name,
+                                photoUrl = it.photoUrl,
+                                size = 36.dp,
+                                childId = it.kidKey,
+                                modifier = Modifier.padding(end = Spacing.sm),
+                            )
+                        }
+                        Text(
+                            child?.let { "${possessive(it.name)} apps" } ?: "Apps",
+                            fontFamily = AppFonts.display,
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = (-0.6).sp,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                         )
+                        Spacer(Modifier.weight(1f))
+                        ShowMeHowButton(FeatureGuides.APPS)
                     }
                     Text(
-                        child?.let { "${possessive(it.name)} apps" } ?: "Apps",
+                        "Screen time today",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AppTheme.colors.secondaryLabel,
+                        modifier = Modifier.padding(top = Spacing.sm),
+                    )
+                    Text(
+                        formatDuration(state.totalMinutes),
+                        modifier = Modifier.tourTarget("activity.total"),
                         fontFamily = AppFonts.display,
-                        fontSize = 30.sp,
+                        fontSize = 34.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.6).sp,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-                    )
-                    Spacer(Modifier.weight(1f))
-                    ShowMeHowButton(FeatureGuides.APPS)
-                }
-                Text(
-                    "Screen time today",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppTheme.colors.secondaryLabel,
-                    modifier = Modifier.padding(top = Spacing.sm),
-                )
-                Text(
-                    formatDuration(state.totalMinutes),
-                    modifier = Modifier.tourTarget("activity.total"),
-                    fontFamily = AppFonts.display,
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-1).sp,
-                    color = AppTheme.colors.accent,
-                )
-            }
-        } else {
-            Hero(
-                title = child?.let { "${possessive(it.name)} screen time" } ?: "Screen time",
-                subtitle = "Today",
-                actions = {
-                    HeroIconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
-                    }
-                },
-            ) {
-                Text(formatDuration(state.totalMinutes), style = MaterialTheme.typography.displayLarge, color = Color.White)
-            }
-        }
-
-        // Search, filter (which apps) and sort (what order)
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            SearchField(
-                value = state.query,
-                onValueChange = viewModel::setQuery,
-                modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("activity.search"),
-            )
-            // Scrolls edge to edge, padded inside, so the last chip isn't clipped by the margin.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.lg),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                AppFilter.entries.forEach { f ->
-                    FilterChip(
-                        selected = state.filter == f,
-                        onClick = { viewModel.setFilter(f) },
-                        label = { Text(f.label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AppTheme.colors.accent,
-                            selectedLabelColor = Color.White,
-                        ),
+                        letterSpacing = (-1).sp,
+                        color = AppTheme.colors.accent,
                     )
                 }
+            } else {
+                Hero(
+                    title = child?.let { "${possessive(it.name)} screen time" } ?: "Screen time",
+                    subtitle = "Today",
+                    actions = {
+                        HeroIconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        }
+                    },
+                ) {
+                    Text(formatDuration(state.totalMinutes), style = MaterialTheme.typography.displayLarge, color = Color.White)
+                }
             }
-            // Sorting is a separate, labelled control so it doesn't read as another filter.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.sm),
-            ) {
-                Text(
-                    appCountLabel(state.loading, state.rows.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppTheme.colors.secondaryLabel,
-                    modifier = Modifier.weight(1f),
-                )
-                SortMenu(
-                    sort = state.sort,
-                    onSort = viewModel::setSort,
-                    modifier = Modifier.tourTarget("activity.sort"),
-                )
-            }
-        }
 
-        when {
-            state.loading -> PawLoading(label = "Loading apps…", modifier = Modifier.padding(top = Spacing.xl))
-            state.rows.isEmpty() -> EmptyApps(
-                filter = state.filter,
-                query = state.query,
-                onShowAll = { viewModel.setFilter(AppFilter.ALL); viewModel.setQuery("") },
-            )
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                val maxMinutes = state.rows.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
-                if (state.watchedApps > 0) {
-                    item(key = "watched") {
-                        WatchedCard(apps = state.watchedApps, shotsToday = state.watchShotsToday) { onOpenWatched(null) }
+            // Search, filter (which apps) and sort (what order)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                SearchField(
+                    value = state.query,
+                    onValueChange = viewModel::setQuery,
+                    modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("activity.search"),
+                )
+                // Scrolls edge to edge, padded inside, so the last chip isn't clipped by the margin.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = Spacing.lg),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    AppFilter.entries.forEach { f ->
+                        FilterChip(
+                            selected = state.filter == f,
+                            onClick = { viewModel.setFilter(f) },
+                            label = { Text(f.label) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = AppTheme.colors.accent,
+                                selectedLabelColor = Color.White,
+                            ),
+                        )
                     }
                 }
-                items(state.rows, key = { it.app.packageName }) { row ->
-                    AppCard(
-                        modifier = if (row === state.rows.first()) Modifier.tourTarget("activity.app") else Modifier,
-                        row = row,
-                        allowedUntilMillis = allowedUntil[row.app.packageName] ?: 0L,
-                        showInstalled = state.sort == AppSort.INSTALLED,
-                        fraction = (row.minutes.toFloat() / maxMinutes).coerceIn(0f, 1f),
-                        onClick = { editing = row },
+                // Sorting is a separate, labelled control so it doesn't read as another filter.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.sm),
+                ) {
+                    Text(
+                        appCountLabel(state.loading, state.rows.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AppTheme.colors.secondaryLabel,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SortMenu(
+                        sort = state.sort,
+                        onSort = viewModel::setSort,
+                        modifier = Modifier.tourTarget("activity.sort"),
                     )
                 }
             }
+
+            when {
+                state.loading -> PawLoading(label = "Loading apps…", modifier = Modifier.padding(top = Spacing.xl))
+                state.rows.isEmpty() -> EmptyApps(
+                    filter = state.filter,
+                    query = state.query,
+                    onShowAll = { viewModel.setFilter(AppFilter.ALL); viewModel.setQuery("") },
+                )
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    val maxMinutes = state.rows.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
+                    if (state.watchedApps > 0) {
+                        item(key = "watched") {
+                            WatchedCard(apps = state.watchedApps, shotsToday = state.watchShotsToday) { onOpenWatched(null) }
+                        }
+                    }
+                    items(state.rows, key = { it.app.packageName }) { row ->
+                        AppCard(
+                            modifier = if (row === state.rows.first()) Modifier.tourTarget("activity.app") else Modifier,
+                            row = row,
+                            allowedUntilMillis = allowedUntil[row.app.packageName] ?: 0L,
+                            showInstalled = state.sort == AppSort.INSTALLED,
+                            fraction = (row.minutes.toFloat() / maxMinutes).coerceIn(0f, 1f),
+                            onClick = { editing = row },
+                        )
+                    }
+                }
+            }
         }
-    }
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = Spacing.md, vertical = Spacing.sm),

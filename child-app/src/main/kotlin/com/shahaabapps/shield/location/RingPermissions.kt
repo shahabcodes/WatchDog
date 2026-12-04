@@ -8,6 +8,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.annotation.ChecksSdkIntAtLeast
+import androidx.annotation.RequiresApi
 
 /**
  * Permissions that let Shield alert the child: showing notifications
@@ -38,9 +40,11 @@ object RingPermissions {
     }
 
     /** Only Android 14+ exposes a settings screen to grant full-screen intents. */
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     fun fullScreenRequestable(): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     fun fullScreenSettingsIntent(context: Context): Intent =
         Intent(
             Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,

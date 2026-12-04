@@ -42,9 +42,9 @@ internal fun requestPushText(data: Map<String, String>, phone: String): Pair<Str
     val appLabel = data["appLabel"]?.let(::cleanPushLabel)?.takeIf { it != "an app" }.orEmpty()
     val childName = data["childName"]?.let(::cleanPushLabel) ?: "Your child"
     val title = if (kind != null) AskText.notificationTitle(kind, appLabel, childName)
-        else data["title"]?.ifBlank { null } ?: "A new request"
+    else data["title"]?.ifBlank { null } ?: "A new request"
     val text = if (kind != null) AskText.notificationText(kind, appLabel, data["minutes"]?.toIntOrNull() ?: 0)
-        else data["body"]?.ifBlank { null } ?: "Approve it or tap Not now."
+    else data["body"]?.ifBlank { null } ?: "Approve it or tap Not now."
     val body = if (phone.isNotEmpty()) "$text · on $phone" else text
     return title to body
 }

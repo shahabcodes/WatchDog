@@ -3,10 +3,10 @@ package com.shahaabapps.watchdog.widget
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import kotlinx.coroutines.flow.MutableStateFlow
 
 /** One child as the map widget shows them. */
 data class WidgetChild(

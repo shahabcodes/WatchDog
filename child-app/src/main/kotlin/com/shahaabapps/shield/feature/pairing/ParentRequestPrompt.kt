@@ -10,22 +10,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.child.ParentRemoval
 import com.shahaabapps.core.firebase.child.ParentRequest
+import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import com.shahaabapps.core.firebase.auth.AuthRepository
-import com.shahaabapps.core.firebase.e2ee.E2eeManager
-import kotlinx.coroutines.flow.combine
 
 /**
  * Parents who redeemed this phone's pairing code wait here for approval. Nothing

@@ -136,10 +136,10 @@ private fun CelebrationOverlay(
         }
     }
 
-    val progress = remember(seed) { Animatable(0f) }   // confetti + rings travel
-    val pop = remember(seed) { Animatable(0f) }        // shield spring-in
-    val emblem = remember(seed) { Animatable(0f) }     // check / minus reveal
-    val shimmer = remember(seed) { Animatable(0f) }    // light sweep across shield
+    val progress = remember(seed) { Animatable(0f) } // confetti + rings travel
+    val pop = remember(seed) { Animatable(0f) } // shield spring-in
+    val emblem = remember(seed) { Animatable(0f) } // check / minus reveal
+    val shimmer = remember(seed) { Animatable(0f) } // light sweep across shield
 
     LaunchedEffect(seed) {
         if (reducedMotion) pop.snapTo(1f)

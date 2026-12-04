@@ -238,8 +238,8 @@
         errorLine1="    modifier: Modifier = Modifier,"
         errorLine2="    ~~~~~~~~">
         <location
-            file="src/main/kotlin/com/shahaabapps/watchdog/feature/installguard/InstallGuardScreen.kt"
-            line="314"
+            file="src/main/kotlin/com/shahaabapps/watchdog/feature/installguard/InstallGuardParts.kt"
+            line="46"
             column="5"/>
     </issue>
 
@@ -330,12 +330,12 @@
     <issue
         id="AutoboxingStateCreation"
         message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    var speed by remember { mutableStateOf(1f) }"
-        errorLine2="                            ~~~~~~~~~~~~~~">
+        errorLine1="    var speed by mutableStateOf(1f)"
+        errorLine2="                 ~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/shahaabapps/watchdog/feature/geofence/GeofenceScreen.kt"
-            line="153"
-            column="29"/>
+            file="src/main/kotlin/com/shahaabapps/watchdog/feature/geofence/GeofenceScreenParts.kt"
+            line="91"
+            column="18"/>
     </issue>
 
     <issue
@@ -388,8 +388,8 @@
         errorLine1="    var dismissProgress by remember { mutableStateOf(0f) }"
         errorLine2="                                      ~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/shahaabapps/watchdog/feature/screenshot/ScreenshotSection.kt"
-            line="297"
+            file="src/main/kotlin/com/shahaabapps/watchdog/feature/screenshot/ScreenshotViewer.kt"
+            line="91"
             column="39"/>
     </issue>
 
@@ -399,8 +399,8 @@
         errorLine1="    var scale by remember(shot.file.path) { mutableStateOf(1f) }"
         errorLine2="                                            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/shahaabapps/watchdog/feature/screenshot/ScreenshotSection.kt"
-            line="365"
+            file="src/main/kotlin/com/shahaabapps/watchdog/feature/screenshot/ScreenshotViewer.kt"
+            line="159"
             column="45"/>
     </issue>
 
@@ -410,8 +410,8 @@
         errorLine1="    var dragY by remember(shot.file.path) { mutableStateOf(0f) }"
         errorLine2="                                            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/shahaabapps/watchdog/feature/screenshot/ScreenshotSection.kt"
-            line="367"
+            file="src/main/kotlin/com/shahaabapps/watchdog/feature/screenshot/ScreenshotViewer.kt"
+            line="161"
             column="45"/>
     </issue>
 

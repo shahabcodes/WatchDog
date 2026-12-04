@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.geofence
 
+import android.graphics.Paint
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -9,7 +10,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.shahaabapps.watchdog.util.OpenFreeMapController
-import android.graphics.Paint
 
 /**
  * The child's live location as their avatar: a gradient disc (the same colours

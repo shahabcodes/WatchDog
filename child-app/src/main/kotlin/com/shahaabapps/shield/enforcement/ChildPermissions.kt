@@ -1,19 +1,19 @@
 package com.shahaabapps.shield.enforcement
 
 import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
-import android.os.PowerManager
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
-import com.shahaabapps.core.model.DevicePermissions
 import android.app.ActivityManager
 import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
+import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.shield.location.MockLocationGuard
 import java.time.ZoneId
 

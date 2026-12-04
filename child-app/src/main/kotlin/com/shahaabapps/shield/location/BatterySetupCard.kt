@@ -23,8 +23,8 @@ import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
-import com.shahaabapps.shield.ui.SetupActionButton
 import com.shahaabapps.shield.enforcement.GrantPass
+import com.shahaabapps.shield.ui.SetupActionButton
 
 /**
  * Asks the user to exempt Shield from battery optimization and points them at the

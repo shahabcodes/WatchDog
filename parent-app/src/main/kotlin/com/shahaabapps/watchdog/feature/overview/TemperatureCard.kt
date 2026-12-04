@@ -138,50 +138,50 @@ internal fun TemperatureCard(currentTenthsC: Int, stats: BatteryStats?) {
                 )
             }
             if (hasHistory) {
-            Text(
-                "Recent temperature",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = AppTheme.colors.accent,
-            )
-            Row(modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                Column(
-                    verticalArrangement = Arrangement.SpaceBetween,
-                    horizontalAlignment = Alignment.End,
-                    modifier = Modifier.fillMaxHeight().padding(end = 6.dp),
-                ) {
-                    Text("50°", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.secondaryLabel)
-                    Text("30°", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.secondaryLabel)
-                    Text("10°", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.secondaryLabel)
-                }
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                ) {
-                    samples.forEach { sample ->
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(fraction = frac(sample.tempTenthsC))
-                                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                                .background(tint(sample.tempTenthsC)),
-                        )
+                Text(
+                    "Recent temperature",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppTheme.colors.accent,
+                )
+                Row(modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                    Column(
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier.fillMaxHeight().padding(end = 6.dp),
+                    ) {
+                        Text("50°", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.secondaryLabel)
+                        Text("30°", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.secondaryLabel)
+                        Text("10°", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.secondaryLabel)
+                    }
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    ) {
+                        samples.forEach { sample ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(fraction = frac(sample.tempTenthsC))
+                                    .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                                    .background(tint(sample.tempTenthsC)),
+                            )
+                        }
                     }
                 }
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    clock.format(Date(samples.first().atMillis)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = AppTheme.colors.secondaryLabel,
-                )
-                Text(
-                    "now (${tempLabel(current)})",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = AppTheme.colors.secondaryLabel,
-                )
-            }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        clock.format(Date(samples.first().atMillis)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AppTheme.colors.secondaryLabel,
+                    )
+                    Text(
+                        "now (${tempLabel(current)})",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AppTheme.colors.secondaryLabel,
+                    )
+                }
             }
             if (expanded && hasHistory) {
                 HorizontalDivider(color = AppTheme.colors.separator, modifier = Modifier.padding(top = 4.dp))

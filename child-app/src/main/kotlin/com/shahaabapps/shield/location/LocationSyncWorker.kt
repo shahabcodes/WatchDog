@@ -3,7 +3,12 @@ package com.shahaabapps.shield.location
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.location.Location
+import android.os.BatteryManager
+import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -13,9 +18,12 @@ import androidx.work.WorkerParameters
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.device.DeviceRepository
 import com.shahaabapps.core.model.ChildLocation
 import com.shahaabapps.core.model.TrailPoint
+import com.shahaabapps.shield.data.PendingTrailDao
+import com.shahaabapps.shield.data.PendingTrailPoint
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -25,14 +33,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
-import android.content.Intent
-import android.content.IntentFilter
-import android.location.Location
-import android.os.BatteryManager
-import android.os.Build
-import com.shahaabapps.core.firebase.child.ChildRepository
-import com.shahaabapps.shield.data.PendingTrailDao
-import com.shahaabapps.shield.data.PendingTrailPoint
 
 /**
  * A periodic safety net: even if the foreground [GeofenceSyncService] is killed by

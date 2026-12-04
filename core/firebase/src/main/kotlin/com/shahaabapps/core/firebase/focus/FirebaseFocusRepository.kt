@@ -1,13 +1,15 @@
 package com.shahaabapps.core.firebase.focus
 
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
 import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.common.runCatchingResult
 import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.firebase.child.KidDirectory
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.FocusWindow
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -15,8 +17,6 @@ import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
 import javax.inject.Inject
-import com.shahaabapps.core.common.Diag
-import com.shahaabapps.core.firebase.child.KidDirectory
 
 /**
  * Focus schedules (Bedtime / School) that auto-block apps on the child device.

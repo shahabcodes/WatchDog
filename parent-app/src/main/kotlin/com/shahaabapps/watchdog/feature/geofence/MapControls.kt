@@ -54,9 +54,9 @@ import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.ui.Anim
 import com.shahaabapps.watchdog.ui.AnimatedEmpty
 import com.shahaabapps.watchdog.util.OpenFreeMapController
-import java.time.LocalDate
 import kotlinx.coroutines.delay
 import org.maplibre.android.camera.CameraUpdateFactory
+import java.time.LocalDate
 
 /**
  * The controls floating over the top of the map: a Google-Maps-style back circle,

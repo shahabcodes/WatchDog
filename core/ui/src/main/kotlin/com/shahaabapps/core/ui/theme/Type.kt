@@ -2,8 +2,10 @@
 
 package com.shahaabapps.core.ui.theme
 
-
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -11,9 +13,6 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.R
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 
 private fun fig(weight: Int, fw: FontWeight) =
     Font(R.font.figtree, fw, variationSettings = FontVariation.Settings(FontVariation.weight(weight)))

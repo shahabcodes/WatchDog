@@ -5,10 +5,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.location.Location
-import com.google.android.gms.location.Geofence as GmsGeofence
 import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.model.GeoMath
@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
-import com.shahaabapps.core.common.Diag
+import com.google.android.gms.location.Geofence as GmsGeofence
 
 /** Receives geofence transitions and reports them to Firestore for the parent. */
 @AndroidEntryPoint

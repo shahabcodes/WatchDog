@@ -1,8 +1,5 @@
 package com.shahaabapps.watchdog.feature.alerts
 
-import androidx.compose.runtime.collectAsState
-import kotlinx.coroutines.flow.map
-import com.shahaabapps.core.common.flow.tickerFlow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.Avatar
 import com.shahaabapps.core.ui.theme.AppFonts
@@ -62,8 +61,9 @@ import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.ui.Anim
 import com.shahaabapps.watchdog.ui.AnimatedEmpty
-import java.time.LocalDate
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** Who's asking: the child's name, or "Your child" before it's known. */
 internal val LocalAsker = compositionLocalOf { "Your child" }

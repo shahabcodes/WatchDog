@@ -36,6 +36,9 @@ naming:
     active: false
 
 style:
+  MaxLineLength:
+    # formatting/MaximumLineLength checks this (140, as .editorconfig).
+    active: false
   MagicNumber:
     # UI code is full of dp/sp/alpha/colour literals.
     ignoreAnnotated: ['Composable', 'Preview']
@@ -55,6 +58,25 @@ style:
     excludeGuardClauses: true
 
 formatting:
+  # House style (see .editorconfig) wraps by readability, not by these ktlint rules.
+  ArgumentListWrapping:
+    active: false
+  MultiLineIfElse:
+    active: false
+  Wrapping:
+    active: false
+  SpacingBetweenDeclarationsWithComments:
+    active: false
+  SpacingBetweenDeclarationsWithAnnotations:
+    active: false
+  ParameterListWrapping:
+    active: false
+  PropertyWrapping:
+    active: false
+  AnnotationOnSeparateLine:
+    active: false
+  MaximumLineLength:
+    maxLineLength: 140
   # ktlint rules that fight Compose conventions.
   FunctionNaming:
     active: true

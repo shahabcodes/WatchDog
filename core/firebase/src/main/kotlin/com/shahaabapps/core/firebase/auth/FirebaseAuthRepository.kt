@@ -1,11 +1,6 @@
 package com.shahaabapps.core.firebase.auth
 
-import com.shahaabapps.core.firebase.callSafely
-
-import com.shahaabapps.core.common.AppResult
-import com.shahaabapps.core.common.runCatchingResult
-import com.shahaabapps.core.firebase.e2ee.E2eeManager
-import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
+import android.content.Context
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthMultiFactorException
@@ -14,21 +9,25 @@ import com.google.firebase.auth.TotpMultiFactorGenerator
 import com.google.firebase.auth.TotpSecret
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.messaging.FirebaseMessaging
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.tasks.await
-import javax.inject.Inject
-import android.content.Context
+import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.common.runCatchingResult
+import com.shahaabapps.core.firebase.callSafely
+import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.firebase.geofence.GeofenceNameCache
+import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import javax.inject.Inject
 
 class FirebaseAuthRepository @Inject constructor(
     private val auth: FirebaseAuth,

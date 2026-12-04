@@ -39,8 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shahaabapps.shield.feature.ask.askedAgo
 import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.shield.feature.ask.askedAgo
 
 private val CARD: Color @Composable get() = kidColors.card
 private val NAVY: Color @Composable get() = kidColors.ink

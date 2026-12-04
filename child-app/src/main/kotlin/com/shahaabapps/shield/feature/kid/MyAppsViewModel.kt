@@ -1,5 +1,6 @@
 package com.shahaabapps.shield.feature.kid
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.firebase.auth.AuthRepository
@@ -10,6 +11,10 @@ import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.shield.enforcement.ChildZone
+import com.shahaabapps.shield.enforcement.PhoneLocks
+import com.shahaabapps.shield.enforcement.ProtectionLocalStore
+import com.shahaabapps.shield.feature.ask.NOT_NOW_SHOWN_MS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,13 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import javax.inject.Inject
-import android.content.Context
-import com.shahaabapps.shield.enforcement.ChildZone
-import com.shahaabapps.shield.enforcement.PhoneLocks
-import com.shahaabapps.shield.enforcement.ProtectionLocalStore
-import com.shahaabapps.shield.feature.ask.NOT_NOW_SHOWN_MS
 
 /** One app the parent has a rule for, as the child sees it in "My apps". */
 data class MyApp(

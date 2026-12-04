@@ -5,13 +5,13 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import com.google.android.gms.location.Geofence as GmsGeofence
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
 import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceTrigger
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import com.google.android.gms.location.Geofence as GmsGeofence
 
 /** Suffix marking the outer "exit" geofence (radius + buffer). */
 const val EXIT_GEOFENCE_SUFFIX = "#exit"

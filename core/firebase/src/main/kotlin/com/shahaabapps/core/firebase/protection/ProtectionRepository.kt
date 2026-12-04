@@ -1,22 +1,20 @@
 package com.shahaabapps.core.firebase.protection
 
-import com.shahaabapps.core.firebase.callSafely
-
-import com.shahaabapps.core.common.AppResult
-import com.shahaabapps.core.common.runCatchingResult
-import com.shahaabapps.core.model.MultiWindowBlock
-import com.shahaabapps.core.model.ProtectionSettings
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.common.runCatchingResult
+import com.shahaabapps.core.firebase.callSafely
+import com.shahaabapps.core.firebase.child.KidDirectory
+import com.shahaabapps.core.model.AlertSettings
+import com.shahaabapps.core.model.MultiWindowBlock
+import com.shahaabapps.core.model.ProtectionSettings
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
-import com.shahaabapps.core.common.Diag
-import com.shahaabapps.core.firebase.child.KidDirectory
-import com.shahaabapps.core.model.AlertSettings
 
 /**
  * Anti-tamper (uninstall) protection settings.
@@ -159,7 +157,6 @@ class FirebaseProtectionRepository @Inject constructor(
             if (newPin != null) {
                 functions.getHttpsCallable("setRemovalPin")
                     .callSafely(name = "setRemovalPin", data = hashMapOf("childId" to childId, "pin" to newPin))
-                    
             }
             Unit
         }

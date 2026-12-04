@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.travel
 
 import android.content.Context
+import android.location.Address
 import android.location.Geocoder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -15,7 +16,6 @@ import java.util.Collections
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
-import android.location.Address
 
 /**
  * Reverse-geocodes coordinates to a short street/area label using Android's

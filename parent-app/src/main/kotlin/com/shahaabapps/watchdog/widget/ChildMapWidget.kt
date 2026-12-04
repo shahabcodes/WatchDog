@@ -37,9 +37,9 @@ import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider as FixedColor
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
+import androidx.glance.unit.ColorProvider as FixedColor
 
 /** A child's live spot on a street map, with when it was seen and their battery. */
 class ChildMapWidget : GlanceAppWidget() {

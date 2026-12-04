@@ -1,5 +1,7 @@
 package com.shahaabapps.shield.feature.status
 
+import android.content.Context
+import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.firebase.auth.AuthRepository
@@ -7,6 +9,7 @@ import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.shield.enforcement.ChildPermissions
+import com.shahaabapps.shield.enforcement.ChildZone
 import com.shahaabapps.shield.enforcement.UsageTracker
 import com.shahaabapps.shield.usage.InstalledAppsProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,11 +17,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 import javax.inject.Inject
-import android.content.Context
-import android.os.Build
-import com.shahaabapps.shield.enforcement.ChildZone
 
 @HiltViewModel
 class ProtectedViewModel @Inject constructor(

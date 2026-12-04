@@ -2,14 +2,14 @@ package com.shahaabapps.watchdog.feature.alerts
 
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.time.ZonedDateTime
-import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.util.TimeZone
 
 class AlertsTextTest {
 

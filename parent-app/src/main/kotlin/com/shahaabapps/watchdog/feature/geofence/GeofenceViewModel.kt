@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.geofence
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.device.DeviceRepository
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.model.ChildLocation
@@ -13,9 +14,9 @@ import com.shahaabapps.core.model.GeofenceEvent
 import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.ui.components.Celebrations
-import dagger.hilt.android.lifecycle.HiltViewModel
 import com.shahaabapps.watchdog.feature.usage.ChildLabel
 import com.shahaabapps.watchdog.feature.usage.toChildLabel
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import com.shahaabapps.core.firebase.child.ChildRepository
 
 @HiltViewModel
 class GeofenceViewModel @Inject constructor(
@@ -140,4 +140,3 @@ class GeofenceViewModel @Inject constructor(
         }
     }
 }
-

@@ -2,30 +2,30 @@ package com.shahaabapps.watchdog.messaging
 
 import android.app.NotificationManager
 import android.content.Context
+import android.graphics.BitmapFactory
+import android.util.Base64
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.blockattempt.BlockAttemptRepository
+import com.shahaabapps.core.firebase.child.KidDirectory
 import com.shahaabapps.core.firebase.geofence.GeofenceNameCache
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
+import com.shahaabapps.core.firebase.rules.AppRulesRepository
+import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.watchdog.widget.WidgetRefreshWorker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import android.graphics.BitmapFactory
-import android.util.Base64
-import com.shahaabapps.core.common.Diag
-import com.shahaabapps.core.firebase.child.KidDirectory
-import com.shahaabapps.core.firebase.rules.AppRulesRepository
-import com.shahaabapps.core.model.RequestKind
-import com.shahaabapps.watchdog.widget.WidgetRefreshWorker
 import kotlinx.coroutines.withTimeoutOrNull
+import javax.inject.Inject
 
 /** Receives geofence, request and blocked-app pushes and keeps the parent's FCM token in Firestore. */
 @AndroidEntryPoint

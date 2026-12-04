@@ -1,8 +1,8 @@
 package com.shahaabapps.core.firebase.messaging
 
+import com.google.firebase.firestore.FirebaseFirestore
 import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.runCatchingResult
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 

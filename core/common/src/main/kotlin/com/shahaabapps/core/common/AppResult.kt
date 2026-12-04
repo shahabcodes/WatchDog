@@ -2,7 +2,6 @@ package com.shahaabapps.core.common
 
 import kotlinx.coroutines.CancellationException
 
-
 /**
  * A lightweight result type for operations that can fail, avoiding exceptions
  * crossing layer boundaries.

@@ -1,16 +1,30 @@
 package com.shahaabapps.watchdog.feature.overview
 
-import com.shahaabapps.core.common.flow.tickerFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.device.DeviceRepository
+import com.shahaabapps.core.firebase.e2ee.E2eeManager
+import com.shahaabapps.core.firebase.e2ee.E2eeMigrator
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
+import com.shahaabapps.core.firebase.installguard.InstallGuardRepository
+import com.shahaabapps.core.firebase.protection.ProtectionRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
+import com.shahaabapps.core.firebase.tracking.TrackingRepository
+import com.shahaabapps.core.firebase.usage.ChildDay
 import com.shahaabapps.core.firebase.usage.UsageRepository
+import com.shahaabapps.core.model.BatteryStats
 import com.shahaabapps.core.model.ChildLocation
+import com.shahaabapps.core.model.DevicePermissions
+import com.shahaabapps.core.model.GeoMath
+import com.shahaabapps.core.model.LocationStatus
+import com.shahaabapps.core.model.TrackingMode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -21,20 +35,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
-import com.shahaabapps.core.firebase.e2ee.E2eeManager
-import com.shahaabapps.core.firebase.e2ee.E2eeMigrator
-import com.shahaabapps.core.firebase.installguard.InstallGuardRepository
-import com.shahaabapps.core.firebase.protection.ProtectionRepository
-import com.shahaabapps.core.firebase.tracking.TrackingRepository
-import com.shahaabapps.core.firebase.usage.ChildDay
-import com.shahaabapps.core.model.BatteryStats
-import com.shahaabapps.core.model.DevicePermissions
-import com.shahaabapps.core.model.GeoMath
-import com.shahaabapps.core.model.LocationStatus
-import com.shahaabapps.core.model.TrackingMode
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 
 /** One app's screen-time today, for the dashboard usage chart. */
 data class AppUsageItem(

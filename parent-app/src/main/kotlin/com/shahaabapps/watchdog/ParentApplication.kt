@@ -1,10 +1,10 @@
 package com.shahaabapps.watchdog
 
 import android.app.Application
-import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
-import dagger.hilt.android.HiltAndroidApp
 import com.shahaabapps.core.firebase.AppCheckSetup
 import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger
+import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
+import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
 @HiltAndroidApp

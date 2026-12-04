@@ -1,6 +1,8 @@
 package com.shahaabapps.shield.install
 
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -20,8 +22,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
-import android.content.Context
-import android.content.pm.PackageManager
 import com.shahaabapps.shield.enforcement.GrantPass
 
 /**

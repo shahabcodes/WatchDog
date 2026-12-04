@@ -3,11 +3,15 @@ package com.shahaabapps.shield.feature.kid
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.firebase.request.observeActiveGrants
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.model.FocusSettings
+import com.shahaabapps.shield.enforcement.ChildZone
+import com.shahaabapps.shield.enforcement.PhoneLocks
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -18,10 +22,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import javax.inject.Inject
-import com.shahaabapps.core.firebase.request.RequestRepository
-import com.shahaabapps.shield.enforcement.ChildZone
-import com.shahaabapps.shield.enforcement.PhoneLocks
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 /** One app's screen time today, for the child's "My time" list. */
 data class KidApp(

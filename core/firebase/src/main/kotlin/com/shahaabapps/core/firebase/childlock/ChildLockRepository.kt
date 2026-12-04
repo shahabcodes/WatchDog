@@ -3,11 +3,13 @@ package com.shahaabapps.core.firebase.childlock
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.common.runCatchingResult
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.model.ChildLock
 import com.shahaabapps.core.model.ChildLockKind
+import com.shahaabapps.core.model.FocusName
 import com.shahaabapps.core.model.ProtectionLock
 import com.shahaabapps.core.model.TimeWindow
 import kotlinx.coroutines.channels.awaitClose
@@ -17,8 +19,6 @@ import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
 import javax.inject.Inject
-import com.shahaabapps.core.common.Diag
-import com.shahaabapps.core.model.FocusName
 
 /**
  * Restrictions added on the child's phone ([ChildLock]).

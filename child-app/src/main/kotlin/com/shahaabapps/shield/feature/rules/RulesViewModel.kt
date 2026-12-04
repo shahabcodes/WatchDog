@@ -3,6 +3,7 @@ package com.shahaabapps.shield.feature.rules
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.focus.FocusRepository
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.installguard.InstallGuardRepository
@@ -26,7 +27,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
-import com.shahaabapps.core.firebase.child.ChildRepository
 
 /**
  * Everything the parent set for this phone, for Shield's read-only "Rules" screen.

@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.firebase.protection.ProtectionRepository
+import com.shahaabapps.core.model.AlertSettings
+import com.shahaabapps.core.model.MultiWindowBlock
 import com.shahaabapps.core.model.ProtectionSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,8 +14,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import com.shahaabapps.core.model.AlertSettings
-import com.shahaabapps.core.model.MultiWindowBlock
 
 @HiltViewModel
 class ProtectionViewModel @Inject constructor(

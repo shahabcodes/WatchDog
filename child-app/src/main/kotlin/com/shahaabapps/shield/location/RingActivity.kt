@@ -1,5 +1,6 @@
 package com.shahaabapps.shield.location
 
+import android.animation.ValueAnimator
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -10,8 +11,6 @@ import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import dagger.hilt.android.AndroidEntryPoint
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -54,8 +53,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.theme.LighthouseType
-import android.animation.ValueAnimator
 import com.shahaabapps.shield.ui.SystemBarIcons
+import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 // Lighthouse palette (fixed — the ring alarm is always on-brand, like the block screen).

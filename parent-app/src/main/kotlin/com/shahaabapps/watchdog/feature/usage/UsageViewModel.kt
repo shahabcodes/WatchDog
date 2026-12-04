@@ -1,15 +1,30 @@
 package com.shahaabapps.watchdog.feature.usage
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.firebase.child.ChildRepository
+import com.shahaabapps.core.firebase.protection.PendingAppsRepository
+import com.shahaabapps.core.firebase.protection.ProtectionRepository
+import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.firebase.request.observeActiveGrants
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
+import com.shahaabapps.core.firebase.usage.ChildDay
 import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.model.RequestStatus
+import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.model.TimeWindow
+import com.shahaabapps.watchdog.feature.watch.LocalWatchStore
+import com.shahaabapps.watchdog.feature.watch.WatchShotSync
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,23 +39,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import javax.inject.Inject
-import android.content.Context
-import com.shahaabapps.core.common.AppResult
-import com.shahaabapps.core.firebase.auth.AuthRepository
-import com.shahaabapps.core.firebase.child.ChildRepository
-import com.shahaabapps.core.firebase.protection.PendingAppsRepository
-import com.shahaabapps.core.firebase.protection.ProtectionRepository
-import com.shahaabapps.core.firebase.request.RequestRepository
-import com.shahaabapps.core.firebase.usage.ChildDay
-import com.shahaabapps.core.model.RequestKind
-import com.shahaabapps.core.model.RequestStatus
-import com.shahaabapps.core.model.TimeRequest
-import com.shahaabapps.watchdog.feature.watch.LocalWatchStore
-import com.shahaabapps.watchdog.feature.watch.WatchShotSync
 import java.time.ZoneId
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import javax.inject.Inject
 
 enum class AppSort(val label: String) {
     USED("Used time"),

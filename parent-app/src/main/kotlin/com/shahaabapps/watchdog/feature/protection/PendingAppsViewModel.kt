@@ -3,9 +3,13 @@ package com.shahaabapps.watchdog.feature.protection
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.firebase.protection.PendingAppsRepository
+import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
+import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.PendingApp
+import com.shahaabapps.core.model.RequestStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,10 +17,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import com.shahaabapps.core.common.AppResult
-import com.shahaabapps.core.firebase.request.RequestRepository
-import com.shahaabapps.core.model.AppRule
-import com.shahaabapps.core.model.RequestStatus
 
 @HiltViewModel
 class PendingAppsViewModel @Inject constructor(

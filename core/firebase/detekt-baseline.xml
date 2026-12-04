@@ -2,95 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ArgumentListWrapping:ActiveGrantsFlowTest.kt$ActiveGrantsFlowTest$("a" to 45_000L, "b" to 100_000L)</ID>
-    <ID>ArgumentListWrapping:ActiveGrantsFlowTest.kt$ActiveGrantsFlowTest$("b" to 100_000L)</ID>
-    <ID>ArgumentListWrapping:ActiveGrantsFlowTest.kt$ActiveGrantsFlowTest$(mapOf("a" to 45_000L, "b" to 100_000L), mapOf("a" to 45_000L, "b" to 100_000L), mapOf("b" to 100_000L))</ID>
-    <ID>ArgumentListWrapping:ChildDeviceStatus.kt$ChildDeviceStatus$("c", it.tempTenthsC)</ID>
-    <ID>ArgumentListWrapping:ChildDeviceStatus.kt$ChildDeviceStatus$("p", it.percent)</ID>
-    <ID>ArgumentListWrapping:ChildDeviceStatus.kt$ChildDeviceStatus$("t", it.atMillis)</ID>
-    <ID>ArgumentListWrapping:ChildDeviceStatus.kt$ChildDeviceStatus$(JSONObject().put("t", it.atMillis).put("c", it.tempTenthsC))</ID>
-    <ID>ArgumentListWrapping:ChildDeviceStatus.kt$ChildDeviceStatus$(JSONObject().put("t", it.atMillis).put("p", it.percent).put("c", it.tempTenthsC))</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$("childId" to childId)</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$("childId" to childId, "parentId" to parentId)</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$("completeRestore")</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$("linkedParentInfo")</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$("parentId" to parentId, "approve" to approve)</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$("startPairing")</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$("tempChildId" to tempChildId)</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$("unlinkChild")</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$(name = "completeRestore", data = hashMapOf("tempChildId" to tempChildId))</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$(name = "linkedParentInfo", data = args)</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$(name = "requestParentRemoval", data = hashMapOf("childId" to childId, "parentId" to parentId))</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$(name = "respondToParentRemoval", data = hashMapOf("parentId" to parentId, "approve" to approve))</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$(name = "respondToParentRequest", data = hashMapOf("parentId" to parentId, "approve" to approve))</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$(name = "startPairing", data = args)</ID>
-    <ID>ArgumentListWrapping:ChildLinking.kt$ChildLinking$(name = "unlinkChild", data = hashMapOf("childId" to childId))</ID>
-    <ID>ArgumentListWrapping:ChildLockRepository.kt$FirebaseChildLockRepository$(doc.id, JSONObject(json), doc.getLong("createdAtMillis") ?: 0L)</ID>
-    <ID>ArgumentListWrapping:ChildLockRepository.kt$FirebaseChildLockRepository$(json)</ID>
-    <ID>ArgumentListWrapping:ChildLockRepository.kt$FirebaseChildLockRepository.Companion$(it)</ID>
-    <ID>ArgumentListWrapping:ChildMerging.kt$ChildMerging$("childId" to childId)</ID>
-    <ID>ArgumentListWrapping:ChildMerging.kt$ChildMerging$("unmergeChild")</ID>
-    <ID>ArgumentListWrapping:ChildMerging.kt$ChildMerging$(name = "unmergeChild", data = hashMapOf("childId" to childId))</ID>
-    <ID>ArgumentListWrapping:DeviceWraps.kt$DeviceWraps$("e2ee", "parent phone signed back in, trusted again parent=$parentUid device=${d.deviceId}")</ID>
-    <ID>ArgumentListWrapping:DeviceWraps.kt$DeviceWraps$("e2ee", "shared parent key re-pinned (already trusted) parent=$parentUid")</ID>
-    <ID>ArgumentListWrapping:DeviceWraps.kt$DeviceWraps$(deviceKeyStore.unwrapDataKeyFrom(unb64(imp.senderPubB64), unb64(imp.wrappedB64)))</ID>
-    <ID>ArgumentListWrapping:DeviceWraps.kt$DeviceWraps$(imp.senderPubB64)</ID>
-    <ID>ArgumentListWrapping:DeviceWraps.kt$DeviceWraps$(imp.wrappedB64)</ID>
-    <ID>ArgumentListWrapping:DeviceWraps.kt$DeviceWraps$(unb64(imp.senderPubB64), unb64(imp.wrappedB64))</ID>
-    <ID>ArgumentListWrapping:DiagnosticsLogger.kt$DiagnosticsLogger$("app", "start ${context.packageName} $appVersion on ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} sdk ${android.os.Build.VERSION.SDK_INT}")</ID>
-    <ID>ArgumentListWrapping:DiagnosticsLogger.kt$DiagnosticsLogger$("auth", if (now == null) "signed out (was ${lastUid ?: "-"})" else "signed in uid=$now${if (anon) " (child)" else ""}")</ID>
-    <ID>ArgumentListWrapping:DiagnosticsLogger.kt$DiagnosticsLogger$(200)</ID>
-    <ID>ArgumentListWrapping:DiagnosticsLogger.kt$DiagnosticsLogger$(DiagLevel.ERROR, "crash", "${e.javaClass.simpleName}: ${e.message.orEmpty().take(200)} at ${e.stackTrace.firstOrNull()}", e)</ID>
-    <ID>ArgumentListWrapping:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$("model")</ID>
-    <ID>ArgumentListWrapping:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$("wrapped" to wrappedB64, "ringFp" to ringFp, "parentKeyFp" to parentKeyFp, "updatedAt" to System.currentTimeMillis())</ID>
-    <ID>ArgumentListWrapping:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$(d.id, d.getString("wrapped") ?: return@mapNotNull null, d.getString("senderPub") ?: return@mapNotNull null)</ID>
-    <ID>ArgumentListWrapping:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$(id, key, getBoolean(FIELD_AAD2) == true, getString("model").orEmpty(), getLong("updatedAt") ?: 0L)</ID>
-    <ID>ArgumentListWrapping:E2eeManager.kt$E2eeManager$(Charsets.UTF_8)</ID>
-    <ID>ArgumentListWrapping:E2eeManager.kt$E2eeManager$(E2ee.sealPayload(it, plaintext.toByteArray(Charsets.UTF_8), slots.writerAad(childId, writerUid == childId, slot)))</ID>
-    <ID>ArgumentListWrapping:E2eeManager.kt$E2eeManager$(appContext, deviceKeyStore, keys, pinnedKeys, ring, diagnostics, parentDevice::deviceId)</ID>
-    <ID>ArgumentListWrapping:E2eeManager.kt$E2eeManager$(childId, writerIsChild = true, slot)</ID>
-    <ID>ArgumentListWrapping:E2eeManager.kt$E2eeManager$(childId, writerUid == childId, slot)</ID>
-    <ID>ArgumentListWrapping:E2eeManager.kt$E2eeManager$(it, bytes, slots.writerAad(childId, writerIsChild = true, slot))</ID>
-    <ID>ArgumentListWrapping:E2eeManager.kt$E2eeManager$(it, plaintext.toByteArray(Charsets.UTF_8), slots.writerAad(childId, writerUid == childId, slot))</ID>
-    <ID>ArgumentListWrapping:FirebaseAuthRepository.kt$FirebaseAuthRepository$("email" to email.trim(), "password" to password, "code" to code.trim())</ID>
-    <ID>ArgumentListWrapping:FirebaseAuthRepository.kt$FirebaseAuthRepository$("generateMfaBackupCodes")</ID>
-    <ID>ArgumentListWrapping:FirebaseAuthRepository.kt$FirebaseAuthRepository$("getMfaBackupCodeStatus")</ID>
-    <ID>ArgumentListWrapping:FirebaseAuthRepository.kt$FirebaseAuthRepository$(name = "generateMfaBackupCodes")</ID>
-    <ID>ArgumentListWrapping:FirebaseAuthRepository.kt$FirebaseAuthRepository$(name = "getMfaBackupCodeStatus")</ID>
-    <ID>ArgumentListWrapping:FirebaseAuthRepository.kt$FirebaseAuthRepository$(name = "redeemMfaBackupCode", data = hashMapOf("email" to email.trim(), "password" to password, "code" to code.trim()))</ID>
-    <ID>ArgumentListWrapping:FirebaseChildRepository.kt$FirebaseChildRepository$(d, parentId)</ID>
-    <ID>ArgumentListWrapping:FirebaseChildRepository.kt$FirebaseChildRepository$(docs.mapNotNull { it.takeIf { d -&gt; d.exists() }?.let { d -&gt; reader.toChildAccount(d, parentId) } })</ID>
-    <ID>ArgumentListWrapping:FirebaseGeofenceRepository.kt$FirebaseGeofenceRepository$(childId, viewerUid, sealed, slot = "geofenceEvents")</ID>
-    <ID>ArgumentListWrapping:FirebaseGeofenceRepository.kt$FirebaseGeofenceRepository$(it)</ID>
-    <ID>ArgumentListWrapping:FirebaseInstallGuardRepository.kt$FirebaseInstallGuardRepository$(childId, uid, JSONArray(guard.packages).toString(), slot = "settings/installGuard")</ID>
-    <ID>ArgumentListWrapping:FirebaseInstallGuardRepository.kt$FirebaseInstallGuardRepository$(guard.packages)</ID>
-    <ID>ArgumentListWrapping:FirebaseWatchShotRepository.kt$FirebaseWatchShotRepository$("data")</ID>
-    <ID>ArgumentListWrapping:FirebaseWatchShotRepository.kt$FirebaseWatchShotRepository$(id = id, capturedAtMillis = at, sealedMeta = meta, sealedImage = getString("data").orEmpty())</ID>
-    <ID>ArgumentListWrapping:ParentDeviceKeys.kt$ParentDeviceKeys$("e2ee", "parent key publish failed parent=$parentUid shared=${shared is AppResult.Success} device=${device is AppResult.Success}", (shared as? AppResult.Failure)?.error ?: (device as? AppResult.Failure)?.error)</ID>
-    <ID>ArgumentListWrapping:ParentPins.kt$ParentPins$("$PIN_PREFIX$parentUid/")</ID>
-    <ID>ArgumentListWrapping:ParentPins.kt$ParentPins$(HashSet())</ID>
-    <ID>ArgumentListWrapping:ParentPins.kt$ParentPins$(PIN_PREFIX, PENDING_PREFIX, EMAIL_PREFIX, MODEL_PREFIX, REVOKED_PREFIX)</ID>
-    <ID>ArgumentListWrapping:ParentPins.kt$ParentPins$(REVOKED_PREFIX + parentUid)</ID>
-    <ID>ArgumentListWrapping:ParentPins.kt$ParentPins$(REVOKED_PREFIX + parentUid, fps)</ID>
-    <ID>ArgumentListWrapping:PasswordRuleTest.kt$PasswordRuleTest$("PASSWORD_DOES_NOT_MEET_REQUIREMENTS : Missing password requirements")</ID>
-    <ID>ArgumentListWrapping:PasswordRuleTest.kt$PasswordRuleTest$(Exception("PASSWORD_DOES_NOT_MEET_REQUIREMENTS : Missing password requirements"))</ID>
-    <ID>ArgumentListWrapping:PasswordRuleTest.kt$PasswordRuleTest$(PasswordRule.friendlyError(Exception("PASSWORD_DOES_NOT_MEET_REQUIREMENTS : Missing password requirements")))</ID>
-    <ID>ArgumentListWrapping:PlainDeviceFieldsTest.kt$PlainDeviceFieldsTest$("location" to true, "usageAccess" to true, "reportedAtMillis" to 5L)</ID>
-    <ID>ArgumentListWrapping:PlainDeviceFieldsTest.kt$PlainDeviceFieldsTest$(mapOf("location" to true, "usageAccess" to true, "reportedAtMillis" to 5L))</ID>
-    <ID>ArgumentListWrapping:ReaderRings.kt$ReaderRings$("e2ee", "decrypt miss; asking child to re-share and refreshing key child=$childId viewer=$viewerUid")</ID>
-    <ID>ArgumentListWrapping:ReaderRings.kt$ReaderRings$("restore", "no key-ring for child=$childId on this phone device=${deviceId()}")</ID>
-    <ID>ArgumentListWrapping:ReaderRings.kt$ReaderRings$(childId, parentUid, b64(wrapped), b64(deviceKeyStore.publicKey()))</ID>
-    <ID>ArgumentListWrapping:ReaderRings.kt$ReaderRings$(deviceKeyStore.publicKey())</ID>
-    <ID>ArgumentListWrapping:ReaderRings.kt$ReaderRings$(wrapped)</ID>
-    <ID>ArgumentListWrapping:SharedKeyPolicyTest.kt$SharedKeyPolicyTest$("A")</ID>
-    <ID>ArgumentListWrapping:SharedKeyPolicyTest.kt$SharedKeyPolicyTest$("B")</ID>
-    <ID>ArgumentListWrapping:SharedKeyPolicyTest.kt$SharedKeyPolicyTest$(ChildAction.DROP, action(SharedKey.Missing, pinned = null, approved = setOf("A"), listed = setOf("A")))</ID>
-    <ID>ArgumentListWrapping:SharedKeyPolicyTest.kt$SharedKeyPolicyTest$(ChildAction.PIN_AND_WRAP, action(SharedKey.Present("A"), revoked = setOf("A"), listed = setOf("A")))</ID>
-    <ID>ArgumentListWrapping:SharedKeyPolicyTest.kt$SharedKeyPolicyTest$(ChildAction.PIN_AND_WRAP, action(SharedKey.Present("B"), approved = setOf("B"), listed = setOf("B")))</ID>
-    <ID>ArgumentListWrapping:SharedKeyPolicyTest.kt$SharedKeyPolicyTest$(SharedKey.Missing, pinned = null, approved = setOf("A"), listed = setOf("A"))</ID>
-    <ID>ArgumentListWrapping:SharedKeyPolicyTest.kt$SharedKeyPolicyTest$(SharedKey.Present("A"), revoked = setOf("A"), listed = setOf("A"))</ID>
-    <ID>ArgumentListWrapping:SharedKeyPolicyTest.kt$SharedKeyPolicyTest$(SharedKey.Present("B"), approved = setOf("B"), listed = setOf("B"))</ID>
-    <ID>ArgumentListWrapping:SlotBindingTest.kt$SlotBindingTest$("p1" to SlotBinding.combinedParentReads(true, true), "p2" to SlotBinding.combinedParentReads(true, false))</ID>
     <ID>ComplexCondition:FirebaseAuthRepository.kt$FirebaseAuthRepository$"INVALID_REFRESH_TOKEN" in m || "TOKEN_EXPIRED" in m || "USER_NOT_FOUND" in m || "USER_DISABLED" in m</ID>
     <ID>ComplexCondition:ProtectionRepository.kt$FirebaseProtectionRepository$error != null || snapshot == null || !snapshot.exists() || snapshot.metadata.isFromCache</ID>
     <ID>CyclomaticComplexMethod:ChildDocumentReader.kt$ChildDocumentReader$private fun deviceInfo(childId: String, viewerUid: String?, deviceMap: Map&lt;String, Any?&gt;): DeviceInfo</ID>
@@ -101,28 +12,6 @@
     <ID>CyclomaticComplexMethod:PasswordRule.kt$PasswordRule$fun signInError(error: Throwable, signUp: Boolean = false): String</ID>
     <ID>CyclomaticComplexMethod:SharedKeyPolicy.kt$SharedKeyPolicy$fun childAction( shared: SharedKey, pinnedFp: String?, revokedFps: Set&lt;String&gt;, sharedWrapFp: String?, approvedDeviceFps: Set&lt;String&gt;, listedDeviceFps: Set&lt;String&gt;?, ): ChildAction</ID>
     <ID>EmptyFunctionBlock:DiagnosticsLogger.kt$DiagnosticsLogger.&lt;no name provided&gt;${}</ID>
-    <ID>ImportOrdering:CallableCalls.kt$import com.google.firebase.functions.FirebaseFunctionsException import com.google.firebase.functions.HttpsCallableReference import com.google.firebase.functions.HttpsCallableResult import kotlinx.coroutines.tasks.await import java.io.IOException import com.shahaabapps.core.common.Diag</ID>
-    <ID>ImportOrdering:ChildLockRepository.kt$import com.google.firebase.firestore.FirebaseFirestore import com.google.firebase.firestore.Query import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.e2ee.E2eeManager import com.shahaabapps.core.model.ChildLock import com.shahaabapps.core.model.ChildLockKind import com.shahaabapps.core.model.ProtectionLock import com.shahaabapps.core.model.TimeWindow import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import org.json.JSONArray import org.json.JSONObject import javax.inject.Inject import com.shahaabapps.core.common.Diag import com.shahaabapps.core.model.FocusName</ID>
-    <ID>ImportOrdering:ChildRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.model.ChildAccount import com.shahaabapps.core.model.UserProfile import kotlinx.coroutines.flow.Flow import com.shahaabapps.core.model.BatteryStats import com.shahaabapps.core.model.DevicePermissions</ID>
-    <ID>ImportOrdering:ChildTimeZoneRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.google.firebase.firestore.FirebaseFirestore import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import javax.inject.Inject</ID>
-    <ID>ImportOrdering:DiagnosticsLogger.kt$import android.content.Context import com.google.firebase.auth.FirebaseAuth import com.google.firebase.crashlytics.FirebaseCrashlytics import com.google.firebase.firestore.FieldValue import com.google.firebase.firestore.FirebaseFirestore import dagger.hilt.android.qualifiers.ApplicationContext import kotlinx.coroutines.CoroutineScope import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.SupervisorJob import kotlinx.coroutines.launch import java.util.UUID import javax.inject.Inject import javax.inject.Singleton import android.app.Activity import android.app.Application import android.os.Build import android.os.Bundle import com.shahaabapps.core.common.Diag import java.util.Date</ID>
-    <ID>ImportOrdering:E2eeKeyRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.google.firebase.firestore.FirebaseFirestore import com.google.firebase.firestore.SetOptions import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import javax.inject.Inject</ID>
-    <ID>ImportOrdering:FirebaseAppRulesRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.e2ee.E2eeManager import com.shahaabapps.core.model.AppRule import com.shahaabapps.core.model.InstalledApp import com.shahaabapps.core.model.TimeWindow import com.google.firebase.firestore.DocumentSnapshot import com.google.firebase.firestore.FirebaseFirestore import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import org.json.JSONArray import org.json.JSONObject import javax.inject.Inject import com.shahaabapps.core.common.Diag import com.shahaabapps.core.firebase.child.KidDirectory import java.security.MessageDigest</ID>
-    <ID>ImportOrdering:FirebaseAuthRepository.kt$import com.shahaabapps.core.firebase.callSafely import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.firebase.e2ee.E2eeManager import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository import com.google.firebase.auth.EmailAuthProvider import com.google.firebase.auth.FirebaseAuth import com.google.firebase.auth.FirebaseAuthMultiFactorException import com.google.firebase.auth.MultiFactorResolver import com.google.firebase.auth.TotpMultiFactorGenerator import com.google.firebase.auth.TotpSecret import com.google.firebase.functions.FirebaseFunctions import com.google.firebase.messaging.FirebaseMessaging import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import javax.inject.Inject import android.content.Context import com.shahaabapps.core.common.Diag import com.shahaabapps.core.firebase.geofence.GeofenceNameCache import kotlinx.coroutines.NonCancellable import kotlinx.coroutines.TimeoutCancellationException import kotlinx.coroutines.flow.MutableStateFlow import kotlinx.coroutines.flow.StateFlow import kotlinx.coroutines.withContext import kotlinx.coroutines.withTimeout import kotlinx.coroutines.withTimeoutOrNull</ID>
-    <ID>ImportOrdering:FirebaseDeviceRepository.kt$import com.google.firebase.firestore.DocumentSnapshot import com.google.firebase.firestore.FieldValue import com.google.firebase.firestore.FirebaseFirestore import com.google.firebase.firestore.Query import com.google.firebase.firestore.SetOptions import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.e2ee.E2eeManager import com.shahaabapps.core.model.ChildLocation import com.shahaabapps.core.model.RingCommand import com.shahaabapps.core.model.TrailPoint import com.shahaabapps.core.model.TravelStop import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import java.util.UUID import javax.inject.Inject import com.shahaabapps.core.common.Diag import com.shahaabapps.core.model.LocationStatus</ID>
-    <ID>ImportOrdering:FirebaseFocusRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.e2ee.E2eeManager import com.shahaabapps.core.model.FocusSettings import com.shahaabapps.core.model.FocusWindow import com.google.firebase.firestore.DocumentSnapshot import com.google.firebase.firestore.FirebaseFirestore import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import org.json.JSONArray import org.json.JSONObject import javax.inject.Inject import com.shahaabapps.core.common.Diag import com.shahaabapps.core.firebase.child.KidDirectory</ID>
-    <ID>ImportOrdering:FirebaseGeofenceRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.e2ee.E2eeManager import com.shahaabapps.core.model.GeoPoint import com.shahaabapps.core.model.Geofence import com.shahaabapps.core.model.GeofenceEvent import com.shahaabapps.core.model.GeofenceShape import com.shahaabapps.core.model.GeofenceTransition import com.shahaabapps.core.model.GeofenceTrigger import android.content.Context import com.google.firebase.firestore.DocumentSnapshot import com.google.firebase.firestore.FirebaseFirestore import com.google.firebase.firestore.Query import dagger.hilt.android.qualifiers.ApplicationContext import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import org.json.JSONArray import org.json.JSONObject import javax.inject.Inject import com.shahaabapps.core.common.Diag import com.shahaabapps.core.firebase.child.KidDirectory</ID>
-    <ID>ImportOrdering:FirebaseInstallGuardRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.e2ee.E2eeManager import com.shahaabapps.core.model.InstallGuard import com.google.firebase.firestore.DocumentSnapshot import com.google.firebase.firestore.FirebaseFirestore import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import org.json.JSONArray import javax.inject.Inject import com.shahaabapps.core.common.Diag import com.shahaabapps.core.firebase.child.KidDirectory</ID>
-    <ID>ImportOrdering:FirebaseModule.kt$import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.auth.FirebaseAuthRepository import com.shahaabapps.core.firebase.child.ChildRepository import com.shahaabapps.core.firebase.child.FirebaseChildRepository import com.shahaabapps.core.firebase.device.DeviceRepository import com.shahaabapps.core.firebase.device.FirebaseDeviceRepository import com.shahaabapps.core.firebase.profile.FirebaseProfileRepository import com.shahaabapps.core.firebase.profile.ProfileRepository import com.shahaabapps.core.firebase.blockattempt.BlockAttemptRepository import com.shahaabapps.core.firebase.blockattempt.FirebaseBlockAttemptRepository import com.shahaabapps.core.firebase.geofence.FirebaseGeofenceRepository import com.shahaabapps.core.firebase.geofence.GeofenceRepository import com.shahaabapps.core.firebase.messaging.FirebaseMessagingTokenRepository import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository import com.shahaabapps.core.firebase.focus.FirebaseFocusRepository import com.shahaabapps.core.firebase.focus.FocusRepository import com.shahaabapps.core.firebase.screenshot.FirebaseScreenshotRepository import com.shahaabapps.core.firebase.screenshot.ScreenshotRepository import com.shahaabapps.core.firebase.protection.FirebasePendingAppsRepository import com.shahaabapps.core.firebase.protection.FirebaseProtectionRepository import com.shahaabapps.core.firebase.protection.PendingAppsRepository import com.shahaabapps.core.firebase.protection.ProtectionRepository import com.shahaabapps.core.firebase.request.FirebaseRequestRepository import com.shahaabapps.core.firebase.request.RequestRepository import com.shahaabapps.core.firebase.rules.AppRulesRepository import com.shahaabapps.core.firebase.rules.FirebaseAppRulesRepository import com.shahaabapps.core.firebase.usage.FirebaseUsageRepository import com.shahaabapps.core.firebase.usage.UsageRepository import com.google.firebase.Firebase import com.google.firebase.auth.FirebaseAuth import com.google.firebase.auth.auth import com.google.firebase.firestore.FirebaseFirestore import com.google.firebase.firestore.FirebaseFirestoreSettings import com.google.firebase.firestore.PersistentCacheSettings import com.google.firebase.firestore.firestore import com.google.firebase.storage.FirebaseStorage import com.google.firebase.storage.storage import dagger.Binds import dagger.Module import dagger.Provides import dagger.hilt.InstallIn import dagger.hilt.components.SingletonComponent import javax.inject.Singleton import com.shahaabapps.core.firebase.FirebaseEmulators import com.shahaabapps.core.firebase.childlock.ChildLockRepository import com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository import com.shahaabapps.core.firebase.e2ee.E2eeKeyRepository import com.shahaabapps.core.firebase.e2ee.FirebaseE2eeKeyRepository import com.shahaabapps.core.firebase.installguard.FirebaseInstallGuardRepository import com.shahaabapps.core.firebase.installguard.InstallGuardRepository import com.shahaabapps.core.firebase.tracking.FirebaseTrackingRepository import com.shahaabapps.core.firebase.tracking.TrackingRepository import com.shahaabapps.core.firebase.watch.FirebaseWatchShotRepository import com.shahaabapps.core.firebase.watch.WatchShotRepository</ID>
-    <ID>ImportOrdering:FirebaseProfileRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.model.UserProfile import com.shahaabapps.core.model.UserRole import com.google.firebase.firestore.FirebaseFirestore import com.google.firebase.storage.FirebaseStorage import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import javax.inject.Inject import com.shahaabapps.core.common.Diag</ID>
-    <ID>ImportOrdering:FirebaseUsageRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.e2ee.E2eeManager import com.google.firebase.firestore.DocumentSnapshot import com.google.firebase.firestore.FieldPath import com.google.firebase.firestore.FirebaseFirestore import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import org.json.JSONObject import javax.inject.Inject</ID>
-    <ID>ImportOrdering:KidDirectory.kt$import android.content.Context import com.google.firebase.firestore.DocumentSnapshot import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.Diag import com.google.firebase.firestore.FirebaseFirestore import com.shahaabapps.core.model.KidLink import dagger.hilt.android.qualifiers.ApplicationContext import kotlinx.coroutines.flow.MutableStateFlow import kotlinx.coroutines.flow.StateFlow import kotlinx.coroutines.flow.asStateFlow import kotlinx.coroutines.flow.update import kotlinx.coroutines.tasks.await import javax.inject.Inject import javax.inject.Singleton</ID>
-    <ID>ImportOrdering:MessagingTokenRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.google.firebase.firestore.FirebaseFirestore import kotlinx.coroutines.tasks.await import javax.inject.Inject</ID>
-    <ID>ImportOrdering:PendingAppsRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.model.PendingApp import com.google.firebase.firestore.FirebaseFirestore import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import javax.inject.Inject import com.shahaabapps.core.common.Diag</ID>
-    <ID>ImportOrdering:ProtectionRepository.kt$import com.shahaabapps.core.firebase.callSafely import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.model.MultiWindowBlock import com.shahaabapps.core.model.ProtectionSettings import com.google.firebase.firestore.FieldValue import com.google.firebase.firestore.FirebaseFirestore import com.google.firebase.firestore.SetOptions import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import javax.inject.Inject import com.shahaabapps.core.common.Diag import com.shahaabapps.core.firebase.child.KidDirectory import com.shahaabapps.core.model.AlertSettings</ID>
-    <ID>ImportOrdering:RequestRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.Diag import com.shahaabapps.core.common.flow.tickerFlow import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.model.RequestKind import com.shahaabapps.core.model.RequestStatus import com.shahaabapps.core.model.TimeRequest import com.shahaabapps.core.model.activeGrants import com.google.firebase.firestore.DocumentSnapshot import com.google.firebase.firestore.FirebaseFirestore import com.google.firebase.firestore.Query import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.flow.combine import kotlinx.coroutines.tasks.await import javax.inject.Inject</ID>
-    <ID>ImportOrdering:ScreenshotRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.firebase.auth.AuthRepository import com.shahaabapps.core.firebase.e2ee.E2eeManager import com.shahaabapps.core.model.Screenshot import com.google.firebase.firestore.FirebaseFirestore import com.google.firebase.firestore.Query import com.google.firebase.storage.FirebaseStorage import com.google.firebase.storage.StorageMetadata import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import kotlinx.coroutines.withContext import javax.inject.Inject import android.util.Base64 import com.shahaabapps.core.common.Diag import java.net.URL</ID>
-    <ID>ImportOrdering:TrackingRepository.kt$import com.shahaabapps.core.common.AppResult import com.shahaabapps.core.common.runCatchingResult import com.shahaabapps.core.model.TrackingMode import com.google.firebase.firestore.FirebaseFirestore import kotlinx.coroutines.channels.awaitClose import kotlinx.coroutines.flow.Flow import kotlinx.coroutines.flow.callbackFlow import kotlinx.coroutines.tasks.await import javax.inject.Inject import com.shahaabapps.core.common.Diag</ID>
     <ID>LongMethod:ChildDocumentReader.kt$ChildDocumentReader$private fun deviceInfo(childId: String, viewerUid: String?, deviceMap: Map&lt;String, Any?&gt;): DeviceInfo</ID>
     <ID>LoopWithTooManyJumpStatements:FirebaseGeofenceRepository.kt$FirebaseGeofenceRepository$while</ID>
     <ID>MagicNumber:CallableCalls.kt$200</ID>
@@ -164,165 +53,14 @@
     <ID>MagicNumber:KidDirectory.kt$KidDirectory$60</ID>
     <ID>MagicNumber:ParentDeviceKeys.kt$ParentDeviceKeys$20</ID>
     <ID>MagicNumber:ScreenshotRepository.kt$FirebaseScreenshotRepository$30</ID>
-    <ID>MaxLineLength:ActiveGrantsFlowTest.kt$ActiveGrantsFlowTest$listOf(mapOf("a" to 45_000L, "b" to 100_000L), mapOf("a" to 45_000L, "b" to 100_000L), mapOf("b" to 100_000L))</ID>
-    <ID>MaxLineLength:ChildDeviceStatus.kt$ChildDeviceStatus$"hourly" to stats.hourly.map { mapOf("t" to it.atMillis, "p" to it.percent, "c" to it.tempTenthsC) }</ID>
-    <ID>MaxLineLength:ChildDeviceStatus.kt$ChildDeviceStatus$"tempHistory" to stats.temperatureHistory.map { mapOf("t" to it.atMillis, "c" to it.tempTenthsC) }</ID>
-    <ID>MaxLineLength:ChildDeviceStatus.kt$ChildDeviceStatus$stats.hourly.forEach { put(JSONObject().put("t", it.atMillis).put("p", it.percent).put("c", it.tempTenthsC)) }</ID>
-    <ID>MaxLineLength:ChildDeviceStatus.kt$ChildDeviceStatus$stats.temperatureHistory.forEach { put(JSONObject().put("t", it.atMillis).put("c", it.tempTenthsC)) }</ID>
-    <ID>MaxLineLength:ChildLinking.kt$ChildLinking$.</ID>
-    <ID>MaxLineLength:ChildLinking.kt$ChildLinking$functions.getHttpsCallable("completeRestore").callSafely(name = "completeRestore", data = hashMapOf("tempChildId" to tempChildId))</ID>
-    <ID>MaxLineLength:ChildLinking.kt$ChildLinking$functions.getHttpsCallable("unlinkChild").callSafely(name = "unlinkChild", data = hashMapOf("childId" to childId))</ID>
-    <ID>MaxLineLength:ChildLinking.kt$ChildLinking$val data = functions.getHttpsCallable("linkedParentInfo").callSafely(name = "linkedParentInfo", data = args).getData() as? Map&lt;*, *&gt;</ID>
-    <ID>MaxLineLength:ChildLinking.kt$ChildLinking$val data = functions.getHttpsCallable("startPairing").callSafely(name = "startPairing", data = args).getData() as? Map&lt;*, *&gt;</ID>
-    <ID>MaxLineLength:ChildLockRepository.kt$FirebaseChildLockRepository$runCatching { decode(doc.id, JSONObject(json), doc.getLong("createdAtMillis") ?: 0L) }.getOrNull()</ID>
-    <ID>MaxLineLength:ChildLockRepository.kt$FirebaseChildLockRepository$val</ID>
-    <ID>MaxLineLength:ChildLockRepository.kt$FirebaseChildLockRepository.Companion$val days = if (daysArr == null) emptySet() else (0 until daysArr.length()).map { daysArr.getInt(it) }.toSet()</ID>
-    <ID>MaxLineLength:ChildMerging.kt$ChildMerging$functions.getHttpsCallable("unmergeChild").callSafely(name = "unmergeChild", data = hashMapOf("childId" to childId))</ID>
-    <ID>MaxLineLength:DeviceWraps.kt$DeviceWraps$diagnostics.info("e2ee", "parent phone signed back in, trusted again parent=$parentUid device=${d.deviceId}")</ID>
-    <ID>MaxLineLength:DeviceWraps.kt$DeviceWraps$if (pinned != null) diagnostics.info("e2ee", "shared parent key re-pinned (already trusted) parent=$parentUid")</ID>
-    <ID>MaxLineLength:DeviceWraps.kt$DeviceWraps$keys.listParentDevicesFresh(imp.parentUid)?.forEach { add(E2ee.fingerprint(unb64(it.publicKeyB64))) }</ID>
-    <ID>MaxLineLength:DeviceWraps.kt$DeviceWraps$pins.pending.keys.any { it == parentUid || it.startsWith("$parentUid/") } -&gt; "waiting for approval on this phone"</ID>
-    <ID>MaxLineLength:DeviceWraps.kt$DeviceWraps$runCatching { RingCodec.decode(deviceKeyStore.unwrapDataKeyFrom(unb64(imp.senderPubB64), unb64(imp.wrappedB64))) }.getOrNull()</ID>
-    <ID>MaxLineLength:DiagnosticsLogger.kt$DiagnosticsLogger$"exception" to (t?.let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}" } ?: "").take(300)</ID>
-    <ID>MaxLineLength:DiagnosticsLogger.kt$DiagnosticsLogger$info("app", "start ${context.packageName} $appVersion on ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} sdk ${android.os.Build.VERSION.SDK_INT}")</ID>
-    <ID>MaxLineLength:DiagnosticsLogger.kt$DiagnosticsLogger$info("auth", if (now == null) "signed out (was ${lastUid ?: "-"})" else "signed in uid=$now${if (anon) " (child)" else ""}")</ID>
-    <ID>MaxLineLength:DiagnosticsLogger.kt$DiagnosticsLogger$runCatching { log(DiagLevel.ERROR, "crash", "${e.javaClass.simpleName}: ${e.message.orEmpty().take(200)} at ${e.stackTrace.firstOrNull()}", e) }</ID>
-    <ID>MaxLineLength:E2eeKeyRepository.kt$E2eeKeyRepository$suspend</ID>
-    <ID>MaxLineLength:E2eeKeyRepository.kt$E2eeKeyRepository$suspend fun putDeviceWrap(childId: String, parentUid: String, deviceId: String, wrappedB64: String, ringFp: String, parentKeyFp: String): AppResult&lt;Unit&gt;</ID>
-    <ID>MaxLineLength:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$RingImport(d.id, d.getString("wrapped") ?: return@mapNotNull null, d.getString("senderPub") ?: return@mapNotNull null)</ID>
-    <ID>MaxLineLength:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$mapOf("wrapped" to wrappedB64, "ringFp" to ringFp, "parentKeyFp" to parentKeyFp, "updatedAt" to System.currentTimeMillis())</ID>
-    <ID>MaxLineLength:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$override suspend</ID>
-    <ID>MaxLineLength:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$return ParentDevice(id, key, getBoolean(FIELD_AAD2) == true, getString("model").orEmpty(), getLong("updatedAt") ?: 0L)</ID>
-    <ID>MaxLineLength:E2eeManager.kt$E2eeManager$b64(E2ee.sealPayload(it, plaintext.toByteArray(Charsets.UTF_8), slots.writerAad(childId, writerUid == childId, slot)))</ID>
-    <ID>MaxLineLength:E2eeManager.kt$E2eeManager$encryptionKeyIfReady()?.let { E2ee.sealPayload(it, bytes, slots.writerAad(childId, writerIsChild = true, slot)) }</ID>
-    <ID>MaxLineLength:E2eeManager.kt$E2eeManager$private val readers = ReaderRings(appContext, deviceKeyStore, keys, pinnedKeys, ring, diagnostics, parentDevice::deviceId)</ID>
-    <ID>MaxLineLength:FirebaseAppRulesRepository.kt$FirebaseAppRulesRepository$val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = "appRules/$id")?.let { JSONObject(it) } ?: return null</ID>
-    <ID>MaxLineLength:FirebaseAppRulesRepository.kt$FirebaseAppRulesRepository$val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = "inventory/$id")?.let { JSONArray(it) } ?: return emptyList()</ID>
-    <ID>MaxLineLength:FirebaseAuthRepository.kt$FirebaseAuthRepository$.</ID>
-    <ID>MaxLineLength:FirebaseAuthRepository.kt$FirebaseAuthRepository$if ("INVALID_REFRESH_TOKEN" in m || "TOKEN_EXPIRED" in m || "USER_NOT_FOUND" in m || "USER_DISABLED" in m) false else null</ID>
-    <ID>MaxLineLength:FirebaseAuthRepository.kt$FirebaseAuthRepository$val result = functions.getHttpsCallable("generateMfaBackupCodes").callSafely(name = "generateMfaBackupCodes")</ID>
-    <ID>MaxLineLength:FirebaseAuthRepository.kt$FirebaseAuthRepository$val result = functions.getHttpsCallable("getMfaBackupCodeStatus").callSafely(name = "getMfaBackupCodeStatus")</ID>
-    <ID>MaxLineLength:FirebaseChildRepository.kt$FirebaseChildRepository$trySend(docs.mapNotNull { it.takeIf { d -&gt; d.exists() }?.let { d -&gt; reader.toChildAccount(d, parentId) } })</ID>
-    <ID>MaxLineLength:FirebaseFocusRepository.kt$FirebaseFocusRepository$val</ID>
-    <ID>MaxLineLength:FirebaseGeofenceRepository.kt$FirebaseGeofenceRepository$val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = "geofenceEvents")?.let { JSONObject(it) }</ID>
-    <ID>MaxLineLength:FirebaseInstallGuardRepository.kt$FirebaseInstallGuardRepository$val arr = e2ee.openStringCached(childId, viewerUid, sealed, slot = "settings/installGuard")?.let { JSONArray(it) } ?: return emptyList()</ID>
-    <ID>MaxLineLength:FirebaseInstallGuardRepository.kt$FirebaseInstallGuardRepository$val sealed = e2ee.sealString(childId, uid, JSONArray(guard.packages).toString(), slot = "settings/installGuard")</ID>
-    <ID>MaxLineLength:FirebaseUsageRepository.kt$FirebaseUsageRepository$override</ID>
-    <ID>MaxLineLength:FirebaseUsageRepository.kt$FirebaseUsageRepository$val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = "usage/$id")?.let { JSONObject(it) } ?: return emptyMap()</ID>
-    <ID>MaxLineLength:FirebaseWatchShotRepository.kt$FirebaseWatchShotRepository$override</ID>
-    <ID>MaxLineLength:FirebaseWatchShotRepository.kt$FirebaseWatchShotRepository$override suspend</ID>
-    <ID>MaxLineLength:FirebaseWatchShotRepository.kt$FirebaseWatchShotRepository$return WatchShotRecord(id = id, capturedAtMillis = at, sealedMeta = meta, sealedImage = getString("data").orEmpty())</ID>
-    <ID>MaxLineLength:ParentDeviceKeys.kt$ParentDeviceKeys$diagnostics</ID>
-    <ID>MaxLineLength:ParentPins.kt$ParentPins$.</ID>
-    <ID>MaxLineLength:ParentPins.kt$ParentPins$if (fps.isEmpty()) edit.remove(REVOKED_PREFIX + parentUid) else edit.putStringSet(REVOKED_PREFIX + parentUid, fps)</ID>
-    <ID>MaxLineLength:ParentPins.kt$ParentPins$prefs.all.mapNotNullTo(HashSet()) { (k, v) -&gt; if (k.startsWith("$PIN_PREFIX$parentUid/")) v as? String else null }</ID>
-    <ID>MaxLineLength:PasswordRuleTest.kt$PasswordRuleTest$assertNotNull(PasswordRule.friendlyError(Exception("PASSWORD_DOES_NOT_MEET_REQUIREMENTS : Missing password requirements")))</ID>
-    <ID>MaxLineLength:PlainDeviceFieldsTest.kt$PlainDeviceFieldsTest$val p = PlainDeviceFields.permissions(mapOf("location" to true, "usageAccess" to true, "reportedAtMillis" to 5L))</ID>
-    <ID>MaxLineLength:ReaderRings.kt$ReaderRings$diagnostics.warn("e2ee", "decrypt miss; asking child to re-share and refreshing key child=$childId viewer=$viewerUid")</ID>
-    <ID>MaxLineLength:ReaderRings.kt$ReaderRings$if</ID>
-    <ID>MaxLineLength:ReaderRings.kt$ReaderRings$val ok = keys.putRingImport(childId, parentUid, b64(wrapped), b64(deviceKeyStore.publicKey())) is AppResult.Success</ID>
-    <ID>MaxLineLength:RequestRepository.kt$FirebaseRequestRepository$status = getString("status")?.let { runCatching { RequestStatus.valueOf(it) }.getOrNull() } ?: RequestStatus.PENDING</ID>
-    <ID>MaxLineLength:SharedKeyPolicy.kt$SharedKeyPolicy$shared.fp in revokedFps -&gt; if (listedDeviceFps?.contains(shared.fp) == true) ChildAction.PIN_AND_WRAP else ChildAction.DROP</ID>
-    <ID>MaxLineLength:SharedKeyPolicyTest.kt$SharedKeyPolicyTest$assertEquals(ChildAction.DROP, action(SharedKey.Missing, pinned = null, approved = setOf("A"), listed = setOf("A")))</ID>
-    <ID>MaxLineLength:SharedKeyPolicyTest.kt$SharedKeyPolicyTest$assertEquals(ChildAction.PIN_AND_WRAP, action(SharedKey.Present("A"), revoked = setOf("A"), listed = setOf("A")))</ID>
-    <ID>MaxLineLength:SharedKeyPolicyTest.kt$SharedKeyPolicyTest$assertEquals(ChildAction.PIN_AND_WRAP, action(SharedKey.Present("B"), approved = setOf("B"), listed = setOf("B")))</ID>
-    <ID>MaxLineLength:SlotBindingTest.kt$SlotBindingTest$val reads = mapOf("p1" to SlotBinding.combinedParentReads(true, true), "p2" to SlotBinding.combinedParentReads(true, false))</ID>
-    <ID>MaximumLineLength:ActiveGrantsFlowTest.kt$ActiveGrantsFlowTest$ </ID>
-    <ID>MaximumLineLength:ChildDeviceStatus.kt$ChildDeviceStatus$ </ID>
-    <ID>MaximumLineLength:ChildLinking.kt$ChildLinking$ </ID>
-    <ID>MaximumLineLength:ChildLockRepository.kt$FirebaseChildLockRepository$ </ID>
-    <ID>MaximumLineLength:ChildLockRepository.kt$FirebaseChildLockRepository.Companion$ </ID>
-    <ID>MaximumLineLength:ChildMerging.kt$ChildMerging$ </ID>
     <ID>MaximumLineLength:DeviceWraps.kt$DeviceWraps$ </ID>
     <ID>MaximumLineLength:DiagnosticsLogger.kt$DiagnosticsLogger$ </ID>
     <ID>MaximumLineLength:E2eeKeyRepository.kt$E2eeKeyRepository$ </ID>
-    <ID>MaximumLineLength:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$ </ID>
-    <ID>MaximumLineLength:E2eeManager.kt$E2eeManager$ </ID>
     <ID>MaximumLineLength:FirebaseAppRulesRepository.kt$FirebaseAppRulesRepository$ </ID>
     <ID>MaximumLineLength:FirebaseAuthRepository.kt$FirebaseAuthRepository$ </ID>
-    <ID>MaximumLineLength:FirebaseChildRepository.kt$FirebaseChildRepository$ </ID>
-    <ID>MaximumLineLength:FirebaseFocusRepository.kt$FirebaseFocusRepository$ </ID>
-    <ID>MaximumLineLength:FirebaseGeofenceRepository.kt$FirebaseGeofenceRepository$ </ID>
     <ID>MaximumLineLength:FirebaseInstallGuardRepository.kt$FirebaseInstallGuardRepository$ </ID>
-    <ID>MaximumLineLength:FirebaseUsageRepository.kt$FirebaseUsageRepository$ </ID>
-    <ID>MaximumLineLength:FirebaseWatchShotRepository.kt$FirebaseWatchShotRepository$ </ID>
     <ID>MaximumLineLength:ParentDeviceKeys.kt$ParentDeviceKeys$ </ID>
     <ID>MaximumLineLength:ParentPins.kt$ParentPins$ </ID>
-    <ID>MaximumLineLength:PasswordRuleTest.kt$PasswordRuleTest$ </ID>
-    <ID>MaximumLineLength:PlainDeviceFieldsTest.kt$PlainDeviceFieldsTest$ </ID>
-    <ID>MaximumLineLength:ReaderRings.kt$ReaderRings$ </ID>
-    <ID>MaximumLineLength:RequestRepository.kt$FirebaseRequestRepository$ </ID>
-    <ID>MaximumLineLength:SharedKeyPolicy.kt$SharedKeyPolicy$ </ID>
-    <ID>MaximumLineLength:SharedKeyPolicyTest.kt$SharedKeyPolicyTest$ </ID>
-    <ID>MaximumLineLength:SlotBindingTest.kt$SlotBindingTest$ </ID>
-    <ID>MultiLineIfElse:CallableCalls.kt$return true</ID>
-    <ID>MultiLineIfElse:ChildDocumentReader.kt$ChildDocumentReader$(0 until h.length()).map { val o = h.getJSONObject(it) BatterySample(o.optLong("t"), o.optInt("p"), o.optInt("c")) }</ID>
-    <ID>MultiLineIfElse:ChildDocumentReader.kt$ChildDocumentReader$(0 until th.length()).map { val o = th.getJSONObject(it) BatterySample(o.optLong("t"), 0, o.optInt("c")) }</ID>
-    <ID>MultiLineIfElse:ChildDocumentReader.kt$ChildDocumentReader$emptyList()</ID>
-    <ID>MultiLineIfElse:ChildKeyRing.kt$ChildKeyRing$null</ID>
-    <ID>MultiLineIfElse:DeviceWraps.kt$DeviceWraps$null</ID>
-    <ID>MultiLineIfElse:DiagnosticsLogger.kt$DiagnosticsLogger$crashlytics?.recordException(t)</ID>
-    <ID>MultiLineIfElse:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$WrappedKey(wrapped, snap.getString("ringFp") ?: "", snap.getString("parentKeyFp") ?: "")</ID>
-    <ID>MultiLineIfElse:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$null</ID>
-    <ID>MultiLineIfElse:E2eeManager.kt$E2eeManager$allWrapped = false</ID>
-    <ID>MultiLineIfElse:E2eeManager.kt$E2eeManager$childKeyring()</ID>
-    <ID>MultiLineIfElse:E2eeManager.kt$E2eeManager$encryptionKeyIfReady()</ID>
-    <ID>MultiLineIfElse:E2eeManager.kt$E2eeManager$viewerUid?.let { dataKeyForChild(childId, it, null) }</ID>
-    <ID>MultiLineIfElse:E2eeManager.kt$E2eeManager$writerUid?.let { dataKeyForChild(childId, it, null)?.firstOrNull() }</ID>
-    <ID>MultiLineIfElse:FirebaseAppRulesRepository.kt$FirebaseAppRulesRepository$(0 until d.length()).map { d.getInt(it) }.toSet()</ID>
-    <ID>MultiLineIfElse:FirebaseAppRulesRepository.kt$FirebaseAppRulesRepository$(0 until schArr.length()).map { i -&gt; val w = schArr.getJSONObject(i) val d = w.optJSONArray("d") val days = if (d == null) setOf(1, 2, 3, 4, 5, 6, 7) else (0 until d.length()).map { d.getInt(it) }.toSet() TimeWindow( startMinuteOfDay = w.optInt("s", 0), endMinuteOfDay = w.optInt("e", 1440), daysOfWeek = days, ) }</ID>
-    <ID>MultiLineIfElse:FirebaseAppRulesRepository.kt$FirebaseAppRulesRepository$emptyList()</ID>
-    <ID>MultiLineIfElse:FirebaseAppRulesRepository.kt$FirebaseAppRulesRepository$setOf(1, 2, 3, 4, 5, 6, 7)</ID>
-    <ID>MultiLineIfElse:FirebaseGeofenceRepository.kt$FirebaseGeofenceRepository$geofences(childId).document()</ID>
-    <ID>MultiLineIfElse:FirebaseGeofenceRepository.kt$FirebaseGeofenceRepository$geofences(childId).document(geofence.id)</ID>
-    <ID>MultiLineIfElse:ReaderRings.kt$ReaderRings$diagnostics.info("restore", "key-ring read child=$childId keys=${ring.size}")</ID>
-    <ID>MultiLineIfElse:ReaderRings.kt$ReaderRings$diagnostics.warn("restore", "no key-ring for child=$childId on this phone device=${deviceId()}")</ID>
-    <ID>NoBlankLineBeforeRbrace:ProtectionRepository.kt$FirebaseProtectionRepository$ </ID>
-    <ID>NoTrailingSpaces:ProtectionRepository.kt$FirebaseProtectionRepository$ </ID>
-    <ID>NoUnusedImports:ProtectionRepository.kt$com.shahaabapps.core.firebase.protection.ProtectionRepository.kt</ID>
-    <ID>ParameterListWrapping:E2eeKeyRepository.kt$E2eeKeyRepository$(childId: String, parentUid: String, deviceId: String, wrappedB64: String, ringFp: String, parentKeyFp: String)</ID>
-    <ID>ParameterListWrapping:E2eeKeyRepository.kt$E2eeKeyRepository$(childId: String, parentUid: String, wrappedB64: String, senderPubB64: String)</ID>
-    <ID>ParameterListWrapping:E2eeKeyRepository.kt$E2eeKeyRepository$(parentUid: String, deviceId: String, publicKeyB64: String, model: String)</ID>
-    <ID>ParameterListWrapping:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$( childId: String, parentUid: String, deviceId: String, wrappedB64: String, ringFp: String, parentKeyFp: String, )</ID>
-    <ID>ParameterListWrapping:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$( childId: String, parentUid: String, wrappedB64: String, senderPubB64: String, )</ID>
-    <ID>ParameterListWrapping:E2eeManager.kt$E2eeManager$( childId: String, parentUid: String, newChildPubB64: String, ring: List&lt;ByteArray&gt;, )</ID>
-    <ID>ParameterListWrapping:FirebaseWatchShotRepository.kt$FirebaseWatchShotRepository$(childId: String, afterMillis: Long, limit: Long)</ID>
-    <ID>ParameterListWrapping:ReaderRings.kt$ReaderRings$( childId: String, parentUid: String, newChildPubB64: String, ring: List&lt;ByteArray&gt;, )</ID>
-    <ID>PropertyWrapping:E2eeManager.kt$E2eeManager$private val readers = ReaderRings(appContext, deviceKeyStore, keys, pinnedKeys, ring, diagnostics, parentDevice::deviceId)</ID>
-    <ID>PropertyWrapping:SlotBindingTest.kt$SlotBindingTest$val reads = mapOf("p1" to SlotBinding.combinedParentReads(true, true), "p2" to SlotBinding.combinedParentReads(true, false))</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:ChildDocumentReader.kt$ChildDocumentReader$@Suppress("UNCHECKED_CAST") val deviceMap = get(FirebaseChildRepository.FIELD_DEVICE) as? Map&lt;String, Any?&gt; ?: emptyMap()</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:ChildDocumentReader.kt$ChildDocumentReader$@Suppress("UNCHECKED_CAST") val linkedParents = get(FirebaseChildRepository.FIELD_LINKED_PARENTS) as? List&lt;String&gt; ?: emptyList()</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:ChildDocumentReader.kt$PlainDeviceFields$@Suppress("UNCHECKED_CAST") val rawTemp = b["tempHistory"] as? List&lt;Map&lt;String, Any?&gt;&gt; ?: emptyList()</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:FirebaseAuthRepository.kt$FirebaseAuthRepository$// Set by a backup-code sign-in (which turns 2FA off); read once by the app. @Volatile private var backupCodeSignInNotice = false</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:FirebaseAuthRepository.kt$FirebaseAuthRepository$@Volatile private var pendingTotpSecret: TotpSecret? = null</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:FirebaseEmulators.kt$FirebaseEmulators$@Volatile private var connected = false</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:SlotBinding.kt$SlotBinding$@Volatile var currentParents: Set&lt;String&gt; = emptySet()</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:DeviceWraps.kt$DeviceWraps$/** * Parents with no usable key at all (signed out of every phone). They can't read * anything, so they don't hold back encryption; when they sign in again, a fresh * wrap of the whole key-ring lets them read what was written meanwhile. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:DeviceWraps.kt$DeviceWraps$/** Whether a parent had no phones listed at the last check. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:E2eeKeyRepository.kt$E2eeKeyRepository$/** Child: clear a request once it has been honoured. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:E2eeKeyRepository.kt$E2eeKeyRepository$/** Child: observe the set of reader uids currently asking for a re-wrap. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:E2eeKeyRepository.kt$E2eeKeyRepository$/** Device ids that currently have a wrap under this parent (for clean-up). */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:E2eeKeyRepository.kt$E2eeKeyRepository$/** Parent: remove the shared key (the last of their phones signed out). */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:E2eeKeyRepository.kt$E2eeKeyRepository$/** The parent's devices, from the server; null when the server can't be reached. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:FirebaseAuthRepository.kt$FirebaseAuthRepository$// Set by a backup-code sign-in (which turns 2FA off); read once by the app.</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:FirebaseFocusRepository.kt$FocusRepository$/** Saves bedtime/school; when [shared], to every phone of the child. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:FirebaseInstallGuardRepository.kt$InstallGuardRepository$/** Saves the install policy; when [shared], to every phone of the child. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:FirebaseWatchShotRepository.kt$FirebaseWatchShotRepository.Companion$// Firestore docs are capped at 1 MiB; the rules allow 900k characters.</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:MfaModels.kt$SignInOutcome.MfaRequired$/** The account has TOTP MFA enrolled; call [AuthRepository.resolveMfa] with the 6-digit code. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:ParentPins.kt$ParentPins.Companion$/** String set of the key fingerprints of a parent's phones that signed out. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:ReaderRings.kt$ReaderRings$/** Throttles parent-side re-sync requests per child so a read burst sends one. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:ScreenshotRepository.kt$FirebaseScreenshotRepository.Companion$// Inline up to ~600 KB of JPEG; base64 (~800 KB) stays well under Firestore's</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SharedKeyPolicy.kt$SharedKeyPolicy.ChildAction.ASK$/** A key nobody approved: wait for approval on the child's phone. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SharedKeyPolicy.kt$SharedKeyPolicy.ChildAction.DROP$/** Delete the shared wrap and stop sharing with that key (signed-out phone). */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SharedKeyPolicy.kt$SharedKeyPolicy.ChildAction.PIN_AND_WRAP$/** Trust the shared key: pin it, then wrap for it. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SharedKeyPolicy.kt$SharedKeyPolicy.ChildAction.SKIP$/** Leave the shared wrap as it is and check again later. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SharedKeyPolicy.kt$SharedKeyPolicy.Handover.Delete$/** No other phone is left: delete it. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SharedKeyPolicy.kt$SharedKeyPolicy.Handover.Replace$/** Hand it to another of the parent's phones. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SharedKeyPolicy.kt$SharedKeyPolicy.SharedKey.Missing$/** The parent has no shared key (their last phone signed out). */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SlotBinding.kt$SlotBinding$/** Child side: whether each linked parent's shared key reads slot-bound payloads. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SlotBinding.kt$SlotBinding$/** Child side: whether every one of each parent's listed phones reads them (absent = no list yet). */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SyncStatus.kt$SyncStatus$/** Some saved changes haven't reached the server yet. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SyncStatus.kt$SyncStatus$/** The phone has a working internet connection. */</ID>
     <ID>SpreadOperator:FirebaseDeviceRepository.kt$FirebaseDeviceRepository$(*entries)</ID>
     <ID>SwallowedException:CallableCalls.kt$e: IOException</ID>
     <ID>SwallowedException:FirebaseAuthRepository.kt$FirebaseAuthRepository$e: TimeoutCancellationException</ID>
@@ -334,25 +72,5 @@
     <ID>TooManyFunctions:E2eeKeyRepository.kt$E2eeKeyRepository</ID>
     <ID>TooManyFunctions:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository : E2eeKeyRepository</ID>
     <ID>TooManyFunctions:E2eeManager.kt$E2eeManager</ID>
-    <ID>Wrapping:ChildDeviceStatus.kt$ChildDeviceStatus$(</ID>
-    <ID>Wrapping:ChildDeviceStatus.kt$ChildDeviceStatus$("h", JSONArray().apply { stats.hourly.forEach { put(JSONObject().put("t", it.atMillis).put("p", it.percent).put("c", it.tempTenthsC)) } })</ID>
-    <ID>Wrapping:ChildDeviceStatus.kt$ChildDeviceStatus$("th", JSONArray().apply { stats.temperatureHistory.forEach { put(JSONObject().put("t", it.atMillis).put("c", it.tempTenthsC)) } })</ID>
-    <ID>Wrapping:DeviceWraps.kt$DeviceWraps$RingCodec.decode(deviceKeyStore.unwrapDataKeyFrom(unb64(imp.senderPubB64), unb64(imp.wrappedB64)))</ID>
-    <ID>Wrapping:DiagnosticsLogger.kt$DiagnosticsLogger$;</ID>
-    <ID>Wrapping:DiagnosticsLogger.kt$DiagnosticsLogger$log(DiagLevel.ERROR, "crash", "${e.javaClass.simpleName}: ${e.message.orEmpty().take(200)} at ${e.stackTrace.firstOrNull()}", e)</ID>
-    <ID>Wrapping:E2eeKeyRepository.kt$FirebaseE2eeKeyRepository$;</ID>
-    <ID>Wrapping:FirebaseAppRulesRepository.kt$FirebaseAppRulesRepository$JSONArray(it)</ID>
-    <ID>Wrapping:FirebaseAppRulesRepository.kt$FirebaseAppRulesRepository$JSONObject(it)</ID>
-    <ID>Wrapping:FirebaseAuthRepository.kt$FirebaseAuthRepository$;</ID>
-    <ID>Wrapping:FirebaseDeviceRepository.kt$FirebaseDeviceRepository$;</ID>
-    <ID>Wrapping:FirebaseGeofenceRepository.kt$FirebaseGeofenceRepository$(</ID>
-    <ID>Wrapping:FirebaseGeofenceRepository.kt$FirebaseGeofenceRepository$("pts", JSONArray().apply { geofence.points.forEach { put(JSONArray().put(it.latitude).put(it.longitude)) } })</ID>
-    <ID>Wrapping:FirebaseGeofenceRepository.kt$FirebaseGeofenceRepository$;</ID>
-    <ID>Wrapping:FirebaseInstallGuardRepository.kt$FirebaseInstallGuardRepository$JSONArray(it)</ID>
-    <ID>Wrapping:FirebaseUsageRepository.kt$FirebaseUsageRepository$;</ID>
-    <ID>Wrapping:FirebaseUsageRepository.kt$FirebaseUsageRepository$JSONObject(it)</ID>
-    <ID>Wrapping:ParentDeviceKeys.kt$ParentDeviceKeys$(</ID>
-    <ID>Wrapping:RequestRepository.kt$FirebaseRequestRepository$;</ID>
-    <ID>Wrapping:ScreenshotRepository.kt$FirebaseScreenshotRepository$;</ID>
   </CurrentIssues>
 </SmellBaseline>

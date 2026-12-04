@@ -1,6 +1,7 @@
 package com.shahaabapps.core.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -9,7 +10,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.material3.LocalTextStyle
 
 /** User-selectable light/dark preference. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -19,8 +19,8 @@ val LocalAccentPalette = staticCompositionLocalOf { AccentPalette.NEW_ZEALAND }
 
 // The one fixed brand palette — the sign-in / sign-up (Lighthouse) colours, used
 // everywhere so the whole app is navy + gold. The selectable accent is ignored.
-private val LhNavy = Color(0xFF012169)        // accent / primary (light)
-private val LhNavyOnDark = Color(0xFF86A6E8)  // accent / primary on dark surfaces
+private val LhNavy = Color(0xFF012169) // accent / primary (light)
+private val LhNavyOnDark = Color(0xFF86A6E8) // accent / primary on dark surfaces
 private val LhNavyDeep = Color(0xFF00133F)
 private val LhGradient = listOf(Color(0xFF1E4FB0), Color(0xFF012169), Color(0xFF00133F))
 private val LhBackgroundLight = Color(0xFFEEF1F8)

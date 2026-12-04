@@ -1,24 +1,24 @@
 package com.shahaabapps.core.firebase.diagnostics
 
+import android.app.Activity
+import android.app.Application
 import android.content.Context
+import android.os.Build
+import android.os.Bundle
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.shahaabapps.core.common.Diag
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.util.Date
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
-import android.app.Activity
-import android.app.Application
-import android.os.Build
-import android.os.Bundle
-import com.shahaabapps.core.common.Diag
-import java.util.Date
 
 enum class DiagLevel { INFO, WARN, ERROR }
 

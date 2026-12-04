@@ -30,9 +30,9 @@ import com.shahaabapps.core.model.ChildLocation
 import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceEvent
 import com.shahaabapps.core.model.GeofenceTrigger
+import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
-import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.util.OpenFreeMapController
 import java.time.LocalDate

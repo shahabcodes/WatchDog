@@ -1,5 +1,6 @@
 package com.shahaabapps.shield.enforcement
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
@@ -22,7 +23,6 @@ import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.ui.SetupActionButton
-import android.content.Intent
 
 /**
  * Shown only when a parent has turned on uninstall protection: prompts the child

@@ -12,6 +12,7 @@ import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.model.TravelStop
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +24,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import javax.inject.Inject
-import kotlinx.coroutines.flow.Flow
 
 /** A travel stop plus the saved place (geofence) it falls inside, if any. */
 data class TravelStopItem(

@@ -7,16 +7,20 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.ui.components.AppLoader
+import com.shahaabapps.core.ui.components.CelebrationHost
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.feature.auth.AuthFlow
 import com.shahaabapps.watchdog.feature.profile.ProfileSetupScreen
@@ -26,12 +30,8 @@ import com.shahaabapps.watchdog.ui.ParentAppViewModel
 import com.shahaabapps.watchdog.ui.RequestDeepLink
 import com.shahaabapps.watchdog.ui.ThemeViewModel
 import com.shahaabapps.watchdog.ui.shell.ParentShell
-import dagger.hilt.android.AndroidEntryPoint
-import androidx.compose.runtime.LaunchedEffect
-import androidx.core.app.NotificationManagerCompat
-import com.shahaabapps.core.ui.components.AppLoader
-import com.shahaabapps.core.ui.components.CelebrationHost
 import com.shahaabapps.watchdog.widget.WidgetRefreshWorker
+import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {

@@ -1,20 +1,20 @@
 package com.shahaabapps.core.firebase.installguard
 
-import com.shahaabapps.core.common.AppResult
-import com.shahaabapps.core.common.runCatchingResult
-import com.shahaabapps.core.firebase.auth.AuthRepository
-import com.shahaabapps.core.firebase.e2ee.E2eeManager
-import com.shahaabapps.core.model.InstallGuard
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.common.runCatchingResult
+import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.firebase.child.KidDirectory
+import com.shahaabapps.core.firebase.e2ee.E2eeManager
+import com.shahaabapps.core.model.InstallGuard
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import javax.inject.Inject
-import com.shahaabapps.core.common.Diag
-import com.shahaabapps.core.firebase.child.KidDirectory
 
 /**
  * Parent policy for sideloaded installs/updates.

@@ -57,6 +57,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.Hero
 import com.shahaabapps.core.ui.components.HeroIconButton
@@ -64,15 +65,14 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.feature.screenshot.LocalShot
 import com.shahaabapps.watchdog.feature.screenshot.ScreenshotViewer
+import com.shahaabapps.watchdog.ui.Anim
+import com.shahaabapps.watchdog.ui.AnimatedEmpty
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import com.shahaabapps.core.ui.components.ConfirmDialog
-import com.shahaabapps.watchdog.ui.Anim
-import com.shahaabapps.watchdog.ui.AnimatedEmpty
 
 private fun keyOf(e: WatchEntry) = "${e.packageName}/${e.capturedAtMillis}"
 

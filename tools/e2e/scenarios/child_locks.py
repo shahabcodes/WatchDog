@@ -1,0 +1,85 @@
+"""Restrictions the child adds on Shield, which only the parent can remove.
+
+Child: S/feature/rules/AddRestrictionScreen.kt, AddRestrictionParts.kt; texts from
+core/model/.../ChildLock.kt describe(). Parent: W/feature/childlocks/ChildLocksScreen.kt,
+reached from the Dashboard row "N restriction(s) added in Shield" (W/feature/overview/OverviewText.kt:10).
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from harness.apps import expect_blocked, expect_opens, open_add_restriction, open_parent, select_child, target_app
+from harness.device import Device
+from harness.runner import Context, test
+from harness.seed import delete_new_docs, new_docs
+from harness.uitree import Sel, nearest_below
+from harness.waits import wait_until
+
+
+def _confirm_add(ctx: Context, before: set[str], kind: str) -> str:
+    """Taps "Add it" in the confirm dialog and returns the new childLocks doc id."""
+    ctx.child.tap(Sel(text="Add it"))
+
+    def created() -> str | None:
+        for doc_id, d in new_docs(ctx, ctx.paths.child_locks, before):
+            if d.get("kind") == kind:
+                return doc_id
+        return None
+    doc_id = wait_until(created, ctx.t(20), 1.0, f"a new {kind} childLocks doc")
+    data: dict[str, Any] = ctx.fs.get(f"{ctx.paths.child_locks}/{doc_id}") or {}
+    assert data.get("enc") is True and data.get("e"), f"child lock {doc_id} isn't sealed: {sorted(data)}"
+    return doc_id
+
+
+def _open_added_on_phone(ctx: Context) -> Device:
+    select_child(ctx, ctx.cfg.child_name)
+    dev = open_parent(ctx)
+    dev.tap(dev.scroll_to(Sel(text_regex=r"restrictions? added in Shield$"), max_swipes=10))
+    dev.wait_for(Sel(text="Added on the phone"))
+    return dev
+
+
+def _parent_removes(ctx: Context, title: Sel, doc_id: str) -> None:
+    dev = _open_added_on_phone(ctx)
+    row = dev.scroll_to(title)
+    button = nearest_below(dev.find_all(Sel(text="Remove")), row)
+    assert button is not None, f"no Remove button under {title}\n{dev.describe_screen()}"
+    dev.tap(button)
+    dev.wait_for(Sel(text_regex=r'^Remove ".*"\?$'))
+    dev.tap(dev.find_all(Sel(text="Remove"))[-1])
+    wait_until(lambda: ctx.fs.get(f"{ctx.paths.child_locks}/{doc_id}") is None, ctx.t(20), 1.0,
+               f"childLocks/{doc_id} to be deleted")
+    dev.tap(Sel(desc="Back"))
+
+
+@test("child_adds_app_block_parent_removes")
+def child_block(ctx: Context) -> None:
+    """Child blocks an app on Shield -> sealed childLocks doc + app blocked -> parent removes it."""
+    pkg, label = target_app(ctx)
+    before = delete_new_docs(ctx, ctx.paths.child_locks)
+    dev = open_add_restriction(ctx)
+    dev.tap(Sel(text="Block an app"))
+    dev.tap(Sel(text="Search apps"))
+    dev.type_text(label)
+    dev.tap(Sel(text=pkg), timeout=20)  # each picker row shows the package under the label
+    dialog = dev.wait_for(Sel(text_regex=r"^Block .+\?$"))
+    real_label = dialog.text[len("Block "):-1]
+    doc_id = _confirm_add(ctx, before, "APP_BLOCK")
+    ctx.note(f"childLocks/{doc_id} for {real_label}")
+    expect_blocked(ctx, pkg, Sel(text_contains="is off for now"))
+    _parent_removes(ctx, Sel(text=f"Block {real_label}"), doc_id)
+    ctx.child.home()
+    expect_opens(ctx, pkg)
+
+
+@test("child_adds_focus_time_parent_removes")
+def child_focus(ctx: Context) -> None:
+    """Child adds a School focus time -> QUIET_TIME doc -> listed for the parent -> removed."""
+    before = delete_new_docs(ctx, ctx.paths.child_locks)
+    dev = open_add_restriction(ctx)
+    dev.tap(Sel(text="Add a focus time"))
+    dev.tap(Sel(text="School"))
+    dev.tap(dev.scroll_to(Sel(text="Continue")))
+    dev.wait_for(Sel(text="School?"))
+    doc_id = _confirm_add(ctx, before, "QUIET_TIME")
+    _parent_removes(ctx, Sel(text="School"), doc_id)

@@ -1,0 +1,128 @@
+"""Location: publishing, the parent's map, places (geofences), Ring and Locate.
+
+Child: S/location/GeofenceSyncService.kt, RingActivity.kt. Parent: W/feature/geofence/*,
+W/feature/overview/QuickActions.kt + OverviewItems.kt (Ring sheet).
+Places are seeded in Firestore; positions are set with ``adb emu geo fix``.
+"""
+from __future__ import annotations
+
+from harness.apps import open_bell, open_parent, parent_tab, select_child
+from harness.runner import Context, test
+from harness.seed import delete_new_docs, new_docs, seed_place
+from harness.uitree import Sel
+from harness.waits import WaitTimeout, now_ms, wait_until
+
+# A place and a point ~2.5 km away (Mountain View; any open-sky spot works).
+PLACE = (37.4220, -122.0841)
+AWAY = (37.4000, -122.1050)
+
+
+def geo_fix(ctx: Context, lat: float, lng: float) -> None:
+    """Moves the child emulator's GPS (note: geo fix takes longitude first)."""
+    out = ctx.child.adb.text("emu", "geo", "fix", f"{lng:.6f}", f"{lat:.6f}", timeout=15)
+    if "KO" in out:
+        ctx.skip(f"'adb emu geo fix' failed (not an emulator?): {out.strip()}")
+
+
+def _fix_time(ctx: Context) -> int:
+    return int((ctx.fs.get(ctx.paths.location) or {}).get("timestampMillis", 0))
+
+
+def _wait_for_new_fix(ctx: Context, after: int, timeout: float = 90) -> int:
+    """Re-sends the locate command until live/location has a fix newer than [after]."""
+    def probe() -> int:
+        geo_fix(ctx, *AWAY)
+        # FirebaseDeviceRepository.requestLocation: {nonce: now}; the child ignores
+        # the listener's first value and nonces older than 2 min (LocationSampler).
+        ctx.fs.set(ctx.paths.locate_command, {"nonce": now_ms()})
+        try:
+            return wait_until(lambda: (t := _fix_time(ctx)) > after and t, 10, 1.0, "fix")
+        except WaitTimeout:
+            return 0
+    return wait_until(probe, ctx.t(timeout), 0.5, "a fresh live/location fix from the child")
+
+
+@test("location_published_and_shown_on_map")
+def published(ctx: Context) -> None:
+    """The child publishes a fresh fix on request; the parent's map shows it as fresh."""
+    before = _fix_time(ctx)
+    fix = _wait_for_new_fix(ctx, before)
+    ctx.note(f"fix timestamp {fix} ({(now_ms() - fix) / 1000:.1f}s old)")
+    select_child(ctx, ctx.cfg.child_name)
+    dev = parent_tab(ctx, "Map")
+    dev.wait_for(Sel(text_regex=r"^Updated "), timeout=30)  # W/feature/geofence/MapText.kt:33-42
+
+
+@test("locate_button_reaches_child")
+def locate(ctx: Context) -> None:
+    """Dashboard "Locate" sends commands/location and the child answers with a fix."""
+    select_child(ctx, ctx.cfg.child_name)
+    nonce_before = int((ctx.fs.get(ctx.paths.locate_command) or {}).get("nonce", 0))
+    fix_before = _fix_time(ctx)
+    geo_fix(ctx, *AWAY)
+    dev = open_parent(ctx)
+    dev.tap(Sel(text="Locate"))
+    wait_until(lambda: int((ctx.fs.get(ctx.paths.locate_command) or {}).get("nonce", 0)) > nonce_before,
+               ctx.t(20), 1.0, "Locate to write commands/location")
+    wait_until(lambda: _fix_time(ctx) > fix_before, ctx.t(60), 1.0, "a new live/location fix")
+    dev.wait_any([Sel(text="Live"), Sel(text_regex=r"^Updated ")], timeout=20)
+
+
+@test("ring_reaches_child")
+def ring(ctx: Context) -> None:
+    """Ring from the Dashboard rings Shield; "I'm okay" stops it and clears live/ring."""
+    select_child(ctx, ctx.cfg.child_name)
+    ctx.cleanup("stop ring", lambda: ctx.fs.patch(ctx.paths.ring, {"active": False}))
+    dev = open_parent(ctx)
+    dev.tap(Sel(text="Ring"))
+    dev.wait_for(Sel(text="Ring device"))
+    dev.tap(Sel(text_contains="Message"))
+    dev.type_text("E2E ring test")
+    dev.tap(Sel(text="Ring now"))
+    data = wait_until(lambda: (d := ctx.fs.get(ctx.paths.ring) or {}).get("active") is True and d,
+                      ctx.t(20), 1.0, "live/ring active")
+    assert data.get("message") == "E2E ring test", f"ring message not sent: {data}"
+    child = ctx.child
+    child.wait_for(Sel(text="Your family is looking for you"), timeout=40)
+    child.wait_for(Sel(text="E2E ring test"))
+    child.tap(Sel(text="I'm okay, stop ringing"))
+    child.wait_for(Sel(text="They know you're okay"))
+    wait_until(lambda: (ctx.fs.get(ctx.paths.ring) or {}).get("active") is False, ctx.t(20), 1.0, "live/ring cleared")
+    child.tap(Sel(text="Done"))
+
+
+def _event(ctx: Context, before: set[str], place_id: str, transition: str) -> dict | None:
+    for _id, d in new_docs(ctx, ctx.paths.geofence_events, before):
+        if d.get("geofenceId") == place_id and d.get("transition") == transition:
+            return d
+    return None
+
+
+def _move_until(ctx: Context, point: tuple[float, float], before: set[str], place_id: str, transition: str) -> None:
+    """Keeps reporting [point] (with tiny jitter) until the [transition] event appears."""
+    step = [0]
+
+    def probe() -> dict | None:
+        step[0] += 1
+        jitter = (step[0] % 3) * 0.00001
+        geo_fix(ctx, point[0] + jitter, point[1])
+        return _event(ctx, before, place_id, transition)
+    wait_until(probe, ctx.t(180), 5.0, f"a {transition} geofenceEvent for the test place")
+
+
+@test("geofence_arrive_and_leave_alerts")
+def geofence(ctx: Context) -> None:
+    """Moving into and out of a place writes ENTER/EXIT events; the bell shows "Arrived at"/"Left"."""
+    name = f"E2E Place {now_ms() % 100000}"
+    geo_fix(ctx, *AWAY)
+    before = delete_new_docs(ctx, ctx.paths.geofence_events)
+    place_id = seed_place(ctx, name, *PLACE)
+    _move_until(ctx, PLACE, before, place_id, "ENTER")
+    select_child(ctx, ctx.cfg.child_name)
+    dev = open_bell(ctx)
+    dev.wait_for(Sel(text_contains=f"Arrived at {name}"), timeout=30)  # W/feature/alerts/AlertsText.kt:83
+    dev.tap(Sel(desc="Back"))
+    _move_until(ctx, AWAY, before, place_id, "EXIT")
+    dev = open_bell(ctx)
+    dev.wait_for(Sel(text_contains=f"Left {name}"), timeout=30)
+    dev.tap(Sel(desc="Back"))

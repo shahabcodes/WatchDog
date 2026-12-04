@@ -1,0 +1,204 @@
+"""App-level navigation for Watch Dog (parent) and Shield (child).
+
+On-screen texts are the Compose string literals; sources are cited relative to
+parent-app/.../watchdog/ (W/) and child-app/.../shield/ (S/).
+"""
+from __future__ import annotations
+
+from .config import CHILD_PACKAGE, PARENT_PACKAGE
+from .device import Device
+from .runner import Context
+from .uitree import Sel
+from .waits import WaitTimeout, wait_until
+
+# ---- Watch Dog -------------------------------------------------------------------
+
+# W/ui/shell/ParentShell.kt:52-54 - the bottom bar has exactly these three tabs.
+PARENT_TABS = ("Dashboard", "Map", "Apps")
+# W/feature/overview/HomeHero.kt:236,252-256 - icon buttons in the Dashboard hero.
+SETTINGS_BUTTON = Sel(desc="Settings")
+BELL_BUTTON = Sel(desc_regex=r"^Notifications")
+# W/feature/overview/QuickActions.kt:50-53 - quick actions on the Dashboard.
+DASHBOARD_MARKERS: list[str | Sel] = [Sel(text="Ring"), Sel(text="Locate")]
+
+
+def dismiss_parent_dialogs(dev: Device) -> None:
+    """Closes the start-up nag "Two-factor is off" (W/ui/shell/ShellDialogs.kt:59-63)."""
+    if dev.exists(Sel(text="Two-factor is off")):
+        dev.tap(Sel(text="Later"))
+
+
+def open_parent(ctx: Context, fresh: bool = False) -> Device:
+    """Brings Watch Dog to the Dashboard tab (restarting it when [fresh])."""
+    dev = ctx.parent
+    if fresh:
+        dev.force_stop(PARENT_PACKAGE)
+    dev.launch(PARENT_PACKAGE)
+    for _ in range(5):
+        i, _node = dev.wait_any([Sel(text="Dashboard"), Sel(text="Two-factor is off"), Sel(desc="Back")], timeout=30)
+        if i == 0:
+            break
+        if i == 1:
+            dismiss_parent_dialogs(dev)
+        else:
+            dev.back()
+    dev.tap(Sel(text="Dashboard"))
+    return dev
+
+
+def parent_tab(ctx: Context, tab: str) -> Device:
+    """Opens one of [PARENT_TABS]."""
+    dev = ctx.parent
+    if not dev.exists(Sel(text=tab)):
+        open_parent(ctx)
+    dev.tap(Sel(text=tab))
+    return dev
+
+
+def open_bell(ctx: Context) -> Device:
+    """Opens the Notifications screen for the current child (W/feature/alerts/AlertsScreen.kt:177)."""
+    dev = open_parent(ctx)
+    dev.tap(BELL_BUTTON)
+    dev.wait_for(Sel(text="Notifications"))
+    return dev
+
+
+def open_parent_settings(ctx: Context) -> Device:
+    """Opens Settings (W/feature/settings/SettingsScreen.kt:77)."""
+    dev = open_parent(ctx)
+    dev.tap(SETTINGS_BUTTON)
+    dev.wait_for(Sel(text="Two-factor authentication"))
+    return dev
+
+
+def select_child(ctx: Context, name: str) -> None:
+    """Switches Watch Dog to child [name] (W/feature/overview/HomeHero.kt:214 "Switch child").
+
+    With a single child there is no switcher and nothing to do.
+    """
+    dev = open_parent(ctx)
+    switch = dev.find(Sel(desc="Switch child"))
+    if switch is None:
+        return
+    dev.tap(switch)
+    try:
+        dev.tap(Sel(text=name), timeout=8)
+    except WaitTimeout:
+        dev.back()
+        raise
+    dev.wait_for(Sel(text="Dashboard"))
+
+
+# ---- Shield ----------------------------------------------------------------------
+
+# S/feature/kid/KidShell.kt:53-56 - the kid shell's bottom tabs.
+CHILD_TABS = ("Home", "My time", "My apps", "Me")
+
+
+def open_shield(ctx: Context) -> Device:
+    """Brings Shield to its Home tab. Never force-stops it (that kills enforcement)."""
+    dev = ctx.child
+    dev.launch(CHILD_PACKAGE)
+    for _ in range(6):
+        i, _node = dev.wait_any([Sel(text="My time"), Sel(desc="Back"), Sel(text="Done")], timeout=20)
+        if i == 0:
+            break
+        dev.tap(Sel(desc="Back") if i == 1 else Sel(text="Done"))
+    child_tab(ctx, "Home")
+    return dev
+
+
+def child_tab(ctx: Context, tab: str) -> Device:
+    """Opens one of [CHILD_TABS] (the label is both a Text and an icon desc)."""
+    dev = ctx.child
+    dev.tap(Sel(text=tab))
+    return dev
+
+
+def open_child_rules(ctx: Context) -> Device:
+    """Me -> "Rules from your parent" (S/feature/kid/KidMeTab.kt:123) -> Rules screen."""
+    dev = open_shield(ctx)
+    child_tab(ctx, "Me")
+    dev.tap(dev.scroll_to(Sel(text="Rules from your parent")))
+    dev.wait_for(Sel(text="Rules"))
+    return dev
+
+
+def open_add_restriction(ctx: Context) -> Device:
+    """Rules -> "Add a restriction" (S/feature/rules/AddRestrictionScreen.kt:56,119)."""
+    dev = open_child_rules(ctx)
+    dev.tap(dev.scroll_to(Sel(text="Add a restriction")))
+    dev.wait_for(Sel(text="Block an app"))
+    return dev
+
+
+# ---- target apps on the child phone --------------------------------------------------
+
+# Launchable, non-exempt apps on stock Google-APIs emulator images (package, label).
+CANDIDATE_APPS = (
+    ("com.google.android.deskclock", "Clock"),
+    ("com.google.android.calendar", "Calendar"),
+    ("com.android.chrome", "Chrome"),
+    ("com.google.android.youtube", "YouTube"),
+    ("com.google.android.apps.maps", "Maps"),
+    ("com.android.camera2", "Camera"),
+    ("com.google.android.apps.photos", "Photos"),
+)
+
+
+def pick_apps(ctx: Context, count: int = 2) -> list[tuple[str, str]]:
+    """Installed candidate apps on the child, configured ones first (fails if none)."""
+    chosen: list[tuple[str, str]] = []
+    configured = [(ctx.cfg.target_app, ctx.cfg.target_label), (ctx.cfg.attempt_app, ctx.cfg.attempt_label)]
+    for pkg, label in configured + list(CANDIDATE_APPS):
+        if pkg and all(pkg != c[0] for c in chosen) and ctx.child.launcher_activity(pkg):
+            chosen.append((pkg, label or pkg))
+        if len(chosen) == count:
+            return chosen
+    if not chosen:
+        ctx.skip("no launchable target app on the child; set E2E_TARGET_APP / E2E_TARGET_LABEL")
+    return chosen
+
+
+def target_app(ctx: Context) -> tuple[str, str]:
+    """(package, label) of the app the blocking tests open."""
+    return pick_apps(ctx, 1)[0]
+
+
+BLOCK_ACTIVITY = "BlockActivity"  # S/enforcement/BlockActivity.kt
+
+
+def expect_blocked(ctx: Context, package: str, text: str | Sel, timeout: float = 45) -> None:
+    """Opens [package] until Shield's block screen shows [text] (rules take a moment to sync)."""
+    dev = ctx.child
+
+    def attempt() -> bool:
+        dev.launch(package)
+        try:
+            dev.wait_for(text, timeout=6)
+        except WaitTimeout:
+            dev.home()
+            return False
+        return True
+    wait_until(attempt, ctx.t(timeout), 0.5, lambda: f"block screen with {text}\n{dev.describe_screen()}")
+    pkg, act = dev.top_component()
+    assert pkg == CHILD_PACKAGE and act.endswith(BLOCK_ACTIVITY), f"expected Shield's BlockActivity on top, got {pkg}/{act}"
+
+
+def expect_opens(ctx: Context, package: str, hold: float = 4.0, timeout: float = 45) -> None:
+    """Opens [package] until it is in front and stays there for [hold] seconds unblocked."""
+    dev = ctx.child
+
+    def stays_open() -> bool:
+        dev.home()
+        dev.launch(package)
+        try:
+            dev.wait_top(package, timeout=8)
+        except WaitTimeout:
+            return False
+        try:  # the block screen covers an app within a second; watch for it
+            wait_until(lambda: dev.top_component()[0] != package, hold, 0.4)
+            return False
+        except WaitTimeout:
+            return True
+    wait_until(stays_open, ctx.t(timeout), 0.5, lambda: f"{package} to open unblocked (top: {dev.top_component()})")

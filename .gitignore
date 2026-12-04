@@ -27,3 +27,8 @@ firebase-debug.log
 firebase-debug.*.log
 .firebase/
 firestore-debug.log
+
+# E2E suite (tools/e2e): local secrets, run output, bytecode
+tools/e2e/.env
+tools/e2e/out/
+__pycache__/

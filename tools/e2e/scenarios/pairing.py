@@ -1,0 +1,46 @@
+"""E2EE pairing: "Verify <child>'s phone" and Shield's secure code.
+
+Parent: W/feature/overview/DashboardCards.kt:66,77 (banner, only while unverified),
+W/ui/shell/VerifyConnectionScreen.kt:128,174. Child: S/feature/settings/SettingsScreen.kt:71-113.
+"""
+from __future__ import annotations
+
+from harness.apps import child_tab, open_parent, open_shield, select_child
+from harness.runner import Context, test
+from harness.uitree import Sel
+
+
+@test("verify_phone_flow_starts", needs=("parent",))
+def verify_flow(ctx: Context) -> None:
+    """The "Verify Leo's phone" banner opens "Verify secure connection"."""
+    select_child(ctx, ctx.cfg.child_name)
+    dev = open_parent(ctx)
+    banner = dev.find(Sel(text=f"Verify {ctx.cfg.child_name}'s phone"))
+    if banner is None:
+        ctx.skip(f"no 'Verify {ctx.cfg.child_name}'s phone' banner: the phone is already verified "
+                 "(the banner only shows while the key is unverified)")
+    dev.tap(Sel(text="Verify"))
+    dev.wait_for(Sel(text="Verify secure connection"))
+    dev.wait_for(Sel(text="Scan QR from gallery"))
+    dev.tap(Sel(desc="Back"))
+
+
+@test("child_secure_code_shows_qr", needs=("child",))
+def secure_code(ctx: Context) -> None:
+    """Shield: Me -> Settings -> Show secure code shows the QR."""
+    dev = open_shield(ctx)
+    child_tab(ctx, "Me")
+    dev.tap(dev.scroll_to(Sel(text="Settings")))
+    dev.tap(dev.scroll_to(Sel(text="Show secure code")))
+    dev.wait_for(Sel(text="Secure code"))
+    dev.wait_for(Sel(desc="Secure pairing code"), timeout=30)
+    dev.tap(Sel(text="Done"))
+
+
+@test("verify_qr_scan_completes", needs=())
+def verify_scan(ctx: Context) -> None:
+    """SKIP by design: scanning the child's QR with the parent."""
+    ctx.skip("the parent must scan the child's QR with the camera (needs the emulator's virtual-scene "
+             "camera aimed at the other screen) or pick it from the gallery through the system photo "
+             "picker; neither is reliable from adb. verify_phone_flow_starts and child_secure_code_shows_qr "
+             "cover both ends.")

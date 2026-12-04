@@ -1,0 +1,213 @@
+package com.shahaabapps.shield.enforcement
+
+import android.content.Context
+import com.shahaabapps.core.model.BlockAttemptReason
+import com.shahaabapps.core.model.MultiWindowBlock
+import java.util.Calendar
+import java.util.TimeZone
+
+/**
+ * Why an app must be blocked right now: the name to show, the child-facing
+ * reason, and the [kind] the parent's blocked-app alert reports.
+ */
+internal data class BlockDecision(val label: String, val reason: String?, val kind: BlockAttemptReason)
+
+/**
+ * Decides whether an app must be blocked now: focus windows, install guard,
+ * new-app review and app rules, plus what covers an app's pop-up / split / PiP
+ * window. No side effects.
+ */
+internal class BlockDecider(
+    private val context: Context,
+    private val inputs: EnforcementInputs,
+    private val usageTracker: UsageTracker,
+    private val isSideloaded: (String) -> Boolean,
+) {
+    private val packageManager get() = context.packageManager
+
+    /**
+     * Whether [packageName] must be blocked now, and why (null = allowed). No side
+     * effects, so it serves the app in front and any other visible window alike.
+     */
+    fun decide(packageName: String): BlockDecision? {
+        if (!inputs.supervised) return null // device no longer supervised — no restrictions
+        if (packageName == context.packageName) return null
+        // Keyboards and the system UI are never "apps" to block, whatever the rule.
+        if (packageName in TRANSIENT_PACKAGES) return null
+
+        val now = TrustedClock.now()
+        // Parent-approved temporary exceptions. A grant only counts while it is at
+        // least as new as the app's last rule change, so re-blocking an app (which
+        // bumps updatedAtMillis) immediately voids a lingering approval.
+        val ruleUpdatedAt = inputs.rulesByPackage[packageName]?.updatedAtMillis ?: 0L
+        val grants = inputs.grants
+        val appAllowed = grants.appAllowed(packageName, now, ruleUpdatedAt)
+        val focusSuppressed = grants.focusSuppressed(now)
+
+        // Focus windows (Bedtime / School) block everything except essentials
+        // and the apps the parent allowlisted for the active window. A parent
+        // approval (this app, or a bedtime extension) lifts it temporarily.
+        val focusReason = activeFocusReason()
+        if (focusReason != null && !focusSuppressed && !appAllowed &&
+            packageName !in inputs.focusExempt && packageName !in activeFocusAllowed()
+        ) {
+            val kind = if (variantFor(focusReason) == BlockVariant.BEDTIME) BlockAttemptReason.BEDTIME else BlockAttemptReason.SCHOOL
+            return BlockDecision(appLabelFor(packageName), focusReason, kind)
+        }
+
+        // Install guard — launch-time block ONLY in blocklist mode (explicitly
+        // named apps the parent wants dead). Allowlist mode controls *installs*
+        // via the download quarantine and must NOT disable already-installed apps
+        // (doing so would block the launcher/other apps across the device).
+        val installGuard = inputs.installGuard
+        if (!installGuard.allowlist && installGuard.blocks(packageName) && isSideloaded(packageName)) {
+            return BlockDecision(
+                appLabelFor(packageName),
+                INSTALL_GUARD_REASON,
+                BlockAttemptReason.INSTALL_GUARD,
+            )
+        }
+
+        val rule = inputs.rulesByPackage[packageName]
+        if (rule == null) {
+            // A new app awaiting review, while the parent chose to block new apps:
+            // blocked until they decide (an approved ask lets it through meanwhile).
+            if (packageName in inputs.pendingPackages && newAppsBlocked() && !appAllowed) {
+                return BlockDecision(
+                    appLabelFor(packageName),
+                    "This new app is waiting for your parent to allow it.",
+                    BlockAttemptReason.REVIEW,
+                )
+            }
+            return null
+        }
+        // A parent-approved unlock / more-time lets this app through its rule
+        // (hard block or daily limit) until the grant expires.
+        if (appAllowed) return null
+        val usedMinutes = usageTracker.todayForegroundMinutes(packageName)
+        val decision = RuleEvaluator.evaluate(
+            rule,
+            usedMinutes,
+            Calendar.getInstance(TimeZone.getTimeZone(ChildZone.zone()))
+                .apply { timeInMillis = TrustedClock.now() },
+        )
+        return if (decision.block) {
+            BlockDecision(rule.appLabel.ifBlank { packageName }, decision.reason, decision.kind ?: BlockAttemptReason.BLOCKED)
+        } else {
+            null
+        }
+    }
+
+    /**
+     * What covers [pkg]'s pop-up / split / PiP window: its normal block (same
+     * wording and "Ask…" as BlockActivity), else the parent's "Block pop-up and
+     * split-screen view" when it applies now. Null = may stay open.
+     */
+    fun coverFor(pkg: String): WindowGuard.Cover? {
+        decide(pkg)?.let { d ->
+            val reason = d.reason ?: "It's off-limits right now."
+            val variant = variantFor(reason)
+            return WindowGuard.Cover(
+                pkg = pkg,
+                title = blockTitle(variant, d.label),
+                message = blockMessage(variant, d.label, reason),
+                reason = reason,
+                label = d.label,
+                kind = d.kind,
+                dark = variant == BlockVariant.BEDTIME,
+                askLabel = askLabelFor(variant),
+                ask = askRequestFor(variant, pkg, d.label, reason),
+            )
+        }
+        if (!multiWindowBlockedNow()) return null
+        // Calls (and the essentials kept during focus windows) always stay usable,
+        // and only real apps count, not system components without a launcher entry.
+        if (pkg in inputs.focusExempt || pkg in CALL_PACKAGES || packageManager.getLaunchIntentForPackage(pkg) == null) return null
+        return WindowGuard.Cover(
+            pkg = pkg,
+            title = "${appLabelFor(pkg)} can't open here",
+            message = MULTI_WINDOW_REASON,
+            reason = "multi-window off",
+            label = appLabelFor(pkg),
+            kind = BlockAttemptReason.MULTI_WINDOW,
+            dark = false,
+            askLabel = null,
+            ask = null,
+        )
+    }
+
+    /** Held-for-review apps are blocked, not supervised (parent's choice). */
+    fun newAppsBlocked(): Boolean =
+        ProtectionLocalStore.isBlockNewApps(context) && ProtectionLocalStore.isNewAppsBlocked(context)
+
+    fun appLabelFor(packageName: String): String {
+        inputs.rulesByPackage[packageName]?.appLabel?.takeIf { it.isNotBlank() }?.let { return it }
+        return runCatching {
+            packageManager.getApplicationInfo(packageName, 0).loadLabel(packageManager).toString()
+        }.getOrDefault(packageName)
+    }
+
+    /** The parent's pop-up / split-screen block applies right now. */
+    private fun multiWindowBlockedNow(): Boolean {
+        if (!inputs.supervised) return false
+        return when (inputs.multiWindowBlock) {
+            MultiWindowBlock.OFF -> false
+            MultiWindowBlock.ALWAYS -> true
+            // A bedtime extension lifts it along with the rest of the focus window.
+            MultiWindowBlock.FOCUS -> activeFocusReason() != null && inputs.grants.focusGrantUntil <= TrustedClock.now()
+        }
+    }
+
+    /** Returns a child-facing reason when a focus window is active now, else null. */
+    private fun activeFocusReason(): String? {
+        val now = ChildZone.now()
+        val minute = now.hour * 60 + now.minute
+        val iso = now.dayOfWeek.value // 1=Mon..7=Sun
+        val focus = inputs.focus
+        return when {
+            focus.bedtime.activeAt(minute, iso) -> "Bedtime — time to wind down 😴"
+            focus.school.activeAt(minute, iso) -> "School time — stay focused 📚"
+            // Added on this phone; shown (and alerted) like bedtime.
+            focus.schoolTimes.any { it.activeAt(minute, iso) } -> "School time — stay focused 📚"
+            focus.quietTimes.any { it.activeAt(minute, iso) } -> "Quiet time you set, like bedtime 😴"
+            else -> null
+        }
+    }
+
+    /** Packages the parent allowlisted for whichever focus window is active now. */
+    private fun activeFocusAllowed(): Set<String> {
+        val now = ChildZone.now()
+        val minute = now.hour * 60 + now.minute
+        val iso = now.dayOfWeek.value
+        val focus = inputs.focus
+        val allowed = mutableSetOf<String>()
+        if (focus.bedtime.activeAt(minute, iso)) allowed += focus.bedtime.allowedPackages
+        if (focus.school.activeAt(minute, iso)) allowed += focus.school.allowedPackages
+        return allowed
+    }
+
+    companion object {
+        /** Overlays that aren't "the app in front" (shade, keyboards). */
+        val TRANSIENT_PACKAGES = setOf(
+            "com.android.systemui",
+            "com.google.android.inputmethod.latin",
+            "com.samsung.android.honeyboard",
+            "com.touchtype.swiftkey",
+        )
+
+        private const val MULTI_WINDOW_REASON = "Pop-up and split-screen view are turned off by your parent."
+
+        /** Phone, dialer and emergency apps are never blocked for being in a pop-up. */
+        private val CALL_PACKAGES = setOf(
+            "com.android.phone",
+            "com.android.dialer",
+            "com.google.android.dialer",
+            "com.samsung.android.dialer",
+            "com.samsung.android.incallui",
+            "com.android.server.telecom",
+            "com.android.emergency",
+            "com.google.android.apps.safetyhub",
+            "com.samsung.android.emergency",
+        )
+    }
+}

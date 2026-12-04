@@ -1,5 +1,6 @@
 package com.shahaabapps.shield.enforcement
 
+import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -45,52 +46,13 @@ class UsageTracker @Inject constructor(
         val start = startOfTodayMillis()
         // Look back a little so an app opened before the day began still counts from the start of it.
         val events = runCatching { manager.queryEvents(start - LOOKBACK_MS, now) }.getOrNull() ?: return emptyMap()
-        val total = HashMap<String, Long>()
-        val openClasses = HashMap<String, MutableSet<String>>()
-        val openSince = HashMap<String, Long>()
-        var lastResumed: String? = null
-
-        fun close(pkg: String, at: Long) {
-            val since = openSince.remove(pkg) ?: return
-            openClasses.remove(pkg)
-            val from = maxOf(since, start)
-            if (at > from) total[pkg] = (total[pkg] ?: 0L) + (at - from)
-        }
-
-        val e = android.app.usage.UsageEvents.Event()
-        // The last moment the phone was known to be on, for a restart after it died.
-        var lastSeen = 0L
+        val list = ArrayList<AppEvent>()
+        val e = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
-            val pkg = e.packageName ?: continue
-            val ts = e.timeStamp
-            val before = lastSeen
-            lastSeen = maxOf(lastSeen, ts)
-            when (e.eventType) {
-                EVENT_RESUMED -> {
-                    val classes = openClasses.getOrPut(pkg) { HashSet() }
-                    if (classes.isEmpty()) openSince[pkg] = ts
-                    classes += e.className.orEmpty()
-                    lastResumed = pkg
-                }
-                EVENT_PAUSED, EVENT_STOPPED -> {
-                    val classes = openClasses[pkg] ?: continue
-                    classes -= e.className.orEmpty()
-                    if (classes.isEmpty()) close(pkg, ts)
-                }
-                // Screen off or a shutdown ends every session.
-                EVENT_SCREEN_OFF, EVENT_SHUTDOWN ->
-                    openSince.keys.toList().forEach { close(it, ts) }
-                // A start-up after the phone died (no shutdown logged): end what was open
-                // when it was last seen on, not now, or the hours it was off counted.
-                EVENT_STARTUP ->
-                    openSince.keys.toList().forEach { close(it, before) }
-            }
+            list += AppEvent(e.eventType, e.packageName, e.className, e.timeStamp)
         }
-        // Only the app last brought forward can still be open; an older one left
-        // "open" lost its close event and must not keep counting.
-        lastResumed?.let { pkg -> if (pkg in openSince) close(pkg, now) }
-        return total
+        return millisByPackage(list, start, now)
     }
 
     /**
@@ -104,14 +66,68 @@ class UsageTracker @Inject constructor(
         return dayStart + TrustedClock.minPhoneOffsetForDay(ChildZone.today().toString())
     }
 
-    private companion object {
-        const val LOOKBACK_MS = 6 * 60 * 60_000L
-        const val CACHE_MS = 3_000L
+    /** One usage event: its [type] (UsageEvents.Event's eventType), app, activity class and time. */
+    internal data class AppEvent(val type: Int, val packageName: String?, val className: String?, val timeStamp: Long)
+
+    internal companion object {
+        private const val LOOKBACK_MS = 6 * 60 * 60_000L
+        private const val CACHE_MS = 3_000L
         const val EVENT_RESUMED = 1
         const val EVENT_PAUSED = 2
         const val EVENT_SCREEN_OFF = 16
         const val EVENT_STOPPED = 23
         const val EVENT_SHUTDOWN = 26
         const val EVENT_STARTUP = 27
+
+        /**
+         * Foreground time per package from [events] (in time order), counted from
+         * [start] up to [now]: an app still open counts up to now.
+         */
+        fun millisByPackage(events: List<AppEvent>, start: Long, now: Long): Map<String, Long> {
+            val total = HashMap<String, Long>()
+            val openClasses = HashMap<String, MutableSet<String>>()
+            val openSince = HashMap<String, Long>()
+            var lastResumed: String? = null
+
+            fun close(pkg: String, at: Long) {
+                val since = openSince.remove(pkg) ?: return
+                openClasses.remove(pkg)
+                val from = maxOf(since, start)
+                if (at > from) total[pkg] = (total[pkg] ?: 0L) + (at - from)
+            }
+
+            // The last moment the phone was known to be on, for a restart after it died.
+            var lastSeen = 0L
+            for (e in events) {
+                val pkg = e.packageName ?: continue
+                val ts = e.timeStamp
+                val before = lastSeen
+                lastSeen = maxOf(lastSeen, ts)
+                when (e.type) {
+                    EVENT_RESUMED -> {
+                        val classes = openClasses.getOrPut(pkg) { HashSet() }
+                        if (classes.isEmpty()) openSince[pkg] = ts
+                        classes += e.className.orEmpty()
+                        lastResumed = pkg
+                    }
+                    EVENT_PAUSED, EVENT_STOPPED -> {
+                        val classes = openClasses[pkg] ?: continue
+                        classes -= e.className.orEmpty()
+                        if (classes.isEmpty()) close(pkg, ts)
+                    }
+                    // Screen off or a shutdown ends every session.
+                    EVENT_SCREEN_OFF, EVENT_SHUTDOWN ->
+                        openSince.keys.toList().forEach { close(it, ts) }
+                    // A start-up after the phone died (no shutdown logged): end what was open
+                    // when it was last seen on, not now, or the hours it was off counted.
+                    EVENT_STARTUP ->
+                        openSince.keys.toList().forEach { close(it, before) }
+                }
+            }
+            // Only the app last brought forward can still be open; an older one left
+            // "open" lost its close event and must not keep counting.
+            lastResumed?.let { pkg -> if (pkg in openSince) close(pkg, now) }
+            return total
+        }
     }
 }

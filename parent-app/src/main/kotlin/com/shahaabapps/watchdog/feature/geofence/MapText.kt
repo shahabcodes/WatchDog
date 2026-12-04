@@ -148,8 +148,8 @@ internal fun durationShort(minutes: Long): String {
     }
 }
 
-private val playbackTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val playbackDateFormatter = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())
+private val playbackTimeFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+private val playbackDateFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())
 
 internal fun timeLabel(millis: Long, zone: ZoneId = ZoneId.systemDefault()): String =
     Instant.ofEpochMilli(millis).atZone(zone).toLocalTime().format(playbackTimeFormatter)

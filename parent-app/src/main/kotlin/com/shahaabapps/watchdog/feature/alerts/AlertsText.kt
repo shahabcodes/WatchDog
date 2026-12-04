@@ -115,9 +115,9 @@ internal fun <T> groupByToday(
 internal fun millisToDate(millis: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
     Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
 
-private val clockFmt = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val timeFmt = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val dateFmt = DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault())
+private val clockFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+private val timeFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+private val dateFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault())
 
 internal fun clockLabel(minuteOfDay: Int): String =
     LocalTime.of(minuteOfDay / MINUTES_PER_HOUR, minuteOfDay % MINUTES_PER_HOUR).format(clockFmt)

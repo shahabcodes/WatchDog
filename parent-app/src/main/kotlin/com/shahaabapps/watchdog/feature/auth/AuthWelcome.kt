@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.auth
 
 import android.animation.ValueAnimator
+import android.os.Build
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -48,7 +49,7 @@ import com.shahaabapps.watchdog.R
 private fun LighthouseScene(modifier: Modifier = Modifier) {
     val reduceMotion = remember {
         try {
-            ValueAnimator.getDurationScale() == 0f
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ValueAnimator.getDurationScale() == 0f
         } catch (_: Throwable) {
             false
         }

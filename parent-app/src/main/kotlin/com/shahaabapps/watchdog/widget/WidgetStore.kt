@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.widget
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -194,6 +195,8 @@ object WidgetStore {
     }
 
     /** Signed out: forget everything shown on the home screen. */
+    // commit(), not apply(): the widgets redraw right after and must read the cleared prefs.
+    @SuppressLint("ApplySharedPref")
     fun clear(context: Context) {
         dir(context).listFiles()?.forEach { it.delete() }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit()
@@ -229,6 +232,8 @@ object WidgetStore {
     fun mapChildId(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_MAP_CHILD, null)
 
+    // commit(), not apply(): the map widgets redraw right after and must read the new child.
+    @SuppressLint("ApplySharedPref")
     fun setMapChildId(context: Context, childId: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_MAP_CHILD, childId).commit()
         changed()

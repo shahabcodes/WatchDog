@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The two gold beams, same viewBox as ic_lighthouse_scene so they overlay exactly.
      Full alpha here; the Welcome screen pulses the layer's alpha to glow and dim. -->
+<!-- A large Welcome-screen illustration, drawn once: bigger than 200dp by design. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="VectorRaster"
     android:width="300dp"
     android:height="263dp"
     android:viewportWidth="300"

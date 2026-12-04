@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -90,7 +91,7 @@ internal fun FrameDayWithoutFix(
 @Stable
 internal class DayPlayback(val progress: Animatable<Float, AnimationVector1D>) {
     var playing by mutableStateOf(false)
-    var speed by mutableStateOf(1f)
+    var speed by mutableFloatStateOf(1f)
 }
 
 /** Playback for the Map tab's Today view; resets when the day or data changes or Today is left. */

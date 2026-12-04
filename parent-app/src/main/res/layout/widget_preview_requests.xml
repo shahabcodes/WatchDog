@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Widget picker preview: one waiting ask with its buttons, as the placed widget (example content). -->
+<!-- Example content for the widget picker preview, not app text: it is never translated or read. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="HardcodedText"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/widget_preview_card" android:orientation="vertical" android:padding="14dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="4dp">
+        android:gravity="center_vertical" android:orientation="horizontal" android:layout_marginStart="4dp">
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:text="Requests" android:textColor="#FF0B1630" android:textSize="17sp" android:textStyle="bold" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -14,7 +17,8 @@
         <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
         <ImageView android:layout_width="32dp" android:layout_height="32dp"
             android:background="@drawable/widget_btn_secondary" android:padding="8dp"
-            android:src="@drawable/ic_widget_refresh" android:tint="#FF00133F" android:contentDescription="@null" />
+            android:src="@drawable/ic_widget_refresh" android:tint="#FF00133F" android:contentDescription="@null"
+            tools:ignore="UseAppTint" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="10dp" android:background="@drawable/widget_row"

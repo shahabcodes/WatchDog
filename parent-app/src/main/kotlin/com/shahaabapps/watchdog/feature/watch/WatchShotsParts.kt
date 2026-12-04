@@ -197,8 +197,8 @@ private fun Thumb(
     }
 }
 
-private val TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
+private val TIME: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+private val DAY: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
 
 internal fun timeOf(millis: Long): String = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(TIME)
 

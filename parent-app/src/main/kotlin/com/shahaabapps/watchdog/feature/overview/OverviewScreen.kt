@@ -46,6 +46,7 @@ import com.shahaabapps.watchdog.util.MapStyleViewModel
 @Composable
 fun OverviewScreen(
     onOpenMap: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenAlerts: () -> Unit = {},
     childNames: List<Pair<String, String>> = emptyList(),
     selectedId: String = "",
@@ -60,7 +61,6 @@ fun OverviewScreen(
     onOpenPhone: () -> Unit = {},
     /** A phone id's kid key (Brand.avatarColors seed), so avatars match every screen. */
     kidKeyOf: (String) -> String = { it },
-    modifier: Modifier = Modifier,
     viewModel: OverviewViewModel = hiltViewModel(),
     childLocksViewModel: ChildLocksViewModel = hiltViewModel(),
     mapStyleViewModel: MapStyleViewModel = hiltViewModel(),

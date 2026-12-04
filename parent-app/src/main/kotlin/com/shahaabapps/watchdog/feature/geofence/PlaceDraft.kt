@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.geofence
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -22,7 +23,7 @@ internal class PlaceDraft {
     var pending by mutableStateOf<Pair<Double, Double>?>(null)
 
     /** The new place's radius while its sheet is open, drawn live on the map. */
-    var pendingRadius by mutableStateOf(DEFAULT_RADIUS_M)
+    var pendingRadius by mutableFloatStateOf(DEFAULT_RADIUS_M)
     var area by mutableStateOf<List<Pair<Double, Double>>>(emptyList())
     var selectedIcon by mutableStateOf("home")
     var showCategorySheet by mutableStateOf(false)

@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -127,7 +128,7 @@ internal fun EditGeofenceEditor(
     onSave: (name: String, radius: Float, icon: String, trigger: GeofenceTrigger, active: Boolean) -> Unit,
 ) {
     var name by remember { mutableStateOf(geofence.name) }
-    var radius by remember { mutableStateOf(geofence.radiusMeters) }
+    var radius by remember { mutableFloatStateOf(geofence.radiusMeters) }
     var icon by remember { mutableStateOf(geofence.icon) }
     var notifyEnter by remember {
         mutableStateOf(geofence.active && geofence.trigger != GeofenceTrigger.EXIT)

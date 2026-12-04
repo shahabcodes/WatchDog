@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Widget picker preview: a dark street map tile like the live widget's (example art). -->
+<!-- Widget picker preview art at the widget's full size, drawn once by the launcher. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="VectorRaster"
     android:width="360dp" android:height="200dp" android:viewportWidth="360" android:viewportHeight="200">
     <clip-path android:pathData="M24,0h312a24,24 0,0 1,24 24v152a24,24 0,0 1,-24 24h-312a24,24 0,0 1,-24 -24v-152a24,24 0,0 1,24 -24z" />
     <path android:fillColor="#FF1C2333" android:pathData="M0,0h360v200h-360z" />

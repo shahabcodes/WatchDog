@@ -45,6 +45,7 @@ beforeEach(async () => {
     await setDoc(doc(db, `children/${CHILD}/appRules/a1`), { e: "x", enc: true, updatedAtMillis: 1 });
     await setDoc(doc(db, `children/${CHILD}/live/ring`), { active: true, message: "", nonce: "n", requestedAtMillis: 1 });
     await setDoc(doc(db, `publicKeys/${PARENT}`), { e2ePublicKey: "pk" });
+    await setDoc(doc(db, `publicKeys/${PARENT}/devices/dev1`), { e2ePublicKey: "pk", model: "Pixel" });
   });
 });
 
@@ -73,6 +74,21 @@ describe("attacks are refused", () => {
   });
   it("publicKeys cannot be listed", async () => {
     await assertFails(getDocs(collection(stranger(), "publicKeys")));
+  });
+  it("a parent's phones are visible only to them and their children", async () => {
+    await assertFails(getDocs(collection(stranger(), `publicKeys/${PARENT}/devices`)));
+    await assertFails(getDoc(doc(stranger(), `publicKeys/${PARENT}/devices/dev1`)));
+    await assertFails(getDocs(collection(as("otherParent"), `publicKeys/${PARENT}/devices`)));
+    await assertSucceeds(getDocs(collection(parent(), `publicKeys/${PARENT}/devices`)));
+    await assertSucceeds(getDocs(collection(child(), `publicKeys/${PARENT}/devices`)));
+  });
+  it("a child asked to link can read the asking parent's phones", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "children/child2"), { role: "CHILD", linkedParents: [] });
+      await setDoc(doc(ctx.firestore(), `children/child2/parentRequests/${PARENT}`), { email: "p@example.test" });
+    });
+    await assertSucceeds(getDocs(collection(as("child2", "anonymous"), `publicKeys/${PARENT}/devices`)));
+    await assertFails(getDocs(collection(as("child3", "anonymous"), `publicKeys/${PARENT}/devices`)));
   });
   it("child cannot approve its own request", async () => {
     await assertFails(updateDoc(doc(child(), `children/${CHILD}/requests/r1`), {
@@ -162,12 +178,15 @@ describe("attacks are refused", () => {
     await assertSucceeds(deleteDoc(doc(child(), `children/${CHILD}/ringImport/${PARENT}`)));
   });
   it("diagnostics: apps add their own bounded events and can't read any", async () => {
-    const ev = (uid) => ({ at: 1, atMillis: 1, expireAt: 1, level: "WARN", tag: "e2ee", message: "m", exception: "",
+    const ev = (uid) => ({ at: 1, atMillis: 1, expireAt: Timestamp.fromMillis(Date.now() + 30 * 86400000), level: "WARN", tag: "e2ee", message: "m", exception: "",
       uid, install: "i", app: "com.shahaabapps.watchdog", version: "0.1.0", model: "Pixel", sdk: 35 });
     await assertSucceeds(setDoc(doc(parent(), "diagEvents/e1"), ev(PARENT)));
     await assertFails(setDoc(doc(parent(), "diagEvents/e2"), ev(CHILD)));
     await assertFails(setDoc(doc(parent(), "diagEvents/e3"), { ...ev(PARENT), message: "x".repeat(501) }));
     await assertFails(setDoc(doc(parent(), "diagEvents/e4"), { ...ev(PARENT), extra: 1 }));
+    // Kept 30 days: an expiry years ahead would keep the row forever.
+    await assertFails(setDoc(doc(parent(), "diagEvents/e5"), { ...ev(PARENT), expireAt: Timestamp.fromMillis(4102444800000) }));
+    await assertFails(setDoc(doc(parent(), "diagEvents/e6"), { ...ev(PARENT), expireAt: 1 }));
     await assertFails(getDoc(doc(parent(), "diagEvents/e1")));
     await assertFails(getDocs(collection(child(), "diagEvents")));
   });

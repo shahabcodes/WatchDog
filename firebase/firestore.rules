@@ -29,10 +29,17 @@ service cloud.firestore {
       // A parent's last phone signing out removes the shared key.
       allow delete: if request.auth != null && request.auth.uid == uid;
 
-      // One key per Watch Dog install. A child lists a linked parent's devices
-      // (the uid must already be known; this doesn't enumerate accounts).
+      // One key per Watch Dog install. Readable by the parent, a child linked to
+      // them, and a child they've asked to link with (it pins the keys when it
+      // approves). Any signed-in account could list them before, revealing a
+      // parent's phones to anyone who knew the uid.
       match /devices/{deviceId} {
-        allow read: if request.auth != null;
+        allow read: if request.auth != null && (
+          request.auth.uid == uid
+          || (exists(/databases/$(database)/documents/children/$(request.auth.uid))
+              && uid in get(/databases/$(database)/documents/children/$(request.auth.uid)).data.get('linkedParents', []))
+          || exists(/databases/$(database)/documents/children/$(request.auth.uid)/parentRequests/$(uid))
+        );
         allow delete: if request.auth != null && request.auth.uid == uid;
         allow create, update: if request.auth != null && request.auth.uid == uid
           && request.resource.data.keys().hasOnly(['e2ePublicKey', 'aad2', 'model', 'updatedAt'])
@@ -81,7 +88,10 @@ service cloud.firestore {
         && request.resource.data.install is string && request.resource.data.install.size() <= 64
         && request.resource.data.app is string && request.resource.data.app.size() <= 64
         && request.resource.data.version is string && request.resource.data.version.size() <= 32
-        && request.resource.data.model is string && request.resource.data.model.size() <= 60;
+        && request.resource.data.model is string && request.resource.data.model.size() <= 60
+        // Kept 30 days (TTL on expireAt); a later date would keep the row forever.
+        && request.resource.data.expireAt is timestamp
+        && request.resource.data.expireAt <= request.time + duration.value(31, 'd');
     }
 
     // A restore waiting for the other parents (written by restoreChild). The

@@ -84,9 +84,9 @@ object Walkthrough {
         step(ACTIVITY, "rule.save", "Save", "Sends the rule to your child's phone. Limits and hours follow your child's time zone from Focus times.", scene = "activity.rule"),
 
         // ---- Notifications (the bell) ----
-        step(ALERTS, "alerts.title", "Notifications", "Requests and place alerts for this child. Safety alerts arrive only as phone notifications."),
-        step(ALERTS, "alerts.request", "A request", "Tap \"Approve\" and pick how long, or \"Not now\" to turn it down. Nothing changes until you confirm."),
-        step(ALERTS, "alerts.history", "Place history", "\"TODAY\" and \"EARLIER\" list arrivals and departures."),
+        step(ALERTS, "alerts.title", "Notifications", "Asks, blocked apps and place alerts for this child. Safety alerts arrive only as phone notifications."),
+        step(ALERTS, "alerts.request", "An ask", "Your child's ask, with the app and when it came in. Approve or answer \"Not now\" right here."),
+        step(ALERTS, "alerts.history", "History", "\"TODAY\" and \"EARLIER\" list answered asks with what you decided, blocked apps your child tried to open, and arrivals and departures."),
         step(ALERTS, "alerts.clear", "Clear all", "Deletes this history straight away, for every parent."),
 
         // ---- Your children sheet ----

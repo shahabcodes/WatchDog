@@ -577,6 +577,8 @@ fun GeofenceScreen(
                     )
                 }
                 Spacer(Modifier.weight(1f))
+                com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(if (historyMode) com.shahaabapps.watchdog.feature.guide.FeatureGuides.TODAY else com.shahaabapps.watchdog.feature.guide.FeatureGuides.MAP, onMap = true)
+                Spacer(Modifier.width(Spacing.sm))
                 // Round + button in both modes; tap to pick what to add.
                 Box(Modifier.tourTarget("map.add")) {
                     AddPlaceChip(

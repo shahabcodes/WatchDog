@@ -49,7 +49,7 @@ fun DiagnosticsScreen(
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.refresh() }
 
     Column(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
-        GuardianHeader(title = "Diagnostics", onBack = onBack)
+        GuardianHeader(title = "Diagnostics", onBack = onBack) { com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(com.shahaabapps.watchdog.feature.guide.FeatureGuides.DIAGNOSTICS) }
         Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             CupertinoCard(modifier = Modifier.tourTarget("diag.collect")) {
                 CupertinoListRow(

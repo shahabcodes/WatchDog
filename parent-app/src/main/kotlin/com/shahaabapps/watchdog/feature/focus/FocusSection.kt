@@ -157,7 +157,10 @@ fun FocusEditor(
             .padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text("Focus times", style = MaterialTheme.typography.headlineMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Focus times", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(com.shahaabapps.watchdog.feature.guide.FeatureGuides.FOCUS)
+        }
         Text(
             "Apps are blocked on ${childName.ifBlank { "your child" }}'s phone during these hours. Phone calls still work, " +
                 "plus any apps you allow for each one.",

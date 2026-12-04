@@ -247,6 +247,7 @@ private fun AlertsScreenContent(
                         }
                     }
                 }
+                com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(com.shahaabapps.watchdog.feature.guide.FeatureGuides.BELL)
                 if (history.isNotEmpty()) {
                     Text(
                         "Clear all",

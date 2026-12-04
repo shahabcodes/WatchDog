@@ -62,6 +62,7 @@ fun SettingsScreen(
     val resetMessage by viewModel.resetMessage.collectAsStateWithLifecycle()
     val sendingReset by viewModel.sendingReset.collectAsStateWithLifecycle()
     var confirmReset by remember { mutableStateOf(false) }
+    var confirmSignOut by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -70,7 +71,7 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        GuardianHeader(title = "Settings", onBack = onBack)
+        GuardianHeader(title = "Settings", onBack = onBack) { com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(com.shahaabapps.watchdog.feature.guide.FeatureGuides.SETTINGS) }
 
         ThemeSettingsSection(
             mode = mode,
@@ -166,7 +167,8 @@ fun SettingsScreen(
                 title = "Sign out",
                 leadingIcon = Icons.Filled.Logout,
                 showDivider = false,
-                onClick = viewModel::signOut,
+                // Asks first: one stray tap signed out straight away.
+                onClick = { confirmSignOut = true },
                 modifier = Modifier.tourTarget("settings.signout"),
             )
         }
@@ -176,6 +178,16 @@ fun SettingsScreen(
             tagline = "Parental controls for your family.",
             modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.about"),
             credits = { com.shahaabapps.watchdog.ui.AnimationCredits() },
+        )
+    }
+
+    if (confirmSignOut) {
+        ConfirmDialog(
+            title = "Sign out?",
+            message = "This phone stops getting alerts until you sign in again.",
+            confirmText = "Sign out",
+            onConfirm = { confirmSignOut = false; viewModel.signOut() },
+            onDismiss = { confirmSignOut = false },
         )
     }
 

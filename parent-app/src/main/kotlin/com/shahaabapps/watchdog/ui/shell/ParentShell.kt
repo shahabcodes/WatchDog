@@ -375,6 +375,7 @@ fun ParentShell(
                 when {
                     Tab.entries.any { it.route == screen } -> switchTab("$screen/$child")
                     screen == "alerts" -> navController.navigate("alerts/$child") { launchSingleTop = true }
+                    screen == "phone" -> navController.navigate("phone/$child") { launchSingleTop = true }
                     // Stepping back to a screen still on the stack pops to it instead of stacking a copy.
                     !navController.popBackStack(screen, inclusive = false) ->
                         navController.navigate(screen) { launchSingleTop = true }
@@ -436,6 +437,16 @@ fun ParentShell(
     val exitGuide: () -> Unit = {
         guidePrefs.markSeen()
         if (!navController.popBackStack("guide?tour={tour}", inclusive = true)) navController.popBackStack()
+    }
+    // A chapter's "Show me": leave the guide and run that feature's live guide,
+    // which moves to its screen by itself.
+    val showFeatureGuide: (String) -> Unit = { id ->
+        exitGuide()
+        if (id == com.shahaabapps.watchdog.feature.guide.FeatureGuides.INSTALLS) {
+            navController.navigate("installguard/$lastChildId?guide=true") { launchSingleTop = true }
+        } else if (!tour.active) {
+            tour.start(com.shahaabapps.watchdog.feature.guide.FeatureGuides.steps(id))
+        }
     }
 
     if (showMfaOffNotice) {
@@ -613,6 +624,7 @@ fun ParentShell(
                     childName = selectedKid.name,
                     onBack = { navController.popBackStack() },
                     onExit = exitGuide,
+                    onShowMe = showFeatureGuide,
                 )
             }
             composable("security") {
@@ -1336,7 +1348,7 @@ private fun QrScanner(
 }
 
 @Composable
-private fun SimpleHeader(title: String, onBack: () -> Unit) {
+private fun SimpleHeader(title: String, onBack: () -> Unit, guide: String? = null) {
     Surface(color = AppTheme.colors.card) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -1357,8 +1369,9 @@ private fun SimpleHeader(title: String, onBack: () -> Unit) {
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(start = 4.dp),
+                modifier = Modifier.padding(start = 4.dp).weight(1f),
             )
+            guide?.let { com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(it) }
         }
     }
 }
@@ -1554,7 +1567,7 @@ private fun ManageChildrenScreen(
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     TourScroller(listState)
     Column(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
-        SimpleHeader(title = "Children", onBack = onBack)
+        SimpleHeader(title = "Children", onBack = onBack, guide = com.shahaabapps.watchdog.feature.guide.FeatureGuides.CHILDREN)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxWidth(),
@@ -1642,6 +1655,7 @@ private fun ManageChildrenScreen(
                             androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 if (first) TourLayer()
                                 androidx.compose.material3.DropdownMenuItem(
+                                    modifier = Modifier.tour("menu.rename"),
                                     text = { Text("Rename") },
                                     onClick = { menu = false; renaming = true },
                                     leadingIcon = { androidx.compose.material3.Icon(Icons.Filled.Edit, contentDescription = null, tint = AppTheme.colors.accent) },
@@ -1712,7 +1726,7 @@ private fun ManageChildrenScreen(
                     )
                     androidx.compose.material3.OutlinedButton(
                         onClick = { merging = emptySet() },
-                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
+                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs).tourTarget("manage.merge"),
                     ) {
                         androidx.compose.material3.Icon(Icons.Filled.PhoneAndroid, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text("  Merge with another phone")

@@ -184,8 +184,10 @@ fun UsageScreen(
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                     )
+                    Spacer(Modifier.weight(1f))
+                    com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(com.shahaabapps.watchdog.feature.guide.FeatureGuides.APPS)
                 }
                 Text(
                     "Screen time today",

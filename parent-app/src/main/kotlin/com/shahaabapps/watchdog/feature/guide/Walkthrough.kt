@@ -26,8 +26,8 @@ object Walkthrough {
     val steps: List<TourStep> = listOf(
         // ---- Home ----
         step(HOME, "home.switcher", "Switch children", "Tap the name pill to open \"Your children\". Pick a child and the whole app switches to them."),
-        step(HOME, "home.bell", "Notifications", "The bell opens this child's requests and place alerts. Its orange dot is always there, so it doesn't mean unread alerts."),
-        step(HOME, "home.verify", "Finish securing", "Tap \"Verify\", then scan the code from Shield → Me → Settings → \"Show secure code\" on your child's phone. The banner goes once it's verified."),
+        step(HOME, "home.bell", "Notifications", "The bell opens this child's requests and place alerts. A red dot means an ask is waiting for you."),
+        step(HOME, "home.verify", "Finish securing", "Tap \"Verify\", then scan the code from Shield → Me → Settings → \"Show secure code\" on your child's phone. The banner names the phone and goes once it's verified."),
         step(HOME, "home.hero", "The live map", "Where your child is right now. Tap it to open the Map tab, or swipe down on Home for a fresh location."),
         step(HOME, "home.status", "Status at a glance", "\"Online\" or \"Offline\", the place they're at (or \"Outside known areas\"), their battery and when it last updated."),
         step(HOME, "nav.bar", "Getting around", "\"Dashboard\" is the overview, \"Map\" shows places and live location, \"Apps\" shows screen time and app rules. All three follow the child you picked."),
@@ -40,7 +40,7 @@ object Walkthrough {
         step(HOME, "focus.zone", "Time zone", "Schedules follow your child's home time zone. Tap to pick \"Use the phone's zone\" or search for a city; it saves straight away.", scene = "home.focus"),
         step(HOME, "focus.bedtime", "Bedtime", "Switch it on, tap \"Start\" or \"End\" to pick times, and tap M T W T F S S for the days. \"Allowed apps\" stay usable.", scene = "home.focus"),
         step(HOME, "focus.school", "School", "Works like Bedtime: apps are blocked during these hours, but phone calls still work.", scene = "home.focus"),
-        step(HOME, "focus.save", "Save", "Sends both modes to your child's phone. Swipe the sheet away without saving and your changes are lost.", scene = "home.focus"),
+        step(HOME, "focus.save", "Save", "Sends both to your child's phone.", scene = "home.focus"),
 
         // ---- Home cards ----
         step(HOME, "home.protectionIncomplete", "Protection incomplete", "Appears when something is off on your child's phone, like app blocking or a fake-location app. Most fixes are in Shield → Me → SET UP."),
@@ -50,10 +50,10 @@ object Walkthrough {
         step(HOME, "shot.capture", "See their screen", "Tap \"Capture\" for a snapshot of what's on their screen now. It needs the phone online and Accessibility on for Shield."),
         step(HOME, "shot.gallery", "Your screenshots", "Tap one to open it full screen. \"Save all\" copies them to Pictures/WatchDog; they're kept on this phone for 14 days."),
         step(HOME, "home.focusCard", "Focus times", "Your Bedtime and School schedules at a glance. Tap to edit them."),
-        step(HOME, "home.protection", "Prevent uninstall", "Set a removal PIN so Shield can't be removed, lock Shield's settings, block new apps and choose your safety alerts."),
+        step(HOME, "home.protection", "Prevent uninstall", "Set a removal PIN so Shield can't be removed, lock Shield's settings, choose what happens to new apps (including installs from outside the Play Store), and pick your safety alerts."),
 
         step(HOME, "home.week", "This week", "A 7-day screen-time chart with the daily average."),
-        step(HOME, "home.permRequest", "Request", "Sends your child an \"Action needed\" notification that opens the right setting."),
+        step("phone", "home.permRequest", "Request", "On the Phone screen: sends your child an \"Action needed\" notification that opens the right setting."),
         step(HOME, "home.bedtime", "Next focus window", "When Bedtime or School next starts, and when apps unpause."),
 
         // ---- Map ----
@@ -93,7 +93,7 @@ object Walkthrough {
         step(HOME, "sheet.child", "Your children", "Tap a child to switch the whole app to them. The tick marks who you're viewing.", scene = "home.sheet"),
         step(HOME, "sheet.add", "Add child", "Pair another phone by scanning its Shield code.", scene = "home.sheet"),
         step(HOME, "sheet.manage", "Manage children", "Parents, restoring a reinstalled phone, and removing a child.", scene = "home.sheet"),
-        step(HOME, "sheet.guide", "App guide", "Starts this walk-through again any time.", scene = "home.sheet"),
+        step(HOME, "sheet.guide", "App guide", "Opens the readable guide. Each chapter has \"Show me\" to walk you through that screen, and the full walk-through is offered there too.", scene = "home.sheet"),
         step(HOME, "sheet.settings", "Settings", "Appearance, map style, your account and signing out. Also the gear next to the bell.", scene = "home.sheet"),
 
         // ---- Manage children ----
@@ -115,7 +115,7 @@ object Walkthrough {
         step(SETTINGS, "settings.guide", "App guide", "Starts this walk-through again."),
         step(SETTINGS, "settings.readGuide", "Read the full guide", "Every screen explained in short chapters, with tips."),
         step(SETTINGS, "settings.diagnostics", "Diagnostics", "A log of errors and actions to help fix problems."),
-        step(SETTINGS, "settings.signout", "Sign out", "Works at once, without asking. This phone stops getting alerts."),
+        step(SETTINGS, "settings.signout", "Sign out", "Asks first, then signs you out. This phone stops getting alerts until you sign in again."),
         step(SETTINGS, "settings.about", "About", "Your version number and what's new."),
 
         // ---- Diagnostics ----

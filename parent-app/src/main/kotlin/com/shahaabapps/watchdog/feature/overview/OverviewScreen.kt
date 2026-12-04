@@ -171,6 +171,7 @@ fun OverviewScreen(
     // pages through the dashboard to find cards further down.
     TourScene("home.sheet") { showChildSheet = it }
     TourScene("home.focus") { showFocusSheet = it }
+    TourScene("home.protection") { showProtectionSheet = it }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     TourScroller(listState)
 
@@ -298,7 +299,7 @@ fun OverviewScreen(
         // Screen capture.
         item(key = "screen") {
             Box(Modifier.padding(horizontal = Spacing.lg)) {
-                DashSection("Screen") {
+                DashSection("Screen", guide = com.shahaabapps.watchdog.feature.guide.FeatureGuides.SCREENSHOTS) {
                     com.shahaabapps.watchdog.feature.screenshot.ScreenshotSection()
                 }
             }
@@ -459,6 +460,7 @@ fun OverviewScreen(
             properties = androidx.compose.material3.ModalBottomSheetProperties(shouldDismissOnBackPress = !protectionDirty),
         ) {
             androidx.activity.compose.BackHandler(enabled = protectionDirty) { askDiscard = true }
+            TourLayer()
             ProtectionEditor(
                 initialAlerts = protectionAlerts,
                 initial = protection,
@@ -708,11 +710,14 @@ private fun HomeTopRow(
         }
         // Settings (reachable only through the child switcher before) and the bell, together at the end.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp)) {
+        // This screen's live guide.
+        com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(com.shahaabapps.watchdog.feature.guide.FeatureGuides.DASHBOARD, onMap = true)
+        Spacer(Modifier.width(8.dp))
         Surface(
             shape = CircleShape,
             color = AppTheme.colors.card,
             border = androidx.compose.foundation.BorderStroke(1.dp, AppTheme.colors.separator),
-            modifier = Modifier.size(48.dp).clickable(onClick = onOpenSettings),
+            modifier = Modifier.size(48.dp).tourTarget("home.settings").clickable(onClick = onOpenSettings),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onBackground)
@@ -1926,17 +1931,21 @@ private fun Modifier.dashReveal(): Modifier {
 }
 
 @Composable
-private fun DashSection(title: String, content: @Composable () -> Unit) {
+private fun DashSection(title: String, guide: String? = null, content: @Composable () -> Unit) {
     Column(modifier = Modifier.dashReveal(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = AppTheme.colors.accent,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.5.sp,
-            modifier = Modifier.padding(start = Spacing.xs),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = AppTheme.colors.accent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.5.sp,
+                modifier = Modifier.padding(start = Spacing.xs).weight(1f),
+            )
+            // A section's own live guide (its "?"), where it has one.
+            guide?.let { com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(it) }
+        }
         content()
     }
 }
@@ -2072,8 +2081,11 @@ private fun ProtectionEditor(
             .padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text("Protection", style = MaterialTheme.typography.headlineMedium)
-        CupertinoCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Protection", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(com.shahaabapps.watchdog.feature.guide.FeatureGuides.PROTECTION)
+        }
+        CupertinoCard(modifier = Modifier.tourTarget("prot.uninstall")) {
             CupertinoListRow(
                 title = "Prevent uninstall",
                 subtitle = "Shield can't be removed without the PIN",
@@ -2126,7 +2138,7 @@ private fun ProtectionEditor(
                 }
             }
         }
-        CupertinoCard {
+        CupertinoCard(modifier = Modifier.tourTarget("prot.lock")) {
             CupertinoListRow(
                 title = "Lock Shield's settings",
                 subtitle = "Keeps your child out of the phone's Settings pages that switch Shield off " +
@@ -2136,7 +2148,7 @@ private fun ProtectionEditor(
             )
         }
         Text("New apps", style = MaterialTheme.typography.titleMedium)
-        CupertinoCard {
+        CupertinoCard(modifier = Modifier.tourTarget("prot.newApps")) {
             Column {
                 val newAppOptions = listOf(
                     Triple(
@@ -2186,9 +2198,9 @@ private fun ProtectionEditor(
                 }
             }
         }
-        MultiWindowBlockPicker(multiWindowBlock) { multiWindowBlock = it }
+        Box(Modifier.tourTarget("prot.popups")) { MultiWindowBlockPicker(multiWindowBlock) { multiWindowBlock = it } }
         Text("Alerts", style = MaterialTheme.typography.titleMedium)
-        CupertinoCard {
+        CupertinoCard(modifier = Modifier.tourTarget("prot.alerts")) {
             Column {
                 AlertRow("Protection turned off", "App blocking, screen-time tracking or uninstall protection was switched off", alerts.protectionOff) {
                     alerts = alerts.copy(protectionOff = it)
@@ -2220,6 +2232,7 @@ private fun ProtectionEditor(
         CupertinoPrimaryButton(
             text = "Save",
             enabled = canSave,
+            modifier = Modifier.tourTarget("prot.save"),
             onClick = {
                 // Only send a new PIN when the parent actually entered one; otherwise
                 // keep the stored hash (toggling protection off keeps the PIN).
@@ -2441,12 +2454,15 @@ fun PhoneScreen(
     val uninstallWanted by viewModel.uninstallProtectionWanted.collectAsStateWithLifecycle()
     val loc by viewModel.childLocation.collectAsStateWithLifecycle()
     val locStatus by viewModel.locationStatus.collectAsStateWithLifecycle()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    TourScroller(listState)
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         com.shahaabapps.core.ui.components.GuardianHeader(
             title = phoneOf(state.childName).replaceFirstChar { it.uppercase() },
             onBack = onBack,
-        )
+        ) { com.shahaabapps.watchdog.feature.guide.ShowMeHowButton(com.shahaabapps.watchdog.feature.guide.FeatureGuides.PHONE) }
         androidx.compose.foundation.lazy.LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.xl,
@@ -2454,14 +2470,14 @@ fun PhoneScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             item(key = "battery") {
-                DashSection("Battery") {
+                Box(Modifier.tourTarget("phone.battery")) { DashSection("Battery") {
                     BatteryCard(
                         percentNow = state.batteryPercent,
                         charging = state.charging,
                         drainPerHour = state.batteryDrainPerHour,
                         stats = state.batteryStats,
                     )
-                }
+                } }
             }
             if (state.temperatureTenthsC > 0 || state.batteryStats?.hourly?.any { it.tempTenthsC > 0 } == true) {
                 item(key = "temperature") {
@@ -2471,7 +2487,7 @@ fun PhoneScreen(
                 }
             }
             item(key = "location") {
-                DashSection("Location health") {
+                Box(Modifier.tourTarget("phone.location")) { DashSection("Location health") {
                     LocationHealthCard(
                         online = state.online,
                         lastSeenMillis = state.lastSeenMillis,
@@ -2479,23 +2495,23 @@ fun PhoneScreen(
                         perms = state.permissions,
                         status = locStatus,
                     )
-                }
+                } }
             }
             item(key = "tracking") {
-                DashSection("Location tracking") {
+                Box(Modifier.tourTarget("phone.tracking")) { DashSection("Location tracking") {
                     TrackingCard(mode = trackingMode, onSelect = { viewModel.setTrackingMode(it) })
-                }
+                } }
             }
             state.permissions?.let { perms ->
                 item(key = "permissions") {
-                    DashSection("Permissions") {
+                    Box(Modifier.tourTarget("phone.permissions")) { DashSection("Permissions") {
                         PermissionsCard(
                             perms,
                             showStorage = installGuardEnabled,
                             uninstallWanted = uninstallWanted,
                             onRequest = { viewModel.requestPermission(it) },
                         )
-                    }
+                    } }
                 }
             }
         }

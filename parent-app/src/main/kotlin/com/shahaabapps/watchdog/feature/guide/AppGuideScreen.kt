@@ -457,6 +457,8 @@ fun AppGuideChapterScreen(
     childName: String?,
     onBack: () -> Unit,
     onExit: () -> Unit,
+    /** Runs a chapter's live guide over the real screen (a [FeatureGuides] id). */
+    onShowMe: ((String) -> Unit)? = null,
 ) {
     val chapters = AppGuideContent.chapters
     val context = LocalContext.current
@@ -519,6 +521,24 @@ fun AppGuideChapterScreen(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f).padding(start = 14.dp),
             )
+            // This chapter on the real screen, when it has a live guide.
+            val liveGuide = FeatureGuides.forChapter(chapters[pagerState.currentPage].id)
+            if (onShowMe != null && liveGuide != null) {
+                Text(
+                    "Show me",
+                    color = LighthouseColors.NavyDeep,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .padding(end = 10.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(AppTheme.colors.gold)
+                        .clickable(role = Role.Button) { onShowMe(liveGuide) }
+                        .heightIn(min = 40.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .semantics { contentDescription = "Show me this on the screen" },
+                )
+            }
             NavyCircleButton(
                 Icons.AutoMirrored.Filled.FormatListBulleted,
                 contentDescription = "Jump to a chapter",

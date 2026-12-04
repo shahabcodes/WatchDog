@@ -1,0 +1,161 @@
+package com.shahaabapps.watchdog.feature.guide
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.tour.LocalTour
+import com.shahaabapps.core.ui.tour.TourStep
+
+/**
+ * One short live guide per feature: coach marks over the real controls, started
+ * from a "Show me how" button on that feature's screen or from its chapter in the
+ * App guide. Built from [Walkthrough]'s steps (the same wording) plus steps for
+ * screens the walk-through doesn't cover. A step whose control isn't showing is
+ * skipped by the tour, as in the walk-through.
+ */
+object FeatureGuides {
+    const val DASHBOARD = "dashboard"
+    const val FOCUS = "focus"
+    const val PROTECTION = "protection"
+    const val SCREENSHOTS = "screenshots"
+    const val PHONE = "phone"
+    const val MAP = "map"
+    const val TODAY = "today"
+    const val APPS = "apps"
+    const val BELL = "bell"
+    const val CHILDREN = "children"
+    const val SETTINGS = "settings"
+    const val DIAGNOSTICS = "diagnostics"
+    /** App installs keeps its own guide ([com.shahaabapps.watchdog.feature.installguard.InstallGuide]). */
+    const val INSTALLS = "installs"
+
+    // Screen keys understood by ParentShell's TourNavigator.
+    private const val HOME = "overview"
+    private const val PHONE_SCREEN = "phone"
+    private const val ALERTS = "alerts"
+
+    private fun step(screen: String, target: String, title: String, text: String, scene: String? = null, id: String = target) =
+        TourStep(id = id, screen = screen, target = target, title = title, text = text, scene = scene)
+
+    /** Steps the walk-through doesn't have (new screens and controls). */
+    private val extra: Map<String, TourStep> = listOf(
+        step(HOME, "home.settings", "Settings", "Appearance, map style, your account and signing out."),
+        // Protection sheet
+        step(HOME, "prot.uninstall", "Prevent uninstall", "Switch it on and set a removal PIN: Shield then can't be removed without it. Keep the PIN somewhere safe.", scene = "home.protection"),
+        step(HOME, "prot.lock", "Lock Shield's settings", "Keeps your child out of the Settings pages that switch Shield off. Pages for permissions you request from Watch Dog still open, until they're granted.", scene = "home.protection"),
+        step(HOME, "prot.newApps", "New apps", "Choose what happens to apps your child installs: blocked or supervised until you review them, or allowed. \"Apps from outside the Play Store\" blocks sideloaded installs and updates.", scene = "home.protection"),
+        step(HOME, "prot.popups", "Pop-ups and split screen", "\"Allow pop-ups\", \"Block during Focus times\" or \"Always block\". Blocked windows are covered and closed.", scene = "home.protection"),
+        step(HOME, "prot.alerts", "Alerts", "Pick which warnings reach you: protection turned off, clock changed, fake GPS, travelling, not checking in, blocked app attempts.", scene = "home.protection"),
+        step(HOME, "prot.save", "Save", "Nothing changes until you tap Save. Closing the sheet with changes asks before discarding them.", scene = "home.protection"),
+        // Phone screen
+        step(PHONE_SCREEN, "phone.battery", "Battery", "The level, whether it's charging or how fast it drains, and recent hours. Tap the arrow for an hour-by-hour list."),
+        step(PHONE_SCREEN, "phone.location", "Location health", "A green tick means location is updating normally. An orange icon explains the problem and how to fix it on their phone; problems also show on the dashboard."),
+        step(PHONE_SCREEN, "phone.tracking", "Location tracking", "\"Saver\", \"Balanced\" or \"High\". \"Balanced\" is recommended: precise while moving, light on battery when still."),
+        step(PHONE_SCREEN, "phone.permissions", "Permissions", "What Shield is allowed to do on their phone. Tap \"Request\" on a missing one: your child gets a notification that opens the right setting."),
+        // Bell: the ask card's controls (one card, three steps)
+        step(ALERTS, "alerts.request", id = "alerts.approve", title = "Approve", text = "One tap gives what your child asked for, or 30 minutes. \"Other options\" lists other lengths, \"Until a time\", and for a blocked app \"Always\" or \"Supervised\"."),
+        step(ALERTS, "alerts.request", id = "alerts.notNow", title = "Not now", text = "Turns the ask down straight away; tap \"Undo\" within a few seconds to take it back. Your child is told kindly and can ask again later."),
+        // Manage children
+        step("manage", "menu.rename", "Rename", "Changes the child's name in both apps.", scene = "manage.menu"),
+        step("manage", "manage.merge", "Merge phones", "One child with two phones? Merge them so they show as one child and share rules."),
+    ).associateBy { it.id }
+
+    private val walk: Map<String, TourStep> by lazy { Walkthrough.steps.associateBy { it.id } }
+
+    private fun pick(vararg ids: String): List<String> = ids.toList()
+
+    /** Whether a step id exists (tests check every guide's ids do). */
+    internal fun resolves(stepId: String): Boolean = extra.containsKey(stepId) || walk.containsKey(stepId)
+
+    /** The steps of the guide named [id] (one of the constants above), or empty. */
+    fun steps(id: String): List<TourStep> = ids(id).mapNotNull { extra[it] ?: walk[it] }
+
+    /** The step ids of the guide named [id], in order. */
+
+    internal fun ids(id: String): List<String> = when (id) {
+        DASHBOARD -> pick(
+            "home.switcher", "home.settings", "home.bell", "home.hero", "home.status", "nav.bar",
+            "home.ring", "home.locate", "home.refresh", "home.focus",
+            "home.protectionIncomplete", "home.screentime", "home.pendingApps",
+            "home.focusCard", "home.protection", "home.week", "home.phone", "home.bedtime",
+        )
+        FOCUS -> pick("home.focus", "focus.bedtime", "focus.school", "focus.zone", "focus.save")
+        PROTECTION -> pick("home.protection", "prot.uninstall", "prot.lock", "prot.newApps", "prot.popups", "prot.alerts", "prot.save")
+        SCREENSHOTS -> pick("shot.capture", "shot.gallery")
+        PHONE -> pick("phone.battery", "phone.location", "phone.tracking", "phone.permissions")
+        MAP -> pick(
+            "map.mode", "map.fresh", "map.recenter", "map.add", "add.categories", "add.area",
+            "map.places", "places.list", "places.recent",
+        )
+        TODAY -> pick("map.mode", "today.pickers", "today.sheet", "today.play", "today.speed", "today.fit")
+        APPS -> pick(
+            "activity.total", "activity.search", "activity.sort", "activity.app", "activity.waiting",
+            "rule.block", "rule.limit", "rule.hours", "rule.save",
+        )
+        BELL -> pick("alerts.title", "alerts.request", "alerts.approve", "alerts.notNow", "alerts.history", "alerts.clear")
+        CHILDREN -> pick(
+            "sheet.child", "sheet.add", "sheet.manage",
+            "manage.card", "manage.more", "menu.rename", "menu.parents", "menu.restoreScan",
+            "menu.restoreGallery", "menu.remove", "manage.merge", "manage.restoreWaiting", "manage.add",
+        )
+        SETTINGS -> pick(
+            "settings.appearance", "settings.mapStyle", "settings.twoFactor", "settings.password",
+            "settings.reset", "settings.guide", "settings.readGuide", "settings.diagnostics",
+            "settings.signout", "settings.about",
+        )
+        DIAGNOSTICS -> pick("diag.collect", "diag.sources", "diag.refresh", "diag.copy", "diag.share")
+        else -> emptyList()
+    }
+
+    /** Every guide with steps of its own (App installs runs its own). */
+    val all: List<String> = listOf(DASHBOARD, FOCUS, PROTECTION, SCREENSHOTS, PHONE, MAP, TODAY, APPS, BELL, CHILDREN, SETTINGS, DIAGNOSTICS)
+
+    /** The live guide for an App guide chapter, or null when it has none (text-only topics). */
+    fun forChapter(chapterId: String): String? = when (chapterId) {
+        "home", "quick_actions" -> DASHBOARD
+        "phone_health" -> PHONE
+        "screen_capture" -> SCREENSHOTS
+        "map_places" -> MAP
+        "today_history" -> TODAY
+        "activity", "app_rules" -> APPS
+        "requests", "alerts" -> BELL
+        "focus_modes" -> FOCUS
+        "protection" -> PROTECTION
+        "app_installs" -> INSTALLS
+        "manage_children" -> CHILDREN
+        "settings", "security" -> SETTINGS
+        "diagnostics" -> DIAGNOSTICS
+        else -> null
+    }
+}
+
+/**
+ * A "?" that runs [guide] (a [FeatureGuides] id) over this screen. Hidden while
+ * another tour is showing.
+ */
+@Composable
+fun ShowMeHowButton(guide: String, onMap: Boolean = false) {
+    val tour = LocalTour.current ?: return
+    val start = { if (!tour.active) tour.start(FeatureGuides.steps(guide)) }
+    if (onMap) {
+        // A card-coloured circle, readable over the map like the screen's other buttons.
+        androidx.compose.material3.Surface(
+            shape = androidx.compose.foundation.shape.CircleShape,
+            color = AppTheme.colors.card,
+            border = androidx.compose.foundation.BorderStroke(1.dp, AppTheme.colors.separator),
+            shadowElevation = 4.dp,
+        ) {
+            IconButton(onClick = start) {
+                Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Show me how", tint = AppTheme.colors.accent)
+            }
+        }
+    } else {
+        IconButton(onClick = start) {
+            Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Show me how", tint = AppTheme.colors.accent)
+        }
+    }
+}

@@ -36,7 +36,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shahaabapps.core.firebase.auth.BackupCodeStatus
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.GuardianHeader
@@ -73,7 +72,11 @@ fun MfaScreen(
                     CupertinoCard {
                         Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Shield, contentDescription = null, tint = if (state.enrolled) AppTheme.colors.success else AppTheme.colors.secondaryLabel)
+                                Icon(
+                                    Icons.Filled.Shield,
+                                    contentDescription = null,
+                                    tint = if (state.enrolled) AppTheme.colors.success else AppTheme.colors.secondaryLabel,
+                                )
                                 Text(
                                     if (state.enrolled) "  On" else "  Off",
                                     style = MaterialTheme.typography.titleMedium,
@@ -109,7 +112,8 @@ fun MfaScreen(
                 MfaStep.VERIFY_EMAIL -> {
                     Text("Verify your email first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "Two-factor needs a verified email. We'll send a link to ${state.email.ifBlank { "your email" }} — tap it, then come back and press \"I've verified\".",
+                        "Two-factor needs a verified email. We'll send a link to ${state.email.ifBlank { "your email" }} — tap it, then " +
+                            "come back and press \"I've verified\".",
                         style = MaterialTheme.typography.bodyMedium,
                         color = AppTheme.colors.secondaryLabel,
                     )
@@ -160,7 +164,8 @@ fun MfaScreen(
                     if (state.useBackupCode) {
                         Text("Use a backup code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            "Lost your authenticator? Enter one of your saved backup codes. This turns two-factor off so you can set it up again on your new phone.",
+                            "Lost your authenticator? Enter one of your saved backup codes. This turns two-factor off so you can set it " +
+                                "up again on your new phone.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = AppTheme.colors.secondaryLabel,
                         )
@@ -213,7 +218,8 @@ fun MfaScreen(
                     val allCodes = state.backupCodes.joinToString("\n")
                     Text("Save your backup codes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "If you lose your phone, each code gets you into your account once. Keep them somewhere safe, like a password manager or on paper. You won't see them again.",
+                        "If you lose your phone, each code gets you into your account once. Keep them somewhere safe, like a password " +
+                            "manager or on paper. You won't see them again.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = AppTheme.colors.secondaryLabel,
                     )
@@ -310,53 +316,3 @@ fun MfaScreen(
         }
     }
 }
-
-/** Overview card: how many backup codes are left, and a way to get a new set. */
-@Composable
-private fun BackupCodesCard(status: BackupCodeStatus?, onRegenerate: () -> Unit) {
-    CupertinoCard {
-        Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Text("Backup codes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            val (text, warn) = when {
-                status == null -> "Checking…" to false
-                status.remaining == 0 -> "You have no backup codes. Get some, so you can still sign in if you lose your phone." to true
-                status.remaining <= 3 -> "${status.remaining} of ${status.total} left. Get a new set soon." to true
-                else -> "${status.remaining} of ${status.total} left. Each one signs you in once if you lose your authenticator." to false
-            }
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (warn) AppTheme.colors.destructive else AppTheme.colors.secondaryLabel,
-            )
-            TextLink("Get new backup codes", onRegenerate)
-        }
-    }
-}
-
-@Composable
-private fun TextLink(text: String, onClick: () -> Unit) =
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = AppTheme.colors.accent,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clickable(onClick = onClick).padding(vertical = Spacing.sm),
-    )
-
-@Composable
-private fun InfoText(text: String) =
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.success, fontWeight = FontWeight.SemiBold)
-
-@Composable
-private fun ErrorText(text: String) =
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.destructive)
-
-@Composable
-private fun CancelLink(onClick: () -> Unit) =
-    Text(
-        "Cancel",
-        style = MaterialTheme.typography.bodyMedium,
-        color = AppTheme.colors.secondaryLabel,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(Spacing.sm),
-    )

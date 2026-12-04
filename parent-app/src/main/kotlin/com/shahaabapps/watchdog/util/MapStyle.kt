@@ -14,8 +14,12 @@ const val MAP_TILT_DEGREES = 50.0
 /** True between 18:00 and 06:00 local time — when the map should go dark. */
 fun isNightNow(): Boolean = isNightHour(LocalTime.now().hour)
 
+/** The hour the map goes light in the morning, and dark in the evening. */
+private const val DAY_START_HOUR = 6
+private const val NIGHT_START_HOUR = 18
+
 /** True for hours 18–23 and 0–5. */
-internal fun isNightHour(hour: Int): Boolean = hour < 6 || hour >= 18
+internal fun isNightHour(hour: Int): Boolean = hour < DAY_START_HOUR || hour >= NIGHT_START_HOUR
 
 /**
  * The map styles a parent can pick (Settings → Map style). OpenFreeMap's own

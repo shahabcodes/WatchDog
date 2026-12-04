@@ -40,10 +40,10 @@ import com.shahaabapps.core.ui.theme.Spacing
  */
 @Composable
 internal fun RowCard(
+    modifier: Modifier = Modifier,
     top: Boolean = false,
     bottom: Boolean = false,
     horizontal: Boolean = false,
-    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(

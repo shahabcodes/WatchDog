@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -76,7 +77,9 @@ internal fun FrameDayWithoutFix(
     var historyCentered by remember { mutableStateOf(false) }
     LaunchedEffect(historyMode) { if (!historyMode) historyCentered = false }
     LaunchedEffect(historyMode, trail.size, childLocation, controller.hasMap()) {
-        if (historyMode && childLocation == null && !historyCentered && trail.isNotEmpty() && controller.hasMap()) {
+        // A past day with no live fix to frame on: centre on the day's trail, once.
+        val needsFraming = historyMode && childLocation == null && !historyCentered
+        if (needsFraming && trail.isNotEmpty() && controller.hasMap()) {
             historyCentered = true
             val (cLat, cLng) = trailCenter(trail)!!
             runCatching { controller.moveTo(cLat, cLng, 16.5) }
@@ -88,7 +91,7 @@ internal fun FrameDayWithoutFix(
 @Stable
 internal class DayPlayback(val progress: Animatable<Float, AnimationVector1D>) {
     var playing by mutableStateOf(false)
-    var speed by mutableStateOf(1f)
+    var speed by mutableFloatStateOf(1f)
 }
 
 /** Playback for the Map tab's Today view; resets when the day or data changes or Today is left. */

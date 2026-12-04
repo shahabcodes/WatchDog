@@ -8,6 +8,7 @@ import com.shahaabapps.core.firebase.callSafely
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.diagnostics.DiagLevel
 import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger
+import com.shahaabapps.watchdog.util.DAY_MS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
+
+/** How many days of an account's diagnostics are fetched. */
+private const val DIAGNOSTICS_WINDOW_DAYS = 7
+
+/** Most server rows fetched at once. */
+private const val MAX_DIAGNOSTICS_ROWS = 500
 
 /** Whose diagnostics are shown: this phone's own log, or an account's from the server. */
 data class DiagSource(val key: String, val label: String, val uid: String?)
@@ -84,9 +91,12 @@ class DiagnosticsViewModel @Inject constructor(
         _state.value = s.copy(loading = true, error = null)
         viewModelScope.launch {
             val result = runCatching {
-                val since = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
+                val since = System.currentTimeMillis() - DIAGNOSTICS_WINDOW_DAYS * DAY_MS
                 val data = FirebaseFunctions.getInstance().getHttpsCallable("readDiagnostics")
-                    .callSafely(name = "readDiagnostics", data = hashMapOf("uid" to source.uid, "sinceMillis" to since, "limit" to 500))
+                    .callSafely(
+                        name = "readDiagnostics",
+                        data = hashMapOf("uid" to source.uid, "sinceMillis" to since, "limit" to MAX_DIAGNOSTICS_ROWS),
+                    )
                     .getData() as? Map<*, *>
                 (data?.get("events") as? List<*>).orEmpty().mapNotNull { e ->
                     val m = e as? Map<*, *> ?: return@mapNotNull null

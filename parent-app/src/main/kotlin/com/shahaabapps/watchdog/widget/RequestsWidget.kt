@@ -88,7 +88,10 @@ private fun RequestsContent(snapshot: WidgetSnapshot) {
                 if (narrow && more != null) {
                     Text(
                         more,
-                        modifier = GlanceModifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp).clickable(actionStartActivity(view(first))),
+                        modifier = GlanceModifier.fillMaxWidth().padding(
+                            top = 8.dp,
+                            start = 4.dp,
+                        ).clickable(actionStartActivity(view(first))),
                         style = TextStyle(color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold),
                         maxLines = 1,
                     )
@@ -155,7 +158,13 @@ private fun RequestCard(r: WidgetRequest, compactButtons: Boolean, onOpen: Inten
             ),
         )
         Row(modifier = GlanceModifier.fillMaxWidth()) {
-            ActionButton(if (compactButtons) null else "Approve", widgetApproveLabel(r.approveMinutes), R.drawable.ic_widget_check, primary = true, approve)
+            ActionButton(
+                if (compactButtons) null else "Approve",
+                widgetApproveLabel(r.approveMinutes),
+                R.drawable.ic_widget_check,
+                primary = true,
+                approve,
+            )
             Spacer(GlanceModifier.width(8.dp))
             ActionButton(if (compactButtons) null else "Not now", "Not now", R.drawable.ic_widget_close, primary = false, notNow)
         }

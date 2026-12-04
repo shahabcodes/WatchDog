@@ -24,6 +24,9 @@ internal fun blockReasonText(reason: BlockAttemptReason): String = when (reason)
     BlockAttemptReason.SIDELOAD_UPDATED -> WatchdogMessagingService.UPDATED_OUTSIDE
 }
 
+/** Longest app name shown in a push, ellipsis included. */
+private const val MAX_PUSH_LABEL_LENGTH = 60
+
 /**
  * The app's name comes from the child's phone: one line, no links, short, so
  * a tampered phone can't make the alert look like a sign-in prompt.
@@ -31,7 +34,7 @@ internal fun blockReasonText(reason: BlockAttemptReason): String = when (reason)
 internal fun cleanPushLabel(label: String): String? {
     val text = label.replace(LINK_RE, "").replace(Regex("\\s+"), " ").trim()
     if (text.isEmpty()) return null
-    return if (text.length > 60) text.take(59) + "…" else text
+    return if (text.length > MAX_PUSH_LABEL_LENGTH) text.take(MAX_PUSH_LABEL_LENGTH - 1) + "…" else text
 }
 
 /** Title and body for a child's ask, built from the push's [data]; [phone] names the asking phone, or is empty. */

@@ -6,6 +6,11 @@ import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.TravelStop
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
+import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
+import com.shahaabapps.watchdog.util.METERS_PER_KM
+import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
+import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
+import com.shahaabapps.watchdog.util.MINUTE_MS
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -16,16 +21,19 @@ import java.util.Locale
 // be unit tested.
 
 /** Past this the "Updated …" pill turns amber and warns the location may be out of date. */
-internal const val OUTDATED_FIX_MS = 10 * 60_000L
+internal const val OUTDATED_FIX_MS = 10 * MINUTE_MS
+
+/** Below this distance (km) a day with no places counts as no trips. */
+private const val NO_TRIP_KM = 0.05
 
 /** "2 min ago" / "just now" from an age in millis. */
 internal fun agoLabel(ageMs: Long): String {
-    val mins = ageMs / 60_000
+    val mins = ageMs / MINUTE_MS
     return when {
         mins < 1 -> "just now"
-        mins < 60 -> "$mins min ago"
-        mins < 1440 -> "${mins / 60} h ago"
-        else -> "${mins / 1440} d ago"
+        mins < MINUTES_PER_HOUR -> "$mins min ago"
+        mins < MINUTES_PER_DAY -> "${mins / MINUTES_PER_HOUR} h ago"
+        else -> "${mins / MINUTES_PER_DAY} d ago"
     }
 }
 
@@ -36,14 +44,7 @@ internal fun freshnessLabel(ageMs: Long): String =
 /** "2 min ago" for an event at [millis]; blank when unknown. */
 internal fun relativeTime(millis: Long, now: Long = System.currentTimeMillis()): String {
     if (millis <= 0) return ""
-    val diff = now - millis
-    val mins = diff / 60_000
-    return when {
-        mins < 1 -> "just now"
-        mins < 60 -> "$mins min ago"
-        mins < 1440 -> "${mins / 60} h ago"
-        else -> "${mins / 1440} d ago"
-    }
+    return agoLabel(now - millis)
 }
 
 /** A starting name for a new place of this type ("" for Other, so the parent names it). */
@@ -93,7 +94,7 @@ internal fun placeEventTitle(entered: Boolean, savedName: String?, eventName: St
 
 /** The Today sheet's header: "3 places · 4.2 km", or that there were no trips. */
 internal fun daySummary(placesCount: Int, distanceKm: Double, dateLabel: String): String =
-    if (placesCount == 0 && distanceKm < 0.05) {
+    if (placesCount == 0 && distanceKm < NO_TRIP_KM) {
         "No trips ${if (dateLabel == "Today") "yet today" else "this day"}"
     } else {
         "$placesCount place${if (placesCount == 1) "" else "s"} · ${"%.1f".format(distanceKm)} km"
@@ -104,8 +105,8 @@ internal fun legLabel(newer: TravelStop, older: TravelStop): String {
     val meters = GeoMath.distanceMeters(
         older.latitude, older.longitude, newer.latitude, newer.longitude,
     )
-    val gapMin = ((newer.arrivalMillis - older.departureMillis) / 60_000L).coerceAtLeast(0)
-    val dist = if (meters >= 1000) "%.1f km".format(meters / 1000.0) else "${meters.toInt()} m"
+    val gapMin = ((newer.arrivalMillis - older.departureMillis) / MINUTE_MS).coerceAtLeast(0)
+    val dist = if (meters >= METERS_PER_KM) "%.1f km".format(meters / METERS_PER_KM) else "${meters.toInt()} m"
     return "↕ ${durationShort(gapMin)} · $dist"
 }
 
@@ -138,8 +139,8 @@ internal fun stopDetail(item: TravelStopItem, time: (Long) -> String = { timeLab
 
 /** "1h 30m" / "45m" / "2h". */
 internal fun durationShort(minutes: Long): String {
-    val h = minutes / 60
-    val m = minutes % 60
+    val h = minutes / MINUTES_PER_HOUR
+    val m = minutes % MINUTES_PER_HOUR
     return when {
         h > 0 && m > 0 -> "${h}h ${m}m"
         h > 0 -> "${h}h"
@@ -147,20 +148,20 @@ internal fun durationShort(minutes: Long): String {
     }
 }
 
-private val playbackTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val playbackDateFormatter = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())
+private val playbackTimeFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+private val playbackDateFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())
 
 internal fun timeLabel(millis: Long, zone: ZoneId = ZoneId.systemDefault()): String =
     Instant.ofEpochMilli(millis).atZone(zone).toLocalTime().format(playbackTimeFormatter)
 
 /** "8:05 AM" from minutes after midnight. */
 internal fun minuteLabel(min: Int): String {
-    val h = min / 60
-    val m = min % 60
-    val ampm = if (h < 12) "AM" else "PM"
+    val h = min / MINUTES_PER_HOUR
+    val m = min % MINUTES_PER_HOUR
+    val ampm = if (h < HOURS_PER_HALF_DAY) "AM" else "PM"
     val h12 = when {
-        h == 0 -> 12
-        h > 12 -> h - 12
+        h == 0 -> HOURS_PER_HALF_DAY
+        h > HOURS_PER_HALF_DAY -> h - HOURS_PER_HALF_DAY
         else -> h
     }
     return "%d:%02d %s".format(h12, m, ampm)

@@ -26,7 +26,13 @@ class AppsTextTest {
     )
 
     private fun row(rule: AppRule? = null, newApp: Boolean = false, newAppsBlocked: Boolean = false) =
-        AppRow(InstalledApp(packageName = "com.yt", label = "YouTube"), minutes = 10, rule = rule, newApp = newApp, newAppsBlocked = newAppsBlocked)
+        AppRow(
+            InstalledApp(packageName = "com.yt", label = "YouTube"),
+            minutes = 10,
+            rule = rule,
+            newApp = newApp,
+            newAppsBlocked = newAppsBlocked,
+        )
 
     @Test
     fun `clock times read as 12-hour`() {

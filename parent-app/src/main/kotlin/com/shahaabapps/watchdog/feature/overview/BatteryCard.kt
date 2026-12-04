@@ -47,6 +47,12 @@ import kotlin.math.roundToInt
 
 internal data class BatteryInsight(val charge: Boolean, val text: String)
 
+/** A charge run is worth mentioning once it adds this many percent. */
+private const val MIN_CHARGE_RISE_PERCENT = 10
+
+/** An hour's drop of at least this many percent is called out as heavy use. */
+private const val MIN_HEAVY_USE_DROP_PERCENT = 8
+
 /** Plain-English battery insights from the hourly series: charge runs + heaviest drain. */
 internal fun batteryInsights(
     hourly: List<BatterySample>,
@@ -64,7 +70,7 @@ internal fun batteryInsights(
             while (j < hourly.lastIndex && hourly[j + 1].percent >= hourly[j].percent) j++
             val from = hourly[i].percent
             val to = hourly[j].percent
-            if (to - from >= 10) {
+            if (to - from >= MIN_CHARGE_RISE_PERCENT) {
                 out += BatteryInsight(true, "On charge ${t(hourly[i].atMillis)}–${t(hourly[j].atMillis)} · $from% → $to%")
             }
             i = j
@@ -81,7 +87,7 @@ internal fun batteryInsights(
         val d = hourly[k].percent - hourly[k + 1].percent
         if (d > maxDrop) { maxDrop = d; a = hourly[k]; b = hourly[k + 1] }
     }
-    if (maxDrop >= 8 && a != null && b != null) {
+    if (maxDrop >= MIN_HEAVY_USE_DROP_PERCENT && a != null && b != null) {
         out += BatteryInsight(false, "Heaviest use ${t(a.atMillis)}–${t(b.atMillis)} · −$maxDrop%")
     }
     return out
@@ -157,7 +163,8 @@ internal fun BatteryCard(
             stats?.takeIf { it.lastChargeEndMillis > 0 }?.let { s ->
                 val gained = (s.lastChargeToPercent - s.lastChargeFromPercent).coerceAtLeast(0)
                 Text(
-                    "Last charged ${relativeTime(s.lastChargeEndMillis)} · +$gained% (${s.lastChargeFromPercent}% → ${s.lastChargeToPercent}%)",
+                    "Last charged ${relativeTime(s.lastChargeEndMillis)} · +$gained% (${s.lastChargeFromPercent}% → " +
+                        "${s.lastChargeToPercent}%)",
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                 )

@@ -205,7 +205,11 @@ private fun ProtectionEditor(
                     isPassword = true,
                 )
                 if (pin.isNotEmpty() && !pinValid) {
-                    Text("Enter $PIN_MIN_LEN to $PIN_MAX_LEN digits.", color = AppTheme.colors.destructive, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "Enter $PIN_MIN_LEN to $PIN_MAX_LEN digits.",
+                        color = AppTheme.colors.destructive,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
                 if (hasExistingPin) {
                     Text(
@@ -283,7 +287,11 @@ private fun ProtectionEditor(
         Text("Alerts", style = MaterialTheme.typography.titleMedium)
         CupertinoCard(modifier = Modifier.tourTarget("prot.alerts")) {
             Column {
-                AlertRow("Protection turned off", "App blocking, screen-time tracking or uninstall protection was switched off", alerts.protectionOff) {
+                AlertRow(
+                    "Protection turned off",
+                    "App blocking, screen-time tracking or uninstall protection was switched off",
+                    alerts.protectionOff,
+                ) {
                     alerts = alerts.copy(protectionOff = it)
                 }
                 AlertRow("Date or time changed", "Someone set the phone's clock by hand", alerts.clockChanged) {
@@ -322,57 +330,4 @@ private fun ProtectionEditor(
             },
         )
     }
-}
-
-/**
- * "Pop-up and split-screen view": one row per choice (title + what it means),
- * with a check on the chosen one, like the map-style list in Settings.
- */
-@Composable
-private fun MultiWindowBlockPicker(
-    value: MultiWindowBlock,
-    onSelect: (MultiWindowBlock) -> Unit,
-) {
-    val options = listOf(
-        // "Off — apps can open in a pop-up" read as the opposite of what Off meant.
-        Triple(MultiWindowBlock.OFF, "Allow pop-ups",
-            "Apps can open in a pop-up, split screen or picture-in-picture."),
-        Triple(MultiWindowBlock.FOCUS, "Block during Focus times",
-            "During Bedtime and School, any app opened that way is covered and closed."),
-        Triple(MultiWindowBlock.ALWAYS, "Always block",
-            "Any app opened that way is covered and closed. Calls still work."),
-    )
-    Column {
-        // Same heading style as "New apps" and "Alerts" in this sheet.
-        Text(
-            "Pop-up and split-screen view",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = Spacing.xs),
-        )
-        CupertinoCard {
-            options.forEachIndexed { index, (option, title, subtitle) ->
-                CupertinoListRow(
-                    title = title,
-                    subtitle = subtitle,
-                    showDivider = index < options.lastIndex,
-                    onClick = { onSelect(option) },
-                    trailing = {
-                        if (option == value) {
-                            Icon(Icons.Filled.Check, contentDescription = "Selected", tint = AppTheme.colors.accent)
-                        }
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AlertRow(title: String, subtitle: String, checked: Boolean, showDivider: Boolean = true, onChange: (Boolean) -> Unit) {
-    CupertinoListRow(
-        title = title,
-        subtitle = subtitle,
-        showDivider = showDivider,
-        trailing = { CupertinoSwitch(checked = checked, onCheckedChange = onChange) },
-    )
 }

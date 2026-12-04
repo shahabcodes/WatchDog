@@ -22,6 +22,9 @@ import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
+import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
+import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
+import com.shahaabapps.watchdog.util.MINUTE_MS
 
 /**
  * A subtle "reveal" as a card scrolls into view: fade in + a small upward slide,
@@ -61,12 +64,12 @@ internal fun DashSection(title: String, guide: String? = null, content: @Composa
 internal fun relativeTime(millis: Long, now: Long = System.currentTimeMillis()): String {
     if (millis <= 0) return "just now"
     val diff = now - millis
-    val mins = diff / 60_000
+    val mins = diff / MINUTE_MS
     return when {
         mins < 1 -> "just now"
-        mins < 60 -> "$mins min ago"
-        mins < 1440 -> "${mins / 60} h ago"
-        else -> "${mins / 1440} d ago"
+        mins < MINUTES_PER_HOUR -> "$mins min ago"
+        mins < MINUTES_PER_DAY -> "${mins / MINUTES_PER_HOUR} h ago"
+        else -> "${mins / MINUTES_PER_DAY} d ago"
     }
 }
 

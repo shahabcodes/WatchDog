@@ -18,7 +18,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,7 +53,7 @@ internal fun TimePickerSheet(initialMinutes: Int, onDismiss: () -> Unit, onConfi
 /** A daily limit that isn't one of the preset chips, in 5-minute steps. */
 @Composable
 internal fun CustomLimitDialog(initialMinutes: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
-    var minutes by remember { mutableStateOf(initialMinutes.coerceIn(5, 600).toFloat()) }
+    var minutes by remember { mutableFloatStateOf(initialMinutes.coerceIn(5, 600).toFloat()) }
     AppDialog(
         onDismiss = onDismiss,
         title = "Daily limit",

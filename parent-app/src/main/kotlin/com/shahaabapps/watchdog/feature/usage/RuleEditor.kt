@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -84,7 +85,7 @@ internal fun RuleEditor(
 ) {
     var access by remember { mutableStateOf(initialAccess(rule, newApp, newAppBlocked)) }
     val blocked = access == Access.BLOCKED
-    var watchEvery by remember { mutableStateOf(initialWatchEvery(rule)) }
+    var watchEvery by remember { mutableIntStateOf(initialWatchEvery(rule)) }
     var limit by remember { mutableStateOf(rule?.dailyLimitMinutes) }
     var windows by remember {
         mutableStateOf<List<Pair<Int, Int>>>(
@@ -244,7 +245,11 @@ internal fun RuleEditor(
                                 modifier = Modifier.heightIn(min = 48.dp)
                                     .semantics { contentDescription = "From ${formatMinutes(window.first)}. Change" },
                             ) {
-                                Text(formatMinutes(window.first), color = AppTheme.colors.accent, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    formatMinutes(window.first),
+                                    color = AppTheme.colors.accent,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
                             }
                             Text("–", color = AppTheme.colors.secondaryLabel)
                             TextButton(
@@ -252,7 +257,11 @@ internal fun RuleEditor(
                                 modifier = Modifier.heightIn(min = 48.dp)
                                     .semantics { contentDescription = "Until ${formatMinutes(window.second)}. Change" },
                             ) {
-                                Text(formatMinutes(window.second), color = AppTheme.colors.accent, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    formatMinutes(window.second),
+                                    color = AppTheme.colors.accent,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
                             }
                             Spacer(modifier = Modifier.weight(1f))
                             IconButton(onClick = { windows = windows.filterIndexed { idx, _ -> idx != i } }) {

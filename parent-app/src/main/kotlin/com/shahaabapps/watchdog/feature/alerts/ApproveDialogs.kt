@@ -26,6 +26,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -87,7 +88,7 @@ private fun ApproveSupervisedDialog(
     onApprove: (watchEverySeconds: Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var every by remember { mutableStateOf(DEFAULT_WATCH_EVERY_SECONDS) }
+    var every by remember { mutableIntStateOf(DEFAULT_WATCH_EVERY_SECONDS) }
     AppDialog(
         onDismiss = onDismiss,
         title = "Allow it supervised?",
@@ -136,7 +137,7 @@ private fun ApproveRequestDialog(
     val asked = request.minutes.takeIf { it > 0 }
     val durations = approveDurations(request.minutes)
     var choice by remember { mutableStateOf(defaultGrant(request.kind, request.minutes)) }
-    var every by remember { mutableStateOf(DEFAULT_WATCH_EVERY_SECONDS) }
+    var every by remember { mutableIntStateOf(DEFAULT_WATCH_EVERY_SECONDS) }
     var untilMinute by remember { mutableStateOf<Int?>(null) }
     var pickTime by remember { mutableStateOf(false) }
 

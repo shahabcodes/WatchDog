@@ -138,7 +138,6 @@ private fun ParentAppRoot(
                 viewModel.registerFcmToken(current.profile.id)
             }
             ParentShell(
-                profile = current.profile,
                 deepLink = deepLink,
                 onDeepLinkHandled = onDeepLinkHandled,
             )

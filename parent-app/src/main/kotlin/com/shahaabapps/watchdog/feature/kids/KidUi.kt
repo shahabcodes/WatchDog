@@ -159,7 +159,8 @@ fun MergePhonesDialog(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                "Pick the phones that belong to the same child. They show as one child, and the rules you set reach every phone. Time limits count on each phone.",
+                "Pick the phones that belong to the same child. They show as one child, and the rules you set reach every phone. Time " +
+                    "limits count on each phone.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = AppTheme.colors.secondaryLabel,
             )
@@ -188,7 +189,11 @@ fun MergePhonesDialog(
                             "will be replaced to match. Bedtime, school and app installs are copied too."
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (p != null && (p.rulesChanged > 0 || p.placesChanged > 0)) AppTheme.colors.destructive else AppTheme.colors.secondaryLabel,
+                    color = if (p != null && (p.rulesChanged > 0 || p.placesChanged > 0)) {
+                        AppTheme.colors.destructive
+                    } else {
+                        AppTheme.colors.secondaryLabel
+                    },
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Text("Name", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Spacing.sm))
@@ -261,7 +266,8 @@ fun MergeStateDialog(state: MergeState, onDismiss: () -> Unit) {
             dismissText = "Done",
         ) {
             Text(
-                "${state.name} now shows as one child. Rules you set reach every phone, and you can switch phones at the bottom of the screen.",
+                "${state.name} now shows as one child. Rules you set reach every phone, and you can switch phones at the bottom of the " +
+                    "screen.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.dashboard
 
 import com.shahaabapps.core.model.PairingData
+import com.shahaabapps.watchdog.util.MINUTE_MS
 
 /** Pure decisions behind [DashboardViewModel] and [ChildRestore]. */
 
@@ -28,7 +29,7 @@ internal fun approvalOutcome(answer: Boolean?, childId: String): LinkState = whe
  */
 internal fun restoreWaitMinutes(response: Any?, nowMillis: Long): Int {
     val until = ((response as? Map<*, *>)?.get("pendingUntilMillis") as? Number)?.toLong() ?: 0L
-    return if (until > 0) ((until - nowMillis) / 60_000L).toInt().coerceAtLeast(1) else 0
+    return if (until > 0) ((until - nowMillis) / MINUTE_MS).toInt().coerceAtLeast(1) else 0
 }
 
 /** The [ids] whose matching [flags] entry is true. */

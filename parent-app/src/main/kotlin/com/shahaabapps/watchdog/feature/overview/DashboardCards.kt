@@ -105,8 +105,17 @@ internal fun BedtimeBanner(focus: FocusSettings) {
     ) {
         Icon(Icons.Filled.Bedtime, contentDescription = null, tint = Color(0xFFC9CFF5))
         Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
-            Text("${window.first} at ${clock(window.second.startMinute)}", color = Color.White, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-            Text("Apps pause until ${clock(window.second.endMinute)}", color = Color(0xFFC9CFF5), style = MaterialTheme.typography.bodySmall)
+            Text(
+                "${window.first} at ${clock(window.second.startMinute)}",
+                color = Color.White,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "Apps pause until ${clock(window.second.endMinute)}",
+                color = Color(0xFFC9CFF5),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }

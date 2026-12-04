@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Widget picker preview: the family map card as it looks placed (example content). -->
+<!-- Example content for the widget picker preview, not app text: it is never translated or read. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="HardcodedText"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/widget_preview_map">
     <!-- Top: the children (the shown one ringed) and Refresh. -->

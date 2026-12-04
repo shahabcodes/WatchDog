@@ -8,6 +8,7 @@ import androidx.glance.appwidget.updateAll
 import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.watchdog.messaging.RequestNotices
+import com.shahaabapps.watchdog.util.MINUTE_MS
 import kotlinx.coroutines.withTimeoutOrNull
 
 class RefreshAction : ActionCallback {
@@ -52,8 +53,8 @@ class RespondAction : ActionCallback {
         WidgetStore.removeRequest(context, requestId)
         RequestsWidget().updateAll(context)
         RequestNotices.answered(context, requestId)
-        val grantUntil = if (approved && minutes > 0) System.currentTimeMillis() + minutes * 60_000L else 0L
-        val result = withTimeoutOrNull(8_000L) {
+        val grantUntil = if (approved && minutes > 0) System.currentTimeMillis() + minutes * MINUTE_MS else 0L
+        val result = withTimeoutOrNull(RESPOND_TIMEOUT_MS) {
             WidgetRefresher.deps(context).requests().respond(childId, requestId, approved, grantUntil)
         }
         Diag.action("widget.respond", "approved=$approved ok=${result is AppResult.Success}")
@@ -65,5 +66,6 @@ class RespondAction : ActionCallback {
         val REQUEST = ActionParameters.Key<String>("requestId")
         val APPROVED = ActionParameters.Key<Boolean>("approved")
         val MINUTES = ActionParameters.Key<Int>("minutes")
+        private const val RESPOND_TIMEOUT_MS = 8_000L
     }
 }

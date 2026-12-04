@@ -46,64 +46,70 @@ class WatchdogMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        Diag.info("push", "received type=${message.data["type"] ?: "notification"}")
-        // Geofence alerts arrive data-only and content-free: the place name is
-        // E2E-encrypted, so decrypt the event on-device, then post the notification.
-        if (message.data["type"] == "geofence") {
-            handleGeofencePush(message.data)
-            return
+        val data = message.data
+        Diag.info("push", "received type=${data["type"] ?: "notification"}")
+        when (data["type"]) {
+            // Geofence alerts arrive data-only and content-free: the place name is
+            // E2E-encrypted, so decrypt the event on-device, then post the notification.
+            "geofence" -> handleGeofencePush(data)
+            // A child's "ask" (unlock an app, more time…): post an interactive
+            // notification with Approve / Not now buttons that deep-link into the app.
+            "request" -> handleAskPush(data)
+            // An ask was answered or withdrawn somewhere else (the other parent,
+            // another phone, a notification button, the child): clear it here too.
+            "requestDone" -> handleAskDonePush(data)
+            // A new app on a child's phone: shown here (tagged) so a review can clear it.
+            "newApp" -> handleNewAppPush(data)
+            "newAppDone" -> handleNewAppDonePush(data)
+            // The child tried a blocked app: also data-only and content-free (which
+            // app is E2E-encrypted), so decrypt the attempt on-device like geofences.
+            "blockAttempt" -> handleBlockAttemptPush(data)
+            // The child added a restriction in Shield (what it is stays sealed).
+            "childLock" -> handleChildLockPush(data)
+            else -> handleOtherPush(message)
         }
-        // A child's "ask" (unlock an app, more time…): post an interactive
-        // notification with Approve / Not now buttons that deep-link into the app.
-        // An ask was answered or withdrawn somewhere else (the other parent,
-        // another phone, a notification button, the child): clear it here too.
-        if (message.data["type"] == "requestDone") {
-            message.data["requestId"]?.ifBlank { null }?.let {
-                RequestNotices.answered(this, it, message.data["childId"], message.data["appPackage"])
-            }
-            return
+    }
+
+    private fun handleAskPush(data: Map<String, String>) {
+        // A child with several phones: say which phone asked, when it's known.
+        val phone = data["childId"]?.let { kidDirectory.labelOf(it) }.orEmpty()
+            .takeIf { data["multiPhone"] == "1" }.orEmpty()
+        handleRequestPush(data, phone)
+        RequestNotices.arrived(this, data)
+        WidgetRefreshWorker.refreshNow(this)
+    }
+
+    private fun handleAskDonePush(data: Map<String, String>) {
+        data["requestId"]?.ifBlank { null }?.let {
+            RequestNotices.answered(this, it, data["childId"], data["appPackage"])
         }
-        // A new app on a child's phone: shown here (tagged) so a review can clear it.
-        if (message.data["type"] == "newApp") {
-            val childId = message.data["childId"]?.ifBlank { null } ?: return
-            val pkg = validPackageOrNull(message.data["package"]) ?: return
-            WatchdogNotifications.showNewAppNotification(
-                this, childId, pkg,
-                message.data["title"]?.ifBlank { null } ?: "New app on your child's phone",
-                message.data["body"]?.ifBlank { null } ?: "Tap to review it.",
-            )
-            WidgetRefreshWorker.refreshNow(this)
-            return
-        }
-        if (message.data["type"] == "newAppDone") {
-            val childId = message.data["childId"]?.ifBlank { null } ?: return
-            val pkg = message.data["package"]?.ifBlank { null } ?: return
-            RequestNotices.newAppReviewed(this, childId, pkg)
-            return
-        }
-        if (message.data["type"] == "request") {
-            // A child with several phones: say which phone asked, when it's known.
-            val phone = message.data["childId"]?.let { kidDirectory.labelOf(it) }.orEmpty()
-                .takeIf { message.data["multiPhone"] == "1" }.orEmpty()
-            handleRequestPush(message.data, phone)
-            RequestNotices.arrived(this, message.data)
-            WidgetRefreshWorker.refreshNow(this)
-            return
-        }
-        // The child tried a blocked app: also data-only and content-free (which
-        // app is E2E-encrypted), so decrypt the attempt on-device like geofences.
-        if (message.data["type"] == "blockAttempt") {
-            handleBlockAttemptPush(message.data)
-            return
-        }
-        // The child added a restriction in Shield (what it is stays sealed).
-        if (message.data["type"] == "childLock") {
-            val childId = message.data["childId"]?.ifBlank { null } ?: return
-            val title = message.data["title"]?.ifBlank { null } ?: "A restriction was added"
-            val body = message.data["body"]?.ifBlank { null } ?: "Tap to see it. Only you can remove it."
-            WatchdogNotifications.showChildLockNotification(this, childId, title, body)
-            return
-        }
+    }
+
+    private fun handleNewAppPush(data: Map<String, String>) {
+        val childId = data["childId"]?.ifBlank { null } ?: return
+        val pkg = validPackageOrNull(data["package"]) ?: return
+        WatchdogNotifications.showNewAppNotification(
+            this, childId, pkg,
+            data["title"]?.ifBlank { null } ?: "New app on your child's phone",
+            data["body"]?.ifBlank { null } ?: "Tap to review it.",
+        )
+        WidgetRefreshWorker.refreshNow(this)
+    }
+
+    private fun handleNewAppDonePush(data: Map<String, String>) {
+        val childId = data["childId"]?.ifBlank { null } ?: return
+        val pkg = data["package"]?.ifBlank { null } ?: return
+        RequestNotices.newAppReviewed(this, childId, pkg)
+    }
+
+    private fun handleChildLockPush(data: Map<String, String>) {
+        val childId = data["childId"]?.ifBlank { null } ?: return
+        val title = data["title"]?.ifBlank { null } ?: "A restriction was added"
+        val body = data["body"]?.ifBlank { null } ?: "Tap to see it. Only you can remove it."
+        WatchdogNotifications.showChildLockNotification(this, childId, title, body)
+    }
+
+    private fun handleOtherPush(message: RemoteMessage) {
         // Anything else (a new app, a place alert…) may change what the widgets show.
         WidgetRefreshWorker.refreshNow(this)
         // Foreground messages (and other data-only messages) land here; post manually.
@@ -135,7 +141,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
      */
     private fun addAppIcon(childId: String, requestId: String, appPackage: String) {
         scope.launch {
-            val icon = withTimeoutOrNull(8_000L) {
+            val icon = withTimeoutOrNull(ICON_WAIT_MS) {
                 appRulesRepository.observeInstalledApps(childId).first { it.isNotEmpty() }
                     .firstOrNull { it.packageName == appPackage }?.icon
             } ?: return@launch
@@ -234,6 +240,9 @@ class WatchdogMessagingService : FirebaseMessagingService() {
 
         private const val KEEP_ATTEMPTS_MS = 7 * 24 * 60 * 60 * 1000L
         private const val PRUNE_EVERY_MS = 24 * 60 * 60 * 1000L
+
+        /** How long an ask's notification waits for the app's icon. */
+        private const val ICON_WAIT_MS = 8_000L
 
         // Intent extras read by MainActivity to deep-link into the right request.
         const val EXTRA_CHILD_ID = "deeplink_child_id"

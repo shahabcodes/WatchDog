@@ -272,7 +272,7 @@ internal fun HistorySheet(
                         modifier = Modifier.heightIn(max = 260.dp),
                         contentPadding = PaddingValues(top = Spacing.sm, bottom = Spacing.sm),
                     ) {
-                        itemsIndexed(stops, key = { _, it -> it.stop.id }) { i, item ->
+                        itemsIndexed(stops, key = { _, stopItem -> stopItem.stop.id }) { i, item ->
                             // The row below (older stop) gives the travel leg into this one.
                             val older = stops.getOrNull(i + 1)
                             val leg = if (!item.current && older != null && !older.current) {

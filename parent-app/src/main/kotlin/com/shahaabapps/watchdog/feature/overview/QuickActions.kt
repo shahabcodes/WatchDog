@@ -89,7 +89,8 @@ internal fun RingEditor(onRing: (message: String) -> Unit) {
     ) {
         Text("Ring device", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Plays a loud alarm on the child's phone and shows your message, even if the phone is on silent. They can stop it with the volume or power button.",
+            "Plays a loud alarm on the child's phone and shows your message, even if the phone is on silent. They can stop it with the " +
+                "volume or power button.",
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
         )

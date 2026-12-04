@@ -161,7 +161,8 @@ internal fun HomeHero(
                 location?.let {
                     if (isNotEmpty()) append(" · ")
                     val age = System.currentTimeMillis() - it.timestampMillis
-                    append(if (age > STALE_LOCATION_MS) "location from ${relativeTime(it.timestampMillis)}" else "updated ${relativeTime(it.timestampMillis)}")
+                    val ago = relativeTime(it.timestampMillis)
+                    append(if (age > STALE_LOCATION_MS) "location from $ago" else "updated $ago")
                 }
             }
             if (sub.isNotBlank()) {
@@ -267,94 +268,6 @@ private fun HomeTopRow(
                             .background(AppTheme.colors.destructive)
                             .border(2.dp, AppTheme.colors.card, CircleShape),
                     )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatusHero(
-    location: ChildLocation?,
-    place: String?,
-    online: Boolean,
-    batteryPercent: Int,
-    deviceModel: String,
-    onOpenMap: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        shape = RoundedCornerShape(26.dp),
-        color = AppTheme.colors.card,
-        shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, AppTheme.colors.separator),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
-            .clickable(onClick = onOpenMap),
-    ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(150.dp),
-                contentAlignment = Alignment.TopStart,
-            ) {
-                if (location != null) {
-                    OpenFreeMapSnapshot(
-                        lat = location.latitude,
-                        lng = location.longitude,
-                        zoom = 17.5,
-                        dotColor = AppTheme.colors.accent,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier.fillMaxSize().background(AppTheme.colors.separator.copy(alpha = 0.3f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.LocationOff, contentDescription = null, tint = AppTheme.colors.secondaryLabel)
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .padding(10.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(AppTheme.colors.card)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                ) {
-                    Box(
-                        modifier = Modifier.size(8.dp).clip(CircleShape)
-                            .background(if (online) AppTheme.colors.success else AppTheme.colors.secondaryLabel),
-                    )
-                    Text(
-                        if (online) "Online" else "Offline",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 6.dp),
-                    )
-                }
-            }
-            Column(modifier = Modifier.padding(16.dp)) {
-                val headline = when {
-                    place != null -> "At $place"
-                    location != null -> "Outside known areas"
-                    else -> "Location unknown"
-                }
-                Text(
-                    headline,
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                val sub = buildString {
-                    append(if (online) "Online" else "Offline")
-                    if (batteryPercent > 0) append(" · $batteryPercent% battery")
-                    location?.let {
-                        append(" · updated ${relativeTime(it.timestampMillis)}")
-                    }
-                }
-                if (sub.isNotBlank()) {
-                    Text(sub, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
                 }
             }
         }

@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.geofence
 import com.shahaabapps.core.model.GeoMath
 import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
+import com.shahaabapps.watchdog.util.METERS_PER_KM
 import kotlin.math.abs
 
 // The Today view's playback maths (no Compose), so it can be unit tested.
@@ -12,6 +13,16 @@ internal const val TRAIL_GAP_MS = 5 * 60_000L
 
 /** How close (either side) a saved place's arrival must be for the scrubber to say "near" it. */
 internal const val NEAR_STOP_MS = 10 * 60_000L
+
+/** Fractions closer than this to the playhead count as "at" it when stepping between stops. */
+private const val STEP_EPSILON = 0.001f
+
+/** Playback runs at about this many times real time at 1x... */
+private const val PLAYBACK_TIME_SCALE = 100f
+
+/** ...but a full day at 1x always takes between these two lengths. */
+private const val MIN_PLAYBACK_MS = 12_000f
+private const val MAX_PLAYBACK_MS = 240_000f
 
 /** Splits a trail into contiguous segments, breaking at dead-zone time gaps. */
 internal fun splitTrailSegments(trail: List<TrailPoint>): List<List<TrailPoint>> {
@@ -56,7 +67,7 @@ internal fun trailDistanceKm(trail: List<TrailPoint>): Double {
             trail[i].latitude, trail[i].longitude,
         )
     }
-    return m / 1000.0
+    return m / METERS_PER_KM
 }
 
 /** The middle of the trail (the mean of its points); null when empty. */
@@ -81,11 +92,11 @@ internal fun stopTimelineFractions(stops: List<TravelStopItem>, startMs: Long, r
 
 /** The stop before the playhead at [current] (or the start). */
 internal fun previousStopFraction(fractions: List<Float>, current: Float): Float =
-    fractions.lastOrNull { it < current - 0.001f } ?: 0f
+    fractions.lastOrNull { it < current - STEP_EPSILON } ?: 0f
 
 /** The stop after the playhead at [current] (or the end). */
 internal fun nextStopFraction(fractions: List<Float>, current: Float): Float =
-    fractions.firstOrNull { it > current + 0.001f } ?: 1f
+    fractions.firstOrNull { it > current + STEP_EPSILON } ?: 1f
 
 /** The playback moment for a 0..1 [progress] through the day's [rangeMs]. */
 internal fun playbackTime(startMs: Long, progress: Float, rangeMs: Long): Long =
@@ -109,6 +120,6 @@ internal fun nearPlaceName(stops: List<TravelStopItem>, tMs: Long): String? =
  * watchable range, so a short errand plays quickly and a long day takes longer.
  */
 internal fun playbackDurationMs(rangeMs: Long, remaining: Float, speed: Float): Int {
-    val base1x = (rangeMs / 100f).coerceIn(12_000f, 240_000f)
+    val base1x = (rangeMs / PLAYBACK_TIME_SCALE).coerceIn(MIN_PLAYBACK_MS, MAX_PLAYBACK_MS)
     return (base1x * remaining / speed).toInt().coerceAtLeast(1)
 }

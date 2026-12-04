@@ -40,7 +40,7 @@ class OpenFreeMapController internal constructor(
         val m = map ?: return
         if (points.isEmpty()) return
         if (points.size == 1) {
-            animateTo(points[0].first, points[0].second, 16.5, durationMs)
+            animateTo(points[0].first, points[0].second, SINGLE_POINT_ZOOM, durationMs)
             return
         }
         val builder = LatLngBounds.Builder()
@@ -64,12 +64,12 @@ class OpenFreeMapController internal constructor(
         if (!p.x.isFinite() || !p.y.isFinite()) return null
         // Far outside the viewport the coordinates get huge; nothing to draw there.
         if (abs(p.x) > MAX_SCREEN_COORD || abs(p.y) > MAX_SCREEN_COORD) return null
-        if (m.cameraPosition.tilt > 0.5) {
+        if (m.cameraPosition.tilt > MIN_TILT_DEGREES) {
             val back = proj.fromScreenLocation(p)
             val err = distanceMeters(lat, lng, back.latitude, back.longitude)
             val target = m.cameraPosition.target
             val fromCenter = if (target != null) distanceMeters(lat, lng, target.latitude, target.longitude) else 0.0
-            if (err > maxOf(100.0, fromCenter * 0.1)) return null
+            if (err > maxOf(MIN_REPROJECT_ERROR_M, fromCenter * MAX_REPROJECT_ERROR_SHARE)) return null
         }
         return Offset(p.x, p.y)
     }
@@ -91,3 +91,16 @@ fun rememberOpenFreeMapController(
 ): OpenFreeMapController = remember { OpenFreeMapController(lat, lng, zoom) }
 
 private const val MAX_SCREEN_COORD = 100_000f
+
+/** Zoom used to "fit" a single point. */
+private const val SINGLE_POINT_ZOOM = 16.5
+
+/** Below this tilt the camera is treated as flat (no mirrored projections). */
+private const val MIN_TILT_DEGREES = 0.5
+
+/**
+ * A tilted projection that round-trips further off than this is behind the camera:
+ * at least [MIN_REPROJECT_ERROR_M], or this share of the distance from the centre.
+ */
+private const val MIN_REPROJECT_ERROR_M = 100.0
+private const val MAX_REPROJECT_ERROR_SHARE = 0.1

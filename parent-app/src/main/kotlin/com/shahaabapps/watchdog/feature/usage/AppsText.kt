@@ -2,6 +2,8 @@ package com.shahaabapps.watchdog.feature.usage
 
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.TimeWindow
+import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
+import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 import java.text.DateFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -75,12 +77,12 @@ internal fun hoursAskBody(hours: String, blocks: Boolean): String =
 
 /** "8:05 AM" from minutes after midnight. */
 internal fun formatMinutes(min: Int): String {
-    val h = min / 60
-    val m = min % 60
-    val ampm = if (h < 12) "AM" else "PM"
+    val h = min / MINUTES_PER_HOUR
+    val m = min % MINUTES_PER_HOUR
+    val ampm = if (h < HOURS_PER_HALF_DAY) "AM" else "PM"
     val h12 = when {
-        h == 0 -> 12
-        h > 12 -> h - 12
+        h == 0 -> HOURS_PER_HALF_DAY
+        h > HOURS_PER_HALF_DAY -> h - HOURS_PER_HALF_DAY
         else -> h
     }
     return "%d:%02d %s".format(h12, m, ampm)
@@ -139,6 +141,6 @@ internal fun appStatus(
 
 private fun shortClock(millis: Long): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(millis))
 
-private val dateFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())
+private val dateFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())
 internal fun dateLabel(millis: Long): String =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().format(dateFormatter)

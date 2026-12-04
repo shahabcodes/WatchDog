@@ -120,7 +120,13 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
         )
     }
     error?.let { msg ->
-        AppDialog(onDismiss = viewModel::clearError, title = "Not removed", confirmText = "OK", onConfirm = viewModel::clearError, dismissText = null) {
+        AppDialog(
+            onDismiss = viewModel::clearError,
+            title = "Not removed",
+            confirmText = "OK",
+            onConfirm = viewModel::clearError,
+            dismissText = null,
+        ) {
             Text(msg, style = MaterialTheme.typography.bodyMedium)
         }
     }

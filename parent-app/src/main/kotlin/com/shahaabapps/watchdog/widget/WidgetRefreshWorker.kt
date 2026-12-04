@@ -17,6 +17,9 @@ import java.util.concurrent.TimeUnit
 /** Refreshes the home-screen widgets: every 30 minutes, and on demand. */
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
+    // Any failure (network, decryption, rendering) only skips this refresh; the
+    // worker must still succeed so the periodic schedule keeps running.
+    @Suppress("TooGenericExceptionCaught")
     override suspend fun doWork(): Result {
         try {
             WidgetRefresher.refresh(applicationContext)
@@ -33,6 +36,7 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
     companion object {
         private const val PERIODIC = "widget_refresh"
         private const val NOW = "widget_refresh_now"
+        private const val REFRESH_EVERY_MINUTES = 30L
 
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
@@ -41,7 +45,7 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 PERIODIC,
                 ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<WidgetRefreshWorker>(30, TimeUnit.MINUTES).setConstraints(online).build(),
+                PeriodicWorkRequestBuilder<WidgetRefreshWorker>(REFRESH_EVERY_MINUTES, TimeUnit.MINUTES).setConstraints(online).build(),
             )
         }
 

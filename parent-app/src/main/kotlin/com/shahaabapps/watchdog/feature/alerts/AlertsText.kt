@@ -3,6 +3,8 @@ package com.shahaabapps.watchdog.feature.alerts
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
+import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
+import com.shahaabapps.watchdog.util.MINUTE_MS
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -40,10 +42,16 @@ internal const val DEFAULT_WATCH_EVERY_SECONDS = 60
 internal fun canApproveForGood(kind: RequestKind, appPackage: String): Boolean =
     kind == RequestKind.UNLOCK_APP && appPackage.isNotBlank()
 
+/** The lengths of time always offered, in minutes. */
+private val USUAL_DURATIONS = listOf(15, 30, 60, 120)
+
+/** Asks answered within this many hours read "3 h ago"; older ones show the clock time. */
+private const val AGO_HOURS = 6
+
 /** The lengths of time offered: what was asked for (if anything) and the usual few, shortest first. */
 internal fun approveDurations(askedMinutes: Int): List<Int> {
     val asked = askedMinutes.takeIf { it > 0 }
-    return (listOfNotNull(asked) + listOf(15, 30, 60, 120)).distinct().sorted()
+    return (listOfNotNull(asked) + USUAL_DURATIONS).distinct().sorted()
 }
 
 /** The option selected when the list opens: what one tap on Approve would grant. */
@@ -107,12 +115,12 @@ internal fun <T> groupByToday(
 internal fun millisToDate(millis: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
     Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
 
-private val clockFmt = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val timeFmt = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val dateFmt = DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault())
+private val clockFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+private val timeFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+private val dateFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault())
 
 internal fun clockLabel(minuteOfDay: Int): String =
-    LocalTime.of(minuteOfDay / 60, minuteOfDay % 60).format(clockFmt)
+    LocalTime.of(minuteOfDay / MINUTES_PER_HOUR, minuteOfDay % MINUTES_PER_HOUR).format(clockFmt)
 
 /** The next time today/tomorrow matching [minuteOfDay], as wall-clock millis. */
 internal fun minuteOfDayToFutureMillis(
@@ -122,8 +130,8 @@ internal fun minuteOfDayToFutureMillis(
 ): Long {
     val c = Calendar.getInstance(zone)
     c.timeInMillis = now
-    c.set(Calendar.HOUR_OF_DAY, minuteOfDay / 60)
-    c.set(Calendar.MINUTE, minuteOfDay % 60)
+    c.set(Calendar.HOUR_OF_DAY, minuteOfDay / MINUTES_PER_HOUR)
+    c.set(Calendar.MINUTE, minuteOfDay % MINUTES_PER_HOUR)
     c.set(Calendar.SECOND, 0)
     c.set(Calendar.MILLISECOND, 0)
     if (c.timeInMillis <= now) c.add(Calendar.DAY_OF_YEAR, 1)
@@ -135,7 +143,7 @@ internal fun minuteOfDayInAnHour(now: Long = System.currentTimeMillis(), zone: T
     val c = Calendar.getInstance(zone)
     c.timeInMillis = now
     c.add(Calendar.HOUR_OF_DAY, 1)
-    return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)
+    return c.get(Calendar.HOUR_OF_DAY) * MINUTES_PER_HOUR + c.get(Calendar.MINUTE)
 }
 
 /** "2:09 PM" today, "Mar 3, 2:09 PM" on another day; blank when unknown. */
@@ -152,11 +160,11 @@ internal fun timeLabel(
 /** "just now", "2 min ago", "3 h ago", then the clock time. */
 internal fun agoLabel(millis: Long, now: Long): String {
     if (millis <= 0) return ""
-    val m = ((now - millis) / 60_000L).coerceAtLeast(0)
+    val m = ((now - millis) / MINUTE_MS).coerceAtLeast(0)
     return when {
         m < 1 -> "just now"
-        m < 60 -> "$m min ago"
-        m < 6 * 60 -> "${m / 60} h ago"
+        m < MINUTES_PER_HOUR -> "$m min ago"
+        m < AGO_HOURS * MINUTES_PER_HOUR -> "${m / MINUTES_PER_HOUR} h ago"
         else -> timeLabel(millis)
     }
 }

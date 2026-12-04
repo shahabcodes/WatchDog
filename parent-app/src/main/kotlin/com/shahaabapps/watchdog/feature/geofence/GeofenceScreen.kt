@@ -161,9 +161,7 @@ fun GeofenceScreen(
                         drawChildPin(
                             controller,
                             loc.latitude, loc.longitude,
-                            colors = childColors,
-                            initial = childInitial,
-                            name = child?.name,
+                            who = PinIdentity(colors = childColors, initial = childInitial, name = child?.name),
                             diameterPx = palette.childPx,
                             labelTextPx = palette.labelPx,
                             pulse = if (liveStale) 0f else livePulse,

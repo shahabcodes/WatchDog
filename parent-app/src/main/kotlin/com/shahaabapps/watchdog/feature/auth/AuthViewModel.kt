@@ -150,10 +150,10 @@ class AuthViewModel @Inject constructor(
     }
 
     fun onMfaCodeChange(value: String) =
-        _uiState.update { it.copy(mfaCode = value.filter { c -> c.isDigit() }.take(6), errorMessage = null) }
+        _uiState.update { it.copy(mfaCode = value.filter { c -> c.isDigit() }.take(TOTP_CODE_LENGTH), errorMessage = null) }
 
     fun onBackupCodeChange(value: String) =
-        _uiState.update { it.copy(backupCode = value.take(20), errorMessage = null) }
+        _uiState.update { it.copy(backupCode = value.take(BACKUP_CODE_MAX_LENGTH), errorMessage = null) }
 
     /** Switch the MFA step between the authenticator code and a backup code. */
     fun toggleBackupCode() =
@@ -168,7 +168,7 @@ class AuthViewModel @Inject constructor(
     fun submitMfa() {
         if (_uiState.value.useBackupCode) return submitBackupCode()
         val code = _uiState.value.mfaCode
-        if (code.length != 6 || _uiState.value.isSubmitting) return
+        if (code.length != TOTP_CODE_LENGTH || _uiState.value.isSubmitting) return
         _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
         viewModelScope.launch {
             when (val result = authRepository.resolveMfa(code)) {

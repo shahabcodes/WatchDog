@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -88,7 +89,7 @@ internal fun ScreenshotViewer(
     // Single tap toggles the chrome (header), like a photo gallery.
     var chromeVisible by remember { mutableStateOf(true) }
     // 0 = normal, 1 = at the dismiss threshold; fades the backdrop as you drag down.
-    var dismissProgress by remember { mutableStateOf(0f) }
+    var dismissProgress by remember { mutableFloatStateOf(0f) }
 
     // The child's screen can be private: keep it out of screenshots and Recents.
     Dialog(
@@ -156,9 +157,9 @@ private fun ZoomableImage(
     onDismissProgress: (Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var scale by remember(shot.file.path) { mutableStateOf(1f) }
+    var scale by remember(shot.file.path) { mutableFloatStateOf(1f) }
     var offset by remember(shot.file.path) { mutableStateOf(Offset.Zero) }
-    var dragY by remember(shot.file.path) { mutableStateOf(0f) }
+    var dragY by remember(shot.file.path) { mutableFloatStateOf(0f) }
     Box(
         modifier = Modifier
             .fillMaxSize()

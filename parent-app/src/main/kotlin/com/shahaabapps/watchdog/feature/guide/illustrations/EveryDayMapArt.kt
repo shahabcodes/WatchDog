@@ -55,10 +55,17 @@ internal fun MapPlacesArt(reduced: Boolean) {
         val h = maxHeight
         Canvas(Modifier.fillMaxSize()) {
             val step = 26.dp.toPx()
+            val gridColor = Color.White.copy(alpha = 0.06f)
             var x = 0f
-            while (x < size.width) { drawLine(Color.White.copy(alpha = 0.06f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx()); x += step }
+            while (x < size.width) {
+                drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+                x += step
+            }
             var y = 0f
-            while (y < size.height) { drawLine(Color.White.copy(alpha = 0.06f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx()); y += step }
+            while (y < size.height) {
+                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                y += step
+            }
             val c = Offset(size.width * 0.32f, size.height * 0.5f)
             val r = 50.dp.toPx()
             drawCircle(NavyLight.copy(alpha = 0.2f), radius = r, center = c)
@@ -179,7 +186,14 @@ internal fun ActivityArt(reduced: Boolean) {
     val fractions = listOf(0.92f, 0.7f, 0.5f, 0.34f, 0.18f)
     WhiteCard(width = 240.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Screen time today", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+            Text(
+                "Screen time today",
+                color = Muted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+            )
             Text("3h 12m", color = Navy, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

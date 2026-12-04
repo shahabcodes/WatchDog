@@ -17,6 +17,9 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Geocoder results considered when picking a stop's label. */
+private const val MAX_RESULTS = 5
+
 /**
  * Reverse-geocodes coordinates to a short street/area label using Android's
  * on-device [Geocoder] (free, no API key; network-backed). Used to name history
@@ -46,7 +49,7 @@ class AddressResolver @Inject constructor(
         scope.launch {
             val label = runCatching {
                 @Suppress("DEPRECATION")
-                val results = Geocoder(context, Locale.getDefault()).getFromLocation(lat, lng, 5)
+                val results = Geocoder(context, Locale.getDefault()).getFromLocation(lat, lng, MAX_RESULTS)
                 results?.let(::bestLabel)
             }.getOrNull()
             if (!label.isNullOrBlank()) {

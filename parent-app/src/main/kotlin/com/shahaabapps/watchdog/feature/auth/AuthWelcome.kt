@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.auth
 
-import android.animation.ValueAnimator
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.watchdog.R
 
@@ -46,13 +45,8 @@ import com.shahaabapps.watchdog.R
  */
 @Composable
 private fun LighthouseScene(modifier: Modifier = Modifier) {
-    val reduceMotion = remember {
-        try {
-            ValueAnimator.getDurationScale() == 0f
-        } catch (_: Throwable) {
-            false
-        }
-    }
+    // Reads the system animation setting on every Android version.
+    val reduceMotion = rememberReducedMotion()
     val beamAlpha = if (reduceMotion) {
         0.32f
     } else {

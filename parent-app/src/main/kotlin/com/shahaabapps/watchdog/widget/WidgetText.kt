@@ -1,6 +1,10 @@
 package com.shahaabapps.watchdog.widget
 
 import com.shahaabapps.watchdog.messaging.AskText
+import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
+import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
+import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
+import com.shahaabapps.watchdog.util.MINUTE_MS
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -10,15 +14,21 @@ import java.time.format.FormatStyle
 // Plain text and choices for the home-screen widgets (no Glance or Android),
 // so they can be unit tested.
 
+/** Most children shown as avatars across a wide map widget. */
+private const val MAX_CHILD_PICKERS = 3
+
+/** At or below this (and not charging) the battery shows as low. */
+private const val LOW_BATTERY_PERCENT = 15
+
 /** "just now", "5m ago", "3h ago", "2d ago"; "a while ago" when unknown. */
 internal fun ago(millis: Long, now: Long = System.currentTimeMillis()): String {
     if (millis <= 0L) return "a while ago"
-    val m = ((now - millis) / 60_000L).coerceAtLeast(0)
+    val m = ((now - millis) / MINUTE_MS).coerceAtLeast(0)
     return when {
         m < 1 -> "just now"
-        m < 60 -> "${m}m ago"
-        m < 24 * 60 -> "${m / 60}h ago"
-        else -> "${m / (24 * 60)}d ago"
+        m < MINUTES_PER_HOUR -> "${m}m ago"
+        m < MINUTES_PER_DAY -> "${m / MINUTES_PER_HOUR}h ago"
+        else -> "${m / MINUTES_PER_DAY}d ago"
     }
 }
 
@@ -36,7 +46,7 @@ internal fun clock(
     val time = at.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
     return when {
         at.toLocalDate() == today -> time
-        at.toLocalDate().isAfter(today.minusDays(6)) ->
+        at.toLocalDate().isAfter(today.minusDays(DAYS_PER_WEEK - 1L)) ->
             at.format(DateTimeFormatter.ofPattern("EEE")) + " " + time
         else -> at.format(DateTimeFormatter.ofPattern("MMM d"))
     }
@@ -59,7 +69,7 @@ internal fun nextChildId(children: List<WidgetChild>, shownId: String?): String?
 }
 
 /** Two or three children fit as avatars across a wide map; more, or a narrow one, step with an arrow. */
-internal fun showChildPickers(narrow: Boolean, children: Int): Boolean = !narrow && children in 2..3
+internal fun showChildPickers(narrow: Boolean, children: Int): Boolean = !narrow && children in 2..MAX_CHILD_PICKERS
 
 /** When the shown location was taken ("Seen 2:41 PM"), or that there's none yet. */
 internal fun seenLine(child: WidgetChild, narrow: Boolean, clockText: (Long) -> String = { clock(it) }): String = when {
@@ -68,7 +78,7 @@ internal fun seenLine(child: WidgetChild, narrow: Boolean, clockText: (Long) -> 
     else -> "Seen ${clockText(child.locationAtMillis)}"
 }
 
-internal fun isBatteryLow(child: WidgetChild): Boolean = child.batteryPercent <= 15 && !child.charging
+internal fun isBatteryLow(child: WidgetChild): Boolean = child.batteryPercent <= LOW_BATTERY_PERCENT && !child.charging
 
 internal fun batteryDescription(child: WidgetChild): String =
     "Battery ${child.batteryPercent}%" + if (child.charging) ", charging" else ""

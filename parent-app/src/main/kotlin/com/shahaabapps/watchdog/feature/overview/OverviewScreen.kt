@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -29,11 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shahaabapps.core.model.ChildLocks
-import com.shahaabapps.core.model.TrackingMode
-import com.shahaabapps.core.ui.components.CupertinoCard
-import com.shahaabapps.core.ui.components.CupertinoDisclosure
-import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
@@ -42,7 +35,6 @@ import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel
 import com.shahaabapps.watchdog.feature.focus.FocusCard
-import com.shahaabapps.watchdog.feature.focus.FocusEditor
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.protection.PendingAppsViewModel
@@ -54,6 +46,7 @@ import com.shahaabapps.watchdog.util.MapStyleViewModel
 @Composable
 fun OverviewScreen(
     onOpenMap: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenAlerts: () -> Unit = {},
     childNames: List<Pair<String, String>> = emptyList(),
     selectedId: String = "",
@@ -62,14 +55,12 @@ fun OverviewScreen(
     onManage: () -> Unit = {},
     onOpenGuide: () -> Unit = {},
     onSettings: () -> Unit = {},
-    onSignOut: () -> Unit = {},
     onVerifyConnection: () -> Unit = {},
     onOpenInstallGuard: () -> Unit = {},
     onOpenChildLocks: () -> Unit = {},
     onOpenPhone: () -> Unit = {},
     /** A phone id's kid key (Brand.avatarColors seed), so avatars match every screen. */
     kidKeyOf: (String) -> String = { it },
-    modifier: Modifier = Modifier,
     viewModel: OverviewViewModel = hiltViewModel(),
     childLocksViewModel: ChildLocksViewModel = hiltViewModel(),
     mapStyleViewModel: MapStyleViewModel = hiltViewModel(),
@@ -132,7 +123,10 @@ fun OverviewScreen(
                         childName = state.childName,
                         onVerify = onVerifyConnection,
                         // First item on an edge-to-edge page: keep it below the status bar.
-                        modifier = Modifier.statusBarsPadding().padding(horizontal = Spacing.md, vertical = Spacing.sm).tourTarget("home.verify"),
+                        modifier = Modifier
+                            .statusBarsPadding()
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                            .tourTarget("home.verify"),
                     )
                 }
             }
@@ -188,24 +182,7 @@ fun OverviewScreen(
                     }
                 }
             }
-            item(key = "locationHealth") {
-                val healthLoc by viewModel.childLocation.collectAsStateWithLifecycle()
-                val locStatus by viewModel.locationStatus.collectAsStateWithLifecycle()
-                val health = locationHealth(state.online, state.lastSeenMillis, healthLoc?.timestampMillis ?: 0L, state.permissions, locStatus)
-                if (health.needsAttention) {
-                    Box(Modifier.padding(horizontal = Spacing.lg)) {
-                        DashSection("Location") {
-                            LocationHealthCard(
-                                online = state.online,
-                                lastSeenMillis = state.lastSeenMillis,
-                                locationTimestampMillis = healthLoc?.timestampMillis ?: 0L,
-                                perms = state.permissions,
-                                status = locStatus,
-                            )
-                        }
-                    }
-                }
-            }
+            item(key = "locationHealth") { LocationHealthSection(viewModel, state) }
             // Screen time today.
             item(key = "screentime") {
                 Box(Modifier.padding(horizontal = Spacing.lg).dashReveal().tourTarget("home.screentime")) {
@@ -268,22 +245,7 @@ fun OverviewScreen(
             // Restrictions the child added in Shield (only a parent removes them).
             val added = phoneLocks.orEmpty()
             if (added.isNotEmpty()) {
-                item(key = "phoneLocks") {
-                    Box(Modifier.padding(horizontal = Spacing.lg)) {
-                        DashSection("Added on the phone") {
-                            CupertinoCard {
-                                CupertinoListRow(
-                                    title = if (added.size == 1) "1 restriction added in Shield" else "${added.size} restrictions added in Shield",
-                                    subtitle = added.take(2).joinToString(", ") { ChildLocks.describe(it.lock).first } +
-                                        (if (added.size > 2) " and more" else "") +
-                                        if (added.size == 1) ". Only you can remove it." else ". Only you can remove them.",
-                                    showDivider = false,
-                                    onClick = onOpenChildLocks,
-                                )
-                            }
-                        }
-                    }
-                }
+                item(key = "phoneLocks") { PhoneLocksSection(added, onOpenChildLocks) }
             }
             // This week.
             if (weekly.any { it.minutes > 0 }) {
@@ -295,28 +257,10 @@ fun OverviewScreen(
                     }
                 }
             }
-            // Battery, temperature, tracking mode and permissions live on the Phone
-            // screen: they made the dashboard about seven screens long.
+            // Battery, temperature, tracking mode and permissions: one row to the Phone screen.
             item(key = "phone") {
-                Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.phone")) {
-                    DashSection(phoneOf(state.childName).replaceFirstChar { it.uppercase() }) {
-                        val missingPerms = state.permissions?.let { missingPermissionCount(it, installGuardEnabled, uninstallWanted) } ?: 0
-                        CupertinoCard {
-                            CupertinoListRow(
-                                title = "Phone details",
-                                subtitle = buildList {
-                                    if (state.batteryPercent > 0) add("${state.batteryPercent}% battery" + if (state.charging) ", charging" else "")
-                                    add(when (trackingMode) { TrackingMode.SAVER -> "Saver"; TrackingMode.ADAPTIVE -> "Balanced"; TrackingMode.HIGH -> "High" } + " tracking")
-                                    add(if (missingPerms == 0) "permissions OK" else if (missingPerms == 1) "1 permission missing" else "$missingPerms permissions missing")
-                                }.joinToString(" · "),
-                                leadingIcon = Icons.Filled.PhoneAndroid,
-                                showDivider = false,
-                                onClick = onOpenPhone,
-                                trailing = { CupertinoDisclosure() },
-                            )
-                        }
-                    }
-                }
+                val missingPerms = state.permissions?.let { missingPermissionCount(it, installGuardEnabled, uninstallWanted) } ?: 0
+                PhoneDetailsSection(state, trackingMode, missingPerms, onOpenPhone)
             }
             // Next scheduled downtime banner.
             item(key = "bedtime") { Box(Modifier.padding(horizontal = Spacing.lg)) { BedtimeBanner(focus = focus) } }
@@ -355,15 +299,13 @@ fun OverviewScreen(
     }
 
     if (showRingSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { showRingSheet = false }, sheetState = sheetState) {
-            RingEditor(
-                onRing = { message ->
-                    viewModel.ringDevice(message)
-                    showRingSheet = false
-                },
-            )
-        }
+        RingSheet(
+            onDismiss = { showRingSheet = false },
+            onRing = { message ->
+                viewModel.ringDevice(message)
+                showRingSheet = false
+            },
+        )
     }
 
     if (showProtectionSheet) {
@@ -380,21 +322,6 @@ fun OverviewScreen(
     }
 
     if (showFocusSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { showFocusSheet = false }, sheetState = sheetState) {
-            TourLayer()
-            val focusApps by focusVm.installedApps.collectAsStateWithLifecycle()
-            FocusEditor(
-                initial = focus,
-                installedApps = focusApps,
-                onSave = { settings ->
-                    focusVm.save(settings)
-                    showFocusSheet = false
-                },
-                zones = focusZones,
-                childName = state.childName,
-                onSetZone = focusVm::setZone,
-            )
-        }
+        FocusSheet(focusVm, focus, focusZones, state.childName, onDismiss = { showFocusSheet = false })
     }
 }

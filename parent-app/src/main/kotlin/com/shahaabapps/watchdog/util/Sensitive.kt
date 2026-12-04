@@ -26,7 +26,7 @@ fun copySensitive(context: Context, label: String, text: String) {
     val cm = context.getSystemService(ClipboardManager::class.java) ?: return
     val clip = ClipData.newPlainText(label, text).apply {
         description.extras = PersistableBundle().apply {
-            if (Build.VERSION.SDK_INT >= 33) putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
             else putBoolean("android.content.extra.IS_SENSITIVE", true)
         }
     }
@@ -34,10 +34,7 @@ fun copySensitive(context: Context, label: String, text: String) {
     Handler(Looper.getMainLooper()).postDelayed({
         runCatching {
             val current = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
-            if (current == text) {
-                if (Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip()
-                else cm.setPrimaryClip(ClipData.newPlainText("", ""))
-            }
+            if (current == text) cm.clearPrimaryClip()
         }
     }, CLEAR_AFTER_MS)
 }

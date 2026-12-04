@@ -16,6 +16,7 @@ import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.ui.components.Celebrations
 import com.shahaabapps.watchdog.feature.usage.ChildLabel
 import com.shahaabapps.watchdog.feature.usage.toChildLabel
+import com.shahaabapps.watchdog.util.MIN_POLYGON_POINTS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -88,7 +89,7 @@ class GeofenceViewModel @Inject constructor(
         icon: String = "place",
         active: Boolean = true,
     ) {
-        if (points.size < 3) return
+        if (points.size < MIN_POLYGON_POINTS) return
         val (centerLat, centerLon, radius) = GeoMath.boundingCircle(points)
         viewModelScope.launch {
             geofenceRepository.saveGeofence(

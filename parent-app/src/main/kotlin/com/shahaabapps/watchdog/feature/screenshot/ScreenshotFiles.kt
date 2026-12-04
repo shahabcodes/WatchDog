@@ -1,0 +1,81 @@
+package com.shahaabapps.watchdog.feature.screenshot
+
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.widget.Toast
+import androidx.core.content.FileProvider
+
+internal fun mimeFor(shot: LocalShot): String =
+    if (shot.file.extension.equals("png", ignoreCase = true)) "image/png" else "image/jpeg"
+
+/** Writes one screenshot into the device gallery; returns success (no toast). */
+private fun writeToGallery(context: Context, shot: LocalShot): Boolean = runCatching {
+    val name = "WatchDog_${shot.capturedAtMillis}.${shot.file.extension.ifBlank { "jpg" }}"
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, name)
+        put(MediaStore.Images.Media.MIME_TYPE, mimeFor(shot))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            put(
+                MediaStore.Images.Media.RELATIVE_PATH,
+                Environment.DIRECTORY_PICTURES + "/WatchDog",
+            )
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+    }
+    val resolver = context.contentResolver
+    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        ?: return@runCatching false
+    resolver.openOutputStream(uri)?.use { out -> shot.file.inputStream().use { it.copyTo(out) } }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        values.clear()
+        values.put(MediaStore.Images.Media.IS_PENDING, 0)
+        resolver.update(uri, values, null, null)
+    }
+    true
+}.getOrDefault(false)
+
+internal fun saveToGallery(context: Context, shot: LocalShot) {
+    val ok = writeToGallery(context, shot)
+    Toast.makeText(
+        context,
+        if (ok) "Saved to gallery" else "Couldn't save to gallery",
+        Toast.LENGTH_SHORT,
+    ).show()
+}
+
+internal fun saveAllToGallery(context: Context, shots: List<LocalShot>) {
+    val saved = shots.count { writeToGallery(context, it) }
+    Toast.makeText(
+        context,
+        if (saved > 0) "Saved $saved of ${shots.size} to gallery" else "Couldn't save to gallery",
+        Toast.LENGTH_SHORT,
+    ).show()
+}
+
+internal fun shareLocalShot(context: Context, shot: LocalShot) {
+    runCatching {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", shot.file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeFor(shot)
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "Share screenshot").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+/** "just now", "5m ago", "3h ago", "2d ago" for a screenshot taken at [millis]; empty when unknown. */
+internal fun relativeTime(millis: Long, nowMillis: Long = System.currentTimeMillis()): String {
+    if (millis <= 0) return ""
+    val mins = (nowMillis - millis) / 60_000
+    return when {
+        mins < 1 -> "just now"
+        mins < 60 -> "${mins}m ago"
+        mins < 1440 -> "${mins / 60}h ago"
+        else -> "${mins / 1440}d ago"
+    }
+}

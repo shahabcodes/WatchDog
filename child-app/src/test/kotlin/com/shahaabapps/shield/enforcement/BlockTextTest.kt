@@ -13,6 +13,7 @@ class BlockTextTest {
 
     private val pkg = "com.example.game"
     private val shownAt = 1_000L
+    private val now = shownAt + 10
 
     private fun answered(
         status: RequestStatus,
@@ -43,7 +44,7 @@ class BlockTextTest {
 
     @Test
     fun `an approval for this app after the screen appeared counts`() {
-        assertTrue(approvedForBlockScreen(listOf(answered(RequestStatus.APPROVED, shownAt + 1)), pkg, shownAt))
+        assertTrue(approvedForBlockScreen(listOf(answered(RequestStatus.APPROVED, shownAt + 1)), pkg, shownAt, now))
     }
 
     @Test
@@ -54,25 +55,38 @@ class BlockTextTest {
             answered(RequestStatus.APPROVED, shownAt + 1, kind = RequestKind.LIFT_HOURS),
             answered(RequestStatus.DENIED, shownAt + 1),
         )
-        assertFalse(approvedForBlockScreen(requests, pkg, shownAt))
+        assertFalse(approvedForBlockScreen(requests, pkg, shownAt, now))
     }
 
     @Test
     fun `an approval voided by a later rule change does not count`() {
         val approval = answered(RequestStatus.APPROVED, shownAt + 1)
-        assertFalse(approvedForBlockScreen(listOf(approval), pkg, shownAt, ruleUpdatedAt = shownAt + 2))
-        assertTrue(approvedForBlockScreen(listOf(approval), pkg, shownAt, ruleUpdatedAt = shownAt + 1))
+        assertFalse(approvedForBlockScreen(listOf(approval), pkg, shownAt, now, ruleUpdatedAt = shownAt + 2))
+        assertTrue(approvedForBlockScreen(listOf(approval), pkg, shownAt, now, ruleUpdatedAt = shownAt + 1))
+    }
+
+    @Test
+    fun `an approval whose time has run out does not count`() {
+        val approval = answered(RequestStatus.APPROVED, shownAt + 1).copy(minutes = 1)
+        assertTrue(approvedForBlockScreen(listOf(approval), pkg, shownAt, now = shownAt + 59_000))
+        assertFalse(approvedForBlockScreen(listOf(approval), pkg, shownAt, now = shownAt + 61_001))
+    }
+
+    @Test
+    fun `supervised access counts though it gives no time`() {
+        val approval = answered(RequestStatus.APPROVED, shownAt + 1, kind = RequestKind.SUPERVISED_ACCESS)
+        assertTrue(approvedForBlockScreen(listOf(approval), pkg, shownAt, now = shownAt + 99_000_000))
     }
 
     @Test
     fun `a bedtime approval counts on any app's screen`() {
         val bedtime = answered(RequestStatus.APPROVED, shownAt, kind = RequestKind.EXTEND_BEDTIME, app = "")
-        assertTrue(approvedForBlockScreen(listOf(bedtime), pkg, shownAt))
+        assertTrue(approvedForBlockScreen(listOf(bedtime), pkg, shownAt, now))
     }
 
     @Test
     fun `a blank package screen ignores app requests with no package`() {
-        assertFalse(approvedForBlockScreen(listOf(answered(RequestStatus.APPROVED, shownAt, app = "")), "", shownAt))
+        assertFalse(approvedForBlockScreen(listOf(answered(RequestStatus.APPROVED, shownAt, app = "")), "", shownAt, now))
     }
 
     @Test

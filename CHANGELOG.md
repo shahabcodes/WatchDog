@@ -25,6 +25,10 @@ older releases to save storage; this file and the git log are the version histor
 - Re-blocking an app within a minute of approving it didn't stick: the block screen
   took the old approval as new and kept closing. An approval now only counts if it's
   newer than the app's last rule change.
+- When a short approved time ended, the block screen could close itself again because
+  the approval was recent. An approval now only counts while its time lasts.
+- Opening a locked Settings page again right after Shield closed it could stay up for
+  about 2 seconds before Shield pressed Home. Each new visit is now closed at once.
 - An app off during set hours showed "Time's up" instead of the hours message.
 - The block screen could miss a parent's approval when the child's phone clock ran slightly ahead.
 - Watch Dog no longer asks for the camera on launch when a parent already has children.

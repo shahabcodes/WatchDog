@@ -33,14 +33,11 @@ class Device:
         """The current UI hierarchy (retried: dumps fail while the UI animates)."""
         last_error = ""
         for _ in range(4):
-            raw = self.adb.text("exec-out", "uiautomator", "dump", "/dev/tty", timeout=20)
-            if "could not get idle state" in raw:
-                raw = self._dump_without_animations()
-            elif "<hierarchy" not in raw:
-                # Remove the previous file first: a failed dump leaves it in place, and
-                # reading it back showed an old screen as if it were the current one.
-                self.adb.shell("rm -f /sdcard/e2e_ui.xml; uiautomator dump /sdcard/e2e_ui.xml", timeout=20)
-                raw = self.adb.text("exec-out", "cat", "/sdcard/e2e_ui.xml", timeout=10)
+            try:
+                raw = self._dump_once()
+            except AdbError as e:  # a dump can hang while the screen changes: try again
+                last_error = str(e)
+                continue
             if "<hierarchy" in raw:
                 try:
                     nodes = parse_dump(raw)
@@ -51,6 +48,17 @@ class Device:
             else:
                 last_error = raw.strip()[:200]
         raise AdbError(f"[{self.name}] uiautomator dump failed: {last_error}")
+
+    def _dump_once(self) -> str:
+        raw = self.adb.text("exec-out", "uiautomator", "dump", "/dev/tty", timeout=20)
+        if "could not get idle state" in raw:
+            return self._dump_without_animations()
+        if "<hierarchy" not in raw:
+            # Remove the previous file first: a failed dump leaves it in place, and
+            # reading it back showed an old screen as if it were the current one.
+            self.adb.shell("rm -f /sdcard/e2e_ui.xml; uiautomator dump /sdcard/e2e_ui.xml", timeout=20)
+            raw = self.adb.text("exec-out", "cat", "/sdcard/e2e_ui.xml", timeout=10)
+        return raw
 
     def _dump_without_animations(self) -> str:
         """A dump of a screen that never goes idle (an endless animation, like the

@@ -261,7 +261,8 @@ internal class SettingsGuard(
 
     private fun showCover(via: String, page: String) {
         val now = SystemClock.uptimeMillis()
-        if (cover == null) {
+        val newCover = cover == null
+        if (newCover) {
             val view = SettingsCover.buildView(service, ownLabel())
             runCatching { windowManager.addView(view, SettingsCover.params()) }
                 .onFailure { Diag.warn("guard", "settings cover failed ($page)", it) }
@@ -272,8 +273,9 @@ internal class SettingsGuard(
             attempts++
             Diag.info("guard", "settings page covered #$attempts ($page) via=$via")
         }
-        // Home takes the page away; repeat it while the page is still on screen.
-        if (now - lastHomeAt >= HOME_REPEAT_MS) {
+        // Home takes the page away; repeat it while the page is still on screen. A new
+        // cover is a new visit: press at once, even if the last visit's Home was just now.
+        if (newCover || now - lastHomeAt >= HOME_REPEAT_MS) {
             lastHomeAt = now
             service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
         }

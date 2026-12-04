@@ -83,7 +83,7 @@ class BlockActivity : ComponentActivity() {
         val shownAt = TrustedClock.now() - CLOCK_SLACK_MS
         lifecycleScope.launch {
             requestRepository.observe(childId, RECENT_REQUESTS).collectLatest { reqs ->
-                if (approvedForBlockScreen(reqs, pkg, shownAt, ruleUpdatedAt)) openAppAndFinish(pkg)
+                if (approvedForBlockScreen(reqs, pkg, shownAt, TrustedClock.now(), ruleUpdatedAt)) openAppAndFinish(pkg)
                 // "Not now": say so here and let the child ask again later.
                 lastDeniedForBlockScreen(reqs, pkg, shownAt)?.let { if (it > notNowAt) notNowAt = it }
             }

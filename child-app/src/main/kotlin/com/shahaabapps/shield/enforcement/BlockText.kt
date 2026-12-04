@@ -110,12 +110,31 @@ internal fun isForBlockScreen(request: TimeRequest, pkg: String, shownAt: Long):
  * it doesn't count). An app approval older than the app's last rule change
  * ([ruleUpdatedAt]) was voided by it (as in GrantWindows.appAllowed): without this,
  * an approval from just before a re-block closed the block screen again and again.
+ * An approval that gives time only counts while that time lasts ([now]): otherwise a
+ * short grant that just ended closed the block screen it had caused.
  */
-internal fun approvedForBlockScreen(requests: List<TimeRequest>, pkg: String, shownAt: Long, ruleUpdatedAt: Long = 0L): Boolean =
+internal fun approvedForBlockScreen(
+    requests: List<TimeRequest>,
+    pkg: String,
+    shownAt: Long,
+    now: Long,
+    ruleUpdatedAt: Long = 0L,
+): Boolean =
     requests.any { r ->
         r.status == RequestStatus.APPROVED && isForBlockScreen(r, pkg, shownAt) && r.kind != RequestKind.LIFT_HOURS &&
-            (r.kind == RequestKind.EXTEND_BEDTIME || r.respondedAtMillis >= ruleUpdatedAt)
+            grantStillOpen(r, pkg, now, ruleUpdatedAt)
     }
+
+private fun grantStillOpen(r: TimeRequest, pkg: String, now: Long, ruleUpdatedAt: Long): Boolean {
+    val grants = GrantWindows.from(listOf(r))
+    return when {
+        r.kind == RequestKind.EXTEND_BEDTIME -> grants.focusSuppressed(now)
+        // Supervised access and installs change a rule rather than give time.
+        r.kind == RequestKind.SUPERVISED_ACCESS || r.kind == RequestKind.ALLOW_INSTALL ->
+            r.respondedAtMillis >= ruleUpdatedAt
+        else -> grants.appAllowed(pkg, now, ruleUpdatedAt)
+    }
+}
 
 /** When the parent last said "Not now" to an ask for this screen, or null if they haven't. */
 internal fun lastDeniedForBlockScreen(requests: List<TimeRequest>, pkg: String, shownAt: Long): Long? =

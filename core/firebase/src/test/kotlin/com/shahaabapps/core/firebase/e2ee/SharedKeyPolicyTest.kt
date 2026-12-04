@@ -58,7 +58,29 @@ class SharedKeyPolicyTest {
         assertEquals(ChildAction.SKIP, action(SharedKey.Offline("A"), revoked = setOf("A")))
     }
 
+    @Test fun offlineWithNoPinTrustsTheCachedKey() =
+        assertEquals(ChildAction.WRAP, action(SharedKey.Offline("A"), pinned = null))
+
+    @Test fun signedOutPhoneWithUnknownListIsDropped() =
+        assertEquals(ChildAction.DROP, action(SharedKey.Present("A"), revoked = setOf("A"), listed = null))
+
+    @Test fun missingKeyIsDroppedWhateverElseIsKnown() =
+        assertEquals(ChildAction.DROP, action(SharedKey.Missing, pinned = null, approved = setOf("A"), listed = setOf("A")))
+
+    @Test fun overwrittenWhileTrustedOneIsNotListedAsks() =
+        assertEquals(ChildAction.ASK, action(SharedKey.Present("B"), listed = setOf("B")))
+
+    @Test fun firstSightWinsOverAnUnlistedKey() =
+        assertEquals(ChildAction.PIN_AND_WRAP, action(SharedKey.Present("X"), pinned = null, listed = emptySet()))
+
     // ---- Shield: a parent's phone ----
+
+    @Test fun deviceWithAnotherPinNeedsApproval() {
+        assertFalse(SharedKeyPolicy.deviceTrustedOnSight("D", "A", true, "A", emptySet()))
+        assertFalse(SharedKeyPolicy.deviceTrustedOnSight("D", "A", false, null, emptySet()))
+        // No pin of its own but another key is shared: only that key is trusted.
+        assertFalse(SharedKeyPolicy.deviceTrustedOnSight("D", null, true, null, emptySet()))
+    }
 
     @Test fun deviceTrust() {
         // Pinned already.

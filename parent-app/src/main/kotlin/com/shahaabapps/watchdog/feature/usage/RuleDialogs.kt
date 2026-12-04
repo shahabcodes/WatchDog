@@ -98,7 +98,8 @@ internal fun HoursAskBanner(hours: String, blocks: Boolean, onRemove: () -> Unit
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
                 CupertinoPrimaryButton(text = "Remove times", onClick = onRemove, modifier = Modifier.weight(1f))
-                CupertinoTextButton(text = "Not now", onClick = onKeep)
+                // Weighted too: a text button fills the row, which left Remove times no width.
+                CupertinoTextButton(text = "Not now", onClick = onKeep, modifier = Modifier.weight(0.6f))
             }
         }
     }

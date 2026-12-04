@@ -1,0 +1,105 @@
+package com.shahaabapps.watchdog.feature.usage
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import com.shahaabapps.core.ui.components.AppDialog
+import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.components.CupertinoTextButton
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.Spacing
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TimePickerSheet(initialMinutes: Int, onDismiss: () -> Unit, onConfirm: (minutes: Int) -> Unit) {
+    val state = rememberTimePickerState(initialHour = initialMinutes / 60, initialMinute = initialMinutes % 60, is24Hour = false)
+    AppDialog(
+        onDismiss = onDismiss,
+        title = "Pick a time",
+        confirmText = "OK",
+        onConfirm = { onConfirm(state.hour * 60 + state.minute) },
+        dismissText = "Cancel",
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            TimePicker(state = state)
+        }
+    }
+}
+
+/** A daily limit that isn't one of the preset chips, in 5-minute steps. */
+@Composable
+internal fun CustomLimitDialog(initialMinutes: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+    var minutes by remember { mutableStateOf(initialMinutes.coerceIn(5, 600).toFloat()) }
+    AppDialog(
+        onDismiss = onDismiss,
+        title = "Daily limit",
+        confirmText = "Set",
+        onConfirm = { onConfirm(minutes.toInt()) },
+        dismissText = "Cancel",
+    ) {
+        Text(
+            "${formatDuration(minutes.toInt())} a day",
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+        Slider(
+            value = minutes,
+            onValueChange = { minutes = (it / 5f).roundToInt() * 5f },
+            valueRange = 5f..600f,
+            modifier = Modifier.semantics { stateDescription = "${formatDuration(minutes.toInt())} a day" },
+        )
+    }
+}
+
+/** "Your child asked to remove these hours": Remove (approves) or Keep (declines). */
+@Composable
+internal fun HoursAskBanner(hours: String, blocks: Boolean, onRemove: () -> Unit, onKeep: () -> Unit) {
+    CupertinoCard {
+        Column(
+            modifier = Modifier.padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Schedule, contentDescription = null, tint = AppTheme.colors.accent)
+                Spacer(Modifier.width(Spacing.sm))
+                Text(
+                    "Your child asked to remove the set hours",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            Text(
+                hoursAskBody(hours, blocks),
+                style = MaterialTheme.typography.bodySmall,
+                color = AppTheme.colors.secondaryLabel,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                CupertinoPrimaryButton(text = "Remove times", onClick = onRemove, modifier = Modifier.weight(1f))
+                CupertinoTextButton(text = "Not now", onClick = onKeep)
+            }
+        }
+    }
+}

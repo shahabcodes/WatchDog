@@ -47,7 +47,7 @@ object RuleEvaluator {
 
     private fun limitDecision(rule: AppRule, usedMinutesToday: Int): Decision? {
         val limit = rule.dailyLimitMinutes ?: return null
-        return if (usedMinutesToday >= limit) Decision(true, "Daily time limit reached", BlockAttemptReason.LIMIT) else null
+        return if (usedMinutesToday >= limit) Decision(true, DAILY_LIMIT_REASON, BlockAttemptReason.LIMIT) else null
     }
 
     /** Calendar.SUNDAY=1..SATURDAY=7 -> ISO Monday=1..Sunday=7. */

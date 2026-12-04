@@ -77,6 +77,9 @@ def set_hours_block(ctx: Context) -> None:
     pkg, label = target_app(ctx)
     seed_rule(ctx, pkg, label, schedule=[window(ALMOST_ALL_DAY)], schedule_blocks=True)
     expect_blocked(ctx, pkg, Sel(text=f"Your parent turned {label} off at this time of day."))
+    # A plain block, not "Time's up" (an hours block once got the daily-limit screen).
+    ctx.child.wait_for(Sel(text=f"{label} is off for now"))
+    ctx.child.wait_for(Sel(text="Ask to allow it"))
     ctx.child.wait_for(Sel(text="Ask to remove the set hours"))
 
 

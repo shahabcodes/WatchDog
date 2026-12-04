@@ -14,12 +14,20 @@ internal fun isHoursBlock(reason: String): Boolean =
 // Shared with the pop-up / split-screen cover (WindowGuard) so both say the same.
 internal enum class BlockVariant { TIMESUP, BEDTIME, SCHOOL, BLOCKED }
 
+/** RuleEvaluator's reason when the app's daily limit is used up. */
+internal const val DAILY_LIMIT_REASON = "Daily time limit reached"
+
+/**
+ * Which block screen a reason gets. Only the daily limit is "Time's up": matching
+ * loose words ("time", "up") gave set-hours blocks ("Blocked at this time") a
+ * Time's up screen and an "Ask for 15 more minutes" that doesn't fit them.
+ */
 internal fun variantFor(reason: String): BlockVariant {
     val r = reason.lowercase()
     return when {
         "bedtime" in r -> BlockVariant.BEDTIME
         "school" in r -> BlockVariant.SCHOOL
-        "limit" in r || "time" in r || "up" in r -> BlockVariant.TIMESUP
+        reason.startsWith(DAILY_LIMIT_REASON) -> BlockVariant.TIMESUP
         else -> BlockVariant.BLOCKED
     }
 }

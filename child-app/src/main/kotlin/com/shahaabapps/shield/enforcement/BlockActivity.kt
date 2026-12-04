@@ -78,7 +78,9 @@ class BlockActivity : ComponentActivity() {
      */
     private fun watchAnswers(pkg: String) {
         val childId = authRepository.currentUserIdOrNull() ?: return
-        val shownAt = System.currentTimeMillis()
+        // The parent's phone stamps its answer with its own clock: compare with
+        // trusted time (not this phone's, which may run fast), with some slack.
+        val shownAt = TrustedClock.now() - CLOCK_SLACK_MS
         lifecycleScope.launch {
             requestRepository.observe(childId, RECENT_REQUESTS).collectLatest { reqs ->
                 if (approvedForBlockScreen(reqs, pkg, shownAt)) openAppAndFinish(pkg)
@@ -124,5 +126,6 @@ class BlockActivity : ComponentActivity() {
 
         /** How many of the latest requests to watch for an answer to this screen's ask. */
         private const val RECENT_REQUESTS = 20L
+        private const val CLOCK_SLACK_MS = 60_000L
     }
 }

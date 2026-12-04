@@ -5,6 +5,26 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.377
+
+### Added
+- Asks clear from the notification, the bell and the Requests widget together, wherever they're answered.
+- One-tap Approve, "Not now" with Undo, and a bell history of answered asks and blocked apps.
+- A Phone screen for battery, temperature, location health, tracking mode and permissions.
+- Rename a child; per-child ask counts in the child switcher.
+- "Allowed until" on apps approved for now; reports when a blocked app is updated from a computer.
+
+### Changed
+- Screen time is sent live (about once a minute) and counted the same way on every screen.
+- Dashboard, Apps, Map, bell, widgets and Shield reworked after a UI/UX review (63 issues).
+- Shield follows dark mode; plain, kind wording for children; "Focus times" in both apps.
+
+### Fixed
+- Blocked apps are covered the moment they're caught (no usable second before the block screen).
+- Permissions a parent requests can be granted while "Lock Shield's settings" is on.
+- Watch Dog reopens on the child last viewed; says when you've been signed out.
+- Security rules: a parent's phones are visible only to family; diagnostics always expire.
+
 ## Unreleased / latest
 
 ### Added

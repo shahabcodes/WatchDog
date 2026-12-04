@@ -13,8 +13,15 @@ data class ReleaseNote(
 object Changelog {
     val entries: List<ReleaseNote> = listOf(
         ReleaseNote(
-            version = "0.1.378",
+            version = "0.1.377",
             highlights = listOf(
+                "Asks stay in sync: answer in the bell, a widget or a notification and it clears everywhere",
+                "Approve in one tap, or \"Not now\" with Undo; your child is told kindly",
+                "Screen time reaches you live and adds up the same on every screen",
+                "A cleaner dashboard: phone details on their own screen, Settings next to the bell",
+                "Apps, Map, bell and widgets say whose they are; avatar colours match everywhere",
+                "Shield follows dark mode and speaks to children in plain, kind words",
+                "Blocked apps are covered instantly, and an update forced in from a computer is reported",
                 "Your child can add restrictions in Shield; only a parent can remove them",
                 "Blocked apps' sideloaded updates are stopped at Android's install screen",
                 "Pair by typing the code from Shield when you can't scan it",

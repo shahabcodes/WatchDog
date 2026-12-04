@@ -48,8 +48,10 @@ const RECONNECT_QUIET_MS = 10 * 60 * 1000;
 // Events older than this (e.g. recorded offline, synced late) are recorded in
 // history but don't trigger a push — the alert would be stale/misleading.
 const STALE_EVENT_MS = 3 * 60 * 1000;
-// Screenshot requests this close together share one capture (one push, one shot).
-const SCREENSHOT_REPEAT_MS = 10 * 1000;
+// Screenshot requests this close together share one capture (one push, one shot):
+// two parents tapping at once. It was 10 s, which swallowed a parent's own second
+// screenshot taken soon after the first (Watch Dog then timed out).
+const SCREENSHOT_REPEAT_MS = 3 * 1000;
 
 /**
  * When a screenshot doc is deleted (the parent downloaded it locally), delete the

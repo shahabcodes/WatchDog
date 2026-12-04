@@ -5,6 +5,13 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.378
+
+### Fixed
+- A second screenshot taken within 10 seconds of the first got nothing and timed out
+  ("Couldn't reach the device"). Requests now share a capture only when 3 seconds
+  apart or less, and Watch Dog spaces its own quick repeats past that.
+
 ## 0.1.377
 
 ### Added

@@ -13,6 +13,12 @@ data class ReleaseNote(
 object Changelog {
     val entries: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "0.1.378",
+            highlights = listOf(
+                "Screenshots taken one after the other no longer fail",
+            ),
+        ),
+        ReleaseNote(
             version = "0.1.377",
             highlights = listOf(
                 "Asks stay in sync: answer in the bell, a widget or a notification and it clears everywhere",

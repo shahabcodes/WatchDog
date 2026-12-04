@@ -1023,8 +1023,8 @@ class EnforcementService : AccessibilityService() {
         // Only honour a screenshot request this fresh, so stale requests aren't
         // replayed when the service (re)starts.
         private const val REQUEST_FRESH_MS = 2 * 60_000L
-        /** Requests this close together share one capture (matches the server). */
-        private const val SCREENSHOT_REPEAT_MS = 10_000L
+        /** Requests this close together share one capture (matches the server; was 10 s). */
+        private const val SCREENSHOT_REPEAT_MS = 3_000L
 
         // On-demand screenshots: sharp enough to read. Watched-app shots are smaller
         // (sent often): about 50 KB each.

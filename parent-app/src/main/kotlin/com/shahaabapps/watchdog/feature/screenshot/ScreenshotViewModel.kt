@@ -64,6 +64,8 @@ class ScreenshotViewModel @Inject constructor(
 
     /** When the current request was sent (this phone's clock; only for "done in Ns"). */
     private var requestedAt: Long = 0L
+    /** When this phone last sent a request, so a quick second one isn't swallowed. */
+    private var lastSentAt: Long = 0L
 
     // Guards against downloading the same screenshot twice while in flight.
     private val inFlight = Collections.synchronizedSet(mutableSetOf<Long>())
@@ -150,6 +152,13 @@ class ScreenshotViewModel @Inject constructor(
         waiting = true
         _captureState.value = CaptureState.Working("Waking the device…")
         viewModelScope.launch {
+            // Requests within a few seconds of each other share one capture (so two
+            // parents tapping at once wake the phone once). A second screenshot of
+            // our own that soon would get nothing new and time out: send it once
+            // the window has passed instead.
+            val wait = lastSentAt + MIN_REQUEST_GAP_MS - System.currentTimeMillis()
+            if (wait > 0) delay(wait)
+            lastSentAt = System.currentTimeMillis()
             when (val r = repository.requestCapture(childId)) {
                 is AppResult.Failure -> fail("Couldn't send the request. Check your connection.")
                 is AppResult.Success -> Unit
@@ -213,6 +222,11 @@ class ScreenshotViewModel @Inject constructor(
         // Keep local screenshots for two weeks, then auto-delete.
         const val LOCAL_RETENTION_MS = 14L * 24 * 60 * 60 * 1000
         const val CAPTURE_TIMEOUT_MS = 45_000L
+        /**
+         * Gap kept between this phone's requests: just over the server's and
+         * Shield's repeat window (3 s; Shield before 0.1.378 used 10 s).
+         */
+        const val MIN_REQUEST_GAP_MS = 3_500L
         // After the child reports progress, how long to wait for the image itself.
         const val PROGRESS_TIMEOUT_MS = 30_000L
     }

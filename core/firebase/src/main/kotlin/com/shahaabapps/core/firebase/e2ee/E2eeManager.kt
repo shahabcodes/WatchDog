@@ -456,6 +456,16 @@ class E2eeManager @Inject constructor(
         verifiedParents.remove("$childId/$parentUid")
         if (ensureWrappedFor(childId, parentUid)) {
             keys.clearResync(childId, parentUid)
+            diagnostics.info("e2ee", "re-shared with parent=$parentUid")
+        } else {
+            // It used to give up silently, so a parent's repeated asks had no visible cause.
+            val why = when {
+                parentUid in signedOutParents -> "parent signed out"
+                noDevices[parentUid] == true -> "parent has no phone key"
+                _parentKeyChanges.value.keys.any { it == parentUid || it.startsWith("$parentUid/") } -> "waiting for approval on this phone"
+                else -> "offline or key unreadable"
+            }
+            diagnostics.warn("e2ee", "re-share with parent=$parentUid not done: $why")
         }
     }
 
@@ -507,9 +517,14 @@ class E2eeManager @Inject constructor(
 
     /** Decrypt a string sealed for [childId], using the already-cached key-ring; null if unavailable. */
     fun openStringCached(childId: String, viewerUid: String?, sealedB64: String, slot: String? = null): String? {
-        val raw = tryOpenSlot(readerRing(childId, viewerUid), unb64(sealedB64), childId, slot)
+        val ring = readerRing(childId, viewerUid)
+        val raw = tryOpenSlot(ring, unb64(sealedB64), childId, slot)
         if (raw == null) {
-            diagnostics.info("e2ee", "string decrypt miss (no key) child=$childId viewer=$viewerUid")
+            // Say which miss it was: the keys not loaded yet (a race, harmless) or
+            // loaded but none opening this data (stale key or wrong label). "no key"
+            // alone left weeks of repeats undiagnosable.
+            val why = if (ring == null) "keys not loaded" else "no key of ${ring.size} opens it"
+            diagnostics.info("e2ee", "string decrypt miss ($why) slot=${slot ?: "-"} child=$childId viewer=$viewerUid")
             maybeRequestResync(childId, viewerUid)
             return null
         }

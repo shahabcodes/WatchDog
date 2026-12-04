@@ -969,7 +969,9 @@ class EnforcementService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
-        com.shahaabapps.core.common.Diag.warn("service", "enforcement (accessibility) destroyed")
+        // Info: Android restarts the service within seconds (seen in diagnostics);
+        // someone switching it off is logged as a warning by the permission check.
+        com.shahaabapps.core.common.Diag.info("service", "enforcement (accessibility) destroyed")
         recheckJob?.cancel()
         runCatching { watchCapturer.stop() }
         mainHandler.removeCallbacksAndMessages(null)

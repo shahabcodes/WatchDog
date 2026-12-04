@@ -28,9 +28,10 @@ object Diag {
      * A failed operation caught by [runCatchingResult]: where it happened (first
      * app frame) and what. Connection failures are expected offline, so WARN.
      */
-    fun failure(t: Throwable) {
-        val where = t.stackTrace.firstOrNull { it.className.startsWith("com.shahaabapps") }
-            ?.let { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" } ?: "?"
+    fun failure(t: Throwable, callSite: Throwable? = null) {
+        fun Throwable.appFrame() = stackTrace.firstOrNull { it.className.startsWith("com.shahaabapps") && !it.className.startsWith("com.shahaabapps.core.common.") }
+        val frame = t.appFrame() ?: callSite?.appFrame()
+        val where = frame?.let { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" } ?: "?"
         val offline = generateSequence(t) { it.cause }.any { it is java.io.IOException } ||
             t.javaClass.simpleName.contains("Offline")
         val msg = "$where ${t.javaClass.simpleName}: ${t.message.orEmpty().take(200)}"

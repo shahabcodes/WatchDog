@@ -118,7 +118,20 @@ class ScreenshotViewModel @Inject constructor(
                                     _captureState.value = CaptureState.Idle
                                 }
                             }
-                            is AppResult.Failure -> Unit
+                            is AppResult.Failure -> {
+                                // It used to be ignored, so the wait timed out as
+                                // "Couldn't reach the device" though the shot had arrived.
+                                com.shahaabapps.core.common.Diag.warn(
+                                    "screenshot",
+                                    "arrived but couldn't be opened: ${r.error.message}",
+                                )
+                                if (waiting && millis > newestShotAtRequest) {
+                                    fail(
+                                        "The screenshot arrived but this phone couldn't open it. On your child's phone, " +
+                                            "open Shield → Me → Settings → Re-sync security, then try again.",
+                                    )
+                                }
+                            }
                         }
                         inFlight.remove(millis)
                     }

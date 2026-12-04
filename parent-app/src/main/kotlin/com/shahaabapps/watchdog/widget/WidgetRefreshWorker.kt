@@ -17,8 +17,15 @@ import java.util.concurrent.TimeUnit
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        runCatching { WidgetRefresher.refresh(applicationContext) }
-            .onFailure { Diag.warn("widget", "refresh failed", it) }
+        try {
+            WidgetRefresher.refresh(applicationContext)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // Stopped by the system (or a newer request): not a failure. It was
+            // logged as "refresh failed" about every few hours, hiding real ones.
+            throw e
+        } catch (e: Exception) {
+            Diag.warn("widget", "refresh failed", e)
+        }
         return Result.success()
     }
 
@@ -46,7 +53,9 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             if (!Widgets.anyPlaced(context)) return
             WorkManager.getInstance(context).enqueueUniqueWork(
                 NOW,
-                ExistingWorkPolicy.REPLACE,
+                // Queue after a refresh already running instead of cancelling it
+                // halfway (bursts of pushes kept cutting refreshes short).
+                ExistingWorkPolicy.APPEND_OR_REPLACE,
                 OneTimeWorkRequestBuilder<WidgetRefreshWorker>().setConstraints(online).build(),
             )
         }

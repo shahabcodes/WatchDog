@@ -763,7 +763,13 @@ class GeofenceSyncService : Service() {
         } else {
             val changed = flags.filter { (k, v) -> before[k] != v }
             if (changed.isNotEmpty()) {
-                com.shahaabapps.core.common.Diag.warn("perms", "changed: " + changed.entries.joinToString(" ") { "${it.key}=${it.value}" })
+                // A warning only when a protection got weaker; battery saver and
+                // the like going on and off are everyday events and buried real ones.
+                val weaker = changed.any { (k, v) -> v == false && k !in setOf("powerSave", "backgroundRestricted") } ||
+                    changed["backgroundRestricted"] == true
+                val line = "changed: " + changed.entries.joinToString(" ") { "${it.key}=${it.value}" }
+                if (weaker) com.shahaabapps.core.common.Diag.warn("perms", line)
+                else com.shahaabapps.core.common.Diag.info("perms", line)
             }
         }
         lastPermFlags = flags

@@ -18,6 +18,8 @@ inline fun <T> runCatchingResult(block: () -> T): AppResult<T> = try {
     AppResult.Success(block())
 } catch (t: Throwable) {
     if (t is kotlinx.coroutines.CancellationException) throw t
-    Diag.failure(t)
+    // Inlined, so this trace starts in the caller: it names the failing call when
+    // the error itself was raised on a library thread (it logged "?").
+    Diag.failure(t, callSite = Throwable())
     AppResult.Failure(t)
 }

@@ -50,23 +50,37 @@ async function main() {
   const tz = opt("tz", Intl.DateTimeFormat().resolvedOptions().timeZone);
 
   const filters = [{ fieldFilter: { field: { fieldPath: "atMillis" }, op: "GREATER_THAN_OR_EQUAL", value: { integerValue: String(since) } } }];
-  const query = {
-    structuredQuery: {
-      from: [{ collectionId: "diagEvents" }],
-      where: filters.length === 1 ? filters[0] : { compositeFilter: { op: "AND", filters } },
-      orderBy: [{ field: { fieldPath: "atMillis" }, direction: "ASCENDING" }],
-      limit: 2000,
-    },
-  };
-  const res = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:runQuery`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" },
-    body: JSON.stringify(query),
-  });
-  const out = await res.json();
-  if (!Array.isArray(out)) throw new Error(JSON.stringify(out).slice(0, 400));
-  const rows = out.filter((r) => r.document).map((r) => {
-    const f = r.document.fields || {};
+  // Page through everything since then: one query returns at most 2000 rows, and
+  // stopping there showed only the oldest part of the window (the level filter
+  // runs here, after fetching, so recent warnings silently went missing).
+  const access = await token();
+  const all = [];
+  let cursor = null;
+  for (let page = 0; page < 100; page++) {
+    const query = {
+      structuredQuery: {
+        from: [{ collectionId: "diagEvents" }],
+        where: filters.length === 1 ? filters[0] : { compositeFilter: { op: "AND", filters } },
+        orderBy: [{ field: { fieldPath: "atMillis" }, direction: "ASCENDING" }, { field: { fieldPath: "__name__" }, direction: "ASCENDING" }],
+        limit: 2000,
+        ...(cursor ? { startAt: { values: cursor, before: false } } : {}),
+      },
+    };
+    const res = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:runQuery`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify(query),
+    });
+    const out = await res.json();
+    if (!Array.isArray(out)) throw new Error(JSON.stringify(out).slice(0, 400));
+    const docs = out.filter((r) => r.document).map((r) => r.document);
+    all.push(...docs);
+    if (docs.length < 2000) break;
+    const last = docs[docs.length - 1];
+    cursor = [last.fields.atMillis, { referenceValue: last.name }];
+  }
+  const rows = all.map((d) => {
+    const f = d.fields || {};
     return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, plain(v)]));
   }).filter((r) => levels.includes(r.level))
     .filter((r) => !app || String(r.app).includes(app))

@@ -74,6 +74,7 @@ object WidgetStore {
     private const val FILE = "snapshot.json"
     private const val PREFS = "widget_prefs"
     private const val KEY_MAP_CHILD = "map_child"
+    private const val PNG_QUALITY = 100 // ignored for PNG (lossless), but required
 
     private fun dir(context: Context) = File(context.filesDir, DIR).apply { mkdirs() }
 
@@ -204,7 +205,7 @@ object WidgetStore {
 
     fun saveMap(context: Context, childId: String, bitmap: Bitmap) {
         runCatching {
-            mapFile(context, childId).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            mapFile(context, childId).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
         }
         changed()
     }

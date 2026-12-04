@@ -50,6 +50,7 @@ import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
+import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
 
 /** Bottom-sheet editor body for both focus windows. */
 @Composable
@@ -149,8 +150,20 @@ private fun WindowEditor(
 
             if (window.enabled) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    TimeField(label = "Start", minute = window.startMinute, tint = tint, onClick = { pickStart = true }, modifier = Modifier.weight(1f))
-                    TimeField(label = "End", minute = window.endMinute, tint = tint, onClick = { pickEnd = true }, modifier = Modifier.weight(1f))
+                    TimeField(
+                        label = "Start",
+                        minute = window.startMinute,
+                        tint = tint,
+                        onClick = { pickStart = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                    TimeField(
+                        label = "End",
+                        minute = window.endMinute,
+                        tint = tint,
+                        onClick = { pickEnd = true },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
                 DayPicker(days = window.days, tint = tint, onToggle = { day ->
                     val next = window.days.toMutableSet().apply { if (!add(day)) remove(day) }
@@ -175,8 +188,11 @@ private fun WindowEditor(
                     Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
                         Text("Allowed apps", style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            if (window.allowedPackages.isEmpty()) "None — everything is blocked"
-                            else if (window.allowedPackages.size == 1) "1 app stays usable" else "${window.allowedPackages.size} apps stay usable",
+                            when (window.allowedPackages.size) {
+                                0 -> "None — everything is blocked"
+                                1 -> "1 app stays usable"
+                                else -> "${window.allowedPackages.size} apps stay usable"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = AppTheme.colors.secondaryLabel,
                         )
@@ -235,7 +251,7 @@ private fun TimeField(label: String, minute: Int, tint: Color, onClick: () -> Un
 @Composable
 private fun DayPicker(days: Set<Int>, tint: Color, onToggle: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-        (1..7).forEach { day ->
+        for (day in 1..DAYS_PER_WEEK) {
             val on = day in days
             // A checkbox per day for TalkBack: it read "T" twice and never said on or off.
             Box(

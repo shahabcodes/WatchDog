@@ -57,7 +57,10 @@ class AlertsFeedTest {
 
     @Test fun approvedWithoutAnEndOrApp() {
         assertEquals("Approved for Your child", approvedText(TimeRequest(id = "r"), 0L, " ", now))
-        assertEquals("Approved: Leo can stay up later", approvedText(TimeRequest(id = "r", kind = RequestKind.EXTEND_BEDTIME), 0L, "Leo", now))
+        assertEquals(
+            "Approved: Leo can stay up later",
+            approvedText(TimeRequest(id = "r", kind = RequestKind.EXTEND_BEDTIME), 0L, "Leo", now),
+        )
     }
 
     @Test fun approvedUntilAClockTimeBeyondFourHours() {

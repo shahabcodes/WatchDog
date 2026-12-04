@@ -12,11 +12,15 @@ import com.shahaabapps.core.firebase.protection.PendingAppsRepository
 import com.shahaabapps.core.firebase.protection.ProtectionRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
+import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.model.ChildLocation
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.BellLog
+import com.shahaabapps.watchdog.util.DAY_MS
 import com.shahaabapps.watchdog.util.MapStyle
+import com.shahaabapps.watchdog.util.snapshotHalfSpanDegrees
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -62,6 +66,26 @@ object WidgetRefresher {
     private const val MAP_H = 200
     private const val PIXEL_RATIO = 1.5f
     private const val MAP_ZOOM = 15.0
+    private const val RENDER_TIMEOUT_MS = 20_000L
+
+    /** Extra map height rendered, then cropped off with the baked-in attribution. */
+    private const val ATTRIBUTION_CROP_DP = 22
+
+    /** Web-Mercator maps stop at about this latitude, north and south. */
+    private const val MAX_MERCATOR_LAT = 85.0
+
+    // The child's dot on the map: a soft halo, a shadow, a white ring, a gold disc and a navy centre.
+    private const val DOT_HALO_COLOR = 0x334285F4
+    private const val DOT_SHADOW_COLOR = 0x55000000
+    private const val DOT_RING_COLOR = 0xFFFFFFFF.toInt()
+    private const val DOT_FILL_COLOR = 0xFFF5B83D.toInt()
+    private const val DOT_CENTER_COLOR = 0xFF00133F.toInt()
+    private const val DOT_HALO_RADIUS = 56f
+    private const val DOT_SHADOW_DROP = 2f
+    private const val DOT_SHADOW_RADIUS = 22f
+    private const val DOT_RING_RADIUS = 21f
+    private const val DOT_FILL_RADIUS = 15f
+    private const val DOT_CENTER_RADIUS = 6f
 
     fun deps(context: Context): WidgetEntryPoint =
         EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
@@ -86,58 +110,16 @@ object WidgetRefresher {
         for (child in linked) {
             val id = child.childId
             val name = child.profile.name.ifBlank { "Child" }
-            val location = d.device().observeLocation(id).firstOrNull()
+            val location = d.device().observeLocation(id)
+                .firstOrNull()
+                ?.takeIf { it.timestampMillis > 0 }
             val previous = old.children.firstOrNull { it.id == id }
-            val hasFix = location != null && location.timestampMillis > 0
-            // A child with several phones: the map card says which one it shows.
-            val phoneCount = child.kid?.phones?.size ?: 1
-            val model = child.device.model.trim()
-            children += WidgetChild(
-                id = id,
-                name = if (phoneCount > 1 && model.isNotEmpty()) "$name · $model" else name,
-                latitude = if (hasFix) location!!.latitude else previous?.latitude,
-                longitude = if (hasFix) location!!.longitude else previous?.longitude,
-                locationAtMillis = if (hasFix) location!!.timestampMillis else previous?.locationAtMillis ?: 0L,
-                batteryPercent = child.device.batteryPercent,
-                charging = child.device.charging,
-                kidKey = child.kidKey,
-            )
-            if (hasFix && (previous == null || previous.latitude != location!!.latitude ||
-                    previous.longitude != location.longitude || WidgetStore.loadMap(app, id) == null)
-            ) {
-                renderMap(app, location!!.latitude, location.longitude)?.let { WidgetStore.saveMap(app, id, it) }
+            children += widgetChild(child, name, location, previous)
+            if (location != null && mapIsStale(app, id, location, previous)) {
+                renderMap(app, location.latitude, location.longitude)?.let { WidgetStore.saveMap(app, id, it) }
             }
-
-            val installed = d.rules().observeInstalledApps(id).firstOrNull().orEmpty()
-            val rules = d.rules().observeAppRules(id).firstOrNull().orEmpty().associateBy { it.packageName }
-            val pending = d.pending().observe(id).firstOrNull().orEmpty().map { it.packageName }.toSet()
-            val protection = d.protection().observe(id).firstOrNull()
-            val holdBlocked = protection != null && protection.blockNewApps && protection.newAppsBlocked
-            val since = now - RECENT_APPS_DAYS * 86_400_000L
-            installed.filter { (it.installedAtMillis >= since && !it.preinstalled) || it.packageName in pending }.forEach { a ->
-                val rule = rules[a.packageName]
-                val isPending = a.packageName in pending && rule == null
-                apps += WidgetApp(
-                    childId = id,
-                    childName = name,
-                    packageName = a.packageName,
-                    label = a.label.ifBlank { a.packageName },
-                    icon = a.icon,
-                    installedAtMillis = a.installedAtMillis,
-                    pending = isPending,
-                    blocked = rule?.blocked == true || (isPending && holdBlocked),
-                )
-            }
-
-            d.requests().observe(id, 30).firstOrNull().orEmpty()
-                .filter { it.status == RequestStatus.PENDING }
-                .forEach { r ->
-                    requests += WidgetRequest(
-                        id, name, r.id, askText(r), r.createdAtMillis,
-                        kidKey = child.kidKey,
-                        approveMinutes = AskText.quickApproveMinutes(r.kind, r.minutes),
-                    )
-                }
+            apps += recentApps(d, id, name, now)
+            requests += pendingRequests(d, child, name)
         }
         WidgetStore.save(
             app,
@@ -151,6 +133,66 @@ object WidgetRefresher {
         )
         Widgets.updateAll(app)
     }
+
+    /** The map card's row for [child]: its newest fix ([location], null without one), else the last one shown. */
+    private fun widgetChild(child: ChildAccount, name: String, location: ChildLocation?, previous: WidgetChild?): WidgetChild {
+        // A child with several phones: the map card says which one it shows.
+        val phoneCount = child.kid?.phones?.size ?: 1
+        val model = child.device.model.trim()
+        return WidgetChild(
+            id = child.childId,
+            name = if (phoneCount > 1 && model.isNotEmpty()) "$name · $model" else name,
+            latitude = location?.latitude ?: previous?.latitude,
+            longitude = location?.longitude ?: previous?.longitude,
+            locationAtMillis = location?.timestampMillis ?: previous?.locationAtMillis ?: 0L,
+            batteryPercent = child.device.batteryPercent,
+            charging = child.device.charging,
+            kidKey = child.kidKey,
+        )
+    }
+
+    /** The saved map no longer shows [location]: the child moved, or there's no map yet. */
+    private fun mapIsStale(app: Context, id: String, location: ChildLocation, previous: WidgetChild?): Boolean =
+        previous == null ||
+            previous.latitude != location.latitude ||
+            previous.longitude != location.longitude ||
+            WidgetStore.loadMap(app, id) == null
+
+    /** Apps [id] installed lately (or still waiting for review), for the Recent apps widget. */
+    private suspend fun recentApps(d: WidgetEntryPoint, id: String, name: String, now: Long): List<WidgetApp> {
+        val installed = d.rules().observeInstalledApps(id).firstOrNull().orEmpty()
+        val rules = d.rules().observeAppRules(id).firstOrNull().orEmpty().associateBy { it.packageName }
+        val pending = d.pending().observe(id).firstOrNull().orEmpty().map { it.packageName }.toSet()
+        val protection = d.protection().observe(id).firstOrNull()
+        val holdBlocked = protection != null && protection.blockNewApps && protection.newAppsBlocked
+        val since = now - RECENT_APPS_DAYS * DAY_MS
+        return installed.filter { (it.installedAtMillis >= since && !it.preinstalled) || it.packageName in pending }.map { a ->
+            val rule = rules[a.packageName]
+            val isPending = a.packageName in pending && rule == null
+            WidgetApp(
+                childId = id,
+                childName = name,
+                packageName = a.packageName,
+                label = a.label.ifBlank { a.packageName },
+                icon = a.icon,
+                installedAtMillis = a.installedAtMillis,
+                pending = isPending,
+                blocked = rule?.blocked == true || (isPending && holdBlocked),
+            )
+        }
+    }
+
+    /** [child]'s asks still waiting for an answer, for the Requests widget. */
+    private suspend fun pendingRequests(d: WidgetEntryPoint, child: ChildAccount, name: String): List<WidgetRequest> =
+        d.requests().observe(child.childId).firstOrNull().orEmpty()
+            .filter { it.status == RequestStatus.PENDING }
+            .map { r ->
+                WidgetRequest(
+                    child.childId, name, r.id, askText(r), r.createdAtMillis,
+                    kidKey = child.kidKey,
+                    approveMinutes = AskText.quickApproveMinutes(r.kind, r.minutes),
+                )
+            }
 
     /** "asks to unlock YouTube", "asks for 15 more minutes on YouTube". */
     private fun askText(r: TimeRequest): String =
@@ -176,23 +218,19 @@ object WidgetRefresher {
 
     /** A light or dark street map centred on the spot, with the child's dot drawn on. */
     private suspend fun renderMap(context: Context, lat: Double, lng: Double): Bitmap? =
-        withTimeoutOrNull(20_000L) {
+        withTimeoutOrNull(RENDER_TIMEOUT_MS) {
             withContext(Dispatchers.Main) {
                 runCatching {
                     MapLibre.getInstance(context)
                     // Logical size at 2x pixels, so streets and labels stay crisp on
                     // the home screen; render a strip taller and crop the baked-in
                     // attribution off the bottom (it lives in the app's About screen).
-                    val cropDp = 22
-                    val h = MAP_H + cropDp
-                    val latRad = Math.toRadians(lat)
-                    val metersPerPx = 156543.03392 * kotlin.math.cos(latRad) / Math.pow(2.0, MAP_ZOOM)
-                    val dLat = metersPerPx * h / 2.0 / 111_320.0
-                    val dLng = metersPerPx * MAP_W / 2.0 / (111_320.0 * kotlin.math.cos(latRad).coerceAtLeast(1e-6))
+                    val h = MAP_H + ATTRIBUTION_CROP_DP
+                    val (dLat, dLng) = snapshotHalfSpanDegrees(lat, MAP_ZOOM, MAP_W, h)
                     val bounds = LatLngBounds.from(
-                        (lat + dLat).coerceAtMost(85.0),
+                        (lat + dLat).coerceAtMost(MAX_MERCATOR_LAT),
                         lng + dLng,
-                        (lat - dLat).coerceAtLeast(-85.0),
+                        (lat - dLat).coerceAtLeast(-MAX_MERCATOR_LAT),
                         lng - dLng,
                     )
                     val options = MapSnapshotter.Options(MAP_W, h)
@@ -227,15 +265,15 @@ object WidgetRefresher {
         val cx = bitmap.width / 2f
         val cy = bitmap.height / 2f
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.color = 0x334285F4
-        c.drawCircle(cx, cy, 56f, p)
-        p.color = 0x55000000
-        c.drawCircle(cx, cy + 2f, 22f, p)
-        p.color = 0xFFFFFFFF.toInt()
-        c.drawCircle(cx, cy, 21f, p)
-        p.color = 0xFFF5B83D.toInt()
-        c.drawCircle(cx, cy, 15f, p)
-        p.color = 0xFF00133F.toInt()
-        c.drawCircle(cx, cy, 6f, p)
+        p.color = DOT_HALO_COLOR
+        c.drawCircle(cx, cy, DOT_HALO_RADIUS, p)
+        p.color = DOT_SHADOW_COLOR
+        c.drawCircle(cx, cy + DOT_SHADOW_DROP, DOT_SHADOW_RADIUS, p)
+        p.color = DOT_RING_COLOR
+        c.drawCircle(cx, cy, DOT_RING_RADIUS, p)
+        p.color = DOT_FILL_COLOR
+        c.drawCircle(cx, cy, DOT_FILL_RADIUS, p)
+        p.color = DOT_CENTER_COLOR
+        c.drawCircle(cx, cy, DOT_CENTER_RADIUS, p)
     }
 }

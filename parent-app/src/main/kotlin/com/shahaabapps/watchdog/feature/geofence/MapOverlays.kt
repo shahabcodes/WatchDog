@@ -24,6 +24,7 @@ import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
+import com.shahaabapps.watchdog.util.MIN_POLYGON_POINTS
 import com.shahaabapps.watchdog.util.OpenFreeMapController
 import com.shahaabapps.watchdog.util.drawGeoCircle
 import com.shahaabapps.watchdog.util.drawGeoPolygon
@@ -40,6 +41,23 @@ private val RouteCasing = Color(0xFF1967D2)
 private val RouteGreen = Color(0xFF34A853)
 private val RouteGreenCasing = Color(0xFF1E8E3E)
 private val GapConnector = Color(0xFF9AA0A6)
+
+/** Saved places fade to this opacity behind a day's history. */
+private const val HISTORY_PLACE_ALPHA = 0.5f
+
+/** Dash and gap length of the line bridging a trail gap, in px. */
+private const val GAP_DASH_PX = 12f
+
+/** Stop pins: their opacity and size (a share of a place pin). */
+private const val STOP_PIN_ALPHA = 0.95f
+private const val STOP_PIN_SCALE = 0.85f
+
+/** The playback dot, as a share of the child's pin size. */
+private const val PLAYBACK_DOT_SCALE = 0.5f
+
+/** Stroke widths of an area being drawn: its outline once closed, and the line before that. */
+private const val DRAFT_AREA_STROKE_PX = 5f
+private const val DRAFT_LINE_STROKE_PX = 6f
 
 /** The colours, sizes (in px) and place-icon painters the map's overlays draw with. */
 internal class MapPalette(
@@ -85,9 +103,9 @@ internal fun DrawScope.drawSavedPlaces(
     palette: MapPalette,
 ) {
     val accent = palette.accent
-    val placeAlpha = if (historyMode) 0.5f else 1f
+    val placeAlpha = if (historyMode) HISTORY_PLACE_ALPHA else 1f
     geofences.forEach { g ->
-        if (g.shape == GeofenceShape.POLYGON && g.points.size >= 3) {
+        if (g.shape == GeofenceShape.POLYGON && g.points.size >= MIN_POLYGON_POINTS) {
             drawGeoPolygon(
                 controller,
                 g.points.map { it.latitude to it.longitude },
@@ -133,8 +151,22 @@ internal fun DrawScope.drawPlayback(
         val inSeg = cur != null && t in seg.first().timestampMillis..seg.last().timestampMillis
         val travelledPts = if (inSeg) travelled + cur!! else travelled
         val remainingPts = if (inSeg) listOf(cur!!) + remaining else remaining
-        drawGeoRoute(controller, remainingPts, core = RouteCore, casing = RouteCasing, coreWidthPx = palette.routeCorePx, casingWidthPx = palette.routeCasingPx)
-        drawGeoRoute(controller, travelledPts, core = RouteGreen, casing = RouteGreenCasing, coreWidthPx = palette.routeCorePx, casingWidthPx = palette.routeCasingPx)
+        drawGeoRoute(
+            controller,
+            remainingPts,
+            core = RouteCore,
+            casing = RouteCasing,
+            coreWidthPx = palette.routeCorePx,
+            casingWidthPx = palette.routeCasingPx,
+        )
+        drawGeoRoute(
+            controller,
+            travelledPts,
+            core = RouteGreen,
+            casing = RouteGreenCasing,
+            coreWidthPx = palette.routeCorePx,
+            casingWidthPx = palette.routeCasingPx,
+        )
     }
     // Dashed connectors across the gaps between segments.
     for (i in 0 until segments.size - 1) {
@@ -148,7 +180,7 @@ internal fun DrawScope.drawPlayback(
                 start = pa,
                 end = pb,
                 strokeWidth = palette.routeCorePx * 0.7f,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f)),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(GAP_DASH_PX, GAP_DASH_PX)),
                 cap = StrokeCap.Round,
             )
         }
@@ -156,10 +188,17 @@ internal fun DrawScope.drawPlayback(
     stops.forEach { s ->
         val n = stopNumbers[s.stop.id]
         if (n != null) {
-            drawNumberedMarker(controller, s.stop.latitude, s.stop.longitude, palette.accent.copy(alpha = 0.95f), palette.placePx * 0.85f, n)
+            drawNumberedMarker(
+                controller,
+                s.stop.latitude,
+                s.stop.longitude,
+                palette.accent.copy(alpha = STOP_PIN_ALPHA),
+                palette.placePx * STOP_PIN_SCALE,
+                n,
+            )
         }
     }
-    cur?.let { (la, ln) -> drawLiveDot(controller, la, ln, RouteGreen, palette.childPx * 0.5f) }
+    cur?.let { (la, ln) -> drawLiveDot(controller, la, ln, RouteGreen, palette.childPx * PLAYBACK_DOT_SCALE) }
 }
 
 /** The place being added: a pin with its radius, or the area's outline and corners so far. */
@@ -186,8 +225,8 @@ internal fun DrawScope.drawDraft(
         }
     } else {
         when {
-            area.size >= 3 -> drawGeoPolygon(controller, area, accent.copy(alpha = 0.22f), accent, 5f)
-            area.size == 2 -> drawGeoPolyline(controller, area, accent, 6f)
+            area.size >= MIN_POLYGON_POINTS -> drawGeoPolygon(controller, area, accent.copy(alpha = 0.22f), accent, DRAFT_AREA_STROKE_PX)
+            area.size == 2 -> drawGeoPolyline(controller, area, accent, DRAFT_LINE_STROKE_PX)
         }
         area.forEach { (la, ln) -> drawVertex(controller, la, ln, accent, palette.vertexPx) }
     }

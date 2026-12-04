@@ -60,7 +60,8 @@ fun DiagnosticsScreen(
             CupertinoCard(modifier = Modifier.tourTarget("diag.collect")) {
                 CupertinoListRow(
                     title = "Collect diagnostics",
-                    subtitle = "Errors, warnings and actions from your family's phones, with date and time, to help fix problems. No locations or content.",
+                    subtitle = "Errors, warnings and actions from your family's phones, with date and time, to help fix problems. No " +
+                        "locations or content.",
                     showDivider = false,
                     trailing = { Switch(checked = state.enabled, onCheckedChange = viewModel::setEnabled) },
                 )

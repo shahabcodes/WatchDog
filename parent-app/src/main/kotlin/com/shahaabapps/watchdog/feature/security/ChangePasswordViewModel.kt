@@ -6,6 +6,7 @@ import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.auth.PasswordRule
 import com.shahaabapps.core.firebase.auth.SignInOutcome
+import com.shahaabapps.watchdog.feature.auth.TOTP_CODE_LENGTH
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +46,7 @@ class ChangePasswordViewModel @Inject constructor(
     fun onCurrent(value: String) = _uiState.update { it.copy(current = value, error = null) }
     fun onNew(value: String) = _uiState.update { it.copy(newPassword = value, error = null) }
     fun onConfirm(value: String) = _uiState.update { it.copy(confirm = value, error = null) }
-    fun onCode(value: String) = _uiState.update { it.copy(code = value.filter { c -> c.isDigit() }.take(6), error = null) }
+    fun onCode(value: String) = _uiState.update { it.copy(code = value.filter { c -> c.isDigit() }.take(TOTP_CODE_LENGTH), error = null) }
 
     /** Confirm the current password; with 2FA on, continue to the code step. */
     fun submit() {
@@ -69,7 +70,7 @@ class ChangePasswordViewModel @Inject constructor(
 
     fun submitCode() {
         val s = _uiState.value
-        if (s.busy || s.code.length != 6) return
+        if (s.busy || s.code.length != TOTP_CODE_LENGTH) return
         _uiState.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             when (val r = authRepository.resolveMfa(s.code)) {

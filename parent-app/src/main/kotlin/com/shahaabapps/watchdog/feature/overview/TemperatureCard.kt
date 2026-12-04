@@ -42,9 +42,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** The phone reports battery temperature in tenths of a degree. */
+private const val TENTHS_PER_DEGREE = 10f
+
 /** Battery temperature as tenths of °C → "25.3°C". */
 internal fun tempLabel(tenthsC: Int): String =
-    String.format(Locale.getDefault(), "%.1f°C", tenthsC / 10f)
+    String.format(Locale.getDefault(), "%.1f°C", tenthsC / TENTHS_PER_DEGREE)
 
 /** Child device temperature: current reading plus the hourly history, like Battery. */
 @Composable

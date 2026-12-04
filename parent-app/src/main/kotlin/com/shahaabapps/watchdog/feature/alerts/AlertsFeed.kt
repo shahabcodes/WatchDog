@@ -8,6 +8,9 @@ import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.BellLog
+import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
+import com.shahaabapps.watchdog.util.DAY_MS
+import com.shahaabapps.watchdog.util.MINUTE_MS
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -26,7 +29,13 @@ data class AlertItem(
 )
 
 /** How far back answered asks stay in the bell. */
-internal const val HISTORY_MS = 7 * 24 * 60 * 60 * 1000L
+internal const val HISTORY_MS = DAYS_PER_WEEK * DAY_MS
+
+/** Most place alerts the bell lists. */
+private const val MAX_PLACE_ALERTS = 80
+
+/** Grants up to this long read "for 2 h"; longer ones read "until 9:00 PM". */
+private const val MAX_DURATION_GRANT_MINUTES = 240
 
 /**
  * The bell's history, newest first: place alerts, asks already answered in the
@@ -81,7 +90,7 @@ internal fun alertItems(
     phoneLabel: (String) -> String,
 ): List<AlertItem> {
     val byId = geofences.associateBy { it.id }
-    return events.sortedByDescending { it.second.timestampMillis }.take(80).map { (phone, e) ->
+    return events.sortedByDescending { it.second.timestampMillis }.take(MAX_PLACE_ALERTS).map { (phone, e) ->
         val saved = byId[e.geofenceId]
         val name = saved?.name?.ifBlank { null } ?: e.geofenceName.ifBlank { null }
         AlertItem(event = e, placeName = name, known = saved != null || e.geofenceName.isNotBlank(), phone = phoneLabel(phone))
@@ -99,8 +108,8 @@ internal fun approvedText(
     val who = childName.ifBlank { "Your child" }
     val what = request.appLabel.ifBlank { null }
     val until = if (grantUntilMillis > 0) {
-        val mins = ((grantUntilMillis - nowMillis + 30_000L) / 60_000L).toInt()
-        if (mins in 1..240) "for ${AskText.duration(mins)}"
+        val mins = ((grantUntilMillis - nowMillis + MINUTE_MS / 2) / MINUTE_MS).toInt()
+        if (mins in 1..MAX_DURATION_GRANT_MINUTES) "for ${AskText.duration(mins)}"
         else "until " + Instant.ofEpochMilli(grantUntilMillis).atZone(zone)
             .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
     } else null

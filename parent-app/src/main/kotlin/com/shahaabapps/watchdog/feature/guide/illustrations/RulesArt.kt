@@ -104,7 +104,14 @@ internal fun RequestsArt(reduced: Boolean, name: String) {
             }
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("$name is asking…", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "$name is asking…",
+                    color = Ink,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text("15 more minutes · YouTube", color = Muted, fontSize = 11.sp, maxLines = 1)
             }
         }

@@ -138,7 +138,8 @@ internal fun ManageChildrenScreen(
     confirm?.let { child ->
         ConfirmDialog(
             title = "Remove ${child.profile.name.ifBlank { "this child" }}?",
-            message = "This unlinks your account from this phone. If you're its last parent, Shield's restrictions turn off and it shows as no longer supervised. You can re-pair anytime.",
+            message = "This unlinks your account from this phone. If you're its last parent, Shield's restrictions turn off and it shows " +
+                "as no longer supervised. You can re-pair anytime.",
             confirmText = "Remove",
             onConfirm = { onRemove(child.childId); confirm = null },
             onDismiss = { confirm = null },
@@ -183,7 +184,12 @@ internal fun ManageChildrenScreen(
                 fun Modifier.tour(id: String) = if (first) tourTarget(id) else this
                 CupertinoCard(modifier = Modifier.tour("manage.card")) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(name = child.profile.name.ifBlank { "Child" }, photoUrl = child.profile.photoUrl, size = 48.dp, childId = child.kidKey)
+                        Avatar(
+                            name = child.profile.name.ifBlank { "Child" },
+                            photoUrl = child.profile.photoUrl,
+                            size = 48.dp,
+                            childId = child.kidKey,
+                        )
                         Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
                             Text(
                                 if (kid != null && merged) phoneLabel(child, kid.phones)
@@ -241,7 +247,8 @@ internal fun ManageChildrenScreen(
             }
             item {
                 Text(
-                    "Shield reinstalled on a child's phone? Don't add it as a new child: use ⋮ → \"Restore reinstalled phone\" on that child and scan its QR. Its places, rules and history stay.",
+                    "Shield reinstalled on a child's phone? Don't add it as a new child: use ⋮ → \"Restore reinstalled phone\" on that " +
+                        "child and scan its QR. Its places, rules and history stay.",
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.padding(vertical = Spacing.sm),

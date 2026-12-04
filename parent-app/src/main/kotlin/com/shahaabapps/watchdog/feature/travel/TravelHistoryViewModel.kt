@@ -10,6 +10,10 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.model.TravelStop
+import com.shahaabapps.watchdog.util.LAST_MINUTE_OF_DAY
+import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
+import com.shahaabapps.watchdog.util.MINUTE_MS
+import com.shahaabapps.watchdog.util.MIN_POLYGON_POINTS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -40,7 +44,7 @@ data class TravelHistoryUiState(
     val loading: Boolean = true,
     val date: LocalDate = LocalDate.now(),
     val fromMinute: Int = 0,
-    val toMinute: Int = 24 * 60 - 1,
+    val toMinute: Int = LAST_MINUTE_OF_DAY,
     val stops: List<TravelStopItem> = emptyList(),
     val trail: List<TrailPoint> = emptyList(),
 )
@@ -105,7 +109,7 @@ class TravelHistoryViewModel @Inject constructor(
             val place = placeFor(live.latitude, live.longitude, geofences)
             val latest = recorded.firstOrNull()
             val sameAsLatest = latest != null &&
-                GeoMath.distanceMeters(latest.stop.latitude, latest.stop.longitude, live.latitude, live.longitude) <= 120
+                GeoMath.distanceMeters(latest.stop.latitude, latest.stop.longitude, live.latitude, live.longitude) <= SAME_STOP_METERS
             if (sameAsLatest) {
                 null
             } else {
@@ -155,11 +159,11 @@ class TravelHistoryViewModel @Inject constructor(
     }
 
     fun setTimeRange(from: Int, to: Int) {
-        fromMinute.value = from.coerceIn(0, 24 * 60 - 1)
-        toMinute.value = to.coerceIn(from, 24 * 60 - 1)
+        fromMinute.value = from.coerceIn(0, LAST_MINUTE_OF_DAY)
+        toMinute.value = to.coerceIn(from, LAST_MINUTE_OF_DAY)
     }
 
-    private fun minuteOfDay(z: ZonedDateTime): Int = z.hour * 60 + z.minute
+    private fun minuteOfDay(z: ZonedDateTime): Int = z.hour * MINUTES_PER_HOUR + z.minute
 
     /** Two stops overlap in time (so they're the same stay from two sources). */
     private fun overlaps(a: TravelStop, b: TravelStop): Boolean =
@@ -203,7 +207,7 @@ class TravelHistoryViewModel @Inject constructor(
     private fun placeFor(lat: Double, lon: Double, geofences: List<Geofence>): Geofence? {
         // A drawn area the stop falls inside wins outright (shape-accurate).
         geofences.firstOrNull { g ->
-            g.shape == GeofenceShape.POLYGON && g.points.size >= 3 &&
+            g.shape == GeofenceShape.POLYGON && g.points.size >= MIN_POLYGON_POINTS &&
                 GeoMath.containsPoint(g.points, lat, lon)
         }?.let { return it }
         // Otherwise the nearest place whose centre is within its radius plus a
@@ -220,6 +224,9 @@ class TravelHistoryViewModel @Inject constructor(
         /** Extra slack beyond a place's radius when labelling a stop (metres). */
         const val MATCH_MARGIN_METERS = 80.0
         const val STOP_RADIUS_M = 150.0
-        const val MIN_STOP_MS = 15 * 60_000L // a stay of more than 15 minutes is a stop
+        const val MIN_STOP_MS = 15 * MINUTE_MS // a stay of more than 15 minutes is a stop
+
+        /** Where the child is now counts as the latest recorded stop within this distance (metres). */
+        const val SAME_STOP_METERS = 120.0
     }
 }

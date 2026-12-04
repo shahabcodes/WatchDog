@@ -92,6 +92,9 @@ data class UsageUiState(
 /** A snackbar after a rule change: what happened, and how to take it back (if it can be). */
 class RuleNotice(val message: String, val undo: (() -> Unit)? = null)
 
+// Injected by Hilt: one parameter per repository the Apps tab reads; bundling
+// them into a holder would only hide what the screen depends on.
+@Suppress("LongParameterList")
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class UsageViewModel @Inject constructor(
@@ -207,7 +210,7 @@ class UsageViewModel @Inject constructor(
 
     /** The child's pending "remove the set hours" asks, by app package. */
     val hoursAsks: StateFlow<Map<String, TimeRequest>> =
-        requestRepository.observe(childId, 30)
+        requestRepository.observe(childId)
             .map { list ->
                 list.filter {
                     it.status == RequestStatus.PENDING &&

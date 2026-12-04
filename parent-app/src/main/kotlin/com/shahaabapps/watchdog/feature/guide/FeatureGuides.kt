@@ -48,20 +48,32 @@ object FeatureGuides {
     private val extra: Map<String, TourStep> = listOf(
         step(HOME, "home.settings", "Settings", "Appearance, map style, your account and signing out."),
         // Protection sheet
-        step(HOME, "prot.uninstall", "Prevent uninstall", "Switch it on and set a removal PIN: Shield then can't be removed without it. Keep the PIN somewhere safe.", scene = "home.protection"),
-        step(HOME, "prot.lock", "Lock Shield's settings", "Keeps your child out of the Settings pages that switch Shield off. Pages for permissions you request from Watch Dog still open, until they're granted.", scene = "home.protection"),
-        step(HOME, "prot.newApps", "New apps", "Choose what happens to apps your child installs: blocked or supervised until you review them, or allowed. \"Apps from outside the Play Store\" blocks sideloaded installs and updates.", scene = "home.protection"),
-        step(HOME, "prot.popups", "Pop-ups and split screen", "\"Allow pop-ups\", \"Block during Focus times\" or \"Always block\". Blocked windows are covered and closed.", scene = "home.protection"),
-        step(HOME, "prot.alerts", "Alerts", "Pick which warnings reach you: protection turned off, clock changed, fake GPS, travelling, not checking in, blocked app attempts.", scene = "home.protection"),
-        step(HOME, "prot.save", "Save", "Nothing changes until you tap Save. Closing the sheet with changes asks before discarding them.", scene = "home.protection"),
+        step(HOME, "prot.uninstall", "Prevent uninstall", "Switch it on and set a removal PIN: Shield then can't be removed without it. " +
+            "Keep the PIN somewhere safe.", scene = "home.protection"),
+        step(HOME, "prot.lock", "Lock Shield's settings", "Keeps your child out of the Settings pages that switch Shield off. Pages for " +
+            "permissions you request from Watch Dog still open, until they're granted.", scene = "home.protection"),
+        step(HOME, "prot.newApps", "New apps", "Choose what happens to apps your child installs: blocked or supervised until you review " +
+            "them, or allowed. \"Apps from outside the Play Store\" blocks sideloaded installs and updates.", scene = "home.protection"),
+        step(HOME, "prot.popups", "Pop-ups and split screen", "\"Allow pop-ups\", \"Block during Focus times\" or \"Always block\". " +
+            "Blocked windows are covered and closed.", scene = "home.protection"),
+        step(HOME, "prot.alerts", "Alerts", "Pick which warnings reach you: protection turned off, clock changed, fake GPS, travelling, " +
+            "not checking in, blocked app attempts.", scene = "home.protection"),
+        step(HOME, "prot.save", "Save", "Nothing changes until you tap Save. Closing the sheet with changes asks before discarding " +
+            "them.", scene = "home.protection"),
         // Phone screen
-        step(PHONE_SCREEN, "phone.battery", "Battery", "The level, whether it's charging or how fast it drains, and recent hours. Tap the arrow for an hour-by-hour list."),
-        step(PHONE_SCREEN, "phone.location", "Location health", "A green tick means location is updating normally. An orange icon explains the problem and how to fix it on their phone; problems also show on the dashboard."),
-        step(PHONE_SCREEN, "phone.tracking", "Location tracking", "\"Saver\", \"Balanced\" or \"High\". \"Balanced\" is recommended: precise while moving, light on battery when still."),
-        step(PHONE_SCREEN, "phone.permissions", "Permissions", "What Shield is allowed to do on their phone. Tap \"Request\" on a missing one: your child gets a notification that opens the right setting."),
+        step(PHONE_SCREEN, "phone.battery", "Battery", "The level, whether it's charging or how fast it drains, and recent hours. Tap " +
+            "the arrow for an hour-by-hour list."),
+        step(PHONE_SCREEN, "phone.location", "Location health", "A green tick means location is updating normally. An orange icon " +
+            "explains the problem and how to fix it on their phone; problems also show on the dashboard."),
+        step(PHONE_SCREEN, "phone.tracking", "Location tracking", "\"Saver\", \"Balanced\" or \"High\". \"Balanced\" is recommended: " +
+            "precise while moving, light on battery when still."),
+        step(PHONE_SCREEN, "phone.permissions", "Permissions", "What Shield is allowed to do on their phone. Tap \"Request\" on a " +
+            "missing one: your child gets a notification that opens the right setting."),
         // Bell: the ask card's controls (one card, three steps)
-        step(ALERTS, "alerts.request", id = "alerts.approve", title = "Approve", text = "One tap gives what your child asked for, or 30 minutes. \"Other options\" lists other lengths, \"Until a time\", and for a blocked app \"Always\" or \"Supervised\"."),
-        step(ALERTS, "alerts.request", id = "alerts.notNow", title = "Not now", text = "Turns the ask down straight away; tap \"Undo\" within a few seconds to take it back. Your child is told kindly and can ask again later."),
+        step(ALERTS, "alerts.request", id = "alerts.approve", title = "Approve", text = "One tap gives what your child asked for, or 30 " +
+            "minutes. \"Other options\" lists other lengths, \"Until a time\", and for a blocked app \"Always\" or \"Supervised\"."),
+        step(ALERTS, "alerts.request", id = "alerts.notNow", title = "Not now", text = "Turns the ask down straight away; tap \"Undo\" " +
+            "within a few seconds to take it back. Your child is told kindly and can ask again later."),
         // Manage children
         step("manage", "menu.rename", "Rename", "Changes the child's name in both apps.", scene = "manage.menu"),
         step("manage", "manage.merge", "Merge phones", "One child with two phones? Merge them so they show as one child and share rules."),
@@ -115,25 +127,33 @@ object FeatureGuides {
     }
 
     /** Every guide with steps of its own (App installs runs its own). */
-    val all: List<String> = listOf(DASHBOARD, FOCUS, PROTECTION, SCREENSHOTS, PHONE, MAP, TODAY, APPS, BELL, CHILDREN, SETTINGS, DIAGNOSTICS)
+    val all: List<String> = listOf(
+        DASHBOARD, FOCUS, PROTECTION, SCREENSHOTS, PHONE, MAP, TODAY, APPS, BELL, CHILDREN, SETTINGS, DIAGNOSTICS,
+    )
+
+    /** App guide chapter id to its live guide; chapters not listed are text-only topics. */
+    private val chapterGuides: Map<String, String> = mapOf(
+        "home" to DASHBOARD,
+        "quick_actions" to DASHBOARD,
+        "phone_health" to PHONE,
+        "screen_capture" to SCREENSHOTS,
+        "map_places" to MAP,
+        "today_history" to TODAY,
+        "activity" to APPS,
+        "app_rules" to APPS,
+        "requests" to BELL,
+        "alerts" to BELL,
+        "focus_modes" to FOCUS,
+        "protection" to PROTECTION,
+        "app_installs" to INSTALLS,
+        "manage_children" to CHILDREN,
+        "settings" to SETTINGS,
+        "security" to SETTINGS,
+        "diagnostics" to DIAGNOSTICS,
+    )
 
     /** The live guide for an App guide chapter, or null when it has none (text-only topics). */
-    fun forChapter(chapterId: String): String? = when (chapterId) {
-        "home", "quick_actions" -> DASHBOARD
-        "phone_health" -> PHONE
-        "screen_capture" -> SCREENSHOTS
-        "map_places" -> MAP
-        "today_history" -> TODAY
-        "activity", "app_rules" -> APPS
-        "requests", "alerts" -> BELL
-        "focus_modes" -> FOCUS
-        "protection" -> PROTECTION
-        "app_installs" -> INSTALLS
-        "manage_children" -> CHILDREN
-        "settings", "security" -> SETTINGS
-        "diagnostics" -> DIAGNOSTICS
-        else -> null
-    }
+    fun forChapter(chapterId: String): String? = chapterGuides[chapterId]
 }
 
 /**

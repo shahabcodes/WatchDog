@@ -21,6 +21,7 @@ import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.model.GeoMath
 import com.shahaabapps.core.model.LocationStatus
 import com.shahaabapps.core.model.TrackingMode
+import com.shahaabapps.watchdog.util.MINUTE_MS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -69,6 +70,9 @@ data class OverviewUiState(
     val loading: Boolean = true,
 )
 
+// Injected by Hilt: one parameter per repository the Dashboard reads; bundling
+// them into a holder would only hide what the screen depends on.
+@Suppress("LongParameterList")
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class OverviewViewModel @Inject constructor(
@@ -152,12 +156,12 @@ class OverviewViewModel @Inject constructor(
     val weekly: StateFlow<List<DayUsage>> =
         combine(day, knownPackages) { d, known -> d to known }
             .flatMapLatest { (todayDate, known) ->
-                usageRepository.observeDailyTotals(childId, todayDate.minusDays(6).toString(), known)
+                usageRepository.observeDailyTotals(childId, todayDate.minusDays(WEEK_DAYS_BACK).toString(), known)
                     .map { totals -> todayDate to totals }
             }
             .map { (todayDate, totals) ->
-                (0L..6L).map { offset ->
-                    val date = todayDate.minusDays(6 - offset)
+                (0L..WEEK_DAYS_BACK).map { offset ->
+                    val date = todayDate.minusDays(WEEK_DAYS_BACK - offset)
                     DayUsage(
                         date = date,
                         minutes = totals[date.toString()] ?: 0,
@@ -188,7 +192,7 @@ class OverviewViewModel @Inject constructor(
                 if (m > 0) AppUsageItem(app.label.ifBlank { app.packageName }, app.icon, m) else null
             }
             .sortedByDescending { it.minutes }
-            .take(5)
+            .take(TOP_APPS)
         OverviewUiState(
             childName = child?.profile?.name ?: "Child",
             pairingCode = child?.pairingCode ?: "",
@@ -221,7 +225,7 @@ class OverviewViewModel @Inject constructor(
         viewModelScope.launch {
             _isRefreshing.value = true
             runCatching { deviceRepository.requestLocation(childId) }
-            delay(1_200)
+            delay(REFRESH_SPINNER_MS)
             _isRefreshing.value = false
         }
     }
@@ -245,6 +249,15 @@ class OverviewViewModel @Inject constructor(
     }
 
     private companion object {
-        const val ONLINE_THRESHOLD_MS = 5 * 60_000L
+        const val ONLINE_THRESHOLD_MS = 5 * MINUTE_MS
+
+        /** The week chart: today and the six days before it. */
+        const val WEEK_DAYS_BACK = 6L
+
+        /** Apps listed on the screen-time card. */
+        const val TOP_APPS = 5
+
+        /** How long the pull-to-refresh spinner shows while the phone is asked for a fix. */
+        const val REFRESH_SPINNER_MS = 1_200L
     }
 }

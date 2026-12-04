@@ -205,7 +205,11 @@ private fun ProtectionEditor(
                     isPassword = true,
                 )
                 if (pin.isNotEmpty() && !pinValid) {
-                    Text("Enter $PIN_MIN_LEN to $PIN_MAX_LEN digits.", color = AppTheme.colors.destructive, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "Enter $PIN_MIN_LEN to $PIN_MAX_LEN digits.",
+                        color = AppTheme.colors.destructive,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
                 if (hasExistingPin) {
                     Text(
@@ -283,7 +287,11 @@ private fun ProtectionEditor(
         Text("Alerts", style = MaterialTheme.typography.titleMedium)
         CupertinoCard(modifier = Modifier.tourTarget("prot.alerts")) {
             Column {
-                AlertRow("Protection turned off", "App blocking, screen-time tracking or uninstall protection was switched off", alerts.protectionOff) {
+                AlertRow(
+                    "Protection turned off",
+                    "App blocking, screen-time tracking or uninstall protection was switched off",
+                    alerts.protectionOff,
+                ) {
                     alerts = alerts.copy(protectionOff = it)
                 }
                 AlertRow("Date or time changed", "Someone set the phone's clock by hand", alerts.clockChanged) {

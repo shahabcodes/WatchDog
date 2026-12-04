@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildLocks
-import com.shahaabapps.core.model.TrackingMode
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoDisclosure
 import com.shahaabapps.core.ui.components.CupertinoListRow
@@ -62,7 +61,6 @@ fun OverviewScreen(
     onManage: () -> Unit = {},
     onOpenGuide: () -> Unit = {},
     onSettings: () -> Unit = {},
-    onSignOut: () -> Unit = {},
     onVerifyConnection: () -> Unit = {},
     onOpenInstallGuard: () -> Unit = {},
     onOpenChildLocks: () -> Unit = {},
@@ -132,7 +130,10 @@ fun OverviewScreen(
                         childName = state.childName,
                         onVerify = onVerifyConnection,
                         // First item on an edge-to-edge page: keep it below the status bar.
-                        modifier = Modifier.statusBarsPadding().padding(horizontal = Spacing.md, vertical = Spacing.sm).tourTarget("home.verify"),
+                        modifier = Modifier
+                            .statusBarsPadding()
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                            .tourTarget("home.verify"),
                     )
                 }
             }
@@ -191,7 +192,13 @@ fun OverviewScreen(
             item(key = "locationHealth") {
                 val healthLoc by viewModel.childLocation.collectAsStateWithLifecycle()
                 val locStatus by viewModel.locationStatus.collectAsStateWithLifecycle()
-                val health = locationHealth(state.online, state.lastSeenMillis, healthLoc?.timestampMillis ?: 0L, state.permissions, locStatus)
+                val health = locationHealth(
+                    state.online,
+                    state.lastSeenMillis,
+                    healthLoc?.timestampMillis ?: 0L,
+                    state.permissions,
+                    locStatus,
+                )
                 if (health.needsAttention) {
                     Box(Modifier.padding(horizontal = Spacing.lg)) {
                         DashSection("Location") {
@@ -273,10 +280,8 @@ fun OverviewScreen(
                         DashSection("Added on the phone") {
                             CupertinoCard {
                                 CupertinoListRow(
-                                    title = if (added.size == 1) "1 restriction added in Shield" else "${added.size} restrictions added in Shield",
-                                    subtitle = added.take(2).joinToString(", ") { ChildLocks.describe(it.lock).first } +
-                                        (if (added.size > 2) " and more" else "") +
-                                        if (added.size == 1) ". Only you can remove it." else ". Only you can remove them.",
+                                    title = addedLocksTitle(added.size),
+                                    subtitle = addedLocksSubtitle(added.map { ChildLocks.describe(it.lock).first }),
                                     showDivider = false,
                                     onClick = onOpenChildLocks,
                                 )
@@ -304,11 +309,7 @@ fun OverviewScreen(
                         CupertinoCard {
                             CupertinoListRow(
                                 title = "Phone details",
-                                subtitle = buildList {
-                                    if (state.batteryPercent > 0) add("${state.batteryPercent}% battery" + if (state.charging) ", charging" else "")
-                                    add(when (trackingMode) { TrackingMode.SAVER -> "Saver"; TrackingMode.ADAPTIVE -> "Balanced"; TrackingMode.HIGH -> "High" } + " tracking")
-                                    add(if (missingPerms == 0) "permissions OK" else if (missingPerms == 1) "1 permission missing" else "$missingPerms permissions missing")
-                                }.joinToString(" · "),
+                                subtitle = phoneDetailsSummary(state.batteryPercent, state.charging, trackingMode, missingPerms),
                                 leadingIcon = Icons.Filled.PhoneAndroid,
                                 showDivider = false,
                                 onClick = onOpenPhone,

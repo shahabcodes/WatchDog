@@ -104,7 +104,11 @@ private fun AlertsScreenContent(
         viewModel.notNow(req)
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
-            val result = snackbar.showSnackbar("Told ${name.ifBlank { "your child" }} not now", actionLabel = "Undo", duration = SnackbarDuration.Short)
+            val result = snackbar.showSnackbar(
+                "Told ${name.ifBlank { "your child" }} not now",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short,
+            )
             if (result == SnackbarResult.ActionPerformed) viewModel.undoNotNow(req.id)
         }
     }

@@ -217,7 +217,7 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             _reconcileBusy.value = true
             runCatching { e2eeManager.reconcileAsParent(childId, parentId) }
-            delay(1_500)
+            delay(RECONCILE_SPINNER_MS)
             _reconcileBusy.value = false
         }
     }
@@ -343,5 +343,8 @@ class DashboardViewModel @Inject constructor(
         const val APPROVAL_WAIT_MS = 15 * 60_000L
         /** After our request goes, how long an approval may take to show us the child. */
         const val DENY_SETTLE_MS = 8_000L
+
+        /** How long "Reconcile secure link" stays busy, so the tap visibly does something. */
+        const val RECONCILE_SPINNER_MS = 1_500L
     }
 }

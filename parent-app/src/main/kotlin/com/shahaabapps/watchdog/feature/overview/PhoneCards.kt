@@ -155,13 +155,55 @@ internal fun PermissionsCard(
                     permKey = "admin",
                     onRequest = onRequest,
                 )
-                PermRow(Icons.Filled.Accessibility, "Accessibility", perms.accessibility, if (perms.accessibility) "On" else "Off — blocking & screenshots won't work", "accessibility", onRequest)
-                PermRow(Icons.Filled.Schedule, "Usage access", perms.usageAccess, if (perms.usageAccess) "On" else "Off — screen time won't be tracked", "usageAccess", onRequest)
-                PermRow(Icons.Filled.Notifications, "Notifications", perms.notifications, if (perms.notifications) "On" else "Off", "notifications", onRequest)
-                PermRow(Icons.Filled.BatteryStd, "Unrestricted battery", perms.batteryUnrestricted, if (perms.batteryUnrestricted) "On" else "Off — may be killed in the background", "battery", onRequest)
-                PermRow(Icons.Filled.Alarm, "Full-screen alarm", perms.fullScreenAlarm, if (perms.fullScreenAlarm) "On" else "Off — Ring device won't show full-screen", "fullScreenAlarm", onRequest)
+                PermRow(
+                    Icons.Filled.Accessibility,
+                    "Accessibility",
+                    perms.accessibility,
+                    if (perms.accessibility) "On" else "Off — blocking & screenshots won't work",
+                    "accessibility",
+                    onRequest,
+                )
+                PermRow(
+                    Icons.Filled.Schedule,
+                    "Usage access",
+                    perms.usageAccess,
+                    if (perms.usageAccess) "On" else "Off — screen time won't be tracked",
+                    "usageAccess",
+                    onRequest,
+                )
+                PermRow(
+                    Icons.Filled.Notifications,
+                    "Notifications",
+                    perms.notifications,
+                    if (perms.notifications) "On" else "Off",
+                    "notifications",
+                    onRequest,
+                )
+                PermRow(
+                    Icons.Filled.BatteryStd,
+                    "Unrestricted battery",
+                    perms.batteryUnrestricted,
+                    if (perms.batteryUnrestricted) "On" else "Off — may be killed in the background",
+                    "battery",
+                    onRequest,
+                )
+                PermRow(
+                    Icons.Filled.Alarm,
+                    "Full-screen alarm",
+                    perms.fullScreenAlarm,
+                    if (perms.fullScreenAlarm) "On" else "Off — Ring device won't show full-screen",
+                    "fullScreenAlarm",
+                    onRequest,
+                )
                 if (showStorage) {
-                    PermRow(Icons.Filled.Lock, "Install control (file access)", perms.storageAccess, if (perms.storageAccess) "On" else "Off — app-install blocking won't work", "storage", onRequest)
+                    PermRow(
+                        Icons.Filled.Lock,
+                        "Install control (file access)",
+                        perms.storageAccess,
+                        if (perms.storageAccess) "On" else "Off — app-install blocking won't work",
+                        "storage",
+                        onRequest,
+                    )
                 }
             }
         }

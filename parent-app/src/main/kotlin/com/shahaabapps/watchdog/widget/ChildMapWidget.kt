@@ -109,14 +109,24 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
                         Spacer(GlanceModifier.width(8.dp))
                         Text(
                             "WATCH DOG",
-                            modifier = GlanceModifier.background(ImageProvider(R.drawable.widget_glass_pill)).padding(horizontal = 10.dp, vertical = 5.dp),
+                            modifier = GlanceModifier.background(ImageProvider(R.drawable.widget_glass_pill)).padding(
+                                horizontal = 10.dp,
+                                vertical = 5.dp,
+                            ),
                             style = TextStyle(color = White, fontSize = 10.sp, fontWeight = FontWeight.Bold),
                         )
                     }
                 }
                 Spacer(GlanceModifier.defaultWeight())
                 if (!narrow) {
-                    IconButton(R.drawable.ic_widget_refresh, "Refresh", actionRunCallback<RefreshAction>(), White, R.drawable.widget_glass_circle, 34)
+                    IconButton(
+                        R.drawable.ic_widget_refresh,
+                        "Refresh",
+                        actionRunCallback<RefreshAction>(),
+                        White,
+                        R.drawable.widget_glass_circle,
+                        34,
+                    )
                 }
                 if (kids.size > 1 && !pickers) {
                     IconButton(
@@ -139,15 +149,27 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when {
-                    !snapshot.signedIn -> Text("Open Watch Dog to sign in", style = TextStyle(color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 2)
-                    child == null -> Text("No children linked yet", style = TextStyle(color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 2)
+                    !snapshot.signedIn -> Text(
+                        "Open Watch Dog to sign in",
+                        style = TextStyle(color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                        maxLines = 2,
+                    )
+                    child == null -> Text(
+                        "No children linked yet",
+                        style = TextStyle(color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                        maxLines = 2,
+                    )
                     else -> {
                         Avatar(child.name, child.kidKey, if (narrow) 26 else if (large) 44 else 38)
                         Spacer(GlanceModifier.width(if (narrow) 8.dp else 10.dp))
                         Column(modifier = GlanceModifier.defaultWeight()) {
                             Text(
                                 child.name,
-                                style = TextStyle(color = White, fontSize = if (narrow) 14.sp else if (large) 19.sp else 17.sp, fontWeight = FontWeight.Bold),
+                                style = TextStyle(
+                                    color = White,
+                                    fontSize = if (narrow) 14.sp else if (large) 19.sp else 17.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
                                 maxLines = 1,
                             )
                             // When the location was taken (not when the widget last

@@ -127,7 +127,7 @@ fun ScreenshotSection(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     modifier = Modifier.tourTarget("shot.gallery"),
                 ) {
-                    itemsIndexed(shots, key = { _, it -> it.capturedAtMillis }) { index, shot ->
+                    itemsIndexed(shots, key = { _, s -> s.capturedAtMillis }) { index, shot ->
                         Thumbnail(shot = shot, onClick = { viewerIndex = index })
                     }
                 }
@@ -156,7 +156,8 @@ fun ScreenshotSection(
     if (confirmDeleteAll) {
         ConfirmDialog(
             title = "Delete all screenshots?",
-            message = "This removes all ${shots.size} screenshot${if (shots.size == 1) "" else "s"} from this device. This can't be undone.",
+            message = "This removes all ${shots.size} screenshot${if (shots.size == 1) "" else "s"} from this device. This can't be " +
+                "undone.",
             confirmText = "Delete all",
             onConfirm = {
                 viewModel.deleteAll()

@@ -7,7 +7,6 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.shahaabapps.core.model.ChildAccount
-import com.shahaabapps.core.model.UserProfile
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.watchdog.feature.alerts.AlertsScreen
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksScreen
@@ -27,31 +26,57 @@ import com.shahaabapps.watchdog.feature.settings.SettingsScreen
 import com.shahaabapps.watchdog.feature.usage.UsageScreen
 import com.shahaabapps.watchdog.feature.watch.WatchShotsScreen
 
+/** The children as the shell shows them: every kid, the one picked, and the phone on screen. */
+internal class KidSelection(
+    val kids: List<KidView>,
+    val selectedKid: KidView,
+    val currentChildId: String,
+    /** The phone to open for a kid in the switcher. */
+    val phoneToOpen: (KidView) -> String,
+)
+
+/** What the App guide can start or leave. */
+internal class GuideActions(
+    val startWalkthrough: () -> Unit,
+    val exitGuide: () -> Unit,
+    val showFeatureGuide: (String) -> Unit,
+)
+
+private val childArg = listOf(navArgument("childId") { type = NavType.StringType })
+
 /**
  * The shell's destinations: the three tabs ("<tab>/<childId>") and the screens
  * opened over them. [children] and [linkState] are read when a screen shows.
  */
 internal fun NavGraphBuilder.parentNavGraph(
     navController: NavHostController,
-    profile: UserProfile,
     viewModel: DashboardViewModel,
     children: () -> List<ChildAccount>,
     linkState: () -> LinkState,
-    kids: List<KidView>,
-    selectedKid: KidView,
-    currentChildId: String,
-    phoneToOpen: (KidView) -> String,
+    selection: KidSelection,
     switchTab: (String) -> Unit,
-    startWalkthrough: () -> Unit,
-    exitGuide: () -> Unit,
-    showFeatureGuide: (String) -> Unit,
+    guide: GuideActions,
 ) {
-    val childArg = listOf(navArgument("childId") { type = NavType.StringType })
+    overviewRoute(navController, children, selection, switchTab)
+    childRoutes(navController, viewModel, selection.currentChildId)
+    guideRoutes(navController, selection.selectedKid.name, guide)
+    accountRoutes(navController, viewModel, children, linkState)
+}
+
+private fun NavGraphBuilder.overviewRoute(
+    navController: NavHostController,
+    children: () -> List<ChildAccount>,
+    selection: KidSelection,
+    switchTab: (String) -> Unit,
+) {
+    val currentChildId = selection.currentChildId
     composable("overview/{childId}", childArg) {
         OverviewScreen(
             onOpenMap = { switchTab("${Tab.MAP.route}/$currentChildId") },
             onOpenAlerts = { navController.navigate("alerts/$currentChildId") { launchSingleTop = true } },
-            childNames = kids.map { (if (it == selectedKid) currentChildId else phoneToOpen(it)) to it.name },
+            childNames = selection.kids.map {
+                (if (it == selection.selectedKid) currentChildId else selection.phoneToOpen(it)) to it.name
+            },
             selectedId = currentChildId,
             onSelectChild = { id ->
                 switchTab("${Tab.OVERVIEW.route}/$id")
@@ -61,7 +86,6 @@ internal fun NavGraphBuilder.parentNavGraph(
             // A readable guide (the walk-through, many steps long, is offered from it).
             onOpenGuide = { navController.navigate("guide") { launchSingleTop = true } },
             onSettings = { navController.navigate("settings") },
-            onSignOut = { viewModel.signOut() },
             onVerifyConnection = { navController.navigate("verify/$currentChildId") },
             onOpenInstallGuard = { navController.navigate("installguard/$currentChildId") },
             onOpenChildLocks = { navController.navigate("childlocks/$currentChildId") },
@@ -69,6 +93,10 @@ internal fun NavGraphBuilder.parentNavGraph(
             kidKeyOf = { id -> children().firstOrNull { it.childId == id }?.kidKey ?: id },
         )
     }
+}
+
+/** Screens about one child's phone (the Map and Apps tabs among them). */
+private fun NavGraphBuilder.childRoutes(navController: NavHostController, viewModel: DashboardViewModel, currentChildId: String) {
     composable("childlocks/{childId}", childArg) {
         ChildLocksScreen(onBack = { navController.popBackStack() })
     }
@@ -125,18 +153,13 @@ internal fun NavGraphBuilder.parentNavGraph(
     ) {
         WatchShotsScreen(onBack = { navController.popBackStack() })
     }
-    composable("settings") {
-        SettingsScreen(
-            onBack = { navController.popBackStack() },
-            onOpenSecurity = { navController.navigate("security") },
-            onOpenChangePassword = { navController.navigate("password") },
-            onOpenDiagnostics = { navController.navigate("diagnostics") },
-            onOpenGuide = startWalkthrough,
-            onReadGuide = { navController.navigate("guide") { launchSingleTop = true } },
-        )
-    }
-    // App guide: the index (with the navy cover first when ?tour=true), then
-    // one chapter pager per "guide/<chapterId>". No bottom bar on either.
+}
+
+/**
+ * App guide: the index (with the navy cover first when ?tour=true), then one
+ * chapter pager per "guide/<chapterId>". No bottom bar on either.
+ */
+private fun NavGraphBuilder.guideRoutes(navController: NavHostController, childName: String, guide: GuideActions) {
     composable(
         "guide?tour={tour}",
         listOf(navArgument("tour") { type = NavType.BoolType; defaultValue = false }),
@@ -145,7 +168,7 @@ internal fun NavGraphBuilder.parentNavGraph(
             showCover = entry.arguments?.getBoolean("tour") == true,
             onOpenChapter = { id -> navController.navigate("guide/$id") },
             onBack = { navController.popBackStack() },
-            onStartWalkthrough = startWalkthrough,
+            onStartWalkthrough = guide.startWalkthrough,
         )
     }
     composable(
@@ -154,12 +177,31 @@ internal fun NavGraphBuilder.parentNavGraph(
     ) { entry ->
         AppGuideChapterScreen(
             startChapterId = entry.arguments?.getString("chapterId").orEmpty(),
-            childName = selectedKid.name,
+            childName = childName,
             onBack = { navController.popBackStack() },
-            onExit = exitGuide,
-            onShowMe = showFeatureGuide,
+            onExit = guide.exitGuide,
+            onShowMe = guide.showFeatureGuide,
         )
     }
+    composable("settings") {
+        SettingsScreen(
+            onBack = { navController.popBackStack() },
+            onOpenSecurity = { navController.navigate("security") },
+            onOpenChangePassword = { navController.navigate("password") },
+            onOpenDiagnostics = { navController.navigate("diagnostics") },
+            onOpenGuide = guide.startWalkthrough,
+            onReadGuide = { navController.navigate("guide") { launchSingleTop = true } },
+        )
+    }
+}
+
+/** Settings' sub-screens, and managing or adding children. */
+private fun NavGraphBuilder.accountRoutes(
+    navController: NavHostController,
+    viewModel: DashboardViewModel,
+    children: () -> List<ChildAccount>,
+    linkState: () -> LinkState,
+) {
     composable("security") {
         MfaScreen(onBack = { navController.popBackStack() })
     }
@@ -180,7 +222,7 @@ internal fun NavGraphBuilder.parentNavGraph(
     }
     composable("add") {
         LighthouseType {
-            AddChildScreen(profile = profile, linkState = linkState(), viewModel = viewModel, onBack = { navController.popBackStack() })
+            AddChildScreen(linkState = linkState(), viewModel = viewModel, onBack = { navController.popBackStack() })
         }
     }
 }

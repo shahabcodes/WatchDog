@@ -32,7 +32,7 @@ class PendingAsksViewModel @Inject constructor(
         val perChild = childIds.map { id ->
             flow { emit(kids.phonesOf(id)) }.flatMapLatest { phones ->
                 combine(phones.map { phone ->
-                    requests.observe(phone, 30)
+                    requests.observe(phone)
                         .map { list -> list.count { it.status == RequestStatus.PENDING } }
                         .onStart { emit(0) }
                 }) { it.sum() }

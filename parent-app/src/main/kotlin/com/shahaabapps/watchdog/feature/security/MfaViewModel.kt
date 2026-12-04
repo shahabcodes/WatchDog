@@ -7,6 +7,8 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.auth.BackupCodeStatus
 import com.shahaabapps.core.firebase.auth.SignInOutcome
 import com.shahaabapps.core.firebase.auth.TotpEnrollment
+import com.shahaabapps.watchdog.feature.auth.BACKUP_CODE_MAX_LENGTH
+import com.shahaabapps.watchdog.feature.auth.TOTP_CODE_LENGTH
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -84,7 +86,16 @@ class MfaViewModel @Inject constructor(
     fun startRegenerate() = startReauth(MfaIntent.REGENERATE)
 
     private fun startReauth(intent: MfaIntent) = _uiState.update {
-        it.copy(step = MfaStep.REAUTH, intent = intent, password = "", code = "", backupCode = "", useBackupCode = false, error = null, info = null)
+        it.copy(
+            step = MfaStep.REAUTH,
+            intent = intent,
+            password = "",
+            code = "",
+            backupCode = "",
+            useBackupCode = false,
+            error = null,
+            info = null,
+        )
     }
 
     fun cancel() = _uiState.update {
@@ -98,7 +109,11 @@ class MfaViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = authRepository.sendEmailVerification()) {
                 is AppResult.Success -> _uiState.update {
-                    it.copy(busy = false, verificationSent = true, info = "Verification link sent to ${it.email}. Tap it, then press 'I've verified'.")
+                    it.copy(
+                        busy = false,
+                        verificationSent = true,
+                        info = "Verification link sent to ${it.email}. Tap it, then press 'I've verified'.",
+                    )
                 }
                 is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: "Couldn't send the email") }
             }
@@ -120,8 +135,8 @@ class MfaViewModel @Inject constructor(
     }
 
     fun onPassword(value: String) = _uiState.update { it.copy(password = value, error = null) }
-    fun onCode(value: String) = _uiState.update { it.copy(code = value.filter { c -> c.isDigit() }.take(6), error = null) }
-    fun onBackupCode(value: String) = _uiState.update { it.copy(backupCode = value.take(20), error = null) }
+    fun onCode(value: String) = _uiState.update { it.copy(code = value.filter { c -> c.isDigit() }.take(TOTP_CODE_LENGTH), error = null) }
+    fun onBackupCode(value: String) = _uiState.update { it.copy(backupCode = value.take(BACKUP_CODE_MAX_LENGTH), error = null) }
     fun toggleBackupCode() = _uiState.update { it.copy(useBackupCode = !it.useBackupCode, code = "", backupCode = "", error = null) }
 
     /** Re-authenticate with the password; with 2FA on, this continues to the code step. */
@@ -162,7 +177,7 @@ class MfaViewModel @Inject constructor(
                 }
             }
         } else {
-            if (s.code.length != 6) return
+            if (s.code.length != TOTP_CODE_LENGTH) return
             _uiState.update { it.copy(busy = true, error = null) }
             viewModelScope.launch {
                 when (val r = authRepository.resolveMfa(s.code)) {
@@ -194,7 +209,15 @@ class MfaViewModel @Inject constructor(
     private suspend fun disable() {
         when (val r = authRepository.disableMfa()) {
             is AppResult.Success -> _uiState.update {
-                it.copy(busy = false, enrolled = false, step = MfaStep.OVERVIEW, password = "", code = "", codeStatus = null, info = "Two-factor authentication turned off.")
+                it.copy(
+                    busy = false,
+                    enrolled = false,
+                    step = MfaStep.OVERVIEW,
+                    password = "",
+                    code = "",
+                    codeStatus = null,
+                    info = "Two-factor authentication turned off.",
+                )
             }
             is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: "Couldn't turn off 2FA") }
         }
@@ -210,7 +233,8 @@ class MfaViewModel @Inject constructor(
                 it.copy(
                     busy = false, step = MfaStep.OVERVIEW, password = "", code = "",
                     info = if (afterEnroll) "Two-factor authentication is on." else null,
-                    error = "Couldn't create backup codes (${r.error.message ?: "network error"}). Tap \"Get new backup codes\" to try again.",
+                    error = "Couldn't create backup codes (${r.error.message ?: "network error"}). Tap \"Get new backup codes\" to try " +
+                        "again.",
                 )
             }
         }
@@ -219,7 +243,7 @@ class MfaViewModel @Inject constructor(
     /** Confirm enrollment with the 6-digit code, then issue backup codes. */
     fun confirmEnroll() {
         val s = _uiState.value
-        if (s.code.length != 6 || s.busy) return
+        if (s.code.length != TOTP_CODE_LENGTH || s.busy) return
         _uiState.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             when (val r = authRepository.confirmTotpEnrollment(s.code)) {

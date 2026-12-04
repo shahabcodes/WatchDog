@@ -37,7 +37,13 @@ class MergeHistoryTest {
     }
 
     @Test fun dropsAsksAnsweredBeforeClearAll() {
-        val rows = mergeHistory(emptyList(), listOf(answered(now - 500), answered(now - 50)), emptyList(), clearedAt = now - 100, nowMillis = now)
+        val rows = mergeHistory(
+            emptyList(),
+            listOf(answered(now - 500), answered(now - 50)),
+            emptyList(),
+            clearedAt = now - 100,
+            nowMillis = now,
+        )
         assertEquals(listOf(now - 50), rows.map { it.atMillis })
     }
 

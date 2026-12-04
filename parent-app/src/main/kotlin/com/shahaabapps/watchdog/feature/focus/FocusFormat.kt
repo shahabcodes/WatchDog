@@ -1,29 +1,35 @@
 package com.shahaabapps.watchdog.feature.focus
 
 import androidx.compose.ui.graphics.Color
+import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
+import com.shahaabapps.watchdog.util.HOURS_PER_DAY
+import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
+import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 
 internal val BEDTIME_TINT = Color(0xFF7C6FF0)
 internal val SCHOOL_TINT = Color(0xFFF59E0B)
 internal val DAY_LABELS = listOf("M", "T", "W", "T", "F", "S", "S")
 private val DAY_SHORT = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 internal val DAY_NAMES = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+private val WEEKDAYS = setOf(1, 2, 3, 4, 5)
+private val WEEKEND = setOf(6, 7)
 
 internal fun clock(minute: Int): String {
-    val h = (minute / 60) % 24
-    val m = minute % 60
-    val ampm = if (h < 12) "AM" else "PM"
+    val h = (minute / MINUTES_PER_HOUR) % HOURS_PER_DAY
+    val m = minute % MINUTES_PER_HOUR
+    val ampm = if (h < HOURS_PER_HALF_DAY) "AM" else "PM"
     val h12 = when {
-        h == 0 -> 12
-        h > 12 -> h - 12
+        h == 0 -> HOURS_PER_HALF_DAY
+        h > HOURS_PER_HALF_DAY -> h - HOURS_PER_HALF_DAY
         else -> h
     }
     return "%d:%02d %s".format(h12, m, ampm)
 }
 
 internal fun daysSummary(days: Set<Int>): String = when {
-    days.size == 7 -> "Every day"
-    days == setOf(1, 2, 3, 4, 5) -> "Weekdays"
-    days == setOf(6, 7) -> "Weekends"
+    days.size == DAYS_PER_WEEK -> "Every day"
+    days == WEEKDAYS -> "Weekdays"
+    days == WEEKEND -> "Weekends"
     days.isEmpty() -> "No days"
     // "M T T" was ambiguous (Tuesday or Thursday?).
     else -> days.sorted().joinToString(", ") { DAY_SHORT[it - 1] }

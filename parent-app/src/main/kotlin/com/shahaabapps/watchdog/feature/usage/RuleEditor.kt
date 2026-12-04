@@ -244,7 +244,11 @@ internal fun RuleEditor(
                                 modifier = Modifier.heightIn(min = 48.dp)
                                     .semantics { contentDescription = "From ${formatMinutes(window.first)}. Change" },
                             ) {
-                                Text(formatMinutes(window.first), color = AppTheme.colors.accent, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    formatMinutes(window.first),
+                                    color = AppTheme.colors.accent,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
                             }
                             Text("–", color = AppTheme.colors.secondaryLabel)
                             TextButton(
@@ -252,7 +256,11 @@ internal fun RuleEditor(
                                 modifier = Modifier.heightIn(min = 48.dp)
                                     .semantics { contentDescription = "Until ${formatMinutes(window.second)}. Change" },
                             ) {
-                                Text(formatMinutes(window.second), color = AppTheme.colors.accent, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    formatMinutes(window.second),
+                                    color = AppTheme.colors.accent,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
                             }
                             Spacer(modifier = Modifier.weight(1f))
                             IconButton(onClick = { windows = windows.filterIndexed { idx, _ -> idx != i } }) {

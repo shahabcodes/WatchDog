@@ -99,7 +99,7 @@ class AlertsViewModel @Inject constructor(
     private val allRequests = phones
         .flatMapLatest { all ->
             combine(all.map { phone ->
-                requestRepository.observe(phone, 30).map { list ->
+                requestRepository.observe(phone).map { list ->
                     list.map { it.copy(childId = phone, phone = label(phone, all)) }
                 }
             }) { lists -> lists.toList().flatten().sortedByDescending { it.createdAtMillis } }
@@ -128,7 +128,13 @@ class AlertsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Answers an ask, then clears it from the notification shade and the widget. */
-    private suspend fun answer(phone: String, requestId: String, approved: Boolean, grantUntilMillis: Long, appPackage: String? = null): Boolean {
+    private suspend fun answer(
+        phone: String,
+        requestId: String,
+        approved: Boolean,
+        grantUntilMillis: Long,
+        appPackage: String? = null,
+    ): Boolean {
         val r = requestRepository.respond(phone, requestId, approved, grantUntilMillis)
         if (r is AppResult.Success) {
             RequestNotices.answered(appContext, requestId, phone, appPackage)
@@ -194,7 +200,11 @@ class AlertsViewModel @Inject constructor(
             val current = runCatching { appRulesRepository.observeAppRules(childId).first() }.getOrDefault(emptyList())
                 .firstOrNull { it.packageName == request.appPackage }
             val rule = (current ?: AppRule(packageName = request.appPackage))
-                .copy(appLabel = current?.appLabel?.ifBlank { null } ?: request.appLabel, blocked = false, watchEverySeconds = watchEverySeconds)
+                .copy(
+                    appLabel = current?.appLabel?.ifBlank { null } ?: request.appLabel,
+                    blocked = false,
+                    watchEverySeconds = watchEverySeconds,
+                )
             val saved = appRulesRepository.saveAppRule(childId, rule)
             if (saved is AppResult.Success) {
                 // A new app waiting for review is decided now, too.
@@ -256,7 +266,7 @@ class AlertsViewModel @Inject constructor(
         val childId = phoneOf(request)
         val pkg = request.appPackage
         viewModelScope.launch {
-            val guard = withTimeoutOrNull(15_000) { installGuardRepository.observe(childId).first() }
+            val guard = withTimeoutOrNull(GUARD_READ_TIMEOUT_MS) { installGuardRepository.observe(childId).first() }
                 ?: run { _messages.tryEmit(FAILED); return@launch }
             val saved = guardAllowing(guard, pkg)?.let { installGuardRepository.setGuard(childId, it) }
                 ?: AppResult.Success(Unit)
@@ -310,6 +320,7 @@ class AlertsViewModel @Inject constructor(
 
     private companion object {
         const val UNDO_MS = 5_000L
+        const val GUARD_READ_TIMEOUT_MS = 15_000L
         const val FAILED = "Couldn't send that. Check the connection and try again."
 
         /** Outlives the screen, so a "Not now" is still sent after leaving it. */

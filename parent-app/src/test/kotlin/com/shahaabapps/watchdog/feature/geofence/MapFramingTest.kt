@@ -24,7 +24,10 @@ class MapFramingTest {
 
     @Test fun fitPointsTakeTrailStopsThenChild() {
         val trail = listOf(TrailPoint(1.0, 2.0, 10), TrailPoint(3.0, 4.0, 20))
-        val stops = listOf(TravelStopItem(stop = TravelStop(id = "s", latitude = 5.0, longitude = 6.0, arrivalMillis = 1, departureMillis = 2), placeName = null))
+        val stops = listOf(TravelStopItem(
+            stop = TravelStop(id = "s", latitude = 5.0, longitude = 6.0, arrivalMillis = 1, departureMillis = 2),
+            placeName = null,
+        ))
         assertEquals(listOf(1.0 to 2.0, 3.0 to 4.0, 5.0 to 6.0, 7.0 to 8.0), dayFitPoints(trail, stops, 7.0 to 8.0))
         assertEquals(listOf(1.0 to 2.0, 3.0 to 4.0), dayFitPoints(trail, emptyList(), null))
     }

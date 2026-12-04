@@ -11,6 +11,7 @@ import com.shahaabapps.core.firebase.protection.ProtectionRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.Geofence
+import com.shahaabapps.watchdog.util.MINUTE_MS
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
@@ -33,7 +34,7 @@ class KidSync @Inject constructor(
 ) {
     private val lastRepair = mutableMapOf<String, Long>()
 
-    private suspend fun <T> Flow<T>.read(): T = withTimeout(15_000) { first() }
+    private suspend fun <T> Flow<T>.read(): T = withTimeout(READ_TIMEOUT_MS) { first() }
     private suspend fun rulesOf(id: String): List<AppRule> = appRules.observeAppRules(id).read()
     private suspend fun placesOf(id: String): List<Geofence> = geofences.observeGeofences(id).read()
 
@@ -85,7 +86,7 @@ class KidSync @Inject constructor(
     suspend fun repair(kidId: String, phones: List<String>) {
         if (phones.size < 2) return
         val now = System.currentTimeMillis()
-        if (now - (lastRepair[kidId] ?: 0L) < 10 * 60_000L) return
+        if (now - (lastRepair[kidId] ?: 0L) < REPAIR_EVERY_MS) return
         lastRepair[kidId] = now
         runCatching {
             val plans = KidRules.repairPlan(
@@ -101,5 +102,12 @@ class KidSync @Inject constructor(
 
     private fun AppResult<*>.orThrow() {
         if (this is AppResult.Failure) throw error
+    }
+
+    private companion object {
+        const val READ_TIMEOUT_MS = 15_000L
+
+        /** At most one repair per child this often. */
+        const val REPAIR_EVERY_MS = 10 * MINUTE_MS
     }
 }

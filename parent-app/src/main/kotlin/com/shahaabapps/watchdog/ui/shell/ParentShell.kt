@@ -32,7 +32,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.shahaabapps.core.common.Diag
-import com.shahaabapps.core.model.UserProfile
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.core.ui.theme.Spacing
@@ -64,7 +63,6 @@ internal enum class Tab(val route: String, val label: String, val icon: ImageVec
 
 @Composable
 fun ParentShell(
-    profile: UserProfile,
     deepLink: RequestDeepLink? = null,
     onDeepLinkHandled: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel(),
@@ -111,7 +109,7 @@ fun ParentShell(
 
     if (children.isEmpty()) {
         LighthouseType {
-            AddChildScreen(profile = profile, linkState = linkState, viewModel = viewModel)
+            AddChildScreen(linkState = linkState, viewModel = viewModel)
         }
         return
     }
@@ -333,18 +331,12 @@ fun ParentShell(
                     ) {
                         parentNavGraph(
                             navController = navController,
-                            profile = profile,
                             viewModel = viewModel,
                             children = { children },
                             linkState = { linkState },
-                            kids = kids,
-                            selectedKid = selectedKid,
-                            currentChildId = currentChildId,
-                            phoneToOpen = { phoneToOpen(it) },
+                            selection = KidSelection(kids, selectedKid, currentChildId) { phoneToOpen(it) },
                             switchTab = switchTab,
-                            startWalkthrough = startWalkthrough,
-                            exitGuide = exitGuide,
-                            showFeatureGuide = showFeatureGuide,
+                            guide = GuideActions(startWalkthrough, exitGuide, showFeatureGuide),
                         )
                     }
                     // A newly paired phone: a new child, or another phone of one already here?

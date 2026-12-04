@@ -126,7 +126,10 @@ internal fun Header(title: String, subtitle: String?, badge: Int? = null, refres
                     Spacer(GlanceModifier.width(8.dp))
                     Text(
                         "$badge",
-                        modifier = GlanceModifier.background(ImageProvider(R.drawable.widget_count)).padding(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = GlanceModifier.background(ImageProvider(R.drawable.widget_count)).padding(
+                            horizontal = 8.dp,
+                            vertical = 2.dp,
+                        ),
                         style = TextStyle(color = Navy, fontSize = 12.sp, fontWeight = FontWeight.Bold),
                     )
                 }
@@ -188,8 +191,16 @@ internal fun Empty(icon: Int, title: String, body: String?, onClick: Intent? = n
             modifier = GlanceModifier.size(30.dp),
         )
         Spacer(GlanceModifier.height(4.dp))
-        Text(title, style = TextStyle(color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center), maxLines = 2)
-        if (body != null && !short()) Text(body, style = TextStyle(color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center), maxLines = 2)
+        Text(
+            title,
+            style = TextStyle(color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+            maxLines = 2,
+        )
+        if (body != null && !short()) Text(
+            body,
+            style = TextStyle(color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center),
+            maxLines = 2,
+        )
     }
 }
 
@@ -225,29 +236,37 @@ internal fun Avatar(name: String, kidKey: String, sizeDp: Int, ring: Boolean = f
     )
 }
 
+// The avatar bitmap: ring inset and width, and the initial's size, as shares of its size;
+// alphas (0..255) for a dimmed (not chosen) child.
+private const val AVATAR_RING_INSET = 0.08f
+private const val AVATAR_RING_WIDTH = 0.06f
+private const val AVATAR_TEXT_SCALE = 0.44f
+private const val DIM_DISC_ALPHA = 140
+private const val DIM_TEXT_ALPHA = 170
+
 private fun avatarBitmap(name: String, kidKey: String, px: Int, ring: Boolean, dim: Boolean): Bitmap {
     val colors = Brand.avatarColors(kidKey).map { it.toArgb() }
     val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     val r = px / 2f
-    val inset = if (ring) px * 0.08f else 0f
+    val inset = if (ring) px * AVATAR_RING_INSET else 0f
     paint.shader = LinearGradient(
         0f, 0f, px.toFloat(), px.toFloat(), colors.first(), colors.last(), Shader.TileMode.CLAMP,
     )
-    if (dim) paint.alpha = 140
+    if (dim) paint.alpha = DIM_DISC_ALPHA
     canvas.drawCircle(r, r, r - inset, paint)
     paint.shader = null
     if (ring) {
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = px * 0.06f
+        paint.strokeWidth = px * AVATAR_RING_WIDTH
         paint.color = AndroidColor.WHITE
         canvas.drawCircle(r, r, r - paint.strokeWidth / 2f, paint)
         paint.style = Paint.Style.FILL
     }
     paint.color = AndroidColor.WHITE
-    if (dim) paint.alpha = 170
-    paint.textSize = (px - 2 * inset) * 0.44f
+    if (dim) paint.alpha = DIM_TEXT_ALPHA
+    paint.textSize = (px - 2 * inset) * AVATAR_TEXT_SCALE
     paint.typeface = Typeface.DEFAULT_BOLD
     paint.textAlign = Paint.Align.CENTER
     val initial = avatarInitial(name)

@@ -61,7 +61,7 @@ class PendingAppsViewModel @Inject constructor(
      * that's already been decided here.
      */
     private suspend fun answerRequestsFor(packageName: String, approved: Boolean) {
-        val pending = runCatching { requestRepository.observe(childId, 30).first() }.getOrDefault(emptyList())
+        val pending = runCatching { requestRepository.observe(childId).first() }.getOrDefault(emptyList())
             .filter { it.status == RequestStatus.PENDING && it.appPackage == packageName }
         for (r in pending) runCatching { requestRepository.respond(childId, r.id, approved) }
     }

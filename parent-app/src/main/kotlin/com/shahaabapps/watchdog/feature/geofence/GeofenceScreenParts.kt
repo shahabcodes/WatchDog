@@ -76,7 +76,9 @@ internal fun FrameDayWithoutFix(
     var historyCentered by remember { mutableStateOf(false) }
     LaunchedEffect(historyMode) { if (!historyMode) historyCentered = false }
     LaunchedEffect(historyMode, trail.size, childLocation, controller.hasMap()) {
-        if (historyMode && childLocation == null && !historyCentered && trail.isNotEmpty() && controller.hasMap()) {
+        // A past day with no live fix to frame on: centre on the day's trail, once.
+        val needsFraming = historyMode && childLocation == null && !historyCentered
+        if (needsFraming && trail.isNotEmpty() && controller.hasMap()) {
             historyCentered = true
             val (cLat, cLng) = trailCenter(trail)!!
             runCatching { controller.moveTo(cLat, cLng, 16.5) }

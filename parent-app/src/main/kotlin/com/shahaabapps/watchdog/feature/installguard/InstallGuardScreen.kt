@@ -189,7 +189,11 @@ fun InstallGuardContent(
                         RowCard(top = true, bottom = true, horizontal = true) {
                             CupertinoListRow(
                                 title = if (apps.isEmpty()) "No apps reported yet" else "No matches",
-                                subtitle = if (apps.isEmpty()) "Pick apps once the child's app list has synced." else "Try a different search.",
+                                subtitle = if (apps.isEmpty()) {
+                                    "Pick apps once the child's app list has synced."
+                                } else {
+                                    "Try a different search."
+                                },
                                 showDivider = false,
                             )
                         }
@@ -258,15 +262,22 @@ fun InstallGuardContent(
                         buildString {
                             append("Matches by the app's real package name from the downloaded APK, so a renamed copy can't slip through. ")
                             if (guard.allowlist) {
-                                append("Only these apps can be installed or updated from outside the Play Store. Other new sideloads are held back in Downloads, and updates to other apps are closed at Android's install screen, from any folder. Apps already on the phone (and all system apps) keep working. ")
+                                append("Only these apps can be installed or updated from outside the Play Store. Other new sideloads are " +
+                                    "held back in Downloads, and updates to other apps are closed at Android's install screen, from any " +
+                                    "folder. Apps already on the phone (and all system apps) keep working. ")
                             } else {
-                                append("These apps can't be installed or updated from outside the Play Store: a copy in Downloads is held back, an update opened from any folder is closed at Android's install screen, and one already sideloaded is stopped from opening. ")
+                                append("These apps can't be installed or updated from outside the Play Store: a copy in Downloads is " +
+                                    "held back, an update opened from any folder is closed at Android's install screen, and one already " +
+                                    "sideloaded is stopped from opening. ")
                             }
-                            append("Your child can ask you to allow one. Installs from a computer (USB/adb) can't be stopped this way; you'll be notified instead. Needs All-files access and Accessibility on the child's phone.")
+                            append("Your child can ask you to allow one. Installs from a computer (USB/adb) can't be stopped this way; " +
+                                "you'll be notified instead. Needs All-files access and Accessibility on the child's phone.")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.secondaryLabel,
-                        modifier = Modifier.padding(horizontal = Spacing.lg + Spacing.md, vertical = Spacing.sm).tourTarget("installs.note"),
+                        modifier = Modifier
+                            .padding(horizontal = Spacing.lg + Spacing.md, vertical = Spacing.sm)
+                            .tourTarget("installs.note"),
                     )
                 }
             }

@@ -11,6 +11,29 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.shahaabapps.watchdog.util.OpenFreeMapController
 
+/** Whose pin it is: their avatar colours, initial and (optional) name tag. */
+data class PinIdentity(val colors: List<Color>, val initial: String, val name: String?)
+
+/** Opacity of a pin whose fix is old. */
+private const val FADED_ALPHA = 0.55f
+
+/** Pin colour when the child has no avatar colours. */
+private val DefaultPinColor = Color(0xFF3B6FF6)
+
+/** Name tag text colour. */
+private val TagTextColor = Color(0xFF1C1C1E)
+
+/** How far the drop shadow sits below the disc, as a share of the radius. */
+private const val SHADOW_DROP = 0.18f
+
+/** The initial's text size, as a share of the radius. */
+private const val INITIAL_TEXT_SCALE = 0.95f
+
+/** The name tag's padding and gap under the disc, as shares of the label text size. */
+private const val TAG_PAD_X = 0.6f
+private const val TAG_PAD_Y = 0.3f
+private const val TAG_GAP = 0.35f
+
 /**
  * The child's live location as their avatar: a gradient disc (the same colours
  * as their avatar everywhere else) with their initial, and a name tag under it,
@@ -21,9 +44,7 @@ fun DrawScope.drawChildPin(
     controller: OpenFreeMapController,
     lat: Double,
     lng: Double,
-    colors: List<Color>,
-    initial: String,
-    name: String?,
+    who: PinIdentity,
     diameterPx: Float,
     labelTextPx: Float,
     pulse: Float = 0f,
@@ -31,8 +52,8 @@ fun DrawScope.drawChildPin(
 ) {
     val o = controller.toScreen(lat, lng) ?: return
     val r = diameterPx / 2f
-    val alpha = if (faded) 0.55f else 1f
-    val main = colors.firstOrNull() ?: Color(0xFF3B6FF6)
+    val alpha = if (faded) FADED_ALPHA else 1f
+    val main = who.colors.firstOrNull() ?: DefaultPinColor
     if (pulse > 0f) {
         drawCircle(
             color = main.copy(alpha = 0.32f * (1f - pulse) * alpha),
@@ -40,12 +61,28 @@ fun DrawScope.drawChildPin(
             center = o,
         )
     }
-    // Soft drop shadow, white ring, gradient disc.
-    drawCircle(color = Color.Black.copy(alpha = 0.18f * alpha), radius = r, center = Offset(o.x, o.y + r * 0.18f))
+    drawPinDisc(o, r, who.colors.ifEmpty { listOf(main, main) }, alpha)
+    val canvas = drawContext.canvas.nativeCanvas
+    val initialPaint = Paint().apply {
+        color = Color.White.copy(alpha = alpha).toArgb()
+        textAlign = Paint.Align.CENTER
+        textSize = r * INITIAL_TEXT_SCALE
+        isFakeBoldText = true
+        isAntiAlias = true
+    }
+    canvas.drawText(who.initial, o.x, o.y - (initialPaint.descent() + initialPaint.ascent()) / 2f, initialPaint)
+
+    if (who.name.isNullOrBlank()) return
+    drawNameTag(who.name, Offset(o.x, o.y + r + labelTextPx * TAG_GAP), labelTextPx, alpha)
+}
+
+/** Soft drop shadow, white ring, gradient disc. */
+private fun DrawScope.drawPinDisc(o: Offset, r: Float, colors: List<Color>, alpha: Float) {
+    drawCircle(color = Color.Black.copy(alpha = 0.18f * alpha), radius = r, center = Offset(o.x, o.y + r * SHADOW_DROP))
     drawCircle(color = Color.White.copy(alpha = alpha), radius = r, center = o)
     drawCircle(
         brush = Brush.linearGradient(
-            colors.ifEmpty { listOf(main, main) },
+            colors,
             start = Offset(o.x - r, o.y - r),
             end = Offset(o.x + r, o.y + r),
         ),
@@ -53,41 +90,34 @@ fun DrawScope.drawChildPin(
         center = o,
         alpha = alpha,
     )
-    val canvas = drawContext.canvas.nativeCanvas
-    val initialPaint = Paint().apply {
-        color = Color.White.copy(alpha = alpha).toArgb()
-        textAlign = Paint.Align.CENTER
-        textSize = r * 0.95f
-        isFakeBoldText = true
-        isAntiAlias = true
-    }
-    canvas.drawText(initial, o.x, o.y - (initialPaint.descent() + initialPaint.ascent()) / 2f, initialPaint)
+}
 
-    if (name.isNullOrBlank()) return
+/** A white pill with [name] in it, centred horizontally on [topCenter]. */
+private fun DrawScope.drawNameTag(name: String, topCenter: Offset, labelTextPx: Float, alpha: Float) {
     val labelPaint = Paint().apply {
-        color = Color(0xFF1C1C1E).copy(alpha = alpha).toArgb()
+        color = TagTextColor.copy(alpha = alpha).toArgb()
         textAlign = Paint.Align.CENTER
         textSize = labelTextPx
         isFakeBoldText = true
         isAntiAlias = true
     }
-    val padX = labelTextPx * 0.6f
-    val padY = labelTextPx * 0.3f
+    val padX = labelTextPx * TAG_PAD_X
+    val padY = labelTextPx * TAG_PAD_Y
     val textW = labelPaint.measureText(name)
     val boxH = labelTextPx + padY * 2f
-    val top = o.y + r + labelTextPx * 0.35f
+    val top = topCenter.y
     drawRoundRect(
         color = Color.Black.copy(alpha = 0.14f * alpha),
-        topLeft = Offset(o.x - textW / 2f - padX, top + 2f),
+        topLeft = Offset(topCenter.x - textW / 2f - padX, top + 2f),
         size = Size(textW + padX * 2f, boxH),
         cornerRadius = CornerRadius(boxH / 2f),
     )
     drawRoundRect(
         color = Color.White.copy(alpha = alpha),
-        topLeft = Offset(o.x - textW / 2f - padX, top),
+        topLeft = Offset(topCenter.x - textW / 2f - padX, top),
         size = Size(textW + padX * 2f, boxH),
         cornerRadius = CornerRadius(boxH / 2f),
     )
     val baseline = top + boxH / 2f - (labelPaint.descent() + labelPaint.ascent()) / 2f
-    canvas.drawText(name, o.x, baseline, labelPaint)
+    drawContext.canvas.nativeCanvas.drawText(name, topCenter.x, baseline, labelPaint)
 }

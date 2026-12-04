@@ -8,6 +8,8 @@ import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.screenshot.ScreenshotRepository
+import com.shahaabapps.watchdog.util.DAY_MS
+import com.shahaabapps.watchdog.util.SECOND_MS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
@@ -83,7 +85,8 @@ class ScreenshotViewModel @Inject constructor(
                 _captureState.value = when {
                     s.startsWith("capturing") -> { armTimeout(PROGRESS_TIMEOUT_MS); CaptureState.Working("Capturing the screen…") }
                     s.startsWith("ok") -> { armTimeout(PROGRESS_TIMEOUT_MS); CaptureState.Working("Receiving…") }
-                    s.startsWith("hidden") -> fail("The app on screen hides its content from screenshots (for example banking or video apps).")
+                    s.startsWith("hidden") -> fail("The app on screen hides its content from screenshots (for example banking or video " +
+                        "apps).")
                     s.contains("upload failed") -> fail("Couldn't upload the screenshot. Check the child's connection.")
                     s.contains("decode") -> fail("The device captured the screen but couldn't process it.")
                     s.contains("takescreenshot") -> fail("The device couldn't capture the screen right now.")
@@ -114,7 +117,7 @@ class ScreenshotViewModel @Inject constructor(
                                 if (waiting && millis > newestShotAtRequest) {
                                     Diag.info(
                                         "screenshot",
-                                        "arrived in ${(System.currentTimeMillis() - requestedAt) / 1000}s",
+                                        "arrived in ${(System.currentTimeMillis() - requestedAt) / SECOND_MS}s",
                                     )
                                     waiting = false
                                     timeoutJob?.cancel()
@@ -194,7 +197,7 @@ class ScreenshotViewModel @Inject constructor(
         if (waiting) {
             Diag.warn(
                 "screenshot",
-                "failed after ${(System.currentTimeMillis() - requestedAt) / 1000}s: $message",
+                "failed after ${(System.currentTimeMillis() - requestedAt) / SECOND_MS}s: $message",
             )
         }
         waiting = false
@@ -221,7 +224,7 @@ class ScreenshotViewModel @Inject constructor(
 
     private companion object {
         // Keep local screenshots for two weeks, then auto-delete.
-        const val LOCAL_RETENTION_MS = 14L * 24 * 60 * 60 * 1000
+        const val LOCAL_RETENTION_MS = 14 * DAY_MS
         const val CAPTURE_TIMEOUT_MS = 45_000L
         /**
          * Gap kept between this phone's requests: just over the server's and

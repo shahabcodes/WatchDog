@@ -339,6 +339,10 @@ internal fun AreaDraftBar(
     }
 }
 
+/** Where [showAboveSheet] puts the point: this far down the map view. */
+private const val ABOVE_SHEET_FRACTION = 0.25f
+private const val ABOVE_SHEET_ANIMATION_MS = 500
+
 /**
  * Moves the camera so [lat]/[lng] sits in the upper part of the screen, above a
  * half-height sheet, keeping the zoom.
@@ -353,10 +357,10 @@ internal fun showAboveSheet(controller: OpenFreeMapController, lat: Double, lng:
     if (height <= 0f) return
     // Shift the camera so the point lands a quarter of the way down, horizontally centered.
     val target = map.projection.fromScreenLocation(
-        PointF(point.x, mid.y + (point.y - height * 0.25f)),
+        PointF(point.x, mid.y + (point.y - height * ABOVE_SHEET_FRACTION)),
     )
     map.animateCamera(
         CameraUpdateFactory.newLatLng(target),
-        500,
+        ABOVE_SHEET_ANIMATION_MS,
     )
 }

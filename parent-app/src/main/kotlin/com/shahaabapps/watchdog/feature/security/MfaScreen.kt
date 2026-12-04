@@ -73,7 +73,11 @@ fun MfaScreen(
                     CupertinoCard {
                         Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Shield, contentDescription = null, tint = if (state.enrolled) AppTheme.colors.success else AppTheme.colors.secondaryLabel)
+                                Icon(
+                                    Icons.Filled.Shield,
+                                    contentDescription = null,
+                                    tint = if (state.enrolled) AppTheme.colors.success else AppTheme.colors.secondaryLabel,
+                                )
                                 Text(
                                     if (state.enrolled) "  On" else "  Off",
                                     style = MaterialTheme.typography.titleMedium,
@@ -109,7 +113,8 @@ fun MfaScreen(
                 MfaStep.VERIFY_EMAIL -> {
                     Text("Verify your email first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "Two-factor needs a verified email. We'll send a link to ${state.email.ifBlank { "your email" }} — tap it, then come back and press \"I've verified\".",
+                        "Two-factor needs a verified email. We'll send a link to ${state.email.ifBlank { "your email" }} — tap it, then " +
+                            "come back and press \"I've verified\".",
                         style = MaterialTheme.typography.bodyMedium,
                         color = AppTheme.colors.secondaryLabel,
                     )
@@ -160,7 +165,8 @@ fun MfaScreen(
                     if (state.useBackupCode) {
                         Text("Use a backup code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            "Lost your authenticator? Enter one of your saved backup codes. This turns two-factor off so you can set it up again on your new phone.",
+                            "Lost your authenticator? Enter one of your saved backup codes. This turns two-factor off so you can set it " +
+                                "up again on your new phone.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = AppTheme.colors.secondaryLabel,
                         )
@@ -213,7 +219,8 @@ fun MfaScreen(
                     val allCodes = state.backupCodes.joinToString("\n")
                     Text("Save your backup codes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "If you lose your phone, each code gets you into your account once. Keep them somewhere safe, like a password manager or on paper. You won't see them again.",
+                        "If you lose your phone, each code gets you into your account once. Keep them somewhere safe, like a password " +
+                            "manager or on paper. You won't see them again.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = AppTheme.colors.secondaryLabel,
                     )

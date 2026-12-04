@@ -109,7 +109,12 @@ private fun AppsContent(snapshot: WidgetSnapshot, icons: Map<String, Bitmap?>) {
                             Spacer(GlanceModifier.height(4.dp))
                             Text(
                                 app.label,
-                                style = TextStyle(color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                                style = TextStyle(
+                                    color = Ink,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                ),
                                 maxLines = 1,
                             )
                             Text(
@@ -148,7 +153,15 @@ private fun AppsContent(snapshot: WidgetSnapshot, icons: Map<String, Bitmap?>) {
                                 AppIcon(app, icons, if (narrow) 32 else 38)
                                 Spacer(GlanceModifier.width(if (narrow) 8.dp else 10.dp))
                                 Column(modifier = GlanceModifier.defaultWeight()) {
-                                    Text(app.label, style = TextStyle(color = Ink, fontSize = if (narrow) 13.sp else 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                                    Text(
+                                        app.label,
+                                        style = TextStyle(
+                                            color = Ink,
+                                            fontSize = if (narrow) 13.sp else 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        maxLines = 1,
+                                    )
                                     Text(
                                         appListLine(app, narrow),
                                         style = TextStyle(
@@ -184,7 +197,10 @@ private fun AppIcon(app: WidgetApp, icons: Map<String, Bitmap?>, sizeDp: Int) {
         if (icon != null) {
             Image(ImageProvider(icon), contentDescription = null, modifier = GlanceModifier.size((sizeDp * 0.78f).dp))
         } else {
-            Text(app.label.take(1).uppercase(), style = TextStyle(color = Accent, fontSize = (sizeDp * 0.42f).sp, fontWeight = FontWeight.Bold))
+            Text(
+                app.label.take(1).uppercase(),
+                style = TextStyle(color = Accent, fontSize = (sizeDp * 0.42f).sp, fontWeight = FontWeight.Bold),
+            )
         }
     }
 }

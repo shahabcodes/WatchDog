@@ -6,8 +6,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-/** One address search result: a readable line and where it is. */
-data class AddressHit(val label: String, val latitude: Double, val longitude: Double)
+/** Most results asked of the geocoder per search. */
+private const val MAX_RESULTS = 5
+
+/** Half the side of the "nearby" box searched first, in degrees (~50 km). */
+private const val NEAR_BOX_DEGREES = 0.5
 
 /**
  * Looks up an address or place name with Android's on-device [Geocoder] (no API
@@ -21,10 +24,17 @@ suspend fun searchAddress(context: Context, query: String, near: Pair<Double, Do
         runCatching {
             @Suppress("DEPRECATION")
             val nearby = near?.let { (lat, lng) ->
-                geocoder.getFromLocationName(query, 5, lat - 0.5, lng - 0.5, lat + 0.5, lng + 0.5)
+                geocoder.getFromLocationName(
+                    query,
+                    MAX_RESULTS,
+                    lat - NEAR_BOX_DEGREES,
+                    lng - NEAR_BOX_DEGREES,
+                    lat + NEAR_BOX_DEGREES,
+                    lng + NEAR_BOX_DEGREES,
+                )
             }.orEmpty()
             @Suppress("DEPRECATION")
-            val results = nearby.ifEmpty { geocoder.getFromLocationName(query, 5).orEmpty() }
+            val results = nearby.ifEmpty { geocoder.getFromLocationName(query, MAX_RESULTS).orEmpty() }
             results.map { a ->
                 val line = a.getAddressLine(0)
                     ?: listOfNotNull(a.featureName, a.locality, a.countryName).joinToString(", ")

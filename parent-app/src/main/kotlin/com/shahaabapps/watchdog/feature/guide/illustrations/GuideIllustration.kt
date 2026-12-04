@@ -171,13 +171,21 @@ internal fun PhoneOutline(
     }
 }
 
+// The shield outline, as shares of its height (Y) and width (X).
+private const val SHIELD_SHOULDER_Y = 0.16f
+private const val SHIELD_SIDE_END_Y = 0.48f
+private const val SHIELD_CURVE_Y = 0.76f
+private const val SHIELD_TIP_CURVE_Y = 0.92f
+private const val SHIELD_TIP_LEFT_X = 0.26f
+private const val SHIELD_TIP_RIGHT_X = 0.74f
+
 internal fun shieldPath(w: Float, h: Float, x: Float = 0f, y: Float = 0f) = Path().apply {
     moveTo(x + w / 2f, y)
-    lineTo(x + w, y + h * 0.16f)
-    lineTo(x + w, y + h * 0.48f)
-    cubicTo(x + w, y + h * 0.76f, x + w * 0.74f, y + h * 0.92f, x + w / 2f, y + h)
-    cubicTo(x + w * 0.26f, y + h * 0.92f, x, y + h * 0.76f, x, y + h * 0.48f)
-    lineTo(x, y + h * 0.16f)
+    lineTo(x + w, y + h * SHIELD_SHOULDER_Y)
+    lineTo(x + w, y + h * SHIELD_SIDE_END_Y)
+    cubicTo(x + w, y + h * SHIELD_CURVE_Y, x + w * SHIELD_TIP_RIGHT_X, y + h * SHIELD_TIP_CURVE_Y, x + w / 2f, y + h)
+    cubicTo(x + w * SHIELD_TIP_LEFT_X, y + h * SHIELD_TIP_CURVE_Y, x, y + h * SHIELD_CURVE_Y, x, y + h * SHIELD_SIDE_END_Y)
+    lineTo(x, y + h * SHIELD_SHOULDER_Y)
     close()
 }
 

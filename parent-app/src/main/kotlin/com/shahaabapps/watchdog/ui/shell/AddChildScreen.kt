@@ -63,7 +63,6 @@ import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.BarcodeResult
 import com.journeyapps.barcodescanner.CompoundBarcodeView
 import com.journeyapps.barcodescanner.DefaultDecoderFactory
-import com.shahaabapps.core.model.UserProfile
 import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -79,7 +78,6 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun AddChildScreen(
-    profile: UserProfile,
     linkState: LinkState,
     viewModel: DashboardViewModel,
     onBack: (() -> Unit)? = null,
@@ -225,7 +223,8 @@ internal fun AddChildScreen(
             var typedCode by rememberSaveable { mutableStateOf("") }
             val cleanCode = typedCode.uppercase().filter { it.isLetterOrDigit() }
             Text(
-                "Can't scan? Type the 8-character code shown in Shield. You'll be asked to scan it once later, to verify the encrypted connection.",
+                "Can't scan? Type the 8-character code shown in Shield. You'll be asked to scan it once later, to verify the encrypted " +
+                    "connection.",
                 color = Color(0xFF4A5878),
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,

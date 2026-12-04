@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.messaging
 
 import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 
 /**
  * How an ask reads on the notification, the bell and the Requests widget, so the
@@ -26,14 +27,18 @@ object AskText {
                 app -> "Asks for $minutes more minutes on it"
                 else -> "Asks for $minutes more minutes"
             }
-            RequestKind.UNLOCK_APP -> if (app) "Asks to unlock it" else "Asks to unlock an app"
-            RequestKind.USE_IN_SCHOOL -> if (app) "Asks to use it during school" else "Asks to use an app during school"
-            RequestKind.SUPERVISED_ACCESS -> if (app) "Asks to use it with supervision" else "Asks to use an app with supervision"
-            RequestKind.LIFT_HOURS -> if (app) "Asks to remove its set hours" else "Asks to remove an app's set hours"
-            RequestKind.ALLOW_INSTALL ->
-                if (app) "Asks to install it from outside the Play Store" else "Asks to install an app from outside the Play Store"
             RequestKind.EXTEND_BEDTIME -> if (minutes > 0) "Asks to stay up $minutes more minutes" else "Asks to stay up later"
+            else -> appAskText(kind, app)
         }
+    }
+
+    /** [notificationText] for the asks about one app's rule: "it" when the title names the app. */
+    private fun appAskText(kind: RequestKind, app: Boolean): String = when (kind) {
+        RequestKind.UNLOCK_APP -> if (app) "Asks to unlock it" else "Asks to unlock an app"
+        RequestKind.USE_IN_SCHOOL -> if (app) "Asks to use it during school" else "Asks to use an app during school"
+        RequestKind.SUPERVISED_ACCESS -> if (app) "Asks to use it with supervision" else "Asks to use an app with supervision"
+        RequestKind.LIFT_HOURS -> if (app) "Asks to remove its set hours" else "Asks to remove an app's set hours"
+        else -> if (app) "Asks to install it from outside the Play Store" else "Asks to install an app from outside the Play Store"
     }
 
     /** The bell card's title: "YouTube — supervised", "Stay up 15 more min". */
@@ -79,13 +84,16 @@ object AskText {
      */
     fun quickApproveMinutes(kind: RequestKind, minutes: Int): Int = when (kind) {
         RequestKind.SUPERVISED_ACCESS, RequestKind.LIFT_HOURS, RequestKind.ALLOW_INSTALL -> 0
-        else -> if (minutes > 0) minutes else 30
+        else -> if (minutes > 0) minutes else DEFAULT_APPROVE_MINUTES
     }
 
     /** "15 min", "1 hour", "1 h 30 min". */
     fun duration(minutes: Int): String = when {
-        minutes < 60 -> "$minutes min"
-        minutes % 60 == 0 -> if (minutes == 60) "1 hour" else "${minutes / 60} hours"
-        else -> "${minutes / 60} h ${minutes % 60} min"
+        minutes < MINUTES_PER_HOUR -> "$minutes min"
+        minutes % MINUTES_PER_HOUR == 0 -> if (minutes == MINUTES_PER_HOUR) "1 hour" else "${minutes / MINUTES_PER_HOUR} hours"
+        else -> "${minutes / MINUTES_PER_HOUR} h ${minutes % MINUTES_PER_HOUR} min"
     }
+
+    /** What a one-tap Approve grants when the child didn't say how long. */
+    private const val DEFAULT_APPROVE_MINUTES = 30
 }

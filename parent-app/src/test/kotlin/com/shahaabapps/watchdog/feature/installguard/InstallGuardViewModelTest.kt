@@ -46,7 +46,7 @@ class InstallGuardViewModelTest {
         override suspend fun deleteAppRule(childId: String, packageName: String, shared: Boolean) = AppResult.Success(Unit)
         override suspend fun reportInstalledApps(childId: String, apps: List<InstalledApp>) = AppResult.Success(Unit)
         override fun observeInstalledApps(childId: String): Flow<List<InstalledApp>> = flowOf(emptyList())
-        override suspend fun reencryptPlaintext(childId: String) {}
+        override suspend fun reencryptPlaintext(childId: String) = Unit
     }
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)

@@ -24,11 +24,18 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "A guiding light for your family.",
         whereToFind = "Bottom bar → Dashboard · Map · Apps",
         steps = listOf(
-            step("Two apps, one family", "Watch Dog is your app. Your child's phone runs a separate app called Shield. Shield reports location and screen time, and applies the rules you set here."),
-            step("Private by design", "Place names and locations, routes, app lists, rules and focus schedules are end-to-end encrypted. Only Watch Dog and Shield on your family's phones can read them, not the server."),
-            step("Their phone has the final say", "Nothing links until someone holding your child's phone taps \"Approve\" in Shield. The same applies when a parent is added or removed, or when you sign in on a new phone or reinstall Watch Dog. Signing out and back in on the same phone doesn't need a new approval."),
-            step("Getting around", "Use the floating bar at the bottom. \"Dashboard\" is your child's overview, \"Map\" shows places and live location, and \"Apps\" shows screen time and app rules. All three show the child you picked on the Dashboard."),
-            step("Works offline too", "Changes you make without internet are saved on your phone. A pill at the bottom says \"Saved – will reach {child}'s phone when you're back online\", then \"Waiting to sync\". Back online, it shows \"Syncing…\" and then \"Synced\"."),
+            step("Two apps, one family", "Watch Dog is your app. Your child's phone runs a separate app called Shield. Shield reports " +
+                "location and screen time, and applies the rules you set here."),
+            step("Private by design", "Place names and locations, routes, app lists, rules and focus schedules are end-to-end encrypted. " +
+                "Only Watch Dog and Shield on your family's phones can read them, not the server."),
+            step("Their phone has the final say", "Nothing links until someone holding your child's phone taps \"Approve\" in Shield. " +
+                "The same applies when a parent is added or removed, or when you sign in on a new phone or reinstall Watch Dog. Signing " +
+                "out and back in on the same phone doesn't need a new approval."),
+            step("Getting around", "Use the floating bar at the bottom. \"Dashboard\" is your child's overview, \"Map\" shows places and " +
+                "live location, and \"Apps\" shows screen time and app rules. All three show the child you picked on the Dashboard."),
+            step("Works offline too", "Changes you make without internet are saved on your phone. A pill at the bottom says \"Saved – " +
+                "will reach {child}'s phone when you're back online\", then \"Waiting to sync\". Back online, it shows \"Syncing…\" and " +
+                "then \"Synced\"."),
         ),
         tip = "Your child doesn't need an account. Only parents sign in to Watch Dog.",
     ),
@@ -39,13 +46,21 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "Create it once, keep it safe.",
         whereToFind = "Signed out → Welcome → Create an account / I already have an account",
         steps = listOf(
-            step("Create an account", "Tap \"Create an account\" and enter your email. Pick a password of at least 10 characters with a lowercase letter and a number (the meter tells you what's missing), then type it again in \"Confirm password\". Tick \"I'm the parent or guardian…\" to turn on \"Create account\"."),
-            step("Set up your profile", "\"Your Profile\" opens next. Only your name is required. \"Tap to add a photo\" and \"Select date of birth\" are optional, then tap \"Continue\"."),
-            step("Sign in", "Tap \"I already have an account\", enter your email and password, then tap \"Sign in\". The eye icon shows or hides your password."),
-            step("Two-factor at sign-in", "If two-factor is on, enter the 6-digit code from your authenticator app and tap \"Verify\". Lost it? Tap \"Lost your authenticator? Use a backup code\", then \"Sign in with backup code\". This turns two-factor off so you can set it up again."),
-            step("Forgot your password?", "On Sign in, tap \"Forgot password?\", then \"Send reset link\". A \"Check your inbox\" card confirms the email was sent."),
+            step("Create an account", "Tap \"Create an account\" and enter your email. Pick a password of at least 10 characters with a " +
+                "lowercase letter and a number (the meter tells you what's missing), then type it again in \"Confirm password\". Tick " +
+                "\"I'm the parent or guardian…\" to turn on \"Create account\"."),
+            step("Set up your profile", "\"Your Profile\" opens next. Only your name is required. \"Tap to add a photo\" and \"Select " +
+                "date of birth\" are optional, then tap \"Continue\"."),
+            step("Sign in", "Tap \"I already have an account\", enter your email and password, then tap \"Sign in\". The eye icon shows " +
+                "or hides your password."),
+            step("Two-factor at sign-in", "If two-factor is on, enter the 6-digit code from your authenticator app and tap \"Verify\". " +
+                "Lost it? Tap \"Lost your authenticator? Use a backup code\", then \"Sign in with backup code\". This turns two-factor " +
+                "off so you can set it up again."),
+            step("Forgot your password?", "On Sign in, tap \"Forgot password?\", then \"Send reset link\". A \"Check your inbox\" card " +
+                "confirms the email was sent."),
         ),
-        tip = "No verification email is sent at sign-up. The first time you pair a child, Watch Dog asks you to verify your email and sends the link then. Tap it, then scan the code again.",
+        tip = "No verification email is sent at sign-up. The first time you pair a child, Watch Dog asks you to verify your email and " +
+            "sends the link then. Tap it, then scan the code again.",
     ),
     GuideChapter(
         id = "add_child",
@@ -54,14 +69,21 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "Scan Shield's code, then approve on their phone.",
         whereToFind = "Dashboard → name pill → Add child",
         steps = listOf(
-            step("Start on your child's phone", "Install Shield on your child's phone and open it. On \"Set Up Profile\", enter their name and tap \"Continue\". Shield then shows a pairing QR code."),
-            step("Scan the code", "The first time, \"Pair your child's phone\" opens by itself after your profile. Hold Shield's code inside the frame. If the camera is blocked, tap \"Enable camera\"."),
-            step("Or use a screenshot", "Tap \"Scan QR from gallery\" and pick a picture of Shield's code, for example a screenshot your child sent you."),
-            step("Approve on their phone", "\"Almost done\" means Shield is asking to connect your account. On your child's phone, tap \"Approve\" on \"Connect a parent?\" within 15 minutes."),
-            step("All set", "Once their phone approves, you see \"ALL SET\" and that your child is connected. Tap \"Go to the dashboard\" to go to Home."),
-            step("If it fails", "Red text explains what went wrong, for example an expired code or \"Verify your email first\". Each code lasts 10 minutes and works once, so scan the newest one."),
+            step("Start on your child's phone", "Install Shield on your child's phone and open it. On \"Set Up Profile\", enter their " +
+                "name and tap \"Continue\". Shield then shows a pairing QR code."),
+            step("Scan the code", "The first time, \"Pair your child's phone\" opens by itself after your profile. Hold Shield's code " +
+                "inside the frame. If the camera is blocked, tap \"Enable camera\"."),
+            step("Or use a screenshot", "Tap \"Scan QR from gallery\" and pick a picture of Shield's code, for example a screenshot your " +
+                "child sent you."),
+            step("Approve on their phone", "\"Almost done\" means Shield is asking to connect your account. On your child's phone, tap " +
+                "\"Approve\" on \"Connect a parent?\" within 15 minutes."),
+            step("All set", "Once their phone approves, you see \"ALL SET\" and that your child is connected. Tap \"Go to the " +
+                "dashboard\" to go to Home."),
+            step("If it fails", "Red text explains what went wrong, for example an expired code or \"Verify your email first\". Each " +
+                "code lasts 10 minutes and works once, so scan the newest one."),
         ),
-        tip = "You can't type the code in Watch Dog. Scan the QR code, or pick a screenshot of it from your gallery. Until a child is linked, this pairing screen is all Watch Dog shows.",
+        tip = "You can't type the code in Watch Dog. Scan the QR code, or pick a screenshot of it from your gallery. Until a child is " +
+            "linked, this pairing screen is all Watch Dog shows.",
     ),
     GuideChapter(
         id = "child_phone",
@@ -70,14 +92,19 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "Give Shield what it needs to work.",
         whereToFind = "Child's phone → Shield → Me → SET UP",
         steps = listOf(
-            step("Finish setup", "Under \"Finish setup\", tap \"Enable\" for \"Usage access\" and for \"Accessibility (Shield)\". These turn on screen time, app blocking and screen capture."),
+            step("Finish setup", "Under \"Finish setup\", tap \"Enable\" for \"Usage access\" and for \"Accessibility (Shield)\". These " +
+                "turn on screen time, app blocking and screen capture."),
             step("Enable places", "Allow location, then choose \"Allow all the time\", so places and live location work."),
-            step("Keep Shield running", "Tap \"Allow\" for \"Unrestricted battery\". On some phones, also tap \"Open\" for \"Auto-start on boot\"."),
+            step("Keep Shield running", "Tap \"Allow\" for \"Unrestricted battery\". On some phones, also tap \"Open\" for \"Auto-start " +
+                "on boot\"."),
             step("Enable alerts", "Allow notifications. Turn on the optional \"Full-screen ring alarm\" too, so a ring fills the screen."),
-            step("Protect this app", "After you turn on Prevent uninstall in Watch Dog, tap \"Enable\" under \"Protect this app\", then \"Activate this device admin app\"."),
-            step("Answer approval requests", "\"Connect a parent?\", \"Approve a parent's phone?\" and \"Remove a parent?\" only appear while Shield is open. Nothing changes until someone taps there."),
+            step("Protect this app", "After you turn on Prevent uninstall in Watch Dog, tap \"Enable\" under \"Protect this app\", then " +
+                "\"Activate this device admin app\"."),
+            step("Answer approval requests", "\"Connect a parent?\", \"Approve a parent's phone?\" and \"Remove a parent?\" only appear " +
+                "while Shield is open. Nothing changes until someone taps there."),
         ),
-        tip = "When Watch Dog says \"Protection setup\", it means this SET UP list. File access for app installs has no card here: grant it from the notification Watch Dog's \"Request\" sends. After a restore, go through this list again.",
+        tip = "When Watch Dog says \"Protection setup\", it means this SET UP list. File access for app installs has no card here: grant " +
+            "it from the notification Watch Dog's \"Request\" sends. After a restore, go through this list again.",
     ),
     GuideChapter(
         id = "home",
@@ -86,14 +113,21 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "One dashboard for each child.",
         whereToFind = "Bottom bar → Dashboard",
         steps = listOf(
-            step("The live map", "The map at the top shows \"Online\" or \"Offline\", where your child is (for example \"At Home\" or \"Outside known areas\"), their battery level and when it last updated. Tap the map to open the Map tab."),
-            step("Switch children", "Tap the name pill at the top left to open \"Your children\". Tap a child to switch the whole app to them. This sheet also has \"Add child\", \"Manage children\", \"App guide\", \"Settings\" and \"Log out\"."),
+            step("The live map", "The map at the top shows \"Online\" or \"Offline\", where your child is (for example \"At Home\" or " +
+                "\"Outside known areas\"), their battery level and when it last updated. Tap the map to open the Map tab."),
+            step("Switch children", "Tap the name pill at the top left to open \"Your children\". Tap a child to switch the whole app to " +
+                "them. This sheet also has \"Add child\", \"Manage children\", \"App guide\", \"Settings\" and \"Log out\"."),
             step("Notifications", "Tap the bell at the top right to open this child's requests and place alerts."),
             step("Pull to refresh", "Swipe down from the top of the Dashboard to ask your child's phone for a fresh location."),
-            step("Finish securing this connection", "If you see this banner, tap \"Verify\". On your child's phone, open Shield → Me → Settings → \"Show secure code\", then scan that code. The banner goes away once the connection is verified."),
-            step("Protection incomplete", "This red card appears when something is wrong on your child's phone, such as app blocking switched off or a fake-location app in use. Missing permissions (app blocking, screen-time tracking, uninstall protection) are fixed in Shield → Me → SET UP on their phone. For the others, use the phone's own Settings: set the date and time to automatic, uninstall the fake-location app, or turn off Developer options → USB debugging."),
+            step("Finish securing this connection", "If you see this banner, tap \"Verify\". On your child's phone, open Shield → Me → " +
+                "Settings → \"Show secure code\", then scan that code. The banner goes away once the connection is verified."),
+            step("Protection incomplete", "This red card appears when something is wrong on your child's phone, such as app blocking " +
+                "switched off or a fake-location app in use. Missing permissions (app blocking, screen-time tracking, uninstall " +
+                "protection) are fixed in Shield → Me → SET UP on their phone. For the others, use the phone's own Settings: set the " +
+                "date and time to automatic, uninstall the fake-location app, or turn off Developer options → USB debugging."),
         ),
-        tip = "Scroll down for more cards; the next chapters cover them. The orange dot on the bell is always there, so it doesn't mean you have unread alerts.",
+        tip = "Scroll down for more cards; the next chapters cover them. The orange dot on the bell is always there, so it doesn't mean " +
+            "you have unread alerts.",
     ),
     GuideChapter(
         id = "quick_actions",
@@ -102,13 +136,17 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "Ring, Locate, Refresh and Focus.",
         whereToFind = "Dashboard → tiles under the map",
         steps = listOf(
-            step("Ring", "Tap \"Ring\", type a message if you like, then tap \"Ring now\". Their phone plays a loud alarm, even on silent, and shows your message."),
-            step("What they see", "Your child sees \"Your family is looking for you\" with \"I'm okay, stop ringing\" and \"Snooze 5 minutes\". The volume or power button also stops it."),
+            step("Ring", "Tap \"Ring\", type a message if you like, then tap \"Ring now\". Their phone plays a loud alarm, even on " +
+                "silent, and shows your message."),
+            step("What they see", "Your child sees \"Your family is looking for you\" with \"I'm okay, stop ringing\" and \"Snooze 5 " +
+                "minutes\". The volume or power button also stops it."),
             step("Locate", "Tap \"Locate\" to jump to the Map tab. It doesn't ask the phone for a new location."),
-            step("Refresh", "Tap \"Refresh\" to ask your child's phone for a fresh, precise location. The spinner stops after about a second, and the new location may arrive a little later."),
+            step("Refresh", "Tap \"Refresh\" to ask your child's phone for a fresh, precise location. The spinner stops after about a " +
+                "second, and the new location may arrive a little later."),
             step("Focus times", "Tap \"Focus times\" to edit the Bedtime and School schedules."),
         ),
-        tip = "Ring and Refresh only work while your child's phone is online and Shield is running. Watch Dog doesn't show whether a ring was delivered. For a full-screen ring, \"Full-screen alarm\" must be on under Permissions.",
+        tip = "Ring and Refresh only work while your child's phone is online and Shield is running. Watch Dog doesn't show whether a " +
+            "ring was delivered. For a full-screen ring, \"Full-screen alarm\" must be on under Permissions.",
     ),
     GuideChapter(
         id = "phone_health",
@@ -117,13 +155,20 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "See why location is fresh or stale.",
         whereToFind = "Dashboard → Phone details",
         steps = listOf(
-            step("Location health", "A green tick means location is updating normally. A problem also shows on the dashboard. An orange icon explains the problem, such as missing location permission or battery saver, and how to fix it on your child's phone."),
-            step("Battery", "Shows the current level, a status such as \"Charging\" or \"Draining about N%/hr\", when the phone was last charged, and a chart of recent hours. Tap the header to see an hour-by-hour list."),
-            step("Temperature", "Appears once the phone reports its temperature. It shows \"Normal\", \"Warm\" or \"Running hot\", the peak reading and a chart. Tap the header to see each reading."),
-            step("Location tracking", "Pick \"Saver\", \"Balanced\" or \"High\". \"Balanced\" is recommended: precise while moving and light on battery when still. Your choice saves straight away."),
-            step("Permissions on their phone", "Each row shows what Shield is allowed to do, with a green tick or an orange warning. Tap \"Request\" on a missing permission. Your child gets an \"Action needed\" notification that opens the right setting."),
+            step("Location health", "A green tick means location is updating normally. A problem also shows on the dashboard. An orange " +
+                "icon explains the problem, such as missing location permission or battery saver, and how to fix it on your child's " +
+                "phone."),
+            step("Battery", "Shows the current level, a status such as \"Charging\" or \"Draining about N%/hr\", when the phone was last " +
+                "charged, and a chart of recent hours. Tap the header to see an hour-by-hour list."),
+            step("Temperature", "Appears once the phone reports its temperature. It shows \"Normal\", \"Warm\" or \"Running hot\", the " +
+                "peak reading and a chart. Tap the header to see each reading."),
+            step("Location tracking", "Pick \"Saver\", \"Balanced\" or \"High\". \"Balanced\" is recommended: precise while moving and " +
+                "light on battery when still. Your choice saves straight away."),
+            step("Permissions on their phone", "Each row shows what Shield is allowed to do, with a green tick or an orange warning. Tap " +
+                "\"Request\" on a missing permission. Your child gets an \"Action needed\" notification that opens the right setting."),
         ),
-        tip = "\"Online\" means the phone checked in within the last 5 minutes; otherwise the dashboard says when it was last seen. Shield checks in about every 2 minutes.",
+        tip = "\"Online\" means the phone checked in within the last 5 minutes; otherwise the dashboard says when it was last seen. " +
+            "Shield checks in about every 2 minutes.",
     ),
     GuideChapter(
         id = "screen_capture",
@@ -132,13 +177,19 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "A snapshot of what's on screen right now.",
         whereToFind = "Dashboard → SCREEN",
         steps = listOf(
-            step("Capture", "Tap \"Capture\". You'll see \"Waking the device…\", then \"Capturing the screen…\" and \"Receiving…\", and then the new picture appears."),
-            step("If nothing arrives", "A red message explains why, for example \"Couldn't reach the device. Make sure it's online and Shield is running.\" Tap \"Tap to try again\"."),
-            step("Browse", "Swipe the strip of thumbnails, which starts with the newest. Tap one to open it full screen. Pinch or double-tap to zoom, and swipe to move between pictures."),
-            step("Save, share or delete", "In the full-screen view, use the download, share or bin icon. Under the thumbnails, \"Save all\" copies every picture to Pictures/WatchDog, and \"Delete all\" removes them all after you confirm."),
-            step("Where they're kept", "Screenshots are kept only on this phone and are deleted after 14 days. Uninstalling Watch Dog or clearing its data loses them. Copies you saved to the Gallery stay there."),
+            step("Capture", "Tap \"Capture\". You'll see \"Waking the device…\", then \"Capturing the screen…\" and \"Receiving…\", and " +
+                "then the new picture appears."),
+            step("If nothing arrives", "A red message explains why, for example \"Couldn't reach the device. Make sure it's online and " +
+                "Shield is running.\" Tap \"Tap to try again\"."),
+            step("Browse", "Swipe the strip of thumbnails, which starts with the newest. Tap one to open it full screen. Pinch or " +
+                "double-tap to zoom, and swipe to move between pictures."),
+            step("Save, share or delete", "In the full-screen view, use the download, share or bin icon. Under the thumbnails, \"Save " +
+                "all\" copies every picture to Pictures/WatchDog, and \"Delete all\" removes them all after you confirm."),
+            step("Where they're kept", "Screenshots are kept only on this phone and are deleted after 14 days. Uninstalling Watch Dog or " +
+                "clearing its data loses them. Copies you saved to the Gallery stay there."),
         ),
-        tip = "Capture only works when Accessibility is on for Shield and your child's phone runs Android 11 or newer. Your child isn't notified when you capture. The bin icon in the full-screen view deletes without asking first.",
+        tip = "Capture only works when Accessibility is on for Shield and your child's phone runs Android 11 or newer. Your child isn't " +
+            "notified when you capture. The bin icon in the full-screen view deletes without asking first.",
     ),
     GuideChapter(
         id = "map_places",
@@ -147,14 +198,23 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "Live location, saved places and arrival alerts.",
         whereToFind = "Bottom bar → Map",
         steps = listOf(
-            step("Live view", "The map centres on your child every time you open it. A pill shows how fresh the location is, for example \"Updated 3 min ago\", and the dot dims once it's over 5 minutes old. Tap the round location button to fly back to your child."),
-            step("Add a place", "Tap + and pick a type, such as \"Home\" or \"School\". Then tap the spot on the map, or search for an address, as the banner at the top says. Tap \"Cancel\" on the banner to stop. Taps on the map do nothing else, so you can look around freely."),
-            step("Name it and set alerts", "In \"New place\", type a name, pick an icon and drag the radius slider (50 to 1000 m). Choose \"Notify on arrival\" and \"Notify on leaving\", then tap \"Save place\"."),
-            step("Draw an area", "Tap + → \"Draw area\", then tap at least 3 points around the edge. Use undo or \"Clear all\" to fix mistakes. Tap \"Save area\", name the area, and tap \"Save area\" again."),
-            step("Manage places", "Tap the \"Places\" button to open \"Places & areas\". Tap a place to fly to it, or tap ⋮ for \"Edit\" or \"Delete\". \"Recent activity\" lists the latest arrivals and departures."),
-            step("When alerts fire", "An arrival alert waits until your child has been inside for 3 minutes. A leaving alert waits until they've been more than 100 m outside the edge for 2 minutes."),
+            step("Live view", "The map centres on your child every time you open it. A pill shows how fresh the location is, for example " +
+                "\"Updated 3 min ago\", and the dot dims once it's over 5 minutes old. Tap the round location button to fly back to your " +
+                "child."),
+            step("Add a place", "Tap + and pick a type, such as \"Home\" or \"School\". Then tap the spot on the map, or search for an " +
+                "address, as the banner at the top says. Tap \"Cancel\" on the banner to stop. Taps on the map do nothing else, so you " +
+                "can look around freely."),
+            step("Name it and set alerts", "In \"New place\", type a name, pick an icon and drag the radius slider (50 to 1000 m). " +
+                "Choose \"Notify on arrival\" and \"Notify on leaving\", then tap \"Save place\"."),
+            step("Draw an area", "Tap + → \"Draw area\", then tap at least 3 points around the edge. Use undo or \"Clear all\" to fix " +
+                "mistakes. Tap \"Save area\", name the area, and tap \"Save area\" again."),
+            step("Manage places", "Tap the \"Places\" button to open \"Places & areas\". Tap a place to fly to it, or tap ⋮ for \"Edit\" " +
+                "or \"Delete\". \"Recent activity\" lists the latest arrivals and departures."),
+            step("When alerts fire", "An arrival alert waits until your child has been inside for 3 minutes. A leaving alert waits until " +
+                "they've been more than 100 m outside the edge for 2 minutes."),
         ),
-        tip = "You can't change the shape of a drawn area; delete it and draw it again. A place with both alerts off stays on the map but sends no alerts, and Home won't show \"At <place>\" for it. Use two fingers to rotate or tilt the map.",
+        tip = "You can't change the shape of a drawn area; delete it and draw it again. A place with both alerts off stays on the map " +
+            "but sends no alerts, and Home won't show \"At <place>\" for it. Use two fingers to rotate or tilt the map.",
     ),
     GuideChapter(
         id = "today_history",
@@ -164,12 +224,18 @@ internal val startChapters: List<GuideChapter> = listOf(
         whereToFind = "Map → Today",
         steps = listOf(
             step("Pick a day and time", "Tap the date pill to choose a day. Tap the From and To times to look at part of the day."),
-            step("Read the route", "The path is drawn as a line with numbered stops. Dashed grey lines mark gaps of more than 5 minutes without a location, for example in a tunnel or while the phone was off."),
-            step("Play it back", "Tap Play to watch the day, and choose \"1×\", \"2×\" or \"4×\" for speed. Drag the bar to jump to a moment, or skip to the previous or next stop."),
-            step("See every stop", "A stop is anywhere your child stayed for more than 15 minutes. Tap the panel header, which shows the number of places and distance travelled, to open the timeline. Each stop shows when your child arrived and left, and how long they stayed. Tap a stop to fly to it on the map."),
-            step("Save a stop as a place", "If a stop isn't one of your places yet, tap \"+ Save as place\". \"New place\" opens named \"Home\", so rename it if needed and tap \"Save place\"."),
+            step("Read the route", "The path is drawn as a line with numbered stops. Dashed grey lines mark gaps of more than 5 minutes " +
+                "without a location, for example in a tunnel or while the phone was off."),
+            step("Play it back", "Tap Play to watch the day, and choose \"1×\", \"2×\" or \"4×\" for speed. Drag the bar to jump to a " +
+                "moment, or skip to the previous or next stop."),
+            step("See every stop", "A stop is anywhere your child stayed for more than 15 minutes. Tap the panel header, which shows the " +
+                "number of places and distance travelled, to open the timeline. Each stop shows when your child arrived and left, and " +
+                "how long they stayed. Tap a stop to fly to it on the map."),
+            step("Save a stop as a place", "If a stop isn't one of your places yet, tap \"+ Save as place\". \"New place\" opens named " +
+                "\"Home\", so rename it if needed and tap \"Save place\"."),
         ),
-        tip = "Use the side buttons to fit the whole day on screen or to recentre. Tapping the map doesn't add a place in Today view; tap + to switch back to Live first. The switch still reads \"Today\" when you pick another day.",
+        tip = "Use the side buttons to fit the whole day on screen or to recentre. Tapping the map doesn't add a place in Today view; " +
+            "tap + to switch back to Live first. The switch still reads \"Today\" when you pick another day.",
     ),
     GuideChapter(
         id = "activity",
@@ -178,11 +244,15 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "How long they used each app today.",
         whereToFind = "Bottom bar → Apps",
         steps = listOf(
-            step("Today's total", "The top of the screen shows \"Screen time today\" for the child you picked on the Dashboard. It updates as Shield reports usage."),
+            step("Today's total", "The top of the screen shows \"Screen time today\" for the child you picked on the Dashboard. It " +
+                "updates as Shield reports usage."),
             step("Filter", "Show \"All apps\", or only \"Has limits\" (a daily limit or hours), \"Blocked\" or \"Supervised\" apps."),
-            step("Find an app", "Type in \"Search apps\", or sort the list with \"Used time\", \"Name\" or \"Installed on\". \"Installed on\" also shows each app's install date."),
-            step("Read the cards", "Each card shows today's time with a bar. \"Blocked\" means the app is blocked, \"Supervised\" that it sends you screenshots, and \"Has limits\" that it has a daily limit, or allowed or blocked hours."),
-            step("On the Dashboard too", "The Dashboard compares \"Screen time today\" with yesterday and lists the top 5 apps. \"THIS WEEK\" shows a 7-day chart with the daily average."),
+            step("Find an app", "Type in \"Search apps\", or sort the list with \"Used time\", \"Name\" or \"Installed on\". \"Installed " +
+                "on\" also shows each app's install date."),
+            step("Read the cards", "Each card shows today's time with a bar. \"Blocked\" means the app is blocked, \"Supervised\" that " +
+                "it sends you screenshots, and \"Has limits\" that it has a daily limit, or allowed or blocked hours."),
+            step("On the Dashboard too", "The Dashboard compares \"Screen time today\" with yesterday and lists the top 5 apps. \"THIS " +
+                "WEEK\" shows a 7-day chart with the daily average."),
             step("Empty list?", "If you see \"Waiting for app list\", open Shield on your child's phone so it sends its list of apps."),
         ),
         tip = "Tap any app to give it a rule. The next chapter shows how.",

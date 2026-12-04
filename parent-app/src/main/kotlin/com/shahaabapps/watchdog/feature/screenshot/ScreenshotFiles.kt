@@ -8,6 +8,9 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
+import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
+import com.shahaabapps.watchdog.util.MINUTE_MS
 
 internal fun mimeFor(shot: LocalShot): String =
     if (shot.file.extension.equals("png", ignoreCase = true)) "image/png" else "image/jpeg"
@@ -71,11 +74,11 @@ internal fun shareLocalShot(context: Context, shot: LocalShot) {
 /** "just now", "5m ago", "3h ago", "2d ago" for a screenshot taken at [millis]; empty when unknown. */
 internal fun relativeTime(millis: Long, nowMillis: Long = System.currentTimeMillis()): String {
     if (millis <= 0) return ""
-    val mins = (nowMillis - millis) / 60_000
+    val mins = (nowMillis - millis) / MINUTE_MS
     return when {
         mins < 1 -> "just now"
-        mins < 60 -> "${mins}m ago"
-        mins < 1440 -> "${mins / 60}h ago"
-        else -> "${mins / 1440}d ago"
+        mins < MINUTES_PER_HOUR -> "${mins}m ago"
+        mins < MINUTES_PER_DAY -> "${mins / MINUTES_PER_HOUR}h ago"
+        else -> "${mins / MINUTES_PER_DAY}d ago"
     }
 }

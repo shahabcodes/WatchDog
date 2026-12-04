@@ -104,7 +104,14 @@ class MapTextTest {
         assertEquals("Home · t5", dayDigest(listOf(item(5 * min, 9 * min, place = "Home")), time))
         assertEquals(
             "Home t5 → Main St t60",
-            dayDigest(listOf(item(60 * min, 70 * min, address = "Main St"), item(5 * min, 9 * min, place = "Home"), item(80 * min, 80 * min, current = true)), time),
+            dayDigest(
+                listOf(
+                    item(60 * min, 70 * min, address = "Main St"),
+                    item(5 * min, 9 * min, place = "Home"),
+                    item(80 * min, 80 * min, current = true),
+                ),
+                time,
+            ),
         )
         assertEquals("a stop · t1", dayDigest(listOf(item(min, 2 * min)), time))
     }

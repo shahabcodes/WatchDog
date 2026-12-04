@@ -28,6 +28,7 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 
 /** Screen-time card: big number, vs-yesterday delta, 7-day sparkline, stacked bar, app rows. */
 @Composable
@@ -51,12 +52,21 @@ internal fun ScreenTimeCard(totalMinutes: Int, yesterdayMinutes: Int?, weekMinut
                             diff < 0 -> "${formatDuration(-diff)} less than yesterday"
                             else -> "${formatDuration(diff)} more than yesterday"
                         }
-                        Text(label, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = if (diff <= 0) AppTheme.colors.accent else AppTheme.colors.warn)
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (diff <= 0) AppTheme.colors.accent else AppTheme.colors.warn,
+                        )
                     }
                 }
                 if (weekMinutes.any { it > 0 }) {
                     val max = (weekMinutes.maxOrNull() ?: 1).coerceAtLeast(1)
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.height(52.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.height(52.dp),
+                    ) {
                         weekMinutes.forEachIndexed { i, m ->
                             val isToday = i == weekMinutes.lastIndex
                             Box(
@@ -77,18 +87,36 @@ internal fun ScreenTimeCard(totalMinutes: Int, yesterdayMinutes: Int?, weekMinut
                     apps.forEachIndexed { i, a ->
                         Box(modifier = Modifier.weight(a.minutes.toFloat().coerceAtLeast(0.01f)).fillMaxHeight().background(usageColor(i)))
                     }
-                    if (other > 0) Box(modifier = Modifier.weight(other.toFloat()).fillMaxHeight().background(AppTheme.colors.separator.copy(alpha = 0.5f)))
+                    if (other > 0) {
+                        val otherColor = AppTheme.colors.separator.copy(alpha = 0.5f)
+                        Box(modifier = Modifier.weight(other.toFloat()).fillMaxHeight().background(otherColor))
+                    }
                 }
                 apps.forEachIndexed { i, item ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(modifier = Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(usageColor(i)))
                         AppIcon(base64 = item.iconBase64, label = item.label, size = 28.dp, modifier = Modifier.padding(start = Spacing.sm))
-                        Text(item.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = Spacing.sm))
-                        Text(formatDuration(item.minutes), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
+                        Text(
+                            item.label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(start = Spacing.sm),
+                        )
+                        Text(
+                            formatDuration(item.minutes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AppTheme.colors.secondaryLabel,
+                        )
                     }
                 }
             } else {
-                Text("No app usage recorded today yet.", style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
+                Text(
+                    "No app usage recorded today yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AppTheme.colors.secondaryLabel,
+                )
             }
         }
     }
@@ -112,8 +140,8 @@ private val USAGE_PALETTE = listOf(
 )
 
 internal fun formatDuration(minutes: Int): String {
-    val h = minutes / 60
-    val m = minutes % 60
+    val h = minutes / MINUTES_PER_HOUR
+    val m = minutes % MINUTES_PER_HOUR
     return when {
         h > 0 && m > 0 -> "${h}h ${m}m"
         h > 0 -> "${h}h"
@@ -135,7 +163,12 @@ internal fun WeeklyTrendChart(days: List<DayUsage>) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Daily average", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
-                    Text(formatDuration(average), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                    Text(
+                        formatDuration(average),
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
                 }
                 Text("${formatDuration(total)} total", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
             }

@@ -71,13 +71,13 @@ class WatchShotSync @Inject constructor(
         // Anything older that arrived while this screen was closed, newest first.
         launch {
             var before = Long.MAX_VALUE
-            while (true) {
+            do {
                 val page = repository.fetchOlder(childId, since, before, PAGE)
-                if (page.isEmpty()) break
-                store(page)
-                before = page.minOf { it.capturedAtMillis }
-                if (page.size < PAGE) break
-            }
+                if (page.isNotEmpty()) {
+                    store(page)
+                    before = page.minOf { it.capturedAtMillis }
+                }
+            } while (page.size >= PAGE)
         }
     }
 

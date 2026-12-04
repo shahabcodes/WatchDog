@@ -1,11 +1,9 @@
 package com.shahaabapps.shield.location
 
-import android.animation.ValueAnimator
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -54,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.shield.ui.SystemBarIcons
 import dagger.hilt.android.AndroidEntryPoint
@@ -230,10 +229,8 @@ private fun RingScreen(
 
 @Composable
 private fun Beacon(ringing: Boolean) {
-    val reduceMotion = remember {
-        // The system-wide animator duration scale is only readable from Android 13.
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ValueAnimator.getDurationScale() == 0f
-    }
+    // Reads the system animation setting on every Android version.
+    val reduceMotion = rememberReducedMotion()
     val progress = if (ringing && !reduceMotion) {
         val transition = rememberInfiniteTransition(label = "ripple")
         transition.animateFloat(

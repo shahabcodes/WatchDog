@@ -25,12 +25,11 @@ internal fun Project.configureKotlinAndroid(
             targetCompatibility = JavaVersion.VERSION_17
         }
 
-        // Android lint: issues that existed when lint was enforced are recorded in
-        // each module's lint-baseline.xml; anything new fails `gradle lintDebug`.
-        // Regenerate with `gradle updateLintBaseline`.
+        // Android lint: no baseline, and warnings count as errors, so any issue
+        // fails `gradle lintDebug`. Fix it, or suppress it at the site with a reason.
         lint {
-            baseline = file("lint-baseline.xml")
             abortOnError = true
+            warningsAsErrors = true
             checkReleaseBuilds = true
         }
     }

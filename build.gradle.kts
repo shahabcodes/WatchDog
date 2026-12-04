@@ -1,5 +1,4 @@
 import io.gitlab.arturbosch.detekt.Detekt
-import io.gitlab.arturbosch.detekt.DetektCreateBaselineTask
 import io.gitlab.arturbosch.detekt.extensions.DetektExtension
 
 // Top-level build file. Plugins are declared here with `apply false` so that
@@ -16,10 +15,9 @@ plugins {
     alias(libs.plugins.detekt) apply false
 }
 
-// Static analysis: detekt on every Kotlin module, sharing one config. Each module
-// keeps a baseline (detekt-baseline.xml) of the findings that existed when detekt
-// was introduced, so `gradle detekt` fails only on new issues.
-// Regenerate a module's baseline with `gradle :<module>:detektBaseline`.
+// Static analysis: detekt on every Kotlin module, sharing one config. There is no
+// baseline: any finding fails `gradle detekt`. Fix it, or suppress it at the site
+// with a comment saying why.
 val detektFormatting = libs.detekt.formatting
 subprojects {
     apply(plugin = "io.gitlab.arturbosch.detekt")
@@ -27,7 +25,6 @@ subprojects {
     extensions.configure<DetektExtension> {
         buildUponDefaultConfig = true
         config.setFrom(rootProject.files("config/detekt/detekt.yml"))
-        baseline = file("detekt-baseline.xml")
         source.setFrom(files("src/main/kotlin", "src/main/java", "src/test/kotlin", "src/test/java"))
         parallel = true
     }
@@ -55,8 +52,5 @@ subprojects {
             sarif.required.set(false)
             md.required.set(false)
         }
-    }
-    tasks.withType<DetektCreateBaselineTask>().configureEach {
-        jvmTarget = "17"
     }
 }

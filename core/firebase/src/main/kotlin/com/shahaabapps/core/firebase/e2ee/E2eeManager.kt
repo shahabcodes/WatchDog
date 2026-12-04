@@ -1,7 +1,6 @@
 package com.shahaabapps.core.firebase.e2ee
 
 import android.content.Context
-import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.crypto.DeviceKeyStore
 import com.shahaabapps.core.common.crypto.E2ee
 import com.shahaabapps.core.common.crypto.PinnedKeyStore
@@ -12,7 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
-import java.nio.ByteBuffer
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,6 +29,9 @@ import javax.inject.Singleton
  * rules), [ReaderRings] (the parent's unwrapped rings and re-sync requests) and
  * [ParentDeviceKeys] (this parent install's published keys).
  */
+// The apps' single entry point for E2EE: every member is part of the API both apps
+// call, and each one delegates to a collaborator above.
+@Suppress("TooManyFunctions")
 @Singleton
 class E2eeManager @Inject constructor(
     @ApplicationContext context: Context,
@@ -47,10 +48,7 @@ class E2eeManager @Inject constructor(
     private val parentDevice = ParentDeviceKeys(appContext, deviceKeyStore, keys, diagnostics)
     private val cutover = EncryptionCutover(appContext)
     private val readers = ReaderRings(appContext, deviceKeyStore, keys, pinnedKeys, ring, diagnostics, parentDevice::deviceId)
-
-    /** Last linked-parent set seen, to detect a removal and rotate. */
-    @Volatile private var lastLinkedParents: Set<String>? = null
-
+    private val childSync = ChildKeySync(keys, wraps, pins, slots)
     /**
      * True once every currently-linked parent has a wrapped copy of the data key,
      * i.e. the child may safely encrypt (no parent would be locked out). Starts
@@ -59,9 +57,6 @@ class E2eeManager @Inject constructor(
      */
     @Volatile var childEncryptionReady: Boolean = false
         private set
-
-    @Volatile private var childKeyPublished = false
-
     // ---- child side: pinned parent keys (see ParentPins) ----
 
     /** Parents whose key changed and awaits approval on this phone: uid -> new fingerprint. */
@@ -115,29 +110,7 @@ class E2eeManager @Inject constructor(
             // often (e.g. on every child snapshot): publishing is done once and
             // already-wrapped parents short-circuit, so a parent that publishes its
             // key late is still picked up on a later call without write amplification.
-            if (!childKeyPublished &&
-                keys.publishChildPublicKey(childId, myPublicKeyB64()) is AppResult.Success
-            ) {
-                childKeyPublished = true
-            }
-            // If a parent was removed since the last sync, rotate the key-ring so
-            // their cached key can't read future data (forward secrecy), delete
-            // their wrapped key, and force a re-wrap for the remaining parents.
-            val current = linkedParents.toSet()
-            val removed = lastLinkedParents?.minus(current).orEmpty()
-            if (removed.isNotEmpty()) wraps.dropRemovedParents(childId, removed)
-            lastLinkedParents = current
-            slots.currentParents = current
-            wraps.importRestoredRings(childId, current)
-            var allWrapped = linkedParents.isNotEmpty()
-            for (parentUid in linkedParents) {
-                val wrapped = wraps.ensureWrappedFor(childId, parentUid)
-                // A parent whose key changed is held back until approved, but must
-                // not make the child fall back to unencrypted uploads.
-                if (!wrapped && !wraps.isSignedOut(parentUid) &&
-                    pins.pending.keys.none { it.substringBefore('/') == parentUid }
-                ) allWrapped = false
-            }
+            val allWrapped = childSync.sync(childId, linkedParents, ::myPublicKeyB64)
             childEncryptionReady = allWrapped
             // Defense-in-depth: once this child has been fully ready, its own
             // enforcement reads refuse plaintext too (the child doesn't run the
@@ -166,8 +139,7 @@ class E2eeManager @Inject constructor(
      */
     fun sealCoords(childId: String, lat: Double, lng: Double, slot: String? = null): String? {
         val key = encryptionKeyIfReady() ?: return null
-        val packed = ByteBuffer.allocate(16).putDouble(lat).putDouble(lng).array()
-        return b64(E2ee.sealPayload(key, packed, slots.writerAad(childId, writerIsChild = true, slot)))
+        return b64(E2ee.sealPayload(key, CoordsCodec.pack(lat, lng), slots.writerAad(childId, writerIsChild = true, slot)))
     }
 
     /** Child: seal raw bytes (e.g. a screenshot) under the current key, or null if not ready. */
@@ -209,10 +181,7 @@ class E2eeManager @Inject constructor(
             readers.maybeRequestResync(childId, readers.parentViewerUid)
             return null
         }
-        return runCatching {
-            val bb = ByteBuffer.wrap(raw)
-            bb.double to bb.double
-        }.getOrNull()
+        return CoordsCodec.unpack(raw)
     }
 
     /** Parent: ensure this child's key-ring is loaded/cached (call before reading encrypted docs). */
@@ -331,7 +300,7 @@ class E2eeManager @Inject constructor(
      */
     suspend fun reconcileAsChild(childId: String, linkedParents: List<String>) {
         wraps.clearVerified()
-        childKeyPublished = false
+        childSync.keyPublished = false
         syncChildKeys(childId, linkedParents)
     }
 
@@ -343,8 +312,7 @@ class E2eeManager @Inject constructor(
     fun clearSession() {
         readers.clearSession()
         wraps.clearSession()
-        lastLinkedParents = null
-        childKeyPublished = false
+        childSync.clearSession()
         childEncryptionReady = false
     }
 

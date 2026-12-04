@@ -41,7 +41,7 @@ class KidDirectory @Inject constructor(
     /** Remembers a phone's label (its model) for notifications. */
     fun rememberLabel(childId: String, label: String) {
         if (label.isBlank() || prefs.getString(childId, null) == label) return
-        prefs.edit().putString(childId, label.take(60)).apply()
+        prefs.edit().putString(childId, label.take(MAX_LABEL_CHARS)).apply()
     }
 
     fun labelOf(childId: String): String = prefs.getString(childId, null).orEmpty()
@@ -85,6 +85,7 @@ class KidDirectory @Inject constructor(
     }
 
     companion object {
+        private const val MAX_LABEL_CHARS = 60
         /** Reads the server-written `kid` map from a child document. */
         fun parseKid(snap: DocumentSnapshot): KidLink? {
             @Suppress("UNCHECKED_CAST")

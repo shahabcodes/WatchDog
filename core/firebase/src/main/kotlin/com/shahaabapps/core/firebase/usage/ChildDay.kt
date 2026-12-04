@@ -21,11 +21,13 @@ class ChildDay @Inject constructor(
     private val zones: ChildTimeZoneRepository,
 ) {
     fun today(childId: String): Flow<LocalDate> =
-        combine(zones.observe(childId).onStart { emit(null) }, tickerFlow(60_000)) { zoneId, _ ->
+        combine(zones.observe(childId).onStart { emit(null) }, tickerFlow(TICK_MS)) { zoneId, _ ->
             childDate(zoneId)
         }.distinctUntilChanged()
 
     internal companion object {
+        private const val TICK_MS = 60_000L
+
         /**
          * The date now in [zoneId] (an IANA id); the phone's own zone when it is
          * unset or not a zone Java knows.

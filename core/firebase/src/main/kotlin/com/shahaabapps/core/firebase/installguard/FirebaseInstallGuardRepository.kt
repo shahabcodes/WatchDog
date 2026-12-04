@@ -84,7 +84,8 @@ class FirebaseInstallGuardRepository @Inject constructor(
     private fun DocumentSnapshot.decodePackages(childId: String, viewerUid: String?): List<String> {
         val sealed = getString("pkgsE")
         if (getBoolean("enc") == true && sealed != null) {
-            val arr = e2ee.openStringCached(childId, viewerUid, sealed, slot = "settings/installGuard")?.let { JSONArray(it) } ?: return emptyList()
+            val arr = e2ee.openStringCached(childId, viewerUid, sealed, slot = "settings/installGuard")
+                ?.let { JSONArray(it) } ?: return emptyList()
             return (0 until arr.length()).map { arr.getString(it) }
         }
         return (get("packages") as? List<String>) ?: emptyList()

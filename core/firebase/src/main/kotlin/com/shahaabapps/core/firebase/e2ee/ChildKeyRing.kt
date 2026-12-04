@@ -72,18 +72,22 @@ internal object RingCodec {
     /** Ring size cap (the ring's encoding counts keys in one byte). */
     const val MAX_RING = 64
 
+    /** Bytes in one data key. */
+    private const val KEY_LEN = 32
+    private const val BYTE_MASK = 0xFF
+
     fun encode(ring: List<ByteArray>): ByteArray {
-        val out = ByteArray(1 + ring.size * 32)
+        val out = ByteArray(1 + ring.size * KEY_LEN)
         out[0] = ring.size.toByte()
-        ring.forEachIndexed { i, k -> System.arraycopy(k, 0, out, 1 + i * 32, 32) }
+        ring.forEachIndexed { i, k -> System.arraycopy(k, 0, out, 1 + i * KEY_LEN, KEY_LEN) }
         return out
     }
 
     fun decode(bytes: ByteArray): List<ByteArray> {
         // Legacy single-key file (pre-rotation) is a bare 32-byte key.
-        if (bytes.size == 32) return listOf(bytes)
-        val count = bytes[0].toInt() and 0xFF
-        return (0 until count).map { bytes.copyOfRange(1 + it * 32, 1 + (it + 1) * 32) }
+        if (bytes.size == KEY_LEN) return listOf(bytes)
+        val count = bytes[0].toInt() and BYTE_MASK
+        return (0 until count).map { bytes.copyOfRange(1 + it * KEY_LEN, 1 + (it + 1) * KEY_LEN) }
     }
 }
 

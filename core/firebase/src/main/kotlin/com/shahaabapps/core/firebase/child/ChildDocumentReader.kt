@@ -51,82 +51,84 @@ internal class ChildDocumentReader(
 
     /** Builds DeviceInfo, decrypting the sealed heartbeat/permissions/battery fields. */
     private fun deviceInfo(childId: String, viewerUid: String?, deviceMap: Map<String, Any?>): DeviceInfo {
-        val online = deviceMap["online"] as? Boolean ?: false
-        val lastSeen = deviceMap["lastSeenMillis"] as? Long ?: 0L
-
         // Heartbeat (model/battery/charging/drain/temp).
-        val hb = (deviceMap["hb"] as? String)?.takeIf { deviceMap["hbEnc"] == true }
-            ?.let { e2ee.openStringCached(childId, viewerUid, it, slot = "device/hb") }?.let { JSONObject(it) }
-        val model = hb?.optString("m") ?: deviceMap["model"] as? String ?: ""
-        val batteryPercent = hb?.optInt("bp") ?: (deviceMap["batteryPercent"] as? Long)?.toInt() ?: 0
-        val charging = hb?.optBoolean("ch") ?: deviceMap["charging"] as? Boolean ?: false
-        val drain = hb?.optDouble("dr") ?: (deviceMap["batteryDrainPerHour"] as? Number)?.toDouble() ?: 0.0
-        val temp = hb?.optInt("tc") ?: (deviceMap["temperatureTenthsC"] as? Long)?.toInt() ?: 0
-
-        // Permissions.
-        val permsJson = (deviceMap["permsE"] as? String)?.takeIf { deviceMap["permsEnc"] == true }
-            ?.let { e2ee.openStringCached(childId, viewerUid, it, slot = "device/perms") }?.let { JSONObject(it) }
-        val permissions = when {
-            permsJson != null -> DevicePermissions(
-                location = permsJson.optBoolean("location"),
-                locationAlways = permsJson.optBoolean("locationAlways"),
-                accessibility = permsJson.optBoolean("accessibility"),
-                usageAccess = permsJson.optBoolean("usageAccess"),
-                notifications = permsJson.optBoolean("notifications"),
-                batteryUnrestricted = permsJson.optBoolean("batteryUnrestricted"),
-                fullScreenAlarm = permsJson.optBoolean("fullScreenAlarm"),
-                storageAccess = permsJson.optBoolean("storageAccess"),
-                powerSaveMode = permsJson.optBoolean("powerSaveMode"),
-                locationServicesOff = permsJson.optBoolean("locationServicesOff"),
-                backgroundRestricted = permsJson.optBoolean("backgroundRestricted"),
-                reportedAtMillis = permsJson.optLong("reportedAtMillis"),
-            )
-            else -> (deviceMap["permissions"] as? Map<*, *>)?.let(PlainDeviceFields::permissions)
-        }
-
-        // Battery stats.
-        val statsJson = (deviceMap["statsE"] as? String)?.takeIf { deviceMap["statsEnc"] == true }
-            ?.let { e2ee.openStringCached(childId, viewerUid, it, slot = "device/stats") }?.let { JSONObject(it) }
-        val batteryStats = when {
-            statsJson != null -> {
-                val h = statsJson.optJSONArray("h")
-                val th = statsJson.optJSONArray("th")
-                BatteryStats(
-                    lastChargeStartMillis = statsJson.optLong("s"),
-                    lastChargeEndMillis = statsJson.optLong("e"),
-                    lastChargeFromPercent = statsJson.optInt("f"),
-                    lastChargeToPercent = statsJson.optInt("tp"),
-                    hourly = if (h == null) emptyList() else (0 until h.length()).map {
-                        val o = h.getJSONObject(it)
-                        BatterySample(o.optLong("t"), o.optInt("p"), o.optInt("c"))
-                    },
-                    temperatureHistory = if (th == null) emptyList() else (0 until th.length()).map {
-                        val o = th.getJSONObject(it)
-                        BatterySample(o.optLong("t"), 0, o.optInt("c"))
-                    },
-                )
-            }
-            else -> (deviceMap["batteryStats"] as? Map<*, *>)?.let(PlainDeviceFields::batteryStats)
-        }
-
-        return DeviceInfo(
-            online = online,
-            batteryPercent = batteryPercent,
-            model = model,
-            lastSeenMillis = lastSeen,
-            charging = charging,
-            batteryDrainPerHour = drain,
-            temperatureTenthsC = temp,
+        val hb = openSealed(childId, viewerUid, deviceMap, "hb", "hbEnc", slot = "device/hb")
+        val permissions = openSealed(childId, viewerUid, deviceMap, "permsE", "permsEnc", slot = "device/perms")
+            ?.let(SealedDeviceFields::permissions)
+            ?: (deviceMap["permissions"] as? Map<*, *>)?.let(PlainDeviceFields::permissions)
+        val batteryStats = openSealed(childId, viewerUid, deviceMap, "statsE", "statsEnc", slot = "device/stats")
+            ?.let(SealedDeviceFields::batteryStats)
+            ?: (deviceMap["batteryStats"] as? Map<*, *>)?.let(PlainDeviceFields::batteryStats)
+        val guardMap = deviceMap["guard"] as? Map<*, *>
+        return heartbeat(hb, deviceMap).copy(
             // Shield reports these protection flags only in the plaintext guard map
             // (the encrypted permissions leave them out), so take them from there.
-            permissions = permissions?.let { p ->
-                val g = deviceMap["guard"] as? Map<*, *> ?: return@let p
-                PlainDeviceFields.withGuardFlags(p, g)
-            },
+            permissions = permissions?.let { p -> guardMap?.let { PlainDeviceFields.withGuardFlags(p, it) } ?: p },
             batteryStats = batteryStats,
-            guard = (deviceMap["guard"] as? Map<*, *>)?.also { g ->
-                e2ee.noteChildReadsSlots(childId, g["aad2"] == true)
-            }?.let(PlainDeviceFields::guard) ?: DeviceGuard(),
+            guard = guardMap?.also { g -> e2ee.noteChildReadsSlots(childId, g["aad2"] == true) }
+                ?.let(PlainDeviceFields::guard) ?: DeviceGuard(),
+        )
+    }
+
+    /** The heartbeat fields, from the opened heartbeat [hb] when there is one, else the plaintext ones. */
+    private fun heartbeat(hb: JSONObject?, deviceMap: Map<String, Any?>): DeviceInfo = DeviceInfo(
+        online = deviceMap["online"] as? Boolean ?: false,
+        batteryPercent = hb?.optInt("bp") ?: (deviceMap["batteryPercent"] as? Long)?.toInt() ?: 0,
+        model = hb?.optString("m") ?: deviceMap["model"] as? String ?: "",
+        lastSeenMillis = deviceMap["lastSeenMillis"] as? Long ?: 0L,
+        charging = hb?.optBoolean("ch") ?: deviceMap["charging"] as? Boolean ?: false,
+        batteryDrainPerHour = hb?.optDouble("dr") ?: (deviceMap["batteryDrainPerHour"] as? Number)?.toDouble() ?: 0.0,
+        temperatureTenthsC = hb?.optInt("tc") ?: (deviceMap["temperatureTenthsC"] as? Long)?.toInt() ?: 0,
+    )
+
+    /** Opens the sealed device field [field] when [flag] marks it encrypted; null otherwise. */
+    private fun openSealed(
+        childId: String,
+        viewerUid: String?,
+        deviceMap: Map<String, Any?>,
+        field: String,
+        flag: String,
+        slot: String,
+    ): JSONObject? {
+        val sealed = (deviceMap[field] as? String)?.takeIf { deviceMap[flag] == true } ?: return null
+        return e2ee.openStringCached(childId, viewerUid, sealed, slot = slot)?.let { JSONObject(it) }
+    }
+}
+
+/** The encrypted forms of the device fields, once opened. */
+internal object SealedDeviceFields {
+
+    fun permissions(json: JSONObject): DevicePermissions = DevicePermissions(
+        location = json.optBoolean("location"),
+        locationAlways = json.optBoolean("locationAlways"),
+        accessibility = json.optBoolean("accessibility"),
+        usageAccess = json.optBoolean("usageAccess"),
+        notifications = json.optBoolean("notifications"),
+        batteryUnrestricted = json.optBoolean("batteryUnrestricted"),
+        fullScreenAlarm = json.optBoolean("fullScreenAlarm"),
+        storageAccess = json.optBoolean("storageAccess"),
+        powerSaveMode = json.optBoolean("powerSaveMode"),
+        locationServicesOff = json.optBoolean("locationServicesOff"),
+        backgroundRestricted = json.optBoolean("backgroundRestricted"),
+        reportedAtMillis = json.optLong("reportedAtMillis"),
+    )
+
+    fun batteryStats(json: JSONObject): BatteryStats {
+        val h = json.optJSONArray("h")
+        val th = json.optJSONArray("th")
+        return BatteryStats(
+            lastChargeStartMillis = json.optLong("s"),
+            lastChargeEndMillis = json.optLong("e"),
+            lastChargeFromPercent = json.optInt("f"),
+            lastChargeToPercent = json.optInt("tp"),
+            hourly = if (h == null) emptyList() else (0 until h.length()).map {
+                val o = h.getJSONObject(it)
+                BatterySample(o.optLong("t"), o.optInt("p"), o.optInt("c"))
+            },
+            temperatureHistory = if (th == null) emptyList() else (0 until th.length()).map {
+                val o = th.getJSONObject(it)
+                BatterySample(o.optLong("t"), 0, o.optInt("c"))
+            },
         )
     }
 }

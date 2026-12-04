@@ -80,7 +80,7 @@ class FirebaseScreenshotRepository @Inject constructor(
     override fun observeScreenshots(childId: String): Flow<List<Screenshot>> = callbackFlow {
         val registration = screenshotsCollection(childId)
             .orderBy("capturedAtMillis", Query.Direction.DESCENDING)
-            .limit(30)
+            .limit(MAX_SCREENSHOTS)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
                     trySend(emptyList()); return@addSnapshotListener
@@ -221,6 +221,7 @@ class FirebaseScreenshotRepository @Inject constructor(
     }
 
     private companion object {
+        const val MAX_SCREENSHOTS = 30L
         const val MAX_SCREENSHOT_BYTES = 12L * 1024 * 1024
         // Inline up to ~600 KB of JPEG; base64 (~800 KB) stays well under Firestore's
         // 1 MiB document limit. Larger captures fall back to Cloud Storage.

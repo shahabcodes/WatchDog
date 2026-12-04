@@ -101,14 +101,14 @@ class FirebaseGeofenceRepository @Inject constructor(
         runCatchingResult {
             Diag.action("geofence.clearEvents", "childId=$childId")
             // Firestore has no "delete collection"; page through and batch-delete.
-            while (true) {
-                val snap = events(childId).limit(400).get().await()
-                if (snap.isEmpty) break
-                val batch = firestore.batch()
-                snap.documents.forEach { batch.delete(it.reference) }
-                batch.commit().await()
-                if (snap.size() < 400) break
-            }
+            do {
+                val snap = events(childId).limit(DELETE_PAGE.toLong()).get().await()
+                if (!snap.isEmpty) {
+                    val batch = firestore.batch()
+                    snap.documents.forEach { batch.delete(it.reference) }
+                    batch.commit().await()
+                }
+            } while (snap.size() >= DELETE_PAGE)
         }
 
     override suspend fun reportEvent(childId: String, event: GeofenceEvent): AppResult<Unit> =
@@ -185,25 +185,6 @@ class FirebaseGeofenceRepository @Inject constructor(
         firestore.collection(CHILDREN).document(childId).collection(EVENTS)
 
     private fun DocumentSnapshot.toGeofence(childId: String, viewerUid: String?): Geofence? {
-        val common = { name: String, lat: Double, lng: Double, points: List<GeoPoint> ->
-            // Cache the decrypted name so the background geofence push can name the
-            // place by id without needing to decrypt in a cold process.
-            GeofenceNameCache.put(context, childId, id, name)
-            Geofence(
-                id = id,
-                name = name,
-                latitude = lat,
-                longitude = lng,
-                radiusMeters = (getDouble("radiusMeters") ?: 150.0).toFloat(),
-                trigger = getString("trigger")?.let { runCatching { GeofenceTrigger.valueOf(it) }.getOrNull() }
-                    ?: GeofenceTrigger.ENTER_EXIT,
-                active = getBoolean("active") ?: true,
-                shape = getString("shape")?.let { runCatching { GeofenceShape.valueOf(it) }.getOrNull() }
-                    ?: GeofenceShape.CIRCLE,
-                points = points,
-                icon = getString("icon") ?: "place",
-            )
-        }
         val sealed = getString("e")
         if (getBoolean("enc") == true && sealed != null) {
             // Encrypted; drop the place if the key isn't available rather than
@@ -216,7 +197,7 @@ class FirebaseGeofenceRepository @Inject constructor(
                     GeoPoint(latitude = p.getDouble(0), longitude = p.getDouble(1))
                 }
             } ?: emptyList()
-            return common(json.optString("name"), json.optDouble("lat", 0.0), json.optDouble("lng", 0.0), pts)
+            return buildGeofence(childId, json.optString("name"), json.optDouble("lat", 0.0), json.optDouble("lng", 0.0), pts)
         }
         // Plaintext places are accepted on read; forged plaintext writes are blocked
         // at the server (rules require enc once the child is encrypting).
@@ -228,7 +209,28 @@ class FirebaseGeofenceRepository @Inject constructor(
                 longitude = (it["longitude"] as? Number)?.toDouble() ?: 0.0,
             )
         }
-        return common(getString("name") ?: "", getDouble("latitude") ?: 0.0, getDouble("longitude") ?: 0.0, points)
+        return buildGeofence(childId, getString("name") ?: "", getDouble("latitude") ?: 0.0, getDouble("longitude") ?: 0.0, points)
+    }
+
+    /** The place, with its (decrypted) [name] and position; the other fields are plaintext. */
+    private fun DocumentSnapshot.buildGeofence(childId: String, name: String, lat: Double, lng: Double, points: List<GeoPoint>): Geofence {
+        // Cache the decrypted name so the background geofence push can name the
+        // place by id without needing to decrypt in a cold process.
+        GeofenceNameCache.put(context, childId, id, name)
+        return Geofence(
+            id = id,
+            name = name,
+            latitude = lat,
+            longitude = lng,
+            radiusMeters = (getDouble("radiusMeters") ?: DEFAULT_RADIUS_M).toFloat(),
+            trigger = getString("trigger")?.let { runCatching { GeofenceTrigger.valueOf(it) }.getOrNull() }
+                ?: GeofenceTrigger.ENTER_EXIT,
+            active = getBoolean("active") ?: true,
+            shape = getString("shape")?.let { runCatching { GeofenceShape.valueOf(it) }.getOrNull() }
+                ?: GeofenceShape.CIRCLE,
+            points = points,
+            icon = getString("icon") ?: "place",
+        )
     }
 
     private fun DocumentSnapshot.toEvent(childId: String, viewerUid: String?): GeofenceEvent {
@@ -261,5 +263,7 @@ class FirebaseGeofenceRepository @Inject constructor(
         const val CHILDREN = "children"
         const val GEOFENCES = "geofences"
         const val EVENTS = "geofenceEvents"
+        const val DELETE_PAGE = 400
+        const val DEFAULT_RADIUS_M = 150.0
     }
 }

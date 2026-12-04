@@ -135,6 +135,9 @@ class FirebaseDeviceRepository @Inject constructor(
                 .await()
         }
 
+    // FieldValue.arrayUnion is a Java varargs call: the entries must be spread (one
+    // small array copy per write).
+    @Suppress("SpreadOperator")
     override suspend fun appendTrailPoints(childId: String, date: String, points: List<TrailPoint>): AppResult<Unit> =
         runCatchingResult {
             if (points.isEmpty()) return@runCatchingResult Unit

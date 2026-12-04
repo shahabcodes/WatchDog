@@ -13,6 +13,12 @@ import com.google.firebase.storage.storage
  */
 object FirebaseEmulators {
     private const val HOST = "10.0.2.2"
+
+    // The ports in firebase.emulators.json.
+    private const val AUTH_PORT = 9099
+    private const val FIRESTORE_PORT = 8080
+    private const val FUNCTIONS_PORT = 5001
+    private const val STORAGE_PORT = 9199
     @Volatile private var connected = false
 
     val enabled: Boolean get() = BuildConfig.FIREBASE_EMULATOR
@@ -21,9 +27,9 @@ object FirebaseEmulators {
     fun connect() {
         if (!enabled || connected) return
         connected = true
-        runCatching { Firebase.auth.useEmulator(HOST, 9099) }
-        runCatching { Firebase.firestore.useEmulator(HOST, 8080) }
-        runCatching { Firebase.functions.useEmulator(HOST, 5001) }
-        runCatching { Firebase.storage.useEmulator(HOST, 9199) }
+        runCatching { Firebase.auth.useEmulator(HOST, AUTH_PORT) }
+        runCatching { Firebase.firestore.useEmulator(HOST, FIRESTORE_PORT) }
+        runCatching { Firebase.functions.useEmulator(HOST, FUNCTIONS_PORT) }
+        runCatching { Firebase.storage.useEmulator(HOST, STORAGE_PORT) }
     }
 }

@@ -46,28 +46,39 @@ internal object SharedKeyPolicy {
         approvedDeviceFps: Set<String>,
         listedDeviceFps: Set<String>?,
     ): ChildAction = when (shared) {
-        // Offline: keep using a key that is already trusted, decide nothing new.
-        is SharedKey.Offline -> when {
-            shared.cachedFp == null || shared.cachedFp in revokedFps -> ChildAction.SKIP
-            pinnedFp != null && pinnedFp != shared.cachedFp -> ChildAction.SKIP
-            else -> ChildAction.WRAP
-        }
+        is SharedKey.Offline -> offlineAction(shared.cachedFp, pinnedFp, revokedFps)
         SharedKey.Missing -> ChildAction.DROP
-        is SharedKey.Present -> when {
-            // A phone that signed out: refused while it's gone, trusted again once it
-            // has signed back in (it is listed again; it was approved before).
-            shared.fp in revokedFps -> if (listedDeviceFps?.contains(shared.fp) == true) ChildAction.PIN_AND_WRAP else ChildAction.DROP
-            pinnedFp == shared.fp -> ChildAction.WRAP
-            // Linked before pinning existed: trust what is there now (first sight).
-            pinnedFp == null -> ChildAction.PIN_AND_WRAP
-            // This phone already shared with exactly this key: the pin was out of date.
-            sharedWrapFp == shared.fp -> ChildAction.PIN_AND_WRAP
-            // Handed over to another of the parent's phones that was approved here.
-            shared.fp in approvedDeviceFps -> ChildAction.PIN_AND_WRAP
-            // Another of the parent's phones overwrote it; its own wrap covers it.
-            listedDeviceFps != null && pinnedFp in listedDeviceFps -> ChildAction.SKIP
-            else -> ChildAction.ASK
-        }
+        is SharedKey.Present -> presentAction(shared.fp, pinnedFp, revokedFps, sharedWrapFp, approvedDeviceFps, listedDeviceFps)
+    }
+
+    /** Offline: keep using a key that is already trusted, decide nothing new. */
+    private fun offlineAction(cachedFp: String?, pinnedFp: String?, revokedFps: Set<String>): ChildAction = when {
+        cachedFp == null || cachedFp in revokedFps -> ChildAction.SKIP
+        pinnedFp != null && pinnedFp != cachedFp -> ChildAction.SKIP
+        else -> ChildAction.WRAP
+    }
+
+    private fun presentAction(
+        fp: String,
+        pinnedFp: String?,
+        revokedFps: Set<String>,
+        sharedWrapFp: String?,
+        approvedDeviceFps: Set<String>,
+        listedDeviceFps: Set<String>?,
+    ): ChildAction = when {
+        // A phone that signed out: refused while it's gone, trusted again once it
+        // has signed back in (it is listed again; it was approved before).
+        fp in revokedFps -> if (listedDeviceFps?.contains(fp) == true) ChildAction.PIN_AND_WRAP else ChildAction.DROP
+        pinnedFp == fp -> ChildAction.WRAP
+        // Linked before pinning existed: trust what is there now (first sight).
+        pinnedFp == null -> ChildAction.PIN_AND_WRAP
+        // This phone already shared with exactly this key: the pin was out of date.
+        sharedWrapFp == fp -> ChildAction.PIN_AND_WRAP
+        // Handed over to another of the parent's phones that was approved here.
+        fp in approvedDeviceFps -> ChildAction.PIN_AND_WRAP
+        // Another of the parent's phones overwrote it; its own wrap covers it.
+        listedDeviceFps != null && pinnedFp in listedDeviceFps -> ChildAction.SKIP
+        else -> ChildAction.ASK
     }
 
     /**

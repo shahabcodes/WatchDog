@@ -56,7 +56,7 @@ class FirebaseBlockAttemptRepository @Inject constructor(
 
     override suspend fun deleteOlderThan(childId: String, cutoffMillis: Long): AppResult<Unit> =
         runCatchingResult {
-            val snap = attempts(childId).whereLessThan("atMillis", cutoffMillis).limit(200).get().await()
+            val snap = attempts(childId).whereLessThan("atMillis", cutoffMillis).limit(DELETE_BATCH).get().await()
             if (snap.isEmpty) return@runCatchingResult
             val batch = firestore.batch()
             snap.documents.forEach { batch.delete(it.reference) }
@@ -71,6 +71,7 @@ class FirebaseBlockAttemptRepository @Inject constructor(
     private fun slot(eventId: String) = "$ATTEMPTS/$eventId"
 
     private companion object {
+        const val DELETE_BATCH = 200L
         const val CHILDREN = "children"
         const val ATTEMPTS = "blockAttempts"
     }

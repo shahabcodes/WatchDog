@@ -7,8 +7,11 @@ import com.shahaabapps.core.common.Diag
 import kotlinx.coroutines.tasks.await
 import java.io.IOException
 
+/** Longest error message (in characters) copied into a call's log line. */
+private const val MAX_MESSAGE_CHARS = 200
+
 /** A Cloud Function couldn't be reached (no internet, timeout). */
-class OfflineException : IOException("No internet connection. Connect and try again.")
+class OfflineException(cause: Throwable? = null) : IOException("No internet connection. Connect and try again.", cause)
 
 /**
  * Calls a Cloud Function, turning connection failures into [OfflineException].
@@ -24,15 +27,13 @@ suspend fun HttpsCallableReference.callSafely(data: Any? = null, name: String = 
         }
     } catch (e: FirebaseFunctionsException) {
         val ms = System.currentTimeMillis() - start
-        if (e.isConnectionFailure()) {
-            Diag.warn("call", "$name offline ${ms}ms")
-            throw OfflineException()
-        }
-        Diag.warn("call", "$name ${e.code}: ${e.message.orEmpty().take(200)} ${ms}ms")
-        throw e
+        val offline = e.isConnectionFailure()
+        val detail = if (offline) "offline" else "${e.code}: ${e.message.orEmpty().take(MAX_MESSAGE_CHARS)}"
+        Diag.warn("call", "$name $detail ${ms}ms")
+        throw if (offline) OfflineException(e) else e
     } catch (e: IOException) {
         Diag.warn("call", "$name offline ${System.currentTimeMillis() - start}ms")
-        throw OfflineException()
+        throw OfflineException(e)
     }
 }
 

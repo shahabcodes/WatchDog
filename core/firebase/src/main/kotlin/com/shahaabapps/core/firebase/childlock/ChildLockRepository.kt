@@ -9,7 +9,9 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.model.ChildLock
 import com.shahaabapps.core.model.ChildLockKind
+import com.shahaabapps.core.model.DayTime
 import com.shahaabapps.core.model.FocusName
+import com.shahaabapps.core.model.IsoDays
 import com.shahaabapps.core.model.ProtectionLock
 import com.shahaabapps.core.model.TimeWindow
 import kotlinx.coroutines.channels.awaitClose
@@ -89,11 +91,12 @@ class FirebaseChildLockRepository @Inject constructor(
 
     companion object {
         const val LOCKS = "childLocks"
+        private const val MAX_LABEL_CHARS = 100
 
         fun encode(lock: ChildLock): JSONObject = JSONObject()
             .put("kind", lock.kind.name)
             .put("packageName", lock.packageName)
-            .put("appLabel", lock.appLabel.take(100))
+            .put("appLabel", lock.appLabel.take(MAX_LABEL_CHARS))
             .put("dailyLimitMinutes", lock.dailyLimitMinutes)
             .put("start", lock.window.startMinuteOfDay)
             .put("end", lock.window.endMinuteOfDay)
@@ -114,9 +117,9 @@ class FirebaseChildLockRepository @Inject constructor(
                 appLabel = json.optString("appLabel"),
                 dailyLimitMinutes = json.optInt("dailyLimitMinutes", 0),
                 window = TimeWindow(
-                    startMinuteOfDay = json.optInt("start", 0).coerceIn(0, 1439),
-                    endMinuteOfDay = json.optInt("end", 1440).coerceIn(1, 1440),
-                    daysOfWeek = days.filter { it in 1..7 }.toSet().ifEmpty { setOf(1, 2, 3, 4, 5, 6, 7) },
+                    startMinuteOfDay = json.optInt("start", 0).coerceIn(0, DayTime.LAST_MINUTE_OF_DAY),
+                    endMinuteOfDay = json.optInt("end", DayTime.MINUTES_PER_DAY).coerceIn(1, DayTime.MINUTES_PER_DAY),
+                    daysOfWeek = days.filter { it in IsoDays.RANGE }.toSet().ifEmpty { IsoDays.ALL },
                 ),
                 protection = ProtectionLock.of(json.optString("protection")) ?: ProtectionLock.LOCK_SETTINGS,
                 focusName = FocusName.of(json.optString("focusName")),

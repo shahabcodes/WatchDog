@@ -58,7 +58,8 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object FirebaseModule {
-
+    /** Firestore's on-disk cache size (256 MB). */
+    private const val CACHE_SIZE_BYTES = 256L * 1024 * 1024
     @Provides
     @Singleton
     fun provideFirebaseAuth(): FirebaseAuth = Firebase.auth.also { FirebaseEmulators.connect() }
@@ -74,7 +75,7 @@ object FirebaseModule {
             firestoreSettings = FirebaseFirestoreSettings.Builder()
                 .setLocalCacheSettings(
                     PersistentCacheSettings.newBuilder()
-                        .setSizeBytes(256L * 1024 * 1024)
+                        .setSizeBytes(CACHE_SIZE_BYTES)
                         .build(),
                 )
                 .build()

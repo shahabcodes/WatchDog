@@ -120,7 +120,10 @@ internal class ParentPins(
     fun forgetParent(gone: String) {
         val edit = prefs.edit()
         prefs.all.keys
-            .filter { k -> listOf(PIN_PREFIX, PENDING_PREFIX, EMAIL_PREFIX, MODEL_PREFIX, REVOKED_PREFIX).any { pfx -> k == pfx + gone || k.startsWith("$pfx$gone/") } }
+            .filter { k ->
+                listOf(PIN_PREFIX, PENDING_PREFIX, EMAIL_PREFIX, MODEL_PREFIX, REVOKED_PREFIX)
+                    .any { pfx -> k == pfx + gone || k.startsWith("$pfx$gone/") }
+            }
             .forEach { edit.remove(it) }
         edit.apply()
         _changes.value = _changes.value.filterKeys { it.substringBefore('/') != gone }

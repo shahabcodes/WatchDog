@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.overview
 
+import com.shahaabapps.core.common.flow.tickerFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,7 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -155,12 +155,7 @@ class OverviewViewModel @Inject constructor(
 
     // Re-evaluate online/offline on a tick (the child doc only changes every
     // heartbeat, so without this it would never flip back to offline).
-    private val ticker = flow {
-        while (true) {
-            emit(Unit)
-            kotlinx.coroutines.delay(30_000)
-        }
-    }
+    private val ticker = tickerFlow(30_000)
     private val childWithTick = combine(childRepository.observeChild(childId), ticker) { child, _ -> child }
 
     val uiState: StateFlow<OverviewUiState> = combine(

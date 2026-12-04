@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.dashboard
 
+import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.firebase.callSafely
 
 import androidx.lifecycle.ViewModel
@@ -81,12 +82,10 @@ class DashboardViewModel @Inject constructor(
      * reaches the server, and the app used to show "Syncing…" forever. Checked
      * each minute while the app is open.
      */
-    val sessionExpired: StateFlow<Boolean> = kotlinx.coroutines.flow.flow {
-        while (true) {
-            emit(authRepository.sessionValid() == false)
-            kotlinx.coroutines.delay(60_000)
-        }
-    }.distinctUntilChanged().stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), false)
+    val sessionExpired: StateFlow<Boolean> = tickerFlow(60_000)
+        .map { authRepository.sessionValid() == false }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     init {
         // Publish this parent's E2EE public key so linked children can wrap their

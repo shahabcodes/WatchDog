@@ -5,7 +5,7 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
-## 0.1.380
+## 0.1.382
 
 ### Added
 - Watch Dog: a live "Show me how" guide for each feature.

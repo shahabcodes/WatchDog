@@ -16,7 +16,9 @@
         <TextView android:layout_width="26dp" android:layout_height="26dp" android:layout_marginStart="10dp"
             android:alpha="0.6" android:background="@drawable/widget_preview_avatar_b" android:gravity="center"
             android:text="E" android:textColor="#FFFFFFFF" android:textSize="12sp" android:textStyle="bold" />
-        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+        <!-- A spacer: RemoteViews can't inflate a plain View, so the picker showed "Can't load widget". -->
+        <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"
+            tools:ignore="UselessLeaf" />
         <ImageView android:layout_width="32dp" android:layout_height="32dp"
             android:background="@drawable/widget_glass_circle" android:padding="8dp"
             android:src="@drawable/ic_widget_refresh" android:contentDescription="@null" />

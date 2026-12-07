@@ -53,6 +53,13 @@ object Widgets {
         return receivers.any { runCatching { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }.getOrDefault(false) }
     }
 
+    /**
+     * A child was renamed: refresh the widgets now, so the map and New apps
+     * widgets don't keep the old name until the next 30-minute refresh. Call it
+     * from the rename's success path.
+     */
+    fun childRenamed(context: Context) = WidgetRefreshWorker.refreshNow(context.applicationContext)
+
     suspend fun updateAll(context: Context) {
         runCatching { ChildMapWidget().updateAll(context) }
         runCatching { RecentAppsWidget().updateAll(context) }

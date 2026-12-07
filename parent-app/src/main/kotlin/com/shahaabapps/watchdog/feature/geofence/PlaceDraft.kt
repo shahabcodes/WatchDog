@@ -68,22 +68,35 @@ internal class PlaceDraft {
         mode = DrawMode.PIN
     }
 
-    /** "+ Save as place" on a Today stop: a Home pin there, with its sheet open. */
-    fun saveStopAsPlace(lat: Double, lng: Double) {
+    /** The name the New place sheet starts with (a Today stop's address), or null for the type's name. */
+    var pendingName by mutableStateOf<String?>(null)
+
+    /** The place comes from a Today stop: closing its sheet goes back to Today. */
+    var fromToday by mutableStateOf(false)
+
+    /**
+     * "+ Save as place" on a Today stop: the New place sheet, pinned at the stop
+     * and named after its [address]. Not placing: there's nothing to tap, so no
+     * "Tap the map" banner, and nothing left behind when the sheet closes.
+     */
+    fun saveStopAsPlace(lat: Double, lng: Double, address: String?) {
         pending = lat to lng
         pendingRadius = DEFAULT_RADIUS_M
-        selectedIcon = "home"
+        pendingName = address?.ifBlank { null }
+        selectedIcon = "place"
         mode = DrawMode.PIN
-        placing = true
+        placing = false
+        fromToday = true
         showCircleSheet = true
     }
 
+    /** The New place sheet closed without saving. */
     fun dismissCircleSheet() {
-        showCircleSheet = false; pending = null
+        showCircleSheet = false; pending = null; pendingName = null; fromToday = false
     }
 
     fun circleSaved() {
-        showCircleSheet = false; pending = null; placing = false
+        showCircleSheet = false; pending = null; placing = false; pendingName = null; fromToday = false
     }
 
     fun areaSaved() {

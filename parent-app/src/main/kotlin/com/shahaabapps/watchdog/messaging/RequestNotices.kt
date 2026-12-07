@@ -70,7 +70,7 @@ object RequestNotices {
         runCatching { NotificationManagerCompat.from(app).cancel(requestId.hashCode()) }
         // The "tried to open" alert for the same app is answered too.
         if (!childId.isNullOrBlank() && !appPackage.isNullOrBlank()) {
-            runCatching { NotificationManagerCompat.from(app).cancel("blocked:$childId:$appPackage", 0) }
+            runCatching { NotificationManagerCompat.from(app).cancel(WatchdogNotifications.blockedTag(childId, appPackage), 0) }
         }
         scope.launch {
             runCatching {

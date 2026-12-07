@@ -77,9 +77,18 @@ class WidgetTextTest {
     fun `the map says when the location was seen`() {
         val clockText = { _: Long -> "2:41 PM" }
         assertEquals("Seen 2:41 PM", seenLine(child("a"), narrow = false, clockText = clockText))
-        assertEquals("2:41 PM", seenLine(child("a"), narrow = true, clockText = clockText))
+        assertEquals("Seen 2:41 PM", seenLine(child("a"), narrow = true, clockText = clockText))
         assertEquals("Waiting for a location", seenLine(child("a", lat = null), narrow = false, clockText = clockText))
         assertEquals("No location yet", seenLine(child("a", lat = null), narrow = true, clockText = clockText))
+    }
+
+    @Test
+    fun `an old location is called out and a long name is shortened`() {
+        val now = 100 * 60_000L
+        assertTrue(isLocationStale(child("a").copy(locationAtMillis = now - 11 * 60_000L), now))
+        assertFalse(isLocationStale(child("a").copy(locationAtMillis = now - 5 * 60_000L), now))
+        assertEquals("Leo", fitName("Leo", 12))
+        assertEquals("Leopold Max…", fitName("Leopold Maximilian", 12))
     }
 
     @Test

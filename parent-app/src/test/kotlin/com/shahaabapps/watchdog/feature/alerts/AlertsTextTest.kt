@@ -87,14 +87,29 @@ class AlertsTextTest {
         assertEquals("Not now", answeredDecision(approved = false, grantUntilMillis = 123L))
         assertEquals("Approved", answeredDecision(approved = true, grantUntilMillis = 0L))
         assertTrue(answeredDecision(approved = true, grantUntilMillis = 1_700_000_000_000L).startsWith("Approved until "))
+        val at = 1_700_000_000_000L
+        assertEquals("Approved for 30 min", answeredDecision(approved = true, grantUntilMillis = at + 30 * 60_000L, respondedAtMillis = at))
+        val long = answeredDecision(approved = true, grantUntilMillis = at + 6 * 60 * 60_000L, respondedAtMillis = at)
+        assertTrue(long.startsWith("Approved until "))
+    }
+
+    @Test
+    fun `answered rows show one time`() {
+        val at = 1_700_000_000_000L
+        val short = answeredDetail(approved = true, grantUntilMillis = at + 30 * 60_000L, respondedAtMillis = at)
+        assertTrue(short.startsWith("Approved for 30 min · "))
+        assertEquals(2, short.split(" · ").size)
+        val long = answeredDetail(approved = true, grantUntilMillis = at + 6 * 60 * 60_000L, respondedAtMillis = at)
+        assertEquals(1, long.split(" · ").size)
+        assertTrue(answeredDetail(approved = false, grantUntilMillis = 0L, respondedAtMillis = at).startsWith("Not now · "))
     }
 
     @Test
     fun `blocked rows tell an update from outside the store apart`() {
         val outside = WatchdogMessagingService.UPDATED_OUTSIDE
-        assertEquals("Leo tried to open Chrome", blockedTitle("Leo", "Chrome", "Daily limit reached"))
-        assertEquals("Leo tried to open a blocked app", blockedTitle("Leo", "", "Blocked"))
-        assertEquals("Leo updated Chrome", blockedTitle("Leo", "Chrome", outside))
+        assertEquals("Chrome — tried to open", blockedTitle("Chrome", "Daily limit reached"))
+        assertEquals("Tried to open a blocked app", blockedTitle("", "Blocked"))
+        assertEquals("Chrome — updated", blockedTitle("Chrome", outside))
         assertEquals("tried 3 times", attemptsLabel(3, "Blocked"))
         assertEquals("", attemptsLabel(1, "Blocked"))
         assertEquals("", attemptsLabel(3, outside))

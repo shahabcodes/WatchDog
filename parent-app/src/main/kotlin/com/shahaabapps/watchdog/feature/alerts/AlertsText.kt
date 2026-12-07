@@ -85,20 +85,54 @@ internal fun placeAlertTitle(entered: Boolean, known: Boolean, placeName: String
         if (entered) "Arrived at an unknown place" else "Left an unknown place"
 }
 
-/** What was decided on an answered ask: "Not now", "Approved until 2:09 PM" or "Approved". */
-internal fun answeredDecision(approved: Boolean, grantUntilMillis: Long): String = when {
+/**
+ * What was decided on an answered ask: "Not now", "Approved for 30 min" (counted
+ * from when it was answered, [respondedAtMillis]), "Approved until 9:00 PM" for a
+ * longer grant, or "Approved".
+ */
+internal fun answeredDecision(approved: Boolean, grantUntilMillis: Long, respondedAtMillis: Long = 0L): String = when {
     !approved -> "Not now"
-    grantUntilMillis > 0 -> "Approved until ${timeLabel(grantUntilMillis)}"
-    else -> "Approved"
+    grantUntilMillis <= 0 -> "Approved"
+    isShortGrant(grantUntilMillis, respondedAtMillis) ->
+        "Approved for ${AskText.duration(grantMinutes(grantUntilMillis, respondedAtMillis))}"
+    else -> "Approved until ${timeLabel(grantUntilMillis)}"
 }
 
-/** "Leo tried to open Chrome", or "Leo updated Chrome" for an update from outside the store. */
-internal fun blockedTitle(asker: String, label: String, reason: String): String =
-    if (reason == WatchdogMessagingService.UPDATED_OUTSIDE) {
-        "$asker updated ${label.ifBlank { "a blocked app" }}"
-    } else {
-        "$asker tried to open ${label.ifBlank { "a blocked app" }}"
+/**
+ * An answered ask's second line, with one time only: "Approved for 30 min ·
+ * 4:40 PM", "Not now · 4:40 PM"; "Approved until 9:00 PM" already says when.
+ */
+internal fun answeredDetail(approved: Boolean, grantUntilMillis: Long, respondedAtMillis: Long, phone: String = ""): String {
+    val until = approved && grantUntilMillis > 0 && !isShortGrant(grantUntilMillis, respondedAtMillis)
+    return listOf(
+        answeredDecision(approved, grantUntilMillis, respondedAtMillis),
+        if (until) "" else timeLabel(respondedAtMillis),
+        phone,
+    ).filter { it.isNotBlank() }.joinToString(" · ")
+}
+
+/** Whole minutes from [fromMillis] to [untilMillis] (0 when the start is unknown). */
+private fun grantMinutes(untilMillis: Long, fromMillis: Long): Int =
+    if (fromMillis <= 0) 0 else ((untilMillis - fromMillis + MINUTE_MS / 2) / MINUTE_MS).toInt()
+
+private fun isShortGrant(untilMillis: Long, fromMillis: Long): Boolean =
+    grantMinutes(untilMillis, fromMillis) in 1..MAX_FOR_MINUTES
+
+/** Grants up to this long read "for 2 hours"; longer ones read "until 9:00 PM". */
+private const val MAX_FOR_MINUTES = 240
+
+/**
+ * A blocked-app row's title, app first so the list scans by app: "Chrome — tried
+ * to open", "Chrome — updated"; "Tried to open a blocked app" when it's unknown.
+ */
+internal fun blockedTitle(label: String, reason: String): String {
+    val updated = reason == WatchdogMessagingService.UPDATED_OUTSIDE
+    return when {
+        label.isBlank() -> if (updated) "Updated a blocked app" else "Tried to open a blocked app"
+        updated -> "$label — updated"
+        else -> "$label — tried to open"
     }
+}
 
 /** "tried 3 times" for a repeated attempt (blank otherwise). */
 internal fun attemptsLabel(count: Int, reason: String): String =

@@ -88,21 +88,25 @@ class PlaceDraftTest {
     }
 
     @Test
-    fun `a Today stop becomes a Home pin with its sheet open`() {
+    fun `a Today stop opens its New place sheet, named by its address, with no drop banner`() {
         val draft = PlaceDraft()
         draft.pickArea()
         draft.selectedIcon = "gym"
-        draft.saveStopAsPlace(3.0, 4.0)
+        draft.saveStopAsPlace(3.0, 4.0, "400B Ortega Avenue")
         assertEquals(3.0 to 4.0, draft.pending)
-        assertEquals("home", draft.selectedIcon)
+        assertEquals("place", draft.selectedIcon)
+        assertEquals("400B Ortega Avenue", draft.pendingName)
         assertEquals(DrawMode.PIN, draft.mode)
-        assertTrue(draft.placing)
+        assertFalse(draft.placing)
+        assertTrue(draft.fromToday)
         assertTrue(draft.showCircleSheet)
 
         draft.dismissCircleSheet()
         assertFalse(draft.showCircleSheet)
         assertNull(draft.pending)
-        // Still placing: the next tap drops the pin again.
-        assertTrue(draft.placing)
+        assertNull(draft.pendingName)
+        // Nothing left behind: no "Tap the map" banner after Back.
+        assertFalse(draft.placing)
+        assertFalse(draft.fromToday)
     }
 }

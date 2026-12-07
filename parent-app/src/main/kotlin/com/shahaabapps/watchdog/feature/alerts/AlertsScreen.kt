@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.Avatar
+import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -144,6 +145,18 @@ private fun AlertsScreenContent(
         ApproveDialogs(request = req, viewModel = viewModel, onDone = { approveReq = null })
     }
 
+    var confirmClear by remember { mutableStateOf(false) }
+    if (confirmClear) {
+        ClearHistoryDialog(
+            name = name,
+            onConfirm = {
+                confirmClear = false
+                viewModel.clearAll()
+            },
+            onDismiss = { confirmClear = false },
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         Column(
             modifier = Modifier
@@ -173,13 +186,21 @@ private fun AlertsScreenContent(
                 }
                 Spacer(Modifier.size(14.dp))
                 Column(modifier = Modifier.weight(1f).tourTarget("alerts.title")) {
+                    // One line always: at a large font the title shrinks rather than
+                    // breaking mid-word ("Notificatio / ns").
+                    var titleSize by remember { mutableStateOf(TITLE_SIZE) }
                     Text(
                         "Notifications",
                         fontFamily = AppFonts.display,
-                        fontSize = 28.sp,
+                        fontSize = titleSize,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.6).sp,
                         color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        softWrap = false,
+                        onTextLayout = { layout ->
+                            if (layout.hasVisualOverflow && titleSize > MIN_TITLE_SIZE) titleSize *= SHRINK_STEP
+                        },
                     )
                     // The bell is per child: say whose it is.
                     if (name.isNotBlank()) {
@@ -198,19 +219,6 @@ private fun AlertsScreenContent(
                     }
                 }
                 ShowMeHowButton(FeatureGuides.BELL)
-                if (history.isNotEmpty()) {
-                    Text(
-                        "Clear all",
-                        color = AppTheme.colors.accent,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier
-                            .tourTarget("alerts.clear")
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { viewModel.clearAll() }
-                            .padding(horizontal = 8.dp, vertical = 12.dp),
-                    )
-                }
             }
 
             if (history.isEmpty() && requests.isEmpty()) {
@@ -239,14 +247,17 @@ private fun AlertsScreenContent(
                             )
                         }
                     }
-                    // The walk-through points at the newest group of history.
+                    // The walk-through points at the newest group of history. "Clear all"
+                    // sits on that group's label, away from the header's ? button.
+                    val onClear = { confirmClear = true }
                     grouped[true]?.let { todayRows ->
-                        item { SectionLabel("TODAY") }
-                        item { FeedCard(todayRows, Modifier.tourTarget("alerts.history")) }
+                        item { SectionLabel("TODAY", onClear) }
+                        item { FeedCard(todayRows, icons, Modifier.tourTarget("alerts.history")) }
                     }
                     grouped[false]?.let { earlier ->
-                        item { SectionLabel("EARLIER") }
-                        item { FeedCard(earlier, if (grouped[true] == null) Modifier.tourTarget("alerts.history") else Modifier) }
+                        val first = grouped[true] == null
+                        item { SectionLabel("EARLIER", if (first) onClear else null) }
+                        item { FeedCard(earlier, icons, if (first) Modifier.tourTarget("alerts.history") else Modifier) }
                     }
                 }
             }
@@ -261,17 +272,51 @@ private fun AlertsScreenContent(
     }
 }
 
+/** A section's label; the first history section also carries "Clear all" ([onClear]). */
 @Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodySmall,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.6.sp,
-        color = AppTheme.colors.secondaryLabel,
-        modifier = Modifier.padding(top = Spacing.sm, bottom = Spacing.xs),
+private fun SectionLabel(text: String, onClear: (() -> Unit)? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp,
+            color = AppTheme.colors.secondaryLabel,
+            modifier = Modifier.weight(1f).padding(top = Spacing.sm, bottom = Spacing.xs),
+        )
+        if (onClear != null) {
+            Text(
+                "Clear all",
+                color = AppTheme.colors.accent,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier
+                    .tourTarget("alerts.clear")
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClickLabel = "Clear the history", onClick = onClear)
+                    .padding(horizontal = 8.dp, vertical = 12.dp),
+            )
+        }
+    }
+}
+
+/** "Clear all" wipes the history for every parent, with no way back: ask first. */
+@Composable
+private fun ClearHistoryDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val whose = if (name.isBlank()) "your child's" else "$name's"
+    ConfirmDialog(
+        title = "Clear $whose history?",
+        message = "Place alerts, answered asks and blocked apps go from this list for every parent. " +
+            "This can't be undone. Asks still waiting stay.",
+        confirmText = "Clear",
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
+
+private val TITLE_SIZE = 28.sp
+private val MIN_TITLE_SIZE = 18.sp
+private const val SHRINK_STEP = 0.9f
 
 @Composable
 private fun EmptyAlerts(name: String) {

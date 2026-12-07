@@ -36,7 +36,6 @@ import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
-import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.SectionHeader
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -54,7 +53,9 @@ fun InstallGuardScreen(
 ) {
     val loaded by viewModel.loadedGuard.collectAsStateWithLifecycle()
     val apps by viewModel.installedApps.collectAsStateWithLifecycle()
+    val childName by viewModel.childName.collectAsStateWithLifecycle()
     InstallGuardContent(
+        childName = childName,
         guard = loaded ?: InstallGuard(),
         loaded = loaded != null,
         startGuide = startGuide,
@@ -77,6 +78,8 @@ fun InstallGuardContent(
     onEnabled: (Boolean) -> Unit,
     onAllowlist: (Boolean) -> Unit,
     onToggle: (String, Boolean) -> Unit,
+    /** Whose phone this is ("Leo"), or null before it's known. */
+    childName: String? = null,
 ) {
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf(AppSort.SELECTED_FIRST) }
@@ -144,11 +147,12 @@ fun InstallGuardContent(
         ) {
             item(key = "enable") {
                 CupertinoCard(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm).tourTarget("installs.enable")) {
-                    CupertinoListRow(
-                        title = "Control sideloaded installs",
-                        subtitle = "Block apps installed or updated from outside the Play Store",
-                        showDivider = false,
-                        trailing = { CupertinoSwitch(checked = guard.enabled, onCheckedChange = onEnabled) },
+                    // Plain words and whose phone; the whole row is the switch, so it's the switch's name.
+                    SwitchRow(
+                        title = guardTitle(childName),
+                        subtitle = "Installs and updates that don't come from the Play Store",
+                        checked = guard.enabled,
+                        onCheckedChange = onEnabled,
                     )
                 }
             }
@@ -158,12 +162,12 @@ fun InstallGuardContent(
                     Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                         SectionHeader("Mode", modifier = Modifier.padding(start = Spacing.md, bottom = Spacing.xs))
                         CupertinoCard(modifier = Modifier.tourTarget("installs.mode")) {
-                            CupertinoListRow(
+                            SwitchRow(
                                 title = "Allow only the apps I pick",
-                                subtitle = if (guard.allowlist) "Everything else is blocked from sideloading"
+                                subtitle = if (guard.allowlist) "Every other app from outside the Play Store is blocked"
                                 else "Off: instead, block only the apps I pick below",
-                                showDivider = false,
-                                trailing = { CupertinoSwitch(checked = guard.allowlist, onCheckedChange = onAllowlist) },
+                                checked = guard.allowlist,
+                                onCheckedChange = onAllowlist,
                             )
                         }
                     }

@@ -19,13 +19,13 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -82,20 +82,21 @@ internal fun RuleEditor(
     ) -> Unit,
     onRemove: () -> Unit,
     onViewShots: () -> Unit,
+    /** Whether the sheet has unsaved changes, so closing it can ask first. */
+    onDirtyChange: (Boolean) -> Unit = {},
 ) {
-    var access by remember { mutableStateOf(initialAccess(rule, newApp, newAppBlocked)) }
+    val start = remember(rule, newApp, newAppBlocked) { RuleDraft.of(rule, newApp, newAppBlocked) }
+    var access by remember { mutableStateOf(start.access) }
     val blocked = access == Access.BLOCKED
-    var watchEvery by remember { mutableIntStateOf(initialWatchEvery(rule)) }
-    var limit by remember { mutableStateOf(rule?.dailyLimitMinutes) }
-    var windows by remember {
-        mutableStateOf<List<Pair<Int, Int>>>(
-            rule?.schedule?.map { it.startMinuteOfDay to it.endMinuteOfDay } ?: emptyList(),
-        )
-    }
-    var scheduleBlocks by remember { mutableStateOf(rule?.scheduleBlocks == true) }
+    var watchEvery by remember { mutableIntStateOf(start.watchEvery) }
+    var limit by remember { mutableStateOf(start.limit) }
+    var windows by remember { mutableStateOf(start.windows) }
+    var scheduleBlocks by remember { mutableStateOf(start.scheduleBlocks) }
     var editing by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
     var confirmRemove by remember { mutableStateOf(false) }
     var customLimit by remember { mutableStateOf(false) }
+    val dirty = RuleDraft(access, watchEvery, limit, windows, scheduleBlocks).differsFrom(start)
+    LaunchedEffect(dirty) { onDirtyChange(dirty) }
 
     Column(
         modifier = Modifier
@@ -135,11 +136,12 @@ internal fun RuleEditor(
 
         CupertinoCard(modifier = Modifier.tourTarget("rule.block").selectableGroup()) {
             Column {
-                ACCESS_OPTIONS.forEachIndexed { index, (option, title, subtitle) ->
+                val options = accessOptions(watchEvery)
+                options.forEachIndexed { index, (option, title, subtitle) ->
                     CupertinoListRow(
                         title = title,
                         subtitle = subtitle,
-                        showDivider = index < ACCESS_OPTIONS.lastIndex,
+                        showDivider = index < options.lastIndex,
                         // Read out as a radio choice with its selected state.
                         modifier = Modifier.semantics {
                             selected = option == access
@@ -159,16 +161,16 @@ internal fun RuleEditor(
         if (access == Access.WATCHED) {
             Text("Screenshots", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Taken only while the app is on screen: one at a random moment in each period you pick.",
+                "Taken only while the app is on screen. How often:",
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 WATCH_OPTIONS.forEach { (seconds, label) ->
-                    FilterChip(
+                    RuleChip(
                         selected = watchEvery == seconds,
                         onClick = { watchEvery = seconds },
-                        label = { Text(label) },
+                        label = label,
                         modifier = Modifier.padding(vertical = 2.dp),
                     )
                 }
@@ -194,33 +196,33 @@ internal fun RuleEditor(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).tourTarget("rule.limit"),
             ) {
                 LIMIT_OPTIONS.forEach { option ->
-                    FilterChip(
+                    RuleChip(
                         selected = limit == option,
                         onClick = { limit = option },
-                        label = { Text(limitLabel(option)) },
+                        label = limitLabel(option),
                         modifier = Modifier.heightIn(min = 48.dp),
                     )
                 }
-                FilterChip(
+                RuleChip(
                     selected = isCustom,
                     onClick = { customLimit = true },
-                    label = { Text(if (isCustom) limitLabel(limit) else "Custom…") },
+                    label = if (isCustom) limitLabel(limit) else "Custom…",
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
             }
 
             Text("Times", style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.selectableGroup()) {
-                FilterChip(
+                RuleChip(
                     selected = !scheduleBlocks,
                     onClick = { scheduleBlocks = false },
-                    label = { Text("Only allow during") },
+                    label = "Only allow during",
                     modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
                 )
-                FilterChip(
+                RuleChip(
                     selected = scheduleBlocks,
                     onClick = { scheduleBlocks = true },
-                    label = { Text("Block during") },
+                    label = "Block during",
                     modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
                 )
             }
@@ -291,6 +293,9 @@ internal fun RuleEditor(
                 // them while blocked — RuleEvaluator short-circuits on `blocked`).
                 onSave(limit, blocked, scheduleOf(windows), if (access == Access.WATCHED) watchEvery else 0, scheduleBlocks)
             },
+            // Nothing to save until something changes; a new app's first save also
+            // ends its review, so that one is always on.
+            enabled = dirty || newApp,
             modifier = Modifier.tourTarget("rule.save"),
         )
         if (rule != null) {

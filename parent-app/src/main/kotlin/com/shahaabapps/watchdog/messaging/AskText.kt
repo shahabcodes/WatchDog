@@ -23,9 +23,9 @@ object AskText {
         val app = isAboutApp(kind, appLabel)
         return when (kind) {
             RequestKind.MORE_TIME -> when {
-                minutes <= 0 -> "Asks for more time"
+                minutes <= 0 -> if (app) "Asks for more time on it" else "Asks for more time on all apps"
                 app -> "Asks for $minutes more minutes on it"
-                else -> "Asks for $minutes more minutes"
+                else -> "Asks for $minutes more minutes on all apps"
             }
             RequestKind.EXTEND_BEDTIME -> if (minutes > 0) "Asks to stay up $minutes more minutes" else "Asks to stay up later"
             else -> appAskText(kind, app)
@@ -46,7 +46,8 @@ object AskText {
         val app = appLabel.trim().ifBlank { "An app" }
         return when (kind) {
             RequestKind.MORE_TIME -> when {
-                appLabel.isBlank() -> if (minutes > 0) "$minutes more minutes" else "More time"
+                // Not about one app: say so, or the parent can't tell what it's for.
+                appLabel.isBlank() -> if (minutes > 0) "$minutes more minutes · all apps" else "More time · all apps"
                 minutes > 0 -> "$app — $minutes more min"
                 else -> "$app — more time"
             }
@@ -64,8 +65,8 @@ object AskText {
         val app = appLabel.trim().ifBlank { "an app" }
         return when (kind) {
             RequestKind.MORE_TIME -> when {
-                minutes <= 0 -> if (appLabel.isBlank()) "asks for more time" else "asks for more time on $app"
-                appLabel.isBlank() -> "asks for $minutes more minutes"
+                minutes <= 0 -> if (appLabel.isBlank()) "asks for more time on all apps" else "asks for more time on $app"
+                appLabel.isBlank() -> "asks for $minutes more minutes on all apps"
                 else -> "asks for $minutes more minutes on $app"
             }
             RequestKind.UNLOCK_APP -> "asks to unlock $app"

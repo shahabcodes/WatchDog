@@ -71,11 +71,29 @@ internal fun nextChildId(children: List<WidgetChild>, shownId: String?): String?
 /** Two or three children fit as avatars across a wide map; more, or a narrow one, step with an arrow. */
 internal fun showChildPickers(narrow: Boolean, children: Int): Boolean = !narrow && children in 2..MAX_CHILD_PICKERS
 
-/** When the shown location was taken ("Seen 2:41 PM"), or that there's none yet. */
+/**
+ * When the shown location was taken ("Seen 2:41 PM"), or that there's none yet.
+ * "Seen" stays in the small widget too: a bare time didn't say what it was.
+ */
 internal fun seenLine(child: WidgetChild, narrow: Boolean, clockText: (Long) -> String = { clock(it) }): String = when {
     child.latitude == null -> if (narrow) "No location yet" else "Waiting for a location"
-    narrow -> clockText(child.locationAtMillis)
     else -> "Seen ${clockText(child.locationAtMillis)}"
+}
+
+/** A location older than this is called out (amber), as the app's map does. */
+private const val STALE_LOCATION_MS = 10 * MINUTE_MS
+
+/** The shown location is old enough to be called out. */
+internal fun isLocationStale(child: WidgetChild, now: Long = System.currentTimeMillis()): Boolean =
+    child.latitude != null && child.locationAtMillis > 0 && now - child.locationAtMillis > STALE_LOCATION_MS
+
+/**
+ * A name short enough for the map widget's bottom row ([max] characters, then
+ * "…"), so a long one can't crowd out the battery. The widget can't ellipsize by itself.
+ */
+internal fun fitName(name: String, max: Int): String {
+    val trimmed = name.trim()
+    return if (trimmed.length <= max) trimmed else trimmed.take(max - 1).trimEnd() + "…"
 }
 
 internal fun isBatteryLow(child: WidgetChild): Boolean = child.batteryPercent <= LOW_BATTERY_PERCENT && !child.charging

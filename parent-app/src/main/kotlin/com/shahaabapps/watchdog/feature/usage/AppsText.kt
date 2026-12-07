@@ -28,16 +28,33 @@ private val EVERY_DAY = setOf(1, 2, 3, 4, 5, 6, 7)
 
 internal enum class Access { ALLOWED, WATCHED, BLOCKED }
 
-/** The access choices in the rules sheet: what each is called and what it does. */
-internal val ACCESS_OPTIONS = listOf(
+/**
+ * How often a supervised app is captured, in words: "about once a minute" for
+ * the default. WatchCapturer takes one shot in each interval, only while the app
+ * is on screen, so "about" is the honest word.
+ */
+internal fun watchRate(watchEverySeconds: Int): String = when {
+    watchEverySeconds <= 0 || watchEverySeconds == SECONDS_PER_MINUTE -> "about once a minute"
+    watchEverySeconds > SECONDS_PER_MINUTE -> "about every ${watchEverySeconds / SECONDS_PER_MINUTE} minutes"
+    SECONDS_PER_MINUTE / watchEverySeconds == 2 -> "about twice a minute"
+    else -> "about ${SECONDS_PER_MINUTE / watchEverySeconds} times a minute"
+}
+
+/**
+ * What "Supervised" means, said one way everywhere (the rules sheet, the guides
+ * and Protection): "Allowed, and you get a screenshot about once a minute while
+ * it's open. …" for the default rate.
+ */
+internal fun supervisedDescription(watchEverySeconds: Int = DEFAULT_WATCH_SECONDS): String =
+    "Allowed, and you get a screenshot ${watchRate(watchEverySeconds)} while it's open. " +
+        "Your child sees a notice when it opens."
+
+private const val SECONDS_PER_MINUTE = 60
+
+/** The access choices in the rules sheet: what each is called and what it does ([watchEverySeconds]: the rate picked). */
+internal fun accessOptions(watchEverySeconds: Int): List<Triple<Access, String, String>> = listOf(
     Triple(Access.ALLOWED, "Allowed", "Can be used, within any daily limit or times below."),
-    // Matches WatchCapturer: one screenshot at a random moment in each chosen
-    // interval, only while the app is on screen; the child sees a notice.
-    Triple(
-        Access.WATCHED,
-        "Supervised",
-        "Allowed, and you get screenshots while it's in use, at random moments. Your child sees a notice when it opens.",
-    ),
+    Triple(Access.WATCHED, "Supervised", supervisedDescription(watchEverySeconds)),
     Triple(Access.BLOCKED, "Blocked", "Can't be opened at all."),
 )
 
@@ -50,6 +67,34 @@ internal fun initialAccess(rule: AppRule?, newApp: Boolean, newAppBlocked: Boole
 
 internal fun initialWatchEvery(rule: AppRule?): Int =
     rule?.watchEverySeconds?.takeIf { it > 0 } ?: DEFAULT_WATCH_SECONDS
+
+/** What the rules sheet holds: compared with what it opened on to tell unsaved changes. */
+internal data class RuleDraft(
+    val access: Access,
+    val watchEvery: Int,
+    val limit: Int?,
+    val windows: List<Pair<Int, Int>>,
+    val scheduleBlocks: Boolean,
+) {
+    /** True when saving this would change the rule (a rate only counts while Supervised; a mode only with times). */
+    fun differsFrom(start: RuleDraft): Boolean =
+        access != start.access ||
+            (access == Access.WATCHED && watchEvery != start.watchEvery) ||
+            limit != start.limit ||
+            windows != start.windows ||
+            (windows.isNotEmpty() && scheduleBlocks != start.scheduleBlocks)
+
+    companion object {
+        /** The sheet as it opens on [rule]. */
+        fun of(rule: AppRule?, newApp: Boolean, newAppBlocked: Boolean) = RuleDraft(
+            access = initialAccess(rule, newApp, newAppBlocked),
+            watchEvery = initialWatchEvery(rule),
+            limit = rule?.dailyLimitMinutes,
+            windows = rule?.schedule?.map { it.startMinuteOfDay to it.endMinuteOfDay }.orEmpty(),
+            scheduleBlocks = rule?.scheduleBlocks == true,
+        )
+    }
+}
 
 /** A limit that isn't one of the preset chips. */
 internal fun isCustomLimit(limit: Int?): Boolean = limit != null && limit !in LIMIT_OPTIONS

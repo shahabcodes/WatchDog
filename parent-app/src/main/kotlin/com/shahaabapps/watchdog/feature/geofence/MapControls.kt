@@ -31,7 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -233,16 +235,29 @@ private fun SelectorPill(icon: ImageVector, text: String, onClick: () -> Unit, m
         shadowElevation = 3.dp,
         modifier = modifier.clickable(onClick = onClick),
     ) {
+        // At a large font the icon goes and the text may wrap, so "12:00 AM" is never cut to "12:00".
+        val large = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = if (large) 6.dp else 10.dp, vertical = 10.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(16.dp))
-            Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+            if (!large) {
+                Icon(icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(16.dp))
+            }
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(start = if (large) 0.dp else 6.dp),
+            )
         }
     }
 }
+
+/** From this font scale the Today pickers drop their icons to fit the times. */
+private const val LARGE_FONT_SCALE = 1.3f
 
 @Composable
 internal fun MapRoundButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {

@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.installguard
 
 import androidx.lifecycle.SavedStateHandle
 import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.installguard.InstallGuardRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.model.AppRule
@@ -22,6 +23,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.lang.reflect.Proxy
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class InstallGuardViewModelTest {
@@ -52,8 +54,16 @@ class InstallGuardViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
+    /** Only the child's name is read here; nothing else of the repository is used. */
+    private val noChild = Proxy.newProxyInstance(
+        ChildRepository::class.java.classLoader,
+        arrayOf(ChildRepository::class.java),
+    ) { _, method, _ ->
+        if (method.name == "observeChild") flowOf(null) else throw UnsupportedOperationException(method.name)
+    } as ChildRepository
+
     private fun viewModel(repo: FakeGuards) =
-        InstallGuardViewModel(SavedStateHandle(mapOf("childId" to "c1")), repo, NoRules)
+        InstallGuardViewModel(SavedStateHandle(mapOf("childId" to "c1")), repo, NoRules, noChild)
 
     @Test
     fun `ticking an app keeps the guard on and the other apps`() = runTest(dispatcher) {

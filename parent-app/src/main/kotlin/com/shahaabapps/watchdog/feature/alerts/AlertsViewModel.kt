@@ -13,6 +13,7 @@ import com.shahaabapps.core.firebase.protection.PendingAppsRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.model.AppRule
+import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.watchdog.messaging.BellLog
@@ -115,16 +116,19 @@ class AlertsViewModel @Inject constructor(
         list.filter { it.status == RequestStatus.PENDING && it.id !in hidden }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Icons of the apps the asks are about (package to Base64 PNG), from the child's app list. */
+    /** The child's apps on every phone (package to app), for icons and names. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val appIcons: StateFlow<Map<String, String>> = phones
+    private val installedApps: Flow<Map<String, InstalledApp>> = phones
         .flatMapLatest { all ->
             combine(all.map { phone ->
-                appRulesRepository.observeInstalledApps(phone)
-                    .map { apps -> apps.mapNotNull { a -> a.icon?.let { a.packageName to it } } }
-                    .onStart { emit(emptyList()) }
-            }) { lists -> lists.toList().flatten().toMap() }
+                appRulesRepository.observeInstalledApps(phone).onStart { emit(emptyList()) }
+            }) { lists -> lists.toList().flatten().associateBy { it.packageName } }
         }
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    /** Icons of the apps the asks and history are about (package to Base64 PNG). */
+    val appIcons: StateFlow<Map<String, String>> = installedApps
+        .map { apps -> apps.mapNotNull { (pkg, a) -> a.icon?.let { pkg to it } }.toMap() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Answers an ask, then clears it from the notification shade and the widget. */
@@ -290,7 +294,11 @@ class AlertsViewModel @Inject constructor(
                 since to BellLog.attempts(appContext, all, since)
             }
         }
-        combine(items, allRequests, attempts) { places, requests, (since, blocked) ->
+        // An attempt whose name couldn't be read at push time is named from the app list.
+        val named = combine(attempts, installedApps.onStart { emit(emptyMap()) }) { (since, blocked), apps ->
+            since to blocked.map { a -> if (a.label.isBlank()) a.copy(label = apps[a.appPackage]?.label.orEmpty()) else a }
+        }
+        combine(items, allRequests, named) { places, requests, (since, blocked) ->
             mergeHistory(places, requests, blocked, clearedAt = since, nowMillis = System.currentTimeMillis())
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     }

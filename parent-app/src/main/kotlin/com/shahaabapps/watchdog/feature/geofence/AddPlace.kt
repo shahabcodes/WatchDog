@@ -67,6 +67,8 @@ internal fun AddPlaceSheets(
     draft: PlaceDraft,
     childName: String?,
     onLeaveToday: () -> Unit,
+    /** A Today stop's New place sheet closed unsaved: back to Today, where it came from. */
+    onBackToToday: () -> Unit,
     onSaveCircle:
     (name: String, lat: Double, lng: Double, radius: Float, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit,
     onSaveArea: (name: String, points: List<GeoPoint>, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit,
@@ -76,8 +78,10 @@ internal fun AddPlaceSheets(
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(onDismissRequest = { draft.showCategorySheet = false }, sheetState = sheetState) {
             TourLayer()
+            // Only the type being placed right now shows as picked; otherwise a
+            // fresh choice (no "Home" left selected from an earlier place).
             CategorySheet(
-                mode = draft.mode,
+                mode = if (draft.placing) draft.mode else null,
                 selectedIcon = draft.selectedIcon,
                 onPickCategory = { key -> draft.pickCategory(key); onLeaveToday() },
                 onPickArea = { draft.pickArea(); onLeaveToday() },
@@ -92,13 +96,17 @@ internal fun AddPlaceSheets(
         // stay visible while the slider moves; drag up for the rest.
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
         ModalBottomSheet(
-            onDismissRequest = { draft.dismissCircleSheet() },
+            onDismissRequest = {
+                val back = draft.fromToday
+                draft.dismissCircleSheet()
+                if (back) onBackToToday()
+            },
             sheetState = sheetState,
             scrimColor = Color.Black.copy(alpha = 0.12f),
         ) {
             CircleEditor(
                 initialIcon = draft.selectedIcon,
-                initialName = categoryName(draft.selectedIcon),
+                initialName = draft.pendingName ?: categoryName(draft.selectedIcon),
                 childName = childName,
                 radius = draft.pendingRadius,
                 onRadiusChange = { draft.pendingRadius = it },
@@ -129,7 +137,8 @@ internal fun AddPlaceSheets(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CategorySheet(
-    mode: DrawMode,
+    /** What's being placed now (null: nothing, so no choice shows as picked). */
+    mode: DrawMode?,
     selectedIcon: String,
     onPickCategory: (String) -> Unit,
     onPickArea: () -> Unit,

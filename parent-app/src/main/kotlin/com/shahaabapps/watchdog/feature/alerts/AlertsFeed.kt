@@ -15,6 +15,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.math.abs
 
 /**
  * One alert row: the raw event plus the resolved place name and whether that
@@ -52,9 +53,21 @@ internal fun mergeHistory(
     val answered = requests.filter {
         it.status != RequestStatus.PENDING && it.respondedAtMillis > maxOf(clearedAt, weekAgo)
     }
-    return (places.map { FeedRow.Place(it) } + answered.map { FeedRow.Answered(it) } + blocked.map { FeedRow.Blocked(it) })
+    // An ask sent from the block screen is the same moment as its attempt: one row.
+    val attempts = blocked.filterNot { attempt -> requests.any { foldsInto(attempt, it) } }
+    return (places.map { FeedRow.Place(it) } + answered.map { FeedRow.Answered(it) } + attempts.map { FeedRow.Blocked(it) })
         .sortedByDescending { it.atMillis }
 }
+
+/** How close an ask must follow a blocked attempt on the same app to stand for it. */
+internal const val ASK_FOLDS_ATTEMPT_MS = MINUTE_MS
+
+/** True when [request] was sent from the block screen of [attempt] (same phone and app, within a minute). */
+internal fun foldsInto(attempt: BellLog.Attempt, request: TimeRequest): Boolean =
+    attempt.appPackage.isNotBlank() &&
+        attempt.appPackage == request.appPackage &&
+        (request.childId.isBlank() || attempt.childId.isBlank() || attempt.childId == request.childId) &&
+        abs(request.createdAtMillis - attempt.atMillis) <= ASK_FOLDS_ATTEMPT_MS
 
 /** One row of the bell's history (place alerts, answered asks, blocked apps), newest first. */
 sealed interface FeedRow {

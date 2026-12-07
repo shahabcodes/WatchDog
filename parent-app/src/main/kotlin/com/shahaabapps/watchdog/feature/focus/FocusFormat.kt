@@ -1,9 +1,11 @@
 package com.shahaabapps.watchdog.feature.focus
 
 import androidx.compose.ui.graphics.Color
+import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
 import com.shahaabapps.watchdog.util.HOURS_PER_DAY
 import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
+import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 
 internal val BEDTIME_TINT = Color(0xFF7C6FF0)
@@ -24,6 +26,31 @@ internal fun clock(minute: Int): String {
         else -> h
     }
     return "%d:%02d %s".format(h12, m, ampm)
+}
+
+/** Minutes a window lasts each day (crossing midnight counts through). Start == end is 0. */
+internal fun windowMinutes(window: FocusWindow): Int =
+    Math.floorMod(window.endMinute - window.startMinute, MINUTES_PER_DAY)
+
+/** Longer than this, Save asks first: it blocks the phone most of the day. */
+internal const val LONG_WINDOW_MINUTES = 16 * MINUTES_PER_HOUR
+
+/** A window that's on and lasts longer than [LONG_WINDOW_MINUTES]. */
+internal fun isLongWindow(window: FocusWindow): Boolean = window.enabled && windowMinutes(window) > LONG_WINDOW_MINUTES
+
+/**
+ * The window to show when the parent switches it on. A window that was never
+ * really set (empty, near-24-hour, or no days, e.g. 12:01 AM to 12:00 AM) takes
+ * [defaults]' times and days, so a quick Save doesn't block the phone around the
+ * clock. One the parent set before keeps its times.
+ */
+internal fun switchedOn(window: FocusWindow, defaults: FocusWindow): FocusWindow {
+    val unset = windowMinutes(window) == 0 || windowMinutes(window) > LONG_WINDOW_MINUTES || window.days.isEmpty()
+    return if (unset) {
+        window.copy(enabled = true, startMinute = defaults.startMinute, endMinute = defaults.endMinute, days = defaults.days)
+    } else {
+        window.copy(enabled = true)
+    }
 }
 
 internal fun daysSummary(days: Set<Int>): String = when {

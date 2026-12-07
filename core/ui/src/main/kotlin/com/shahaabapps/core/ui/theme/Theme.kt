@@ -53,9 +53,23 @@ private fun darkColors() = darkColorScheme(
     onSurface = Palette.LabelDark,
     surfaceVariant = LhVariantDark,
     outline = Palette.OutlineDark,
+    // Navy containers (sheets, dialogs, segment tracks), not Material's default
+    // grey-violet, so every dark surface shares the cards' hue.
+    surfaceContainerLowest = LhBackgroundDark,
+    surfaceContainerLow = Palette.SurfaceDark,
+    surfaceContainer = Palette.SurfaceDark,
+    surfaceContainerHigh = Palette.SurfaceVariantDark,
+    surfaceContainerHighest = Palette.TrackDark,
+    outlineVariant = Palette.OutlineVariantDark,
 )
 
-private fun cupertinoColors(dark: Boolean) = CupertinoColors(
+private fun cupertinoColors(dark: Boolean): CupertinoColors {
+    val base = baseCupertinoColors(dark)
+    // Dark: navy ink on the light-blue accent, and a raised surface lighter than tracks.
+    return if (dark) base.copy(onAccent = LhNavyDeep, raised = Palette.RaisedDark) else base
+}
+
+private fun baseCupertinoColors(dark: Boolean) = CupertinoColors(
     groupedBackground = if (dark) LhBackgroundDark else LhBackgroundLight,
     card = if (dark) Palette.SurfaceDark else Palette.SurfaceLight,
     secondaryLabel = if (dark) Palette.SecondaryLabelDark else LhSecondaryLight,

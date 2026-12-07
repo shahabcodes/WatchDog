@@ -16,14 +16,22 @@ internal object Palette {
     val SecondaryLabelLight = Color(0xFF5C6270)
     val SeparatorLight = Color(0x1F15171C)
 
-    // Neutral surfaces (dark)
-    val BackgroundDark = Color(0xFF111412)
-    val SurfaceDark = Color(0xFF1A1E1B)
-    val SurfaceVariantDark = Color(0xFF262B27)
+    // Neutral surfaces (dark): navy-tinted, the same hue as Shield's kid screens
+    // (KidColors), so no dark screen mixes green-grey cards with navy ones.
+    val BackgroundDark = Color(0xFF080B14)
+    val SurfaceDark = Color(0xFF151B2B)
+    val SurfaceVariantDark = Color(0xFF1E2538)
     val OutlineDark = Color(0x33FFFFFF)
-    val LabelDark = Color(0xFFE3E6E3)
-    val SecondaryLabelDark = Color(0xFF9AA69F)
+    val LabelDark = Color(0xFFE6EAF5)
+    val SecondaryLabelDark = Color(0xFF9AA6C2)
     val SeparatorDark = Color(0x22FFFFFF)
+
+    /** Segment tracks and other recessed fills on a dark card. */
+    val TrackDark = Color(0xFF232B3E)
+
+    /** A selected thumb: lighter than [TrackDark], so the selection reads as raised. */
+    val RaisedDark = Color(0xFF34405E)
+    val OutlineVariantDark = Color(0xFF2E3850)
 
     // Brand gold — the Lighthouse signature, used for the primary CTA across the
     // whole app so sign-in and the dashboard feel like one product. Deep navy ink

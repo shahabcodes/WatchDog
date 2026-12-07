@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -90,6 +91,9 @@ internal fun HomeHero(
                 style = mapStyle,
                 modifier = Modifier.fillMaxSize(),
             )
+            // The same avatar pin as the Map tab (initial on the child's colours),
+            // drawn over the snapshot's own centre dot, so parents learn one marker.
+            HeroPin(childName, avatarSeed, Modifier.align(Alignment.Center))
         } else {
             Box(
                 modifier = Modifier.fillMaxSize().background(AppTheme.colors.separator.copy(alpha = 0.3f)),
@@ -172,6 +176,25 @@ internal fun HomeHero(
     }
 }
 
+/** The child's avatar as a map pin: white ring and a soft shadow, like the Map tab's pin. */
+@Composable
+private fun HeroPin(childName: String, avatarSeed: String, modifier: Modifier = Modifier) {
+    Surface(
+        shape = CircleShape,
+        color = Color.White,
+        shadowElevation = 4.dp,
+        modifier = modifier,
+    ) {
+        Avatar(
+            name = childName,
+            photoUrl = null,
+            size = 34.dp,
+            childId = avatarSeed,
+            modifier = Modifier.padding(3.dp),
+        )
+    }
+}
+
 @Composable
 private fun HomeTopRow(
     childName: String,
@@ -182,10 +205,31 @@ private fun HomeTopRow(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // At the largest display sizes the three round buttons left the pill room for
+    // only "…", so with two children the parent couldn't tell whose dashboard it
+    // was. When the row is narrow the "?" goes (the guide is also in the child
+    // sheet) and the pill tightens, so the name keeps its first letters.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val compact = maxWidth < COMPACT_TOP_ROW
+        HomeTopRowContent(compact, childName, avatarSeed, waitingAsks, onOpenSwitcher, onOpenAlerts, onOpenSettings)
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun HomeTopRowContent(
+    compact: Boolean,
+    childName: String,
+    avatarSeed: String,
+    waitingAsks: Int,
+    onOpenSwitcher: () -> Unit,
+    onOpenAlerts: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         // Avatar + name pill; tap to switch child or add another. It shrinks for a
         // long name (which used to push the bell off the screen).
@@ -197,10 +241,10 @@ private fun HomeTopRow(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.height(48.dp).padding(start = 6.dp, end = 14.dp),
+                modifier = Modifier.height(48.dp).padding(start = 6.dp, end = if (compact) 6.dp else 14.dp),
             ) {
-                Avatar(name = childName, photoUrl = null, size = 36.dp, childId = avatarSeed)
-                Spacer(Modifier.width(10.dp))
+                Avatar(name = childName, photoUrl = null, size = if (compact) 32.dp else 36.dp, childId = avatarSeed)
+                Spacer(Modifier.width(if (compact) 6.dp else 10.dp))
                 Text(
                     childName,
                     fontSize = 17.sp,
@@ -210,7 +254,7 @@ private fun HomeTopRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(if (compact) 0.dp else 6.dp))
                 Icon(Icons.Filled.ArrowDropDown, contentDescription = "Switch child", tint = AppTheme.colors.secondaryLabel)
                 if (LocalOtherAsks.current > 0) {
                     // Another child has an ask waiting.
@@ -222,10 +266,12 @@ private fun HomeTopRow(
             }
         }
         // Settings (reachable only through the child switcher before) and the bell, together at the end.
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp)) {
-            // This screen's live guide.
-            ShowMeHowButton(FeatureGuides.DASHBOARD, onMap = true)
-            Spacer(Modifier.width(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = if (compact) 8.dp else 12.dp)) {
+            // This screen's live guide (left out when space is tight; see HomeTopRow).
+            if (!compact) {
+                ShowMeHowButton(FeatureGuides.DASHBOARD, onMap = true)
+                Spacer(Modifier.width(8.dp))
+            }
             Surface(
                 shape = CircleShape,
                 color = AppTheme.colors.card,
@@ -276,6 +322,9 @@ private fun HomeTopRow(
 
 private fun Modifier.androidxSemantics(description: String): Modifier =
     this.semantics { contentDescription = description }
+
+/** Narrower than this, the dashboard's top row drops the "?" so the child's name fits. */
+private val COMPACT_TOP_ROW = 360.dp
 
 /** A location older than this is labelled "location from …" rather than "updated …". */
 private const val STALE_LOCATION_MS = 10 * 60_000L

@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoSwitch
@@ -51,6 +53,10 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
+import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
+
+/** Bedtime 9:00 PM–7:00 AM every day; School 8:00 AM–3:00 PM Mon–Fri. */
+private val DEFAULTS = FocusSettings()
 
 /** Bottom-sheet editor body for both focus windows. */
 @Composable
@@ -61,9 +67,31 @@ fun FocusEditor(
     zones: ChildZones = ChildZones(),
     childName: String = "",
     onSetZone: (String) -> Unit = {},
+    /** Whether there are unsaved edits, so the sheet can ask before closing. */
+    onDirtyChange: (Boolean) -> Unit = {},
 ) {
     var bedtime by remember { mutableStateOf(initial.bedtime) }
     var school by remember { mutableStateOf(initial.school) }
+    var confirmLong by remember { mutableStateOf(false) }
+    val dirty = bedtime != initial.bedtime || school != initial.school
+    LaunchedEffect(dirty) { onDirtyChange(dirty) }
+    val save = { onSave(FocusSettings(bedtime = bedtime, school = school)) }
+    val longOnes = listOfNotNull(
+        ("Bedtime" to bedtime).takeIf { isLongWindow(bedtime) },
+        ("School" to school).takeIf { isLongWindow(school) },
+    )
+    if (confirmLong) {
+        val (name, window) = longOnes.firstOrNull() ?: ("" to bedtime)
+        ConfirmDialog(
+            title = "Block apps for ${windowMinutes(window) / MINUTES_PER_HOUR} hours a day?",
+            message = "$name runs from ${clock(window.startMinute)} to ${clock(window.endMinute)}, so " +
+                "${childName.ifBlank { "your child" }}'s apps would be blocked most of the day.",
+            confirmText = "Save anyway",
+            cancelText = "Change times",
+            onConfirm = { confirmLong = false; save() },
+            onDismiss = { confirmLong = false },
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -88,6 +116,7 @@ fun FocusEditor(
             tint = BEDTIME_TINT,
             title = "Bedtime",
             window = bedtime,
+            defaults = DEFAULTS.bedtime,
             installedApps = installedApps,
             onChange = { bedtime = it },
             modifier = Modifier.tourTarget("focus.bedtime"),
@@ -97,6 +126,7 @@ fun FocusEditor(
             tint = SCHOOL_TINT,
             title = "School",
             window = school,
+            defaults = DEFAULTS.school,
             installedApps = installedApps,
             onChange = { school = it },
             modifier = Modifier.tourTarget("focus.school"),
@@ -105,7 +135,9 @@ fun FocusEditor(
         TimeZoneRow(zones = zones, childName = childName, onSetZone = onSetZone)
         CupertinoPrimaryButton(
             text = "Save",
-            onClick = { onSave(FocusSettings(bedtime = bedtime, school = school)) },
+            // A window over ~16 hours (e.g. 12:01 AM to 12:00 AM) blocks the phone
+            // nearly all day: ask first.
+            onClick = { if (longOnes.isNotEmpty()) confirmLong = true else save() },
             modifier = Modifier.tourTarget("focus.save"),
         )
     }
@@ -117,6 +149,7 @@ private fun WindowEditor(
     tint: Color,
     title: String,
     window: FocusWindow,
+    defaults: FocusWindow,
     installedApps: List<InstalledApp>,
     onChange: (FocusWindow) -> Unit,
     modifier: Modifier = Modifier,
@@ -127,7 +160,17 @@ private fun WindowEditor(
 
     CupertinoCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The whole row is the switch, so TalkBack reads "Bedtime, switch, off"
+            // and tapping the name toggles it (the switch alone had no label).
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .toggleable(value = window.enabled, role = Role.Switch) { on ->
+                        onChange(if (on) switchedOn(window, defaults) else window.copy(enabled = false))
+                    },
+            ) {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
@@ -142,10 +185,7 @@ private fun WindowEditor(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).padding(start = Spacing.md),
                 )
-                CupertinoSwitch(
-                    checked = window.enabled,
-                    onCheckedChange = { onChange(window.copy(enabled = it)) },
-                )
+                CupertinoSwitch(checked = window.enabled, onCheckedChange = null)
             }
 
             if (window.enabled) {

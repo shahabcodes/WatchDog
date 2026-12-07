@@ -172,35 +172,53 @@ internal fun PendingAppsCard(
     }
 }
 
+/**
+ * The Prevent uninstall row. [adminActive] is the child phone's real device-admin
+ * state (null while unknown): the setting can be on here while the phone hasn't
+ * switched it on yet, and the row must say so rather than claim "On".
+ */
 @Composable
-internal fun ProtectionCard(blocked: Boolean, onClick: () -> Unit) {
+internal fun ProtectionCard(
+    blocked: Boolean,
+    adminActive: Boolean?,
+    childName: String,
+    onClick: () -> Unit,
+) {
+    val waiting = blocked && adminActive == false
+    val subtitle = when {
+        waiting -> "Waiting for ${phoneOf(childName)} to switch it on. Until then Shield can be removed."
+        blocked -> "A PIN is needed to remove Shield"
+        else -> "Tap to protect Shield"
+    }
+    val (chipText, chipColor) = when {
+        waiting -> "Not active yet" to AppTheme.colors.warn
+        blocked -> "On" to AppTheme.colors.success
+        else -> "Off" to AppTheme.colors.secondaryLabel
+    }
     CupertinoCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(AppTheme.colors.accent.copy(alpha = 0.15f)),
+                    .background((if (waiting) AppTheme.colors.warn else AppTheme.colors.accent).copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (blocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                    if (blocked && !waiting) Icons.Filled.Lock else Icons.Filled.LockOpen,
                     contentDescription = null,
-                    tint = AppTheme.colors.accent,
+                    tint = if (waiting) AppTheme.colors.warn else AppTheme.colors.accent,
                 )
             }
-            Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
+            Column(modifier = Modifier.weight(1f).padding(horizontal = Spacing.md)) {
                 Text("Prevent uninstall", style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    if (blocked) "A PIN is needed to remove Shield" else "Tap to protect Shield",
+                    subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                 )
             }
-            StatusChip(
-                text = if (blocked) "On" else "Off",
-                color = if (blocked) AppTheme.colors.success else AppTheme.colors.secondaryLabel,
-            )
+            StatusChip(text = chipText, color = chipColor)
         }
     }
 }

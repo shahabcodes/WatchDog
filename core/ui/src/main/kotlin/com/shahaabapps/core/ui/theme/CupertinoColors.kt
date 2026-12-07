@@ -29,6 +29,17 @@ data class CupertinoColors(
     val allowed: Color,
     val allowedBackground: Color,
     val warn: Color,
+    /**
+     * Text/icons on an [accent] fill (selected chips and segments, accent
+     * buttons). White on the light navy accent, deep navy on the dark theme's
+     * light-blue accent, where white was about 2:1.
+     */
+    val onAccent: Color = Color.White,
+    /**
+     * A surface that sits above [card], e.g. a selected segment's thumb. Lighter
+     * than the track in dark mode so the selection doesn't read backwards.
+     */
+    val raised: Color = card,
 ) {
     /** The accent hero gradient as a diagonal brush. */
     val heroBrush: Brush

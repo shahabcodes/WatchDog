@@ -93,7 +93,27 @@ internal fun batteryInsights(
     return out
 }
 
-/** Child device battery: level, charging/drain, last charge, and hourly history. */
+/** How many evenly spaced readings the expanded battery card lists besides highest/lowest. */
+private const val SPACED_READINGS = 4
+
+/**
+ * The expanded battery card's rows: "Highest", "Lowest", then a few readings
+ * spread across the period (oldest first, unlabelled).
+ */
+internal fun batteryReadings(hourly: List<BatterySample>): List<Pair<String, BatterySample>> {
+    if (hourly.isEmpty()) return emptyList()
+    val high = hourly.maxBy { it.percent }
+    val low = hourly.minBy { it.percent }
+    val step = ((hourly.size - 1) / (SPACED_READINGS - 1)).coerceAtLeast(1)
+    val spaced = (0 until hourly.size step step).map { hourly[it] }.take(SPACED_READINGS - 1) + hourly.last()
+    return buildList {
+        add("Highest" to high)
+        if (low != high) add("Lowest" to low)
+        spaced.distinct().forEach { add("" to it) }
+    }
+}
+
+/** Child device battery: level, charging/drain, last charge, and highest/lowest readings. */
 @Composable
 internal fun BatteryCard(
     percentNow: Int,
@@ -243,27 +263,17 @@ internal fun BatteryCard(
                         color = AppTheme.colors.secondaryLabel,
                     )
                 }
-                // Readable per-hour list (newest first) — expand only.
+                // Expanded: highest, lowest and a few readings across the period
+                // (a 24-row hour-by-hour list was too long to read).
                 if (expanded) {
                     HorizontalDivider(color = AppTheme.colors.separator, modifier = Modifier.padding(top = 4.dp))
-                    hourly.asReversed().forEachIndexed { i, sample ->
-                        // chronological "previous" is the next item in the reversed list
-                        val prev = hourly.asReversed().getOrNull(i + 1)
-                        val delta = prev?.let { sample.percent - it.percent }
+                    batteryReadings(hourly).forEach { (label, sample) ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                             Text(
-                                clock.format(Date(sample.atMillis)),
+                                clock.format(Date(sample.atMillis)).let { at -> if (label.isEmpty()) at else "$label · $at" },
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.weight(1f),
                             )
-                            if (delta != null && delta != 0) {
-                                Text(
-                                    if (delta > 0) "+$delta%" else "$delta%",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (delta > 0) AppTheme.colors.success else AppTheme.colors.secondaryLabel,
-                                    modifier = Modifier.padding(end = Spacing.sm),
-                                )
-                            }
                             Text(
                                 "${sample.percent}%",
                                 style = MaterialTheme.typography.bodyMedium,

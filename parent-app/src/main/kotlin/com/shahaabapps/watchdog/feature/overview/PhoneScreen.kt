@@ -79,6 +79,7 @@ fun PhoneScreen(
                         locationTimestampMillis = loc?.timestampMillis ?: 0L,
                         perms = state.permissions,
                         status = locStatus,
+                        permissionsShownBelow = state.permissions != null,
                     )
                 } }
             }
@@ -94,6 +95,7 @@ fun PhoneScreen(
                             perms,
                             showStorage = installGuardEnabled,
                             uninstallWanted = uninstallWanted,
+                            childName = state.childName,
                             onRequest = { viewModel.requestPermission(it) },
                         )
                     } }

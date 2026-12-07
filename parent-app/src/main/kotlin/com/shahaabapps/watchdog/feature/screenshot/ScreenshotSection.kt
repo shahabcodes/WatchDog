@@ -47,6 +47,10 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 /**
  * Dashboard "Screen" control: request a screenshot of the child's screen and browse
@@ -193,15 +197,36 @@ private fun CaptureButton(waiting: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         if (waiting) {
-            AppLoader(size = 18.dp, color = Color.White, strokeWidth = 2.dp)
+            AppLoader(size = 18.dp, color = AppTheme.colors.onAccent, strokeWidth = 2.dp)
         } else {
-            Text("Capture", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text("Capture", color = AppTheme.colors.onAccent, fontWeight = FontWeight.SemiBold)
         }
     }
 }
 
+/**
+ * A thumbnail's caption: "Today 3:20 PM", "Sat 3:20 PM" within the week, else
+ * "12 Mar 3:20 PM". Every shot from one day said "2d ago", so they couldn't be
+ * told apart.
+ */
+internal fun shotCaption(millis: Long, nowMillis: Long = System.currentTimeMillis(), locale: Locale = Locale.getDefault()): String {
+    val shot = Calendar.getInstance().apply { timeInMillis = millis }
+    val now = Calendar.getInstance().apply { timeInMillis = nowMillis }
+    val sameDay = shot.get(Calendar.YEAR) == now.get(Calendar.YEAR) &&
+        shot.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)
+    val time = SimpleDateFormat("h:mm a", locale).format(Date(millis))
+    return when {
+        sameDay -> "Today $time"
+        nowMillis - millis in 0 until WEEK_MS -> "${SimpleDateFormat("EEE", locale).format(Date(millis))} $time"
+        else -> "${SimpleDateFormat("d MMM", locale).format(Date(millis))} $time"
+    }
+}
+
+private const val WEEK_MS = 6 * 24 * 60 * 60_000L
+
 @Composable
 private fun Thumbnail(shot: LocalShot, onClick: () -> Unit) {
+    val caption = remember(shot.capturedAtMillis) { shotCaption(shot.capturedAtMillis) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
@@ -209,17 +234,17 @@ private fun Thumbnail(shot: LocalShot, onClick: () -> Unit) {
                 .height(210.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(AppTheme.colors.separator.copy(alpha = 0.3f))
-                .clickable(onClick = onClick),
+                .clickable(onClickLabel = "Open", onClick = onClick),
         ) {
             AsyncImage(
                 model = shot.file,
-                contentDescription = "Screenshot",
+                contentDescription = "Screenshot from $caption",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
         }
         Text(
-            relativeTime(shot.capturedAtMillis),
+            caption,
             style = MaterialTheme.typography.labelSmall,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(top = 4.dp),

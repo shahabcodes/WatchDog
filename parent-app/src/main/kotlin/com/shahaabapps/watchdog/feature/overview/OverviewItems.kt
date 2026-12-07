@@ -1,19 +1,27 @@
 package com.shahaabapps.watchdog.feature.overview
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.TrackingMode
+import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoDisclosure
 import com.shahaabapps.core.ui.components.CupertinoListRow
@@ -29,7 +37,7 @@ import com.shahaabapps.watchdog.feature.focus.FocusViewModel
 
 /** The "Location" section, shown only when the child's location needs the parent's attention. */
 @Composable
-internal fun LocationHealthSection(viewModel: OverviewViewModel, state: OverviewUiState) {
+internal fun LocationHealthSection(viewModel: OverviewViewModel, state: OverviewUiState, onOpenPhone: () -> Unit) {
     val healthLoc by viewModel.childLocation.collectAsStateWithLifecycle()
     val locStatus by viewModel.locationStatus.collectAsStateWithLifecycle()
     val health = locationHealth(
@@ -48,6 +56,8 @@ internal fun LocationHealthSection(viewModel: OverviewViewModel, state: Overview
                     locationTimestampMillis = healthLoc?.timestampMillis ?: 0L,
                     perms = state.permissions,
                     status = locStatus,
+                    // One line here; each problem with its fix is on the Phone screen.
+                    onOpenDetails = onOpenPhone,
                 )
             }
         }
@@ -107,8 +117,39 @@ internal fun RingSheet(onDismiss: () -> Unit, onRing: (message: String) -> Unit)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FocusSheet(focusVm: FocusViewModel, focus: FocusSettings, zones: ChildZones, childName: String, onDismiss: () -> Unit) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    // Unsaved changes: Back, dragging down or tapping outside asks first, as the
+    // Protection sheet does (they used to be dropped silently).
+    var dirty by remember { mutableStateOf(false) }
+    var askDiscard by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { value ->
+            if (value == SheetValue.Hidden && dirty) {
+                askDiscard = true
+                false
+            } else {
+                true
+            }
+        },
+    )
+    if (askDiscard) {
+        ConfirmDialog(
+            title = "Discard changes?",
+            message = "Your changes to Focus times haven't been saved.",
+            confirmText = "Discard",
+            cancelText = "Keep editing",
+            onConfirm = { askDiscard = false; dirty = false; onDismiss() },
+            onDismiss = { askDiscard = false },
+        )
+    }
+    ModalBottomSheet(
+        onDismissRequest = { if (dirty) askDiscard = true else onDismiss() },
+        sheetState = sheetState,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !dirty),
+        // Fully expanded, the drag handle would sit on the status-bar clock.
+        modifier = Modifier.statusBarsPadding(),
+    ) {
+        BackHandler(enabled = dirty) { askDiscard = true }
         TourLayer()
         val focusApps by focusVm.installedApps.collectAsStateWithLifecycle()
         FocusEditor(
@@ -121,6 +162,7 @@ internal fun FocusSheet(focusVm: FocusViewModel, focus: FocusSettings, zones: Ch
             zones = zones,
             childName = childName,
             onSetZone = focusVm::setZone,
+            onDirtyChange = { dirty = it },
         )
     }
 }

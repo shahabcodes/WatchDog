@@ -20,18 +20,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 
-/** An iOS-green toggle. */
+/**
+ * An iOS-style toggle. Pass a null [onCheckedChange] when the whole row is
+ * `toggleable` (so TalkBack reads the row's label with the switch state).
+ */
 @Composable
 fun CupertinoSwitch(
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
@@ -41,7 +43,9 @@ fun CupertinoSwitch(
         enabled = enabled,
         modifier = modifier,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = Color.White,
+            // Contrasts with the accent track in both themes (white on the dark
+            // theme's light-blue track was faint).
+            checkedThumbColor = AppTheme.colors.onAccent,
             checkedTrackColor = AppTheme.colors.accent,
             // Off was a pale track with a white thumb on a white card (well under 3:1):
             // an outlined track and a dark thumb show both that it's a switch and that it's off.

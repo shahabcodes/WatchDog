@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.DevicePermissions
@@ -108,7 +110,7 @@ private fun TrackSeg(label: String, selected: Boolean, modifier: Modifier = Modi
             label,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+            color = if (selected) AppTheme.colors.onAccent else MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -119,6 +121,7 @@ internal fun PermissionsCard(
     perms: DevicePermissions,
     showStorage: Boolean,
     uninstallWanted: Boolean,
+    childName: String,
     onRequest: (String) -> Unit,
 ) {
     val locationLabel = when {
@@ -137,7 +140,7 @@ internal fun PermissionsCard(
         "fullScreenAlarm" to perms.fullScreenAlarm,
         "storage" to (perms.storageAccess || !showStorage),
     ).firstOrNull { !it.second }?.first
-    CompositionLocalProvider(LocalFirstMissingPerm provides firstMissing) {
+    CompositionLocalProvider(LocalFirstMissingPerm provides firstMissing, LocalPhoneName provides phoneOf(childName)) {
         CupertinoCard {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 PermRow(Icons.Filled.LocationOn, "Location", perms.locationAlways, locationLabel, "location", onRequest)
@@ -183,7 +186,7 @@ internal fun PermissionsCard(
                     Icons.Filled.BatteryStd,
                     "Unrestricted battery",
                     perms.batteryUnrestricted,
-                    if (perms.batteryUnrestricted) "On" else "Off — may be killed in the background",
+                    if (perms.batteryUnrestricted) "On" else "Off — Shield may be stopped when the screen is off",
                     "battery",
                     onRequest,
                 )
@@ -229,6 +232,9 @@ internal fun missingPermissionCount(
 /** The permission key whose "Request" the walk-through spotlights (the first missing one). */
 private val LocalFirstMissingPerm = staticCompositionLocalOf<String?> { null }
 
+/** "Leo's phone", for the note under a sent request. */
+private val LocalPhoneName = staticCompositionLocalOf { "the phone" }
+
 @Composable
 private fun PermRow(
     icon: ImageVector,
@@ -241,43 +247,71 @@ private fun PermRow(
     neutral: Boolean = false,
 ) {
     var requested by remember(permKey, ok) { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(20.dp))
-        Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
-        }
-        if (!ok) {
-            Text(
-                if (requested) "Requested" else "Request",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (requested) AppTheme.colors.secondaryLabel else AppTheme.colors.accent,
-                modifier = Modifier
-                    .padding(end = Spacing.sm)
-                    .then(if (LocalFirstMissingPerm.current == permKey) Modifier.tourTarget("home.permRequest") else Modifier)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(enabled = !requested) { requested = true; onRequest(permKey) }
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(20.dp))
+            Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
+            }
+            if (!ok) {
+                RequestButton(
+                    title = title,
+                    requested = requested,
+                    spotlight = LocalFirstMissingPerm.current == permKey,
+                    onClick = { requested = true; onRequest(permKey) },
+                )
+            }
+            Icon(
+                when {
+                    neutral -> Icons.Filled.RemoveCircleOutline
+                    ok -> Icons.Filled.CheckCircle
+                    else -> Icons.Filled.Error
+                },
+                contentDescription = when {
+                    neutral -> "Not in use"
+                    ok -> "Granted"
+                    else -> "Not granted"
+                },
+                tint = when {
+                    neutral -> AppTheme.colors.secondaryLabel
+                    ok -> AppTheme.colors.success
+                    else -> AppTheme.colors.warn
+                },
+                modifier = Modifier.size(22.dp),
             )
         }
-        Icon(
-            when {
-                neutral -> Icons.Filled.RemoveCircleOutline
-                ok -> Icons.Filled.CheckCircle
-                else -> Icons.Filled.Error
-            },
-            contentDescription = when {
-                neutral -> "Not in use"
-                ok -> "Granted"
-                else -> "Not granted"
-            },
-            tint = when {
-                neutral -> AppTheme.colors.secondaryLabel
-                ok -> AppTheme.colors.success
-                else -> AppTheme.colors.warn
-            },
-            modifier = Modifier.size(22.dp),
-        )
+        if (requested) {
+            // What happens next: "Requested" alone left the parent wondering.
+            Text(
+                "Sent. ${LocalPhoneName.current.replaceFirstChar { it.uppercase() }} will get a notification to allow it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = AppTheme.colors.secondaryLabel,
+                modifier = Modifier.padding(start = 20.dp + Spacing.md, top = 2.dp),
+            )
+        }
     }
+}
+
+/**
+ * A real 48dp target that names what it asks for ("Request location"), with a
+ * gap on both sides so neighbouring buttons never touch.
+ */
+@Composable
+private fun RequestButton(title: String, requested: Boolean, spotlight: Boolean, onClick: () -> Unit) {
+    Text(
+        if (requested) "Requested" else "Request",
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        color = if (requested) AppTheme.colors.secondaryLabel else AppTheme.colors.accent,
+        modifier = Modifier
+            .padding(horizontal = Spacing.sm)
+            .then(if (spotlight) Modifier.tourTarget("home.permRequest") else Modifier)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(enabled = !requested, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = if (requested) "$title requested" else "Request ${title.lowercase()}" }
+            .heightIn(min = 48.dp)
+            .wrapContentHeight()
+            .padding(horizontal = 8.dp),
+    )
 }

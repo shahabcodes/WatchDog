@@ -53,7 +53,11 @@ fun AppIcon(
 ) {
     // Reuse an already-decoded icon instantly; otherwise decode once off the main
     // thread and cache it. The monogram shows until the bitmap is ready.
+    // produceState keeps its previous value when the key changes, so a reused slot
+    // (a row now showing a different app) must reset first, or it keeps showing
+    // the previous app's icon.
     val image by produceState<ImageBitmap?>(initialValue = base64?.let { cachedIcon(it) }, base64) {
+        value = base64?.let { cachedIcon(it) }
         if (value != null || base64 == null) return@produceState
         value = withContext(Dispatchers.Default) {
             runCatching {

@@ -34,7 +34,7 @@ class LocationHealthTest {
         val status = LocationStatus(state = "tracking", lastPublishMillis = now - 3 * min, updatedAtMillis = now - min)
         val h = locationHealth(true, now, now, goodPerms, status, now)
         assertTrue(h.healthy)
-        assertEquals("Location is updating normally — last sent 3m ago.", h.exact)
+        assertEquals("Location is updating normally — last sent 3 min ago.", h.exact)
         assertFalse(h.needsAttention)
     }
 
@@ -51,7 +51,7 @@ class LocationHealthTest {
     fun `a stale report means the service stopped running`() {
         val status = LocationStatus(state = "tracking", updatedAtMillis = now - 2 * 60 * min)
         val h = locationHealth(true, now, now, goodPerms, status, now)
-        assertTrue(h.exact!!.startsWith("Shield's location service stopped running 2h ago"))
+        assertTrue(h.exact!!.startsWith("Shield's location service stopped running 2 hr ago"))
         assertTrue(h.needsAttention)
     }
 
@@ -60,7 +60,7 @@ class LocationHealthTest {
         val status = LocationStatus(state = "stopped_app_removed", updatedAtMillis = now - 10 * min)
         val h = locationHealth(true, now, now, goodPerms, status, now)
         assertEquals(
-            "Shield's location service was stopped 10m ago because the app was swiped away from recent apps.",
+            "Shield's location service was stopped 10 min ago because the app was swiped away from recent apps.",
             h.exact,
         )
     }
@@ -77,7 +77,7 @@ class LocationHealthTest {
         val h = locationHealth(false, now - 3 * 24 * 60 * min, 0L, goodPerms, null, now)
         assertFalse(h.healthy)
         assertNull(h.exact)
-        assertEquals(listOf("Device looks offline — last seen 3d ago. It may be off or without internet."), h.hints)
+        assertEquals(listOf("Device looks offline — last seen 3 days ago. It may be off or without internet."), h.hints)
         assertTrue(h.needsAttention)
     }
 
@@ -100,7 +100,7 @@ class LocationHealthTest {
     @Test
     fun `online but an old fix and no report hints at it`() {
         val h = locationHealth(true, now, now - 45 * min, goodPerms, null, now)
-        assertEquals(listOf("The phone is online, but location last updated 45m ago."), h.hints)
+        assertEquals(listOf("The phone is online, but location last updated 45 min ago."), h.hints)
         assertTrue(h.needsAttention)
     }
 
@@ -118,10 +118,10 @@ class LocationHealthTest {
     fun `healthAgo labels`() {
         assertEquals("a while ago", healthAgo(0L, now))
         assertEquals("just now", healthAgo(now - 30_000L, now))
-        assertEquals("1m ago", healthAgo(now - min, now))
-        assertEquals("59m ago", healthAgo(now - 59 * min, now))
-        assertEquals("1h ago", healthAgo(now - 60 * min, now))
-        assertEquals("23h ago", healthAgo(now - (24 * 60 - 1) * min, now))
-        assertEquals("1d ago", healthAgo(now - 24 * 60 * min, now))
+        assertEquals("1 min ago", healthAgo(now - min, now))
+        assertEquals("59 min ago", healthAgo(now - 59 * min, now))
+        assertEquals("1 hr ago", healthAgo(now - 60 * min, now))
+        assertEquals("23 hr ago", healthAgo(now - (24 * 60 - 1) * min, now))
+        assertEquals("1 day ago", healthAgo(now - 24 * 60 * min, now))
     }
 }

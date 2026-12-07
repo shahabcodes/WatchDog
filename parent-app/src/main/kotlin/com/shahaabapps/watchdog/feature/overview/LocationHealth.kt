@@ -1,10 +1,14 @@
 package com.shahaabapps.watchdog.feature.overview
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
@@ -14,7 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.model.LocationStatus
@@ -49,16 +55,17 @@ internal fun locationHealth(
     perms: DevicePermissions?,
     status: LocationStatus?,
     now: Long = System.currentTimeMillis(),
+    skipPermissionRows: Boolean = false,
 ): LocationHealth {
     // The exact, factual cause (from the child's own pipeline report), if we have one.
-    val exact: String? = status?.let { s -> serviceCause(s, now) ?: fixCause(s, now) }
+    val exact: String? = status?.let { s -> serviceCause(s, now) ?: fixCause(s, locationTimestampMillis, now) }
 
     // Secondary heuristic hints from the reported device state (what to fix).
     val hints = buildList {
         if (!online && status == null) {
             add("Device looks offline — last seen ${healthAgo(lastSeenMillis, now)}. It may be off or without internet.")
         }
-        perms?.let { addAll(permissionHints(it)) }
+        perms?.let { addAll(permissionHints(it, skipPermissionRows)) }
         // Fallback when there's no exact report yet (e.g. child on an older build).
         if (status == null) staleFixHint(online, locationTimestampMillis, now)?.let(::add)
     }
@@ -84,20 +91,35 @@ private fun serviceCause(s: LocationStatus, now: Long): String? = when {
 }
 
 /** The service runs: what its last fix did (rejected, unsent, stale or fine). */
-private fun fixCause(s: LocationStatus, now: Long): String? = when {
+private fun fixCause(s: LocationStatus, locationTimestampMillis: Long, now: Long): String? = when {
     s.lastOutcome == "rejected_mock" ->
         "Shield is ignoring fake locations: a mock-GPS app on the phone is feeding made-up positions."
     s.lastOutcome == "write_failed" ->
         "Shield has a location fix but can't send it to you — a network or write error. Check the child's internet."
     s.lastOutcome == "rejected_low_accuracy" && (now - s.lastPublishMillis) > FIX_STALE_MS ->
-        "Shield is getting GPS fixes but they're too inaccurate to trust (last ≈${s.lastAccuracyMeters.toInt()} m) — usually " +
-            "weak signal indoors or power-saving GPS."
+        "Shield is getting locations but they're too rough to trust (last within about ${s.lastAccuracyMeters.toInt()} m) — " +
+            "usually weak signal indoors or power-saving GPS."
     s.lastFixMillis > 0 && (now - s.lastFixMillis) > FIX_STALE_MS ->
-        "Shield is running, but the phone's last GPS fix was ${healthAgo(s.lastFixMillis, now)}. Location (GPS) may be off, or " +
-            "the signal blocked."
+        staleFixCause(s.lastFixMillis, locationTimestampMillis, now)
     s.lastPublishMillis > 0 && (now - s.lastPublishMillis) <= FIX_STALE_MS ->
         "Location is updating normally — last sent ${healthAgo(s.lastPublishMillis, now)}."
     else -> null
+}
+
+/**
+ * The last precise reading is old. The map (and the dashboard hero) may show a
+ * newer, rougher network location: say both, so "15 min ago" up top and this
+ * card don't read as a contradiction.
+ */
+private fun staleFixCause(lastFixMillis: Long, locationTimestampMillis: Long, now: Long): String {
+    val precise = "Shield is running, but the phone's last precise location was ${healthAgo(lastFixMillis, now)}"
+    val newerOnMap = locationTimestampMillis > lastFixMillis + MINUTE_MS
+    return if (newerOnMap) {
+        "$precise; the map shows a rougher network location from ${healthAgo(locationTimestampMillis, now)}. Location (GPS) " +
+            "may be off, or the signal blocked."
+    } else {
+        "$precise. Location (GPS) may be off, or the signal blocked."
+    }
 }
 
 /** Without a report from the service: the phone is online but its last fix is old. */
@@ -110,15 +132,29 @@ private fun staleFixHint(online: Boolean, locationTimestampMillis: Long, now: Lo
     }
 }
 
-/** Device settings that stop background location, as fix hints. */
-private fun permissionHints(p: DevicePermissions): List<String> = buildList {
+/**
+ * Device settings that stop background location, as fix hints. [skipPermissionRows]
+ * leaves out the two the Phone screen's Permissions card already lists with a
+ * Request button.
+ */
+private fun permissionHints(p: DevicePermissions, skipPermissionRows: Boolean): List<String> = buildList {
     if (p.locationServicesOff) add("Location (GPS) is turned off on the device.")
-    if (!p.locationAlways) add("Location permission isn't “Allow all the time” — background updates won't work.")
-    if (p.powerSaveMode) add("Battery saver is on — it can pause background location.")
-    if (!p.batteryUnrestricted) add("Battery optimization isn't disabled for Shield — the system may stop it.")
+    if (!p.locationAlways && !skipPermissionRows) add(LOCATION_ALWAYS_HINT)
+    if (p.powerSaveMode) add("Battery saver is on, so it can pause background location.")
+    if (!p.batteryUnrestricted && !skipPermissionRows) add(BATTERY_HINT)
     if (p.backgroundRestricted) add("Background activity is restricted for Shield.")
 }
 
+private const val LOCATION_ALWAYS_HINT = "Location isn't allowed “all the time”, so it can't update in the background."
+private const val BATTERY_HINT = "Shield may be stopped when the screen is off (battery limits are on for it)."
+
+/**
+ * Why the child's location may be stale. On the dashboard ([onOpenDetails] set)
+ * it's a short summary leading to the Phone screen; there ([permissionsShownBelow])
+ * problems that have their own Permissions row with a Request button aren't
+ * repeated, so each problem shows once.
+ */
+@Suppress("LongParameterList")
 @Composable
 internal fun LocationHealthCard(
     online: Boolean,
@@ -126,11 +162,20 @@ internal fun LocationHealthCard(
     locationTimestampMillis: Long,
     perms: DevicePermissions?,
     status: LocationStatus?,
+    permissionsShownBelow: Boolean = false,
+    onOpenDetails: (() -> Unit)? = null,
 ) {
-    val (healthy, exact, hints) = locationHealth(online, lastSeenMillis, locationTimestampMillis, perms, status)
+    val (healthy, exact, hints) = locationHealth(
+        online, lastSeenMillis, locationTimestampMillis, perms, status, skipPermissionRows = permissionsShownBelow,
+    )
+    val permissionRowsMissing = permissionsShownBelow && perms != null && (!perms.locationAlways || !perms.batteryUnrestricted)
 
     CupertinoCard {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            if (onOpenDetails != null) {
+                LocationHealthSummary(healthy, exact, hints, onOpenDetails)
+                return@Column
+            }
             when {
                 healthy -> HealthRow(ok = true, text = exact ?: "Location is updating normally.")
                 exact != null -> HealthRow(ok = false, text = exact)
@@ -138,20 +183,48 @@ internal fun LocationHealthCard(
                 hints.isEmpty() -> HealthRow(ok = true, text = "Location is updating normally.")
                 else -> {} // only hints below
             }
-            if (!healthy) {
-                hints.forEach { HealthRow(ok = false, text = it) }
-                if (exact != null || hints.isNotEmpty()) {
-                    Text(
-                        "Fix on the child's phone: open Shield, allow location “all the time”, turn off battery saver, and set Shield to " +
-                            "unrestricted battery.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AppTheme.colors.secondaryLabel,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
+            if (!healthy) hints.forEach { HealthRow(ok = false, text = it) }
+            if (permissionRowsMissing) {
+                HealthRow(ok = false, text = "Some settings can stop location updates. Ask for them under Permissions below.")
+            }
+            if (!healthy && (exact != null || hints.isNotEmpty())) {
+                Text(
+                    "Fix on the child's phone: open Shield, allow location “all the time”, turn off battery saver, and set Shield to " +
+                        "unrestricted battery.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppTheme.colors.secondaryLabel,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
             }
         }
     }
+}
+
+/** Dashboard version: the main problem in one line; the rest, with fixes, on the Phone screen. */
+@Composable
+private fun LocationHealthSummary(healthy: Boolean, exact: String?, hints: List<String>, onOpenDetails: () -> Unit) {
+    val problems = if (healthy) emptyList() else listOfNotNull(exact) + hints
+    problems.firstOrNull()?.let { HealthRow(ok = false, text = it) }
+    if (problems.size > 1) {
+        Text(
+            if (problems.size == 2) "And 1 more problem" else "And ${problems.size - 1} more problems",
+            style = MaterialTheme.typography.bodySmall,
+            color = AppTheme.colors.secondaryLabel,
+            modifier = Modifier.padding(start = 20.dp + Spacing.md),
+        )
+    }
+    Text(
+        "See what to fix",
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = AppTheme.colors.accent,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onOpenDetails)
+            .heightIn(min = 48.dp)
+            .wrapContentHeight()
+            .padding(horizontal = 4.dp),
+    )
 }
 
 @Composable
@@ -171,15 +244,19 @@ private fun HealthRow(ok: Boolean, text: String) {
     }
 }
 
-/** Short "Xm/Xh/Xd ago" label for the health card. */
+/**
+ * "50 min ago" / "3 hr ago" / "2 days ago" for the health card. Written out: a
+ * bare "50m" read as 50 metres on a card about location.
+ */
 internal fun healthAgo(millis: Long, now: Long = System.currentTimeMillis()): String {
     if (millis <= 0) return "a while ago"
     val diff = now - millis
     val mins = diff / MINUTE_MS
     return when {
         mins < 1 -> "just now"
-        mins < MINUTES_PER_HOUR -> "${mins}m ago"
-        mins < MINUTES_PER_DAY -> "${mins / MINUTES_PER_HOUR}h ago"
-        else -> "${mins / MINUTES_PER_DAY}d ago"
+        mins < MINUTES_PER_HOUR -> "$mins min ago"
+        mins < MINUTES_PER_DAY -> "${mins / MINUTES_PER_HOUR} hr ago"
+        mins < 2 * MINUTES_PER_DAY -> "1 day ago"
+        else -> "${mins / MINUTES_PER_DAY} days ago"
     }
 }

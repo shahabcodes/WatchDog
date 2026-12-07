@@ -5,9 +5,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,10 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
@@ -46,7 +50,8 @@ internal fun QuickActions(
     onRefresh: () -> Unit,
     onFocus: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    // Equal heights: when one label wraps, the other tiles grow with it.
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.height(IntrinsicSize.Min)) {
         QuickActionTile("Ring", Icons.Filled.NotificationsActive, onClick = onRing, modifier = Modifier.weight(1f).tourTarget("home.ring"))
         QuickActionTile("Locate", Icons.Filled.MyLocation, onClick = onLocate, modifier = Modifier.weight(1f).tourTarget("home.locate"))
         QuickActionTile("Refresh", Icons.Filled.Refresh, onClick = onRefresh, modifier = Modifier.weight(1f).tourTarget("home.refresh"))
@@ -63,20 +68,33 @@ private fun QuickActionTile(
     primary: Boolean = false,
 ) {
     val bg = if (primary) AppTheme.colors.accent else AppTheme.colors.card
-    val labelColor = if (primary) Color.White else MaterialTheme.colorScheme.onBackground
+    val labelColor = if (primary) AppTheme.colors.onAccent else MaterialTheme.colorScheme.onBackground
     val iconTint = if (primary) AppTheme.colors.gold else AppTheme.colors.accent
+    // With larger text, "Focus times" wraps to two lines and the tile grows to fit
+    // (a fixed 80dp clipped "times" and pushed the icon to the top).
     Column(
         modifier = modifier
-            .height(80.dp)
+            .fillMaxHeight()
+            .heightIn(min = 80.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(bg)
             .then(if (primary) Modifier else Modifier.border(1.dp, AppTheme.colors.separator, RoundedCornerShape(20.dp)))
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, contentDescription = null, tint = iconTint)
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = labelColor, modifier = Modifier.padding(top = 8.dp))
+        Text(
+            label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = labelColor,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            lineHeight = 14.sp,
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }
 

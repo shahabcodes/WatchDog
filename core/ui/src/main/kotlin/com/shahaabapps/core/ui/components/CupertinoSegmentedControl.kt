@@ -67,7 +67,9 @@ fun CupertinoSegmentedControl(
             // Sliding thumb
             Surface(
                 shape = RoundedCornerShape(9.dp),
-                color = AppTheme.colors.card,
+                // Lighter than the track in both themes (the card colour was darker
+                // than the track in dark mode, so the selection read backwards).
+                color = AppTheme.colors.raised,
                 tonalElevation = 2.dp,
                 shadowElevation = 2.dp,
                 border = BorderStroke(1.5.dp, accent),

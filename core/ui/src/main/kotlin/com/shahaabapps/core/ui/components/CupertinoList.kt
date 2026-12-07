@@ -110,7 +110,9 @@ fun CupertinoListRow(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    // Two lines: one cut "Apps from outside the Play Store" to
+                    // "Apps from outside the Pl…" at the default font size.
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle != null) {

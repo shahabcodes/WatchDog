@@ -169,20 +169,20 @@ fun OverviewScreen(
             // protections and location problems (two different card styles before;
             // location showed even when all was well).
             state.permissions?.let { perms ->
-                val missing = missingProtections(perms, uninstallWanted)
-                if (missing.isNotEmpty()) {
+                val gaps = protectionGaps(perms, uninstallWanted)
+                if (gaps.isNotEmpty()) {
                     item(key = "protectionIncomplete") {
                         Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.protectionIncomplete")) {
                             ProtectionIncompleteCard(
                                 childName = state.childName,
-                                missing = missing,
-                                onRequestAdmin = { viewModel.requestPermission("admin") }.takeIf { uninstallWanted && !perms.adminActive },
+                                gaps = gaps,
+                                onRequest = { viewModel.requestPermission(it) },
                             )
                         }
                     }
                 }
             }
-            item(key = "locationHealth") { LocationHealthSection(viewModel, state) }
+            item(key = "locationHealth") { LocationHealthSection(viewModel, state, onOpenPhone) }
             // Screen time today.
             item(key = "screentime") {
                 Box(Modifier.padding(horizontal = Spacing.lg).dashReveal().tourTarget("home.screentime")) {
@@ -213,7 +213,7 @@ fun OverviewScreen(
             // Screen capture.
             item(key = "screen") {
                 Box(Modifier.padding(horizontal = Spacing.lg)) {
-                    DashSection("Screen", guide = FeatureGuides.SCREENSHOTS) {
+                    DashSection("Screenshots", guide = FeatureGuides.SCREENSHOTS) {
                         ScreenshotSection()
                     }
                 }
@@ -237,6 +237,8 @@ fun OverviewScreen(
                     DashSection("Protection") {
                         ProtectionCard(
                             blocked = protection.uninstallBlocked,
+                            adminActive = state.permissions?.adminActive,
+                            childName = state.childName,
                             onClick = { showProtectionSheet = true },
                         )
                     }

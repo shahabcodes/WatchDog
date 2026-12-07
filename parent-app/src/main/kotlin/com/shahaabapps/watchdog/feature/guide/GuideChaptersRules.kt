@@ -34,8 +34,9 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "\"View screenshots\" in an app's rule, to see them by visit. They stay on the server for 3 days and on your phone for " +
                 "14."),
             step("Daily limit", "Pick \"15m\", \"30m\", \"1h\", \"2h\" or \"3h\" as the most time per day, or \"No limit\"."),
-            step("Allowed hours", "Tap \"Add hours\" to add a window, which starts as 8:00 AM – 11:00 AM. Tap a time to change it, or X " +
-                "to remove the window. Outside these windows the app is blocked."),
+            step("Times", "Choose \"Only allow during\" or \"Block during\", then tap \"Add times\" to add a window, which starts " +
+                "as 8:00 AM – 11:00 AM. Tap a time to change it, or X to remove the window. With \"Only allow during\" the app works " +
+                "only inside these windows; with \"Block during\" it's off inside them."),
             step("Save or remove", "Tap \"Save\" to send the rule to your child's phone. To clear a rule, tap \"Remove rule\", then " +
                 "\"Remove\"."),
         ),
@@ -101,9 +102,9 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("New apps", "New apps your child installs are blocked, or work with a screenshot every minute, until you decide (choose " +
                 "which in Protection). They appear on the Dashboard under \"NEW APPS TO REVIEW\", where you tap \"Keep supervised\", " +
                 "\"Allow\" or \"Block\"."),
-            step("Block pop-up and split-screen view", "Choose \"Off\", \"Bedtime & school\" or \"Always\": while it's on, an app your " +
-                "child opens in a pop-up window, split screen or picture-in-picture is covered and closed, so blocked apps can't hide " +
-                "there."),
+            step("Block pop-up and split-screen view", "Choose \"Allow pop-ups\", \"Block during Focus times\" or \"Always " +
+                "block\": when blocked, an app your child opens in a pop-up window, split screen or picture-in-picture is covered and " +
+                "closed, so blocked apps can't hide there."),
             step("Choose your alerts", "Under \"Alerts\", turn \"Protection turned off\", \"Date or time changed\", \"Fake GPS\", " +
                 "\"Travelling\" and \"Not checking in\" on or off. \"Protection turned off\" also covers USB debugging being turned on " +
                 "and a parent's phone waiting for approval on your child's phone."),
@@ -196,8 +197,11 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Map style", "Pick \"3D\", \"Standard\", \"Bright\", \"Muted\", \"Dark\" or \"Auto\" (dark at night). Every map in " +
                 "Watch Dog uses your choice."),
             step("Reset password", "Tap \"Reset password\", then \"Send link\", to email yourself a link for setting a new password."),
-            step("Sign out", "\"Sign out\" works at once, without asking first. This phone stops getting alerts, and your children's " +
-                "phones stop sharing data with it. Signing back in on the same phone doesn't need a new approval on your child's phone."),
+            step("Sign out", "Under ACCOUNT, \"Sign out\" asks first, then signs you out. This phone stops getting alerts, and your " +
+                "children's phones stop sharing data with it. Signing back in on the same phone doesn't need a new approval on your " +
+                "child's phone."),
+            step("Help", "\"Walk-through\" shows every control on the real screens, \"App guide\" opens these chapters, and " +
+                "\"Diagnostics\" keeps a log that helps fix problems."),
             step("About", "Scroll down to see your version number and \"What's new\"."),
         ),
         tip = "Appearance and map style are saved on this phone only. \"Log out\" in the Your children sheet does the same as \"Sign " +
@@ -263,7 +267,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Locked settings", "With \"Lock Shield's settings\" on, opening those pages sends them back to the home screen with " +
                 "\"Shield settings are locked. Ask a parent to unlock them.\""),
         ),
-        tip = "To remove Shield, open Me → SET UP, tap \"Enter PIN\" next to \"Allow removal\" on the \"Uninstall protection\" card, and " +
+        tip = "To remove Shield, open Me → Protection setup, tap \"Enter PIN\" next to \"Allow removal\" on the \"Uninstall " +
+            "protection\" card, and " +
             "enter your PIN. This gives a 2-minute window and switches off uninstall protection; if Shield isn't removed, tap \"Enable\" " +
             "on \"Protect this app\" again.",
     ),

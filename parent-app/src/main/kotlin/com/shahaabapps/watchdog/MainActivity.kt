@@ -1,8 +1,12 @@
 package com.shahaabapps.watchdog
 
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -15,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -39,7 +44,14 @@ class MainActivity : ComponentActivity() {
     // Read inside setContent (snapshot state) and cleared once handled.
     private val pendingDeepLink = mutableStateOf<RequestDeepLink?>(null)
 
+    // Phones stay upright: every screen is a tall column under a map hero with a
+    // floating tab bar, and in landscape the hero and bar leave almost no room for
+    // content. Tablets (and Android 16's large-screen rule) keep rotating.
+    @SuppressLint("SourceLockedOrientationActivity")
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (resources.configuration.smallestScreenWidthDp < TABLET_MIN_WIDTH_DP) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         pendingDeepLink.value = parseDeepLink(intent)
@@ -49,6 +61,10 @@ class MainActivity : ComponentActivity() {
             val accentPalette by themeViewModel.accentPalette.collectAsStateWithLifecycle()
 
             AppTheme(themeMode = themeMode, accentPalette = accentPalette) {
+                // Status and navigation bar icons follow Watch Dog's own Appearance
+                // (resolved, so "System" tracks the phone), not the phone's theme.
+                val dark = MaterialTheme.colorScheme.background.luminance() < HALF
+                LaunchedEffect(dark) { applySystemBars(dark) }
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
@@ -62,6 +78,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun applySystemBars(dark: Boolean) {
+        val transparent = Color.TRANSPARENT
+        enableEdgeToEdge(
+            statusBarStyle = if (dark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent),
+            navigationBarStyle = if (dark) {
+                SystemBarStyle.dark(DARK_NAV_SCRIM)
+            } else {
+                SystemBarStyle.light(LIGHT_NAV_SCRIM, DARK_NAV_SCRIM)
+            },
+        )
     }
 
     override fun onStop() {
@@ -118,6 +146,15 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra(WatchdogMessagingService.EXTRA_REQUEST_ID)
         intent.removeExtra(WatchdogMessagingService.EXTRA_ACTION)
         return RequestDeepLink(childId = childId, requestId = requestId, action = action)
+    }
+
+    private companion object {
+        const val HALF = 0.5f
+        const val TABLET_MIN_WIDTH_DP = 600
+
+        // The scrims androidx uses behind 3-button navigation (gesture navigation draws none).
+        val LIGHT_NAV_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+        val DARK_NAV_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
 }
 

@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.diagnostics
 
 import android.content.Intent
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,7 +52,12 @@ fun DiagnosticsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
-    val clock = remember { SimpleDateFormat("MMM d HH:mm:ss", Locale.getDefault()) }
+    // The phone's 12/24-hour choice, as everywhere else in the app.
+    val clock = remember(context) {
+        val locale = Locale.getDefault()
+        val skeleton = if (DateFormat.is24HourFormat(context)) "MMMdHHmmss" else "MMMdhmmssa"
+        SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+    }
     LaunchedEffect(Unit) { viewModel.refresh() }
 
     Column(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
@@ -87,12 +93,13 @@ fun DiagnosticsScreen(
                     onClick = viewModel::refresh,
                     modifier = Modifier.weight(1f).tourTarget("diag.refresh"),
                 )
-                CupertinoPrimaryButton(
+                CupertinoTextButton(
                     text = "Copy",
                     onClick = { clipboard.setText(AnnotatedString(viewModel.exportText())) },
                     modifier = Modifier.weight(1f).tourTarget("diag.copy"),
                 )
-                CupertinoTextButton(
+                // Sharing is how a parent sends a report, so it's the main action.
+                CupertinoPrimaryButton(
                     text = "Share",
                     onClick = {
                         val send = Intent(Intent.ACTION_SEND).apply {

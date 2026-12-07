@@ -258,14 +258,14 @@ fun ParentShell(
         guidePrefs.markSeen()
         if (!navController.popBackStack("guide?tour={tour}", inclusive = true)) navController.popBackStack()
     }
-    // A chapter's "Show me": leave the guide and run that feature's live guide,
-    // which moves to its screen by itself.
+    // A chapter's "Show me": run that feature's live guide, which opens its screen
+    // on top of the chapter, so Back afterwards returns to the chapter.
     val showFeatureGuide: (String) -> Unit = { id ->
-        exitGuide()
         if (id == FeatureGuides.INSTALLS) {
             navController.navigate("installguard/$lastChildId?guide=true") { launchSingleTop = true }
         } else if (!tour.active) {
-            tour.start(FeatureGuides.steps(id))
+            tourNavigator.keepStack = true
+            tour.start(FeatureGuides.steps(id)) { tourNavigator.keepStack = false }
         }
     }
 

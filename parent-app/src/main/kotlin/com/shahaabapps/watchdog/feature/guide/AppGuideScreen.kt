@@ -67,7 +67,7 @@ import com.shahaabapps.watchdog.R
 
 /**
  * The guide's index ("App guide"): search plus every chapter grouped by section.
- * With [showCover] (first launch, "Take the tour") a full-navy cover comes first.
+ * With [showCover] (first launch) a full-navy cover comes first.
  */
 @Composable
 fun AppGuideIndexScreen(
@@ -90,7 +90,7 @@ fun AppGuideIndexScreen(
                 eyebrow = "APP GUIDE",
                 headline = "Every screen,\nexplained.",
                 subtitle = "${AppGuideContent.chapters.size} short chapters",
-                primaryText = "Start the tour",
+                primaryText = "Read all chapters",
                 onPrimary = { coverVisible = false; onOpenChapter(firstChapter) },
                 secondaryText = "Browse chapters",
                 onSecondary = { coverVisible = false },
@@ -175,7 +175,7 @@ fun AppGuideIndexScreen(
     }
 }
 
-/** The navy "Take the tour" card at the top of the index, styled like Home's banners. */
+/** The navy "Read all chapters" card at the top of the index, styled like Home's banners. */
 @Composable
 private fun TourCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -194,7 +194,7 @@ private fun TourCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             modifier = Modifier.size(48.dp),
         )
         Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Take the tour", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("Read all chapters", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text(
                 "${AppGuideContent.chapters.size} short chapters, start to finish",
                 color = LighthouseColors.Subtitle,

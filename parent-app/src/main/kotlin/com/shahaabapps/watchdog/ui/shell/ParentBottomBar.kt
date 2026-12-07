@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.ui.shell
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,16 +18,34 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+
+/** Which tabs show their label: all of them, only the selected one (bigger text), or none. */
+private enum class LabelMode { All, Selected, None }
+
+private val ICON_SIZE = 20.dp
+private val ICON_GAP = 6.dp
+private val PAD_WIDE = 18.dp
+private val PAD_NARROW = 12.dp
+private val LABEL_STYLE = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold)
+
+// With only the selected label showing, it gets this many shares of the width to the others' one.
+private const val SELECTED_WEIGHT = 2f
 
 @Composable
 internal fun ParentBottomBar(currentTab: String, onSelect: (Tab) -> Unit) {
@@ -42,35 +61,79 @@ internal fun ParentBottomBar(currentTab: String, onSelect: (Tab) -> Unit) {
             .fillMaxWidth()
             .tourTarget("nav.bar"),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            modifier = Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 8.dp),
-        ) {
-            Tab.entries.forEach { tab ->
-                val selected = currentTab == tab.route
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(if (selected) Color(0xFFF5B83D) else Color.Transparent)
-                        .selectable(selected = selected, role = Role.Tab) { onSelect(tab) }
-                        .padding(horizontal = if (selected) 18.dp else 12.dp),
-                ) {
-                    // Icons with the labels, as in Shield's bar: quicker to recognise.
-                    val ink = if (selected) Color(0xFF00133F) else Color(0xFFC7D3F0)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(tab.icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            tab.label,
-                            fontSize = 14.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            color = ink,
-                        )
+        BoxWithConstraints(Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 8.dp)) {
+            val mode = labelMode(maxWidth)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Tab.entries.forEach { tab ->
+                    val selected = currentTab == tab.route
+                    val weight = if (mode == LabelMode.Selected && selected) SELECTED_WEIGHT else 1f
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(weight)) {
+                        BarTab(tab, selected, mode, onSelect)
                     }
                 }
+            }
+        }
+    }
+}
+
+// Large text or display size: the labels stop fitting side by side, so first only
+// the selected tab keeps its label, then (very large) the bar shows icons alone.
+@Composable
+private fun labelMode(width: Dp): LabelMode {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(width, density) {
+        val widest = with(density) {
+            Tab.entries.maxOf { measurer.measure(it.label, LABEL_STYLE, maxLines = 1).size.width.toDp() }
+        }
+        val chrome = ICON_SIZE + ICON_GAP
+        val slots = Tab.entries.size
+        when {
+            widest + chrome + PAD_WIDE * 2 <= width / slots -> LabelMode.All
+            widest + chrome + PAD_NARROW * 2 <= width * SELECTED_WEIGHT / (slots - 1 + SELECTED_WEIGHT) -> LabelMode.Selected
+            else -> LabelMode.None
+        }
+    }
+}
+
+@Composable
+private fun BarTab(tab: Tab, selected: Boolean, mode: LabelMode, onSelect: (Tab) -> Unit) {
+    val showLabel = mode == LabelMode.All || (mode == LabelMode.Selected && selected)
+    val pad = if (selected && mode == LabelMode.All) PAD_WIDE else PAD_NARROW
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (selected) Color(0xFFF5B83D) else Color.Transparent)
+            .selectable(selected = selected, role = Role.Tab) { onSelect(tab) }
+            .padding(horizontal = pad),
+    ) {
+        // Icons with the labels, as in Shield's bar: quicker to recognise.
+        val ink = if (selected) Color(0xFF00133F) else Color(0xFFC7D3F0)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // Without its label, the icon names the tab for TalkBack.
+            Icon(
+                tab.icon,
+                contentDescription = if (showLabel) null else tab.label,
+                tint = ink,
+                modifier = Modifier.size(ICON_SIZE),
+            )
+            if (showLabel) {
+                Spacer(Modifier.width(ICON_GAP))
+                Text(
+                    tab.label,
+                    fontSize = 14.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    color = ink,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

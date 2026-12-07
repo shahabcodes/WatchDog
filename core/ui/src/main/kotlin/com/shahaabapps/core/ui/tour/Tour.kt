@@ -95,6 +95,11 @@ class TourController {
     internal val bounds = mutableStateMapOf<String, Rect>()
     private val targets = HashMap<String, TargetEntry>()
     internal val seekers = ArrayList<TourSeeker>()
+    internal val scanners = ArrayList<suspend () -> Unit>()
+
+    // Ids that attached while the opening scan ran (see [prune]); null outside it.
+    private var seen: MutableSet<String>? = null
+    private var scanPending = false
 
     // Full-screen layers (sheets, menus) stacked over the shell; the top one draws.
     internal val layers = mutableStateListOf<Any>()
@@ -111,6 +116,7 @@ class TourController {
         this.onEnd = onEnd
         index = 0
         ready = false
+        scanPending = true
         move(0, 1)
     }
 
@@ -133,6 +139,8 @@ class TourController {
         onEnd = null
         request = null
         ready = false
+        scanPending = false
+        seen = null
         scene = null
         steps = emptyList()
         callback?.invoke(exit)
@@ -148,15 +156,28 @@ class TourController {
         snapshotFlow { request }.collectLatest { req -> if (req != null) settle(req, navigator()) }
     }
 
-    // Finds the requested step's target, or skips (in the same direction) any
-    // step whose control never shows up — e.g. a card that needs data the child
-    // hasn't sent yet.
+    // Finds the requested step's target. A step whose control never shows up
+    // (e.g. a card that needs data the child hasn't sent yet) is dropped from the
+    // tour, so the "N/M" counter has no gaps; the move carries on in the same
+    // direction. If the steps after the last one shown all turn out missing, that
+    // step comes back as the last one, with "Done".
     private suspend fun settle(req: Request, nav: TourNavigator) {
+        if (scanPending) {
+            scanPending = false
+            prune(nav)
+            if (!active) return
+        }
         var i = req.index
         var direction = req.direction
         while (active) {
             if (i < 0) { i = 0; direction = 1 }
-            val step = steps.getOrNull(i) ?: run { end(TourExit.Done); return }
+            if (i > steps.lastIndex) {
+                // Ran off the end: show the last remaining step (now with "Done").
+                if (steps.isEmpty() || req.index == 0) { end(TourExit.Done); return }
+                i = steps.lastIndex
+                direction = -1
+            }
+            val step = steps[i]
             index = i
             scene = step.scene
             step.screen?.let { if (!nav.isOn(it)) nav.open(it) }
@@ -164,9 +185,40 @@ class TourController {
                 ready = true
                 return
             }
-            i += direction
+            steps = steps.filterIndexed { n, _ -> n != i }
+            if (steps.isEmpty()) { end(TourExit.Done); return }
+            // Forward: the next step has moved into slot i. Back: step to the one before.
+            if (direction < 0) i--
         }
     }
+
+    // Before the first step: pages once through the opening screen's list and drops
+    // that screen's steps whose control isn't there at all, so the counter's total
+    // is right from "1/N" and the last step shown says "Done". Steps that need a
+    // scene (a sheet, a mode) or another screen are left for [settle] to check.
+    private suspend fun prune(nav: TourNavigator) {
+        val home = steps.first().screen
+        if (home != null && !nav.isOn(home)) {
+            nav.open(home)
+            delay(SCAN_SETTLE_MS)
+        }
+        val found = HashSet(targets.keys)
+        seen = found
+        try {
+            scanners.lastOrNull()?.invoke()
+        } finally {
+            seen = null
+        }
+        var screen = home
+        val kept = steps.filter { step ->
+            screen = step.screen ?: screen
+            step.scene != null || screen != home || step.target in found
+        }
+        // Nothing of this screen showed up: likely still loading, so keep them all.
+        if (kept.isNotEmpty() && kept.any { it.target in found }) steps = kept
+    }
+
+    private fun visible(id: String): Rect? = bounds[id]?.takeIf { it.width > 1f && it.height > 1f }
 
     private suspend fun locate(id: String): Boolean {
         var waited = 0L
@@ -175,21 +227,25 @@ class TourController {
         var last: Rect? = null
         while (true) {
             val entry = targets[id]
-            if (entry != null) {
-                if (!revealed) {
+            val now = visible(id)
+            when {
+                entry != null && !revealed -> {
                     revealed = true
                     entry.reveal()
-                    delay(FRAME_MS)
                 }
-                // Wait for it to stop moving (a sheet sliding in, a list settling).
-                val now = bounds[id]?.takeIf { it.width > 1f && it.height > 1f }
-                if (now != null && now == last) return true
-                last = now
-            } else if (!sought && waited >= SEEK_AFTER_MS) {
-                // Not composed: probably further down a lazy list.
-                sought = true
-                seekers.lastOrNull()?.invoke { id in targets }
-                continue
+                entry != null && now != null -> {
+                    // Wait for it to stop moving (a sheet sliding in, a list settling).
+                    if (now == last) return true
+                    last = now
+                }
+                !sought && waited >= SEEK_AFTER_MS && bounds[id] == null -> {
+                    // Not on screen: further down a lazy list, either not composed or
+                    // only prefetched (composed but never placed, so it can't scroll
+                    // itself into view). Page until it's placed, then bring it fully in.
+                    sought = true
+                    seekers.lastOrNull()?.invoke { visible(id) != null }
+                    revealed = false
+                }
             }
             delay(FRAME_MS)
             waited += FRAME_MS
@@ -198,6 +254,7 @@ class TourController {
 
     internal fun attach(id: String, entry: TargetEntry) {
         targets[id] = entry
+        seen?.add(id)
     }
 
     internal fun detach(id: String, entry: TargetEntry) {
@@ -212,7 +269,8 @@ class TourController {
     }
 
     private companion object {
-        const val LOCATE_TIMEOUT_MS = 1_500L
+        const val LOCATE_TIMEOUT_MS = 2_500L
+        const val SCAN_SETTLE_MS = 250L
         const val SEEK_AFTER_MS = 300L
         const val FRAME_MS = 32L
     }
@@ -288,8 +346,22 @@ fun TourScroller(state: LazyListState) {
                 pageThrough(state, found)
             }
         }
+        // Pages through the whole list once, then puts it back where it was.
+        val scanner: suspend () -> Unit = {
+            val item = state.firstVisibleItemIndex
+            val offset = state.firstVisibleItemScrollOffset
+            state.scrollToItem(0)
+            delay(SEEK_SETTLE_MS)
+            pageThrough(state) { false }
+            state.scrollToItem(item, offset)
+            delay(SEEK_SETTLE_MS)
+        }
         tour.seekers += seeker
-        onDispose { tour.seekers -= seeker }
+        tour.scanners += scanner
+        onDispose {
+            tour.seekers -= seeker
+            tour.scanners -= scanner
+        }
     }
 }
 

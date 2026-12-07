@@ -43,6 +43,7 @@ import com.shahaabapps.core.ui.components.Avatar
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -52,6 +53,7 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.QrImageDecoder
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
+import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.feature.kids.MergePhonesDialog
 import com.shahaabapps.watchdog.feature.kids.groupKids
 import com.shahaabapps.watchdog.feature.kids.phoneLabel
@@ -126,7 +128,7 @@ internal fun ManageChildrenScreen(
         pendingReconnectId = childId
         scanLauncher.launch(
             ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt("Scan the QR on the reinstalled Shield").setBeepEnabled(false)
+                .setPrompt("Scan the code on the reinstalled Shield").setBeepEnabled(false)
                 .setOrientationLocked(false),
         )
     }
@@ -155,7 +157,11 @@ internal fun ManageChildrenScreen(
     val listState = rememberLazyListState()
     TourScroller(listState)
     Column(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
-        SimpleHeader(title = "Children", onBack = onBack, guide = FeatureGuides.CHILDREN)
+        // The same header as Phone, Notifications and Settings; its guide starts here,
+        // not on the dashboard's child sheet.
+        GuardianHeader(title = "Manage children", onBack = onBack) {
+            ShowMeHowButton(FeatureGuides.CHILDREN, from = "manage")
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxWidth(),
@@ -248,7 +254,7 @@ internal fun ManageChildrenScreen(
             item {
                 Text(
                     "Shield reinstalled on a child's phone? Don't add it as a new child: use ⋮ → \"Restore reinstalled phone\" on that " +
-                        "child and scan its QR. Its places, rules and history stay.",
+                        "child and scan its code. Its places, rules and history stay.",
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.padding(vertical = Spacing.sm),

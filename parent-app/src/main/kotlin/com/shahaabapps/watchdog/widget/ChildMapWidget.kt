@@ -41,6 +41,14 @@ import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
 import androidx.glance.unit.ColorProvider as FixedColor
 
+/** An old location's "Seen" line: a light amber that reads on the dark scrim. */
+private val Amber = FixedColor(Color(0xFFFFC266))
+
+/** Most characters of the name in the bottom row, by widget size. */
+private const val NARROW_NAME_CHARS = 10
+private const val NAME_CHARS = 14
+private const val LARGE_NAME_CHARS = 18
+
 /** A child's live spot on a street map, with when it was seen and their battery. */
 class ChildMapWidget : GlanceAppWidget() {
     override val sizeMode = RESPONSIVE
@@ -162,22 +170,30 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
                     else -> {
                         Avatar(child.name, child.kidKey, if (narrow) 26 else if (large) 44 else 38)
                         Spacer(GlanceModifier.width(if (narrow) 8.dp else 10.dp))
+                        // The name takes what's left and is shortened to fit, so the
+                        // battery pill always keeps its place.
                         Column(modifier = GlanceModifier.defaultWeight()) {
                             Text(
-                                child.name,
+                                fitName(child.name, if (narrow) NARROW_NAME_CHARS else if (large) LARGE_NAME_CHARS else NAME_CHARS),
                                 style = TextStyle(
                                     color = White,
                                     fontSize = if (narrow) 14.sp else if (large) 19.sp else 17.sp,
                                     fontWeight = FontWeight.Bold,
                                 ),
                                 maxLines = 1,
+                                modifier = GlanceModifier.fillMaxWidth(),
                             )
                             // When the location was taken (not when the widget last
-                            // refreshed), as a clock time that stays true between redraws.
+                            // refreshed), as a clock time that stays true between redraws;
+                            // amber once it's over 10 minutes old, as in the app.
                             Text(
                                 seenLine(child, narrow),
-                                style = TextStyle(color = WhiteSoft, fontSize = if (narrow) 11.sp else 12.sp),
+                                style = TextStyle(
+                                    color = if (isLocationStale(child)) Amber else WhiteSoft,
+                                    fontSize = if (narrow) 11.sp else 12.sp,
+                                ),
                                 maxLines = 1,
+                                modifier = GlanceModifier.fillMaxWidth(),
                             )
                         }
                         if (!narrow && child.batteryPercent > 0) Battery(child)

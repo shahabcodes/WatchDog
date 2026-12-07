@@ -126,4 +126,12 @@ class AppsTextTest {
         // An allowance on an app with no limits changes nothing.
         assertNull(appStatus(row(), 5L, clock))
     }
+
+    @Test
+    fun `supervised reads as Protection does at the default rate`() {
+        assertTrue(supervisedDescription().contains("a screenshot about once a minute while it's open"))
+        assertEquals("about every 5 minutes", watchRate(300))
+        assertEquals("about twice a minute", watchRate(30))
+        assertEquals("about 4 times a minute", watchRate(15))
+    }
 }

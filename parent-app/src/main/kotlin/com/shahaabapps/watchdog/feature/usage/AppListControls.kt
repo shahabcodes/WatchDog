@@ -16,6 +16,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoTextButton
+import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
@@ -136,4 +139,36 @@ internal fun SortMenu(sort: AppSort, onSort: (AppSort) -> Unit, modifier: Modifi
             }
         }
     }
+}
+
+/**
+ * Watch Dog's choice chip, for the Apps filters and the rules sheet: navy when
+ * selected, with a check so the choice doesn't rest on colour alone, in the
+ * app's own typeface.
+ */
+@Composable
+internal fun RuleChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, fontFamily = AppFonts.body, fontWeight = FontWeight.SemiBold) },
+        leadingIcon = if (selected) {
+            { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+        } else {
+            null
+        },
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = AppTheme.colors.card,
+            labelColor = MaterialTheme.colorScheme.onBackground,
+            selectedContainerColor = AppTheme.colors.accent,
+            selectedLabelColor = Color.White,
+            selectedLeadingIconColor = Color.White,
+        ),
+        modifier = modifier,
+    )
 }

@@ -47,6 +47,14 @@ class MergeHistoryTest {
         assertEquals(listOf(now - 50), rows.map { it.atMillis })
     }
 
+    @Test fun foldsAnAttemptIntoTheAskThatFollowedIt() {
+        val ask = TimeRequest(id = "r", appPackage = "com.app", childId = "c", createdAtMillis = now - 170, status = RequestStatus.PENDING)
+        val rows = mergeHistory(emptyList(), listOf(ask), listOf(blocked(now - 200)), 0, now)
+        assertEquals(0, rows.size)
+        val later = ask.copy(createdAtMillis = now - 200 + 2 * ASK_FOLDS_ATTEMPT_MS)
+        assertEquals(1, mergeHistory(emptyList(), listOf(later), listOf(blocked(now - 200)), 0, now).size)
+    }
+
     @Test fun emptyInputsGiveEmptyHistory() {
         assertEquals(emptyList<FeedRow>(), mergeHistory(emptyList(), emptyList(), emptyList(), 0, now))
     }

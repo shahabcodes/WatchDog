@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.alerts
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
@@ -27,17 +29,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.GeofenceTransition
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.BellLog
 
-/** One card of history rows (places, answered asks, blocked attempts), divided by hairlines. */
+/**
+ * One card of history rows (places, answered asks, blocked attempts), divided by
+ * hairlines. Rows about an app lead with it and show its icon ([icons]: package
+ * to Base64 PNG); the header already names the child, so rows don't.
+ */
 @Composable
-internal fun FeedCard(rows: List<FeedRow>, modifier: Modifier = Modifier) {
+internal fun FeedCard(rows: List<FeedRow>, icons: Map<String, String>, modifier: Modifier = Modifier) {
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = AppTheme.colors.card,
@@ -48,8 +56,8 @@ internal fun FeedCard(rows: List<FeedRow>, modifier: Modifier = Modifier) {
             rows.forEachIndexed { i, row ->
                 when (row) {
                     is FeedRow.Place -> AlertRow(row.item)
-                    is FeedRow.Answered -> AnsweredRow(row.request)
-                    is FeedRow.Blocked -> BlockedRow(row.attempt)
+                    is FeedRow.Answered -> AnsweredRow(row.request, icons[row.request.appPackage])
+                    is FeedRow.Blocked -> BlockedRow(row.attempt, icons[row.attempt.appPackage])
                 }
                 if (i != rows.lastIndex) {
                     Box(
@@ -69,33 +77,36 @@ private fun AlertRow(item: AlertItem) {
     val event = item.event
     val entered = event.transition == GeofenceTransition.ENTER
     FeedLine(
-        icon = if (entered) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout,
-        highlight = entered,
+        lead = { StatusTile(if (entered) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout, entered) },
         title = placeAlertTitle(entered, item.known, item.placeName),
         detail = listOf(timeLabel(event.timestampMillis), item.phone),
     )
 }
 
-/** An answered ask: what was asked, what was decided and when ("Not now · 2:09 PM"). */
+/** An answered ask: what was asked, app first, then what was decided and when ("Not now · 2:09 PM"). */
 @Composable
-private fun AnsweredRow(request: TimeRequest) {
+private fun AnsweredRow(request: TimeRequest, icon: String?) {
     val approved = request.status == RequestStatus.APPROVED
-    val asked = AskText.asks(request.kind, request.appLabel, request.minutes).replaceFirst("asks", "asked")
+    val status = if (approved) Icons.Filled.CheckCircle else Icons.Filled.Cancel
     FeedLine(
-        icon = if (approved) Icons.Filled.CheckCircle else Icons.Filled.Cancel,
-        highlight = approved,
-        title = "${LocalAsker.current} $asked",
-        detail = listOf(answeredDecision(approved, request.grantUntilMillis), timeLabel(request.respondedAtMillis), request.phone),
+        lead = {
+            if (AskText.isAboutApp(request.kind, request.appLabel)) AppTile(icon, request.appLabel, status, approved)
+            else StatusTile(status, approved)
+        },
+        title = AskText.cardTitle(request.kind, request.appLabel, request.minutes),
+        detail = listOf(answeredDetail(approved, request.grantUntilMillis, request.respondedAtMillis, request.phone)),
     )
 }
 
-/** "Leo tried to open Chrome" (blocked, and why). */
+/** "Chrome — tried to open" (blocked, and why). */
 @Composable
-private fun BlockedRow(attempt: BellLog.Attempt) {
+private fun BlockedRow(attempt: BellLog.Attempt, icon: String?) {
     FeedLine(
-        icon = Icons.Filled.Block,
-        highlight = false,
-        title = blockedTitle(LocalAsker.current, attempt.label, attempt.reason),
+        lead = {
+            if (attempt.label.isNotBlank()) AppTile(icon, attempt.label, Icons.Filled.Block, highlight = false)
+            else StatusTile(Icons.Filled.Block, highlight = false)
+        },
+        title = blockedTitle(attempt.label, attempt.reason),
         detail = listOf(
             attempt.reason,
             attemptsLabel(attempt.count, attempt.reason),
@@ -104,32 +115,68 @@ private fun BlockedRow(attempt: BellLog.Attempt) {
     )
 }
 
+/** A tinted tile with a status icon, for rows not about one app. */
 @Composable
-private fun FeedLine(icon: ImageVector, highlight: Boolean, title: String, detail: List<String>) {
+private fun StatusTile(icon: ImageVector, highlight: Boolean) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(42.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(
+                if (highlight) AppTheme.colors.accent.copy(alpha = 0.16f)
+                else AppTheme.colors.separator.copy(alpha = 0.5f),
+            ),
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (highlight) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** The app's icon, as on the ask cards, with a small status badge on its corner. */
+@Composable
+private fun AppTile(icon: String?, label: String, status: ImageVector, highlight: Boolean) {
+    Box(modifier = Modifier.size(46.dp)) {
+        AppIcon(icon, label, size = 42.dp)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(AppTheme.colors.card)
+                .border(1.5.dp, AppTheme.colors.card, CircleShape),
+        ) {
+            Icon(
+                status,
+                contentDescription = null,
+                tint = if (highlight) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeedLine(lead: @Composable () -> Unit, title: String, detail: List<String>) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(
-                    if (highlight) AppTheme.colors.accent.copy(alpha = 0.16f)
-                    else AppTheme.colors.separator.copy(alpha = 0.5f),
-                ),
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (highlight) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        lead()
         Spacer(Modifier.size(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 detail.filter { it.isNotBlank() }.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,

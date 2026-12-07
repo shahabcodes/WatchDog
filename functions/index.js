@@ -628,7 +628,8 @@ exports.notifyChildRequest = onDocumentCreated(
         break;
       case "EXTEND_BEDTIME": body = minutes > 0 ? `Asks to stay up ${minutes} more minutes` : "Asks to stay up later"; break;
       default:
-        body = minutes <= 0 ? "Asks for more time" : hasApp ? `Asks for ${minutes} more minutes on it` : `Asks for ${minutes} more minutes`;
+        body = minutes <= 0 ? (hasApp ? "Asks for more time on it" : "Asks for more time on all apps")
+          : hasApp ? `Asks for ${minutes} more minutes on it` : `Asks for ${minutes} more minutes on all apps`;
     }
     // Only a plain package name goes in the push (it opens that app's rule sheet).
     const appPackage = typeof data.appPackage === "string" && /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/.test(data.appPackage) &&

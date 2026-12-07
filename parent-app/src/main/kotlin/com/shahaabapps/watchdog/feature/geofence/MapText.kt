@@ -92,13 +92,25 @@ internal fun placeDetail(geofence: Geofence): String =
 internal fun placeEventTitle(entered: Boolean, savedName: String?, eventName: String): String =
     "${if (entered) "Arrived at" else "Left"} ${savedName ?: eventName.ifBlank { "a place" }}"
 
-/** The Today sheet's header: "3 places · 4.2 km", or that there were no trips. */
-internal fun daySummary(placesCount: Int, distanceKm: Double, dateLabel: String): String =
-    if (placesCount == 0 && distanceKm < NO_TRIP_KM) {
-        "No trips ${if (dateLabel == "Today") "yet today" else "this day"}"
-    } else {
-        "$placesCount place${if (placesCount == 1) "" else "s"} · ${"%.1f".format(distanceKm)} km"
+/**
+ * The Today sheet's header: "3 places · 4.2 km", "Stayed at 1 place" when they
+ * barely moved (no "0.0 km"), or that there were no trips.
+ */
+internal fun daySummary(placesCount: Int, distanceKm: Double, dateLabel: String): String {
+    val places = "$placesCount place${if (placesCount == 1) "" else "s"}"
+    return when {
+        placesCount == 0 && distanceKm < NO_TRIP_KM -> "No trips ${if (dateLabel == "Today") "yet today" else "this day"}"
+        distanceKm < SHOWN_KM -> "Stayed at $places"
+        else -> "$places · ${"%.1f".format(distanceKm)} km"
     }
+}
+
+/** What TalkBack says for the Places button: "Places, 2 saved". */
+internal fun placesButtonDescription(count: Int): String =
+    if (count == 0) "Places, none saved yet" else "Places, $count saved"
+
+/** Distances under this would read "0.0 km", so they aren't shown. */
+private const val SHOWN_KM = 0.1
 
 /** "12 min · 3.1 km" travel between an older stop and the newer one above it. */
 internal fun legLabel(newer: TravelStop, older: TravelStop): String {

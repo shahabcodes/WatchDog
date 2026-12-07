@@ -86,7 +86,8 @@ internal fun HistorySheet(
     onScrub: (Float) -> Unit,
     onSpeedChange: (Float) -> Unit,
     onFocus: (Double, Double) -> Unit,
-    onSaveAsPlace: (Double, Double) -> Unit,
+    /** "+ Save as place" on a stop: where it is and its address (if known). */
+    onSaveAsPlace: (Double, Double, String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Collapsed by default so the sheet stays small; tap the header to expand
@@ -220,11 +221,13 @@ internal fun HistorySheet(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp).tourTarget("today.speed"),
                 ) {
-                    val canStep = stopFractions.isNotEmpty()
-                    StepButton(Icons.Filled.SkipPrevious, "Previous stop", enabled = canStep) {
+                    // Off at the ends: nothing before the first stop or after the last.
+                    val at = progress.value
+                    StepButton(Icons.Filled.SkipPrevious, "Previous stop", enabled = hasStopBefore(stopFractions, at)) {
                         onScrub(previousStopFraction(stopFractions, progress.value))
                     }
-                    // A 48dp segmented control, so the unselected speeds don't look disabled.
+                    // A 48dp segmented control, so the unselected speeds don't look disabled;
+                    // the selected one is navy like Live / Today.
                     val speeds = listOf(1f, 2f, 4f)
                     SingleChoiceSegmentedButtonRow(
                         modifier = Modifier.weight(1f).padding(horizontal = Spacing.sm),
@@ -235,15 +238,23 @@ internal fun HistorySheet(
                                 onClick = { onSpeedChange(s) },
                                 shape = SegmentedButtonDefaults.itemShape(i, speeds.size),
                                 icon = {},
+                                colors = SegmentedButtonDefaults.colors(
+                                    activeContainerColor = AppTheme.colors.accent,
+                                    activeContentColor = Color.White,
+                                    activeBorderColor = AppTheme.colors.accent,
+                                    inactiveContainerColor = AppTheme.colors.card,
+                                    inactiveContentColor = MaterialTheme.colorScheme.onSurface,
+                                    inactiveBorderColor = AppTheme.colors.separator,
+                                ),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
-                                    .semantics { contentDescription = "Speed ${s.toInt()} times" },
+                                    .semantics { contentDescription = speedDescription(s) },
                             ) {
                                 Text("${s.toInt()}×", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
-                    StepButton(Icons.Filled.SkipNext, "Next stop", enabled = canStep) {
+                    StepButton(Icons.Filled.SkipNext, "Next stop", enabled = hasStopAfter(stopFractions, at)) {
                         onScrub(nextStopFraction(stopFractions, progress.value))
                     }
                 }
@@ -287,7 +298,7 @@ internal fun HistorySheet(
                                 leg = leg,
                                 number = numbers[item.stop.id],
                                 onSaveAsPlace = if (item.placeName == null && !item.current) {
-                                    { onSaveAsPlace(item.stop.latitude, item.stop.longitude) }
+                                    { onSaveAsPlace(item.stop.latitude, item.stop.longitude, item.address) }
                                 } else {
                                     null
                                 },

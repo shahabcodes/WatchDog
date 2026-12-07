@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.shahaabapps.watchdog.MainActivity
@@ -128,8 +129,46 @@ internal object WatchdogNotifications {
             .setContentIntent(pending)
             .build()
         // One notification per child and app: a later attempt replaces it.
-        val tag = "blocked:$childId:${appPackage ?: eventId}"
-        runCatching { NotificationManagerCompat.from(context).notify(tag, 0, notification) }
+        runCatching { NotificationManagerCompat.from(context).notify(blockedTag(childId, appPackage ?: eventId), 0, notification) }
+    }
+
+    /** The tag of the blocked-app alert for [childId] and [appPackage]. */
+    fun blockedTag(childId: String, appPackage: String) = "blocked:$childId:$appPackage"
+
+    /** How close an ask and a blocked attempt on the same app must be to count as one. */
+    private const val FOLD_MS = 60_000L
+
+    private fun activeNotifications(context: Context) =
+        runCatching { context.getSystemService(NotificationManager::class.java)?.activeNotifications }
+            .getOrNull().orEmpty()
+
+    /**
+     * An ask sent from the block screen right after an attempt on the same app:
+     * the "tried to open" alert gives way to the ask, so the parent gets one
+     * notification, not two.
+     */
+    fun foldAttemptIntoAsk(context: Context, childId: String, appPackage: String) {
+        val tag = blockedTag(childId, appPackage)
+        val now = System.currentTimeMillis()
+        if (activeNotifications(context).any { it.tag == tag && now - it.postTime <= FOLD_MS }) {
+            runCatching { NotificationManagerCompat.from(context).cancel(tag, 0) }
+        }
+    }
+
+    /** True when an ask about [appPackage] from [childId] was posted under a minute ago (the attempt is part of it). */
+    fun askJustPosted(context: Context, childId: String, appPackage: String): Boolean {
+        val now = System.currentTimeMillis()
+        return activeNotifications(context).any {
+            it.notification.extras.getString(EXTRA_APP_PACKAGE) == appPackage &&
+                it.notification.extras.getString(EXTRA_CHILD_ID) == childId &&
+                now - it.postTime <= FOLD_MS
+        }
+    }
+
+    /** Marks an ask's notification with the phone and app it's about, for [askJustPosted]. */
+    private fun askExtras(childId: String, appPackage: String?) = Bundle().apply {
+        putString(EXTRA_CHILD_ID, childId)
+        if (appPackage != null) putString(EXTRA_APP_PACKAGE, appPackage)
     }
 
     /**
@@ -165,6 +204,7 @@ internal object WatchdogNotifications {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pending)
+            .addExtras(askExtras(childId, appPackage))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(requestId.hashCode(), notification) }
     }
@@ -210,6 +250,7 @@ internal object WatchdogNotifications {
         requestId: String,
         title: String,
         body: String,
+        appPackage: String? = null,
     ) {
         ensureRequestChannel(context)
         val notification = NotificationCompat.Builder(context, REQUEST_CHANNEL_ID)
@@ -222,6 +263,7 @@ internal object WatchdogNotifications {
             .setContentIntent(requestIntent(context, childId, requestId, ACTION_VIEW))
             .addAction(0, "Approve", requestIntent(context, childId, requestId, ACTION_APPROVE))
             .addAction(0, "Not now", requestIntent(context, childId, requestId, ACTION_REJECT))
+            .addExtras(askExtras(childId, appPackage))
             .build()
         runCatching {
             NotificationManagerCompat.from(context).notify(requestId.hashCode(), notification)

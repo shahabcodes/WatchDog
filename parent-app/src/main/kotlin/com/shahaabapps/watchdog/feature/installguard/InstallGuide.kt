@@ -39,12 +39,12 @@ object InstallGuide {
     val steps: List<TourStep> = listOf(
         step(
             "installs.enable", "Turn it on",
-            "Switch on \"Control sideloaded installs\". Shield then stops the apps you pick from being installed " +
-                "or updated from outside the Play Store. Play Store installs and updates aren't affected.",
+            "Switch on \"Block apps from outside the Play Store\". Shield then stops the apps you pick from being " +
+                "installed or updated from outside the Play Store. Play Store installs and updates aren't affected.",
         ),
         step(
             "installs.mode", "Block some, or allow some",
-            "Off: only the apps you pick are blocked. On: only the apps you pick can be sideloaded, and every " +
+            "Off: only the apps you pick are blocked. On: only the apps you pick can come from outside the Play Store, and every " +
                 "other app is blocked, updates included. Shield and system apps are never blocked.",
         ),
         step(

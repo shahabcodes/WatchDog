@@ -98,6 +98,18 @@ internal fun previousStopFraction(fractions: List<Float>, current: Float): Float
 internal fun nextStopFraction(fractions: List<Float>, current: Float): Float =
     fractions.firstOrNull { it > current + STEP_EPSILON } ?: 1f
 
+/** "Previous stop" has somewhere to go: the playhead isn't at the start. */
+internal fun hasStopBefore(fractions: List<Float>, current: Float): Boolean =
+    fractions.isNotEmpty() && current > STEP_EPSILON
+
+/** "Next stop" has somewhere to go: the playhead isn't at the end. */
+internal fun hasStopAfter(fractions: List<Float>, current: Float): Boolean =
+    fractions.isNotEmpty() && current < 1f - STEP_EPSILON
+
+/** What TalkBack says for a playback speed: "Normal speed", "2 times speed". */
+internal fun speedDescription(speed: Float): String =
+    if (speed == 1f) "Normal speed" else "${speed.toInt()} times speed"
+
 /** The playback moment for a 0..1 [progress] through the day's [rangeMs]. */
 internal fun playbackTime(startMs: Long, progress: Float, rangeMs: Long): Long =
     startMs + (progress * rangeMs).toLong()

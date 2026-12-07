@@ -129,9 +129,13 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             // Opens the app's rule sheet, where the hours are, with Remove / Keep.
             WatchdogNotifications.showLiftHoursNotification(this, childId, appPackage, requestId, title, body)
         } else {
-            WatchdogNotifications.showRequestNotification(this, childId, requestId, title, body)
+            WatchdogNotifications.showRequestNotification(this, childId, requestId, title, body, appPackage)
         }
-        if (appPackage != null) addAppIcon(childId, requestId, appPackage)
+        if (appPackage != null) {
+            // Asked from the block screen: the "tried to open" alert just before is part of this ask.
+            WatchdogNotifications.foldAttemptIntoAsk(this, childId, appPackage)
+            addAppIcon(childId, requestId, appPackage)
+        }
     }
 
     /**
@@ -208,17 +212,22 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                     count = attempt?.count ?: 1,
                 ),
             )
-            if (attempt == null || label == null) {
-                WatchdogNotifications.showBlockAttemptNotification(
+            // An ask from the block screen that arrived first already says it all.
+            val pkg = attempt?.packageName?.ifBlank { null }
+            val asked = pkg != null && WatchdogNotifications.askJustPosted(this@WatchdogMessagingService, childId, pkg)
+            when {
+                asked -> Unit
+                attempt == null || label == null -> WatchdogNotifications.showBlockAttemptNotification(
                     this@WatchdogMessagingService, childId, null, eventId,
                     "$childName tried to open a blocked app", "Tap to see their app rules.",
                 )
-            } else {
-                val (title, body) = blockAttemptPushText(childName, label, attempt.reason, attempt.count)
-                WatchdogNotifications.showBlockAttemptNotification(
-                    this@WatchdogMessagingService, childId, attempt.packageName.ifBlank { null }, eventId,
-                    title, body,
-                )
+                else -> {
+                    val (title, body) = blockAttemptPushText(childName, label, attempt.reason, attempt.count)
+                    WatchdogNotifications.showBlockAttemptNotification(
+                        this@WatchdogMessagingService, childId, attempt.packageName.ifBlank { null }, eventId,
+                        title, body,
+                    )
+                }
             }
             pruneOldAttempts(childId)
         }

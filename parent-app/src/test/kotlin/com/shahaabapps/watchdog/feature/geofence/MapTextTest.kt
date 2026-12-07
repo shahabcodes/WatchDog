@@ -94,6 +94,7 @@ class MapTextTest {
         assertEquals("No trips this day", daySummary(0, 0.0, "Mon, Mar 2"))
         assertEquals("0 places · 0.3 km", daySummary(0, 0.3, "Today"))
         assertEquals("1 place · 4.2 km", daySummary(1, 4.21, "Today"))
+        assertEquals("Stayed at 1 place", daySummary(1, 0.02, "Today"))
         assertEquals("3 places · 12.0 km", daySummary(3, 12.0, "Today"))
     }
 

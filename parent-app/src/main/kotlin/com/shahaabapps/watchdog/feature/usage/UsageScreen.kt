@@ -1,28 +1,27 @@
 package com.shahaabapps.watchdog.feature.usage
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,8 +38,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.Avatar
+import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.Hero
 import com.shahaabapps.core.ui.components.HeroIconButton
 import com.shahaabapps.core.ui.theme.AppFonts
@@ -120,18 +122,7 @@ fun UsageScreen(
                                 modifier = Modifier.padding(end = Spacing.sm),
                             )
                         }
-                        Text(
-                            child?.let { "${possessive(it.name)} apps" } ?: "Apps",
-                            fontFamily = AppFonts.display,
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.6).sp,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-                        )
-                        Spacer(Modifier.weight(1f))
+                        AppsTitle(child?.name, Modifier.weight(1f))
                         ShowMeHowButton(FeatureGuides.APPS)
                     }
                     Text(
@@ -171,23 +162,18 @@ fun UsageScreen(
                     onValueChange = viewModel::setQuery,
                     modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("activity.search"),
                 )
-                // Scrolls edge to edge, padded inside, so the last chip isn't clipped by the margin.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = Spacing.lg),
+                // Scrolls edge to edge, padded inside (contentPadding), so the last
+                // chip keeps the margin at the end instead of touching the screen edge.
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = Spacing.lg),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
-                    AppFilter.entries.forEach { f ->
-                        FilterChip(
+                    items(AppFilter.entries, key = { it.name }) { f ->
+                        RuleChip(
                             selected = state.filter == f,
                             onClick = { viewModel.setFilter(f) },
-                            label = { Text(f.label) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = AppTheme.colors.accent,
-                                selectedLabelColor = Color.White,
-                            ),
+                            label = f.label,
                         )
                     }
                 }
@@ -250,14 +236,43 @@ fun UsageScreen(
     val hoursAsks by viewModel.hoursAsks.collectAsStateWithLifecycle()
     val current = editing
     if (current != null) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        // Unsaved changes: Back, dragging down or tapping outside ask first, as
+        // Protection does, instead of silently dropping the edit.
+        var ruleDirty by remember(current.app.packageName) { mutableStateOf(false) }
+        var askDiscard by remember(current.app.packageName) { mutableStateOf(false) }
+        val sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { value ->
+                if (value == SheetValue.Hidden && ruleDirty) {
+                    askDiscard = true
+                    false
+                } else {
+                    true
+                }
+            },
+        )
+        if (askDiscard) {
+            ConfirmDialog(
+                title = "Discard changes?",
+                message = "Your changes to ${current.app.label.ifBlank { "this app" }}'s rule haven't been saved.",
+                confirmText = "Discard",
+                cancelText = "Keep editing",
+                onConfirm = { askDiscard = false; ruleDirty = false; editing = null },
+                onDismiss = { askDiscard = false },
+            )
+        }
         ModalBottomSheet(
-            onDismissRequest = { editing = null },
+            onDismissRequest = { if (ruleDirty) askDiscard = true else editing = null },
             sheetState = sheetState,
+            // The app's own background, not Material's tinted sheet surface.
+            containerColor = AppTheme.colors.groupedBackground,
+            // Back would skip the check above and drop the changes.
+            properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !ruleDirty),
             // Fully expanded, the sheet would otherwise slide under the status bar
             // (drag handle over the clock).
             modifier = Modifier.statusBarsPadding(),
         ) {
+            BackHandler(enabled = ruleDirty) { askDiscard = true }
             TourLayer()
             RuleEditor(
                 app = current.app,
@@ -287,7 +302,38 @@ fun UsageScreen(
                     viewModel.clearRule(current.app.packageName)
                     editing = null
                 },
+                onDirtyChange = { ruleDirty = it },
             )
+        }
+    }
+}
+
+/**
+ * "Leo's apps" on one line using the row's width; a long name is shortened, never
+ * "apps" ("Leopold Maxi…'s apps").
+ */
+@Composable
+private fun AppsTitle(name: String?, modifier: Modifier = Modifier) {
+    val style = TextStyle(
+        fontFamily = AppFonts.display,
+        fontSize = 30.sp,
+        lineHeight = 36.sp,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = (-0.6).sp,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    val full = name?.let { "${possessive(it)} apps" } ?: "Apps"
+    Row(
+        modifier = modifier.semantics(mergeDescendants = true) {
+            heading()
+            contentDescription = full
+        },
+    ) {
+        if (name == null) {
+            Text(full, style = style, maxLines = 1)
+        } else {
+            Text(name, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text("'s apps", style = style, maxLines = 1, softWrap = false)
         }
     }
 }

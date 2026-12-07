@@ -21,6 +21,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -172,6 +177,12 @@ fun GeofenceScreen(
             },
         )
 
+        // Until the map's style and tiles are in: a "Loading map…" cover instead of a
+        // blank beige screen, and a note when it can't load (offline).
+        MapLoadingCover(controller, Modifier.fillMaxSize())
+        // Keeps the status-bar icons readable over map labels.
+        StatusBarScrim(Modifier.align(Alignment.TopCenter))
+
         WaitingForFixCard(
             show = !historyMode && childLocation == null,
             modifier = Modifier.align(Alignment.Center).padding(horizontal = Spacing.xl),
@@ -245,9 +256,10 @@ fun GeofenceScreen(
                 onScrub = { playback.playing = false; scope.launch { progress.snapTo(it) } },
                 onSpeedChange = { playback.speed = it },
                 onFocus = { la, ln -> runCatching { controller.animateTo(la, ln, 17.0) } },
-                onSaveAsPlace = { la, ln ->
-                    // Jump to Live and open the add-place sheet prefilled at this stop.
-                    draft.saveStopAsPlace(la, ln)
+                onSaveAsPlace = { la, ln, address ->
+                    // The New place sheet pinned at this stop (drawn on the live map),
+                    // named by its address; closing it unsaved comes back to Today.
+                    draft.saveStopAsPlace(la, ln, address)
                     historyMode = false
                 },
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -264,7 +276,8 @@ fun GeofenceScreen(
                     .fillMaxWidth(),
             )
         } else {
-            // Places list FAB
+            // Places list FAB, named for TalkBack ("Places, 2 saved"), not just "Button".
+            val placesLabel = placesButtonDescription(geofences.size)
             ExtendedFloatingActionButton(
                 onClick = { showList = true },
                 icon = { Icon(Icons.Filled.Place, contentDescription = null) },
@@ -272,7 +285,12 @@ fun GeofenceScreen(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = Spacing.lg, bottom = BOTTOM_LANE)
-                    .tourTarget("map.places"),
+                    .tourTarget("map.places")
+                    .clearAndSetSemantics {
+                        contentDescription = placesLabel
+                        role = Role.Button
+                        onClick(label = "Open places") { showList = true; true }
+                    },
             )
         }
 
@@ -289,6 +307,7 @@ fun GeofenceScreen(
         draft = draft,
         childName = child?.name,
         onLeaveToday = { historyMode = false },
+        onBackToToday = { historyMode = true },
         onSaveCircle = { name, lat, lng, radius, trigger, icon, active ->
             viewModel.saveGeofence(name, lat, lng, radius, trigger, icon, active)
         },

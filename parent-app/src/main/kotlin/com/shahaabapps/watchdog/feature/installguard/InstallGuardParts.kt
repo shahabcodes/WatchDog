@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -27,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.AppIcon
@@ -163,5 +167,34 @@ internal fun AppToggleRow(
             }
         }
         CupertinoSwitch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+/** "Block apps from outside the Play Store on Leo's phone": plain words, and whose phone. */
+internal fun guardTitle(childName: String?): String =
+    "Block apps from outside the Play Store on " +
+        (childName?.trim()?.ifBlank { null }?.let { "$it's phone" } ?: "your child's phone")
+
+/**
+ * A settings row that is one switch: tapping anywhere toggles it, and the title
+ * is the switch's name for TalkBack. The title wraps instead of being cut off.
+ */
+@Composable
+internal fun SwitchRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .heightIn(min = Spacing.rowMinHeight)
+            .padding(horizontal = Spacing.md, vertical = 10.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
+        }
+        // TalkBack reads the row (title, state); the switch isn't a second, unnamed stop.
+        CupertinoSwitch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.clearAndSetSemantics {})
     }
 }

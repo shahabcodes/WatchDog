@@ -14,7 +14,9 @@
             android:layout_marginStart="8dp" android:background="@drawable/widget_count"
             android:paddingStart="8dp" android:paddingTop="2dp" android:paddingEnd="8dp" android:paddingBottom="2dp"
             android:text="1" android:textColor="#FF00133F" android:textSize="12sp" android:textStyle="bold" />
-        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+        <!-- A spacer: RemoteViews can't inflate a plain View, so the picker showed "Can't load widget". -->
+        <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"
+            tools:ignore="UselessLeaf" />
         <ImageView android:layout_width="32dp" android:layout_height="32dp"
             android:background="@drawable/widget_btn_secondary" android:padding="8dp"
             android:src="@drawable/ic_widget_refresh" android:tint="#FF00133F" android:contentDescription="@null"

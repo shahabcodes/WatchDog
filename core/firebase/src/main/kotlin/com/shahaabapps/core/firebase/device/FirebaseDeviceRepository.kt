@@ -15,6 +15,7 @@ import com.shahaabapps.core.model.LocationStatus
 import com.shahaabapps.core.model.RingCommand
 import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.model.TravelStop
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -52,12 +53,25 @@ class FirebaseDeviceRepository @Inject constructor(
     override fun observeLocation(childId: String): Flow<ChildLocation?> = callbackFlow {
         // Warm this child's data key so encrypted coordinates decrypt synchronously
         // in the listener below.
-        authRepository.currentUserIdOrNull()?.let { e2ee.warmDataKey(childId, it) }
+        val viewer = authRepository.currentUserIdOrNull()
+        viewer?.let { e2ee.warmDataKey(childId, it) }
         val registration = live(childId).document(LOCATION).addSnapshotListener { snapshot, error ->
             if (error != null) {
                 trySend(null); return@addSnapshotListener
             }
-            trySend(snapshot?.takeIf { it.exists() }?.toLocation(childId))
+            val doc = snapshot?.takeIf { it.exists() }
+            val location = doc?.toLocation(childId)
+            if (location == null && doc?.getString("e") != null) {
+                // Sealed but not openable right now (keys still loading): load them and
+                // try again, keeping the last location on screen meanwhile. Sending null
+                // showed the crossed-out location until the child wrote a new one.
+                launch {
+                    viewer?.let { runCatching { e2ee.warmDataKey(childId, it) } }
+                    doc.toLocation(childId)?.let { trySend(it) }
+                }
+                return@addSnapshotListener
+            }
+            trySend(location)
         }
         awaitClose { registration.remove() }
     }

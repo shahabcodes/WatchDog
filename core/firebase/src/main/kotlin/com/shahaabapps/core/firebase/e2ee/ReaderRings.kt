@@ -75,10 +75,11 @@ internal class ReaderRings(
         scope.launch {
             runCatching { keys.requestResync(childId, viewerUid) }
             // The child may have re-wrapped a newer key-ring (a key rotation, or a
-            // restored phone's new key): re-derive it, or this cached copy stays stale.
-            val previous = parentRingCache.remove(childId)
-            val fresh = runCatching { dataKeyForChild(childId, viewerUid, null) }.getOrNull()
-            if (fresh == null && previous != null) parentRingCache.putIfAbsent(childId, previous)
+            // restored phone's new key): re-derive it, but keep using the cached copy
+            // until the new one is in hand. Removing it first left a gap in which
+            // anything read (the dashboard's location, after visiting Apps) couldn't
+            // be opened and showed as missing until the child next wrote it.
+            runCatching { loadRing(childId, viewerUid, null) }.getOrNull()?.let { parentRingCache[childId] = it }
         }
     }
 
@@ -95,6 +96,15 @@ internal class ReaderRings(
     ): List<ByteArray>? {
         parentViewerUid = parentUid
         parentRingCache[childId]?.let { return it }
+        return loadRing(childId, parentUid, childPublicKeyB64)?.also { parentRingCache[childId] = it }
+    }
+
+    /** Reads and unwraps [childId]'s key-ring from the server, ignoring the cache. */
+    private suspend fun loadRing(
+        childId: String,
+        parentUid: String,
+        childPublicKeyB64: String?,
+    ): List<ByteArray>? {
         return withContext(Dispatchers.Default) {
             // This device's own wrap first; the per-account wrap for older Shields.
             val candidates = listOfNotNull(
@@ -116,7 +126,7 @@ internal class ReaderRings(
                 runCatching {
                     RingCodec.decode(deviceKeyStore.unwrapDataKeyFrom(unb64(childPub), unb64(wrapped.wrappedB64)))
                 }.getOrNull()
-            }?.also { parentRingCache[childId] = it }
+            }
         }
     }
 

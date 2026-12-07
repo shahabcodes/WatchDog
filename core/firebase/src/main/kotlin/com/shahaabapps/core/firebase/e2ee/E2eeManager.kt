@@ -186,7 +186,24 @@ class E2eeManager @Inject constructor(
 
     /** Parent: ensure this child's key-ring is loaded/cached (call before reading encrypted docs). */
     suspend fun warmDataKey(childId: String, parentUid: String) {
-        dataKeyForChild(childId, parentUid, null)
+        loadParentRingWithRetry(childId, parentUid)
+    }
+
+    /**
+     * Loads this parent's copy of [childId]'s key-ring, trying again a few times
+     * over about 3.5 s if the first read fails. At app start the first read often
+     * failed (connection not ready yet), and every screen that then got its data
+     * before the next write showed nothing: the location as crossed out, rules and
+     * places as missing (seen in diagnostics as "keys not loaded").
+     */
+    private suspend fun loadParentRingWithRetry(childId: String, parentUid: String): List<ByteArray>? {
+        var wait = 500L
+        repeat(RING_RETRIES) {
+            dataKeyForChild(childId, parentUid, null)?.let { return it }
+            kotlinx.coroutines.delay(wait)
+            wait *= 2
+        }
+        return dataKeyForChild(childId, parentUid, null)
     }
 
     // ---- generic reader/writer-aware payloads (for data both sides read, e.g. geofences) ----
@@ -211,7 +228,7 @@ class E2eeManager @Inject constructor(
     suspend fun warmReaderKey(childId: String, viewerUid: String?) {
         withContext(Dispatchers.Default) {
             if (viewerUid != null && viewerUid == childId) childKeyring()
-            else viewerUid?.let { dataKeyForChild(childId, it, null) }
+            else viewerUid?.let { loadParentRingWithRetry(childId, it) }
         }
     }
 
@@ -317,6 +334,8 @@ class E2eeManager @Inject constructor(
     }
 
     companion object {
+        /** Extra tries when a key-ring read fails (0.5 s, 1 s, 2 s apart). */
+        const val RING_RETRIES = 3
         const val PARENT_PINS_PREFS = "e2ee_parent_pins"
         const val PENDING_PREFIX = "pending:"
 

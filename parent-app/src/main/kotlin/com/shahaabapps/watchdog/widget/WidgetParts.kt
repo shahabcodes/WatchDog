@@ -244,7 +244,7 @@ private const val AVATAR_TEXT_SCALE = 0.44f
 private const val DIM_DISC_ALPHA = 140
 private const val DIM_TEXT_ALPHA = 170
 
-private fun avatarBitmap(name: String, kidKey: String, px: Int, ring: Boolean, dim: Boolean): Bitmap {
+internal fun avatarBitmap(name: String, kidKey: String, px: Int, ring: Boolean, dim: Boolean): Bitmap {
     val colors = Brand.avatarColors(kidKey).map { it.toArgb() }
     val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)

@@ -190,13 +190,13 @@ private fun CategoryPill(label: String, icon: ImageVector, selected: Boolean, on
             Icon(
                 icon,
                 contentDescription = null,
-                tint = if (selected) Color.White else AppTheme.colors.accent,
+                tint = if (selected) AppTheme.colors.onAccent else AppTheme.colors.accent,
                 modifier = Modifier.size(18.dp),
             )
             Text(
                 label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+                color = if (selected) AppTheme.colors.onAccent else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = 6.dp),
             )
         }

@@ -74,18 +74,15 @@ object WidgetRefresher {
     /** Web-Mercator maps stop at about this latitude, north and south. */
     private const val MAX_MERCATOR_LAT = 85.0
 
-    // The child's dot on the map: a soft halo, a shadow, a white ring, a gold disc and a navy centre.
+    // The child's pin on the map: a soft halo and a shadow under their avatar (initial on their colours, white ring).
     private const val DOT_HALO_COLOR = 0x334285F4
     private const val DOT_SHADOW_COLOR = 0x55000000
-    private const val DOT_RING_COLOR = 0xFFFFFFFF.toInt()
-    private const val DOT_FILL_COLOR = 0xFFF5B83D.toInt()
-    private const val DOT_CENTER_COLOR = 0xFF00133F.toInt()
     private const val DOT_HALO_RADIUS = 56f
     private const val DOT_SHADOW_DROP = 2f
     private const val DOT_SHADOW_RADIUS = 22f
     private const val DOT_RING_RADIUS = 21f
-    private const val DOT_FILL_RADIUS = 15f
-    private const val DOT_CENTER_RADIUS = 6f
+    /** The avatar pin is a little bigger than the old dot, so its initial reads. */
+    private const val PIN_EXTRA_RADIUS = 9f
 
     fun deps(context: Context): WidgetEntryPoint =
         EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
@@ -115,8 +112,8 @@ object WidgetRefresher {
                 ?.takeIf { it.timestampMillis > 0 }
             val previous = old.children.firstOrNull { it.id == id }
             children += widgetChild(child, name, location, previous)
-            if (location != null && mapIsStale(app, id, location, previous)) {
-                renderMap(app, location.latitude, location.longitude)?.let { WidgetStore.saveMap(app, id, it) }
+            if (location != null && mapIsStale(app, id, location, previous, name)) {
+                renderMap(app, location.latitude, location.longitude, name, child.kidKey)?.let { WidgetStore.saveMap(app, id, it) }
             }
             apps += recentApps(d, id, name, now)
             requests += pendingRequests(d, child, name)
@@ -152,8 +149,10 @@ object WidgetRefresher {
     }
 
     /** The saved map no longer shows [location]: the child moved, or there's no map yet. */
-    private fun mapIsStale(app: Context, id: String, location: ChildLocation, previous: WidgetChild?): Boolean =
+    private fun mapIsStale(app: Context, id: String, location: ChildLocation, previous: WidgetChild?, name: String): Boolean =
         previous == null ||
+            // The pin shows the child's initial: redraw after a rename.
+            previous.name.substringBefore(" · ") != name ||
             previous.latitude != location.latitude ||
             previous.longitude != location.longitude ||
             WidgetStore.loadMap(app, id) == null
@@ -216,8 +215,8 @@ object WidgetRefresher {
         latest
     }
 
-    /** A light or dark street map centred on the spot, with the child's dot drawn on. */
-    private suspend fun renderMap(context: Context, lat: Double, lng: Double): Bitmap? =
+    /** A light or dark street map centred on the spot, with the child's avatar pin drawn on (as on the Map tab). */
+    private suspend fun renderMap(context: Context, lat: Double, lng: Double, name: String, kidKey: String): Bitmap? =
         withTimeoutOrNull(RENDER_TIMEOUT_MS) {
             withContext(Dispatchers.Main) {
                 runCatching {
@@ -247,7 +246,7 @@ object WidgetRefresher {
                                 val keep = (MAP_H * PIXEL_RATIO).toInt().coerceAtMost(full.height)
                                 val out = Bitmap.createBitmap(full, 0, 0, full.width, keep)
                                     .copy(Bitmap.Config.ARGB_8888, true)
-                                drawDot(out)
+                                drawPin(out, name, kidKey)
                                 if (cont.isActive) cont.resume(out)
                             },
                             { error ->
@@ -260,7 +259,7 @@ object WidgetRefresher {
             }
         }
 
-    private fun drawDot(bitmap: Bitmap) {
+    private fun drawPin(bitmap: Bitmap, name: String, kidKey: String) {
         val c = Canvas(bitmap)
         val cx = bitmap.width / 2f
         val cy = bitmap.height / 2f
@@ -268,12 +267,9 @@ object WidgetRefresher {
         p.color = DOT_HALO_COLOR
         c.drawCircle(cx, cy, DOT_HALO_RADIUS, p)
         p.color = DOT_SHADOW_COLOR
-        c.drawCircle(cx, cy + DOT_SHADOW_DROP, DOT_SHADOW_RADIUS, p)
-        p.color = DOT_RING_COLOR
-        c.drawCircle(cx, cy, DOT_RING_RADIUS, p)
-        p.color = DOT_FILL_COLOR
-        c.drawCircle(cx, cy, DOT_FILL_RADIUS, p)
-        p.color = DOT_CENTER_COLOR
-        c.drawCircle(cx, cy, DOT_CENTER_RADIUS, p)
+        c.drawCircle(cx, cy + DOT_SHADOW_DROP, DOT_SHADOW_RADIUS + PIN_EXTRA_RADIUS, p)
+        val size = ((DOT_RING_RADIUS + PIN_EXTRA_RADIUS) * 2).toInt()
+        val pin = avatarBitmap(name, kidKey, size, ring = true, dim = false)
+        c.drawBitmap(pin, cx - size / 2f, cy - size / 2f, null)
     }
 }

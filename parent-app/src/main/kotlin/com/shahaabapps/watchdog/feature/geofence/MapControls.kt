@@ -182,7 +182,7 @@ private fun ModeSegment(label: String, selected: Boolean, onClick: () -> Unit) {
             label,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-            color = if (selected) Color.White else AppTheme.colors.secondaryLabel,
+            color = if (selected) AppTheme.colors.onAccent else AppTheme.colors.secondaryLabel,
         )
     }
 }

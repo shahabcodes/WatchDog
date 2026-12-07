@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.AppDialog
@@ -30,6 +31,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.dashboard.ReconnectState
+import com.shahaabapps.watchdog.widget.Widgets
 
 /** "Restoring…", then whether restoring a reinstalled phone worked; nothing while idle. */
 @Composable
@@ -74,6 +76,7 @@ internal fun RenameChildDialog(
 ) {
     var newName by remember { mutableStateOf(initialName) }
     var renameError by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
     AppDialog(
         onDismiss = onDismiss,
         title = "Rename child",
@@ -81,7 +84,13 @@ internal fun RenameChildDialog(
         confirmEnabled = newName.isNotBlank(),
         onConfirm = {
             onSave(newName) { err ->
-                if (err == null) onDismiss() else renameError = err
+                if (err == null) {
+                    // Widgets show the name too: refresh them now, not at the next timed refresh.
+                    Widgets.childRenamed(context)
+                    onDismiss()
+                } else {
+                    renameError = err
+                }
             }
         },
     ) {

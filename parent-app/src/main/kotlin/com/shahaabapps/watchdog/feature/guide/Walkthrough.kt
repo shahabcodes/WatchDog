@@ -123,7 +123,7 @@ object Walkthrough {
             "\"Not now\" right here."),
         step(ALERTS, "alerts.history", "History", "\"TODAY\" and \"EARLIER\" list answered asks with what you decided, " +
             "blocked apps your child tried to open, and arrivals and departures."),
-        step(ALERTS, "alerts.clear", "Clear all", "Deletes this history straight away, for every parent."),
+        step(ALERTS, "alerts.clear", "Clear all", "Deletes this history for every parent, after asking you to confirm."),
 
         // ---- Your children sheet ----
         step(HOME, "sheet.child", "Your children", "Tap a child to switch the whole app to them. The tick marks who you're " +

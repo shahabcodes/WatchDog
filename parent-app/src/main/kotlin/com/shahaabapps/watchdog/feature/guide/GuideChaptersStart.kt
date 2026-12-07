@@ -92,14 +92,14 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "Give Shield what it needs to work.",
         whereToFind = "Child's phone → Shield → Me → Protection setup",
         steps = listOf(
-            step("Finish setup", "Under \"Finish setup\", tap \"Enable\" for \"Usage access\" and for \"Accessibility (Shield)\". These " +
+            step("Finish setup", "Under \"Finish setup\", tap \"Turn on\" for \"Usage access\" and for \"Accessibility (Shield)\". These " +
                 "turn on screen time, app blocking and screen capture."),
             step("Enable places", "Allow location, then choose \"Allow all the time\", so places and live location work."),
             step("Keep Shield running", "Tap \"Allow\" for \"Unrestricted battery\". On some phones, also tap \"Open\" for \"Start when " +
                 "the phone turns on\"."),
             step("Enable alerts", "Allow notifications. Turn on the optional \"Full-screen ring alarm\" too, so a ring fills the screen."),
-            step("Protect this app", "After you turn on Prevent uninstall in Watch Dog, tap \"Enable\" under \"Protect this app\", then " +
-                "\"Activate this device admin app\"."),
+            step("Uninstall protection", "After you turn on Prevent uninstall in Watch Dog, tap \"Turn on\" under " +
+                "\"Uninstall protection\", then \"Activate this device admin app\"."),
             step("Answer approval requests", "\"Connect a parent?\", \"Approve a parent's phone?\" and \"Remove a parent?\" only appear " +
                 "while Shield is open. Nothing changes until someone taps there."),
         ),

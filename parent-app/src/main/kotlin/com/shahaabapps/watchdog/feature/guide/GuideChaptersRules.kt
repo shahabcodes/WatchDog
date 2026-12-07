@@ -27,9 +27,9 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         steps = listOf(
             step("Allowed, Supervised or Blocked", "\"Allowed\" follows the limit and hours below. \"Blocked\" blocks the app at all " +
                 "times; its limit and hours are kept for when you allow it again."),
-            step("Supervised", "The app stays allowed, and Shield sends you screenshots of it at random moments while it's open: every 5 " +
-                "minutes, or 1, 2 or 4 a minute. Your child sees a short notice when a supervised app opens. Apps that hide their " +
-                "screen, such as banking apps, show \"This app hides its screen\" instead."),
+            step("Supervised", "The app stays allowed, and you get a screenshot about once a minute while it's open (you can pick " +
+                "every 5 minutes, or 2 or 4 a minute, instead). Your child sees a short notice when a supervised app opens. " +
+                "Apps that hide their screen, such as banking apps, show \"This app hides its screen\" instead."),
             step("See the screenshots", "Supervised apps are marked \"Supervised\". Tap \"Supervised apps\" at the top of Apps, or " +
                 "\"View screenshots\" in an app's rule, to see them by visit. They stay on the server for 3 days and on your phone for " +
                 "14."),
@@ -94,7 +94,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         steps = listOf(
             step("Prevent uninstall", "Turn on \"Prevent uninstall\", type a \"New removal PIN (15–20 digits)\", and tap \"Save\". Write " +
                 "the PIN down: Watch Dog can never show it again, only reset it."),
-            step("Finish on their phone", "On your child's phone, open Shield → Me → \"Protect this app\", tap \"Enable\", then " +
+            step("Finish on their phone", "On your child's phone, open Shield → Me → \"Uninstall protection\", tap \"Turn on\", then " +
                 "\"Activate this device admin app\". Until then, the \"Protection incomplete\" card on Home offers \"Ask {child}'s phone " +
                 "to turn it on\"."),
             step("Lock Shield's settings", "This keeps your child out of the Settings pages that could switch Shield off. Your removal " +
@@ -119,7 +119,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         tagline = "Control apps from outside the Play Store.",
         whereToFind = "Dashboard → Protection → New apps → Apps from outside the Play Store",
         steps = listOf(
-            step("Switch it on", "Turn on \"Control sideloaded installs\" to block apps installed or updated from outside the Play Store."),
+            step("Switch it on", "Turn on \"Block apps from outside the Play Store\": installs and updates from anywhere " +
+                "else are blocked."),
             step("Pick a mode", "Turn on \"Allow only the apps I pick\" to block everything you haven't picked. Leave it off to block " +
                 "only the apps you pick."),
             step("Choose apps", "Flip the switch next to each app. You can search by name or package, and sort with \"Selected first\", " +
@@ -268,9 +269,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "\"Shield settings are locked. Ask a parent to unlock them.\""),
         ),
         tip = "To remove Shield, open Me → Protection setup, tap \"Enter PIN\" next to \"Allow removal\" on the \"Uninstall " +
-            "protection\" card, and " +
-            "enter your PIN. This gives a 2-minute window and switches off uninstall protection; if Shield isn't removed, tap \"Enable\" " +
-            "on \"Protect this app\" again.",
+            "protection\" card, and enter your PIN. This gives a 2-minute window and switches off uninstall protection; " +
+            "if Shield isn't removed, tap \"Turn on\" on \"Uninstall protection\" again.",
     ),
     GuideChapter(
         id = "troubleshooting",

@@ -166,8 +166,8 @@ internal fun RuleChip(
             containerColor = AppTheme.colors.card,
             labelColor = MaterialTheme.colorScheme.onBackground,
             selectedContainerColor = AppTheme.colors.accent,
-            selectedLabelColor = Color.White,
-            selectedLeadingIconColor = Color.White,
+            selectedLabelColor = AppTheme.colors.onAccent,
+            selectedLeadingIconColor = AppTheme.colors.onAccent,
         ),
         modifier = modifier,
     )

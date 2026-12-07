@@ -33,6 +33,16 @@ class FeatureGuidesTest {
     }
 
     @Test
+    fun guideStartsOnTheScreenItWasOpenedFrom() {
+        // Manage children's "?" mustn't lead back to the dashboard's child sheet first.
+        val steps = FeatureGuides.steps(FeatureGuides.CHILDREN, from = "manage")
+        assertEquals("manage", steps.first().screen)
+        assertTrue(steps.size < FeatureGuides.steps(FeatureGuides.CHILDREN).size)
+        // A screen the guide never visits gives the whole guide.
+        assertEquals(FeatureGuides.steps(FeatureGuides.CHILDREN), FeatureGuides.steps(FeatureGuides.CHILDREN, from = "nowhere"))
+    }
+
+    @Test
     fun chaptersPointAtRealGuides() {
         AppGuideContent.chapters.forEach { chapter ->
             val guide = FeatureGuides.forChapter(chapter.id) ?: return@forEach

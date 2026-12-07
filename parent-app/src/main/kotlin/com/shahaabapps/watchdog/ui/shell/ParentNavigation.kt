@@ -116,13 +116,21 @@ internal class ShellTourNavigator(
     private val switchTab: (String) -> Unit,
     private val currentChild: () -> String,
 ) : TourNavigator {
+    /**
+     * True while a guide started from an App guide chapter runs: tabs then open on
+     * top of the chapter instead of replacing the stack, so Back returns to it.
+     */
+    var keepStack = false
+
     override fun isOn(screen: String): Boolean =
         screenOfRoute(navController.currentDestination?.route) == screen
 
     override fun open(screen: String) {
         val child = currentChild()
+        val tab = Tab.entries.any { it.route == screen }
         when {
-            Tab.entries.any { it.route == screen } -> switchTab("$screen/$child")
+            tab && keepStack -> navController.navigate("$screen/$child") { launchSingleTop = true }
+            tab -> switchTab("$screen/$child")
             screen == "alerts" -> navController.navigate("alerts/$child") { launchSingleTop = true }
             screen == "phone" -> navController.navigate("phone/$child") { launchSingleTop = true }
             // Stepping back to a screen still on the stack pops to it instead of stacking a copy.

@@ -55,7 +55,7 @@ object Walkthrough {
 
         // ---- Home cards ----
         step(HOME, "home.protectionIncomplete", "Protection incomplete", "Appears when something is off on your child's phone, like app " +
-            "blocking or a fake-location app. Most fixes are in Shield → Me → SET UP."),
+            "blocking or a fake-location app. Most fixes are in Shield → Me → Protection setup."),
         step(HOME, "home.phone", "Their phone", "Battery, temperature, location health, tracking mode and Shield's permissions. Tap it " +
             "for the details; anything wrong with location also shows on the dashboard."),
         step(HOME, "home.screentime", "Screen time today", "Today's total compared with yesterday, and the top apps. Open Apps for every " +
@@ -111,8 +111,8 @@ object Walkthrough {
             "screenshots at random moments while it's open. Blocked is always off.", scene = "activity.rule"),
         step(ACTIVITY, "rule.limit", "Daily limit", "The most time per day, from \"15m\" to \"3h\", or \"No limit\".",
             scene = "activity.rule"),
-        step(ACTIVITY, "rule.hours", "Allowed hours", "Tap \"Add hours\" for a window. Outside these windows the app is " +
-            "blocked.", scene = "activity.rule"),
+        step(ACTIVITY, "rule.hours", "Times", "\"Only allow during\" or \"Block during\", then \"Add times\" for each window. " +
+            "Times can cross midnight.", scene = "activity.rule"),
         step(ACTIVITY, "rule.save", "Save", "Sends the rule to your child's phone. Limits and hours follow your child's time zone from " +
             "Focus times.", scene = "activity.rule"),
 
@@ -158,11 +158,11 @@ object Walkthrough {
         step(SETTINGS, "settings.password", "Change password", "Enter your current password and the new one twice, plus a code if " +
             "two-factor is on."),
         step(SETTINGS, "settings.reset", "Reset password", "Emails you a link for setting a new password."),
-        step(SETTINGS, "settings.guide", "App guide", "Starts this walk-through again."),
-        step(SETTINGS, "settings.readGuide", "Read the full guide", "Every screen explained in short chapters, with tips."),
-        step(SETTINGS, "settings.diagnostics", "Diagnostics", "A log of errors and actions to help fix problems."),
         step(SETTINGS, "settings.signout", "Sign out", "Asks first, then signs you out. This phone stops getting alerts until you sign " +
             "in again."),
+        step(SETTINGS, "settings.guide", "Walk-through", "Starts this walk-through again."),
+        step(SETTINGS, "settings.readGuide", "App guide", "Every screen explained in short chapters, with tips."),
+        step(SETTINGS, "settings.diagnostics", "Diagnostics", "A log of errors and actions to help fix problems."),
         step(SETTINGS, "settings.about", "About", "Your version number and what's new."),
 
         // ---- Diagnostics ----

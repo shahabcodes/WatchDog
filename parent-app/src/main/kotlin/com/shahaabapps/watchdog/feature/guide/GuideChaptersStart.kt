@@ -90,21 +90,21 @@ internal val startChapters: List<GuideChapter> = listOf(
         title = "Set up your child's phone",
         icon = Icons.Filled.PhoneAndroid,
         tagline = "Give Shield what it needs to work.",
-        whereToFind = "Child's phone → Shield → Me → SET UP",
+        whereToFind = "Child's phone → Shield → Me → Protection setup",
         steps = listOf(
             step("Finish setup", "Under \"Finish setup\", tap \"Enable\" for \"Usage access\" and for \"Accessibility (Shield)\". These " +
                 "turn on screen time, app blocking and screen capture."),
             step("Enable places", "Allow location, then choose \"Allow all the time\", so places and live location work."),
-            step("Keep Shield running", "Tap \"Allow\" for \"Unrestricted battery\". On some phones, also tap \"Open\" for \"Auto-start " +
-                "on boot\"."),
+            step("Keep Shield running", "Tap \"Allow\" for \"Unrestricted battery\". On some phones, also tap \"Open\" for \"Start when " +
+                "the phone turns on\"."),
             step("Enable alerts", "Allow notifications. Turn on the optional \"Full-screen ring alarm\" too, so a ring fills the screen."),
             step("Protect this app", "After you turn on Prevent uninstall in Watch Dog, tap \"Enable\" under \"Protect this app\", then " +
                 "\"Activate this device admin app\"."),
             step("Answer approval requests", "\"Connect a parent?\", \"Approve a parent's phone?\" and \"Remove a parent?\" only appear " +
                 "while Shield is open. Nothing changes until someone taps there."),
         ),
-        tip = "When Watch Dog says \"Protection setup\", it means this SET UP list. File access for app installs has no card here: grant " +
-            "it from the notification Watch Dog's \"Request\" sends. After a restore, go through this list again.",
+        tip = "\"Protection setup\" is this list on Shield's Me tab. File access for app installs has no card here: grant it from " +
+            "the notification Watch Dog's \"Request\" sends. After a restore, go through this list again.",
     ),
     GuideChapter(
         id = "home",
@@ -123,7 +123,8 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "Settings → \"Show secure code\", then scan that code. The banner goes away once the connection is verified."),
             step("Protection incomplete", "This red card appears when something is wrong on your child's phone, such as app blocking " +
                 "switched off or a fake-location app in use. Missing permissions (app blocking, screen-time tracking, uninstall " +
-                "protection) are fixed in Shield → Me → SET UP on their phone. For the others, use the phone's own Settings: set the " +
+                "protection) are fixed in Shield → Me → Protection setup on their phone. For the others, use the phone's own " +
+                "Settings: set the " +
                 "date and time to automatic, uninstall the fake-location app, or turn off Developer options → USB debugging."),
         ),
         tip = "Scroll down for more cards; the next chapters cover them. The orange dot on the bell is always there, so it doesn't mean " +
@@ -133,7 +134,7 @@ internal val startChapters: List<GuideChapter> = listOf(
         id = "quick_actions",
         title = "Quick actions",
         icon = Icons.Filled.TouchApp,
-        tagline = "Ring, Locate, Refresh and Focus.",
+        tagline = "Ring, Locate, Refresh and Focus times.",
         whereToFind = "Dashboard → tiles under the map",
         steps = listOf(
             step("Ring", "Tap \"Ring\", type a message if you like, then tap \"Ring now\". Their phone plays a loud alarm, even on " +
@@ -205,7 +206,7 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "address, as the banner at the top says. Tap \"Cancel\" on the banner to stop. Taps on the map do nothing else, so you " +
                 "can look around freely."),
             step("Name it and set alerts", "In \"New place\", type a name, pick an icon and drag the radius slider (50 to 1000 m). " +
-                "Choose \"Notify on arrival\" and \"Notify on leaving\", then tap \"Save place\"."),
+                "Turn on \"Tell me when {child} arrives\" and \"Tell me when {child} leaves\", then tap \"Save place\"."),
             step("Draw an area", "Tap + → \"Draw area\", then tap at least 3 points around the edge. Use undo or \"Clear all\" to fix " +
                 "mistakes. Tap \"Save area\", name the area, and tap \"Save area\" again."),
             step("Manage places", "Tap the \"Places\" button to open \"Places & areas\". Tap a place to fly to it, or tap ⋮ for \"Edit\" " +

@@ -1,5 +1,8 @@
 package com.shahaabapps.watchdog.feature.guide
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -39,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -46,8 +50,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -56,12 +62,45 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseColors
 import com.shahaabapps.watchdog.R
 
 // ---- Navy hero pages and controls ---------------------------------------------------
+
+// How many navy guide pages are showing; two overlap while one replaces the other.
+private var navyPages = 0
+
+/**
+ * White status-bar icons while a navy guide page shows, whatever the app's theme:
+ * dark icons on the navy header hid the clock and battery. When the last navy page
+ * goes, the icons follow the app's theme again.
+ */
+@Composable
+internal fun NavyStatusBar() {
+    val view = LocalView.current
+    val themeLight = MaterialTheme.colorScheme.background.luminance() >= HALF
+    DisposableEffect(view, themeLight) {
+        val window = view.context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        navyPages++
+        controller?.isAppearanceLightStatusBars = false
+        onDispose {
+            navyPages--
+            if (navyPages == 0) controller?.isAppearanceLightStatusBars = themeLight
+        }
+    }
+}
+
+private const val HALF = 0.5f
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 /**
  * The full-navy hero page (as on Welcome and the Connected screen): lighthouse
@@ -79,6 +118,7 @@ internal fun GuideHeroPage(
     onSecondary: () -> Unit,
     onClose: () -> Unit,
 ) {
+    NavyStatusBar()
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()

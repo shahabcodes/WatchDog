@@ -76,7 +76,8 @@ object FeatureGuides {
             "within a few seconds to take it back. Your child is told kindly and can ask again later."),
         // Manage children
         step("manage", "menu.rename", "Rename", "Changes the child's name in both apps.", scene = "manage.menu"),
-        step("manage", "manage.merge", "Merge phones", "One child with two phones? Merge them so they show as one child and share rules."),
+        step("manage", "manage.merge", "Merge with another phone", "One child with two phones? Merge them so they show as one child and " +
+            "share rules."),
     ).associateBy { it.id }
 
     private val walk: Map<String, TourStep> by lazy { Walkthrough.steps.associateBy { it.id } }
@@ -86,8 +87,15 @@ object FeatureGuides {
     /** Whether a step id exists (tests check every guide's ids do). */
     internal fun resolves(stepId: String): Boolean = extra.containsKey(stepId) || walk.containsKey(stepId)
 
-    /** The steps of the guide named [id] (one of the constants above), or empty. */
-    fun steps(id: String): List<TourStep> = ids(id).mapNotNull { extra[it] ?: walk[it] }
+    /**
+     * The steps of the guide named [id] (one of the constants above), or empty. With
+     * [from], it starts at the first step on that screen (all of them if none is).
+     */
+    fun steps(id: String, from: String? = null): List<TourStep> {
+        val all = ids(id).mapNotNull { extra[it] ?: walk[it] }
+        if (from == null) return all
+        return all.dropWhile { it.screen != from }.ifEmpty { all }
+    }
 
     /** The step ids of the guide named [id], in order. */
 
@@ -119,8 +127,8 @@ object FeatureGuides {
         )
         SETTINGS -> pick(
             "settings.appearance", "settings.mapStyle", "settings.twoFactor", "settings.password",
-            "settings.reset", "settings.guide", "settings.readGuide", "settings.diagnostics",
-            "settings.signout", "settings.about",
+            "settings.reset", "settings.signout", "settings.guide", "settings.readGuide",
+            "settings.diagnostics", "settings.about",
         )
         DIAGNOSTICS -> pick("diag.collect", "diag.sources", "diag.refresh", "diag.copy", "diag.share")
         else -> emptyList()
@@ -157,13 +165,14 @@ object FeatureGuides {
 }
 
 /**
- * A "?" that runs [guide] (a [FeatureGuides] id) over this screen. Hidden while
- * another tour is showing.
+ * A "?" that runs [guide] (a [FeatureGuides] id) over this screen. With [from] (a
+ * tour screen key) it starts at that screen's first step, so a guide that also
+ * covers other screens doesn't lead away from the one it was opened on.
  */
 @Composable
-fun ShowMeHowButton(guide: String, onMap: Boolean = false) {
+fun ShowMeHowButton(guide: String, onMap: Boolean = false, from: String? = null) {
     val tour = LocalTour.current ?: return
-    val start = { if (!tour.active) tour.start(FeatureGuides.steps(guide)) }
+    val start = { if (!tour.active) tour.start(FeatureGuides.steps(guide, from)) }
     if (onMap) {
         // A card-coloured circle, readable over the map like the screen's other buttons.
         Surface(

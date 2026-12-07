@@ -37,7 +37,7 @@ fun AboutSection(
     }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        SectionHeader(text = "About", modifier = Modifier.padding(start = Spacing.md))
+        SectionHeader(text = "About")
         CupertinoCard {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(appName, style = MaterialTheme.typography.titleLarge)

@@ -2,9 +2,15 @@ package com.shahaabapps.watchdog.feature.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -67,120 +73,102 @@ fun SettingsScreen(
     var confirmReset by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.groupedBackground)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-    ) {
-        GuardianHeader(title = "Settings", onBack = onBack) { ShowMeHowButton(FeatureGuides.SETTINGS) }
+    Box(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(bottom = Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        ) {
+            GuardianHeader(title = "Settings", onBack = onBack) { ShowMeHowButton(FeatureGuides.SETTINGS) }
 
-        ThemeSettingsSection(
-            mode = mode,
-            palette = palette,
-            onModeChange = viewModel::setThemeMode,
-            onPaletteChange = viewModel::setAccentPalette,
-            modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.appearance"),
-        )
-
-        Column(modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.mapStyle")) {
-            SectionHeader(
-                text = "Map style",
-                modifier = Modifier.padding(start = Spacing.md, bottom = Spacing.xs),
+            ThemeSettingsSection(
+                mode = mode,
+                palette = palette,
+                onModeChange = viewModel::setThemeMode,
+                onPaletteChange = viewModel::setAccentPalette,
+                modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.appearance"),
             )
-            CupertinoCard {
-                val styles = MapStyle.entries
-                styles.forEachIndexed { index, style ->
+
+            SettingsGroup("Map style", Modifier.tourTarget("settings.mapStyle")) {
+                MapStyleRows(selected = mapStyle, onSelect = viewModel::setMapStyle)
+            }
+
+            SettingsGroup("Account") {
+                if (viewModel.email != null) {
                     CupertinoListRow(
-                        title = style.label,
-                        subtitle = style.description,
-                        // One icon for all six looked like six copies of the same choice.
-                        leadingIcon = when (style) {
-                            MapStyle.THREE_D -> Icons.Filled.ViewInAr
-                            MapStyle.LIBERTY -> Icons.Filled.Map
-                            MapStyle.BRIGHT -> Icons.Filled.LightMode
-                            MapStyle.POSITRON -> Icons.Filled.Contrast
-                            MapStyle.DARK -> Icons.Filled.DarkMode
-                            MapStyle.AUTO -> Icons.Filled.BrightnessAuto
-                        },
-                        showDivider = index < styles.lastIndex,
-                        onClick = { viewModel.setMapStyle(style) },
-                        trailing = {
-                            if (style == mapStyle) {
-                                Icon(
-                                    Icons.Filled.Check,
-                                    contentDescription = "Selected",
-                                    tint = AppTheme.colors.accent,
-                                )
-                            }
-                        },
+                        title = "Two-factor authentication",
+                        subtitle = "Protect sign-in with an authenticator app",
+                        leadingIcon = Icons.Filled.Shield,
+                        onClick = onOpenSecurity,
+                        modifier = Modifier.tourTarget("settings.twoFactor"),
+                    )
+                    CupertinoListRow(
+                        title = "Change password",
+                        subtitle = "You know your current one and want a new one",
+                        leadingIcon = Icons.Filled.Key,
+                        onClick = onOpenChangePassword,
+                        modifier = Modifier.tourTarget("settings.password"),
+                    )
+                    CupertinoListRow(
+                        title = if (sendingReset) "Sending reset link…" else "Reset password",
+                        subtitle = "Forgot it? We'll email a link to ${viewModel.email}",
+                        leadingIcon = Icons.Filled.LockReset,
+                        onClick = { if (!sendingReset) confirmReset = true },
+                        modifier = Modifier.tourTarget("settings.reset"),
                     )
                 }
-            }
-        }
-
-        CupertinoCard(modifier = Modifier.padding(horizontal = Spacing.lg)) {
-            if (viewModel.email != null) {
                 CupertinoListRow(
-                    title = "Two-factor authentication",
-                    subtitle = "Protect sign-in with an authenticator app",
-                    leadingIcon = Icons.Filled.Shield,
-                    onClick = onOpenSecurity,
-                    modifier = Modifier.tourTarget("settings.twoFactor"),
-                )
-                CupertinoListRow(
-                    title = "Change password",
-                    subtitle = "Choose a new password for this account",
-                    leadingIcon = Icons.Filled.Key,
-                    onClick = onOpenChangePassword,
-                    modifier = Modifier.tourTarget("settings.password"),
-                )
-                CupertinoListRow(
-                    title = if (sendingReset) "Sending reset link…" else "Reset password",
-                    subtitle = viewModel.email,
-                    leadingIcon = Icons.Filled.LockReset,
-                    onClick = { if (!sendingReset) confirmReset = true },
-                    modifier = Modifier.tourTarget("settings.reset"),
+                    title = "Sign out",
+                    leadingIcon = Icons.Filled.Logout,
+                    showDivider = false,
+                    // Asks first: one stray tap signed out straight away.
+                    onClick = { confirmSignOut = true },
+                    modifier = Modifier.tourTarget("settings.signout"),
                 )
             }
-            // The walk-through first; the chapter guide stays as the reference.
-            CupertinoListRow(
-                title = "App guide",
-                subtitle = "Walk through every control, one at a time",
-                leadingIcon = Icons.Filled.TouchApp,
-                onClick = onOpenGuide,
-                modifier = Modifier.tourTarget("settings.guide"),
-            )
-            CupertinoListRow(
-                title = "Read the full guide",
-                subtitle = "Every screen, explained in short chapters",
-                leadingIcon = Icons.AutoMirrored.Filled.MenuBook,
-                onClick = onReadGuide,
-                modifier = Modifier.tourTarget("settings.readGuide"),
-            )
-            CupertinoListRow(
-                title = "Diagnostics",
-                subtitle = "Crash & bug reports to help fix issues",
-                leadingIcon = Icons.Filled.BugReport,
-                onClick = onOpenDiagnostics,
-                modifier = Modifier.tourTarget("settings.diagnostics"),
-            )
-            CupertinoListRow(
-                title = "Sign out",
-                leadingIcon = Icons.Filled.Logout,
-                showDivider = false,
-                // Asks first: one stray tap signed out straight away.
-                onClick = { confirmSignOut = true },
-                modifier = Modifier.tourTarget("settings.signout"),
+
+            SettingsGroup("Help") {
+                // The walk-through first; the chapter guide stays as the reference.
+                CupertinoListRow(
+                    title = "Walk-through",
+                    subtitle = "Every control on the real screens, one at a time",
+                    leadingIcon = Icons.Filled.TouchApp,
+                    onClick = onOpenGuide,
+                    modifier = Modifier.tourTarget("settings.guide"),
+                )
+                CupertinoListRow(
+                    title = "App guide",
+                    subtitle = "Every screen, explained in short chapters",
+                    leadingIcon = Icons.AutoMirrored.Filled.MenuBook,
+                    onClick = onReadGuide,
+                    modifier = Modifier.tourTarget("settings.readGuide"),
+                )
+                CupertinoListRow(
+                    title = "Diagnostics",
+                    subtitle = "Crash & bug reports to help fix issues",
+                    leadingIcon = Icons.Filled.BugReport,
+                    showDivider = false,
+                    onClick = onOpenDiagnostics,
+                    modifier = Modifier.tourTarget("settings.diagnostics"),
+                )
+            }
+
+            AboutSection(
+                appName = "Watch Dog",
+                tagline = "Parental controls for your family.",
+                modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.about"),
+                credits = { AnimationCredits() },
             )
         }
-
-        AboutSection(
-            appName = "Watch Dog",
-            tagline = "Parental controls for your family.",
-            modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.about"),
-            credits = { AnimationCredits() },
+        // A solid strip behind the clock and icons, so rows don't scroll under them.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(AppTheme.colors.groupedBackground),
         )
     }
 
@@ -217,5 +205,45 @@ fun SettingsScreen(
                 color = AppTheme.colors.secondaryLabel,
             )
         }
+    }
+}
+
+/** One settings section: the shared header over a card, at the screen's margins. */
+@Composable
+private fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(modifier = Modifier.padding(horizontal = Spacing.lg).then(modifier)) {
+        SectionHeader(text = title)
+        CupertinoCard { content() }
+    }
+}
+
+@Composable
+private fun MapStyleRows(selected: MapStyle, onSelect: (MapStyle) -> Unit) {
+    val styles = MapStyle.entries
+    styles.forEachIndexed { index, style ->
+        CupertinoListRow(
+            title = style.label,
+            subtitle = style.description,
+            // One icon for all six looked like six copies of the same choice.
+            leadingIcon = when (style) {
+                MapStyle.THREE_D -> Icons.Filled.ViewInAr
+                MapStyle.LIBERTY -> Icons.Filled.Map
+                MapStyle.BRIGHT -> Icons.Filled.LightMode
+                MapStyle.POSITRON -> Icons.Filled.Contrast
+                MapStyle.DARK -> Icons.Filled.DarkMode
+                MapStyle.AUTO -> Icons.Filled.BrightnessAuto
+            },
+            showDivider = index < styles.lastIndex,
+            onClick = { onSelect(style) },
+            trailing = {
+                if (style == selected) {
+                    Icon(
+                        Icons.Filled.Check,
+                        contentDescription = "Selected",
+                        tint = AppTheme.colors.accent,
+                    )
+                }
+            },
+        )
     }
 }

@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AccentPalette
 import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.theme.ThemeMode
 
 /** The appearance + accent controls, shared by both apps' settings screens. */
@@ -39,9 +38,10 @@ fun ThemeSettingsSection(
     onPaletteChange: (AccentPalette) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        // The same header as every other settings section (three styles were mixed).
-        SectionHeader(text = "Appearance", modifier = Modifier.padding(start = Spacing.md))
+    Column(modifier = modifier) {
+        // The same header, at the same indent, as every other settings section:
+        // SectionHeader brings its own padding, so callers add none.
+        SectionHeader(text = "Appearance")
         SegmentedControl(
             options = ThemeMode.entries,
             selected = mode,

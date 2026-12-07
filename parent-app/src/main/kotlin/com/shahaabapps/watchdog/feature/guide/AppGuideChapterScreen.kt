@@ -95,6 +95,7 @@ fun AppGuideChapterScreen(
     }
     var finished by rememberSaveable { mutableStateOf(false) }
     var showAll by rememberSaveable { mutableStateOf(false) }
+    NavyStatusBar()
 
     // A chapter counts as read once its page has settled on screen.
     LaunchedEffect(pagerState) {

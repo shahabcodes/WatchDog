@@ -13,6 +13,21 @@ data class ReleaseNote(
 object Changelog {
     val entries: List<ReleaseNote> = listOf(
         ReleaseNote(
+            version = "0.1.384",
+            highlights = listOf(
+                "Your child's location no longer shows as crossed out after switching screens",
+                "Places, rules and screen time load reliably when Watch Dog starts",
+            ),
+        ),
+        ReleaseNote(
+            version = "0.1.382",
+            highlights = listOf(
+                "A live \"Show me how\" guide for each feature",
+                "Supervised screenshots load newest first, without the wait",
+                "Blocked apps are blocked as soon as they open, and new blocks apply at once",
+            ),
+        ),
+        ReleaseNote(
             version = "0.1.378",
             highlights = listOf(
                 "Screenshots taken one after the other no longer fail",

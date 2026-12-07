@@ -5,6 +5,17 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.384
+
+### Fixed
+- After switching from Apps back to the Dashboard, the child's location could show as
+  crossed out. A failed decryption dropped the cached keys before fetching new ones, and
+  anything read in between couldn't be opened until the child's phone wrote it again.
+  The keys now stay until the new ones arrive, and a location that can't be opened yet
+  is retried instead of cleared.
+- At Watch Dog start, encrypted data (location, places, app rules, screen time) could
+  stay empty when the first key read failed; it now retries for a few seconds.
+
 ## 0.1.382
 
 ### Added

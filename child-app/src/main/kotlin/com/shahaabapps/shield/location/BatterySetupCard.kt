@@ -19,12 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.shahaabapps.core.ui.components.CupertinoCard
-import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.enforcement.GrantPass
 import com.shahaabapps.shield.ui.SetupActionButton
+import com.shahaabapps.shield.ui.SetupRow
 
 /**
  * Asks the user to exempt Shield from battery optimization and points them at the
@@ -63,10 +63,10 @@ fun BatterySetupCard(modifier: Modifier = Modifier) {
             }
             // Autostart lives in OEM settings with no standard API — always offer
             // the shortcut so parents can enable it manually.
-            CupertinoListRow(
-                title = "Start when the phone turns on",
+            SetupRow(
+                // Not a counted step (no API can check it), so say it's optional.
+                title = "Start when the phone turns on (optional)",
                 subtitle = "Some phones need this turned on in Shield's app settings",
-                showDivider = false,
                 trailing = { SetupActionButton("Open", onClick = { openAppSettings(context) }) },
             )
         }
@@ -75,9 +75,8 @@ fun BatterySetupCard(modifier: Modifier = Modifier) {
 
 @Composable
 private fun ActionRow(title: String, granted: Boolean, onEnable: () -> Unit) {
-    CupertinoListRow(
+    SetupRow(
         title = title,
-        showDivider = false,
         trailing = {
             if (granted) {
                 StatusChip(text = "On", color = AppTheme.colors.success)

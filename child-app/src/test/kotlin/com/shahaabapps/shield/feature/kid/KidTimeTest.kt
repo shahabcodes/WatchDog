@@ -43,7 +43,7 @@ class KidTimeTest {
         compose.onNodeWithText("1h 35m").assertIsDisplayed()
         compose.onNodeWithText("Minecraft").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("45m of 1h").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("50m · now blocked").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("50m · off for now").performScrollTo().assertIsDisplayed()
     }
 
     @Test

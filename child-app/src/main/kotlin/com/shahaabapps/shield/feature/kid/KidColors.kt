@@ -17,6 +17,8 @@ internal data class KidColors(
     val muted: Color,
     val chip: Color,
     val track: Color,
+    /** The selected segment of a Today / This week style switch: lighter than [track] in both themes. */
+    val segment: Color,
     /** The "You're protected" card. */
     val hero: Color,
     val heroSub: Color,
@@ -30,6 +32,7 @@ internal val LightKidColors = KidColors(
     muted = Color(0xFF4A5878),
     chip = Color(0xFFDCE6FF),
     track = Color(0xFFDDE3EF),
+    segment = Color(0xFFFFFFFF),
     hero = Color(0xFF00133F),
     heroSub = Color(0xFFC7D3F0),
 )
@@ -42,6 +45,7 @@ internal val DarkKidColors = KidColors(
     muted = Color(0xFF9AA6C2),
     chip = Color(0xFF1E2C52),
     track = Color(0xFF232B3E),
+    segment = Color(0xFF34436B),
     hero = Color(0xFF12265E),
     heroSub = Color(0xFFC7D3F0),
 )

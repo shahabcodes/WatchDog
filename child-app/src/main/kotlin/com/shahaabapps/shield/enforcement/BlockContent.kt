@@ -6,12 +6,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,10 +35,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+/** The body once the ask is sent (it used to keep saying "You can ask them below"). */
+internal const val WAITING_MESSAGE = "Waiting for your parent. They can say yes or not now."
+
+/** After "Not now". The ask buttons are live again, so it doesn't say "later". */
+internal const val NOT_NOW_MESSAGE = "Your parent said not now. You can ask again if you need to."
 
 /** A second, optional ask on the block screen (supervised use, or removing set hours). */
 internal class SecondAsk(val title: String, val subtitle: String, val onClick: () -> Unit)
@@ -49,6 +60,10 @@ internal fun BlockContent(
     /** When the parent last answered "Not now" (0 = not yet); resets the ask buttons. */
     notNowAt: Long,
     onAsk: () -> Unit,
+    /** An ask for this screen is already waiting for the parent (sent here or before). */
+    waitingAsk: Boolean,
+    /** Withdraws the waiting ask; null until it reaches the server. */
+    onCancel: (() -> Unit)?,
     /** Blocked apps: ask to use it supervised; hours blocks: ask to remove the hours. */
     second: SecondAsk?,
     onDismiss: () -> Unit,
@@ -77,8 +92,11 @@ internal fun BlockContent(
     }
     val title = blockTitle(variant, label)
     val askLabel = askLabelFor(variant)
-    var asked by remember { mutableStateOf(false) }
-    LaunchedEffect(notNowAt) { if (notNowAt > 0L) asked = false }
+    var tapped by remember { mutableStateOf(false) }
+    LaunchedEffect(notNowAt) { if (notNowAt > 0L) tapped = false }
+    // Waiting from the tap until the parent answers or the child cancels; an ask
+    // already waiting from earlier counts too.
+    val asked = tapped || waitingAsk
 
     Column(
         modifier = Modifier
@@ -101,11 +119,18 @@ internal fun BlockContent(
             Spacer(Modifier.height(18.dp))
             Text(title, color = fg, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 30.sp)
             Spacer(Modifier.height(10.dp))
-            Text(blockMessage(variant, label, reason), color = sub, fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 22.sp)
+            Text(
+                // "You can ask … below" is stale once the ask is sent.
+                if (asked) WAITING_MESSAGE else blockMessage(variant, label, reason),
+                color = sub,
+                fontSize = 15.sp,
+                textAlign = TextAlign.Center,
+                lineHeight = 22.sp,
+            )
             if (notNowAt > 0L && !asked) {
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "Your parent said not now. You can ask again later.",
+                    NOT_NOW_MESSAGE,
                     color = fg,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -114,46 +139,71 @@ internal fun BlockContent(
             }
         }
         if (asked) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (night) Color(0xFF0A2E80) else Color.White),
-                contentAlignment = Alignment.Center,
+            // A status, not a button: a dot and words, with Cancel as the only action.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics(mergeDescendants = true) {},
             ) {
-                Text(
-                    "Sent to your parent. Waiting…",
-                    color = fg,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Box(Modifier.size(10.dp).clip(CircleShape).background(gold))
+                Spacer(Modifier.width(10.dp))
+                Text("Sent to your parent", color = fg, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            }
+            if (onCancel != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable(role = Role.Button) {
+                            tapped = false
+                            onCancel()
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("Cancel ask", color = if (night) gold else Color(0xFF012169), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
             }
         } else {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .heightIn(min = 56.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(if (night) gold else Color(0xFF012169))
-                    .clickable { asked = true; onAsk() },
+                    .clickable { tapped = true; onAsk() }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(askLabel, color = if (night) navy else Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(
+                    askLabel,
+                    color = if (night) navy else Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    textAlign = TextAlign.Center,
+                )
             }
             if (second != null) {
                 Spacer(Modifier.height(10.dp))
+                // Two lines: grows with the font instead of cutting the subtitle in half.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(secondBg)
-                        .clickable { asked = true; second.onClick() },
+                        .clickable { tapped = true; second.onClick() }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(second.title, color = secondFg, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(second.subtitle, color = if (dark && !bedtime) Color(0xFFC7D3F0) else Color(0xFF4A5878), fontSize = 12.sp)
+                        Text(second.title, color = secondFg, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
+                        Text(
+                            second.subtitle,
+                            color = if (dark && !bedtime) Color(0xFFC7D3F0) else Color(0xFF4A5878),
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }

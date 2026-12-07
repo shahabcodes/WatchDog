@@ -34,6 +34,7 @@ data class KidApp(
     val blocked: Boolean,
     /** Allowed by the parent until then, despite its rule (0 = not). */
     val allowedUntilMillis: Long = 0L,
+    val packageName: String = "",
 )
 
 data class KidDay(val label: String, val minutes: Int, val isToday: Boolean)
@@ -92,6 +93,7 @@ class KidViewModel @Inject constructor(
                             limitMinutes = rule?.dailyLimitMinutes,
                             blocked = rule?.blocked == true,
                             allowedUntilMillis = allowedUntil[app.packageName] ?: 0L,
+                            packageName = app.packageName,
                         )
                     } else {
                         null

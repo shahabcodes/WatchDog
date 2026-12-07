@@ -104,4 +104,17 @@ class BlockTextTest {
     fun `no denial gives null`() {
         assertNull(lastDeniedForBlockScreen(listOf(answered(RequestStatus.APPROVED, shownAt + 1)), pkg, shownAt))
     }
+
+    @Test
+    fun `a waiting ask for this app can be cancelled from the block screen`() {
+        val mine = TimeRequest(id = "a", kind = RequestKind.UNLOCK_APP, appPackage = pkg)
+        val requests = listOf(
+            TimeRequest(id = "b", kind = RequestKind.UNLOCK_APP, appPackage = "com.other"),
+            mine,
+            TimeRequest(id = "c", kind = RequestKind.EXTEND_BEDTIME),
+        )
+        assertEquals("a", waitingForBlockScreen(requests, pkg, bedtime = false)?.id)
+        assertEquals("c", waitingForBlockScreen(requests, pkg, bedtime = true)?.id)
+        assertNull(waitingForBlockScreen(listOf(mine.copy(status = RequestStatus.DENIED)), pkg, bedtime = false))
+    }
 }

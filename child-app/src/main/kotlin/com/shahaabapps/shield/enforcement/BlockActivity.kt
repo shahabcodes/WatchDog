@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.shahaabapps.core.common.datastore.ThemePreferences
@@ -34,6 +35,9 @@ class BlockActivity : ComponentActivity() {
 
     /** When the parent last answered "Not now" while this screen was up (0 = not yet). */
     private var notNowAt by mutableLongStateOf(0L)
+
+    /** The ask for this screen that is waiting for the parent, if any (so it can be cancelled). */
+    private var waitingId by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,6 +66,8 @@ class BlockActivity : ComponentActivity() {
                         dark = dark,
                         notNowAt = notNowAt,
                         onAsk = { send(askRequestFor(variant, pkg, label, reason)) },
+                        waitingAsk = waitingId != null,
+                        onCancel = waitingId?.let { id -> { cancel(id) } },
                         second = second,
                         onDismiss = ::goHome,
                     )
@@ -69,14 +75,14 @@ class BlockActivity : ComponentActivity() {
             }
         }
 
-        watchAnswers(pkg, intent.getLongExtra(EXTRA_RULE_UPDATED_AT, 0L))
+        watchAnswers(pkg, variant == BlockVariant.BEDTIME, intent.getLongExtra(EXTRA_RULE_UPDATED_AT, 0L))
     }
 
     /**
      * If the parent approves while this screen is up, dismiss it and reopen the
      * app — no need for the child to back out and relaunch.
      */
-    private fun watchAnswers(pkg: String, ruleUpdatedAt: Long) {
+    private fun watchAnswers(pkg: String, bedtime: Boolean, ruleUpdatedAt: Long) {
         val childId = authRepository.currentUserIdOrNull() ?: return
         // The parent's phone stamps its answer with its own clock: compare with
         // trusted time (not this phone's, which may run fast), with some slack.
@@ -86,6 +92,7 @@ class BlockActivity : ComponentActivity() {
                 if (approvedForBlockScreen(reqs, pkg, shownAt, TrustedClock.now(), ruleUpdatedAt)) openAppAndFinish(pkg)
                 // "Not now": say so here and let the child ask again later.
                 lastDeniedForBlockScreen(reqs, pkg, shownAt)?.let { if (it > notNowAt) notNowAt = it }
+                waitingId = waitingForBlockScreen(reqs, pkg, bedtime)?.id
             }
         }
     }
@@ -103,6 +110,12 @@ class BlockActivity : ComponentActivity() {
     private fun send(request: TimeRequest) {
         val childId = authRepository.currentUserIdOrNull() ?: return
         lifecycleScope.launch { runCatching { requestRepository.create(childId, request) } }
+    }
+
+    private fun cancel(requestId: String) {
+        val childId = authRepository.currentUserIdOrNull() ?: return
+        waitingId = null
+        lifecycleScope.launch { runCatching { requestRepository.cancel(childId, requestId) } }
     }
 
     private fun goHome() {

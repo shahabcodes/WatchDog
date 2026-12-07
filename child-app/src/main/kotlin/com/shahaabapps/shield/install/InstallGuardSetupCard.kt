@@ -21,8 +21,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.CupertinoCard
-import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.shield.enforcement.GrantPass
+import com.shahaabapps.shield.ui.SetupRow
 
 /**
  * Shown on the child's setup screen only when the parent has turned the install
@@ -49,10 +49,9 @@ fun InstallGuardSetupCard(
     if (!enabled || granted) return
 
     CupertinoCard(modifier = modifier) {
-        CupertinoListRow(
+        SetupRow(
             title = "Allow install control",
             subtitle = "Give Shield file access so it can block app installs your family doesn't allow.",
-            showDivider = false,
             onClick = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     // "Lock Shield's settings" would bounce the page otherwise.

@@ -51,10 +51,14 @@ class AskViewModel @Inject constructor(
         }
     }
 
-    fun askMoreTime(minutes: Int = 30) {
+    /** Ask for [minutes] more, for one app ([appPackage]) or for all apps (blank). */
+    fun askMoreTime(minutes: Int, appPackage: String = "", appLabel: String = "") {
         val id = childId ?: return
         viewModelScope.launch {
-            requestRepository.create(id, TimeRequest(kind = RequestKind.MORE_TIME, minutes = minutes))
+            requestRepository.create(
+                id,
+                TimeRequest(kind = RequestKind.MORE_TIME, appPackage = appPackage, appLabel = appLabel, minutes = minutes),
+            )
         }
     }
 

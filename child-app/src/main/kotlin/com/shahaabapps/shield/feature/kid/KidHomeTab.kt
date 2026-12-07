@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,9 +74,10 @@ internal fun KidHome(
     val context = LocalContext.current
     val protectionVm: ProtectionStatusViewModel = hiltViewModel()
     val protection by protectionVm.settings.collectAsStateWithLifecycle()
-    var setupSteps by remember { mutableIntStateOf(SetupChecks.pendingSteps(context, protection.uninstallBlocked)) }
-    LifecycleResumeEffect(protection.uninstallBlocked) {
-        setupSteps = SetupChecks.pendingSteps(context, protection.uninstallBlocked)
+    val uninstallWanted = SetupChecks.uninstallWanted(context, protection.uninstallBlocked)
+    var setupSteps by remember { mutableIntStateOf(SetupChecks.pendingSteps(context, uninstallWanted)) }
+    LifecycleResumeEffect(uninstallWanted) {
+        setupSteps = SetupChecks.pendingSteps(context, uninstallWanted)
         onPauseOrDispose { }
     }
     val battery = remember {
@@ -84,6 +86,7 @@ internal fun KidHome(
             ?.takeIf { it in 1..100 } ?: 0
     }
     val appsUsed = state.apps.count { it.minutes > 0 }
+    var choosingTime by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -255,12 +258,22 @@ internal fun KidHome(
                     .height(54.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .border(2.dp, NAVY2, RoundedCornerShape(18.dp))
-                    .clickable { askVm.askMoreTime(30) },
+                    .clickable { choosingTime = true },
             ) {
                 Icon(Icons.Filled.MoreTime, contentDescription = null, tint = NAVY2, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Ask for more time", color = NAVY2, fontWeight = FontWeight.Bold)
             }
+        }
+        if (choosingTime) {
+            AskTimeDialog(
+                apps = state.apps,
+                onSend = { minutes, app ->
+                    askVm.askMoreTime(minutes, app?.packageName.orEmpty(), app?.label.orEmpty())
+                    choosingTime = false
+                },
+                onDismiss = { choosingTime = false },
+            )
         }
     }
 }

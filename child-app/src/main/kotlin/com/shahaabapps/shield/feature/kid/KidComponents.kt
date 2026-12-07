@@ -3,23 +3,27 @@ package com.shahaabapps.shield.feature.kid
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,8 +37,12 @@ import com.shahaabapps.shield.enforcement.ProtectionLocalStore
 import kotlinx.coroutines.delay
 
 // Kid tabs follow Shield's Appearance setting (light or dark), see KidColors.
-private val CARD: Color @Composable get() = kidColors.card
 private val NAVY: Color @Composable get() = kidColors.ink
+private val SEGMENT: Color @Composable get() = kidColors.segment
+
+private val SEG_FONT = 14.sp
+private val SEG_MIN_FONT = 10.sp
+private const val SEG_SHRINK = 0.92f
 
 /** The child's avatar colours: the same as in Watch Dog, seeded by the kid key. */
 internal fun avatarBrush(child: ChildAccount) =
@@ -74,15 +82,35 @@ internal fun rememberSetupStatus(): SetupStatus {
 
 @Composable
 internal fun KidSeg(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    // At large font a label like "Supervised" no longer fits a third of the row:
+    // shrink it until it does rather than cut its last letter.
+    var size by remember(label) { mutableStateOf(SEG_FONT) }
+    var fitted by remember(label) { mutableStateOf(false) }
     Box(
         modifier = modifier
-            .height(40.dp)
+            .heightIn(min = 40.dp)
             .clip(RoundedCornerShape(11.dp))
-            .background(if (selected) CARD else Color.Transparent)
-            .clickable(onClick = onClick),
+            .background(if (selected) SEGMENT else Color.Transparent)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = NAVY, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(
+            label,
+            color = NAVY,
+            fontWeight = FontWeight.Bold,
+            fontSize = size,
+            maxLines = 1,
+            softWrap = false,
+            onTextLayout = { layout ->
+                if (layout.didOverflowWidth && size.value > SEG_MIN_FONT.value) {
+                    size = (size.value * SEG_SHRINK).sp
+                } else {
+                    fitted = true
+                }
+            },
+            modifier = Modifier.drawWithContent { if (fitted) drawContent() },
+        )
     }
 }
 

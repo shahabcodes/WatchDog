@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -32,13 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppIcon
-import com.shahaabapps.shield.MINUTES_PER_HOUR
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 // Kid tabs follow Shield's Appearance setting (light or dark), see KidColors.
 private val CARD: Color @Composable get() = kidColors.card
@@ -62,7 +62,7 @@ internal fun KidTime(state: KidUiState) {
     ) {
         Text("My time", color = NAVY, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)
         Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(TRACK).padding(4.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(TRACK).padding(4.dp).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             KidSeg("Today", !week, Modifier.weight(1f)) { week = false }
@@ -123,7 +123,8 @@ internal fun KidTime(state: KidUiState) {
                                     val until = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(app.allowedUntilMillis))
                                     "${formatDur(app.minutes)} · allowed until $until"
                                 }
-                                app.blocked -> "${formatDur(app.minutes)} · now blocked"
+                                // The block screen's words ("YouTube is off for now"), not "blocked".
+                                app.blocked -> "${formatDur(app.minutes)} · $OFF_FOR_NOW"
                                 app.limitMinutes != null -> "${formatDur(app.minutes)} of ${formatDur(app.limitMinutes)}"
                                 else -> formatDur(app.minutes)
                             },
@@ -149,7 +150,16 @@ internal fun KidTime(state: KidUiState) {
                             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Bottom),
                         ) {
                             if (d.minutes > 0) {
-                                Text(barLabel(d.minutes), color = MUTED, fontSize = 10.sp, maxLines = 1, softWrap = false)
+                                // "14h 39m" as Watch Dog writes it, hours over minutes to fit a narrow bar.
+                                Text(
+                                    formatDur(d.minutes).replace(' ', '\n'),
+                                    color = MUTED,
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    softWrap = false,
+                                )
                             }
                             Box(
                                 modifier = Modifier
@@ -171,11 +181,4 @@ internal fun KidTime(state: KidUiState) {
             }
         }
     }
-}
-
-/** A short value for a narrow week bar: "45m", "2h", "1.5h". */
-private fun barLabel(min: Int): String = when {
-    min < MINUTES_PER_HOUR -> "${min}m"
-    min % MINUTES_PER_HOUR == 0 -> "${min / MINUTES_PER_HOUR}h"
-    else -> "%.1fh".format(Locale.US, min / MINUTES_PER_HOUR.toFloat())
 }

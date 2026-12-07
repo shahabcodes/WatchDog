@@ -29,18 +29,30 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.shield.enforcement.EnforcementSetupCard
 import com.shahaabapps.shield.enforcement.PhoneChecksCard
 import com.shahaabapps.shield.enforcement.ProtectionSetupCard
+import com.shahaabapps.shield.enforcement.ProtectionStatusViewModel
+import com.shahaabapps.shield.enforcement.SetupArea
+import com.shahaabapps.shield.enforcement.SetupChecks
 import com.shahaabapps.shield.install.InstallGuardSetupCard
 import com.shahaabapps.shield.location.AlertsSetupCard
 import com.shahaabapps.shield.location.BatterySetupCard
@@ -143,16 +155,33 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
 
 @Composable
 private fun SetupCards() {
+    val context = LocalContext.current
+    val protectionVm: ProtectionStatusViewModel = hiltViewModel()
+    val protection by protectionVm.settings.collectAsStateWithLifecycle()
+    val uninstallWanted = SetupChecks.uninstallWanted(context, protection.uninstallBlocked)
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumes++
+        onPauseOrDispose { }
+    }
+    val open = remember(resumes, uninstallWanted) { SetupChecks.openAreas(context, uninstallWanted) }
     // Same name Watch Dog uses when it tells the parent what to fix.
     Text("PROTECTION SETUP", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
     Text("For grown-ups: these keep Shield working on this phone.", color = MUTED, fontSize = 13.sp)
-    PhoneChecksCard()
-    EnforcementSetupCard()
-    LocationSetupCard()
-    BatterySetupCard()
-    AlertsSetupCard()
-    ProtectionSetupCard()
-    InstallGuardSetupCard()
+    // Cards that still need something first, in order of importance; finished ones after.
+    SetupArea.entries.sortedBy { it !in open }.forEach { area ->
+        key(area) {
+            when (area) {
+                SetupArea.UNINSTALL -> ProtectionSetupCard()
+                SetupArea.PHONE -> PhoneChecksCard()
+                SetupArea.BLOCKING -> EnforcementSetupCard()
+                SetupArea.LOCATION -> LocationSetupCard()
+                SetupArea.ALERTS -> AlertsSetupCard()
+                SetupArea.BATTERY -> BatterySetupCard()
+                SetupArea.INSTALLS -> InstallGuardSetupCard()
+            }
+        }
+    }
 }
 
 @Composable

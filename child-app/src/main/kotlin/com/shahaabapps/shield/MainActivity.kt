@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.CelebrationHost
@@ -26,6 +28,8 @@ import com.shahaabapps.shield.ui.ChildAppState
 import com.shahaabapps.shield.ui.ChildAppViewModel
 import com.shahaabapps.shield.ui.ErrorScreen
 import com.shahaabapps.shield.ui.LoadingScreen
+import com.shahaabapps.shield.ui.ShieldLaunches
+import com.shahaabapps.shield.ui.ShieldSurfaces
 import com.shahaabapps.shield.ui.SystemBarIcons
 import com.shahaabapps.shield.ui.ThemeViewModel
 import com.shahaabapps.shield.ui.isAppDark
@@ -43,12 +47,14 @@ class MainActivity : ComponentActivity() {
             val accentPalette by themeViewModel.accentPalette.collectAsStateWithLifecycle()
 
             AppTheme(themeMode = themeMode, accentPalette = accentPalette) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
-                ) {
-                    CelebrationHost {
-                        ChildAppRoot()
+                ShieldSurfaces {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                    ) {
+                        CelebrationHost {
+                            ChildAppRoot()
+                        }
                     }
                 }
             }
@@ -81,11 +87,17 @@ private fun ChildAppRoot(
     SystemBarIcons(lightBackground = state is ChildAppState.Pairing || !isAppDark)
 
     when (val current = state) {
-        ChildAppState.Loading -> LoadingScreen(Modifier)
+        // "Setting up Shield…" only before this phone was ever set up; after that a
+        // plain "Loading…", so a normal launch doesn't look like a reset.
+        ChildAppState.Loading -> LoadingScreen(firstRun = !ShieldLaunches.wasSetUp(LocalContext.current))
         is ChildAppState.Error -> ErrorScreen(message = current.message, onRetry = viewModel::retry)
         is ChildAppState.NeedsProfile -> ProfileSetupScreen(onSaved = { /* state reacts automatically */ })
         is ChildAppState.Pairing -> LighthouseType { PairingScreen(child = current.child) }
-        is ChildAppState.Protected -> LighthouseType { KidShell(child = current.child) }
+        is ChildAppState.Protected -> {
+            val context = LocalContext.current
+            LaunchedEffect(Unit) { ShieldLaunches.markSetUp(context) }
+            LighthouseType { KidShell(child = current.child) }
+        }
     }
     // A parent who redeemed a pairing code waits for approval on this phone
     // (first pairing, or a co-parent joining a supervised phone).

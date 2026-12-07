@@ -18,11 +18,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.CupertinoCard
-import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.ui.SetupActionButton
+import com.shahaabapps.shield.ui.SetupRow
 
 /**
  * Shown only when a parent has turned on uninstall protection: prompts the child
@@ -34,9 +34,9 @@ fun ProtectionSetupCard(
     viewModel: ProtectionStatusViewModel = hiltViewModel(),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    if (!settings.uninstallBlocked) return
-
     val context = LocalContext.current
+    if (!SetupChecks.uninstallWanted(context, settings.uninstallBlocked)) return
+
     var adminActive by remember { mutableStateOf(DeviceAdmin.isActive(context)) }
     LifecycleResumeEffect(Unit) {
         adminActive = DeviceAdmin.isActive(context)
@@ -48,10 +48,9 @@ fun ProtectionSetupCard(
             if (adminActive) {
                 Text("Uninstall protection", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
                 StatusChip(text = "Active", color = AppTheme.colors.success)
-                CupertinoListRow(
+                SetupRow(
                     title = "Allow removal",
                     subtitle = "Parent PIN required",
-                    showDivider = false,
                     trailing = {
                         SetupActionButton("Enter PIN", onClick = {
                             context.startActivity(Intent(context, PinUnlockActivity::class.java))
@@ -59,15 +58,16 @@ fun ProtectionSetupCard(
                     },
                 )
             } else {
-                Text("Protect this app", style = MaterialTheme.typography.titleMedium)
+                // Watch Dog's name for it ("Uninstall protection is off"); device admin is how.
+                Text("Uninstall protection", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "A parent turned on uninstall protection. Enable device admin so Shield can't be removed.",
+                    "Your parent turned this on. Turn on device admin so Shield can't be removed.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )
-                CupertinoListRow(
-                    title = "Device admin",
-                    showDivider = false,
+                SetupRow(
+                    title = "Turn on uninstall protection",
+                    subtitle = "Device admin",
                     leadingIcon = Icons.Filled.Lock,
                     trailing = { SetupActionButton("Turn on", onClick = { context.startActivity(DeviceAdmin.addIntent(context)) }) },
                 )

@@ -15,11 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.shahaabapps.core.ui.components.CupertinoCard
-import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.ui.SetupActionButton
+import com.shahaabapps.shield.ui.SetupRow
 
 /**
  * Shows the special-access permissions the enforcement engine needs, re-checking
@@ -72,9 +72,8 @@ fun EnforcementSetupCard(modifier: Modifier = Modifier) {
 
 @Composable
 private fun PermissionRow(title: String, granted: Boolean, onEnable: () -> Unit) {
-    CupertinoListRow(
+    SetupRow(
         title = title,
-        showDivider = false,
         trailing = {
             if (granted) {
                 StatusChip(text = "Granted", color = AppTheme.colors.success)

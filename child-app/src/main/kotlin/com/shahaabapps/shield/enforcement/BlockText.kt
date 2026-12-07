@@ -136,6 +136,13 @@ private fun grantStillOpen(r: TimeRequest, pkg: String, now: Long, ruleUpdatedAt
     }
 }
 
+/** The newest ask for this screen's app (or bedtime) still waiting for the parent. */
+internal fun waitingForBlockScreen(requests: List<TimeRequest>, pkg: String, bedtime: Boolean): TimeRequest? =
+    requests.firstOrNull { r ->
+        r.status == RequestStatus.PENDING &&
+            if (bedtime) r.kind == RequestKind.EXTEND_BEDTIME else r.appPackage == pkg && pkg.isNotBlank()
+    }
+
 /** When the parent last said "Not now" to an ask for this screen, or null if they haven't. */
 internal fun lastDeniedForBlockScreen(requests: List<TimeRequest>, pkg: String, shownAt: Long): Long? =
     requests.filter { it.status == RequestStatus.DENIED && isForBlockScreen(it, pkg, shownAt) }

@@ -30,9 +30,9 @@ data class MyApp(
     val packageName: String,
     val label: String,
     val iconBase64: String?,
-    /** A short line about the rule: "Always blocked", "1h a day · 8:00 AM – 11:00 AM", … */
+    /** A short line about the rule: "Off for now", "1h a day · 8:00 AM – 11:00 AM", … */
     val detail: String,
-    /** Blocked apps: a "use it supervised" ask is already waiting for the parent. */
+    /** Blocked apps: an ask to allow it (or use it supervised) is already waiting for the parent. */
     val asked: Boolean = false,
     /** Restricted apps: the rule has allowed/blocked hours the child can ask to remove. */
     val hasHours: Boolean = false,
@@ -79,7 +79,9 @@ class MyAppsViewModel @Inject constructor(
                 // Newest ask per app for each kind (requests come newest first).
                 fun latest(kind: RequestKind) = requests.filter { it.kind == kind }
                     .groupBy { it.appPackage }.mapValues { it.value.first() }
-                val supervisedAsks = latest(RequestKind.SUPERVISED_ACCESS)
+                // Blocked apps offer the block screen's two asks: allow it, or use it with screenshots.
+                val blockedAsks = requests.filter { it.kind == RequestKind.UNLOCK_APP || it.kind == RequestKind.SUPERVISED_ACCESS }
+                    .groupBy { it.appPackage }.mapValues { it.value.first() }
                 val hoursAsks = latest(RequestKind.LIFT_HOURS)
                 val now = System.currentTimeMillis()
                 fun TimeRequest.waiting() = status == RequestStatus.PENDING
@@ -92,7 +94,7 @@ class MyAppsViewModel @Inject constructor(
                     else -> this
                 }
                 fun app(pkg: String, fallback: String, detail: String) = byPkg[pkg]?.let {
-                    MyApp(pkg, it.label.ifBlank { fallback.ifBlank { pkg } }, it.icon, detail, supervisedAsks[pkg]?.waiting() == true)
+                    MyApp(pkg, it.label.ifBlank { fallback.ifBlank { pkg } }, it.icon, detail, blockedAsks[pkg]?.waiting() == true)
                 }
                 val ruledPkgs = rules.map { it.packageName }.toSet()
                 val newBlocked = ProtectionLocalStore.isBlockNewApps(context) &&
@@ -100,10 +102,10 @@ class MyAppsViewModel @Inject constructor(
                 val newApps = pending.filter { it.packageName !in ruledPkgs }
                 val blocked = (
                     rules.filter { it.blocked }
-                        .mapNotNull { app(it.packageName, it.appLabel, "Always blocked") } +
+                        .mapNotNull { app(it.packageName, it.appLabel, OFF_FOR_NOW.replaceFirstChar { c -> c.uppercaseChar() }) } +
                         (if (newBlocked) newApps else emptyList())
-                            .mapNotNull { app(it.packageName, it.label, "New app: blocked until your parent allows it") }
-                    ).map { it.withAsk(supervisedAsks[it.packageName]) }
+                            .mapNotNull { app(it.packageName, it.label, "New app: $OFF_FOR_NOW, until your parent allows it") }
+                    ).map { it.withAsk(blockedAsks[it.packageName]) }
                 val restricted = rules.filter {
                     !it.blocked && (
                         it.dailyLimitMinutes != null || it.schedule.isNotEmpty() ||
@@ -138,14 +140,16 @@ class MyAppsViewModel @Inject constructor(
         ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MyAppsState())
 
     /** Ask the parent to let this blocked app be used with supervision. */
-    fun askSupervised(app: MyApp) {
+    fun askSupervised(app: MyApp) = ask(RequestKind.SUPERVISED_ACCESS, app)
+
+    /** Ask the parent to allow this blocked app (the block screen's "Ask to allow it"). */
+    fun askAllow(app: MyApp) = ask(RequestKind.UNLOCK_APP, app)
+
+    private fun ask(kind: RequestKind, app: MyApp) {
         val id = childId ?: return
         viewModelScope.launch {
             runCatching {
-                requestRepository.create(
-                    id,
-                    TimeRequest(kind = RequestKind.SUPERVISED_ACCESS, appPackage = app.packageName, appLabel = app.label),
-                )
+                requestRepository.create(id, TimeRequest(kind = kind, appPackage = app.packageName, appLabel = app.label))
             }
         }
     }

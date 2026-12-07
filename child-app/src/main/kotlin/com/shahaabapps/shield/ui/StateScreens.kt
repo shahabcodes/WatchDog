@@ -1,5 +1,6 @@
 package com.shahaabapps.shield.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,8 +21,21 @@ import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 
+/** Remembers that this phone finished setup once, so later launches don't say "Setting up". */
+object ShieldLaunches {
+    private const val PREFS = "shield_launches"
+    private const val KEY_SET_UP = "set_up"
+
+    fun wasSetUp(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SET_UP, false)
+
+    fun markSetUp(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_SET_UP, true).apply()
+    }
+}
+
 @Composable
-fun LoadingScreen(modifier: Modifier = Modifier) {
+fun LoadingScreen(modifier: Modifier = Modifier, firstRun: Boolean = true) {
     Column(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -29,7 +43,7 @@ fun LoadingScreen(modifier: Modifier = Modifier) {
     ) {
         AppLoader(size = 46.dp)
         Text(
-            text = "Setting up Shield…",
+            text = if (firstRun) "Setting up Shield…" else "Loading…",
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(top = Spacing.md),

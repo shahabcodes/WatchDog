@@ -3,11 +3,18 @@ package com.shahaabapps.shield.feature.settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.QrCode2
@@ -21,7 +28,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -31,9 +42,10 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.SectionHeader
-import com.shahaabapps.core.ui.components.ThemeSettingsSection
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.theme.ThemeMode
+import com.shahaabapps.shield.feature.kid.kidColors
 import com.shahaabapps.shield.feature.pairing.QrCodeGenerator
 import com.shahaabapps.shield.ui.ThemeViewModel
 
@@ -44,7 +56,6 @@ fun SettingsScreen(
     secureCodeViewModel: SecureCodeViewModel = hiltViewModel(),
 ) {
     val mode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val palette by viewModel.accentPalette.collectAsStateWithLifecycle()
     val qrContent by secureCodeViewModel.qrContent.collectAsStateWithLifecycle()
     val resyncBusy by secureCodeViewModel.resyncBusy.collectAsStateWithLifecycle()
     var showCode by remember { mutableStateOf(false) }
@@ -57,14 +68,11 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         GuardianHeader(title = "Settings", onBack = onBack)
-        ThemeSettingsSection(
-            mode = mode,
-            palette = palette,
-            onModeChange = viewModel::setThemeMode,
-            onPaletteChange = viewModel::setAccentPalette,
-            modifier = Modifier.padding(horizontal = Spacing.lg),
-        )
+        // Every section uses the same header at the same inset (Appearance used to sit
+        // further right than Security and About).
         Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+            SectionHeader("Appearance")
+            ThemeModeControl(mode = mode, onSelect = viewModel::setThemeMode)
             SectionHeader("Security")
             CupertinoCard {
                 CupertinoListRow(
@@ -115,6 +123,42 @@ fun SettingsScreen(
                         color = AppTheme.colors.secondaryLabel,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Light / Dark / System, as a segmented switch whose selected segment stands out in both themes. */
+@Composable
+private fun ThemeModeControl(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(kidColors.track)
+            .padding(3.dp)
+            .selectableGroup(),
+    ) {
+        ThemeMode.entries.forEach { option ->
+            val selected = option == mode
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 40.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (selected) kidColors.segment else Color.Transparent)
+                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(option) })
+                    .padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    option.name.lowercase().replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (selected) MaterialTheme.colorScheme.onSurface else AppTheme.colors.secondaryLabel,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }

@@ -5,6 +5,30 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.386
+
+### Changed
+A UI/UX review of both apps (54 of 56 findings fixed):
+- Dark mode uses navy surfaces throughout, with readable text on accent colours and
+  selected segments lighter than their track.
+- Large text: rows, tiles, tabs and buttons wrap or shrink instead of cutting words.
+- Shield: after asking, the block screen shows a waiting status with Cancel; "Ask for
+  more time" lets the child pick 15, 30 or 60 minutes and the app; Back returns to Home.
+- Watch Dog dashboard: clearer location card, This week bars and Protection problems,
+  each with what to do; the Phone screen shows each problem once.
+- Bell: Clear all asks first; a block attempt and its ask show as one row.
+- Apps: the rules sheet asks before discarding changes and only offers Save when
+  something changed.
+- Map: loading and offline notes; "Save as place" names the stop by its address.
+- Widgets: previews load, the map widget shows the child's picture, and renaming a
+  child updates them at once.
+- Live guides skip steps whose control isn't on screen, so the step count has no gaps.
+- Focus times: sensible default hours, a warning above 16 hours, and a prompt before
+  discarding changes.
+
+### Fixed
+- App icons could show another app's icon after scrolling (both apps).
+
 ## 0.1.385
 
 ### Fixed

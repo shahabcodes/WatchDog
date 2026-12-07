@@ -17,7 +17,8 @@ from harness.uitree import Sel
 from harness.waits import wait_until
 
 CAPTURE = Sel(text="Capture")
-THUMB = Sel(desc="Screenshot")
+# W/feature/screenshot/ScreenshotSection.kt: "Screenshot from <day and time>".
+THUMB = Sel(desc_regex=r"^Screenshot from ")
 ERROR = Sel(text_contains="Couldn't")
 
 
@@ -54,7 +55,7 @@ def on_demand(ctx: Context) -> None:
     ctx.child.home()
     dev = _open_screen_section(ctx)
     _capture(ctx, dev)
-    dev.wait_for(THUMB, timeout=30)
+    _thumb(dev)
 
 
 @test("screenshot_back_to_back")
@@ -68,6 +69,13 @@ def back_to_back(ctx: Context) -> None:
     ctx.note(f"captures {second - first} ms apart")
 
 
+def _thumb(dev: Device, timeout: float = 30):
+    """The newest thumbnail; the row sits under Capture, so scroll it into view first."""
+    if not dev.exists(THUMB):
+        dev.swipe(up=True)
+    return dev.wait_for(THUMB, timeout=timeout)
+
+
 def _viewer_total(dev: Device) -> int:
     node = dev.wait_for(Sel(text_regex=r"^\d+ / \d+$"))
     return int(re.search(r"/ (\d+)", node.text).group(1))  # type: ignore[union-attr]
@@ -79,8 +87,10 @@ def delete_one(ctx: Context) -> None:
     ctx.child.home()
     dev = _open_screen_section(ctx)
     if not dev.exists(THUMB):
+        dev.swipe(up=True)
+    if not dev.exists(THUMB):
         _capture(ctx, dev)
-    dev.tap(dev.wait_for(THUMB, timeout=30))
+    dev.tap(_thumb(dev))
     total = _viewer_total(dev)
     dev.tap(Sel(desc="Delete"))
     dev.wait_for(Sel(text="Delete this screenshot?"))

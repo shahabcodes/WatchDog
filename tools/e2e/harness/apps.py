@@ -42,7 +42,7 @@ def open_parent(ctx: Context, fresh: bool = False) -> Device:
         dev.force_stop(PARENT_PACKAGE)
     dev.launch(PARENT_PACKAGE)
     for _ in range(6):
-        i, _node = dev.wait_any([Sel(text="Dashboard"), Sel(text="Two-factor is off"), PERMISSION_PROMPT,
+        i, _node = dev.wait_any([Sel(any_text="Dashboard"), Sel(text="Two-factor is off"), PERMISSION_PROMPT,
                                  Sel(desc="Back")], timeout=30)
         if i == 0:
             break
@@ -52,16 +52,16 @@ def open_parent(ctx: Context, fresh: bool = False) -> Device:
             dev.tap(PERMISSION_PROMPT)
         else:
             dev.back()
-    dev.tap(Sel(text="Dashboard"))
+    dev.tap(Sel(any_text="Dashboard"))
     return dev
 
 
 def parent_tab(ctx: Context, tab: str) -> Device:
     """Opens one of [PARENT_TABS]."""
     dev = ctx.parent
-    if not dev.exists(Sel(text=tab)):
+    if not dev.exists(Sel(any_text=tab)):
         open_parent(ctx)
-    dev.tap(Sel(text=tab))
+    dev.tap(Sel(any_text=tab))
     return dev
 
 
@@ -96,7 +96,7 @@ def select_child(ctx: Context, name: str) -> None:
     except WaitTimeout:
         dev.back()
         raise
-    dev.wait_for(Sel(text="Dashboard"))
+    dev.wait_for(Sel(any_text="Dashboard"))
 
 
 # ---- Shield ----------------------------------------------------------------------
@@ -114,8 +114,14 @@ def open_shield(ctx: Context) -> Device:
             i, _node = dev.wait_any([Sel(text="My time"), Sel(desc="Back"), Sel(text="Done"), PERMISSION_PROMPT],
                                     timeout=10)
         except WaitTimeout:
-            # A sub-screen scrolled past its top bar hides its Back button: use the system key.
-            dev.back()
+            front = dev.focused_package()
+            if front != CHILD_PACKAGE:
+                # Shield isn't in front (the launch didn't take): open it again, not Back.
+                ctx.note(f"Shield wasn't in front after opening it ({front or 'nothing focused'}); opening again")
+                dev.launch(CHILD_PACKAGE)
+            else:
+                # A sub-screen scrolled past its top bar hides its Back button: use the system key.
+                dev.back()
             continue
         if i == 0:
             break
@@ -129,7 +135,7 @@ def open_shield(ctx: Context) -> Device:
 def child_tab(ctx: Context, tab: str) -> Device:
     """Opens one of [CHILD_TABS] (the label is both a Text and an icon desc)."""
     dev = ctx.child
-    dev.tap(Sel(text=tab))
+    dev.tap(Sel(any_text=tab))
     return dev
 
 

@@ -15,7 +15,7 @@ def parent_launch(ctx: Context) -> None:
     dev = open_parent(ctx, fresh=True)
     dev.wait_for(Sel(text="Ring"), timeout=30)  # W/feature/overview/QuickActions.kt:50
     for tab in PARENT_TABS:
-        assert dev.exists(Sel(text=tab)), f"bottom tab {tab!r} missing"
+        assert dev.exists(Sel(any_text=tab)), f"bottom tab {tab!r} missing"
 
 
 @test("smoke_parent_tabs", needs=("parent",))
@@ -44,7 +44,7 @@ def child_launch(ctx: Context) -> None:
     dev = open_shield(ctx)
     dev.wait_any([Sel(text="Screen time today"), Sel(text_regex=r"^Hi "), Sel(text="FOCUS TIMES")])
     for tab in ("Home", "My time", "My apps", "Me"):
-        assert dev.exists(Sel(text=tab)), f"kid tab {tab!r} missing"
+        assert dev.exists(Sel(any_text=tab)), f"kid tab {tab!r} missing"
 
 
 @test("smoke_child_tabs", needs=("child",))

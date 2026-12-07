@@ -21,7 +21,9 @@ def _ask_from_block_screen(ctx: Context, pkg: str, label: str) -> tuple[str, dic
     seed_rule(ctx, pkg, label, blocked=True)
     expect_blocked(ctx, pkg, Sel(text=f"{label} is off for now"))
     ctx.child.tap(Sel(text="Ask to allow it"))
-    ctx.child.wait_for(Sel(text="Sent to your parent. Waiting…"))
+    # S/enforcement/BlockContent.kt: the waiting status replaces the asks until an answer.
+    ctx.child.wait_for(Sel(text="Sent to your parent"))
+    ctx.child.wait_for(Sel(text="Cancel ask"))
 
     def pending() -> tuple[str, dict[str, Any]] | None:
         for doc_id, d in new_docs(ctx, ctx.paths.requests, before):
@@ -71,7 +73,7 @@ def ask_not_now(ctx: Context) -> None:
     doc_id, _ = _ask_from_block_screen(ctx, pkg, label)
     _answer_in_bell(ctx, label, Sel(text="Not now"))
     wait_until(lambda: _status(ctx, doc_id).get("status") == "DENIED", ctx.t(30), 1.0, "the request to be DENIED")
-    ctx.child.wait_for(Sel(text="Your parent said not now. You can ask again later."), timeout=20)
+    ctx.child.wait_for(Sel(text="Your parent said not now. You can ask again if you need to."), timeout=20)
     wait_until(lambda: ctx.child.has_notification(CHILD_PACKAGE, "Not right now"), ctx.t(20), 1.0,
                "Shield's 'Not right now' notification")
 

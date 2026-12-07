@@ -15,10 +15,10 @@ import com.shahaabapps.core.model.LocationStatus
 import com.shahaabapps.core.model.RingCommand
 import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.model.TravelStop
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.UUID
 import javax.inject.Inject

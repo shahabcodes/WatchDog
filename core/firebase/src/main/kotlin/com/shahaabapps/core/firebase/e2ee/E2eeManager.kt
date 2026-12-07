@@ -197,7 +197,7 @@ class E2eeManager @Inject constructor(
      * places as missing (seen in diagnostics as "keys not loaded").
      */
     private suspend fun loadParentRingWithRetry(childId: String, parentUid: String): List<ByteArray>? {
-        var wait = 500L
+        var wait = RING_RETRY_FIRST_MS
         repeat(RING_RETRIES) {
             dataKeyForChild(childId, parentUid, null)?.let { return it }
             kotlinx.coroutines.delay(wait)
@@ -336,6 +336,7 @@ class E2eeManager @Inject constructor(
     companion object {
         /** Extra tries when a key-ring read fails (0.5 s, 1 s, 2 s apart). */
         const val RING_RETRIES = 3
+        const val RING_RETRY_FIRST_MS = 500L
         const val PARENT_PINS_PREFS = "e2ee_parent_pins"
         const val PENDING_PREFIX = "pending:"
 

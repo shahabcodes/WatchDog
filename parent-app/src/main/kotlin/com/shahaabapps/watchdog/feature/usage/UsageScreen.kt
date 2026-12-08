@@ -61,6 +61,7 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.ui.PawLoading
+import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -205,7 +206,12 @@ fun UsageScreen(
                 )
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.lg),
+                    contentPadding = PaddingValues(
+                        start = Spacing.lg,
+                        end = Spacing.lg,
+                        top = Spacing.sm,
+                        bottom = Spacing.lg + LocalBottomBarInset.current,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
                     val maxMinutes = state.rows.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
@@ -229,7 +235,10 @@ fun UsageScreen(
         }
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = LocalBottomBarInset.current)
+                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
         )
     }
 

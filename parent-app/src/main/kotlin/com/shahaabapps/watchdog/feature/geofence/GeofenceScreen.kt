@@ -14,6 +14,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +38,7 @@ import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.travel.TravelHistoryViewModel
+import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.MapStyleViewModel
 import com.shahaabapps.watchdog.util.OpenFreeMap
 import com.shahaabapps.watchdog.util.rememberOpenFreeMapController
@@ -53,6 +56,11 @@ import kotlinx.coroutines.launch
  * which the shell shows bottom-center; the Places button sits above it.
  */
 private val BOTTOM_LANE = 60.dp
+
+/** [BOTTOM_LANE] above the floating tab bar, which the map runs on behind. */
+@Composable
+@ReadOnlyComposable
+private fun bottomLane(): Dp = BOTTOM_LANE + LocalBottomBarInset.current
 
 @Composable
 fun GeofenceScreen(
@@ -222,7 +230,7 @@ fun GeofenceScreen(
         // Fit-day + recenter controls (history mode), else "go to current location".
         MapSideButtons(
             historyMode = historyMode,
-            bottomLane = BOTTOM_LANE,
+            bottomLane = bottomLane(),
             onFitDay = { runCatching { controller.fitBounds(fitPoints) } },
             onRecenterDay = {
                 val target = childLocation?.let { it.latitude to it.longitude }
@@ -262,7 +270,7 @@ fun GeofenceScreen(
                     draft.saveStopAsPlace(la, ln, address)
                     historyMode = false
                 },
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomBarInset.current),
             )
         } else if (draft.mode == DrawMode.AREA && draft.area.isNotEmpty()) {
             AreaDraftBar(
@@ -272,7 +280,7 @@ fun GeofenceScreen(
                 onSave = { draft.showAreaSheet = true },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(start = Spacing.md, end = Spacing.md, bottom = BOTTOM_LANE)
+                    .padding(start = Spacing.md, end = Spacing.md, bottom = bottomLane())
                     .fillMaxWidth(),
             )
         } else {
@@ -284,7 +292,7 @@ fun GeofenceScreen(
                 text = { Text("Places (${geofences.size})") },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = Spacing.lg, bottom = BOTTOM_LANE)
+                    .padding(end = Spacing.lg, bottom = bottomLane())
                     .tourTarget("map.places")
                     .clearAndSetSemantics {
                         contentDescription = placesLabel
@@ -298,7 +306,7 @@ fun GeofenceScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = BOTTOM_LANE + 72.dp),
+                .padding(bottom = bottomLane() + 72.dp),
         )
     }
 

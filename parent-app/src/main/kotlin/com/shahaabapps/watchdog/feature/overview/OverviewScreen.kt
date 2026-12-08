@@ -40,6 +40,7 @@ import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.protection.PendingAppsViewModel
 import com.shahaabapps.watchdog.feature.protection.ProtectionViewModel
 import com.shahaabapps.watchdog.feature.screenshot.ScreenshotSection
+import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.MapStyleViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,7 +115,7 @@ fun OverviewScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(AppTheme.colors.groupedBackground),
-            contentPadding = PaddingValues(bottom = Spacing.sm),
+            contentPadding = PaddingValues(bottom = Spacing.sm + LocalBottomBarInset.current),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             if (!keyVerified) {

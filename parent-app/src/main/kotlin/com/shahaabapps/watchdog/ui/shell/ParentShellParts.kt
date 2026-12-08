@@ -84,14 +84,14 @@ internal fun BoxScope.ShellOverlays(
     if (sessionExpired) {
         SignedOutBanner(
             onSignIn = { viewModel.signOut() },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md + LocalBottomBarInset.current),
         )
     } else {
         SyncPill(
             pending = syncPending,
             online = online,
             childName = selectedKid.name,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md + LocalBottomBarInset.current),
         )
     }
 }

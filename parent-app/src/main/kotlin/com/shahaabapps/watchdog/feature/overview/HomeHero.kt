@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,8 +33,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -102,18 +105,6 @@ internal fun HomeHero(
                 Icon(Icons.Filled.LocationOff, contentDescription = null, tint = AppTheme.colors.secondaryLabel)
             }
         }
-        // Bottom scrim so the white status text stays legible over the map.
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(150.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)),
-                    ),
-                ),
-        )
         // Overlaid name pill + notifications bell.
         HomeTopRow(
             childName = childName,
@@ -127,8 +118,23 @@ internal fun HomeHero(
                 .statusBarsPadding()
                 .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         )
-        // Status overlay.
-        Column(modifier = Modifier.align(Alignment.BottomStart).padding(Spacing.lg).tourTarget("home.status")) {
+        // Status overlay. The scrim is the column's own background, so it grows with
+        // the text: a fixed 150 dp one was nearly clear behind "Online" at large font
+        // sizes, and white text was unreadable over a busy light map.
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        SCRIM_SOLID_FROM to Color.Black.copy(alpha = SCRIM_MID),
+                        1f to Color.Black.copy(alpha = SCRIM_BOTTOM),
+                    ),
+                )
+                .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg, top = SCRIM_LEAD)
+                .tourTarget("home.status"),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier.size(8.dp).clip(CircleShape)
@@ -144,7 +150,7 @@ internal fun HomeHero(
                         else -> "Offline"
                     },
                     color = Color.White,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(shadow = TEXT_SHADOW),
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -159,6 +165,7 @@ internal fun HomeHero(
                 fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = (-0.5).sp,
+                style = LocalTextStyle.current.copy(shadow = TEXT_SHADOW),
             )
             val sub = buildString {
                 if (batteryPercent > 0) append("$batteryPercent% battery")
@@ -170,7 +177,7 @@ internal fun HomeHero(
                 }
             }
             if (sub.isNotBlank()) {
-                Text(sub, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                Text(sub, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall.copy(shadow = TEXT_SHADOW))
             }
         }
     }
@@ -328,3 +335,12 @@ private val COMPACT_TOP_ROW = 360.dp
 
 /** A location older than this is labelled "location from …" rather than "updated …". */
 private const val STALE_LOCATION_MS = 10 * 60_000L
+
+/** Clear space above the status text where the scrim fades in from the map. */
+private val SCRIM_LEAD = 56.dp
+private const val SCRIM_SOLID_FROM = 0.45f
+private const val SCRIM_MID = 0.5f
+private const val SCRIM_BOTTOM = 0.72f
+
+/** Keeps white text readable where a light map label passes behind it. */
+private val TEXT_SHADOW = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)

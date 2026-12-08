@@ -291,29 +291,33 @@ fun ParentShell(
                     if (showChrome) ShellBottomBar(selectedKid, currentChildId, currentTab, switchTab)
                 },
             ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding)) {
-                    NavHost(
-                        navController = navController,
-                        startDestination = "${Tab.OVERVIEW.route}/$initialChild",
-                        modifier = Modifier.fillMaxSize(),
-                        // Instant tab switches — no crossfade that would overlap two heavy
-                        // screens (the Map tab's live map) mid-transition.
-                        enterTransition = { EnterTransition.None },
-                        exitTransition = { ExitTransition.None },
-                        popEnterTransition = { EnterTransition.None },
-                        popExitTransition = { ExitTransition.None },
-                    ) {
-                        parentNavGraph(
+                // The tab bar floats: screens run on behind it (no band of background
+                // above the pill cutting the list off) and pad their own lists by its height.
+                CompositionLocalProvider(LocalBottomBarInset provides padding.calculateBottomPadding()) {
+                    Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+                        NavHost(
                             navController = navController,
-                            viewModel = viewModel,
-                            children = { children },
-                            linkState = { linkState },
-                            selection = KidSelection(kids, selectedKid, currentChildId) { phoneToOpen(it) },
-                            switchTab = switchTab,
-                            guide = GuideActions(startWalkthrough, exitGuide, showFeatureGuide),
-                        )
+                            startDestination = "${Tab.OVERVIEW.route}/$initialChild",
+                            modifier = Modifier.fillMaxSize(),
+                            // Instant tab switches — no crossfade that would overlap two heavy
+                            // screens (the Map tab's live map) mid-transition.
+                            enterTransition = { EnterTransition.None },
+                            exitTransition = { ExitTransition.None },
+                            popEnterTransition = { EnterTransition.None },
+                            popExitTransition = { ExitTransition.None },
+                        ) {
+                            parentNavGraph(
+                                navController = navController,
+                                viewModel = viewModel,
+                                children = { children },
+                                linkState = { linkState },
+                                selection = KidSelection(kids, selectedKid, currentChildId) { phoneToOpen(it) },
+                                switchTab = switchTab,
+                                guide = GuideActions(startWalkthrough, exitGuide, showFeatureGuide),
+                            )
+                        }
+                        ShellOverlays(viewModel, linkState, children, kids, selectedKid)
                     }
-                    ShellOverlays(viewModel, linkState, children, kids, selectedKid)
                 }
             }
             // Over everything, bottom bar included.

@@ -5,6 +5,16 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.387
+
+### Fixed
+- Watch Dog: lists on the Dashboard and Apps were cut off in a hard line above the
+  floating tab bar, with a band of background around it. Dashboard, Apps and Map now
+  run behind the bar, and the last item still scrolls clear of it.
+- Watch Dog dashboard: "Online" and the place name were hard to read over a light,
+  busy map, especially with large text. The dark fade now grows with the text, and
+  the text has a soft shadow.
+
 ## 0.1.386
 
 ### Changed

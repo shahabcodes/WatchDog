@@ -1,6 +1,7 @@
 package com.shahaabapps.core.firebase.child
 
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SetOptions
 import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
@@ -17,6 +18,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -58,14 +60,20 @@ class FirebaseChildRepository @Inject constructor(
         }
 
     override fun observeLinkedChildren(parentId: String): Flow<List<ChildAccount>> = callbackFlow {
+        // Metadata changes too, so the server's answer arrives even when it matches the
+        // phone's copy: an empty copy alone isn't trusted (below), so a parent with no
+        // children would otherwise never get past loading.
         val registration = childrenCollection
             .whereArrayContains(FIELD_LINKED_PARENTS, parentId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(emptyList())
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (error != null || snapshot == null) {
+                    // Not "no children": a failed read sent an empty list, and the widget
+                    // and start screen said "No children linked yet" / "Add a child".
+                    Diag.warn("children", "linked children read failed; waiting for the next answer", error)
                     return@addSnapshotListener
                 }
-                val docs = snapshot?.documents.orEmpty()
+                val docs = snapshot.documents
+                if (!LinkedChildrenGate.trust(docs.size, snapshot.metadata.isFromCache)) return@addSnapshotListener
                 fun accounts() = docs.mapNotNull { it.takeIf { d -> d.exists() }?.let { d -> reader.toChildAccount(d, parentId) } }
                 // The list at once (names aren't sealed), then again once every child's
                 // key is loaded so the sealed device fields fill in. Waiting for all the
@@ -77,7 +85,7 @@ class FirebaseChildRepository @Inject constructor(
                 }
             }
         awaitClose { registration.remove() }
-    }
+    }.distinctUntilChanged()
 
     // ---- profile ----
 

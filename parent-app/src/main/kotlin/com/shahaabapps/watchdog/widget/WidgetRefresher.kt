@@ -98,8 +98,15 @@ object WidgetRefresher {
             Widgets.updateAll(app)
             return
         }
-        val linked = d.children().observeLinkedChildren(uid).firstOrNull().orEmpty()
+        val started = System.currentTimeMillis()
         val old = WidgetStore.load(app)
+        // No answer (no network in the background, sign-in not ready): keep what the
+        // widgets show. An empty list here once read as "No children linked yet".
+        val linked = d.children().observeLinkedChildren(uid).firstOrNull()
+        if (linked == null) {
+            Diag.warn("widget", "refresh: no answer about the children in ${READ_TIMEOUT_MS}ms; kept the last widgets")
+            return
+        }
         val now = System.currentTimeMillis()
         val children = ArrayList<WidgetChild>()
         val apps = ArrayList<WidgetApp>()
@@ -115,8 +122,8 @@ object WidgetRefresher {
             if (location != null && mapIsStale(app, id, location, previous, name)) {
                 renderMap(app, location.latitude, location.longitude, name, child.kidKey)?.let { WidgetStore.saveMap(app, id, it) }
             }
-            apps += recentApps(d, id, name, now)
-            requests += pendingRequests(d, child, name)
+            apps += recentApps(d, id, name, now) ?: old.apps.filter { it.childId == id }
+            requests += pendingRequests(d, child, name) ?: old.requests.filter { it.childId == id }
         }
         WidgetStore.save(
             app,
@@ -129,6 +136,11 @@ object WidgetRefresher {
             ),
         )
         Widgets.updateAll(app)
+        Diag.info(
+            "widget",
+            "refresh children=${children.size} located=${children.count { it.latitude != null }} " +
+                "apps=${apps.size} asks=${requests.size} in ${System.currentTimeMillis() - started}ms",
+        )
     }
 
     /** The map card's row for [child]: its newest fix ([location], null without one), else the last one shown. */
@@ -157,9 +169,9 @@ object WidgetRefresher {
             previous.longitude != location.longitude ||
             WidgetStore.loadMap(app, id) == null
 
-    /** Apps [id] installed lately (or still waiting for review), for the Recent apps widget. */
-    private suspend fun recentApps(d: WidgetEntryPoint, id: String, name: String, now: Long): List<WidgetApp> {
-        val installed = d.rules().observeInstalledApps(id).firstOrNull().orEmpty()
+    /** Apps [id] installed lately (or still waiting for review), for the Recent apps widget; null without an answer. */
+    private suspend fun recentApps(d: WidgetEntryPoint, id: String, name: String, now: Long): List<WidgetApp>? {
+        val installed = d.rules().observeInstalledApps(id).firstOrNull() ?: return null
         val rules = d.rules().observeAppRules(id).firstOrNull().orEmpty().associateBy { it.packageName }
         val pending = d.pending().observe(id).firstOrNull().orEmpty().map { it.packageName }.toSet()
         val protection = d.protection().observe(id).firstOrNull()
@@ -181,11 +193,11 @@ object WidgetRefresher {
         }
     }
 
-    /** [child]'s asks still waiting for an answer, for the Requests widget. */
-    private suspend fun pendingRequests(d: WidgetEntryPoint, child: ChildAccount, name: String): List<WidgetRequest> =
-        d.requests().observe(child.childId).firstOrNull().orEmpty()
-            .filter { it.status == RequestStatus.PENDING }
-            .map { r ->
+    /** [child]'s asks still waiting for an answer, for the Requests widget; null without an answer. */
+    private suspend fun pendingRequests(d: WidgetEntryPoint, child: ChildAccount, name: String): List<WidgetRequest>? =
+        d.requests().observe(child.childId).firstOrNull()
+            ?.filter { it.status == RequestStatus.PENDING }
+            ?.map { r ->
                 WidgetRequest(
                     child.childId, name, r.id, askText(r), r.createdAtMillis,
                     kidKey = child.kidKey,

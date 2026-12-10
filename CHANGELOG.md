@@ -5,6 +5,23 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.393
+
+### Fixed
+- Watch Dog's home-screen widgets could show "No children linked yet" (with an
+  empty map and "All caught up") for a parent with children. A background refresh
+  that couldn't reach Firebase, or read the phone's empty saved copy before syncing,
+  was taken as "no children" and saved over the widget. A refresh with no answer
+  now keeps what the widgets showed, and a child's apps and asks are kept when they
+  can't be read.
+- The children list no longer reports a failed read as "no children" (which could
+  also have shown "Add a child" to a parent with children); only the server can
+  say a parent has none.
+
+### Added
+- Diagnostics for each widget refresh: children, located, apps, asks and time taken,
+  or that it got no answer.
+
 ## 0.1.392
 
 ### Fixed

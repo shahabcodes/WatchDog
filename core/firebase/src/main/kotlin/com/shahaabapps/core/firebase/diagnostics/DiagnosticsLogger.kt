@@ -14,7 +14,9 @@ import com.shahaabapps.core.common.Diag
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Date
 import java.util.UUID
@@ -33,6 +35,11 @@ enum class DiagLevel { INFO, WARN, ERROR }
  *   days) with the date/time, app, version and phone, so problems on a phone far
  *   away can be read back for debugging (tools/diagnostics/read-diagnostics.js).
  *   Capped per hour so a loop can't flood it.
+ * - While the app is on screen, uploads wait and go together in one batch: when the
+ *   app leaves the screen, every [FLUSH_MS], or at once for an error or crash. One
+ *   write per event kept a Firestore write pending almost all the time, so
+ *   Watch Dog showed "Syncing…" for its own logging. In the background (Shield's
+ *   service) each event still goes at once.
  *
  * PRIVACY: metadata only — never log decrypted content, locations, app names, or
  * any E2E-encrypted payload. Tags/ids/flags/error types only.
@@ -73,11 +80,17 @@ class DiagnosticsLogger @Inject constructor(
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             private var resumed = 0
             override fun onActivityResumed(a: Activity) {
-                if (resumed++ == 0) info("app", "foreground")
+                if (resumed++ == 0) {
+                    foreground = true
+                    info("app", "foreground")
+                }
                 info("screen", a.javaClass.simpleName)
             }
             override fun onActivityPaused(a: Activity) {
-                if (--resumed == 0) info("app", "background")
+                if (--resumed == 0) {
+                    foreground = false
+                    info("app", "background") // not on screen any more: sends the batch
+                }
             }
             override fun onActivityCreated(a: Activity, b: Bundle?) = Unit
             override fun onActivityStarted(a: Activity) = Unit
@@ -98,6 +111,11 @@ class DiagnosticsLogger @Inject constructor(
 
     /** Same tag+message within this window is counted, not uploaded again. */
     private val lastSeen = HashMap<String, Long>()
+
+    /** An activity is on screen: uploads are batched (see the class doc). */
+    @Volatile private var foreground = false
+    private val batch = ArrayDeque<Pair<Event, Throwable?>>()
+    private var flushTimer: Job? = null
     private fun uid(): String? = auth.currentUser?.uid
     data class Event(val atMillis: Long, val level: DiagLevel, val tag: String, val message: String)
 
@@ -177,7 +195,10 @@ class DiagnosticsLogger @Inject constructor(
         queued.forEach { (e, t) -> mirror(e.copy(message = "[while signed out] ${e.message}"), t) }
     }
 
-    /** Uploads one event, at most [UPLOADS_PER_HOUR] per hour from this install. */
+    /**
+     * Uploads one event (at most [UPLOADS_PER_HOUR] per hour from this install):
+     * batched while the app is on screen, at once otherwise or for an error.
+     */
     private fun mirror(event: Event, t: Throwable?) {
         if (uid() == null) {
             synchronized(lock) {
@@ -190,29 +211,63 @@ class DiagnosticsLogger @Inject constructor(
             if (event.atMillis - windowStart > UPLOAD_WINDOW_MS) { windowStart = event.atMillis; windowCount = 0 }
             if (windowCount >= UPLOADS_PER_HOUR) return
             windowCount++
+            batch.addLast(event to t)
+        }
+        val now = !foreground || event.level == DiagLevel.ERROR || synchronized(lock) { batch.size >= BATCH_MAX }
+        if (now) flush() else scheduleFlush()
+    }
+
+    private fun scheduleFlush() = synchronized(lock) {
+        if (flushTimer?.isActive == true) return@synchronized
+        flushTimer = scope.launch {
+            delay(FLUSH_MS)
+            flush()
+        }
+    }
+
+    /** Sends every waiting event in one write (one batch commit). */
+    private fun flush() {
+        val events = synchronized(lock) {
+            flushTimer?.cancel()
+            flushTimer = null
+            batch.toList().also { batch.clear() }
+        }
+        if (events.isEmpty()) return
+        val uid = uid()
+        if (uid == null) {
+            synchronized(lock) {
+                events.forEach { signedOutQueue.addLast(it) }
+                while (signedOutQueue.size > SIGNED_OUT_CAP) signedOutQueue.removeFirst()
+            }
+            return
         }
         scope.launch {
             runCatching {
-                firestore.collection(COLLECTION).add(
-                    mapOf(
-                        "at" to FieldValue.serverTimestamp(),
-                        "atMillis" to event.atMillis,
-                        "expireAt" to Timestamp(Date(event.atMillis + KEEP_MS)),
-                        "level" to event.level.name,
-                        "tag" to event.tag.take(MAX_TAG_CHARS),
-                        "message" to event.message.take(MAX_MESSAGE_CHARS),
-                        "exception" to (t?.let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}" } ?: "").take(MAX_EXCEPTION_CHARS),
-                        "uid" to (uid() ?: ""),
-                        "install" to installId,
-                        "app" to context.packageName,
-                        "version" to appVersion,
-                        "model" to (Build.MODEL ?: "").take(MAX_MODEL_CHARS),
-                        "sdk" to Build.VERSION.SDK_INT,
-                    ),
-                )
+                val write = firestore.batch()
+                events.forEach { (event, t) ->
+                    write.set(firestore.collection(COLLECTION).document(), eventFields(event, t, uid))
+                }
+                write.commit()
             }
         }
     }
+
+    private fun eventFields(event: Event, t: Throwable?, uid: String): Map<String, Any> =
+        mapOf(
+            "at" to FieldValue.serverTimestamp(),
+            "atMillis" to event.atMillis,
+            "expireAt" to Timestamp(Date(event.atMillis + KEEP_MS)),
+            "level" to event.level.name,
+            "tag" to event.tag.take(MAX_TAG_CHARS),
+            "message" to event.message.take(MAX_MESSAGE_CHARS),
+            "exception" to (t?.let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}" } ?: "").take(MAX_EXCEPTION_CHARS),
+            "uid" to uid,
+            "install" to installId,
+            "app" to context.packageName,
+            "version" to appVersion,
+            "model" to (Build.MODEL ?: "").take(MAX_MODEL_CHARS),
+            "sdk" to Build.VERSION.SDK_INT,
+        )
 
     private companion object {
         const val RING_CAP = 300
@@ -223,6 +278,11 @@ class DiagnosticsLogger @Inject constructor(
         const val KEEP_MS = 30L * 24 * 60 * 60 * 1000
         const val UPLOAD_WINDOW_MS = 60L * 60 * 1000
         const val MAX_REPEAT_KEYS = 500
+
+        /** While on screen, waiting events go at least this often... */
+        const val FLUSH_MS = 5L * 60 * 1000
+        /** ...or once this many are waiting (well under a batch's 500 writes). */
+        const val BATCH_MAX = 50
 
         // Field lengths (characters) kept in a crash line and an uploaded event.
         const val MAX_CRASH_MESSAGE_CHARS = 200

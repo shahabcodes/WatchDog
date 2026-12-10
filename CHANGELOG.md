@@ -5,6 +5,21 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.390
+
+### Fixed
+- Watch Dog showed "Syncing…" for long stretches with nothing of yours to send. Most
+  of it was the app's own background writes:
+  - Diagnostics logs went up one write per screen change; while the app is open they
+    now go together every few minutes, when you leave the app, or at once for errors.
+  - The encryption key and the notification token were rewritten at every start;
+    now only when they change, or once a day.
+  - A one-time cleanup kept retrying a screen-time rewrite the server always refuses.
+    It no longer tries.
+- The sync note now waits up to 10 seconds after the app opens, while the
+  connection starts up, before it says "Syncing…". Saves made offline still show
+  at once.
+
 ## 0.1.389
 
 ### Fixed

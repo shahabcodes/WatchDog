@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.SystemClock
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +34,7 @@ class SyncStatus @Inject constructor(
     @ApplicationContext context: Context,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val startedAt = SystemClock.elapsedRealtime()
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 
     private val _online = MutableStateFlow(isOnlineNow())
@@ -62,7 +64,8 @@ class SyncStatus @Inject constructor(
                     delay(POLL_MS)
                     continue
                 }
-                val doneQuickly = withTimeoutOrNull(QUICK_MS) { runCatching { task.await() } } != null
+                val patience = patienceMs(_online.value, SystemClock.elapsedRealtime() - startedAt)
+                val doneQuickly = withTimeoutOrNull(patience) { runCatching { task.await() } } != null
                 if (doneQuickly) {
                     _pending.value = false
                 } else {
@@ -81,8 +84,19 @@ class SyncStatus @Inject constructor(
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }.getOrDefault(false)
 
-    private companion object {
-        const val QUICK_MS = 1_500L
-        const val POLL_MS = 1_000L
+    companion object {
+        private const val QUICK_MS = 2_500L
+        private const val POLL_MS = 1_000L
+
+        /**
+         * Right after start the first write waits for the connection (App Check,
+         * a fresh sign-in token, the stream), which on a phone can take seconds:
+         * online, writes get this long from start before they count as unsent.
+         */
+        private const val STARTUP_GRACE_MS = 10_000L
+
+        /** How long to wait for unsent writes before saying "Syncing…" (pure, for tests). */
+        fun patienceMs(online: Boolean, sinceStartMs: Long): Long =
+            if (!online) QUICK_MS else maxOf(QUICK_MS, STARTUP_GRACE_MS - sinceStartMs)
     }
 }

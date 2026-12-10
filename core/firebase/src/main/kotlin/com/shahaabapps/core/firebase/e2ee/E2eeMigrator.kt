@@ -4,7 +4,6 @@ import android.content.Context
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
-import com.shahaabapps.core.firebase.usage.UsageRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,8 +13,9 @@ import javax.inject.Singleton
  * ("encrypt new data only"). Runs on the parent (which holds the key and can
  * re-seal; the child reads it with the same shared key), once per child, and
  * only once this device can actually encrypt for that child. The low-churn,
- * slow-to-self-heal categories are covered: saved places, app rules and past
- * usage days. Inventory + device fields self-heal on the child's next write.
+ * slow-to-self-heal categories are covered: saved places and app rules. Usage
+ * days are the child's to write (the rules refuse the parent), and inventory +
+ * device fields self-heal on the child's next write.
  */
 @Singleton
 class E2eeMigrator @Inject constructor(
@@ -24,7 +24,6 @@ class E2eeMigrator @Inject constructor(
     private val authRepository: AuthRepository,
     private val geofenceRepository: GeofenceRepository,
     private val appRulesRepository: AppRulesRepository,
-    private val usageRepository: UsageRepository,
 ) {
     suspend fun runIfNeeded(childId: String) {
         val uid = authRepository.currentUserIdOrNull() ?: return
@@ -40,7 +39,6 @@ class E2eeMigrator @Inject constructor(
         if (e2ee.sealString(childId, uid, "probe") == null) return
         geofenceRepository.reencryptPlaintext(childId)
         appRulesRepository.reencryptPlaintext(childId)
-        usageRepository.reencryptPlaintext(childId)
         // All pre-E2EE plaintext for this child is now re-encrypted, so readers may
         // safely refuse any future plaintext (downgrade/forgery) for it.
         e2ee.markEncryptionCutover(childId)

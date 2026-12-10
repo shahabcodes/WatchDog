@@ -12,6 +12,8 @@ import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.model.UserProfile
 import com.shahaabapps.core.model.UserRole
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -40,19 +42,20 @@ class FirebaseChildRepository @Inject constructor(
 
     // ---- observers ----
 
-    override fun observeChild(childId: String): Flow<ChildAccount?> = callbackFlow {
-        val viewerUid = authRepository.currentUserIdOrNull()
-        e2ee.warmReaderKey(childId, viewerUid)
-        val registration = childrenCollection.document(childId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(null)
-                    return@addSnapshotListener
-                }
-                trySend(snapshot?.takeIf { it.exists() }?.let { reader.toChildAccount(it, viewerUid) })
+    override fun observeChild(childId: String): Flow<ChildAccount?> =
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
+            callbackFlow {
+                val registration = childrenCollection.document(childId)
+                    .addSnapshotListener { snapshot, error ->
+                        if (error != null) {
+                            trySend(null)
+                            return@addSnapshotListener
+                        }
+                        trySend(snapshot?.takeIf { it.exists() }?.let { reader.toChildAccount(it, viewerUid) })
+                    }
+                awaitClose { registration.remove() }
             }
-        awaitClose { registration.remove() }
-    }
+        }
 
     override fun observeLinkedChildren(parentId: String): Flow<List<ChildAccount>> = callbackFlow {
         val registration = childrenCollection
@@ -63,10 +66,14 @@ class FirebaseChildRepository @Inject constructor(
                     return@addSnapshotListener
                 }
                 val docs = snapshot?.documents.orEmpty()
-                // Warm each child's key first so the sealed device fields decrypt.
+                fun accounts() = docs.mapNotNull { it.takeIf { d -> d.exists() }?.let { d -> reader.toChildAccount(d, parentId) } }
+                // The list at once (names aren't sealed), then again once every child's
+                // key is loaded so the sealed device fields fill in. Waiting for all the
+                // keys first kept the whole dashboard empty on a slow connection.
+                trySend(accounts())
                 launch {
-                    docs.forEach { runCatching { e2ee.warmReaderKey(it.id, parentId) } }
-                    trySend(docs.mapNotNull { it.takeIf { d -> d.exists() }?.let { d -> reader.toChildAccount(d, parentId) } })
+                    docs.map { d -> async { runCatching { e2ee.warmReaderKey(d.id, parentId) } } }.awaitAll()
+                    trySend(accounts())
                 }
             }
         awaitClose { registration.remove() }

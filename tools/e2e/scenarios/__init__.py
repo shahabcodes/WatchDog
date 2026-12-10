@@ -6,6 +6,7 @@ import importlib
 MODULES = (
     "smoke",
     "ui_audit",
+    "real_world",
     "blocking",
     "focus",
     "ask",

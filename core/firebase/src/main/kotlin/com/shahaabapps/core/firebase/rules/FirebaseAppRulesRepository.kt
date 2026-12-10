@@ -29,23 +29,24 @@ class FirebaseAppRulesRepository @Inject constructor(
     private val kids: KidDirectory,
 ) : AppRulesRepository {
 
-    override fun observeAppRules(childId: String): Flow<List<AppRule>> = callbackFlow {
-        val viewerUid = authRepository.currentUserIdOrNull()
-        e2ee.warmReaderKey(childId, viewerUid)
-        val registration = appRulesCollection(childId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(emptyList())
-                    return@addSnapshotListener
-                }
-                // Dedupe by package: a rule may briefly exist both as a legacy
-                // plaintext-id doc and as the new hashed-id encrypted doc.
-                val rules = snapshot?.documents?.mapNotNull { it.toAppRule(childId, viewerUid) }.orEmpty()
-                    .associateBy { it.packageName }.values.toList()
-                trySend(rules)
+    override fun observeAppRules(childId: String): Flow<List<AppRule>> =
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
+            callbackFlow {
+                val registration = appRulesCollection(childId)
+                    .addSnapshotListener { snapshot, error ->
+                        if (error != null) {
+                            trySend(emptyList())
+                            return@addSnapshotListener
+                        }
+                        // Dedupe by package: a rule may briefly exist both as a legacy
+                        // plaintext-id doc and as the new hashed-id encrypted doc.
+                        val rules = snapshot?.documents?.mapNotNull { it.toAppRule(childId, viewerUid) }.orEmpty()
+                            .associateBy { it.packageName }.values.toList()
+                        trySend(rules)
+                    }
+                awaitClose { registration.remove() }
             }
-        awaitClose { registration.remove() }
-    }
+        }
 
     override suspend fun saveAppRule(childId: String, rule: AppRule, shared: Boolean): AppResult<Unit> =
         kids.fanOut(childId, shared) { saveOne(it, rule) }
@@ -187,23 +188,24 @@ class FirebaseAppRulesRepository @Inject constructor(
             .await()
     }
 
-    override fun observeInstalledApps(childId: String): Flow<List<InstalledApp>> = callbackFlow {
-        val viewerUid = authRepository.currentUserIdOrNull()
-        e2ee.warmReaderKey(childId, viewerUid)
-        val registration = firestore.collection(COLLECTION_CHILDREN)
-            .document(childId)
-            .collection(COLLECTION_INVENTORY)
-            .document(DOC_INSTALLED)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(emptyList())
-                    return@addSnapshotListener
-                }
-                val apps = snapshot?.toInstalledApps(childId, viewerUid) ?: emptyList()
-                trySend(apps)
+    override fun observeInstalledApps(childId: String): Flow<List<InstalledApp>> =
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
+            callbackFlow {
+                val registration = firestore.collection(COLLECTION_CHILDREN)
+                    .document(childId)
+                    .collection(COLLECTION_INVENTORY)
+                    .document(DOC_INSTALLED)
+                    .addSnapshotListener { snapshot, error ->
+                        if (error != null) {
+                            trySend(emptyList())
+                            return@addSnapshotListener
+                        }
+                        val apps = snapshot?.toInstalledApps(childId, viewerUid) ?: emptyList()
+                        trySend(apps)
+                    }
+                awaitClose { registration.remove() }
             }
-        awaitClose { registration.remove() }
-    }
+        }
 
     private fun DocumentSnapshot.toInstalledApps(childId: String, viewerUid: String?): List<InstalledApp> {
         val sealed = getString("e")

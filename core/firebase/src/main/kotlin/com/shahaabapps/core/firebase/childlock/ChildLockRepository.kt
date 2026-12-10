@@ -46,23 +46,24 @@ class FirebaseChildLockRepository @Inject constructor(
     private val authRepository: AuthRepository,
 ) : ChildLockRepository {
 
-    override fun observe(childId: String): Flow<List<ChildLock>> = callbackFlow {
-        val viewerUid = authRepository.currentUserIdOrNull()
-        e2ee.warmReaderKey(childId, viewerUid)
-        val registration = locks(childId).orderBy("createdAtMillis", Query.Direction.ASCENDING)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null || snapshot == null) return@addSnapshotListener
-                trySend(
-                    snapshot.documents.mapNotNull { doc ->
-                        val sealed = doc.getString("e") ?: return@mapNotNull null
-                        val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = slot(doc.id))
-                            ?: return@mapNotNull null
-                        runCatching { decode(doc.id, JSONObject(json), doc.getLong("createdAtMillis") ?: 0L) }.getOrNull()
-                    },
-                )
+    override fun observe(childId: String): Flow<List<ChildLock>> =
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
+            callbackFlow {
+                val registration = locks(childId).orderBy("createdAtMillis", Query.Direction.ASCENDING)
+                    .addSnapshotListener { snapshot, error ->
+                        if (error != null || snapshot == null) return@addSnapshotListener
+                        trySend(
+                            snapshot.documents.mapNotNull { doc ->
+                                val sealed = doc.getString("e") ?: return@mapNotNull null
+                                val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = slot(doc.id))
+                                    ?: return@mapNotNull null
+                                runCatching { decode(doc.id, JSONObject(json), doc.getLong("createdAtMillis") ?: 0L) }.getOrNull()
+                            },
+                        )
+                    }
+                awaitClose { registration.remove() }
             }
-        awaitClose { registration.remove() }
-    }
+        }
 
     override suspend fun add(childId: String, lock: ChildLock): AppResult<Unit> =
         runCatchingResult {

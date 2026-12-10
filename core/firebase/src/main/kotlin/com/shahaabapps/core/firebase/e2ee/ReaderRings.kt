@@ -8,8 +8,13 @@ import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -37,6 +42,22 @@ internal class ReaderRings(
 
     /** Parent-side cache of unwrapped key-rings, keyed by childId. */
     private val parentRingCache = ConcurrentHashMap<String, List<ByteArray>>()
+
+    private val _ringChanges = MutableSharedFlow<String>(extraBufferCapacity = RING_CHANGE_BUFFER)
+    /** A child whose key-ring just loaded or changed: what was read before can now be opened. */
+    val ringChanges: SharedFlow<String> = _ringChanges
+
+    /** One load per child at a time: every screen asked at once and each unwrap queued in the keystore. */
+    private val loadLocks = ConcurrentHashMap<String, Mutex>()
+
+    /** Children whose key-ring is being loaded in the background right now. */
+    private val warming = ConcurrentHashMap.newKeySet<String>()
+
+    private fun store(childId: String, ring: List<ByteArray>) {
+        val old = parentRingCache.put(childId, ring)
+        val same = old != null && old.size == ring.size && old.indices.all { old[it].contentEquals(ring[it]) }
+        if (!same) _ringChanges.tryEmit(childId)
+    }
 
     /** The already-cached parent copy of [childId]'s ring, if any. */
     fun cached(childId: String): List<ByteArray>? = parentRingCache[childId]
@@ -67,6 +88,29 @@ internal class ReaderRings(
      */
     fun maybeRequestResync(childId: String, viewerUid: String?) {
         if (viewerUid == null || viewerUid == childId) return
+        // Not loaded yet (the app just started, or the connection is slow): load it.
+        // That alone isn't a reason to ask the child; every launch used to send a
+        // re-share request (a write, so "Syncing…") and log a warning for this race.
+        if (parentRingCache[childId] == null) {
+            warmInBackground(childId, viewerUid)
+            return
+        }
+        requestResync(childId, viewerUid)
+    }
+
+    /** Loads [childId]'s ring off the caller's path; asks the child only if there's none for this phone. */
+    private fun warmInBackground(childId: String, viewerUid: String) {
+        if (!warming.add(childId)) return
+        scope.launch {
+            try {
+                if (dataKeyForChild(childId, viewerUid, null) == null) requestResync(childId, viewerUid)
+            } finally {
+                warming.remove(childId)
+            }
+        }
+    }
+
+    private fun requestResync(childId: String, viewerUid: String) {
         val tag = "$childId/$viewerUid"
         val now = System.currentTimeMillis()
         if (now - (lastResyncRequest[tag] ?: 0L) < RESYNC_THROTTLE_MS) return
@@ -79,7 +123,7 @@ internal class ReaderRings(
             // until the new one is in hand. Removing it first left a gap in which
             // anything read (the dashboard's location, after visiting Apps) couldn't
             // be opened and showed as missing until the child next wrote it.
-            runCatching { loadRing(childId, viewerUid, null) }.getOrNull()?.let { parentRingCache[childId] = it }
+            runCatching { loadRing(childId, viewerUid, null) }.getOrNull()?.let { store(childId, it) }
         }
     }
 
@@ -93,29 +137,64 @@ internal class ReaderRings(
         childId: String,
         parentUid: String,
         childPublicKeyB64: String?,
+        allowCache: Boolean = true,
     ): List<ByteArray>? {
         parentViewerUid = parentUid
         parentRingCache[childId]?.let { return it }
-        return loadRing(childId, parentUid, childPublicKeyB64)?.also { parentRingCache[childId] = it }
+        return loadLocks.getOrPut(childId) { Mutex() }.withLock {
+            parentRingCache[childId] ?: loadOnce(childId, parentUid, childPublicKeyB64, allowCache)
+        }
     }
 
-    /** Reads and unwraps [childId]'s key-ring from the server, ignoring the cache. */
+    private suspend fun loadOnce(
+        childId: String,
+        parentUid: String,
+        childPublicKeyB64: String?,
+        allowCache: Boolean,
+    ): List<ByteArray>? {
+        // What this phone already has opens the data at once, even on a slow or no
+        // connection; the server copy follows in the background (a newer ring, after a
+        // rotation, replaces it and screens read again).
+        val began = System.currentTimeMillis()
+        if (allowCache) {
+            loadRing(childId, parentUid, childPublicKeyB64, cacheOnly = true)?.let { cached ->
+                diagnostics.info("e2ee", "key-ring from phone child=$childId in ${System.currentTimeMillis() - began}ms")
+                store(childId, cached)
+                scope.launch { runCatching { loadRing(childId, parentUid, childPublicKeyB64) }.getOrNull()?.let { store(childId, it) } }
+                return cached
+            }
+        }
+        val ring = loadRing(childId, parentUid, childPublicKeyB64)
+        diagnostics.info(
+            "e2ee",
+            "key-ring from server child=$childId ok=${ring != null} in ${System.currentTimeMillis() - began}ms",
+        )
+        return ring?.also { store(childId, it) }
+    }
+
+    /**
+     * Reads and unwraps [childId]'s key-ring: from the server (at most
+     * [KEY_READ_TIMEOUT_MS], so a stalled connection can't hold a screen forever), or
+     * with [cacheOnly] from what this phone already has.
+     */
     private suspend fun loadRing(
         childId: String,
         parentUid: String,
         childPublicKeyB64: String?,
-    ): List<ByteArray>? {
-        return withContext(Dispatchers.Default) {
+        cacheOnly: Boolean = false,
+    ): List<ByteArray>? = withTimeoutOrNull(KEY_READ_TIMEOUT_MS) {
+        withContext(Dispatchers.Default) {
             // This device's own wrap first; the per-account wrap for older Shields.
             val candidates = listOfNotNull(
-                keys.getDeviceWrap(childId, parentUid, deviceId()),
-                keys.getWrappedKey(childId, parentUid),
+                keys.getDeviceWrap(childId, parentUid, deviceId(), cacheOnly = cacheOnly),
+                keys.getWrappedKey(childId, parentUid, cacheOnly = cacheOnly),
             )
             if (candidates.isEmpty()) return@withContext null
             // Trust-on-first-use: record the first backend key seen and alert if it
             // later changes under us (possible key substitution / unverified rotation).
-            val backendPub = keys.getChildPublicKey(childId)
-            if (backendPub != null) detectChildKeyChange(childId, backendPub)
+            // Checked on the server read, which follows a cached one.
+            val backendPub = keys.getChildPublicKey(childId, cacheOnly = cacheOnly)
+            if (backendPub != null && !cacheOnly) detectChildKeyChange(childId, backendPub)
             // Prefer the out-of-band pinned key (verified via QR); fall back to the
             // caller-supplied key, then the backend-published key (trust-on-first-use).
             val childPub = pinnedKeys.getPinnedKey(childId)
@@ -164,7 +243,7 @@ internal class ReaderRings(
      */
     suspend fun ringForRestore(childId: String, parentUid: String): List<ByteArray>? {
         parentRingCache.remove(childId)
-        val ring = dataKeyForChild(childId, parentUid, null)
+        val ring = dataKeyForChild(childId, parentUid, null, allowCache = false)
         if (ring == null) diagnostics.warn("restore", "no key-ring for child=$childId on this phone device=${deviceId()}")
         else diagnostics.info("restore", "key-ring read child=$childId keys=${ring.size}")
         return ring
@@ -196,5 +275,7 @@ internal class ReaderRings(
     private companion object {
         const val RESTORE_PINS_PREFS = "e2ee_restore_pins"
         const val RESYNC_THROTTLE_MS = 60L * 1000 // at most one re-sync request per child per minute
+        const val KEY_READ_TIMEOUT_MS = 15_000L
+        const val RING_CHANGE_BUFFER = 16
     }
 }

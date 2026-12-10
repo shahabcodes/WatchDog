@@ -50,31 +50,30 @@ class FirebaseDeviceRepository @Inject constructor(
             live(childId).document(LOCATION).set(data).await()
         }
 
-    override fun observeLocation(childId: String): Flow<ChildLocation?> = callbackFlow {
-        // Warm this child's data key so encrypted coordinates decrypt synchronously
-        // in the listener below.
-        val viewer = authRepository.currentUserIdOrNull()
-        viewer?.let { e2ee.warmDataKey(childId, it) }
-        val registration = live(childId).document(LOCATION).addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                trySend(null); return@addSnapshotListener
-            }
-            val doc = snapshot?.takeIf { it.exists() }
-            val location = doc?.toLocation(childId)
-            if (location == null && doc?.getString("e") != null) {
-                // Sealed but not openable right now (keys still loading): load them and
-                // try again, keeping the last location on screen meanwhile. Sending null
-                // showed the crossed-out location until the child wrote a new one.
-                launch {
-                    viewer?.let { runCatching { e2ee.warmDataKey(childId, it) } }
-                    doc.toLocation(childId)?.let { trySend(it) }
+    override fun observeLocation(childId: String): Flow<ChildLocation?> =
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewer ->
+            callbackFlow {
+                val registration = live(childId).document(LOCATION).addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        trySend(null); return@addSnapshotListener
+                    }
+                    val doc = snapshot?.takeIf { it.exists() }
+                    val location = doc?.toLocation(childId)
+                    if (location == null && doc?.getString("e") != null) {
+                        // Sealed but not openable right now (keys still loading): load them and
+                        // try again, keeping the last location on screen meanwhile. Sending null
+                        // showed the crossed-out location until the child wrote a new one.
+                        launch {
+                            viewer?.let { runCatching { e2ee.warmDataKey(childId, it) } }
+                            doc.toLocation(childId)?.let { trySend(it) }
+                        }
+                        return@addSnapshotListener
+                    }
+                    trySend(location)
                 }
-                return@addSnapshotListener
+                awaitClose { registration.remove() }
             }
-            trySend(location)
         }
-        awaitClose { registration.remove() }
-    }
 
     override suspend fun sendRing(childId: String, message: String): AppResult<Unit> =
         runCatchingResult {
@@ -127,18 +126,19 @@ class FirebaseDeviceRepository @Inject constructor(
         }
 
     override fun observeTravelHistory(childId: String, limit: Long): Flow<List<TravelStop>> =
-        callbackFlow {
-            authRepository.currentUserIdOrNull()?.let { e2ee.warmDataKey(childId, it) }
-            val registration = travelHistory(childId)
-                .orderBy("arrivalMillis", Query.Direction.DESCENDING)
-                .limit(limit)
-                .addSnapshotListener { snapshot, error ->
-                    if (error != null) {
-                        trySend(emptyList()); return@addSnapshotListener
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { _ ->
+            callbackFlow {
+                val registration = travelHistory(childId)
+                    .orderBy("arrivalMillis", Query.Direction.DESCENDING)
+                    .limit(limit)
+                    .addSnapshotListener { snapshot, error ->
+                        if (error != null) {
+                            trySend(emptyList()); return@addSnapshotListener
+                        }
+                        trySend(snapshot?.documents?.mapNotNull { it.toTravelStop(childId) } ?: emptyList())
                     }
-                    trySend(snapshot?.documents?.mapNotNull { it.toTravelStop(childId) } ?: emptyList())
-                }
-            awaitClose { registration.remove() }
+                awaitClose { registration.remove() }
+            }
         }
 
     override suspend fun appendTrailPoint(childId: String, date: String, point: TrailPoint): AppResult<Unit> =
@@ -171,36 +171,38 @@ class FirebaseDeviceRepository @Inject constructor(
         }
     }
 
-    override fun observeTrail(childId: String, date: String): Flow<List<TrailPoint>> = callbackFlow {
-        authRepository.currentUserIdOrNull()?.let { e2ee.warmDataKey(childId, it) }
-        val registration = trail(childId).document(date).addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                trySend(emptyList()); return@addSnapshotListener
-            }
-            @Suppress("UNCHECKED_CAST")
-            val raw = snapshot?.get("points") as? List<Map<String, Any?>> ?: emptyList()
-            val points = raw.mapNotNull { entry ->
-                val t = (entry["t"] as? Number)?.toLong() ?: 0L
-                val sealed = entry["e"] as? String
-                if (sealed != null) {
-                    // Encrypted point; skip if the key isn't available yet rather
-                    // than plot a bogus (0,0) coordinate.
-                    val coords = e2ee.openCoordsCached(childId, sealed, slot = "trail/$date") ?: return@mapNotNull null
-                    TrailPoint(latitude = coords.first, longitude = coords.second, timestampMillis = t)
-                } else {
-                    // Trail points are child-write-only and not covered by the
-                    // re-encryption migrator, so pre-E2EE plaintext history is kept.
-                    TrailPoint(
-                        latitude = (entry["lat"] as? Number)?.toDouble() ?: 0.0,
-                        longitude = (entry["lng"] as? Number)?.toDouble() ?: 0.0,
-                        timestampMillis = t,
-                    )
+    override fun observeTrail(childId: String, date: String): Flow<List<TrailPoint>> =
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { _ ->
+            callbackFlow {
+                val registration = trail(childId).document(date).addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        trySend(emptyList()); return@addSnapshotListener
+                    }
+                    @Suppress("UNCHECKED_CAST")
+                    val raw = snapshot?.get("points") as? List<Map<String, Any?>> ?: emptyList()
+                    val points = raw.mapNotNull { entry ->
+                        val t = (entry["t"] as? Number)?.toLong() ?: 0L
+                        val sealed = entry["e"] as? String
+                        if (sealed != null) {
+                            // Encrypted point; skip if the key isn't available yet rather
+                            // than plot a bogus (0,0) coordinate.
+                            val coords = e2ee.openCoordsCached(childId, sealed, slot = "trail/$date") ?: return@mapNotNull null
+                            TrailPoint(latitude = coords.first, longitude = coords.second, timestampMillis = t)
+                        } else {
+                            // Trail points are child-write-only and not covered by the
+                            // re-encryption migrator, so pre-E2EE plaintext history is kept.
+                            TrailPoint(
+                                latitude = (entry["lat"] as? Number)?.toDouble() ?: 0.0,
+                                longitude = (entry["lng"] as? Number)?.toDouble() ?: 0.0,
+                                timestampMillis = t,
+                            )
+                        }
+                    }.sortedBy { it.timestampMillis }
+                    trySend(points)
                 }
-            }.sortedBy { it.timestampMillis }
-            trySend(points)
+                awaitClose { registration.remove() }
+            }
         }
-        awaitClose { registration.remove() }
-    }
 
     override suspend fun requestLocation(childId: String): AppResult<Unit> = runCatchingResult {
         Diag.action("device.requestLocation", "childId=$childId")

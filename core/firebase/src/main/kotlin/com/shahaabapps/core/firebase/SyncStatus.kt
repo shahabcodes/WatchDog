@@ -1,9 +1,12 @@
 package com.shahaabapps.core.firebase
 
+import android.app.Activity
+import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Bundle
 import android.os.SystemClock
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -34,7 +37,12 @@ class SyncStatus @Inject constructor(
     @ApplicationContext context: Context,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val startedAt = SystemClock.elapsedRealtime()
+    /**
+     * When the app last came on screen. Android often starts the process earlier in
+     * the background (a push, a widget), so counting from process start had used
+     * up the startup grace before the parent ever opened the app.
+     */
+    @Volatile private var openedAt = SystemClock.elapsedRealtime()
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 
     private val _online = MutableStateFlow(isOnlineNow())
@@ -46,6 +54,20 @@ class SyncStatus @Inject constructor(
     val pending: StateFlow<Boolean> = _pending.asStateFlow()
 
     init {
+        (context.applicationContext as? Application)?.registerActivityLifecycleCallbacks(
+            object : Application.ActivityLifecycleCallbacks {
+                private var started = 0
+                override fun onActivityStarted(a: Activity) {
+                    if (started++ == 0) openedAt = SystemClock.elapsedRealtime()
+                }
+                override fun onActivityStopped(a: Activity) { started = (started - 1).coerceAtLeast(0) }
+                override fun onActivityCreated(a: Activity, b: Bundle?) = Unit
+                override fun onActivityResumed(a: Activity) = Unit
+                override fun onActivityPaused(a: Activity) = Unit
+                override fun onActivitySaveInstanceState(a: Activity, b: Bundle) = Unit
+                override fun onActivityDestroyed(a: Activity) = Unit
+            },
+        )
         runCatching {
             connectivity?.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
@@ -64,15 +86,17 @@ class SyncStatus @Inject constructor(
                     delay(POLL_MS)
                     continue
                 }
-                val patience = patienceMs(_online.value, SystemClock.elapsedRealtime() - startedAt)
-                val doneQuickly = withTimeoutOrNull(patience) { runCatching { task.await() } } != null
-                if (doneQuickly) {
-                    _pending.value = false
-                } else {
-                    _pending.value = true
-                    runCatching { task.await() }
-                    _pending.value = false
+                // Re-checked every tick: "Syncing…" shows once the writes have waited
+                // longer than the patience, counted from the later of the wait's start
+                // and the app coming on screen (writes stuck while it was in the
+                // background don't greet the parent on opening).
+                val waitStart = SystemClock.elapsedRealtime()
+                while (withTimeoutOrNull(TICK_MS) { runCatching { task.await() } } == null) {
+                    val now = SystemClock.elapsedRealtime()
+                    val since = now - maxOf(waitStart, openedAt)
+                    _pending.value = since >= patienceMs(_online.value, now - openedAt)
                 }
+                _pending.value = false
                 delay(POLL_MS)
             }
         }
@@ -87,6 +111,7 @@ class SyncStatus @Inject constructor(
     companion object {
         private const val QUICK_MS = 2_500L
         private const val POLL_MS = 1_000L
+        private const val TICK_MS = 250L
 
         /**
          * Right after start the first write waits for the connection (App Check,

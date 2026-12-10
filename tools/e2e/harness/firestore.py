@@ -187,6 +187,17 @@ class Firestore:
             if not token:
                 return out
 
+    def query_since(self, collection: str, field: str, since: int) -> list[tuple[str, dict[str, Any]]]:
+        """Top-level [collection] docs whose integer [field] is greater than [since]."""
+        body = {"structuredQuery": {
+            "from": [{"collectionId": collection}],
+            "where": {"fieldFilter": {"field": {"fieldPath": field}, "op": "GREATER_THAN",
+                                      "value": {"integerValue": str(since)}}},
+        }}
+        rows = self._request("POST", self.base + ":runQuery", body) or []
+        return [(r["document"]["name"].rsplit("/", 1)[-1], from_fields(r["document"].get("fields", {})))
+                for r in rows if isinstance(r, dict) and "document" in r]
+
     def ids(self, collection: str) -> set[str]:
         """The document ids of a collection."""
         return {doc_id for doc_id, _ in self.list(collection)}

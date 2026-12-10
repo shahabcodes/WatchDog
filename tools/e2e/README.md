@@ -155,6 +155,24 @@ What it still can't see: text cut off with "…" (the accessibility tree has the
 text), icons that are hard to see, and animation glitches. Look at the saved
 screenshots for those.
 
+## Slow network
+
+`scenarios/real_world.py` runs Watch Dog on a slow connection, as on a weak mobile
+signal. Everywhere else the Firebase emulators answer in milliseconds, so code that
+waits on the server, or writes when it doesn't need to, never shows up. These tests
+add 1.5 s to every packet the phone sends (`harness/network.py`, `tc netem` after
+`adb root`, which Google APIs images allow; the emulator console's `network delay`
+doesn't reach their Wi-Fi), and check:
+
+- **slow_network_dashboard_and_apps_fill_in:** while it loads, the Dashboard never
+  shows a made-up "Child" that's "Offline" with "Location unknown"; the location
+  shows within 8 s of the Dashboard opening; "Loading apps…" ends within 8 s.
+- **parent_open_writes_nothing:** opening Watch Dog and moving between tabs writes
+  nothing: no re-share request to the child, no key or push-token rewrite, no
+  "Syncing…".
+
+Without root the tests SKIP. The delay is removed in each test's cleanup.
+
 ## SKIPs by design
 
 | Test | Why |
@@ -177,6 +195,7 @@ harness/
   adb.py            adb wrapper for one serial
   uitree.py         uiautomator dump parsing + Sel selectors (pure)
   visual.py         visual audit: contrast, tab pill, floating bar, tap targets (pure)
+  network.py        slow connection for a test (tc netem; needs adb root)
   device.py         Device: dump/find/wait_for/tap/type/launch/top activity/screenshot/crashes/notifications
   firestore.py      emulator REST client + typed-value conversion
   paths.py          Firestore paths, each citing the repository that defines it

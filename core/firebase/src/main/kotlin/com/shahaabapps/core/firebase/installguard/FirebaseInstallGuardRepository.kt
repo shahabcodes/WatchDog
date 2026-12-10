@@ -38,24 +38,25 @@ class FirebaseInstallGuardRepository @Inject constructor(
     private val kids: KidDirectory,
 ) : InstallGuardRepository {
 
-    override fun observe(childId: String): Flow<InstallGuard> = callbackFlow {
-        val viewerUid = authRepository.currentUserIdOrNull()
-        e2ee.warmReaderKey(childId, viewerUid)
-        val registration = doc(childId).addSnapshotListener { snapshot, error ->
-            if (error != null || snapshot == null || !snapshot.exists()) {
-                trySend(InstallGuard())
-                return@addSnapshotListener
+    override fun observe(childId: String): Flow<InstallGuard> =
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
+            callbackFlow {
+                val registration = doc(childId).addSnapshotListener { snapshot, error ->
+                    if (error != null || snapshot == null || !snapshot.exists()) {
+                        trySend(InstallGuard())
+                        return@addSnapshotListener
+                    }
+                    trySend(
+                        InstallGuard(
+                            enabled = snapshot.getBoolean("enabled") ?: false,
+                            allowlist = snapshot.getBoolean("allowlist") ?: false,
+                            packages = snapshot.decodePackages(childId, viewerUid),
+                        ),
+                    )
+                }
+                awaitClose { registration.remove() }
             }
-            trySend(
-                InstallGuard(
-                    enabled = snapshot.getBoolean("enabled") ?: false,
-                    allowlist = snapshot.getBoolean("allowlist") ?: false,
-                    packages = snapshot.decodePackages(childId, viewerUid),
-                ),
-            )
         }
-        awaitClose { registration.remove() }
-    }
 
     override suspend fun setGuard(childId: String, guard: InstallGuard, shared: Boolean): AppResult<Unit> =
         kids.fanOut(childId, shared) { setOne(it, guard) }

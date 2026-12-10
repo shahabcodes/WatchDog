@@ -40,7 +40,8 @@ interface E2eeKeyRepository : E2eeDeviceKeyRepository {
     /** Parent: remove the shared key (the last of their phones signed out). */
     suspend fun deleteParentPublicKey(parentUid: String): AppResult<Unit>
 
-    suspend fun getChildPublicKey(childId: String): String?
+    /** [cacheOnly]: what this phone already has, without asking the server. */
+    suspend fun getChildPublicKey(childId: String, cacheOnly: Boolean = false): String?
     suspend fun getParentPublicKey(parentUid: String): String?
 
     /** Whether [uid]'s app reads slot-bound (per-document) payloads. */
@@ -55,7 +56,7 @@ interface E2eeKeyRepository : E2eeDeviceKeyRepository {
         parentKeyFp: String,
     ): AppResult<Unit>
 
-    suspend fun getWrappedKey(childId: String, parentUid: String): WrappedKey?
+    suspend fun getWrappedKey(childId: String, parentUid: String, cacheOnly: Boolean = false): WrappedKey?
 
     /**
      * The parent's published key and the existing wrap, read from the SERVER (never
@@ -124,7 +125,10 @@ class FirebaseE2eeKeyRepository @Inject constructor(
                 .set(mapOf(FIELD_PUBLIC_KEY to publicKeyB64, FIELD_AAD2 to true), SetOptions.merge()).await()
         }
 
-    override suspend fun getChildPublicKey(childId: String): String? = getPublicKey(childId)
+    override suspend fun getChildPublicKey(childId: String, cacheOnly: Boolean): String? =
+        if (!cacheOnly) getPublicKey(childId) else runCatching {
+            firestore.collection(PUBLIC_KEYS).document(childId).get(Source.CACHE).await().getString(FIELD_PUBLIC_KEY)
+        }.getOrNull()?.ifBlank { null }
 
     override suspend fun getParentPublicKey(parentUid: String): String? = getPublicKey(parentUid)
 
@@ -173,8 +177,9 @@ class FirebaseE2eeKeyRepository @Inject constructor(
         WrappedKey(wrapped, doc.getString("ringFp") ?: "", doc.getString("parentKeyFp") ?: "")
     }.getOrNull()
 
-    override suspend fun getWrappedKey(childId: String, parentUid: String): WrappedKey? = runCatching {
-        val doc = wrappedDoc(childId, parentUid).get().await()
+    override suspend fun getWrappedKey(childId: String, parentUid: String, cacheOnly: Boolean): WrappedKey? = runCatching {
+        val ref = wrappedDoc(childId, parentUid)
+        val doc = if (cacheOnly) ref.get(Source.CACHE).await() else ref.get().await()
         val wrapped = doc.getString("wrapped") ?: return@runCatching null
         WrappedKey(wrapped, doc.getString("ringFp") ?: "", doc.getString("parentKeyFp") ?: "")
     }.getOrNull()

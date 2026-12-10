@@ -40,6 +40,7 @@ import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.protection.PendingAppsViewModel
 import com.shahaabapps.watchdog.feature.protection.ProtectionViewModel
 import com.shahaabapps.watchdog.feature.screenshot.ScreenshotSection
+import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.MapStyleViewModel
 
@@ -78,6 +79,11 @@ fun OverviewScreen(
     val ownAsks = pendingCounts[selectedId] ?: 0
     val uninstallWanted by viewModel.uninstallProtectionWanted.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Until this child's data arrives (seconds on a slow connection), the name from the
+    // child list, not a made-up "Child" that read as a different, broken phone.
+    val childName = state.childName
+        .ifBlank { childNames.firstOrNull { it.first == selectedId }?.second.orEmpty() }
+        .ifBlank { "Child" }
     // NOTE: childLocation / currentPlace are collected inside the hero item (not here)
     // so a GPS fix only recomposes the hero, not the whole dashboard.
     val weekly by viewModel.weekly.collectAsStateWithLifecycle()
@@ -144,7 +150,8 @@ fun OverviewScreen(
                         online = state.online,
                         lastSeenMillis = state.lastSeenMillis,
                         batteryPercent = state.batteryPercent,
-                        childName = state.childName.ifBlank { "Child" },
+                        childName = childName,
+                        loading = state.loading,
                         avatarSeed = kidKeyOf(selectedId),
                         waitingAsks = ownAsks,
                         mapStyle = mapStyle,
@@ -169,7 +176,16 @@ fun OverviewScreen(
             // What needs the parent on the child's phone, under one heading: missing
             // protections and location problems (two different card styles before;
             // location showed even when all was well).
-            state.permissions?.let { perms ->
+            // Loading: no "offline" warning and 0m screen time from data that hasn't come yet.
+            if (state.loading) {
+                item(key = "loading") {
+                    PawLoading(
+                        label = "Loading $childName's phone…",
+                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.lg),
+                    )
+                }
+            }
+            if (!state.loading) state.permissions?.let { perms ->
                 val gaps = protectionGaps(perms, uninstallWanted)
                 if (gaps.isNotEmpty()) {
                     item(key = "protectionIncomplete") {
@@ -183,9 +199,9 @@ fun OverviewScreen(
                     }
                 }
             }
-            item(key = "locationHealth") { LocationHealthSection(viewModel, state, onOpenPhone) }
+            if (!state.loading) item(key = "locationHealth") { LocationHealthSection(viewModel, state, onOpenPhone) }
             // Screen time today.
-            item(key = "screentime") {
+            if (!state.loading) item(key = "screentime") {
                 Box(Modifier.padding(horizontal = Spacing.lg).dashReveal().tourTarget("home.screentime")) {
                     ScreenTimeCard(
                         totalMinutes = state.screenTimeMinutes,

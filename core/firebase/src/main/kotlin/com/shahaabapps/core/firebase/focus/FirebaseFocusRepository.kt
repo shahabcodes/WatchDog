@@ -39,18 +39,19 @@ class FirebaseFocusRepository @Inject constructor(
     private val kids: KidDirectory,
 ) : FocusRepository {
 
-    override fun observe(childId: String): Flow<FocusSettings> = callbackFlow {
-        val viewerUid = authRepository.currentUserIdOrNull()
-        e2ee.warmReaderKey(childId, viewerUid)
-        val registration = doc(childId).addSnapshotListener { snapshot, error ->
-            if (error != null || snapshot == null || !snapshot.exists()) {
-                trySend(FocusSettings())
-                return@addSnapshotListener
+    override fun observe(childId: String): Flow<FocusSettings> =
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
+            callbackFlow {
+                val registration = doc(childId).addSnapshotListener { snapshot, error ->
+                    if (error != null || snapshot == null || !snapshot.exists()) {
+                        trySend(FocusSettings())
+                        return@addSnapshotListener
+                    }
+                    trySend(snapshot.decode(childId, viewerUid))
+                }
+                awaitClose { registration.remove() }
             }
-            trySend(snapshot.decode(childId, viewerUid))
         }
-        awaitClose { registration.remove() }
-    }
 
     override suspend fun save(childId: String, settings: FocusSettings, shared: Boolean): AppResult<Unit> =
         kids.fanOut(childId, shared) { saveOne(it, settings) }

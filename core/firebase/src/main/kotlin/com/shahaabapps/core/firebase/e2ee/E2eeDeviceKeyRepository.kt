@@ -37,7 +37,13 @@ interface E2eeDeviceKeyRepository {
         ringFp: String,
         parentKeyFp: String,
     ): AppResult<Unit>
-    suspend fun getDeviceWrap(childId: String, parentUid: String, deviceId: String, fresh: Boolean = false): WrappedKey?
+    suspend fun getDeviceWrap(
+        childId: String,
+        parentUid: String,
+        deviceId: String,
+        fresh: Boolean = false,
+        cacheOnly: Boolean = false,
+    ): WrappedKey?
     suspend fun deleteDeviceWrap(childId: String, parentUid: String, deviceId: String): AppResult<Unit>
     /** Device ids that currently have a wrap under this parent (for clean-up). */
     suspend fun listDeviceWrapIds(childId: String, parentUid: String): List<String>
@@ -118,9 +124,19 @@ internal class FirebaseE2eeDeviceKeyRepository(
         ).await()
     }
 
-    override suspend fun getDeviceWrap(childId: String, parentUid: String, deviceId: String, fresh: Boolean): WrappedKey? = runCatching {
+    override suspend fun getDeviceWrap(
+        childId: String,
+        parentUid: String,
+        deviceId: String,
+        fresh: Boolean,
+        cacheOnly: Boolean,
+    ): WrappedKey? = runCatching {
         val ref = deviceWrapDoc(childId, parentUid, deviceId)
-        val doc = if (fresh) ref.get(Source.SERVER).await() else ref.get().await()
+        val doc = when {
+            cacheOnly -> ref.get(Source.CACHE).await()
+            fresh -> ref.get(Source.SERVER).await()
+            else -> ref.get().await()
+        }
         val wrapped = doc.getString("wrapped") ?: return@runCatching null
         WrappedKey(wrapped, doc.getString("ringFp") ?: "", doc.getString("parentKeyFp") ?: "")
     }.getOrNull()

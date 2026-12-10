@@ -33,17 +33,18 @@ class FirebaseGeofenceRepository @Inject constructor(
     private val kids: KidDirectory,
 ) : GeofenceRepository {
 
-    override fun observeGeofences(childId: String): Flow<List<Geofence>> = callbackFlow {
-        val viewerUid = authRepository.currentUserIdOrNull()
-        e2ee.warmReaderKey(childId, viewerUid)
-        val registration = geofences(childId).addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                trySend(emptyList()); return@addSnapshotListener
+    override fun observeGeofences(childId: String): Flow<List<Geofence>> =
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
+            callbackFlow {
+                val registration = geofences(childId).addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        trySend(emptyList()); return@addSnapshotListener
+                    }
+                    trySend(snapshot?.documents?.mapNotNull { it.toGeofence(childId, viewerUid) } ?: emptyList())
+                }
+                awaitClose { registration.remove() }
             }
-            trySend(snapshot?.documents?.mapNotNull { it.toGeofence(childId, viewerUid) } ?: emptyList())
         }
-        awaitClose { registration.remove() }
-    }
 
     override suspend fun saveGeofence(childId: String, geofence: Geofence, shared: Boolean): AppResult<Unit> {
         // One id for every phone, so the place is the same place on each.
@@ -142,19 +143,19 @@ class FirebaseGeofenceRepository @Inject constructor(
         }
 
     override fun observeRecentEvents(childId: String, limit: Long): Flow<List<GeofenceEvent>> =
-        callbackFlow {
-            val viewerUid = authRepository.currentUserIdOrNull()
-            e2ee.warmReaderKey(childId, viewerUid)
-            val registration = events(childId)
-                .orderBy("timestampMillis", Query.Direction.DESCENDING)
-                .limit(limit)
-                .addSnapshotListener { snapshot, error ->
-                    if (error != null) {
-                        trySend(emptyList()); return@addSnapshotListener
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
+            callbackFlow {
+                val registration = events(childId)
+                    .orderBy("timestampMillis", Query.Direction.DESCENDING)
+                    .limit(limit)
+                    .addSnapshotListener { snapshot, error ->
+                        if (error != null) {
+                            trySend(emptyList()); return@addSnapshotListener
+                        }
+                        trySend(snapshot?.documents?.map { it.toEvent(childId, viewerUid) } ?: emptyList())
                     }
-                    trySend(snapshot?.documents?.map { it.toEvent(childId, viewerUid) } ?: emptyList())
-                }
-            awaitClose { registration.remove() }
+                awaitClose { registration.remove() }
+            }
         }
 
     override suspend fun getEvent(childId: String, eventId: String): GeofenceEvent? {

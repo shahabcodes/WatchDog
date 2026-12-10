@@ -7,10 +7,20 @@ import com.shahaabapps.core.common.crypto.PinnedKeyStore
 import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger
 import com.shahaabapps.core.firebase.e2ee.SlotBinding.Companion.tryOpenSlot
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -224,6 +234,29 @@ class E2eeManager @Inject constructor(
             }
         }
 
+    private val warmScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /**
+     * [source] (a Firestore listener that decrypts with the cached key-ring), started
+     * once [childId]'s key-ring is loaded or after at most [KEY_WAIT_MS], and started
+     * again whenever the ring loads or changes, so what couldn't be opened yet is
+     * read again at once (Firestore replays the snapshot from its cache).
+     *
+     * Screens used to wait for the key-ring before listening at all, and loading it
+     * read the server with no time limit: on a slow connection "Loading apps…" and
+     * the dashboard stayed empty although the data was already on the phone.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun <T> keyedFlow(childId: String, viewer: () -> String?, source: (viewerUid: String?) -> Flow<T>): Flow<T> =
+        channelFlow {
+            val viewerUid = viewer()
+            // The load goes on in the background when the wait runs out.
+            val load = warmScope.async { runCatching { warmReaderKey(childId, viewerUid) } }
+            withTimeoutOrNull(KEY_WAIT_MS) { load.await() }
+            readers.ringChanges.filter { it == childId }.map { }.onStart { emit(Unit) }
+                .collectLatest { source(viewerUid).collect { send(it) } }
+        }
+
     /** Ensure the key-ring for reading [childId] is cached, whichever side this device is. */
     suspend fun warmReaderKey(childId: String, viewerUid: String?) {
         withContext(Dispatchers.Default) {
@@ -337,6 +370,9 @@ class E2eeManager @Inject constructor(
         /** Extra tries when a key-ring read fails (0.5 s, 1 s, 2 s apart). */
         const val RING_RETRIES = 3
         const val RING_RETRY_FIRST_MS = 500L
+
+        /** How long a screen waits for a key-ring before showing what it can. */
+        const val KEY_WAIT_MS = 3_000L
         const val PARENT_PINS_PREFS = "e2ee_parent_pins"
         const val PENDING_PREFIX = "pending:"
 

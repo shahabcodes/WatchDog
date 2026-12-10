@@ -5,6 +5,32 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.392
+
+### Fixed
+- Watch Dog on a slow connection: the Dashboard showed a made-up child called
+  "Child", "Offline", "Location unknown", a "device looks offline" warning and 0m of
+  screen time while the real data was still loading. It now shows the child's name,
+  "Connecting…", "Finding <name>…" and a loading indicator until the data is in.
+- Watch Dog: screens waited for each child's encryption keys from the server
+  (with no time limit) before showing anything, so "Loading apps…" and the
+  Dashboard could take 20+ seconds on a weak signal. Keys now load from the phone
+  first (the server copy follows), at most once per child at a time; screens wait
+  at most 3 s for them, and fill in as soon as they arrive. Server key reads give up
+  after 15 s.
+- Watch Dog: the children list waited for every child's keys, one after another,
+  before the app got past "Loading your family…". It now shows at once.
+- Watch Dog sent the child's phone a "share your key again" request (and logged a
+  warning) whenever a screen read data before the keys had loaded, which happened
+  on most launches. Keys that are only loading are now just loaded.
+- The sync note's start-up grace counts from when the app comes on screen, not
+  from when Android started it in the background.
+
+### Added
+- End-to-end tests on a slow connection (1.5 s added to every packet): the
+  Dashboard never shows placeholder data while loading, the location and apps fill
+  in within seconds, and opening the app writes nothing.
+
 ## 0.1.391
 
 ### Fixed

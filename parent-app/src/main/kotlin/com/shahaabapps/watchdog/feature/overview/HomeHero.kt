@@ -75,6 +75,8 @@ internal fun HomeHero(
     onOpenAlerts: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenMap: () -> Unit,
+    /** The child's phone data hasn't arrived yet: say so instead of "Offline", "Location unknown". */
+    loading: Boolean = false,
 ) {
     Box(
         modifier = Modifier
@@ -145,6 +147,7 @@ internal fun HomeHero(
                 // offline now says when the phone was last heard from.
                 Text(
                     when {
+                        loading -> "Connecting…"
                         online -> "Online"
                         lastSeenMillis > 0 -> "Last seen ${relativeTime(lastSeenMillis)}"
                         else -> "Offline"
@@ -158,6 +161,7 @@ internal fun HomeHero(
                 when {
                     place != null -> "At $place"
                     location != null -> "Outside known areas"
+                    loading -> "Finding $childName…"
                     else -> "Location unknown"
                 },
                 color = Color.White,

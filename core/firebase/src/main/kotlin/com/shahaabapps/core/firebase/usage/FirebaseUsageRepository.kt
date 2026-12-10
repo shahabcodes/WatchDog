@@ -38,35 +38,37 @@ class FirebaseUsageRepository @Inject constructor(
         usageDoc(childId, date).set(data).await()
     }
 
-    override fun observeUsage(childId: String, date: String): Flow<Map<String, Int>> = callbackFlow {
-        val viewerUid = authRepository.currentUserIdOrNull()
-        e2ee.warmReaderKey(childId, viewerUid)
-        val registration = usageDoc(childId, date).addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                trySend(emptyMap()); return@addSnapshotListener
+    override fun observeUsage(childId: String, date: String): Flow<Map<String, Int>> =
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
+            callbackFlow {
+                val registration = usageDoc(childId, date).addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        trySend(emptyMap()); return@addSnapshotListener
+                    }
+                    trySend(snapshot?.decodeUsage(childId, viewerUid) ?: emptyMap())
+                }
+                awaitClose { registration.remove() }
             }
-            trySend(snapshot?.decodeUsage(childId, viewerUid) ?: emptyMap())
         }
-        awaitClose { registration.remove() }
-    }
 
-    override fun observeDailyTotals(childId: String, sinceDate: String, knownPackages: Set<String>): Flow<Map<String, Int>> = callbackFlow {
-        val viewerUid = authRepository.currentUserIdOrNull()
-        e2ee.warmReaderKey(childId, viewerUid)
-        val query = firestore.collection("children").document(childId).collection("usage")
-            .orderBy(FieldPath.documentId())
-            .startAt(sinceDate)
-        val registration = query.addSnapshotListener { snapshot, error ->
-            if (error != null || snapshot == null) {
-                trySend(emptyMap()); return@addSnapshotListener
+    override fun observeDailyTotals(childId: String, sinceDate: String, knownPackages: Set<String>): Flow<Map<String, Int>> =
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
+            callbackFlow {
+                val query = firestore.collection("children").document(childId).collection("usage")
+                    .orderBy(FieldPath.documentId())
+                    .startAt(sinceDate)
+                val registration = query.addSnapshotListener { snapshot, error ->
+                    if (error != null || snapshot == null) {
+                        trySend(emptyMap()); return@addSnapshotListener
+                    }
+                    val totals = snapshot.documents.associate { doc ->
+                        doc.id to screenTimeMinutes(doc.decodeUsage(childId, viewerUid), knownPackages)
+                    }
+                    trySend(totals)
+                }
+                awaitClose { registration.remove() }
             }
-            val totals = snapshot.documents.associate { doc ->
-                doc.id to screenTimeMinutes(doc.decodeUsage(childId, viewerUid), knownPackages)
-            }
-            trySend(totals)
         }
-        awaitClose { registration.remove() }
-    }
 
     /** Per-app minutes for a usage doc, decrypting when sealed, else reading plaintext. */
     private fun DocumentSnapshot.decodeUsage(childId: String, viewerUid: String?): Map<String, Int> {

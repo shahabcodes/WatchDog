@@ -128,6 +128,33 @@ Each run writes its events to `out/<run>/progress.jsonl` (run_start, test_start,
 step, note, test_end, run_end); a `STOP` file in that folder ends the run after
 the current test. Closing the dashboard doesn't stop a run it started.
 
+## Visual audit
+
+The other tests read each screen through the accessibility tree: the words, not
+how they look. So a screen could pass with white text on a light map, a list cut
+off above the tab bar, or an off-centre tab. `ui_audit_parent` and
+`ui_audit_child` check the look. They open every main screen of each app three
+times, in light mode, at 130% text and in dark mode, and run `harness/visual.py`
+on a raw screenshot plus the layout:
+
+| Check | Fails when | Warns when |
+|---|---|---|
+| Text contrast | under 3:1 against the pixels actually behind it | under 4.5:1 for body text (WCAG AA) |
+| Tab pill | not centred in the bottom bar (more than 3 dp off), or an end tab further from the bar's end than from its top | |
+| Floating bar | a list stops above the bar (a band cuts it off), or its last item can't scroll clear of the bar | |
+| Tap targets | | a control under 40 dp (48 dp recommended) |
+| Overlap | | text drawn over other text |
+
+A screen with findings is saved as `ui_audit_*__<app>__<mode>__<screen>.png` in the
+run folder, and each finding names the text, its bounds and the colours measured.
+The display settings are put back afterwards. A new screen is one more
+`run.screen(...)` line in `scenarios/ui_audit.py`; a new check goes in
+`harness/visual.py`, with a drawn-image case in `selftest.py`.
+
+What it still can't see: text cut off with "…" (the accessibility tree has the full
+text), icons that are hard to see, and animation glitches. Look at the saved
+screenshots for those.
+
 ## SKIPs by design
 
 | Test | Why |
@@ -149,6 +176,7 @@ harness/
   config.py         settings (flags > env > .env > defaults)
   adb.py            adb wrapper for one serial
   uitree.py         uiautomator dump parsing + Sel selectors (pure)
+  visual.py         visual audit: contrast, tab pill, floating bar, tap targets (pure)
   device.py         Device: dump/find/wait_for/tap/type/launch/top activity/screenshot/crashes/notifications
   firestore.py      emulator REST client + typed-value conversion
   paths.py          Firestore paths, each citing the repository that defines it

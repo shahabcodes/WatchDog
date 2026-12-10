@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import struct
 import subprocess
 import sys
 import tempfile
@@ -22,7 +23,8 @@ from harness.config import Config, parse_env_file  # noqa: E402
 from harness.firestore import Firestore, from_fields, from_value, to_fields, to_value  # noqa: E402
 from harness.paths import ChildPaths, rule_doc_id  # noqa: E402
 from harness.runner import TestCase, run_one, select, write_report  # noqa: E402
-from harness.uitree import Sel, find_all, find_first, nearest_below, parse_dump, summarize  # noqa: E402
+from harness.uitree import Node, Sel, find_all, find_first, nearest_below, parse_dump, summarize  # noqa: E402
+from harness.visual import FAIL, Image, audit, contrast, list_end_clear, text_contrast  # noqa: E402
 
 SAMPLE = (HERE / "samples" / "block_screen.xml").read_text(encoding="utf-8")
 
@@ -235,6 +237,110 @@ class ListOutputTest(unittest.TestCase):
         filtered = subprocess.run([sys.executable, str(HERE / "run.py"), "--list", "-k", "smoke"],
                                   capture_output=True, text=True, timeout=60)
         self.assertTrue(all(ln.startswith("smoke_") for ln in filtered.stdout.splitlines()[:-1]))
+
+
+def _node(text: str = "", bounds: tuple[int, int, int, int] = (0, 0, 0, 0), **kw: bool) -> Node:
+    return Node(text=text, desc="", res_id="", cls=kw.pop("cls", "android.widget.TextView"), package="p",
+                bounds=bounds, **kw)
+
+
+PAGE, NAVY, GOLD, WHITE = (240, 240, 240), (0, 19, 63), (245, 184, 61), (255, 255, 255)
+BAR = (16, 700, 384, 768)
+
+
+def _scene(pill: tuple[int, int, int, int]) -> tuple[Image, list[Node]]:
+    """A 400x800 page with a floating navy bar and a gold pill on its first tab."""
+    img = Image.filled(400, 800, PAGE).draw_rect(BAR, NAVY).draw_rect(pill, GOLD)
+    nodes = [
+        _node("Dashboard", pill, clickable=True, selected=True),
+        _node("", (200, 714, 248, 754), clickable=True),
+        _node("", (320, 714, 368, 754), clickable=True),
+    ]
+    return img, nodes
+
+
+def _text(img: Image, bounds: tuple[int, int, int, int], bg: tuple[int, int, int], ink: tuple[int, int, int]) -> Image:
+    """Draws a text-like block: [bg] with a few [ink] strokes."""
+    x1, y1, x2, y2 = bounds
+    img = img.draw_rect(bounds, bg)
+    for x in range(x1 + 4, x2 - 4, 12):
+        img = img.draw_rect((x, y1 + 6, x + 4, y2 - 6), ink)
+    return img
+
+
+class VisualAuditTest(unittest.TestCase):
+    def kinds(self, img: Image, nodes: list[Node]) -> list[str]:
+        findings, _ = audit(nodes, img, density=1.0)
+        return [f.kind for f in findings if f.severity == FAIL]
+
+    def test_contrast_ratio(self) -> None:
+        self.assertAlmostEqual(contrast(WHITE, (0, 0, 0)), 21.0, places=1)
+        self.assertAlmostEqual(contrast(WHITE, WHITE), 1.0)
+
+    def test_white_text_on_light_background_fails(self) -> None:
+        img, nodes = _scene((26, 710, 146, 758))
+        img = _text(img, (20, 100, 220, 140), (225, 225, 220), WHITE)
+        nodes.append(_node("Online", (20, 100, 220, 140)))
+        self.assertIn("low_contrast", self.kinds(img, nodes))
+        measured = text_contrast(img, (20, 100, 220, 140))
+        assert measured is not None
+        self.assertLess(measured[0], 1.5)
+
+    def test_dark_text_on_light_background_passes(self) -> None:
+        img, nodes = _scene((26, 710, 146, 758))
+        img = _text(img, (20, 100, 220, 140), PAGE, (20, 20, 20))
+        nodes.append(_node("Ring", (20, 100, 220, 140)))
+        self.assertEqual(self.kinds(img, nodes), [])
+
+    def test_centred_pill_passes(self) -> None:
+        img, nodes = _scene((26, 710, 146, 758))  # 10 px from the top, bottom and left end
+        self.assertNotIn("tab_pill_off_centre", self.kinds(img, nodes))
+
+    def test_pill_touching_the_top_fails(self) -> None:
+        img, nodes = _scene((26, 700, 146, 748))  # 0 px above, 20 px below
+        self.assertIn("tab_pill_off_centre", self.kinds(img, nodes))
+
+    def test_end_pill_far_from_the_bar_end_fails(self) -> None:
+        img, nodes = _scene((60, 710, 180, 758))  # 44 px from the left end, 10 px from the top
+        self.assertIn("tab_pill_off_centre", self.kinds(img, nodes))
+
+    def test_list_stopping_above_a_floating_bar_fails(self) -> None:
+        img, nodes = _scene((26, 710, 146, 758))
+        nodes.append(_node("", (0, 0, 400, 690), cls="android.view.View", scrollable=True))
+        self.assertIn("list_stops_above_floating_bar", self.kinds(img, nodes))
+
+    def test_list_running_behind_the_bar_passes(self) -> None:
+        img, nodes = _scene((26, 710, 146, 758))
+        nodes.append(_node("", (0, 0, 400, 800), cls="android.view.View", scrollable=True))
+        self.assertNotIn("list_stops_above_floating_bar", self.kinds(img, nodes))
+
+    def test_last_item_must_end_above_the_bar(self) -> None:
+        img, nodes = _scene((26, 710, 146, 758))
+        nodes.append(_node("", (0, 0, 400, 800), cls="android.view.View", scrollable=True))
+        _, pill = audit(nodes, img, density=1.0)
+        assert pill is not None
+        hidden = nodes + [_node("Phone details", (20, 640, 380, 720))]
+        clear = nodes + [_node("Phone details", (20, 600, 380, 680))]
+        self.assertIsNotNone(list_end_clear(hidden, pill))
+        self.assertIsNone(list_end_clear(clear, pill))
+
+    def test_bar_ends_found_past_the_other_tab_icons(self) -> None:
+        img, nodes = _scene((256, 710, 374, 758))  # the last tab selected
+        img = img.draw_rect((60, 724, 80, 744), (199, 211, 240)).draw_rect((160, 724, 180, 744), (199, 211, 240))
+        nodes = [_node("Apps", (256, 710, 374, 758), clickable=True, selected=True),
+                 _node("", (40, 714, 100, 754), clickable=True), _node("", (140, 714, 200, 754), clickable=True),
+                 _node("", (0, 0, 400, 800), cls="android.view.View", scrollable=True),
+                 _node("Dashboard", (60, 724, 80, 744)), _node("Item", (20, 600, 380, 680))]
+        findings, pill = audit(nodes, img, density=1.0)
+        assert pill is not None
+        self.assertEqual(pill.bar, BAR)
+        self.assertEqual([f.kind for f in findings if f.severity == FAIL], [])
+        self.assertIsNone(list_end_clear(nodes, pill))
+
+    def test_raw_screencap_header(self) -> None:
+        raw = struct.pack("<IIII", 2, 1, 1, 0) + bytes((1, 2, 3, 255, 4, 5, 6, 255))
+        img = Image.from_screencap(raw)
+        self.assertEqual(img.rgb(1, 0), (4, 5, 6))
 
 
 if __name__ == "__main__":

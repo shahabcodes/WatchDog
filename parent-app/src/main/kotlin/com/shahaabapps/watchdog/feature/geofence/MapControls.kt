@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.theme.inkOn
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
@@ -218,7 +219,9 @@ private fun HintPill(text: String, color: Color = Color.Black.copy(alpha = 0.55f
     ) {
         Text(
             text = text,
-            color = Color.White,
+            // The default pill is translucent black: white. The amber one is light in
+            // dark mode, where white text on it was unreadable.
+            color = if (color.alpha < 1f) Color.White else inkOn(color),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = Spacing.md, vertical = 6.dp),

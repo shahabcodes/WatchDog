@@ -5,6 +5,18 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.389
+
+### Fixed
+- Watch Dog, dark mode: the "You've been signed out" banner and the map's "may be out
+  of date" note had white text on a light red or amber (1.7–2.4:1). Their text is now
+  navy where that reads better.
+
+### Added
+- A visual audit in the end-to-end suite: every main screen of both apps, in light
+  mode, large text and dark mode, checked from screenshots for text contrast, the tab
+  pill's position, lists cut off by the tab bar, and small tap targets.
+
 ## 0.1.388
 
 ### Fixed

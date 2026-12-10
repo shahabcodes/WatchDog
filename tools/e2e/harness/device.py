@@ -240,6 +240,15 @@ class Device:
         """Saves a PNG of the screen."""
         path.write_bytes(self.adb.run("exec-out", "screencap", "-p", timeout=30))
 
+    def screenshot_raw(self) -> bytes:
+        """The screen as raw RGBA (``screencap`` without ``-p``: no PNG to decode)."""
+        return self.adb.run("exec-out", "screencap", timeout=30)
+
+    def density(self) -> float:
+        """Pixels per dp (``wm density`` / 160), override first."""
+        found = re.findall(r"(\d+)", self.adb.shell("wm density"))
+        return int(found[-1]) / 160 if found else 2.625
+
     def save_dump(self, path: Path) -> None:
         """Saves the latest UI hierarchy XML (dumping now if possible)."""
         try:

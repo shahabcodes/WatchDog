@@ -33,11 +33,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.theme.inkOn
 import kotlinx.coroutines.delay
 
 /** The sign-in stopped working: say so, instead of "Syncing…" forever. */
 @Composable
 internal fun SignedOutBanner(onSignIn: () -> Unit, modifier: Modifier = Modifier) {
+    val ink = inkOn(AppTheme.colors.destructive)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -50,13 +52,13 @@ internal fun SignedOutBanner(onSignIn: () -> Unit, modifier: Modifier = Modifier
     ) {
         Text(
             "You've been signed out. Sign in again to send your changes.",
-            color = Color.White,
+            color = ink,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = onSignIn) {
-            Text("Sign in", color = Color.White, fontWeight = FontWeight.Bold)
+            Text("Sign in", color = ink, fontWeight = FontWeight.Bold)
         }
     }
 }

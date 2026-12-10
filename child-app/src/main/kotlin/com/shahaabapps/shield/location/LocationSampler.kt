@@ -11,6 +11,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.model.TrackingMode
 
 /**
@@ -49,10 +50,16 @@ internal class LocationSampler(
     /** Parent pull-to-refresh: publish a fresh high-accuracy fix. */
     @SuppressLint("MissingPermission")
     fun publishFreshFix(childId: String) {
-        if (!hasLocationPermission()) return
+        if (!hasLocationPermission()) {
+            Diag.warn("location", "fresh fix: no location permission")
+            return
+        }
         runCatching {
             fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
-                .addOnSuccessListener { loc -> loc?.let { publisher.publish(childId, it) } }
+                .addOnSuccessListener { loc ->
+                    if (loc == null) Diag.warn("location", "fresh fix: none available") else publisher.publish(childId, loc)
+                }
+                .addOnFailureListener { Diag.warn("location", "fresh fix failed", it) }
         }
     }
 

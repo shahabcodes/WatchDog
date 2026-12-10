@@ -17,6 +17,7 @@ import com.shahaabapps.core.firebase.device.DeviceRepository
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.tracking.TrackingRepository
+import com.shahaabapps.shield.MILLIS_PER_SECOND
 import com.shahaabapps.shield.data.PendingTrailDao
 import com.shahaabapps.shield.enforcement.ChildPermissions
 import com.shahaabapps.shield.enforcement.PhoneLocks
@@ -32,6 +33,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -196,9 +198,20 @@ class GeofenceSyncService : Service() {
         // Parent pull-to-refresh: publish a fresh high-accuracy fix on demand.
         scope.launch {
             val gate = FreshRequestGate()
-            deviceRepository.observeLocationRequests(childId).collectLatest { nonce ->
-                if (gate.accept(nonce, TrustedClock.now())) sampler.publishFreshFix(childId)
-            }
+            deviceRepository.observeLocationRequests(childId)
+                .retryWhen { _, attempt ->
+                    delay(minOf(LISTEN_RETRY_MS shl attempt.coerceAtMost(LISTEN_RETRY_DOUBLINGS).toInt(), LISTEN_RETRY_MAX_MS))
+                    true
+                }
+                .collectLatest { nonce ->
+                    val now = TrustedClock.now()
+                    if (gate.accept(nonce, now)) {
+                        Diag.info("location", "locate request answered age=${(now - nonce) / MILLIS_PER_SECOND}s")
+                        sampler.publishFreshFix(childId)
+                    } else if (nonce > 0) {
+                        Diag.info("location", "locate request skipped age=${(now - nonce) / MILLIS_PER_SECOND}s")
+                    }
+                }
         }
         // Parent-chosen tracking accuracy — re-tune sampling when it changes.
         scope.launch {
@@ -299,6 +312,11 @@ class GeofenceSyncService : Service() {
 
         // Presence heartbeat interval.
         private const val HEARTBEAT_MS = 2 * 60_000L
+
+        // Listening again for locate requests after an error: 5 s, doubling, up to 2 min.
+        private const val LISTEN_RETRY_MS = 5_000L
+        private const val LISTEN_RETRY_MAX_MS = 2 * 60_000L
+        private const val LISTEN_RETRY_DOUBLINGS = 4L
 
         const val ACTION_RING_SNOOZE = "com.shahaabapps.shield.action.RING_SNOOZE"
         const val ACTION_RING_DISMISS = "com.shahaabapps.shield.action.RING_DISMISS"

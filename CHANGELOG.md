@@ -5,6 +5,17 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.391
+
+### Fixed
+- Shield: if the connection to the server hiccuped, Shield could stop hearing
+  Watch Dog's "Refresh"/locate requests until the phone restarted it. It now
+  listens again on its own (after 5 s, backing off to 2 min).
+
+### Added
+- Shield's diagnostics now record each locate request (answered or skipped, and
+  how old it was) and when a fresh fix comes back empty or fails.
+
 ## 0.1.390
 
 ### Fixed

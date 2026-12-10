@@ -267,7 +267,10 @@ class FirebaseDeviceRepository @Inject constructor(
             .collection(COMMANDS).document(LOCATION)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    trySend(0L); return@addSnapshotListener
+                    // Firestore stops a listener after an error: end the flow so the
+                    // caller can listen again, instead of going deaf until a restart.
+                    Diag.warn("location", "locate listener stopped", error)
+                    close(error); return@addSnapshotListener
                 }
                 trySend(snapshot?.getLong("nonce") ?: 0L)
             }

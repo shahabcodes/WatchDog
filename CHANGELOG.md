@@ -5,6 +5,12 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.388
+
+### Fixed
+- Watch Dog: the selected tab's pill touched the top of the bottom bar and sat far
+  from its end. It's now centred, with the same gap on every side.
+
 ## 0.1.387
 
 ### Fixed

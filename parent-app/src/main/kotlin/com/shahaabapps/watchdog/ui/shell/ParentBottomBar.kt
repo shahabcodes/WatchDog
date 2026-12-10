@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -39,6 +41,12 @@ import com.shahaabapps.core.ui.tour.tourTarget
 private enum class LabelMode { All, Selected, None }
 
 private val ICON_SIZE = 20.dp
+private val BAR_HEIGHT = 68.dp
+private val TAB_HEIGHT = 48.dp
+private val TAB_MIN_WIDTH = 56.dp
+
+/** Gap between the selected pill and the bar's edge, the same on all sides. */
+private val BAR_INSET = (BAR_HEIGHT - TAB_HEIGHT) / 2
 private val ICON_GAP = 6.dp
 private val PAD_WIDE = 18.dp
 private val PAD_NARROW = 12.dp
@@ -61,19 +69,18 @@ internal fun ParentBottomBar(currentTab: String, onSelect: (Tab) -> Unit) {
             .fillMaxWidth()
             .tourTarget("nav.bar"),
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 8.dp)) {
+        // The pill sits the same distance from every edge of the bar: centred top to
+        // bottom (the row fills the bar's height; it used to sit at the top, the pill
+        // touching the edge), and the end tabs as far from the ends as from the top.
+        BoxWithConstraints(Modifier.fillMaxWidth().height(BAR_HEIGHT).padding(horizontal = BAR_INSET)) {
             val mode = labelMode(maxWidth)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxSize(),
             ) {
                 Tab.entries.forEach { tab ->
-                    val selected = currentTab == tab.route
-                    val weight = if (mode == LabelMode.Selected && selected) SELECTED_WEIGHT else 1f
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(weight)) {
-                        BarTab(tab, selected, mode, onSelect)
-                    }
+                    BarTab(tab, currentTab == tab.route, mode, onSelect)
                 }
             }
         }
@@ -107,8 +114,9 @@ private fun BarTab(tab: Tab, selected: Boolean, mode: LabelMode, onSelect: (Tab)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .height(48.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .height(TAB_HEIGHT)
+            .widthIn(min = TAB_MIN_WIDTH)
+            .clip(RoundedCornerShape(TAB_HEIGHT / 2))
             .background(if (selected) Color(0xFFF5B83D) else Color.Transparent)
             .selectable(selected = selected, role = Role.Tab) { onSelect(tab) }
             .padding(horizontal = pad),

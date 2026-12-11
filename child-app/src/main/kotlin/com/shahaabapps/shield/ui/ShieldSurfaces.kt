@@ -16,15 +16,17 @@ private val NavySeparator = Color(0xFF232B3E)
  * In dark mode, gives Shield's shared screens (Me's setup cards, Settings, Rules,
  * dialogs) the kid tabs' navy surfaces. Without it they used the shared green-grey
  * cards beside Home's navy ones. Light mode is unchanged.
+ *
+ * [content] sits at the same place in the tree in light and dark; only the colours
+ * passed down change. Calling it from a different branch per theme made Compose
+ * drop everything below on a theme switch (Shield jumped back to Home).
  */
 @Composable
 fun ShieldSurfaces(content: @Composable () -> Unit) {
-    if (!isAppDark) {
-        content()
-        return
-    }
+    val dark = isAppDark
     val kid = DarkKidColors
-    val scheme = MaterialTheme.colorScheme.copy(
+    val base = MaterialTheme.colorScheme
+    val scheme = if (!dark) base else base.copy(
         background = kid.bg,
         surface = kid.card,
         surfaceVariant = kid.track,
@@ -34,7 +36,8 @@ fun ShieldSurfaces(content: @Composable () -> Unit) {
         surfaceContainerHigh = kid.card,
         surfaceContainerHighest = kid.track,
     )
-    val colors = AppTheme.colors.copy(
+    val baseColors = AppTheme.colors
+    val colors = if (!dark) baseColors else baseColors.copy(
         groupedBackground = kid.bg,
         card = kid.card,
         separator = NavySeparator,

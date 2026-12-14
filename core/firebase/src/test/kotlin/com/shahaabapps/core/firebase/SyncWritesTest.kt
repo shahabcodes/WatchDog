@@ -46,4 +46,18 @@ class SyncWritesTest {
     @Test fun offlineSavesAreShownQuickly() {
         assertEquals(2_500L, SyncStatus.patienceMs(online = false, sinceStartMs = 0))
     }
+
+    @Test
+    fun housekeepingWritesAloneNeverShowSyncing() {
+        assertFalse(SyncStatus.ownChangeUnsent(Long.MIN_VALUE, clearedNanos = 0))
+        // The last action's change was confirmed long ago.
+        assertFalse(SyncStatus.ownChangeUnsent(lastActionNanos = 1_000, clearedNanos = 60_000_000_000))
+    }
+
+    @Test
+    fun aChangeAfterTheLastConfirmationCounts() {
+        assertTrue(SyncStatus.ownChangeUnsent(lastActionNanos = 70_000_000_000, clearedNanos = 60_000_000_000))
+        // Marked just before a wait began: its write may be in that wait.
+        assertTrue(SyncStatus.ownChangeUnsent(lastActionNanos = 59_000_000_000, clearedNanos = 60_000_000_000))
+    }
 }

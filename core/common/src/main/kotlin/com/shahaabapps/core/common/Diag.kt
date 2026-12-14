@@ -25,8 +25,18 @@ object Diag {
     fun warn(tag: String, message: String, t: Throwable? = null) = sink?.log(Level.WARN, tag, message, t)
     fun error(tag: String, message: String, t: Throwable? = null) = sink?.log(Level.ERROR, tag, message, t)
 
+    /**
+     * When the last action began (System.nanoTime), so the sync note can tell a
+     * parent's own change from the app's housekeeping writes.
+     */
+    @Volatile var lastActionNanos: Long = Long.MIN_VALUE
+        private set
+
     /** A user or app action, e.g. action("ring", "child=…"). */
-    fun action(name: String, detail: String = "") = info("action", if (detail.isEmpty()) name else "$name $detail")
+    fun action(name: String, detail: String = "") {
+        lastActionNanos = System.nanoTime()
+        info("action", if (detail.isEmpty()) name else "$name $detail")
+    }
 
     /**
      * A failed operation caught by [runCatchingResult]: where it happened (first

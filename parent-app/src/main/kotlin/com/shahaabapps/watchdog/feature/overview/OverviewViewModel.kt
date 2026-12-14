@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.overview
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.device.DeviceRepository
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -95,6 +97,7 @@ class OverviewViewModel @Inject constructor(
     init {
         // One-time backfill: re-encrypt any pre-E2EE plaintext data for this child.
         viewModelScope.launch { runCatching { e2eeMigrator.runIfNeeded(childId) } }
+        Diag.info("dashboard", "opened remembered=${DashboardMemory.state(childId) != null}")
     }
 
     /** Whether the parent has enabled the sideload install guard (gates the file-access permission row). */
@@ -114,7 +117,8 @@ class OverviewViewModel @Inject constructor(
 
     val childLocation: StateFlow<ChildLocation?> = deviceRepository.observeLocation(childId)
         .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .onEach { DashboardMemory.remember(childId, it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardMemory.location(childId))
 
     /** Child-reported location-pipeline diagnostic (plaintext), for the health card. */
     val locationStatus: StateFlow<LocationStatus?> =
@@ -211,7 +215,9 @@ class OverviewViewModel @Inject constructor(
             topApps = topApps,
             loading = false,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OverviewUiState())
+    }
+        .onEach { DashboardMemory.remember(childId, it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardMemory.state(childId) ?: OverviewUiState())
 
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing

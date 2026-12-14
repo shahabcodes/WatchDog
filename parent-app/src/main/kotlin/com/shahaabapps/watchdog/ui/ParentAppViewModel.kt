@@ -7,13 +7,16 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
 import com.shahaabapps.core.firebase.profile.ProfileRepository
 import com.shahaabapps.core.model.UserProfile
+import com.shahaabapps.watchdog.feature.overview.DashboardMemory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -46,6 +49,8 @@ class ParentAppViewModel @Inject constructor(
     }
 
     val state: StateFlow<ParentAppState> = authRepository.currentUserId
+        .distinctUntilChanged()
+        .onEach { if (it == null) DashboardMemory.clear() }
         .flatMapLatest { userId ->
             when {
                 userId == null -> flowOf(ParentAppState.SignedOut)

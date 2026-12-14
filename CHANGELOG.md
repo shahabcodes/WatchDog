@@ -5,6 +5,22 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.396
+
+### Fixed
+- Going back to the Dashboard could load it from scratch ("Connecting…", "Finding
+  <child>…"). Watch Dog read any hiccup in the profile listener, or the phone's cache
+  not holding the profile yet, as "no profile", which threw away every tab and built
+  them again. It now waits for the server's answer, and a Dashboard built again
+  shows what it last had and updates live.
+- "Syncing…" stayed up after a change had reached the server while other, later
+  background writes were still going. Each change now has its own wait, covering it
+  and what was queued before it.
+
+### Added
+- Diagnostics log when the app leaves its tabs (sign-out, profile setup) and when a
+  Dashboard is built, with whether it had a remembered state.
+
 ## 0.1.395
 
 ### Fixed

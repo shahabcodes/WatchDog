@@ -25,6 +25,9 @@ SLOW_MS = 1500
 HERO_LOCATION = Sel(text_regex=r"^(At .+|Outside known areas)$")
 LOADING_APPS = Sel(text="Loading apps…")
 SYNCING = Sel(text="Syncing…")
+# The Dashboard's loading state, which a return to it from another tab mustn't show.
+def _reloading(text: str) -> bool:
+    return text == "Connecting…" or (text.startswith("Loading ") and text.endswith("'s phone…"))
 # What the Dashboard showed for a child whose data hadn't arrived yet (0.1.391).
 PLACEHOLDERS = {"Child", "Offline", "Location unknown"}
 # From the Dashboard opening to the location on it, from what the phone already has.
@@ -81,6 +84,15 @@ def slow_screens(ctx: Context) -> None:
     # The list was read at full speed before: it comes from the phone's own copy.
     assert took <= APPS_WITHIN_S, (
         f"the Apps list took {took:.0f}s on a slow connection though the phone had it (limit {APPS_WITHIN_S}s)")
+    # Back to the Dashboard after its listeners have stopped (5 s off screen): it
+    # shows what it had, never "Connecting…" / "Loading …'s phone" again.
+    time.sleep(7)
+    parent_tab(ctx, "Dashboard")
+    seen: set[str] = set()
+    back = time.time()
+    while time.time() - back < 4:
+        seen |= {n.text for n in dev.dump() if n.text and _reloading(n.text)}
+    assert not seen, f"going back to the Dashboard loaded it again: {sorted(seen)}"
 
 
 @test("parent_open_writes_nothing", needs=("parent",))

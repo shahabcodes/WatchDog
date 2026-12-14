@@ -30,8 +30,8 @@ import javax.inject.Singleton
  * Firestore saves offline straight away and sends the changes when the phone is
  * back online, so a parent's edit may not have reached the child's phone yet.
  * This watches for unsent writes and for connectivity, so the UI can say
- * "Syncing…". Only a wait that holds one of the parent's own changes (an action:
- * a rule, a ring, a reply) counts: the app's housekeeping (diagnostics on leaving
+ * "Syncing…". Only the parent's own changes (an action: a rule, a ring, a reply)
+ * count, each until it and what was queued before it are sent: the app's housekeeping (diagnostics on leaving
  * the screen, a viewed screenshot's delete, key and token refreshes) had shown it
  * on every switch in and out of the app.
  */
@@ -82,34 +82,32 @@ class SyncStatus @Inject constructor(
             })
         }
         scope.launch {
-            // Writes made before this were all acknowledged.
-            var clearedNanos = System.nanoTime()
+            // Each action of the parent's own gets its own wait, started just after
+            // its write was issued: it covers that change and what was already queued,
+            // never the housekeeping written later (diagnostics, key and token
+            // refreshes), which had kept "Syncing…" up long after the change was in.
+            var seen = Diag.lastActionNanos
             while (true) {
-                // waitForPendingWrites() completes at once when nothing is unsent,
-                // otherwise when everything written so far is acknowledged.
-                val task = runCatching { firestore.waitForPendingWrites() }.getOrNull()
-                if (task == null) {
-                    delay(POLL_MS)
-                    continue
-                }
-                // Re-checked every tick: "Syncing…" shows once the writes have waited
-                // longer than the patience, counted from the later of the wait's start
-                // and the app coming on screen (writes stuck while it was in the
-                // background don't greet the parent on opening).
+                delay(TICK_MS)
+                val action = Diag.lastActionNanos
+                if (action == seen) continue
+                seen = action
+                delay(ACTION_SETTLE_MS)
+                val task = runCatching { firestore.waitForPendingWrites() }.getOrNull() ?: continue
                 val waitStart = SystemClock.elapsedRealtime()
-                val waitStartNanos = System.nanoTime()
-                while (withTimeoutOrNull(TICK_MS) { runCatching { task.await() } } == null) {
-                    val now = SystemClock.elapsedRealtime()
-                    val action = Diag.lastActionNanos
-                    val sinceAction = if (action == Long.MIN_VALUE) 0L else (System.nanoTime() - action) / NANOS_PER_MS
-                    val since = minOf(now - maxOf(waitStart, openedAt), sinceAction)
-                    _pending.value = ownChangeUnsent(action, clearedNanos) &&
-                        since >= patienceMs(_online.value, now - openedAt)
+                var done = false
+                while (!done && Diag.lastActionNanos == seen) {
+                    done = withTimeoutOrNull(TICK_MS) { runCatching { task.await() } } != null
+                    if (!done) {
+                        // Counted from the later of the change and the app coming on
+                        // screen (a change stuck in the background doesn't greet the
+                        // parent on opening).
+                        val now = SystemClock.elapsedRealtime()
+                        _pending.value = now - maxOf(waitStart, openedAt) >= patienceMs(_online.value, now - openedAt)
+                    }
                 }
-                _pending.value = false
-                // Everything written before this wait began is on the server now.
-                clearedNanos = waitStartNanos
-                delay(POLL_MS)
+                // A newer action re-arms the wait, which then covers both changes.
+                if (done) _pending.value = false
             }
         }
     }
@@ -122,7 +120,6 @@ class SyncStatus @Inject constructor(
 
     companion object {
         private const val QUICK_MS = 2_500L
-        private const val POLL_MS = 1_000L
         private const val TICK_MS = 250L
 
         /**
@@ -132,17 +129,8 @@ class SyncStatus @Inject constructor(
          */
         private const val STARTUP_GRACE_MS = 10_000L
 
-        private const val NANOS_PER_MS = 1_000_000L
-
-        /** An action marks its change just before writing it: this much leeway. */
-        private const val ACTION_LEAD_NANOS = 2_000L * NANOS_PER_MS
-
-        /**
-         * A change of the parent's own may be among the unsent writes: an action came
-         * after the last time everything had reached the server (pure, for tests).
-         */
-        fun ownChangeUnsent(lastActionNanos: Long, clearedNanos: Long): Boolean =
-            lastActionNanos != Long.MIN_VALUE && lastActionNanos > clearedNanos - ACTION_LEAD_NANOS
+        /** An action marks its change just before writing it: the wait starts after this. */
+        private const val ACTION_SETTLE_MS = 300L
 
         /** How long to wait for unsent writes before saying "Syncing…" (pure, for tests). */
         fun patienceMs(online: Boolean, sinceStartMs: Long): Long =

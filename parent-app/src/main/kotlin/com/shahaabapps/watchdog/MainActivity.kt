@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.CelebrationHost
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -165,6 +166,10 @@ private fun ParentAppRoot(
     viewModel: ParentAppViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Leaving the tabs (sign-out, profile setup) rebuilds them all from the
+    // Dashboard: logged, so a rebuild seen on a phone can be traced.
+    val stateName = state::class.simpleName
+    LaunchedEffect(stateName) { Diag.info("app", "state $stateName") }
 
     when (val current = state) {
         ParentAppState.Loading -> LoadingScreen()

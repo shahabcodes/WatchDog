@@ -90,26 +90,34 @@ class SyncStatus @Inject constructor(
             while (true) {
                 delay(TICK_MS)
                 val action = Diag.lastActionNanos
-                if (action == seen) continue
-                seen = action
-                delay(ACTION_SETTLE_MS)
-                val task = runCatching { firestore.waitForPendingWrites() }.getOrNull() ?: continue
-                val waitStart = SystemClock.elapsedRealtime()
-                var done = false
-                while (!done && Diag.lastActionNanos == seen) {
-                    done = withTimeoutOrNull(TICK_MS) { runCatching { task.await() } } != null
-                    if (!done) {
-                        // Counted from the later of the change and the app coming on
-                        // screen (a change stuck in the background doesn't greet the
-                        // parent on opening).
-                        val now = SystemClock.elapsedRealtime()
-                        _pending.value = now - maxOf(waitStart, openedAt) >= patienceMs(_online.value, now - openedAt)
-                    }
+                if (action != seen) {
+                    seen = action
+                    delay(ACTION_SETTLE_MS)
+                    watchActionWrite(action)
                 }
-                // A newer action re-arms the wait, which then covers both changes.
-                if (done) _pending.value = false
             }
         }
+    }
+
+    /**
+     * Waits for the writes queued up to just after [action]; shows "Syncing…" once
+     * they have waited longer than the patience. A newer action stops this wait
+     * (the next one covers both changes).
+     */
+    private suspend fun watchActionWrite(action: Long) {
+        val task = runCatching { firestore.waitForPendingWrites() }.getOrNull() ?: return
+        val waitStart = SystemClock.elapsedRealtime()
+        var done = false
+        while (!done && Diag.lastActionNanos == action) {
+            done = withTimeoutOrNull(TICK_MS) { runCatching { task.await() } } != null
+            if (!done) {
+                // Counted from the later of the change and the app coming on screen
+                // (a change stuck in the background doesn't greet the parent on opening).
+                val now = SystemClock.elapsedRealtime()
+                _pending.value = now - maxOf(waitStart, openedAt) >= patienceMs(_online.value, now - openedAt)
+            }
+        }
+        if (done) _pending.value = false
     }
 
     private fun isOnlineNow(): Boolean = runCatching {

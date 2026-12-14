@@ -5,6 +5,30 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.395
+
+### Fixed
+- Watch Dog's "Syncing…" note showed on every switch in and out of the app. It
+  counted the app's own housekeeping (uploading diagnostics when leaving the
+  screen, deleting a viewed screenshot, refreshing keys and push tokens). It now
+  shows only when a change you made (a rule, a ring, a reply) hasn't reached the
+  server yet.
+- The Apps tab sat on "Loading apps…" after Watch Dog was swiped away, waiting for
+  the slowest of six things (usage, apps, rules, apps to review, protection,
+  screenshots). The list now shows as soon as the apps arrive, and limits, blocked
+  marks, review badges and usage fill in as they come.
+- Watch Dog keeps the child's app list on the phone, sealed with this phone's own
+  Keystore-protected key and deleted on sign-out, so after a cold start the Apps tab
+  shows it at once and then updates.
+- The app list is decrypted off the main thread, so it no longer stalls drawing.
+- The Apps tab no longer shows "0m" and "Not used" before today's usage has loaded;
+  it shows "–" until it arrives.
+
+### Added
+- Diagnostics: when each part of the Apps tab first answers, and whether the app
+  list came from the phone's copy, Firebase's saved copy or the server, with its
+  decrypt time.
+
 ## 0.1.393
 
 ### Fixed

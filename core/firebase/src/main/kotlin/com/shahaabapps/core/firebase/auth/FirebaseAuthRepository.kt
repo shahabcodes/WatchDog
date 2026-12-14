@@ -16,6 +16,7 @@ import com.shahaabapps.core.firebase.callSafely
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.firebase.geofence.GeofenceNameCache
 import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
+import com.shahaabapps.core.firebase.rules.InstalledAppsCache
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -268,6 +269,7 @@ class FirebaseAuthRepository @Inject constructor(
                 e2eeManager.clearSession()
                 backupCodeSignInNotice = false
                 runCatching { GeofenceNameCache.clear(appContext) }
+                runCatching { InstalledAppsCache.clear(appContext) }
                 Diag.info("auth", "sign-out done in ${System.currentTimeMillis() - start}ms")
             }
         } finally {

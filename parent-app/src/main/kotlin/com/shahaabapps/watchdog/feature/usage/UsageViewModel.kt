@@ -1,10 +1,12 @@
 package com.shahaabapps.watchdog.feature.usage
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.common.AppResult
+import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.protection.PendingAppsRepository
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -68,6 +71,8 @@ data class AppRow(
     val rule: AppRule?,
     val newApp: Boolean = false,
     val newAppsBlocked: Boolean = false,
+    /** Today's usage has arrived; until then [minutes] is 0 and shown as "–", not "Not used". */
+    val usageKnown: Boolean = true,
 ) {
     /** Awaiting review with no rule of its own yet. */
     val reviewing: Boolean get() = rule == null && newApp
@@ -78,7 +83,10 @@ data class AppRow(
 }
 
 data class UsageUiState(
+    /** The app list hasn't arrived yet (the rest fills in as it comes). */
     val loading: Boolean = true,
+    /** Today's usage hasn't arrived yet: no total to show (it was a made-up "0m"). */
+    val usageLoading: Boolean = true,
     val totalMinutes: Int = 0,
     val query: String = "",
     val sort: AppSort = AppSort.USED,
@@ -150,17 +158,38 @@ class UsageViewModel @Inject constructor(
         }
     }
 
+    /** When this screen began loading, for the first-answer timings in diagnostics. */
+    private val openedAt = SystemClock.elapsedRealtime()
+
+    /**
+     * [this] with null first and the first answer's time logged. Each stream fills in
+     * on its own: the list had waited for the slowest of six.
+     */
+    private fun <T> Flow<T>.filling(name: String): Flow<T?> {
+        var logged = false
+        return map<T, T?> { value ->
+            if (!logged) {
+                logged = true
+                Diag.info("timing", "apps tab $name first answer after ${SystemClock.elapsedRealtime() - openedAt}ms")
+            }
+            value
+        }.onStart { emit(null) }
+    }
+
     val uiState: StateFlow<UsageUiState> = combine(
-        childDay.today(childId).flatMapLatest { usageRepository.observeUsage(childId, it.toString()) },
-        appRulesRepository.observeInstalledApps(childId),
+        childDay.today(childId).flatMapLatest { usageRepository.observeUsage(childId, it.toString()) }.filling("usage"),
+        appRulesRepository.observeInstalledApps(childId).filling("apps"),
         combine(
-            appRulesRepository.observeAppRules(childId),
-            pendingAppsRepository.observe(childId),
-            protectionRepository.observe(childId),
-        ) { r, p, prot -> Triple(r, p, prot.blockNewApps && prot.newAppsBlocked) },
+            appRulesRepository.observeAppRules(childId).filling("rules"),
+            pendingAppsRepository.observe(childId).filling("review"),
+            protectionRepository.observe(childId).filling("protection"),
+        ) { r, p, prot -> Triple(r.orEmpty(), p.orEmpty(), prot?.let { it.blockNewApps && it.newAppsBlocked } == true) },
         combine(query, filter) { a, b -> a to b },
         combine(sort, shotsToday) { a, b -> a to b },
-    ) { usage, apps, (rules, pending, newAppsBlocked), (q, selectedFilter), (selectedSort, todayShots) ->
+    ) { usageOrNull, appsOrNull, (rules, pending, newAppsBlocked), (q, selectedFilter), (selectedSort, todayShots) ->
+        if (appsOrNull == null) return@combine UsageUiState(query = q, sort = selectedSort, filter = selectedFilter)
+        val apps: List<InstalledApp> = appsOrNull
+        val usage = usageOrNull.orEmpty()
         val rulesByPackage = rules.associateBy { it.packageName }
         val newApps = pending.map { it.packageName }.toSet()
         val total = apps.sumOf { usage[it.packageName] ?: 0 }
@@ -171,6 +200,7 @@ class UsageViewModel @Inject constructor(
                 rule = rulesByPackage[app.packageName],
                 newApp = app.packageName in newApps,
                 newAppsBlocked = newAppsBlocked,
+                usageKnown = usageOrNull != null,
             )
         }
         var rows = when (selectedFilter) {
@@ -189,6 +219,7 @@ class UsageViewModel @Inject constructor(
         }
         UsageUiState(
             loading = false,
+            usageLoading = usageOrNull == null,
             totalMinutes = total,
             query = q,
             sort = selectedSort,

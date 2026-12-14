@@ -59,7 +59,7 @@ internal fun AppCard(
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = usageLabel(row.minutes, row.rule?.dailyLimitMinutes.takeIf { !row.blocked }),
+                        text = if (row.usageKnown) usageLabel(row.minutes, row.rule?.dailyLimitMinutes.takeIf { !row.blocked }) else "–",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = AppTheme.colors.secondaryLabel,

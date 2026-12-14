@@ -133,7 +133,7 @@ fun UsageScreen(
                         modifier = Modifier.padding(top = Spacing.sm),
                     )
                     Text(
-                        formatDuration(state.totalMinutes),
+                        if (state.usageLoading) "–" else formatDuration(state.totalMinutes),
                         modifier = Modifier.tourTarget("activity.total"),
                         fontFamily = AppFonts.display,
                         fontSize = 34.sp,
@@ -152,7 +152,11 @@ fun UsageScreen(
                         }
                     },
                 ) {
-                    Text(formatDuration(state.totalMinutes), style = MaterialTheme.typography.displayLarge, color = Color.White)
+                    Text(
+                        if (state.usageLoading) "–" else formatDuration(state.totalMinutes),
+                        style = MaterialTheme.typography.displayLarge,
+                        color = Color.White,
+                    )
                 }
             }
 

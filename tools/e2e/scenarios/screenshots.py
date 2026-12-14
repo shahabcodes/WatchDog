@@ -20,6 +20,8 @@ CAPTURE = Sel(text="Capture")
 # W/feature/screenshot/ScreenshotSection.kt: "Screenshot from <day and time>".
 THUMB = Sel(desc_regex=r"^Screenshot from ")
 ERROR = Sel(text_contains="Couldn't")
+# The floating tab bar covers the bottom of the screen: a thumbnail must end above this share of it.
+BAR_CLEAR = 0.8
 
 
 def _status(ctx: Context) -> dict[str, Any]:
@@ -70,10 +72,18 @@ def back_to_back(ctx: Context) -> None:
 
 
 def _thumb(dev: Device, timeout: float = 30):
-    """The newest thumbnail; the row sits under Capture, so scroll it into view first."""
+    """The newest thumbnail; the row sits under Capture, so scroll it into view first,
+    clear of the floating tab bar (a tap on a thumbnail under it hit "Dashboard")."""
     if not dev.exists(THUMB):
         dev.swipe(up=True)
-    return dev.wait_for(THUMB, timeout=timeout)
+    node = dev.wait_for(THUMB, timeout=timeout)
+    for _ in range(3):
+        _, height = dev.screen_size()
+        if node.bounds[3] <= height * BAR_CLEAR:
+            break
+        dev.swipe(up=True)
+        node = dev.wait_for(THUMB, timeout=timeout)
+    return node
 
 
 def _viewer_total(dev: Device) -> int:

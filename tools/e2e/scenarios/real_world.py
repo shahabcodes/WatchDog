@@ -30,6 +30,8 @@ PLACEHOLDERS = {"Child", "Offline", "Location unknown"}
 # From the Dashboard opening to the location on it, from what the phone already has.
 # (Start-up itself is timed but not judged: a debug build on an emulator is slow.)
 LOCATION_WITHIN_S = 8
+# From tapping Apps to the list, after the phone has read it once (its own copy).
+APPS_WITHIN_S = 4
 
 
 def _warm_up(ctx: Context) -> None:
@@ -73,8 +75,12 @@ def slow_screens(ctx: Context) -> None:
         f"the location took {after:.0f}s to show on the open Dashboard (limit {LOCATION_WITHIN_S}s)")
     parent_tab(ctx, "Apps")
     tapped = time.time()
-    dev.wait_gone(LOADING_APPS, timeout=8)
-    ctx.note(f"apps listed {time.time() - tapped:.1f}s after opening the tab")
+    dev.wait_gone(LOADING_APPS, timeout=20)
+    took = time.time() - tapped
+    ctx.note(f"apps listed {took:.1f}s after opening the tab")
+    # The list was read at full speed before: it comes from the phone's own copy.
+    assert took <= APPS_WITHIN_S, (
+        f"the Apps list took {took:.0f}s on a slow connection though the phone had it (limit {APPS_WITHIN_S}s)")
 
 
 @test("parent_open_writes_nothing", needs=("parent",))

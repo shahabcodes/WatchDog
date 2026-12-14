@@ -1,5 +1,7 @@
 package com.shahaabapps.core.firebase.rules
 
+import android.content.Context
+import android.os.SystemClock
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.shahaabapps.core.common.AppResult
@@ -13,10 +15,16 @@ import com.shahaabapps.core.model.DayTime
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.IsoDays
 import com.shahaabapps.core.model.TimeWindow
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -27,6 +35,7 @@ class FirebaseAppRulesRepository @Inject constructor(
     private val e2ee: E2eeManager,
     private val authRepository: AuthRepository,
     private val kids: KidDirectory,
+    @ApplicationContext private val context: Context,
 ) : AppRulesRepository {
 
     override fun observeAppRules(childId: String): Flow<List<AppRule>> =
@@ -151,18 +160,7 @@ class FirebaseAppRulesRepository @Inject constructor(
         // so E2E-encrypt the whole payload; only the parent/child apps read it. Fall
         // back to plaintext if the key isn't ready yet.
         val uid = authRepository.currentUserIdOrNull()
-        val json = JSONArray().apply {
-            apps.forEach {
-                put(
-                    JSONObject()
-                        .put("p", it.packageName)
-                        .put("l", it.label)
-                        .put("i", it.icon ?: "")
-                        .put("t", it.installedAtMillis)
-                        .put("sys", it.preinstalled),
-                )
-            }
-        }.toString()
+        val json = InstalledAppsCache.encode(apps)
         val sealed = e2ee.sealString(childId, uid, json, slot = "inventory/installed")
         val data: Map<String, Any> = if (sealed != null) {
             mapOf("e" to sealed, "enc" to true, "updatedAtMillis" to System.currentTimeMillis())
@@ -188,40 +186,61 @@ class FirebaseAppRulesRepository @Inject constructor(
             .await()
     }
 
-    override fun observeInstalledApps(childId: String): Flow<List<InstalledApp>> =
+    /**
+     * The child's apps: this phone's saved copy at once (after a cold start the list
+     * otherwise waited for Firebase, the child's key and a decrypt of every icon),
+     * then Firebase's. Decrypting runs off the main thread. A read that can't be
+     * decrypted yet, or fails, keeps what's shown instead of an empty list.
+     */
+    override fun observeInstalledApps(childId: String): Flow<List<InstalledApp>> = channelFlow {
+        val started = SystemClock.elapsedRealtime()
+        val viewer = authRepository.currentUserIdOrNull()
+        val saved = withContext(Dispatchers.IO) { InstalledAppsCache.read(context, viewer, childId) }
+        if (saved != null) {
+            send(saved)
+            Diag.info("timing", "apps from phone copy n=${saved.size} in ${SystemClock.elapsedRealtime() - started}ms")
+        }
+        var first = true
         e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
             callbackFlow {
                 val registration = firestore.collection(COLLECTION_CHILDREN)
                     .document(childId)
                     .collection(COLLECTION_INVENTORY)
                     .document(DOC_INSTALLED)
-                    .addSnapshotListener { snapshot, error ->
-                        if (error != null) {
-                            trySend(emptyList())
+                    .addSnapshotListener(DECODE_EXECUTOR) { snapshot, error ->
+                        if (error != null || snapshot == null) {
+                            Diag.warn("apps", "installed apps read failed child=$childId", error)
                             return@addSnapshotListener
                         }
-                        val apps = snapshot?.toInstalledApps(childId, viewerUid) ?: emptyList()
-                        trySend(apps)
+                        val decodeStart = SystemClock.elapsedRealtime()
+                        val apps = snapshot.toInstalledApps(childId, viewerUid) ?: return@addSnapshotListener
+                        trySend(Read(apps, snapshot.metadata.isFromCache, SystemClock.elapsedRealtime() - decodeStart))
                     }
                 awaitClose { registration.remove() }
             }
-        }
-
-    private fun DocumentSnapshot.toInstalledApps(childId: String, viewerUid: String?): List<InstalledApp> {
-        val sealed = getString("e")
-        if (getBoolean("enc") == true && sealed != null) {
-            val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = "inventory/$id")
-                ?.let { JSONArray(it) } ?: return emptyList()
-            return (0 until json.length()).map { i ->
-                val o = json.getJSONObject(i)
-                InstalledApp(
-                    packageName = o.optString("p"),
-                    label = o.optString("l"),
-                    icon = o.optString("i").ifBlank { null },
-                    installedAtMillis = o.optLong("t"),
-                    preinstalled = o.optBoolean("sys", false),
+        }.collect { read ->
+            if (first) {
+                first = false
+                Diag.info(
+                    "timing",
+                    "apps from ${if (read.fromCache) "firebase cache" else "server"} n=${read.apps.size} " +
+                        "decrypt=${read.decodeMs}ms after ${SystemClock.elapsedRealtime() - started}ms",
                 )
             }
+            send(read.apps)
+            if (!read.fromCache) withContext(Dispatchers.IO) { InstalledAppsCache.write(context, viewer, childId, read.apps) }
+        }
+    }.distinctUntilChanged()
+
+    private class Read(val apps: List<InstalledApp>, val fromCache: Boolean, val decodeMs: Long)
+
+    /** The apps in this snapshot; null when they can't be decrypted (yet). */
+    private fun DocumentSnapshot.toInstalledApps(childId: String, viewerUid: String?): List<InstalledApp>? {
+        if (!exists()) return emptyList()
+        val sealed = getString("e")
+        if (getBoolean("enc") == true && sealed != null) {
+            val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = "inventory/$id") ?: return null
+            return runCatching { InstalledAppsCache.decode(json) }.getOrNull()
         }
         @Suppress("UNCHECKED_CAST")
         return (get("apps") as? List<Map<String, Any?>>).orEmpty().map {
@@ -304,5 +323,8 @@ class FirebaseAppRulesRepository @Inject constructor(
         const val COLLECTION_APP_RULES = "appRules"
         const val COLLECTION_INVENTORY = "inventory"
         const val DOC_INSTALLED = "installed"
+
+        /** Snapshot callbacks for the app list run here: decrypting every icon blocked drawing. */
+        private val DECODE_EXECUTOR = Dispatchers.Default.asExecutor()
     }
 }

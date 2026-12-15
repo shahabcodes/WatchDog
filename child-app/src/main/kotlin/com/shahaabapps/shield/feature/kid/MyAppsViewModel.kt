@@ -109,7 +109,7 @@ class MyAppsViewModel @Inject constructor(
                 val restricted = rules.filter {
                     !it.blocked && (
                         it.dailyLimitMinutes != null || it.schedule.isNotEmpty() ||
-                            it.lockedHours.isNotEmpty() || it.lockedAllowedHours.isNotEmpty()
+                            it.lockedHours.isNotEmpty() || it.lockedAllowedHours.isNotEmpty() || it.noFloating || it.checkPictures
                         )
                 }
                     .mapNotNull { r ->
@@ -118,6 +118,8 @@ class MyAppsViewModel @Inject constructor(
                             if (r.schedule.isNotEmpty()) add((if (r.scheduleBlocks) "Closed " else "Open ") + hoursText(r.schedule))
                             if (r.lockedAllowedHours.isNotEmpty()) add("Open " + hoursText(r.lockedAllowedHours))
                             if (r.lockedHours.isNotEmpty()) add("Closed " + hoursText(r.lockedHours))
+                            if (r.noFloating) add("No floating player")
+                            if (r.checkPictures) add("Pictures are checked on this phone")
                         }
                         app(r.packageName, r.appLabel, parts.joinToString(" · "))
                             ?.copy(hasHours = r.schedule.isNotEmpty(), askedHours = hoursAsks[r.packageName]?.waiting() == true)

@@ -76,6 +76,8 @@ class FirebaseAppRulesRepository @Inject constructor(
                 .put("b", rule.blocked)
                 .put("w", rule.watchEverySeconds)
                 .put("sb", rule.scheduleBlocks)
+                .put("nf", rule.noFloating)
+                .put("cp", rule.checkPictures)
                 .put(
                     "sch",
                     JSONArray().apply {
@@ -106,6 +108,8 @@ class FirebaseAppRulesRepository @Inject constructor(
                         "blocked" to rule.blocked,
                         "watchEverySeconds" to rule.watchEverySeconds,
                         "scheduleBlocks" to rule.scheduleBlocks,
+                        "noFloating" to rule.noFloating,
+                        "checkPictures" to rule.checkPictures,
                         "updatedAtMillis" to System.currentTimeMillis(),
                         "schedule" to rule.schedule.map { window ->
                             mapOf(
@@ -290,6 +294,8 @@ class FirebaseAppRulesRepository @Inject constructor(
             updatedAtMillis = updatedAt,
             watchEverySeconds = json.optInt("w", 0).coerceAtLeast(0),
             scheduleBlocks = json.optBoolean("sb", false),
+            noFloating = json.optBoolean("nf", false),
+            checkPictures = json.optBoolean("cp", false),
         )
     }
 
@@ -315,6 +321,8 @@ class FirebaseAppRulesRepository @Inject constructor(
             updatedAtMillis = updatedAt,
             watchEverySeconds = (get("watchEverySeconds") as? Long)?.toInt()?.coerceAtLeast(0) ?: 0,
             scheduleBlocks = getBoolean("scheduleBlocks") ?: false,
+            noFloating = getBoolean("noFloating") ?: false,
+            checkPictures = getBoolean("checkPictures") ?: false,
         )
     }
 

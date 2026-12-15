@@ -72,6 +72,45 @@ def child_block(ctx: Context) -> None:
     expect_opens(ctx, pkg)
 
 
+@test("child_turns_off_floating_player_parent_removes")
+def child_no_floating(ctx: Context) -> None:
+    """Child turns off an app's floating player -> sealed doc, app still opens -> parent removes it."""
+    pkg, label = target_app(ctx)
+    before = delete_new_docs(ctx, ctx.paths.child_locks)
+    dev = open_add_restriction(ctx)
+    dev.tap(dev.scroll_to(Sel(text="Turn off an app's floating player")))
+    dev.tap(Sel(text="Search apps"))
+    dev.type_text(label)
+    dev.tap(Sel(text=pkg), timeout=20)
+    dialog = dev.wait_for(Sel(text_regex=r"^Turn off .+'s floating player\?$"))
+    title = dialog.text[:-1]
+    doc_id = _confirm_add(ctx, before, "APP_NO_FLOATING")
+    ctx.note(f"childLocks/{doc_id}: {title}")
+    # Only the floating player goes: full screen keeps working.
+    ctx.child.home()
+    expect_opens(ctx, pkg)
+    _parent_removes(ctx, Sel(text=title), doc_id)
+
+
+@test("child_turns_on_check_pictures_parent_removes")
+def child_check_pictures(ctx: Context) -> None:
+    """Child turns on "Check pictures" for an app -> sealed doc, app still opens -> parent removes it."""
+    pkg, label = target_app(ctx)
+    before = delete_new_docs(ctx, ctx.paths.child_locks)
+    dev = open_add_restriction(ctx)
+    dev.tap(dev.scroll_to(Sel(text="Check pictures in an app")))
+    dev.tap(Sel(text="Search apps"))
+    dev.type_text(label)
+    dev.tap(Sel(text=pkg), timeout=20)
+    dialog = dev.wait_for(Sel(text_regex=r"^Check pictures in .+\?$"))
+    title = dialog.text[:-1]
+    doc_id = _confirm_add(ctx, before, "APP_CHECK_PICTURES")
+    ctx.note(f"childLocks/{doc_id}: {title}")
+    ctx.child.home()
+    expect_opens(ctx, pkg)
+    _parent_removes(ctx, Sel(text=title), doc_id)
+
+
 @test("child_adds_focus_time_parent_removes")
 def child_focus(ctx: Context) -> None:
     """Child adds a School focus time -> QUIET_TIME doc -> listed for the parent -> removed."""

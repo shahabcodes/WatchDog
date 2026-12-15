@@ -55,6 +55,48 @@ internal class ScreenGrabber(
         }.onFailure { onError("takeScreenshot threw: ${it.message}") }
     }
 
+    /**
+     * One screenshot of the whole screen as a bitmap at most [maxWidth] wide, for
+     * checking on this phone. [onResult] runs on the screenshot thread and owns the
+     * bitmap (recycle it); null with hidden = true for a secure window.
+     */
+    @SuppressLint("NewApi") // checked at the top
+    fun grabBitmap(maxWidth: Int, onError: (String) -> Unit, onResult: (bitmap: Bitmap?, hidden: Boolean) -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return onError("needs Android 11")
+        runCatching {
+            service.takeScreenshot(
+                Display.DEFAULT_DISPLAY,
+                screenshotExecutor,
+                object : TakeScreenshotCallback {
+                    override fun onSuccess(result: ScreenshotResult) {
+                        val bitmap = runCatching { result.toBitmap(maxWidth) }.getOrNull()
+                        result.hardwareBuffer.close()
+                        if (bitmap == null) onError("decode failed") else onResult(bitmap, false)
+                    }
+
+                    override fun onFailure(errorCode: Int) {
+                        if (errorCode == AccessibilityService.ERROR_TAKE_SCREENSHOT_SECURE_WINDOW) {
+                            onResult(null, true)
+                        } else {
+                            onError("takeScreenshot failed: $errorCode")
+                        }
+                    }
+                },
+            )
+        }.onFailure { onError("takeScreenshot threw: ${it.message}") }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun ScreenshotResult.toBitmap(maxW: Int): Bitmap? {
+        val hardware = Bitmap.wrapHardwareBuffer(hardwareBuffer, colorSpace) ?: return null
+        val software = hardware.copy(Bitmap.Config.ARGB_8888, false)
+        hardware.recycle()
+        if (software == null || software.width <= maxW) return software
+        val ratio = maxW.toFloat() / software.width
+        return Bitmap.createScaledBitmap(software, maxW, (software.height * ratio).toInt(), true)
+            .also { if (it !== software) software.recycle() }
+    }
+
     fun shutdown() {
         screenshotExecutor.shutdown()
     }

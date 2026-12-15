@@ -65,6 +65,8 @@ class BlockActivity : ComponentActivity() {
                         reason = reason,
                         dark = dark,
                         notNowAt = notNowAt,
+                        // Nothing to ask for after a picture: the app opens again by itself.
+                        canAsk = !isPictureBlock(reason),
                         onAsk = { send(askRequestFor(variant, pkg, label, reason)) },
                         waitingAsk = waitingId != null,
                         onCancel = waitingId?.let { id -> { cancel(id) } },

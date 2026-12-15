@@ -20,9 +20,13 @@ internal fun blockReasonText(reason: BlockAttemptReason): String = when (reason)
     BlockAttemptReason.SCHOOL -> "School"
     BlockAttemptReason.REVIEW -> "Waiting for your review"
     BlockAttemptReason.INSTALL_GUARD -> "Not installed from the Play Store"
-    BlockAttemptReason.MULTI_WINDOW -> "Pop-up and split-screen view are off"
+    BlockAttemptReason.MULTI_WINDOW -> "Pop-up, split-screen or floating view is off"
+    BlockAttemptReason.PICTURE -> PICTURE_CLOSED
     BlockAttemptReason.SIDELOAD_UPDATED -> WatchdogMessagingService.UPDATED_OUTSIDE
 }
+
+/** Why "Check pictures" closed an app, as the alert and the Notifications list say it. */
+internal const val PICTURE_CLOSED = "Shield closed it: an explicit picture was on screen"
 
 /** Longest app name shown in a push, ellipsis included. */
 private const val MAX_PUSH_LABEL_LENGTH = 60
@@ -62,6 +66,11 @@ internal fun geofencePushText(childName: String, left: Boolean, place: String): 
 internal fun blockAttemptPushText(childName: String, label: String, reason: BlockAttemptReason, count: Int): Pair<String, String> {
     val tries = if (count > 1 && reason != BlockAttemptReason.SIDELOAD_UPDATED) " · tried $count times" else ""
     // An update forced in from outside the Play Store happened; it wasn't just tried.
-    val title = if (reason == BlockAttemptReason.SIDELOAD_UPDATED) "$childName updated $label" else "$childName tried to open $label"
+    val title = when (reason) {
+        BlockAttemptReason.SIDELOAD_UPDATED -> "$childName updated $label"
+        // The app was open and allowed: it wasn't a try.
+        BlockAttemptReason.PICTURE -> "$childName: explicit picture in $label"
+        else -> "$childName tried to open $label"
+    }
     return title to blockReasonText(reason) + tries
 }

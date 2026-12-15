@@ -27,6 +27,22 @@ class RuleTextTest {
     )
 
     @Test
+    fun `checking pictures is named`() {
+        assertEquals(
+            "Chrome pictures checked for Emma",
+            ruleSavedMessage("Chrome", AppRule(packageName = "com.android.chrome", checkPictures = true), "Emma"),
+        )
+    }
+
+    @Test
+    fun `a floating player switch is named`() {
+        assertEquals(
+            "Netflix floating player off for Emma",
+            ruleSavedMessage("Netflix", AppRule(packageName = "com.netflix.mediaclient", noFloating = true), "Emma"),
+        )
+    }
+
+    @Test
     fun `a limit says how long and for whom`() {
         assertEquals("YouTube limited to 15m a day for Emma", ruleSavedMessage("YouTube", rule(limit = 15), "Emma"))
         assertEquals("YouTube limited to 1h 30m a day for Emma", ruleSavedMessage("YouTube", rule(limit = 90), "Emma"))

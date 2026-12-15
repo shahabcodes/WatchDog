@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.GetApp
+import androidx.compose.material.icons.filled.ImageSearch
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Timer
@@ -68,6 +70,8 @@ internal fun iconFor(kind: ChildLockKind): ImageVector = when (kind) {
     ChildLockKind.APP_LIMIT -> Icons.Filled.Timer
     ChildLockKind.APP_HOURS, ChildLockKind.APP_ALLOWED_HOURS -> Icons.Filled.Schedule
     ChildLockKind.APP_SUPERVISE -> Icons.Filled.Visibility
+    ChildLockKind.APP_NO_FLOATING -> Icons.Filled.PictureInPictureAlt
+    ChildLockKind.APP_CHECK_PICTURES -> Icons.Filled.ImageSearch
     ChildLockKind.QUIET_TIME -> Icons.Filled.Bedtime
     ChildLockKind.INSTALL_BLOCK, ChildLockKind.INSTALL_ALL -> Icons.Filled.GetApp
     ChildLockKind.PROTECTION -> Icons.Filled.Shield

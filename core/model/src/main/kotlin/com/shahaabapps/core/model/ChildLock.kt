@@ -50,6 +50,10 @@ enum class ChildLockKind {
     APP_ALLOWED_HOURS,
     /** The parents see screenshots of an app while it's used. */
     APP_SUPERVISE,
+    /** An app may not run in a floating player (picture-in-picture). */
+    APP_NO_FLOATING,
+    /** Shield checks an app's screen for explicit pictures and closes it on one. */
+    APP_CHECK_PICTURES,
     /** Block every app (bar calls and essentials) during set hours. */
     QUIET_TIME,
     /** Stop an app being installed or updated from outside the Play Store. */
@@ -89,6 +93,7 @@ object ChildLocks {
     private val APP_KINDS = setOf(
         ChildLockKind.APP_BLOCK, ChildLockKind.APP_LIMIT, ChildLockKind.APP_HOURS,
         ChildLockKind.APP_ALLOWED_HOURS, ChildLockKind.APP_SUPERVISE,
+        ChildLockKind.APP_NO_FLOATING, ChildLockKind.APP_CHECK_PICTURES,
     )
 
     /** App rules: blocks, the lower limit, extra hours, and the more frequent supervision. */
@@ -113,6 +118,8 @@ object ChildLocks {
             lockedAllowedHours + lock.window
         } else lockedAllowedHours,
         watchEverySeconds = mergedWatch(watchEverySeconds, lock),
+        noFloating = noFloating || lock.kind == ChildLockKind.APP_NO_FLOATING,
+        checkPictures = checkPictures || lock.kind == ChildLockKind.APP_CHECK_PICTURES,
         // A new restriction voids an older approval, as a parent's change does.
         updatedAtMillis = maxOf(updatedAtMillis, lock.createdAtMillis),
     )
@@ -189,6 +196,8 @@ object ChildLocks {
             ChildLockKind.APP_HOURS -> "Block $app at set hours" to hours
             ChildLockKind.APP_ALLOWED_HOURS -> "$app only at set hours" to "Open $hours"
             ChildLockKind.APP_SUPERVISE -> "Supervise $app" to "Screenshots ${watchLabel(lock.watchEverySeconds)} while it's used"
+            ChildLockKind.APP_NO_FLOATING -> "Turn off $app's floating player" to "It still opens full screen"
+            ChildLockKind.APP_CHECK_PICTURES -> "Check pictures in $app" to "Shield closes it when an explicit picture is on screen"
             ChildLockKind.QUIET_TIME -> focusTitle(lock.focusName) to "All apps pause except calls: $hours"
             ChildLockKind.INSTALL_BLOCK -> "Block installing $app" to "Not from outside the Play Store, updates included"
             ChildLockKind.INSTALL_ALL -> "Stop new apps from outside the Play Store" to

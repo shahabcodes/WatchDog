@@ -35,6 +35,8 @@ enum class BlockAttemptReason {
      * (e.g. `adb install` from a computer, which no app can stop): reported after.
      */
     SIDELOAD_UPDATED,
+    /** "Check pictures" saw an explicit picture in the app and closed it. */
+    PICTURE,
     ;
 
     companion object {

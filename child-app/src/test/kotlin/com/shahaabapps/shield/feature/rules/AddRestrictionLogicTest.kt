@@ -27,6 +27,7 @@ class AddRestrictionLogicTest {
         listOf(
             ChildLockKind.APP_BLOCK, ChildLockKind.APP_LIMIT, ChildLockKind.APP_HOURS,
             ChildLockKind.APP_ALLOWED_HOURS, ChildLockKind.APP_SUPERVISE, ChildLockKind.INSTALL_BLOCK,
+            ChildLockKind.APP_NO_FLOATING, ChildLockKind.APP_CHECK_PICTURES,
         ).forEach { assertTrue(it.name, it.needsApp()) }
         listOf(ChildLockKind.QUIET_TIME, ChildLockKind.PROTECTION, ChildLockKind.INSTALL_ALL, null)
             .forEach { assertFalse(it?.name ?: "null", it.needsApp()) }
@@ -64,7 +65,7 @@ class AddRestrictionLogicTest {
     fun `all sections show while there is something to add`() {
         val groups = kindGroups(nothingOn, emptyList())
         assertEquals(listOf("Apps", "Focus times", "App installs", "Protection"), groups.map { it.first })
-        assertEquals(5, groups[0].second.size)
+        assertEquals(7, groups[0].second.size)
         assertEquals(
             listOf(ChildLockKind.INSTALL_ALL, ChildLockKind.INSTALL_BLOCK),
             groups[2].second.map { it.first },

@@ -288,6 +288,10 @@ class UsageViewModel @Inject constructor(
         watchEverySeconds: Int,
         /** [schedule] holds blocked hours, not allowed hours. */
         scheduleBlocks: Boolean = false,
+        /** The app may not run in a floating player. */
+        noFloating: Boolean = false,
+        /** Shield checks the app's screen for explicit pictures. */
+        checkPictures: Boolean = false,
         /** A new app awaiting review: the saved rule is the parent's decision. */
         clearReview: Boolean = false,
     ) {
@@ -299,6 +303,8 @@ class UsageViewModel @Inject constructor(
             schedule = schedule,
             watchEverySeconds = watchEverySeconds,
             scheduleBlocks = scheduleBlocks,
+            noFloating = noFloating,
+            checkPictures = checkPictures,
         )
         // What was there before, so Undo can put it back.
         val previous = uiState.value.rows.firstOrNull { it.app.packageName == app.packageName }?.rule

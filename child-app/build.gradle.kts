@@ -12,6 +12,21 @@ android {
 
     defaultConfig {
         applicationId = "com.shahaabapps.shield"
+        // The picture model's runtime is about 18 MB per processor type. The APKs CI
+        // publishes are for phones (ARM); local builds keep x86 for the emulators.
+        if (System.getenv("CI") == "true") {
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        }
+    }
+
+    lint {
+        // Shield is a phone app: no x86 build for ChromeOS (see abiFilters above).
+        disable += "ChromeOsAbiSupport"
+    }
+
+    // The "Check pictures" model is read straight from the APK and copied out once.
+    androidResources {
+        noCompress += "onnx"
     }
 }
 
@@ -27,6 +42,9 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.hilt.navigation.compose)
     implementation(libs.coil.compose)
+
+    // "Check pictures": runs the on-device picture model (assets/picture-check-v1.onnx).
+    implementation(libs.onnxruntime.android)
 
     // QR generation (child shows its pairing code)
     implementation(libs.zxing.core)

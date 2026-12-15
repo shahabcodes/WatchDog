@@ -37,6 +37,12 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Times", "Choose \"Only allow during\" or \"Block during\", then tap \"Add times\" to add a window, which starts " +
                 "as 8:00 AM – 11:00 AM. Tap a time to change it, or X to remove the window. With \"Only allow during\" the app works " +
                 "only inside these windows; with \"Block during\" it's off inside them."),
+            step("No floating player", "Turn this on to stop the app playing in a small window over other apps " +
+                "(picture-in-picture). Shield closes that window; the app itself still opens full screen."),
+            step("Check pictures", "Turn this on for apps where your child can come across pictures, such as a browser. " +
+                "While the app is open, the phone itself checks the screen and closes the app for a minute when it sees an " +
+                "explicit picture; you get an alert. No picture leaves the phone. It can miss things and can be wrong, and it " +
+                "can't see apps that hide their screen, such as Netflix or private browser tabs."),
             step("Save or remove", "Tap \"Save\" to send the rule to your child's phone. To clear a rule, tap \"Remove rule\", then " +
                 "\"Remove\"."),
         ),

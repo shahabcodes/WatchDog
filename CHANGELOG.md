@@ -5,7 +5,27 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
-## 0.1.396
+## 0.1.398
+
+### Added
+- "No floating player", per app. In Watch Dog, open an app's rules and turn it on:
+  the app keeps working full screen, and Shield closes the small video window it
+  leaves over other apps (picture-in-picture). It can also be turned on from the
+  child's phone, in Shield under "Add a restriction"; like the other restrictions
+  added there, only a parent can remove it. Adding it from Shield needs the updated
+  Firestore rules deployed (`firebase/firestore.rules`).
+
+- "Check pictures", per app and off by default. While such an app is open, Shield
+  looks at the screen about every 1.5 seconds with a model that runs on the phone
+  (Marqo nsfw-image-detection-384, Apache 2.0) and, when it sees an explicit
+  picture, closes the app for a minute and alerts the parents ("<child>: explicit
+  picture in <app>"). The screenshots are scored and dropped: none is stored or
+  sent. Needs Android 11. It can't see apps that hide their screen (Netflix,
+  private tabs). Turn it on in an app's rules in Watch Dog, or on the child's phone
+  under "Add a restriction". Shield's APK grows by about 50 MB (the model and its
+  runtime).
+
+## 0.1.397
 
 ### Fixed
 - Going back to the Dashboard could load it from scratch ("Connecting…", "Finding

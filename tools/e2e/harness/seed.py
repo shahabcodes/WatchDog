@@ -70,6 +70,8 @@ def seed_rule(
     schedule: list[dict[str, Any]] | None = None,
     schedule_blocks: bool = False,
     watch_every: int = 0,
+    no_floating: bool = False,
+    check_pictures: bool = False,
 ) -> None:
     """Writes a plaintext app rule; the app's previous rule docs come back afterwards.
 
@@ -87,6 +89,8 @@ def seed_rule(
         "blocked": blocked,
         "watchEverySeconds": watch_every,
         "scheduleBlocks": schedule_blocks,
+        "noFloating": no_floating,
+        "checkPictures": check_pictures,
         "updatedAtMillis": now_ms(),
         "schedule": schedule or [],
     })

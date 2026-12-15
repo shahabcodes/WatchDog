@@ -1,6 +1,7 @@
 package com.shahaabapps.shield.enforcement
 
 import android.content.Context
+import android.os.SystemClock
 import com.shahaabapps.core.model.BlockAttemptReason
 import com.shahaabapps.core.model.MultiWindowBlock
 import com.shahaabapps.shield.minuteOfDay
@@ -36,6 +37,8 @@ internal class BlockDecider(
         // Keyboards and the system UI are never "apps" to block, whatever the rule.
         if (packageName in TRANSIENT_PACKAGES) return null
 
+        pictureHold(packageName)?.let { return it }
+
         val now = TrustedClock.now()
         // Parent-approved temporary exceptions. A grant only counts while it is at
         // least as new as the app's last rule change, so re-blocking an app (which
@@ -48,6 +51,13 @@ internal class BlockDecider(
         return focusBlock(packageName, lifted = focusSuppressed || appAllowed)
             ?: installGuardBlock(packageName)
             ?: ruleBlock(packageName, appAllowed)
+    }
+
+    /** "Check pictures" closed the app a moment ago: it stays closed for a short while. */
+    private fun pictureHold(packageName: String): BlockDecision? {
+        // any() first: unit tests run without Android's clock.
+        if (!PictureHolds.any() || !PictureHolds.held(packageName, SystemClock.elapsedRealtime())) return null
+        return BlockDecision(appLabelFor(packageName), PICTURE_REASON, BlockAttemptReason.PICTURE)
     }
 
     /**
@@ -107,9 +117,13 @@ internal class BlockDecider(
     /**
      * What covers [pkg]'s pop-up / split / PiP window: its normal block (same
      * wording and "Ask…" as BlockActivity), else the parent's "Block pop-up and
-     * split-screen view" when it applies now. Null = may stay open.
+     * split-screen view" when it applies now, else (for a floating player, [pip])
+     * the app's own "no floating player" rule. Null = may stay open.
      */
-    fun coverFor(pkg: String): WindowGuard.Cover? {
+    fun coverFor(pkg: String, pip: Boolean): WindowGuard.Cover? =
+        blockCover(pkg) ?: multiWindowCover(pkg) ?: if (pip) floatingCover(pkg) else null
+
+    private fun blockCover(pkg: String): WindowGuard.Cover? {
         decide(pkg)?.let { d ->
             val reason = d.reason ?: "It's off-limits right now."
             val variant = variantFor(reason)
@@ -121,10 +135,14 @@ internal class BlockDecider(
                 label = d.label,
                 kind = d.kind,
                 dark = variant == BlockVariant.BEDTIME,
-                askLabel = askLabelFor(variant),
-                ask = askRequestFor(variant, pkg, d.label, reason),
+                askLabel = askLabelFor(variant).takeUnless { isPictureBlock(reason) },
+                ask = askRequestFor(variant, pkg, d.label, reason).takeUnless { isPictureBlock(reason) },
             )
         }
+        return null
+    }
+
+    private fun multiWindowCover(pkg: String): WindowGuard.Cover? {
         if (!multiWindowBlockedNow()) return null
         // Calls (and the essentials kept during focus windows) always stay usable,
         // and only real apps count, not system components without a launcher entry.
@@ -134,6 +152,22 @@ internal class BlockDecider(
             title = "${appLabelFor(pkg)} can't open here",
             message = MULTI_WINDOW_REASON,
             reason = "multi-window off",
+            label = appLabelFor(pkg),
+            kind = BlockAttemptReason.MULTI_WINDOW,
+            dark = false,
+            askLabel = null,
+            ask = null,
+        )
+    }
+
+    /** The app's floating player is switched off for it (by a parent, or on this phone). */
+    private fun floatingCover(pkg: String): WindowGuard.Cover? {
+        if (!inputs.supervised || inputs.rulesByPackage[pkg]?.noFloating != true || pkg in CALL_PACKAGES) return null
+        return WindowGuard.Cover(
+            pkg = pkg,
+            title = "Floating player is off",
+            message = "${appLabelFor(pkg)} still opens full screen.",
+            reason = "floating player off",
             label = appLabelFor(pkg),
             kind = BlockAttemptReason.MULTI_WINDOW,
             dark = false,

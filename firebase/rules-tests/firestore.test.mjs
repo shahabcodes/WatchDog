@@ -265,6 +265,8 @@ describe("attacks are refused", () => {
     // Sealed only, known kinds only.
     await assertFails(setDoc(doc(child(), path), { ...ok(), enc: false }));
     await assertFails(setDoc(doc(child(), path), { ...ok(), kind: "UNBLOCK" }));
+    await assertSucceeds(setDoc(doc(child(), `children/${CHILD}/childLocks/nf`), { ...ok(), kind: "APP_NO_FLOATING" }));
+    await assertSucceeds(setDoc(doc(child(), `children/${CHILD}/childLocks/cp`), { ...ok(), kind: "APP_CHECK_PICTURES" }));
     await assertFails(setDoc(doc(child(), path), { ...ok(), packageName: "com.zhiliaoapp.musically" }));
     await assertFails(setDoc(doc(child(), path), { ...ok(), e: "x".repeat(4096) }));
     // Parents remove them; they don't add them here, nor do strangers.

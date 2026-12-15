@@ -54,6 +54,8 @@ fun ruleSavedMessage(appLabel: String, rule: AppRule, childName: String?): Strin
         if (rule.watchEverySeconds > 0) add("supervised")
         rule.dailyLimitMinutes?.let { add("limited to ${formatDuration(it)} a day") }
         if (rule.schedule.isNotEmpty()) add(if (rule.scheduleBlocks) "off at set times" else "allowed only at set times")
+        if (rule.noFloating) add("floating player off")
+        if (rule.checkPictures) add("pictures checked")
     }
     return if (parts.isEmpty()) "$app allowed for $who" else "$app ${joinParts(parts)} for $who"
 }

@@ -50,6 +50,7 @@ import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -79,6 +80,8 @@ internal fun RuleEditor(
         schedule: List<TimeWindow>,
         watchEverySeconds: Int,
         scheduleBlocks: Boolean,
+        noFloating: Boolean,
+        checkPictures: Boolean,
     ) -> Unit,
     onRemove: () -> Unit,
     onViewShots: () -> Unit,
@@ -92,10 +95,12 @@ internal fun RuleEditor(
     var limit by remember { mutableStateOf(start.limit) }
     var windows by remember { mutableStateOf(start.windows) }
     var scheduleBlocks by remember { mutableStateOf(start.scheduleBlocks) }
+    var noFloating by remember { mutableStateOf(start.noFloating) }
+    var checkPictures by remember { mutableStateOf(start.checkPictures) }
     var editing by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
     var confirmRemove by remember { mutableStateOf(false) }
     var customLimit by remember { mutableStateOf(false) }
-    val dirty = RuleDraft(access, watchEvery, limit, windows, scheduleBlocks).differsFrom(start)
+    val dirty = RuleDraft(access, watchEvery, limit, windows, scheduleBlocks, noFloating, checkPictures).differsFrom(start)
     LaunchedEffect(dirty) { onDirtyChange(dirty) }
 
     Column(
@@ -283,6 +288,28 @@ internal fun RuleEditor(
                     )
                 }
             }
+
+            Text("Floating player", style = MaterialTheme.typography.titleMedium)
+            CupertinoCard {
+                CupertinoListRow(
+                    title = "No floating player",
+                    subtitle = "Closes the small video window this app can leave over other apps. It still opens full screen.",
+                    showDivider = false,
+                    trailing = { CupertinoSwitch(checked = noFloating, onCheckedChange = { noFloating = it }) },
+                )
+            }
+
+            Text("Explicit pictures", style = MaterialTheme.typography.titleMedium)
+            CupertinoCard {
+                CupertinoListRow(
+                    title = "Check pictures",
+                    subtitle = "While this app is open, the phone itself checks the screen and closes the app when it sees an " +
+                        "explicit picture. You get an alert; no picture leaves the phone. It can miss things, and it can't see " +
+                        "apps that hide their screen, such as Netflix or private tabs.",
+                    showDivider = false,
+                    trailing = { CupertinoSwitch(checked = checkPictures, onCheckedChange = { checkPictures = it }) },
+                )
+            }
         }
 
         CupertinoPrimaryButton(
@@ -291,7 +318,8 @@ internal fun RuleEditor(
                 // Keep the limit + allowed-hours even when "Block completely" is on,
                 // so toggling the block off later restores them (enforcement ignores
                 // them while blocked — RuleEvaluator short-circuits on `blocked`).
-                onSave(limit, blocked, scheduleOf(windows), if (access == Access.WATCHED) watchEvery else 0, scheduleBlocks)
+                val watch = if (access == Access.WATCHED) watchEvery else 0
+                onSave(limit, blocked, scheduleOf(windows), watch, scheduleBlocks, noFloating, checkPictures)
             },
             // Nothing to save until something changes; a new app's first save also
             // ends its review, so that one is always on.

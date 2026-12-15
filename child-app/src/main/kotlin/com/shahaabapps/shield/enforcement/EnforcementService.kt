@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.auth.AuthRepository
@@ -164,6 +165,32 @@ class EnforcementService : AccessibilityService() {
         )
     }
 
+    /** "Check pictures" apps: the screen is checked on this phone while one is in use (API 30+). */
+    private val pictureChecker by lazy {
+        PictureChecker(
+            context = this,
+            scope = serviceScope,
+            // The active window's app, so checking resumes by itself after the service restarts.
+            front = ::frontPackage,
+            enabledFor = { pkg ->
+                inputs.supervised && inputs.rulesByPackage[pkg]?.checkPictures == true && decider.decide(pkg) == null
+            },
+            grab = { onError, onResult -> grabber.grabBitmap(PICTURE_MAX_WIDTH, onError, onResult) },
+            classifier = PictureClassifier(this),
+            limits = { PictureDebug.limits(this) },
+            onHit = ::onExplicitPicture,
+        )
+    }
+
+    /** Closes [pkg] (block screen) and keeps it closed for a moment; the parents get an alert. */
+    private fun onExplicitPicture(pkg: String) {
+        val now = SystemClock.elapsedRealtime()
+        PictureHolds.hold(pkg, now + PICTURE_HOLD_MS, now)
+        windowGuard.invalidate()
+        windowScans.request()
+        enforce(pkg)
+    }
+
     private val feeds by lazy {
         EnforcementFeeds(
             context = this,
@@ -206,6 +233,7 @@ class EnforcementService : AccessibilityService() {
         inputs.focusExempt = FocusExempt.compute(this)
         recheckLoop.start()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) watchCapturer.start()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) pictureChecker.start()
         serviceScope.launch { runCatching { TrustedClock.syncIfStale() } }
         feeds.startSettingsFeeds(childId)
 
@@ -317,6 +345,7 @@ class EnforcementService : AccessibilityService() {
         launcher.bridgeCover.hide()
         recheckLoop.stop()
         runCatching { watchCapturer.stop() }
+        runCatching { pictureChecker.stop() }
         mainHandler.removeCallbacksAndMessages(null)
         runCatching { windowGuard.clear() }
         runCatching { settingsGuard.clear() }
@@ -335,6 +364,12 @@ class EnforcementService : AccessibilityService() {
 
         // Watched-app shots are smaller than on-demand ones (sent often): about 50 KB each.
         private const val WATCH_MAX_WIDTH = 720
+
+        /** Wide enough for the model's 384 px squares; small enough to copy quickly. */
+        private const val PICTURE_MAX_WIDTH = 540
+
+        /** How long an app stays closed after "Check pictures" closed it. */
+        private const val PICTURE_HOLD_MS = 60_000L
         private const val WATCH_QUALITY = 60
 
         /** A new app awaiting review: one screenshot a minute. */

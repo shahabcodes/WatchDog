@@ -131,6 +131,25 @@ class ChildLocksTest {
     }
 
     @Test
+    fun `a floating player lock switches it off and keeps the app open`() {
+        val lock = ChildLock(kind = ChildLockKind.APP_NO_FLOATING, packageName = tiktok)
+        val rule = ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok)), listOf(lock)).single()
+        assertTrue(rule.noFloating)
+        assertFalse(rule.blocked)
+        assertFalse(RuleEvaluator.evaluate(rule, 0, Calendar.getInstance()).block)
+        assertTrue(ChildLocks.applyToRules(emptyList(), listOf(lock)).single().noFloating)
+    }
+
+    @Test
+    fun `a check pictures lock turns the check on and keeps the app open`() {
+        val lock = ChildLock(kind = ChildLockKind.APP_CHECK_PICTURES, packageName = tiktok)
+        val rule = ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok)), listOf(lock)).single()
+        assertTrue(rule.checkPictures)
+        assertFalse(rule.blocked)
+        assertFalse(rule.noFloating)
+    }
+
+    @Test
     fun `the more frequent supervision wins`() {
         val lock = ChildLock(kind = ChildLockKind.APP_SUPERVISE, packageName = tiktok, watchEverySeconds = 60)
         assertEquals(60, ChildLocks.applyToRules(emptyList(), listOf(lock)).single().watchEverySeconds)

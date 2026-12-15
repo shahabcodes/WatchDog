@@ -61,6 +61,14 @@ adb -s emulator-5556 install -r parent-app/build/outputs/apk/debug/parent-app-de
 adb -s emulator-5560 install -r child-app/build/outputs/apk/debug/child-app-debug.apk
 ```
 
+The floating-player test needs the small Floater test app on the child phone
+(skipped without it); it has its own Gradle build:
+
+```
+cd tools/e2e/fixtures/floater && gradle assembleDebug
+adb -s emulator-5560 install -r build/outputs/apk/debug/floater-debug.apk
+```
+
 The APK names may differ; check `*/build/outputs/apk/debug/`. The widget test reads
 Watch Dog's files with `run-as`, so it needs a debug build.
 

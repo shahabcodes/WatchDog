@@ -107,7 +107,7 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
         app = a
         val k = kind ?: return
         val lock = ChildLock(kind = k, packageName = a.packageName, appLabel = a.label.ifBlank { a.packageName })
-        if (k == ChildLockKind.APP_BLOCK || k == ChildLockKind.INSTALL_BLOCK) pending = lock else step = Step.DETAILS
+        if (k in NO_DETAILS) pending = lock else step = Step.DETAILS
     }
 
     Column(
@@ -176,3 +176,8 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
         }
     }
 }
+
+/** App restrictions with nothing more to choose once the app is picked. */
+private val NO_DETAILS = setOf(
+    ChildLockKind.APP_BLOCK, ChildLockKind.INSTALL_BLOCK, ChildLockKind.APP_NO_FLOATING, ChildLockKind.APP_CHECK_PICTURES,
+)

@@ -75,6 +75,8 @@ internal data class RuleDraft(
     val limit: Int?,
     val windows: List<Pair<Int, Int>>,
     val scheduleBlocks: Boolean,
+    val noFloating: Boolean = false,
+    val checkPictures: Boolean = false,
 ) {
     /** True when saving this would change the rule (a rate only counts while Supervised; a mode only with times). */
     fun differsFrom(start: RuleDraft): Boolean =
@@ -82,7 +84,8 @@ internal data class RuleDraft(
             (access == Access.WATCHED && watchEvery != start.watchEvery) ||
             limit != start.limit ||
             windows != start.windows ||
-            (windows.isNotEmpty() && scheduleBlocks != start.scheduleBlocks)
+            (windows.isNotEmpty() && scheduleBlocks != start.scheduleBlocks) ||
+            (access != Access.BLOCKED && (noFloating != start.noFloating || checkPictures != start.checkPictures))
 
     companion object {
         /** The sheet as it opens on [rule]. */
@@ -92,6 +95,8 @@ internal data class RuleDraft(
             limit = rule?.dailyLimitMinutes,
             windows = rule?.schedule?.map { it.startMinuteOfDay to it.endMinuteOfDay }.orEmpty(),
             scheduleBlocks = rule?.scheduleBlocks == true,
+            noFloating = rule?.noFloating == true,
+            checkPictures = rule?.checkPictures == true,
         )
     }
 }

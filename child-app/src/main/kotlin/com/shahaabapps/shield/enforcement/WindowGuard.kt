@@ -28,8 +28,8 @@ import com.shahaabapps.core.model.TimeRequest
  */
 internal class WindowGuard(
     private val service: AccessibilityService,
-    /** What to cover [pkg]'s window with, or null when it may be used there. */
-    private val coverFor: (pkg: String) -> Cover?,
+    /** What to cover [pkg]'s window (a floating player when [pip]) with, or null when it may be used there. */
+    private val coverFor: (pkg: String, pip: Boolean) -> Cover?,
     /** Shield, the launcher, keyboards and system UI are never covered. */
     private val neverCover: (pkg: String) -> Boolean,
     onAsk: (Cover) -> Unit,
@@ -72,7 +72,7 @@ internal class WindowGuard(
     private val closeControls = CloseControls()
     private val shown = HashMap<Int, Shown>()
     /** Per-package decisions, briefly cached: a check can query usage stats. */
-    private val decisions = HashMap<String, Pair<Cover?, Long>>()
+    private val decisions = HashMap<Pair<String, Boolean>, Pair<Cover?, Long>>()
 
     /** Packages currently in a pop-up / split / PiP window (covered here, not by BlockActivity). */
     @Volatile var partialPackages: Set<String> = emptySet()
@@ -131,7 +131,7 @@ internal class WindowGuard(
     private fun coverBlocked(apps: List<AppWindow>, onBlocked: (AppWindow, Cover) -> Unit) {
         val keep = HashSet<Int>()
         for (app in apps) {
-            val cover = (if (neverCover(app.pkg)) null else decide(app.pkg)) ?: continue
+            val cover = (if (neverCover(app.pkg)) null else decide(app.pkg, app.mode == Mode.PIP)) ?: continue
             keep += app.window.id
             onBlocked(app, cover)
         }
@@ -164,11 +164,12 @@ internal class WindowGuard(
         return raw.mapIndexed { i, (w, pkg, r) -> AppWindow(w, pkg, r, modes[i]) }
     }
 
-    private fun decide(pkg: String): Cover? {
+    private fun decide(pkg: String, pip: Boolean): Cover? {
         val now = SystemClock.uptimeMillis()
-        decisions[pkg]?.let { (cover, at) -> if (now - at < DECISION_TTL_MS) return cover }
-        val cover = runCatching { coverFor(pkg) }.getOrNull()
-        decisions[pkg] = cover to now
+        val key = pkg to pip
+        decisions[key]?.let { (cover, at) -> if (now - at < DECISION_TTL_MS) return cover }
+        val cover = runCatching { coverFor(pkg, pip) }.getOrNull()
+        decisions[key] = cover to now
         return cover
     }
 

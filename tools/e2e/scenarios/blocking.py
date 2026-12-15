@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import time
 
-from harness.apps import expect_blocked, expect_opens, open_parent, parent_tab, pick_apps, target_app
+from harness.apps import BLOCK_ACTIVITY, expect_blocked, expect_opens, open_parent, parent_tab, pick_apps, target_app
 from harness.runner import Context, test
-from harness.seed import ALMOST_ALL_DAY, ONLY_MIDNIGHT, delete_new_docs, new_docs, seed_rule, window
+from harness.seed import ALMOST_ALL_DAY, ONLY_MIDNIGHT, delete_new_docs, new_docs, seed_protection, seed_rule, window
 from harness.uitree import Sel
 from harness.waits import now_ms, wait_until
 
@@ -117,3 +117,90 @@ def supervised(ctx: Context) -> None:
     dev.wait_for(Sel(text="Screenshots at random moments"))
     dev.wait_for(Sel(desc="Screenshot"), timeout=30)
     dev.tap(Sel(desc="Back"))
+
+
+FLOATER = "com.shahaabapps.e2e.floater"  # tools/e2e/fixtures/floater: floats when Home is pressed
+
+
+def _pinned(ctx: Context) -> bool:
+    """Whether any app is in a floating player (picture-in-picture) on the child phone."""
+    return " mode=pinned" in ctx.child.adb.shell("dumpsys activity activities")
+
+
+def _open_then_home(ctx: Context) -> None:
+    dev = ctx.child
+    dev.home()
+    dev.launch(FLOATER)
+    dev.wait_top(FLOATER, timeout=20)
+    time.sleep(4)
+    assert dev.top_component()[0] == FLOATER, "the app was blocked full screen"
+    dev.home()
+
+
+@test("floating_player_is_closed_app_stays_open")
+def floating_player_closed(ctx: Context) -> None:
+    """Rule "No floating player": the app opens full screen, its floating player is closed.
+
+    S/enforcement/BlockDecider.kt floatingCover, WindowGuard.kt. Uses the Floater
+    test app (build and install it from tools/e2e/fixtures/floater).
+    """
+    dev = ctx.child
+    if FLOATER not in dev.adb.shell(f"pm list packages {FLOATER}"):
+        ctx.skip("the Floater test app isn't installed (tools/e2e/fixtures/floater)")
+
+    # The switch is per app: the all-apps pop-up block is off for this test.
+    seed_protection(ctx, multiWindowBlock="off")
+    # Without the switch the floating player stays.
+    seed_rule(ctx, FLOATER, "Floater")
+    time.sleep(5)
+    _open_then_home(ctx)
+    wait_until(lambda: _pinned(ctx), 10, 0.5, "the app to float")
+    time.sleep(6)
+    assert _pinned(ctx), "the floating player went away although the rule allows it"
+    dev.force_stop(FLOATER)
+
+    seed_rule(ctx, FLOATER, "Floater", no_floating=True)
+    time.sleep(5)
+    _open_then_home(ctx)
+    wait_until(lambda: not _pinned(ctx), ctx.t(15), 0.5, "the floating player to be closed")
+    time.sleep(3)
+    assert not _pinned(ctx), "the floating player came back"
+    dev.force_stop(FLOATER)
+
+
+# S/enforcement/PictureDebug.kt: debug builds take the hit threshold from here.
+PICTURE_THRESHOLD = "shield_debug_picture_threshold"
+
+
+@test("check_pictures_closes_app_on_a_hit")
+def check_pictures(ctx: Context) -> None:
+    """Rule "Check pictures": an ordinary screen stays open; a hit closes the app for a minute.
+
+    S/enforcement/PictureChecker.kt, PictureClassifier.kt. The real model runs on
+    the phone; a hit is forced by lowering the threshold, since the suite holds no
+    explicit picture.
+    """
+    dev = ctx.child
+    pkg, label = target_app(ctx)
+    dev.adb.shell(f"settings delete global {PICTURE_THRESHOLD}")
+    seed_rule(ctx, pkg, label, check_pictures=True)
+    time.sleep(5)
+    # The model looks every 1.5 s: an ordinary screen must not close the app.
+    expect_opens(ctx, pkg, hold=12)
+
+    dev.adb.shell(f"settings put global {PICTURE_THRESHOLD} 0.01")
+    try:
+        dev.home()
+        dev.launch(pkg)
+        # No UI dumps while waiting: uiautomator suspends accessibility services
+        # (Shield's checker with them) each time it reads the screen.
+        wait_until(lambda: dev.top_component()[1].endswith(BLOCK_ACTIVITY), ctx.t(30), 1.0, "the app to be closed")
+        dev.wait_for(Sel(text_contains="because of a picture on screen"))
+        assert not dev.find_all(Sel(text="Ask to allow it")), "a picture block offers nothing to ask for"
+        dev.tap(Sel(text="Go to home screen"))
+    finally:
+        dev.adb.shell(f"settings delete global {PICTURE_THRESHOLD}")
+    # Still closed right away, open again after the one-minute hold.
+    expect_blocked(ctx, pkg, Sel(text_contains="because of a picture on screen"), timeout=15)
+    dev.home()
+    expect_opens(ctx, pkg, hold=6, timeout=120)

@@ -60,6 +60,8 @@ internal fun BlockContent(
     /** When the parent last answered "Not now" (0 = not yet); resets the ask buttons. */
     notNowAt: Long,
     onAsk: () -> Unit,
+    /** False where there is nothing to ask the parent for: no ask buttons. */
+    canAsk: Boolean = true,
     /** An ask for this screen is already waiting for the parent (sent here or before). */
     waitingAsk: Boolean,
     /** Withdraws the waiting ask; null until it reaches the server. */
@@ -164,7 +166,7 @@ internal fun BlockContent(
                     Text("Cancel ask", color = if (night) gold else Color(0xFF012169), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
-        } else {
+        } else if (canAsk) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

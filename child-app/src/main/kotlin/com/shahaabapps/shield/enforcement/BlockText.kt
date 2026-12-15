@@ -45,6 +45,7 @@ internal fun blockTitle(variant: BlockVariant, label: String): String = when (va
  * shown as-is).
  */
 internal fun blockMessage(variant: BlockVariant, label: String, reason: String): String = when {
+    isPictureBlock(reason) -> "Shield closed $label because of a picture on screen. You can open it again in a minute."
     isInstallBlock(reason) ->
         "$label didn't come from the Play Store, so it's off for now. You can ask your parent for it below."
     reason.startsWith("This new app") -> "$label is new, so it waits for your parent to say yes. You can ask them below."
@@ -68,6 +69,11 @@ internal const val INSTALL_GUARD_REASON = "This app isn't allowed to be installe
 
 internal fun isInstallBlock(reason: String?): Boolean = reason == INSTALL_GUARD_REASON
 
+/** Why "Check pictures" closed an app (EnforcementService's block reason). */
+internal const val PICTURE_REASON = "A picture on screen isn't allowed."
+
+internal fun isPictureBlock(reason: String?): Boolean = reason == PICTURE_REASON
+
 /** The request the "Ask…" button sends to the parent for this kind of block. */
 internal fun askRequestFor(variant: BlockVariant, pkg: String, label: String, reason: String? = null): TimeRequest = when {
     // Stopped by the install guard: a time grant can't lift it, so ask to allow the app.
@@ -88,7 +94,7 @@ internal data class SecondAskSpec(val title: String, val subtitle: String, val k
 
 /** Hours blocks can ask to remove the hours; plain blocks can ask for supervised use; others have none. */
 internal fun secondAskFor(variant: BlockVariant, pkg: String, reason: String): SecondAskSpec? = when {
-    pkg.isBlank() || isInstallBlock(reason) -> null
+    pkg.isBlank() || isInstallBlock(reason) || isPictureBlock(reason) -> null
     isHoursBlock(reason) ->
         SecondAskSpec("Ask to remove the set hours", "So you can use it at any time", RequestKind.LIFT_HOURS)
     variant == BlockVariant.BLOCKED ->

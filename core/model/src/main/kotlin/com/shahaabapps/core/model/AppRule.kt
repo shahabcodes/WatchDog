@@ -34,6 +34,17 @@ data class AppRule(
     val lockedHours: List<TimeWindow> = emptyList(),
     /** Each is hours the app may only open in, added on the child's phone. Never saved. */
     val lockedAllowedHours: List<TimeWindow> = emptyList(),
+    /**
+     * The app may not run in a floating player (picture-in-picture): Shield closes
+     * that window, and the app keeps working full screen. Ignored while [blocked].
+     */
+    val noFloating: Boolean = false,
+    /**
+     * While the app is on screen, Shield checks what it shows with an on-device
+     * model and closes the app when it sees an explicit picture. Nothing leaves
+     * the phone but the alert. Ignored while [blocked].
+     */
+    val checkPictures: Boolean = false,
 ) {
     val watched: Boolean get() = !blocked && watchEverySeconds > 0
 }

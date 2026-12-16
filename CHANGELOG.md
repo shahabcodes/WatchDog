@@ -5,6 +5,14 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.400
+
+- **One row per restriction.** A restriction added twice on the phone for the same app (for
+  example "Check pictures" at two levels) showed as two rows. Shield and Watch Dog now show one row
+  with what applies: the stricter. Removing it in Watch Dog removes all of them.
+- Shield no longer adds a restriction the phone already has, the same or stricter: it says
+  "Already on".
+
 ## 0.1.399
 
 - **Check pictures sees more.** Shield now looks at the middle of the screen as well as the top and

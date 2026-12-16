@@ -89,6 +89,9 @@ enum class ProtectionLock {
     }
 }
 
+/** One row of an "added on the phone" list: [lock] is what applies, [ids] every restriction behind it. */
+data class LockRow(val lock: ChildLock, val ids: List<String>)
+
 /** Shield's rules with the phone's own restrictions added: always the stricter. */
 object ChildLocks {
     private const val SECONDS_PER_MINUTE = DayTime.SECONDS_PER_MINUTE
@@ -195,6 +198,44 @@ object ChildLocks {
             newAppsBlocked = (p.blockNewApps && p.newAppsBlocked) || ProtectionLock.BLOCK_NEW_APPS in on,
         )
     }
+
+    /**
+     * The restrictions as they're listed: several that say the same thing about the
+     * same app (a phone can only add, so a stricter one sits beside the older one)
+     * are one row, showing what applies. Hours and focus times add up, so only
+     * exact repeats of those are joined.
+     */
+    fun rows(locks: List<ChildLock>): List<LockRow> =
+        locks.groupBy { rowKey(it) }.values.map { same ->
+            LockRow(same.reduce(::stricter).copy(id = same.first().id), same.map { it.id })
+        }
+
+    /** Adding [lock] would change nothing: the phone already has it, or a stricter one. */
+    fun covered(lock: ChildLock, locks: List<ChildLock>): Boolean {
+        fun shown(list: List<ChildLock>) = rows(list).map { it.lock.copy(id = "", createdAtMillis = 0L) }.toSet()
+        return shown(locks + lock) == shown(locks)
+    }
+
+    private fun rowKey(lock: ChildLock): List<Any> = when (lock.kind) {
+        ChildLockKind.INSTALL_ALL -> listOf(lock.kind)
+        ChildLockKind.PROTECTION -> listOf(lock.kind, lock.protection)
+        ChildLockKind.APP_HOURS, ChildLockKind.APP_ALLOWED_HOURS, ChildLockKind.QUIET_TIME ->
+            listOf(lock.kind, lock.packageName, lock.window, lock.focusName)
+        else -> listOf(lock.kind, lock.packageName)
+    }
+
+    /** Two restrictions of one row as one: the lower limit, the more frequent screenshots, the stricter picture check. */
+    private fun stricter(a: ChildLock, b: ChildLock): ChildLock = a.copy(
+        appLabel = a.appLabel.ifBlank { b.appLabel },
+        createdAtMillis = maxOf(a.createdAtMillis, b.createdAtMillis),
+        dailyLimitMinutes = lowestSet(a.dailyLimitMinutes, b.dailyLimitMinutes),
+        watchEverySeconds = lowestSet(a.watchEverySeconds, b.watchEverySeconds),
+        pictureLevel = maxOf(a.pictureLevel, b.pictureLevel),
+        holdMinutes = maxOf(a.holdMinutes, b.holdMinutes),
+    )
+
+    /** The lower of two values, ignoring one that isn't set (0). */
+    private fun lowestSet(a: Int, b: Int): Int = if (a <= 0 || b <= 0) maxOf(a, b) else minOf(a, b)
 
     /** A title and a line of detail, the same in Shield and Watch Dog. */
     fun describe(lock: ChildLock): Pair<String, String> {

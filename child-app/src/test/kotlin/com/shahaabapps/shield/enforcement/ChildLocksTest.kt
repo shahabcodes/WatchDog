@@ -213,4 +213,29 @@ class ChildLocksTest {
             )
         }
     }
+
+    @Test
+    fun `repeats for one app are one row showing the stricter, and a weaker one is not added`() {
+        val first = ChildLock(id = "a", kind = ChildLockKind.APP_CHECK_PICTURES, packageName = tiktok, createdAtMillis = 1)
+        val second = first.copy(id = "b", pictureLevel = 1, holdMinutes = 5, createdAtMillis = 2)
+        val other = first.copy(id = "c", packageName = "com.example.other")
+        val rows = ChildLocks.rows(listOf(first, second, other))
+        assertEquals(listOf(listOf("a", "b"), listOf("c")), rows.map { it.ids })
+        assertEquals(Triple(1, 5, 2L), rows.first().lock.let { Triple(it.pictureLevel, it.holdMinutes, it.createdAtMillis) })
+        // The same or a weaker one changes nothing; a stricter one does.
+        assertTrue(ChildLocks.covered(first.copy(id = ""), listOf(first, second)))
+        assertTrue(ChildLocks.covered(second.copy(id = ""), listOf(first, second)))
+        assertFalse(ChildLocks.covered(second.copy(id = "", pictureLevel = 2), listOf(first, second)))
+        assertFalse(ChildLocks.covered(first.copy(id = "", packageName = "com.example.new"), listOf(first, second)))
+        // Limits: the lower one shows. Hours add up, so different hours stay apart.
+        val limits = listOf(60, 30).mapIndexed { i, m ->
+            ChildLock(id = "l$i", kind = ChildLockKind.APP_LIMIT, packageName = tiktok, dailyLimitMinutes = m)
+        }
+        assertEquals(30, ChildLocks.rows(limits).single().lock.dailyLimitMinutes)
+        val hours = listOf(60, 120).mapIndexed { i, start ->
+            ChildLock(id = "h$i", kind = ChildLockKind.APP_HOURS, packageName = tiktok, window = TimeWindow(start, start + 60))
+        }
+        assertEquals(2, ChildLocks.rows(hours).size)
+        assertTrue(ChildLocks.covered(hours.first().copy(id = ""), hours))
+    }
 }

@@ -41,7 +41,8 @@ import com.shahaabapps.core.ui.theme.Spacing
 fun AddedOnPhoneSection(state: PhoneLocksState, onAdd: () -> Unit) {
     SectionHeader(text = "Added on this phone", modifier = Modifier.padding(start = Spacing.md))
     CupertinoCard {
-        state.locks.forEach { lock ->
+        ChildLocks.rows(state.locks).forEach { row ->
+            val lock = row.lock
             val (title, detail) = ChildLocks.describe(lock)
             CupertinoListRow(
                 title = title,
@@ -163,7 +164,17 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
         }
     }
 
-    pending?.let { lock ->
+    pending?.takeIf { ChildLocks.covered(it, state.locks) }?.let { lock ->
+        val (title, _) = ChildLocks.describe(lock)
+        val close = { pending = null }
+        AppDialog(onDismiss = close, title = "Already on", confirmText = "OK", onConfirm = close, dismissText = null) {
+            Text(
+                "\"$title\" is already on this phone, the same or stricter. Only your parent can remove it, in Watch Dog.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+    pending?.takeIf { !ChildLocks.covered(it, state.locks) }?.let { lock ->
         val (title, detail) = ChildLocks.describe(lock)
         ConfirmDialog(
             title = "$title?",

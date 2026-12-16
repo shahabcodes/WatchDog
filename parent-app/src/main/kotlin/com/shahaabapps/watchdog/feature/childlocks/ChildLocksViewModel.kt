@@ -7,6 +7,7 @@ import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.firebase.child.KidDirectory
 import com.shahaabapps.core.firebase.childlock.ChildLockRepository
 import com.shahaabapps.core.model.ChildLock
+import com.shahaabapps.core.model.ChildLocks
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,8 +23,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** A restriction added on one of the child's phones. [phone] names it when there are several. */
-data class PhoneLock(val childId: String, val phone: String, val lock: ChildLock)
+/**
+ * A restriction added on one of the child's phones. [phone] names it when there
+ * are several; [ids] are all the restrictions it stands for (ChildLocks.rows).
+ */
+data class PhoneLock(val childId: String, val phone: String, val lock: ChildLock, val ids: List<String> = listOf(lock.id))
 
 /**
  * The restrictions added on the child's phones in Shield. The phone can only add
@@ -46,7 +50,7 @@ class ChildLocksViewModel @Inject constructor(
                 phones.map { phone ->
                     repository.observe(phone).onStart { emit(emptyList()) }.map { list ->
                         val label = if (phones.size > 1) kids.labelOf(phone).ifBlank { "Another phone" } else ""
-                        list.map { PhoneLock(phone, label, it) }
+                        ChildLocks.rows(list).map { PhoneLock(phone, label, it.lock, it.ids) }
                     }
                 },
             ) { lists -> lists.toList().flatten().sortedByDescending { it.lock.createdAtMillis } }
@@ -58,8 +62,9 @@ class ChildLocksViewModel @Inject constructor(
 
     fun remove(item: PhoneLock) {
         viewModelScope.launch {
-            val r = repository.remove(item.childId, item.lock.id)
-            if (r is AppResult.Failure) _error.value = "Couldn't remove it. Check the internet connection and try again."
+            // Every restriction behind the row: removing only the newest would leave the older one on.
+            val failed = item.ids.map { repository.remove(item.childId, it) }.any { it is AppResult.Failure }
+            if (failed) _error.value = "Couldn't remove it. Check the internet connection and try again."
         }
     }
 

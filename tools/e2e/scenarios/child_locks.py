@@ -114,6 +114,52 @@ def child_check_pictures(ctx: Context) -> None:
     _parent_removes(ctx, Sel(text=title), doc_id)
 
 
+def _pick_check_pictures(ctx: Context, pkg: str, label: str, level: str, minutes: str) -> None:
+    dev = open_add_restriction(ctx)
+    dev.tap(dev.scroll_to(Sel(text="Check pictures in an app")))
+    dev.tap(Sel(text="Search apps"))
+    dev.type_text(label)
+    dev.tap(Sel(text=pkg), timeout=20)
+    dev.tap(Sel(text=level))
+    dev.tap(Sel(text=minutes))
+    dev.tap(Sel(text="Continue"))
+
+
+@test("child_adds_check_pictures_twice_one_row")
+def child_check_pictures_twice(ctx: Context) -> None:
+    """A stricter "Check pictures" for the same app joins the first: one row, removed as one.
+
+    core/model/.../ChildLock.kt rows(), covered(). The same or a weaker one is not added.
+    """
+    pkg, label = target_app(ctx)
+    before = delete_new_docs(ctx, ctx.paths.child_locks)
+    dev = ctx.child
+    _pick_check_pictures(ctx, pkg, label, "Explicit only", "1 min")
+    first = _confirm_add(ctx, before, "APP_CHECK_PICTURES")
+    _pick_check_pictures(ctx, pkg, label, "Suggestive too", "5 min")
+    second = _confirm_add(ctx, before | {first}, "APP_CHECK_PICTURES")
+    # Shield lists it once, as the stricter.
+    title = Sel(text_regex=r"^Check pictures in .+$")
+    dev.scroll_to(Sel(text="Suggestive too: closed for 5 min after a picture"))
+    assert len(dev.find_all(title)) == 1, f"two rows for one app\n{dev.describe_screen()}"
+    # The same again changes nothing, so it isn't added.
+    _pick_check_pictures(ctx, pkg, label, "Explicit only", "1 min")
+    dev.wait_for(Sel(text="Already on"))
+    dev.tap(Sel(text="OK"))
+    assert len(new_docs(ctx, ctx.paths.child_locks, before)) == 2, "a third restriction was saved"
+    dev.home()
+    # Watch Dog shows one row; removing it removes both.
+    parent = _open_added_on_phone(ctx)
+    row = parent.scroll_to(title)
+    assert len(parent.find_all(title)) == 1, f"two rows in Watch Dog\n{parent.describe_screen()}"
+    parent.tap(nearest_below(parent.find_all(Sel(text="Remove")), row))
+    parent.wait_for(Sel(text_regex=r'^Remove ".*"\?$'))
+    parent.tap(parent.find_all(Sel(text="Remove"))[-1])
+    wait_until(lambda: not new_docs(ctx, ctx.paths.child_locks, before), ctx.t(20), 1.0,
+               f"childLocks {first} and {second} to be deleted")
+    parent.tap(Sel(desc="Back"))
+
+
 @test("child_adds_focus_time_parent_removes")
 def child_focus(ctx: Context) -> None:
     """Child adds a School focus time -> QUIET_TIME doc -> listed for the parent -> removed."""

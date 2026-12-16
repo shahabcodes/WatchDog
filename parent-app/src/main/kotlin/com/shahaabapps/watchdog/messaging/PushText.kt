@@ -22,10 +22,14 @@ internal fun blockReasonText(reason: BlockAttemptReason): String = when (reason)
     BlockAttemptReason.INSTALL_GUARD -> "Not installed from the Play Store"
     BlockAttemptReason.MULTI_WINDOW -> "Pop-up, split-screen or floating view is off"
     BlockAttemptReason.PICTURE -> PICTURE_CLOSED
+    BlockAttemptReason.HIDDEN -> HIDDEN_CLOSED
     BlockAttemptReason.SIDELOAD_UPDATED -> WatchdogMessagingService.UPDATED_OUTSIDE
 }
 
 /** Why "Check pictures" closed an app, as the alert and the Notifications list say it. */
+/** Why "Close when the screen is hidden" closed an app. */
+internal const val HIDDEN_CLOSED = "Shield closed it: the app hid its screen, as a private tab does"
+
 internal const val PICTURE_CLOSED = "Shield closed it: an explicit picture was on screen"
 
 /** Longest app name shown in a push, ellipsis included. */
@@ -70,6 +74,7 @@ internal fun blockAttemptPushText(childName: String, label: String, reason: Bloc
         BlockAttemptReason.SIDELOAD_UPDATED -> "$childName updated $label"
         // The app was open and allowed: it wasn't a try.
         BlockAttemptReason.PICTURE -> "$childName: explicit picture in $label"
+        BlockAttemptReason.HIDDEN -> "$childName: private screen in $label"
         else -> "$childName tried to open $label"
     }
     return title to blockReasonText(reason) + tries

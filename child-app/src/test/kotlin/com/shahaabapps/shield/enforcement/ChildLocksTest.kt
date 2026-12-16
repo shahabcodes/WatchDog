@@ -215,6 +215,14 @@ class ChildLocksTest {
     }
 
     @Test
+    fun `a private browsing lock closes hidden screens and keeps the app open`() {
+        val lock = ChildLock(kind = ChildLockKind.APP_NO_HIDDEN, packageName = tiktok)
+        val rule = ChildLocks.applyToRules(emptyList(), listOf(lock)).single()
+        assertTrue(rule.closeWhenHidden)
+        assertFalse(rule.blocked || rule.checkPictures)
+    }
+
+    @Test
     fun `repeats for one app are one row showing the stricter, and a weaker one is not added`() {
         val first = ChildLock(id = "a", kind = ChildLockKind.APP_CHECK_PICTURES, packageName = tiktok, createdAtMillis = 1)
         val second = first.copy(id = "b", pictureLevel = 1, holdMinutes = 5, createdAtMillis = 2)

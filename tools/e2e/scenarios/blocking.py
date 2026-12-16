@@ -150,7 +150,8 @@ def floating_player_closed(ctx: Context) -> None:
         ctx.skip("the Floater test app isn't installed (tools/e2e/fixtures/floater)")
 
     # The switch is per app: the all-apps pop-up block is off for this test.
-    seed_protection(ctx, multiWindowBlock="off")
+    # A freshly installed test app would also wait for review as a new app.
+    seed_protection(ctx, multiWindowBlock="off", blockNewApps=False)
     # Without the switch the floating player stays.
     seed_rule(ctx, FLOATER, "Floater")
     time.sleep(5)
@@ -202,7 +203,11 @@ def check_pictures(ctx: Context) -> None:
     finally:
         dev.adb.shell(f"settings delete global {PICTURE_THRESHOLD}")
     # Still closed right away, open again after the one-minute hold.
-    expect_blocked(ctx, pkg, Sel(text_contains="because of a picture on screen"), timeout=15)
+    time.sleep(3)
+    dev.launch(pkg)
+    # Again without UI dumps: a paused service notices the app late and can't show its block screen.
+    wait_until(lambda: dev.top_component()[1].endswith(BLOCK_ACTIVITY), ctx.t(15), 1.0, "the app to stay closed")
+    dev.wait_for(Sel(text_contains="because of a picture on screen"))
     dev.home()
     expect_opens(ctx, pkg, hold=6, timeout=120)
 
@@ -229,14 +234,59 @@ def check_pictures_supplied(ctx: Context) -> None:
     try:
         # A freshly installed test app would wait for review as a new app.
         seed_protection(ctx, blockNewApps=False)
-        seed_rule(ctx, FLOATER, "Floater", check_pictures=True, picture_level=level, picture_hold=5)
+        seed_rule(ctx, FLOATER, "Floater", check_pictures=True, picture_level=level, picture_hold=2)
         time.sleep(5)
         dev.home()
         dev.launch(FLOATER)
         # No UI dumps while waiting (see check_pictures above).
         wait_until(lambda: dev.top_component()[1].endswith(BLOCK_ACTIVITY), ctx.t(45), 1.0, "the app to be closed")
-        dev.wait_for(Sel(text_contains="You can open it again in 5 min."))
+        dev.wait_for(Sel(text_contains="You can open it again in 2 min."))
+        # Other tests use this app: let the two minutes run out.
+        time.sleep(125)
     finally:
         dev.adb.shell(f"run-as {FLOATER} rm -f files/picture.jpg")
         dev.adb.shell("rm -f /data/local/tmp/picture.jpg")
         dev.adb.shell(f"am force-stop {FLOATER}")
+
+
+@test("hidden_screen_closes_app_only_with_the_switch")
+def hidden_screen(ctx: Context) -> None:
+    """Rule "Close when the screen is hidden": an app that hides its screen (as a private tab does) is closed.
+
+    S/enforcement/PictureChecker.kt HiddenStreak, EnforcementService.onHiddenScreen.
+    The Floater test app sets FLAG_SECURE when files/secure exists.
+    """
+    dev = ctx.child
+    if FLOATER not in dev.adb.shell(f"pm list packages {FLOATER}"):
+        ctx.skip("the Floater test app isn't installed (tools/e2e/fixtures/floater)")
+    dev.adb.shell(f"run-as {FLOATER} touch files/secure")
+    dev.force_stop(FLOATER)
+    try:
+        seed_protection(ctx, blockNewApps=False)
+        # Without the switch a hidden screen is left alone.
+        seed_rule(ctx, FLOATER, "Floater")
+        time.sleep(5)
+        dev.home()
+        dev.launch(FLOATER)
+        time.sleep(10)
+        assert dev.top_component()[0] == FLOATER, f"the app was closed although the switch is off: {dev.top_component()}\n{dev.describe_screen()}"
+        dev.force_stop(FLOATER)
+        seed_rule(ctx, FLOATER, "Floater", close_when_hidden=True)
+        time.sleep(5)
+        dev.home()
+        dev.launch(FLOATER)
+        # No UI dumps while waiting (see check_pictures above).
+        wait_until(lambda: dev.top_component()[1].endswith(BLOCK_ACTIVITY), ctx.t(45), 1.0, "the app to be closed")
+        dev.wait_for(Sel(text_contains="hid its screen from Shield"))
+        assert not dev.find_all(Sel(text="Ask to allow it")), "a hidden-screen block offers nothing to ask for"
+        dev.tap(Sel(text="Go to home screen"))
+        # With the screen shown again the app stays open.
+        dev.adb.shell(f"run-as {FLOATER} rm -f files/secure")
+        dev.force_stop(FLOATER)
+        time.sleep(6)
+        dev.launch(FLOATER)
+        time.sleep(10)
+        assert dev.top_component()[0] == FLOATER, "the app was closed although its screen is no longer hidden"
+    finally:
+        dev.adb.shell(f"run-as {FLOATER} rm -f files/secure")
+        dev.force_stop(FLOATER)

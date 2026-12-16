@@ -59,6 +59,9 @@ internal class BlockDecider(
         if (!PictureHolds.any()) return null
         val left = PictureHolds.remainingMs(packageName, SystemClock.elapsedRealtime())
         if (left <= 0) return null
+        if (PictureHolds.forHiddenScreen(packageName)) {
+            return BlockDecision(appLabelFor(packageName), HIDDEN_REASON, BlockAttemptReason.HIDDEN)
+        }
         return BlockDecision(appLabelFor(packageName), pictureReason(left), BlockAttemptReason.PICTURE)
     }
 

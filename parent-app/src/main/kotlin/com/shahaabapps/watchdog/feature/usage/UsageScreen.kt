@@ -300,11 +300,12 @@ fun UsageScreen(
                     editing = null
                 },
                 onKeepHours = { req -> viewModel.declineHoursAsk(req) },
-                onSave = { limit, blocked, schedule, watchEvery, scheduleBlocks, noFloating, checkPictures, level, hold ->
+                onSave = { limit, blocked, schedule, watchEvery, scheduleBlocks, noFloating, checkPictures, level, hold, closeWhenHidden ->
                     viewModel.saveRule(
                         current.app, limit, blocked, schedule, watchEvery,
                         scheduleBlocks = scheduleBlocks, noFloating = noFloating, checkPictures = checkPictures,
-                        pictureLevel = level, pictureHoldMinutes = hold, clearReview = current.newApp,
+                        pictureLevel = level, pictureHoldMinutes = hold, closeWhenHidden = closeWhenHidden,
+                        clearReview = current.newApp,
                     )
                     editing = null
                 },

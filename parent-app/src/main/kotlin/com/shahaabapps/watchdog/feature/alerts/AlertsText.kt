@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.alerts
 
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.watchdog.messaging.AskText
+import com.shahaabapps.watchdog.messaging.HIDDEN_CLOSED
 import com.shahaabapps.watchdog.messaging.PICTURE_CLOSED
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
@@ -129,7 +130,9 @@ private const val MAX_FOR_MINUTES = 240
 internal fun blockedTitle(label: String, reason: String): String {
     val updated = reason == WatchdogMessagingService.UPDATED_OUTSIDE
     val picture = reason == PICTURE_CLOSED
+    val hidden = reason == HIDDEN_CLOSED
     return when {
+        hidden -> if (label.isBlank()) "Private screen in an app" else "$label — private screen"
         label.isBlank() && picture -> "Explicit picture in an app"
         label.isBlank() -> if (updated) "Updated a blocked app" else "Tried to open a blocked app"
         picture -> "$label — explicit picture"

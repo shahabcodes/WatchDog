@@ -37,6 +37,8 @@ enum class BlockAttemptReason {
     SIDELOAD_UPDATED,
     /** "Check pictures" saw an explicit picture in the app and closed it. */
     PICTURE,
+    /** The app hid its screen (a private tab) and "Close when the screen is hidden" closed it. */
+    HIDDEN,
     ;
 
     companion object {

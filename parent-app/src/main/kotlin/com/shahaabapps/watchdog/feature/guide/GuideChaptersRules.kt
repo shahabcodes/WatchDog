@@ -40,9 +40,13 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("No floating player", "Turn this on to stop the app playing in a small window over other apps " +
                 "(picture-in-picture). Shield closes that window; the app itself still opens full screen."),
             step("Check pictures", "Turn this on for apps where your child can come across pictures, such as a browser. " +
-                "While the app is open, the phone itself checks the screen and closes the app for a minute when it sees an " +
+                "While the app is open, the phone itself checks the screen and closes the app when it sees an " +
                 "explicit picture; you get an alert. No picture leaves the phone. It can miss things and can be wrong, and it " +
                 "can't see apps that hide their screen, such as Netflix or private browser tabs."),
+            step("Close when the screen is hidden", "Turn this on for a browser to turn off private (incognito) browsing. A " +
+                "browser hides its screen for a private tab, so nothing there can be checked or supervised; with this on, Shield " +
+                "closes the app when that happens and tells you. Leave it off for other apps: video and banking apps hide their " +
+                "screens too and would keep closing."),
             step("Save or remove", "Tap \"Save\" to send the rule to your child's phone. To clear a rule, tap \"Remove rule\", then " +
                 "\"Remove\"."),
         ),

@@ -301,7 +301,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['kind', 'enc', 'e', 'createdAtMillis'])
           && request.resource.data.kind in
                ['APP_BLOCK', 'APP_LIMIT', 'APP_HOURS', 'APP_ALLOWED_HOURS', 'APP_SUPERVISE',
-                'APP_NO_FLOATING', 'APP_CHECK_PICTURES',
+                'APP_NO_FLOATING', 'APP_CHECK_PICTURES', 'APP_NO_HIDDEN',
                 'QUIET_TIME', 'INSTALL_BLOCK', 'INSTALL_ALL', 'PROTECTION']
           && request.resource.data.enc == true
           && request.resource.data.e is string

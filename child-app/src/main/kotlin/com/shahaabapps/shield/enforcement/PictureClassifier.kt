@@ -24,15 +24,38 @@ internal class PictureClassifier(private val context: Context) {
     private val pixels = IntArray(SIDE * SIDE)
     private val input = FloatBuffer.allocate(CHANNELS * SIDE * SIDE)
 
-    /** How likely [bitmap] shows an explicit picture, 0..1; null when the model can't run. */
+    /** A screen's score, and how many squares the model looked at for it. */
+    data class Scored(val score: Float, val crops: Int)
+
+    /**
+     * How likely [bitmap] shows an explicit picture, 0..1; null when the model
+     * can't run. Stops at the first square that is over [limits]' sure score, and
+     * skips the closer look when a square is already over the threshold: either
+     * is enough for the caller to act on.
+     */
     @Synchronized
-    fun score(bitmap: Bitmap): Float? {
+    fun score(bitmap: Bitmap, limits: PictureStreak.Limits = PictureStreak.Limits()): Scored? {
         val model = open() ?: return null
         return runCatching {
-            val first = squares(bitmap.width, bitmap.height).map { it to scoreSquare(model, bitmap, it) }
-            val (square, best) = first.maxByOrNull { it.second } ?: return null
-            if (best < LOOK_CLOSER || best >= SURE) return best
-            maxOf(best, closer(bitmap.width, bitmap.height, square).maxOf { scoreSquare(model, bitmap, it) })
+            var crops = 0
+            var best = 0f
+            var doubtful: Square? = null
+            for (square in squares(bitmap.width, bitmap.height)) {
+                val score = scoreSquare(model, bitmap, square)
+                crops++
+                if (score > best || doubtful == null) {
+                    best = score
+                    doubtful = square
+                }
+                if (score >= limits.sure) return Scored(score, crops)
+            }
+            val around = doubtful?.takeIf { best >= LOOK_CLOSER && best < limits.threshold } ?: return Scored(best, crops)
+            for (square in closer(bitmap.width, bitmap.height, around)) {
+                best = maxOf(best, scoreSquare(model, bitmap, square))
+                crops++
+                if (best >= limits.threshold) break
+            }
+            Scored(best, crops)
         }
             .onFailure { Diag.warn("pictures", "model run failed", it) }
             .getOrNull()
@@ -48,7 +71,7 @@ internal class PictureClassifier(private val context: Context) {
         session?.let { return it }
         if (broken) return null
         return runCatching {
-            val options = OrtSession.SessionOptions().apply { setIntraOpNumThreads(THREADS) }
+            val options = OrtSession.SessionOptions().apply { setIntraOpNumThreads(threads()) }
             OrtEnvironment.getEnvironment().createSession(modelFile().absolutePath, options)
         }.onFailure {
             broken = true
@@ -91,7 +114,11 @@ internal class PictureClassifier(private val context: Context) {
         const val MODEL = "picture-check-v1.onnx"
         const val SIDE = 384
         private const val CHANNELS = 3
-        private const val THREADS = 2
+        private const val FEWEST_THREADS = 2
+        private const val MOST_THREADS = 4
+
+        /** Half the phone's cores (the fast ones, on most phones), between two and four. */
+        fun threads(cores: Int = Runtime.getRuntime().availableProcessors()): Int = (cores / 2).coerceIn(FEWEST_THREADS, MOST_THREADS)
         private const val INPUT = "input"
         private val SHAPE = longArrayOf(1, CHANNELS.toLong(), SIDE.toLong(), SIDE.toLong())
 
@@ -111,9 +138,6 @@ internal class PictureClassifier(private val context: Context) {
         /** The closer squares' side, as a share of the first ones': three quarters. */
         private const val CLOSER_NUM = 3
         private const val CLOSER_DEN = 4
-
-        /** A first score this high needs no closer look. */
-        private const val SURE = 0.97f
 
         /** The squares a [width] x [height] picture is first checked as: the start, middle and end of the long side. */
         fun squares(width: Int, height: Int): List<Square> {

@@ -166,6 +166,9 @@ class EnforcementService : AccessibilityService() {
         )
     }
 
+    /** Over an app while "Check pictures" takes its second look at a suspicious screen. */
+    private val pictureCover by lazy { BridgeCover(this, PICTURE_COVER_MS) }
+
     /** "Check pictures" apps: the screen is checked on this phone while one is in use (API 30+). */
     private val pictureChecker by lazy {
         PictureChecker(
@@ -173,13 +176,17 @@ class EnforcementService : AccessibilityService() {
             scope = serviceScope,
             // The active window's app, so checking resumes by itself after the service restarts.
             front = ::frontPackage,
-            enabledFor = { pkg ->
-                inputs.supervised && inputs.rulesByPackage[pkg]?.checkPictures == true && decider.decide(pkg) == null
+            wants = { pkg ->
+                val rule = inputs.rulesByPackage[pkg]?.takeIf { inputs.supervised && decider.decide(pkg) == null }
+                val wants = PictureChecker.Wants(pictures = rule?.checkPictures == true, hidden = rule?.closeWhenHidden == true)
+                wants.takeIf { it.pictures || it.hidden }
             },
             grab = { onError, onResult -> grabber.grabBitmap(PICTURE_MAX_WIDTH, onError, onResult) },
             classifier = PictureClassifier(this),
             limits = { pkg -> PictureDebug.limits(this, inputs.rulesByPackage[pkg]?.pictureLevel ?: 0) },
+            cover = { show -> mainHandler.post { if (show) pictureCover.show(dark = true) else pictureCover.hide() } },
             onHit = ::onExplicitPicture,
+            onHidden = ::onHiddenScreen,
         )
     }
 
@@ -188,6 +195,16 @@ class EnforcementService : AccessibilityService() {
         val now = SystemClock.elapsedRealtime()
         val minutes = PictureCheck.hold(inputs.rulesByPackage[pkg]?.pictureHoldMinutes ?: PictureCheck.DEFAULT_HOLD)
         PictureHolds.hold(pkg, now + minutes * MS_PER_MINUTE, now)
+        windowGuard.invalidate()
+        windowScans.request()
+        enforce(pkg)
+    }
+
+    /** Closes [pkg], which keeps hiding its screen (a private tab); the parents get an alert. */
+    private fun onHiddenScreen(pkg: String) {
+        val now = SystemClock.elapsedRealtime()
+        // Long enough for the block screen to show; then the app may open again, on another tab.
+        PictureHolds.hold(pkg, now + HIDDEN_HOLD_MS, now, hidden = true)
         windowGuard.invalidate()
         windowScans.request()
         enforce(pkg)
@@ -345,6 +362,7 @@ class EnforcementService : AccessibilityService() {
         // someone switching it off is logged as a warning by the permission check.
         Diag.info("service", "enforcement (accessibility) destroyed")
         launcher.bridgeCover.hide()
+        pictureCover.hide()
         recheckLoop.stop()
         runCatching { watchCapturer.stop() }
         runCatching { pictureChecker.stop() }
@@ -370,8 +388,12 @@ class EnforcementService : AccessibilityService() {
         /** Wide enough for the model's 384 px squares; small enough to copy quickly. */
         private const val PICTURE_MAX_WIDTH = 540
 
+        /** The longest the "Check pictures" cover stays up by itself: a slow phone's second look. */
+        private const val PICTURE_COVER_MS = 5_000L
+
         /** How long an app stays closed after "Check pictures" closed it. */
         private const val MS_PER_MINUTE = 60_000L
+        private const val HIDDEN_HOLD_MS = 5_000L
         private const val WATCH_QUALITY = 60
 
         /** A new app awaiting review: one screenshot a minute. */

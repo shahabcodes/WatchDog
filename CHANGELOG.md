@@ -5,6 +5,22 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.401
+
+- **Turn off private browsing, per app.** New switch "Close when the screen is hidden" in an app's
+  rules (and "Turn off private browsing in an app" in Shield). A browser hides its screen for a
+  private (incognito) tab, where pictures can't be checked or supervised; with this on, Shield
+  closes the app when that happens and alerts the parents. Use it for browsers only: video and
+  banking apps hide their screens too and would keep closing.
+- **Check pictures reacts faster.** Shield now looks at the screen every half second (it was every
+  1.5 seconds), and again straight away while the screen is moving. The first suspicious look puts a
+  plain cover over the app at once; Shield then takes a second look and either closes the app or
+  takes the cover off. A picture it is sure about closes the app on the first look. A screen that
+  has not changed is not scored again, which saves battery on a still page.
+- Each look does less work: it stops as soon as one part of the screen is over the limit, and the
+  model uses up to four processor cores. Shield also reports how long its looks take on the phone
+  (no app is named), so the check can be tuned with real numbers.
+
 ## 0.1.400
 
 - **One row per restriction.** A restriction added twice on the phone for the same app (for

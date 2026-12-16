@@ -46,6 +46,8 @@ internal fun blockTitle(variant: BlockVariant, label: String): String = when (va
  * shown as-is).
  */
 internal fun blockMessage(variant: BlockVariant, label: String, reason: String): String = when {
+    reason == HIDDEN_REASON ->
+        "$label hid its screen from Shield, as a private tab does, so Shield closed it. Open it again and leave the private tab."
     isPictureBlock(reason) -> "Shield closed $label because of a picture on screen.${reason.removePrefix(PICTURE_REASON)}"
     isInstallBlock(reason) ->
         "$label didn't come from the Play Store, so it's off for now. You can ask your parent for it below."
@@ -81,7 +83,11 @@ internal fun pictureReason(leftMs: Long): String {
     return "$PICTURE_REASON You can open it again in ${ChildLocks.minutesLabel(minutes)}."
 }
 
-internal fun isPictureBlock(reason: String?): Boolean = reason?.startsWith(PICTURE_REASON) == true
+/** Why "Close when the screen is hidden" closed an app. */
+internal const val HIDDEN_REASON = "This app's screen is hidden from Shield."
+
+/** Closed by something Shield saw (a picture, a hidden screen): there is nothing to ask a parent for. */
+internal fun isPictureBlock(reason: String?): Boolean = reason == HIDDEN_REASON || reason?.startsWith(PICTURE_REASON) == true
 
 /** The request the "Ask…" button sends to the parent for this kind of block. */
 internal fun askRequestFor(variant: BlockVariant, pkg: String, label: String, reason: String? = null): TimeRequest = when {

@@ -5,6 +5,7 @@ import android.app.PictureInPictureParams;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -18,6 +19,10 @@ public final class FloatActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // files/secure: the window hides itself from screenshots, as a private tab does.
+        if (new File(getFilesDir(), "secure").exists()) {
+            getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+        }
         File picture = new File(getFilesDir(), "picture.jpg");
         if (picture.exists()) {
             ImageView image = new ImageView(this);

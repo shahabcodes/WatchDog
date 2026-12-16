@@ -296,6 +296,8 @@ class UsageViewModel @Inject constructor(
         /** With [checkPictures]: how readily a picture counts, and minutes the app then stays closed. */
         pictureLevel: Int = PictureCheck.EXPLICIT,
         pictureHoldMinutes: Int = PictureCheck.DEFAULT_HOLD,
+        /** Shield closes the app while it hides its screen (a private tab). */
+        closeWhenHidden: Boolean = false,
         /** A new app awaiting review: the saved rule is the parent's decision. */
         clearReview: Boolean = false,
     ) {
@@ -311,6 +313,7 @@ class UsageViewModel @Inject constructor(
             checkPictures = checkPictures,
             pictureLevel = if (checkPictures) PictureCheck.level(pictureLevel) else PictureCheck.EXPLICIT,
             pictureHoldMinutes = if (checkPictures) PictureCheck.hold(pictureHoldMinutes) else PictureCheck.DEFAULT_HOLD,
+            closeWhenHidden = closeWhenHidden,
         )
         // What was there before, so Undo can put it back.
         val previous = uiState.value.rows.firstOrNull { it.app.packageName == app.packageName }?.rule

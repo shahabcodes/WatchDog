@@ -74,6 +74,7 @@ def seed_rule(
     check_pictures: bool = False,
     picture_level: int = 0,
     picture_hold: int = 1,
+    close_when_hidden: bool = False,
 ) -> None:
     """Writes a plaintext app rule; the app's previous rule docs come back afterwards.
 
@@ -95,6 +96,7 @@ def seed_rule(
         "checkPictures": check_pictures,
         "pictureLevel": picture_level,
         "pictureHoldMinutes": picture_hold,
+        "closeWhenHidden": close_when_hidden,
         "updatedAtMillis": now_ms(),
         "schedule": schedule or [],
     })

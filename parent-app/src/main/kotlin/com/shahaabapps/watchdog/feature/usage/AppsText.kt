@@ -80,9 +80,13 @@ internal data class RuleDraft(
     val checkPictures: Boolean = false,
     val pictureLevel: Int = PictureCheck.EXPLICIT,
     val pictureHold: Int = PictureCheck.DEFAULT_HOLD,
+    val closeWhenHidden: Boolean = false,
 ) {
     /** The picture settings as they'd be saved: the level and time only count with "Check pictures". */
     private val pictures get() = if (checkPictures) Triple(true, pictureLevel, pictureHold) else null
+
+    /** The floating player, picture check and hidden screen settings together. */
+    private val screen get() = Triple(noFloating, pictures, closeWhenHidden)
 
     /** True when saving this would change the rule (a rate only counts while Supervised; a mode only with times). */
     fun differsFrom(start: RuleDraft): Boolean =
@@ -91,7 +95,7 @@ internal data class RuleDraft(
             limit != start.limit ||
             windows != start.windows ||
             (windows.isNotEmpty() && scheduleBlocks != start.scheduleBlocks) ||
-            (access != Access.BLOCKED && (noFloating != start.noFloating || pictures != start.pictures))
+            (access != Access.BLOCKED && screen != start.screen)
 
     companion object {
         /** The sheet as it opens on [rule]. */
@@ -105,6 +109,7 @@ internal data class RuleDraft(
             checkPictures = rule?.checkPictures == true,
             pictureLevel = rule?.pictureLevel ?: PictureCheck.EXPLICIT,
             pictureHold = rule?.pictureHoldMinutes ?: PictureCheck.DEFAULT_HOLD,
+            closeWhenHidden = rule?.closeWhenHidden == true,
         )
     }
 }

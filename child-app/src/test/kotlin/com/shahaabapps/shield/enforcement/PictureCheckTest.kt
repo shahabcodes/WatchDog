@@ -114,4 +114,57 @@ class PictureCheckTest {
         assertTrue(explicitProbability(4f, -4f) > 0.99f)
         assertTrue(explicitProbability(-4f, 4f) < 0.01f)
     }
+
+    @Test
+    fun `a screen counts as hidden after three seconds of hidden looks`() {
+        val streak = HiddenStreak()
+        // Three quick looks are not enough: the child gets a few seconds to leave a private tab.
+        val quick = listOf(0L, 500L, 1_000L, 2_900L, 3_000L)
+        assertEquals(listOf(false, false, false, false, true), quick.map { streak.onLook(app, true, it) })
+        streak.reset()
+        assertEquals(listOf(false, false), listOf(0L, 5_000L).map { streak.onLook(app, true, it) })
+        streak.reset()
+        // A look that sees the screen, or another app, starts the count again.
+        val looks = listOf(true to 0L, true to 2_000L, false to 2_500L, true to 4_000L, true to 5_000L, true to 6_000L)
+        assertEquals(listOf(false, false, false, false, false, false), looks.map { streak.onLook(app, it.first, it.second) })
+        assertFalse(streak.onLook("com.example.other", hidden = true, nowMs = 9_000L))
+    }
+
+    @Test
+    fun `a screen's print changes with the picture, and a plain screen is told apart`() {
+        val screen = IntArray(40_000) { 0xFF000000.toInt() or it }
+        assertEquals(ScreenPrint.of(screen), ScreenPrint.of(screen.copyOf()))
+        assertFalse(ScreenPrint.of(screen) == ScreenPrint.of(screen.copyOf().also { it[22_000] = 0 }))
+        assertFalse(ScreenPrint.plain(screen))
+        // Shield's cover: one colour between the system bars.
+        val cover = IntArray(40_000) { 0xFF080B14.toInt() }.also { for (i in 0 until 2_000) it[i] = 0xFFFFFFFF.toInt() }
+        assertTrue(ScreenPrint.plain(cover))
+    }
+
+    @Test
+    fun `the model gets two to four threads`() {
+        assertEquals(listOf(2, 2, 3, 4, 4), listOf(1, 4, 6, 8, 16).map { PictureClassifier.threads(it) })
+    }
+
+    @Test
+    fun `a window drawn all black is a hidden screen, a dark page is not`() {
+        val black = IntArray(40_000) { 0xFF000000.toInt() }
+        assertTrue(HiddenStreak.blackedOut(black))
+        assertTrue(HiddenStreak.blackedOut(IntArray(40_000) { 0xFF020202.toInt() }))
+        // A dark page: one line of text or a grey toolbar is enough to tell.
+        assertFalse(HiddenStreak.blackedOut(black.copyOf().also { for (i in 0 until 400) it[i] = 0xFFFFFFFF.toInt() }))
+        assertFalse(HiddenStreak.blackedOut(IntArray(40_000) { 0xFF202124.toInt() }))
+        assertFalse(HiddenStreak.blackedOut(IntArray(0)))
+    }
+
+    @Test
+    fun `a hold for a hidden screen is told apart from one for a picture`() {
+        PictureHolds.clear()
+        PictureHolds.hold(app, untilElapsedMs = 5_000, nowElapsedMs = 0, hidden = true)
+        assertTrue(PictureHolds.forHiddenScreen(app) && PictureHolds.held(app, 1_000))
+        PictureHolds.hold(app, untilElapsedMs = 60_000, nowElapsedMs = 0)
+        assertFalse(PictureHolds.forHiddenScreen(app))
+        assertTrue(isPictureBlock(HIDDEN_REASON))
+        PictureHolds.clear()
+    }
 }

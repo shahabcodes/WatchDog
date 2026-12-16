@@ -86,6 +86,7 @@ internal fun RuleEditor(
         checkPictures: Boolean,
         pictureLevel: Int,
         pictureHoldMinutes: Int,
+        closeWhenHidden: Boolean,
     ) -> Unit,
     onRemove: () -> Unit,
     onViewShots: () -> Unit,
@@ -103,11 +104,14 @@ internal fun RuleEditor(
     var checkPictures by remember { mutableStateOf(start.checkPictures) }
     var pictureLevel by remember { mutableIntStateOf(start.pictureLevel) }
     var pictureHold by remember { mutableIntStateOf(start.pictureHold) }
+    var closeWhenHidden by remember { mutableStateOf(start.closeWhenHidden) }
     var editing by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
     var confirmRemove by remember { mutableStateOf(false) }
     var customLimit by remember { mutableStateOf(false) }
-    val dirty = RuleDraft(access, watchEvery, limit, windows, scheduleBlocks, noFloating, checkPictures, pictureLevel, pictureHold)
-        .differsFrom(start)
+    val draft = RuleDraft(
+        access, watchEvery, limit, windows, scheduleBlocks, noFloating, checkPictures, pictureLevel, pictureHold, closeWhenHidden,
+    )
+    val dirty = draft.differsFrom(start)
     LaunchedEffect(dirty) { onDirtyChange(dirty) }
 
     Column(
@@ -306,6 +310,18 @@ internal fun RuleEditor(
                 )
             }
 
+            Text("Private browsing", style = MaterialTheme.typography.titleMedium)
+            CupertinoCard {
+                CupertinoListRow(
+                    title = "Close when the screen is hidden",
+                    subtitle = "Turns off private (incognito) browsing. A browser hides its screen for a private tab; with this " +
+                        "on, Shield closes the app when that happens and tells you. Use it for browsers only. Video and banking " +
+                        "apps hide their screens too, so with this on they would keep closing.",
+                    showDivider = false,
+                    trailing = { CupertinoSwitch(checked = closeWhenHidden, onCheckedChange = { closeWhenHidden = it }) },
+                )
+            }
+
             Text("Explicit pictures", style = MaterialTheme.typography.titleMedium)
             CupertinoCard {
                 CupertinoListRow(
@@ -355,7 +371,10 @@ internal fun RuleEditor(
                 // so toggling the block off later restores them (enforcement ignores
                 // them while blocked — RuleEvaluator short-circuits on `blocked`).
                 val watch = if (access == Access.WATCHED) watchEvery else 0
-                onSave(limit, blocked, scheduleOf(windows), watch, scheduleBlocks, noFloating, checkPictures, pictureLevel, pictureHold)
+                onSave(
+                    limit, blocked, scheduleOf(windows), watch, scheduleBlocks, noFloating, checkPictures, pictureLevel, pictureHold,
+                    closeWhenHidden,
+                )
             },
             // Nothing to save until something changes; a new app's first save also
             // ends its review, so that one is always on.

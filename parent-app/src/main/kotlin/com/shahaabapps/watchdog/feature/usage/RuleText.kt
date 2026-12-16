@@ -56,6 +56,7 @@ fun ruleSavedMessage(appLabel: String, rule: AppRule, childName: String?): Strin
         if (rule.schedule.isNotEmpty()) add(if (rule.scheduleBlocks) "off at set times" else "allowed only at set times")
         if (rule.noFloating) add("floating player off")
         if (rule.checkPictures) add("pictures checked")
+        if (rule.closeWhenHidden) add("no private browsing")
     }
     return if (parts.isEmpty()) "$app allowed for $who" else "$app ${joinParts(parts)} for $who"
 }

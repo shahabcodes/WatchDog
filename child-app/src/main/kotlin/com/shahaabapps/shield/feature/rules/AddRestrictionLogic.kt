@@ -44,6 +44,7 @@ internal fun kindGroups(protection: ProtectionSettings, locks: List<ChildLock>):
             Triple(ChildLockKind.APP_SUPERVISE, "Supervise an app", "Your parent sees screenshots while you use it"),
             Triple(ChildLockKind.APP_NO_FLOATING, "Turn off an app's floating player", "No small video window over other apps"),
             Triple(ChildLockKind.APP_CHECK_PICTURES, "Check pictures in an app", "Shield closes it when an explicit picture is on screen"),
+            Triple(ChildLockKind.APP_NO_HIDDEN, "Turn off private browsing in an app", "For browsers: no private (incognito) tabs"),
         ),
         "Focus times" to listOf(
             Triple(ChildLockKind.QUIET_TIME, "Add a focus time", "Bedtime, School or quiet time: all apps pause, except calls"),

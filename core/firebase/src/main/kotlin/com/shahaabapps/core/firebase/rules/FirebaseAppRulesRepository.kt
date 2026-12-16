@@ -77,10 +77,7 @@ class FirebaseAppRulesRepository @Inject constructor(
                 .put("b", rule.blocked)
                 .put("w", rule.watchEverySeconds)
                 .put("sb", rule.scheduleBlocks)
-                .put("nf", rule.noFloating)
-                .put("cp", rule.checkPictures)
-                .put("pl", rule.pictureLevel)
-                .put("ph", rule.pictureHoldMinutes)
+                .also { putScreenRules(it, rule) }
                 .put(
                     "sch",
                     JSONArray().apply {
@@ -111,10 +108,6 @@ class FirebaseAppRulesRepository @Inject constructor(
                         "blocked" to rule.blocked,
                         "watchEverySeconds" to rule.watchEverySeconds,
                         "scheduleBlocks" to rule.scheduleBlocks,
-                        "noFloating" to rule.noFloating,
-                        "checkPictures" to rule.checkPictures,
-                        "pictureLevel" to rule.pictureLevel,
-                        "pictureHoldMinutes" to rule.pictureHoldMinutes,
                         "updatedAtMillis" to System.currentTimeMillis(),
                         "schedule" to rule.schedule.map { window ->
                             mapOf(
@@ -123,7 +116,7 @@ class FirebaseAppRulesRepository @Inject constructor(
                                 "daysOfWeek" to window.daysOfWeek.toList(),
                             )
                         },
-                    ),
+                    ) + plainScreenRules(rule),
                 ).await()
             }
         }
@@ -303,8 +296,35 @@ class FirebaseAppRulesRepository @Inject constructor(
             checkPictures = json.optBoolean("cp", false),
             pictureLevel = PictureCheck.level(json.optInt("pl", PictureCheck.EXPLICIT)),
             pictureHoldMinutes = PictureCheck.hold(json.optInt("ph", PictureCheck.DEFAULT_HOLD)),
+            closeWhenHidden = json.optBoolean("ch", false),
         )
     }
+
+    /** The floating player, picture check and hidden screen settings of a sealed rule. */
+    private fun putScreenRules(json: JSONObject, rule: AppRule) {
+        json.put("nf", rule.noFloating)
+            .put("cp", rule.checkPictures)
+            .put("pl", rule.pictureLevel)
+            .put("ph", rule.pictureHoldMinutes)
+            .put("ch", rule.closeWhenHidden)
+    }
+
+    /** The same settings of a plaintext rule. */
+    private fun plainScreenRules(rule: AppRule): Map<String, Any> = mapOf(
+        "noFloating" to rule.noFloating,
+        "checkPictures" to rule.checkPictures,
+        "pictureLevel" to rule.pictureLevel,
+        "pictureHoldMinutes" to rule.pictureHoldMinutes,
+        "closeWhenHidden" to rule.closeWhenHidden,
+    )
+
+    private fun DocumentSnapshot.withScreenRules(rule: AppRule): AppRule = rule.copy(
+        noFloating = getBoolean("noFloating") ?: false,
+        checkPictures = getBoolean("checkPictures") ?: false,
+        pictureLevel = PictureCheck.level(getLong("pictureLevel")?.toInt() ?: PictureCheck.EXPLICIT),
+        pictureHoldMinutes = PictureCheck.hold(getLong("pictureHoldMinutes")?.toInt() ?: PictureCheck.DEFAULT_HOLD),
+        closeWhenHidden = getBoolean("closeWhenHidden") ?: false,
+    )
 
     private fun DocumentSnapshot.plainAppRule(updatedAt: Long): AppRule {
         @Suppress("UNCHECKED_CAST")
@@ -319,7 +339,7 @@ class FirebaseAppRulesRepository @Inject constructor(
                 daysOfWeek = days,
             )
         }
-        return AppRule(
+        val rule = AppRule(
             packageName = getString("packageName") ?: id,
             appLabel = getString("appLabel") ?: "",
             dailyLimitMinutes = (get("dailyLimitMinutes") as? Long)?.toInt(),
@@ -328,11 +348,8 @@ class FirebaseAppRulesRepository @Inject constructor(
             updatedAtMillis = updatedAt,
             watchEverySeconds = (get("watchEverySeconds") as? Long)?.toInt()?.coerceAtLeast(0) ?: 0,
             scheduleBlocks = getBoolean("scheduleBlocks") ?: false,
-            noFloating = getBoolean("noFloating") ?: false,
-            checkPictures = getBoolean("checkPictures") ?: false,
-            pictureLevel = PictureCheck.level(getLong("pictureLevel")?.toInt() ?: PictureCheck.EXPLICIT),
-            pictureHoldMinutes = PictureCheck.hold(getLong("pictureHoldMinutes")?.toInt() ?: PictureCheck.DEFAULT_HOLD),
         )
+        return withScreenRules(rule)
     }
 
     private companion object {

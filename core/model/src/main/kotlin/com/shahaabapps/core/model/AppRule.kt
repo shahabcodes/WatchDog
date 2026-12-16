@@ -49,6 +49,12 @@ data class AppRule(
     val pictureLevel: Int = PictureCheck.EXPLICIT,
     /** With [checkPictures]: minutes the app stays closed after a picture closed it. */
     val pictureHoldMinutes: Int = PictureCheck.DEFAULT_HOLD,
+    /**
+     * Shield closes the app while it hides its screen from screenshots (a secure
+     * window), as a browser does for a private (incognito) tab. Meant for browsers:
+     * video and banking apps hide their screens too. Ignored while [blocked].
+     */
+    val closeWhenHidden: Boolean = false,
 ) {
     val watched: Boolean get() = !blocked && watchEverySeconds > 0
 }

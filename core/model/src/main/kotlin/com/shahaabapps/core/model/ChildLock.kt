@@ -58,6 +58,8 @@ enum class ChildLockKind {
     APP_NO_FLOATING,
     /** Shield checks an app's screen for explicit pictures and closes it on one. */
     APP_CHECK_PICTURES,
+    /** Shield closes an app while it hides its screen, as a browser does for a private tab. */
+    APP_NO_HIDDEN,
     /** Block every app (bar calls and essentials) during set hours. */
     QUIET_TIME,
     /** Stop an app being installed or updated from outside the Play Store. */
@@ -100,7 +102,7 @@ object ChildLocks {
     private val APP_KINDS = setOf(
         ChildLockKind.APP_BLOCK, ChildLockKind.APP_LIMIT, ChildLockKind.APP_HOURS,
         ChildLockKind.APP_ALLOWED_HOURS, ChildLockKind.APP_SUPERVISE,
-        ChildLockKind.APP_NO_FLOATING, ChildLockKind.APP_CHECK_PICTURES,
+        ChildLockKind.APP_NO_FLOATING, ChildLockKind.APP_CHECK_PICTURES, ChildLockKind.APP_NO_HIDDEN,
     )
 
     /** App rules: blocks, the lower limit, extra hours, and the more frequent supervision. */
@@ -127,6 +129,7 @@ object ChildLocks {
         watchEverySeconds = mergedWatch(watchEverySeconds, lock),
         noFloating = noFloating || lock.kind == ChildLockKind.APP_NO_FLOATING,
         checkPictures = checkPictures || lock.kind == ChildLockKind.APP_CHECK_PICTURES,
+        closeWhenHidden = closeWhenHidden || lock.kind == ChildLockKind.APP_NO_HIDDEN,
         // The stricter level and the longer closed time, of the rule's and the lock's.
         pictureLevel = if (lock.kind == ChildLockKind.APP_CHECK_PICTURES) {
             if (checkPictures) maxOf(pictureLevel, lock.pictureLevel) else lock.pictureLevel
@@ -252,6 +255,8 @@ object ChildLocks {
             ChildLockKind.APP_CHECK_PICTURES -> "Check pictures in $app" to
                 PictureCheck.levelName(lock.pictureLevel) +
                 ": closed for ${minutesLabel(PictureCheck.hold(lock.holdMinutes))} after a picture"
+            ChildLockKind.APP_NO_HIDDEN -> "Turn off private browsing in $app" to
+                "Shield closes it when it hides its screen, as a private tab does. Meant for browsers"
             ChildLockKind.QUIET_TIME -> focusTitle(lock.focusName) to "All apps pause except calls: $hours"
             ChildLockKind.INSTALL_BLOCK -> "Block installing $app" to "Not from outside the Play Store, updates included"
             ChildLockKind.INSTALL_ALL -> "Stop new apps from outside the Play Store" to

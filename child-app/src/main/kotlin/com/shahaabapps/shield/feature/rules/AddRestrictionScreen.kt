@@ -198,4 +198,6 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
 }
 
 /** App restrictions with nothing more to choose once the app is picked. */
-private val NO_DETAILS = setOf(ChildLockKind.APP_BLOCK, ChildLockKind.INSTALL_BLOCK, ChildLockKind.APP_NO_FLOATING)
+private val NO_DETAILS = setOf(
+    ChildLockKind.APP_BLOCK, ChildLockKind.INSTALL_BLOCK, ChildLockKind.APP_NO_FLOATING, ChildLockKind.APP_NO_HIDDEN,
+)

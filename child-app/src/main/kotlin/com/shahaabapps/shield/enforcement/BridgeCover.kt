@@ -13,9 +13,10 @@ import android.view.WindowManager
  * block screen (BlockActivity) is showing. Starting that screen takes about a
  * second, during which a blocked app opened from cold was on screen and usable
  * (seen in the child-bypass test). The cover swallows touches and goes as soon as
- * the block screen is up, or after [MAX_MS] in case it never comes.
+ * the block screen is up, or after [MAX_MS] in case it never comes. "Check
+ * pictures" uses a second one while it takes its second look at a screen.
  */
-internal class BridgeCover(private val context: Context) {
+internal class BridgeCover(private val context: Context, private val maxMs: Long = MAX_MS) {
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private var view: View? = null
@@ -44,7 +45,7 @@ internal class BridgeCover(private val context: Context) {
             if (runCatching { windowManager.addView(v, params) }.isSuccess) view = v
         }
         handler.removeCallbacks(timeout)
-        handler.postDelayed(timeout, MAX_MS)
+        handler.postDelayed(timeout, maxMs)
     }
 
     fun hide() {

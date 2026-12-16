@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.usage
 
 import com.shahaabapps.core.model.AppRule
+import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.model.TimeWindow
 import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
@@ -77,7 +78,12 @@ internal data class RuleDraft(
     val scheduleBlocks: Boolean,
     val noFloating: Boolean = false,
     val checkPictures: Boolean = false,
+    val pictureLevel: Int = PictureCheck.EXPLICIT,
+    val pictureHold: Int = PictureCheck.DEFAULT_HOLD,
 ) {
+    /** The picture settings as they'd be saved: the level and time only count with "Check pictures". */
+    private val pictures get() = if (checkPictures) Triple(true, pictureLevel, pictureHold) else null
+
     /** True when saving this would change the rule (a rate only counts while Supervised; a mode only with times). */
     fun differsFrom(start: RuleDraft): Boolean =
         access != start.access ||
@@ -85,7 +91,7 @@ internal data class RuleDraft(
             limit != start.limit ||
             windows != start.windows ||
             (windows.isNotEmpty() && scheduleBlocks != start.scheduleBlocks) ||
-            (access != Access.BLOCKED && (noFloating != start.noFloating || checkPictures != start.checkPictures))
+            (access != Access.BLOCKED && (noFloating != start.noFloating || pictures != start.pictures))
 
     companion object {
         /** The sheet as it opens on [rule]. */
@@ -97,6 +103,8 @@ internal data class RuleDraft(
             scheduleBlocks = rule?.scheduleBlocks == true,
             noFloating = rule?.noFloating == true,
             checkPictures = rule?.checkPictures == true,
+            pictureLevel = rule?.pictureLevel ?: PictureCheck.EXPLICIT,
+            pictureHold = rule?.pictureHoldMinutes ?: PictureCheck.DEFAULT_HOLD,
         )
     }
 }

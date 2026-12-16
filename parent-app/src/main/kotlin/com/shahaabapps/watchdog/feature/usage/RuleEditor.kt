@@ -42,7 +42,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.AppRule
+import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.model.TimeWindow
 import com.shahaabapps.core.ui.components.AppIcon
@@ -82,6 +84,8 @@ internal fun RuleEditor(
         scheduleBlocks: Boolean,
         noFloating: Boolean,
         checkPictures: Boolean,
+        pictureLevel: Int,
+        pictureHoldMinutes: Int,
     ) -> Unit,
     onRemove: () -> Unit,
     onViewShots: () -> Unit,
@@ -97,10 +101,13 @@ internal fun RuleEditor(
     var scheduleBlocks by remember { mutableStateOf(start.scheduleBlocks) }
     var noFloating by remember { mutableStateOf(start.noFloating) }
     var checkPictures by remember { mutableStateOf(start.checkPictures) }
+    var pictureLevel by remember { mutableIntStateOf(start.pictureLevel) }
+    var pictureHold by remember { mutableIntStateOf(start.pictureHold) }
     var editing by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
     var confirmRemove by remember { mutableStateOf(false) }
     var customLimit by remember { mutableStateOf(false) }
-    val dirty = RuleDraft(access, watchEvery, limit, windows, scheduleBlocks, noFloating, checkPictures).differsFrom(start)
+    val dirty = RuleDraft(access, watchEvery, limit, windows, scheduleBlocks, noFloating, checkPictures, pictureLevel, pictureHold)
+        .differsFrom(start)
     LaunchedEffect(dirty) { onDirtyChange(dirty) }
 
     Column(
@@ -310,6 +317,35 @@ internal fun RuleEditor(
                     trailing = { CupertinoSwitch(checked = checkPictures, onCheckedChange = { checkPictures = it }) },
                 )
             }
+            if (checkPictures) {
+                Text("Close the app on", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    PictureCheck.LEVELS.forEach { (value, text) ->
+                        RuleChip(
+                            selected = pictureLevel == value,
+                            onClick = { pictureLevel = value },
+                            label = text.first,
+                            modifier = Modifier.padding(vertical = 2.dp),
+                        )
+                    }
+                }
+                Text(
+                    PictureCheck.LEVELS[PictureCheck.level(pictureLevel)].second.second,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppTheme.colors.secondaryLabel,
+                )
+                Text("Keep it closed for", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    PictureCheck.HOLD_OPTIONS.forEach { minutes ->
+                        RuleChip(
+                            selected = pictureHold == minutes,
+                            onClick = { pictureHold = minutes },
+                            label = ChildLocks.minutesLabel(minutes),
+                            modifier = Modifier.padding(vertical = 2.dp),
+                        )
+                    }
+                }
+            }
         }
 
         CupertinoPrimaryButton(
@@ -319,7 +355,7 @@ internal fun RuleEditor(
                 // so toggling the block off later restores them (enforcement ignores
                 // them while blocked — RuleEvaluator short-circuits on `blocked`).
                 val watch = if (access == Access.WATCHED) watchEvery else 0
-                onSave(limit, blocked, scheduleOf(windows), watch, scheduleBlocks, noFloating, checkPictures)
+                onSave(limit, blocked, scheduleOf(windows), watch, scheduleBlocks, noFloating, checkPictures, pictureLevel, pictureHold)
             },
             // Nothing to save until something changes; a new app's first save also
             // ends its review, so that one is always on.

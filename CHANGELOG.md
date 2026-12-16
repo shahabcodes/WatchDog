@@ -5,6 +5,18 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.399
+
+- **Check pictures sees more.** Shield now looks at the middle of the screen as well as the top and
+  bottom, and takes a closer look around anything doubtful, so a picture that fills only part of the
+  screen is no longer missed.
+- **Three levels.** Under "Check pictures" you now choose what closes the app: "Explicit only",
+  "Suggestive too" (also people in revealing clothes) or "Strictest" (anything doubtful). The
+  stricter levels close the app on ordinary pictures more often.
+- **How long the app stays closed** after a picture is now a choice per app: 1, 5, 15, 30 or 60
+  minutes. The block screen says how long is left.
+- Both choices are also offered when the restriction is added in Shield.
+
 ## 0.1.398
 
 ### Added

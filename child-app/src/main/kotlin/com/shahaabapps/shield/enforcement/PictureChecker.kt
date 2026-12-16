@@ -30,7 +30,7 @@ internal class PictureChecker(
     /** The screen as a bitmap, or null (hidden = a secure window); called on any thread. */
     private val grab: (onError: (String) -> Unit, onResult: (bitmap: Bitmap?, hidden: Boolean) -> Unit) -> Unit,
     private val classifier: PictureClassifier,
-    private val limits: () -> PictureStreak.Limits = { PictureStreak.Limits() },
+    private val limits: (pkg: String) -> PictureStreak.Limits = { PictureStreak.Limits() },
     /** An explicit picture is on screen in [pkg]. Main thread. */
     private val onHit: (pkg: String) -> Unit,
 ) {
@@ -72,7 +72,7 @@ internal class PictureChecker(
             scope.launch(Dispatchers.Main) {
                 busy.set(false)
                 if (score == null || front() != pkg || !runCatching { enabledFor(pkg) }.getOrDefault(false)) return@launch
-                if (streak.onScore(pkg, score, limits())) {
+                if (streak.onScore(pkg, score, limits(pkg))) {
                     // The app is not named: which apps a child uses is end-to-end encrypted.
                     Diag.info("pictures", "explicit picture on screen, score=${(score * PERCENT).toInt()}")
                     streak.reset()
@@ -112,7 +112,10 @@ internal object PictureHolds {
 
     fun any(): Boolean = until.isNotEmpty()
 
-    fun held(pkg: String, nowElapsedMs: Long): Boolean = (until[pkg] ?: 0L) > nowElapsedMs
+    fun held(pkg: String, nowElapsedMs: Long): Boolean = remainingMs(pkg, nowElapsedMs) > 0
+
+    /** How much longer [pkg] stays closed; 0 when it isn't held. */
+    fun remainingMs(pkg: String, nowElapsedMs: Long): Long = ((until[pkg] ?: 0L) - nowElapsedMs).coerceAtLeast(0)
 
     fun clear() {
         until = emptyMap()
@@ -155,5 +158,10 @@ internal class PictureStreak {
         const val THRESHOLD = 0.8f
         const val SURE = 0.97f
         const val NEEDED = 2
+
+        /** The limits for each level of AppRule.pictureLevel: explicit only, suggestive too, strictest. */
+        private val LEVELS = listOf(Limits(), Limits(threshold = 0.6f, sure = 0.9f), Limits(threshold = 0.4f, sure = 0.75f))
+
+        fun limitsFor(level: Int): Limits = LEVELS[level.coerceIn(0, LEVELS.lastIndex)]
     }
 }

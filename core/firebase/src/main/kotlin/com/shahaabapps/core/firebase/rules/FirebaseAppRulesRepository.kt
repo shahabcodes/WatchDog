@@ -14,6 +14,7 @@ import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.DayTime
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.IsoDays
+import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.model.TimeWindow
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +79,8 @@ class FirebaseAppRulesRepository @Inject constructor(
                 .put("sb", rule.scheduleBlocks)
                 .put("nf", rule.noFloating)
                 .put("cp", rule.checkPictures)
+                .put("pl", rule.pictureLevel)
+                .put("ph", rule.pictureHoldMinutes)
                 .put(
                     "sch",
                     JSONArray().apply {
@@ -110,6 +113,8 @@ class FirebaseAppRulesRepository @Inject constructor(
                         "scheduleBlocks" to rule.scheduleBlocks,
                         "noFloating" to rule.noFloating,
                         "checkPictures" to rule.checkPictures,
+                        "pictureLevel" to rule.pictureLevel,
+                        "pictureHoldMinutes" to rule.pictureHoldMinutes,
                         "updatedAtMillis" to System.currentTimeMillis(),
                         "schedule" to rule.schedule.map { window ->
                             mapOf(
@@ -296,6 +301,8 @@ class FirebaseAppRulesRepository @Inject constructor(
             scheduleBlocks = json.optBoolean("sb", false),
             noFloating = json.optBoolean("nf", false),
             checkPictures = json.optBoolean("cp", false),
+            pictureLevel = PictureCheck.level(json.optInt("pl", PictureCheck.EXPLICIT)),
+            pictureHoldMinutes = PictureCheck.hold(json.optInt("ph", PictureCheck.DEFAULT_HOLD)),
         )
     }
 
@@ -323,6 +330,8 @@ class FirebaseAppRulesRepository @Inject constructor(
             scheduleBlocks = getBoolean("scheduleBlocks") ?: false,
             noFloating = getBoolean("noFloating") ?: false,
             checkPictures = getBoolean("checkPictures") ?: false,
+            pictureLevel = PictureCheck.level(getLong("pictureLevel")?.toInt() ?: PictureCheck.EXPLICIT),
+            pictureHoldMinutes = PictureCheck.hold(getLong("pictureHoldMinutes")?.toInt() ?: PictureCheck.DEFAULT_HOLD),
         )
     }
 

@@ -56,8 +56,10 @@ internal class BlockDecider(
     /** "Check pictures" closed the app a moment ago: it stays closed for a short while. */
     private fun pictureHold(packageName: String): BlockDecision? {
         // any() first: unit tests run without Android's clock.
-        if (!PictureHolds.any() || !PictureHolds.held(packageName, SystemClock.elapsedRealtime())) return null
-        return BlockDecision(appLabelFor(packageName), PICTURE_REASON, BlockAttemptReason.PICTURE)
+        if (!PictureHolds.any()) return null
+        val left = PictureHolds.remainingMs(packageName, SystemClock.elapsedRealtime())
+        if (left <= 0) return null
+        return BlockDecision(appLabelFor(packageName), pictureReason(left), BlockAttemptReason.PICTURE)
     }
 
     /**

@@ -20,10 +20,12 @@ internal object PictureDebug {
         if (debuggable(context)) Log.d("ShieldPictures", message)
     }
 
-    fun limits(context: Context): PictureStreak.Limits {
+    /** The limits for an app whose rule has this [level]. */
+    fun limits(context: Context, level: Int = 0): PictureStreak.Limits {
         val threshold = if (debuggable(context)) {
             runCatching { Settings.Global.getString(context.contentResolver, KEY)?.toFloatOrNull() }.getOrNull()
         } else null
-        return if (threshold == null) PictureStreak.Limits() else PictureStreak.Limits(threshold = threshold, sure = threshold)
+        if (threshold == null) return PictureStreak.limitsFor(level)
+        return PictureStreak.Limits(threshold = threshold, sure = threshold)
     }
 }

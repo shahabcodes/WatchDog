@@ -102,6 +102,9 @@ def child_check_pictures(ctx: Context) -> None:
     dev.tap(Sel(text="Search apps"))
     dev.type_text(label)
     dev.tap(Sel(text=pkg), timeout=20)
+    dev.tap(Sel(text="Suggestive too"))
+    dev.tap(Sel(text="5 min"))
+    dev.tap(Sel(text="Continue"))
     dialog = dev.wait_for(Sel(text_regex=r"^Check pictures in .+\?$"))
     title = dialog.text[:-1]
     doc_id = _confirm_add(ctx, before, "APP_CHECK_PICTURES")

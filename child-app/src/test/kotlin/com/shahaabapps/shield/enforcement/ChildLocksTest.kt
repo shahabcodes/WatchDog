@@ -145,6 +145,10 @@ class ChildLocksTest {
         val lock = ChildLock(kind = ChildLockKind.APP_CHECK_PICTURES, packageName = tiktok)
         val rule = ChildLocks.applyToRules(listOf(AppRule(packageName = tiktok)), listOf(lock)).single()
         assertTrue(rule.checkPictures)
+        // The stricter level and the longer closed time win, whoever set them.
+        val parent = AppRule(packageName = tiktok, checkPictures = true, pictureLevel = 1, pictureHoldMinutes = 30)
+        val both = ChildLocks.applyToRules(listOf(parent), listOf(lock.copy(pictureLevel = 2, holdMinutes = 5))).single()
+        assertEquals(2 to 30, both.pictureLevel to both.pictureHoldMinutes)
         assertFalse(rule.blocked)
         assertFalse(rule.noFloating)
     }

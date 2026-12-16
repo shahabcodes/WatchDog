@@ -52,6 +52,7 @@ import com.shahaabapps.core.model.ChildLockKind
 import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.model.FocusName
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.model.ProtectionLock
 import com.shahaabapps.core.model.ProtectionSettings
 import com.shahaabapps.core.model.TimeWindow
@@ -298,6 +299,46 @@ internal fun SuperviseDetails(app: InstalledApp?, onDone: (Int) -> Unit) {
             color = AppTheme.colors.secondaryLabel,
         )
         CupertinoPrimaryButton(text = "Continue", onClick = { onDone(seconds) }, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** "Check pictures": how readily a picture counts, and how long the app then stays closed. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PictureDetails(app: InstalledApp?, onDone: (level: Int, holdMinutes: Int) -> Unit) {
+    var level by remember { mutableIntStateOf(PictureCheck.EXPLICIT) }
+    var minutes by remember { mutableIntStateOf(PictureCheck.DEFAULT_HOLD) }
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        AppHeader(app)
+        SectionHeader(text = "Close the app on", modifier = Modifier.padding(start = Spacing.md))
+        CupertinoCard {
+            PictureCheck.LEVELS.forEachIndexed { i, (value, text) ->
+                CupertinoListRow(
+                    title = text.first,
+                    subtitle = text.second,
+                    showDivider = i < PictureCheck.LEVELS.lastIndex,
+                    onClick = { level = value },
+                    trailing = {
+                        if (value == level) Icon(Icons.Filled.Check, contentDescription = "Chosen", tint = AppTheme.colors.accent)
+                    },
+                )
+            }
+        }
+        SectionHeader(text = "Keep it closed for", modifier = Modifier.padding(start = Spacing.md))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            PictureCheck.HOLD_OPTIONS.forEach { m ->
+                Chip(text = ChildLocks.minutesLabel(m), selected = m == minutes, onClick = { minutes = m })
+            }
+        }
+        Text(
+            "Shield checks the screen on this phone while the app is open. No picture leaves the phone.",
+            style = MaterialTheme.typography.bodySmall,
+            color = AppTheme.colors.secondaryLabel,
+        )
+        CupertinoPrimaryButton(text = "Continue", onClick = { onDone(level, minutes) }, modifier = Modifier.fillMaxWidth())
     }
 }
 

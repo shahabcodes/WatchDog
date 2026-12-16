@@ -32,3 +32,6 @@ firestore-debug.log
 tools/e2e/.env
 tools/e2e/out/
 __pycache__/
+
+# Pictures for tools/picture-model/evaluate.py: never committed.
+tools/picture-model/samples/

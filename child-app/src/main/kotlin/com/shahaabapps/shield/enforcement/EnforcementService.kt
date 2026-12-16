@@ -16,6 +16,7 @@ import com.shahaabapps.core.firebase.screenshot.ScreenshotRepository
 import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
 import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.firebase.watch.WatchShotRepository
+import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.shield.install.InstallScreen
 import com.shahaabapps.shield.location.GeofenceSyncService
 import com.shahaabapps.shield.location.LocationFlushWorker
@@ -177,15 +178,16 @@ class EnforcementService : AccessibilityService() {
             },
             grab = { onError, onResult -> grabber.grabBitmap(PICTURE_MAX_WIDTH, onError, onResult) },
             classifier = PictureClassifier(this),
-            limits = { PictureDebug.limits(this) },
+            limits = { pkg -> PictureDebug.limits(this, inputs.rulesByPackage[pkg]?.pictureLevel ?: 0) },
             onHit = ::onExplicitPicture,
         )
     }
 
-    /** Closes [pkg] (block screen) and keeps it closed for a moment; the parents get an alert. */
+    /** Closes [pkg] (block screen) and keeps it closed for the rule's time; the parents get an alert. */
     private fun onExplicitPicture(pkg: String) {
         val now = SystemClock.elapsedRealtime()
-        PictureHolds.hold(pkg, now + PICTURE_HOLD_MS, now)
+        val minutes = PictureCheck.hold(inputs.rulesByPackage[pkg]?.pictureHoldMinutes ?: PictureCheck.DEFAULT_HOLD)
+        PictureHolds.hold(pkg, now + minutes * MS_PER_MINUTE, now)
         windowGuard.invalidate()
         windowScans.request()
         enforce(pkg)
@@ -369,7 +371,7 @@ class EnforcementService : AccessibilityService() {
         private const val PICTURE_MAX_WIDTH = 540
 
         /** How long an app stays closed after "Check pictures" closed it. */
-        private const val PICTURE_HOLD_MS = 60_000L
+        private const val MS_PER_MINUTE = 60_000L
         private const val WATCH_QUALITY = 60
 
         /** A new app awaiting review: one screenshot a minute. */

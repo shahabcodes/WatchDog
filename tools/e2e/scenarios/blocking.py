@@ -4,6 +4,7 @@ Block-screen texts: S/enforcement/BlockText.kt (blockTitle / blockMessage).
 """
 from __future__ import annotations
 
+import os
 import time
 
 from harness.apps import BLOCK_ACTIVITY, expect_blocked, expect_opens, open_parent, parent_tab, pick_apps, target_app
@@ -204,3 +205,38 @@ def check_pictures(ctx: Context) -> None:
     expect_blocked(ctx, pkg, Sel(text_contains="because of a picture on screen"), timeout=15)
     dev.home()
     expect_opens(ctx, pkg, hold=6, timeout=120)
+
+
+@test("check_pictures_closes_app_on_a_supplied_picture")
+def check_pictures_supplied(ctx: Context) -> None:
+    """A real picture, shown full screen in the Floater test app, closes it for the rule's time.
+
+    The suite holds no such picture: give one with E2E_PICTURE=<path to a jpg> (a
+    screenshot of a feed, or the picture itself) and, when it should only count on
+    a stricter level, E2E_PICTURE_LEVEL=1 or 2. Skipped without it.
+    """
+    dev = ctx.child
+    picture = os.environ.get("E2E_PICTURE", "")
+    if not picture or not os.path.isfile(picture):
+        ctx.skip("set E2E_PICTURE to a picture that should close the app")
+    if FLOATER not in dev.adb.shell("pm list packages"):
+        ctx.skip("the Floater test app isn't installed (tools/e2e/fixtures/floater)")
+    level = int(os.environ.get("E2E_PICTURE_LEVEL", "0"))
+    dev.adb.shell(f"settings delete global {PICTURE_THRESHOLD}")
+    dev.adb.run("push", picture, "/data/local/tmp/picture.jpg")
+    dev.adb.shell(f"run-as {FLOATER} cp /data/local/tmp/picture.jpg files/picture.jpg")
+    dev.adb.shell(f"am force-stop {FLOATER}")
+    try:
+        # A freshly installed test app would wait for review as a new app.
+        seed_protection(ctx, blockNewApps=False)
+        seed_rule(ctx, FLOATER, "Floater", check_pictures=True, picture_level=level, picture_hold=5)
+        time.sleep(5)
+        dev.home()
+        dev.launch(FLOATER)
+        # No UI dumps while waiting (see check_pictures above).
+        wait_until(lambda: dev.top_component()[1].endswith(BLOCK_ACTIVITY), ctx.t(45), 1.0, "the app to be closed")
+        dev.wait_for(Sel(text_contains="You can open it again in 5 min."))
+    finally:
+        dev.adb.shell(f"run-as {FLOATER} rm -f files/picture.jpg")
+        dev.adb.shell("rm -f /data/local/tmp/picture.jpg")
+        dev.adb.shell(f"am force-stop {FLOATER}")

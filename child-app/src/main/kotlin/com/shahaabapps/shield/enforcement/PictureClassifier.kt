@@ -14,7 +14,9 @@ import kotlin.math.exp
  * Scores a picture for explicit content, on this phone only (nothing is sent
  * anywhere). The model is Marqo's nsfw-image-detection-384 (Apache 2.0), a small
  * vision transformer, run with ONNX Runtime. It is loaded on first use and takes
- * 384 x 384 pixels, so a tall screen is checked as two squares (top and bottom).
+ * 384 x 384 pixels, so a tall screen is checked as three squares (top, middle and
+ * bottom). A picture that fills only part of a square scores low, so when one
+ * looks doubtful the screen around it is checked again in smaller, closer squares.
  */
 internal class PictureClassifier(private val context: Context) {
     private var session: OrtSession? = null
@@ -26,7 +28,12 @@ internal class PictureClassifier(private val context: Context) {
     @Synchronized
     fun score(bitmap: Bitmap): Float? {
         val model = open() ?: return null
-        return runCatching { squares(bitmap).maxOf { scoreSquare(model, bitmap, it) } }
+        return runCatching {
+            val first = squares(bitmap.width, bitmap.height).map { it to scoreSquare(model, bitmap, it) }
+            val (square, best) = first.maxByOrNull { it.second } ?: return null
+            if (best < LOOK_CLOSER || best >= SURE) return best
+            maxOf(best, closer(bitmap.width, bitmap.height, square).maxOf { scoreSquare(model, bitmap, it) })
+        }
             .onFailure { Diag.warn("pictures", "model run failed", it) }
             .getOrNull()
     }
@@ -98,14 +105,44 @@ internal class PictureClassifier(private val context: Context) {
         private const val GREEN_SHIFT = 8
         private const val BYTE = 0xFF
 
-        /** The squares a [width] x [height] picture is checked as: one, or both ends of the long side. */
+        /** A first score from here on gets the closer look. */
+        private const val LOOK_CLOSER = 0.3f
+
+        /** The closer squares' side, as a share of the first ones': three quarters. */
+        private const val CLOSER_NUM = 3
+        private const val CLOSER_DEN = 4
+
+        /** A first score this high needs no closer look. */
+        private const val SURE = 0.97f
+
+        /** The squares a [width] x [height] picture is first checked as: the start, middle and end of the long side. */
         fun squares(width: Int, height: Int): List<Square> {
             val side = minOf(width, height)
             if (side <= 0) return emptyList()
-            return listOf(Square(0, 0, side), Square(width - side, height - side, side)).distinct()
+            val spare = maxOf(width, height) - side
+            return listOf(0, spare / 2, spare).distinct().map { square(width, height, it, 0, side) }
         }
 
-        private fun squares(bitmap: Bitmap) = squares(bitmap.width, bitmap.height)
+        /**
+         * Smaller squares (three quarters of the side) over [doubtful] and a
+         * quarter of a side beyond each end of it, half overlapping: a picture
+         * that was a part of the first square fills more of one of these.
+         */
+        fun closer(width: Int, height: Int, doubtful: Square): List<Square> {
+            val side = minOf(width, height)
+            val small = side * CLOSER_NUM / CLOSER_DEN
+            val margin = side - small
+            if (small <= 0) return emptyList()
+            val along = if (height >= width) doubtful.y else doubtful.x
+            val last = (along + side + margin - small).coerceAtMost(maxOf(width, height) - small)
+            val first = (along - margin).coerceIn(0, last)
+            val steps = (first until last step maxOf(1, small / 2)) + last
+            return steps.flatMap { a -> listOf(0, side - small).map { across -> square(width, height, a, across, small) } }.distinct()
+        }
+
+        /** A square [along] the long side and [across] the short one. */
+        private fun square(width: Int, height: Int, along: Int, across: Int, side: Int) =
+            if (height >= width) Square(across, along, side) else Square(along, across, side)
 
         /** ARGB pixels to the model's input: red, green, blue planes, each value scaled to -1..1. */
         fun fillInput(argb: IntArray, out: FloatBuffer) {

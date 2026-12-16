@@ -72,6 +72,8 @@ def seed_rule(
     watch_every: int = 0,
     no_floating: bool = False,
     check_pictures: bool = False,
+    picture_level: int = 0,
+    picture_hold: int = 1,
 ) -> None:
     """Writes a plaintext app rule; the app's previous rule docs come back afterwards.
 
@@ -91,6 +93,8 @@ def seed_rule(
         "scheduleBlocks": schedule_blocks,
         "noFloating": no_floating,
         "checkPictures": check_pictures,
+        "pictureLevel": picture_level,
+        "pictureHoldMinutes": picture_hold,
         "updatedAtMillis": now_ms(),
         "schedule": schedule or [],
     })

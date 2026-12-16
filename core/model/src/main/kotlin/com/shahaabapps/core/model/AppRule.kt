@@ -45,8 +45,37 @@ data class AppRule(
      * the phone but the alert. Ignored while [blocked].
      */
     val checkPictures: Boolean = false,
+    /** With [checkPictures]: how readily a picture counts ([PictureCheck.LEVELS]). */
+    val pictureLevel: Int = PictureCheck.EXPLICIT,
+    /** With [checkPictures]: minutes the app stays closed after a picture closed it. */
+    val pictureHoldMinutes: Int = PictureCheck.DEFAULT_HOLD,
 ) {
     val watched: Boolean get() = !blocked && watchEverySeconds > 0
+}
+
+/** The choices for "Check pictures" ([AppRule.checkPictures]), the same in Shield and Watch Dog. */
+object PictureCheck {
+    const val EXPLICIT = 0
+    const val SUGGESTIVE = 1
+    const val STRICTEST = 2
+    const val DEFAULT_HOLD = 1
+    private const val MAX_HOLD = DayTime.MINUTES_PER_DAY
+
+    /** Each level: its name, and what it closes the app on. */
+    val LEVELS = listOf(
+        EXPLICIT to ("Explicit only" to "Nudity and sex."),
+        SUGGESTIVE to ("Suggestive too" to "Also people in revealing clothes. Some ordinary pictures will close the app."),
+        STRICTEST to ("Strictest" to "Anything that looks doubtful. Ordinary pictures of people will often close the app."),
+    )
+
+    /** Minutes the app can stay closed after a picture. */
+    val HOLD_OPTIONS = listOf(1, 5, 15, 30, 60)
+
+    fun level(value: Int): Int = value.coerceIn(EXPLICIT, STRICTEST)
+
+    fun hold(minutes: Int): Int = minutes.coerceIn(DEFAULT_HOLD, MAX_HOLD)
+
+    fun levelName(level: Int): String = LEVELS[level(level)].second.first
 }
 
 /**

@@ -146,6 +146,15 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
                         watchEverySeconds = seconds,
                     )
                 }
+                ChildLockKind.APP_CHECK_PICTURES -> PictureDetails(app) { level, minutes ->
+                    pending = ChildLock(
+                        kind = k,
+                        packageName = app?.packageName.orEmpty(),
+                        appLabel = app?.label.orEmpty(),
+                        pictureLevel = level,
+                        holdMinutes = minutes,
+                    )
+                }
                 ChildLockKind.PROTECTION -> ProtectionDetails(state.protection, state.locks) { p ->
                     pending = ChildLock(kind = k, protection = p)
                 }
@@ -178,6 +187,4 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
 }
 
 /** App restrictions with nothing more to choose once the app is picked. */
-private val NO_DETAILS = setOf(
-    ChildLockKind.APP_BLOCK, ChildLockKind.INSTALL_BLOCK, ChildLockKind.APP_NO_FLOATING, ChildLockKind.APP_CHECK_PICTURES,
-)
+private val NO_DETAILS = setOf(ChildLockKind.APP_BLOCK, ChildLockKind.INSTALL_BLOCK, ChildLockKind.APP_NO_FLOATING)

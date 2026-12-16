@@ -12,6 +12,7 @@ import com.shahaabapps.core.model.ChildLockKind
 import com.shahaabapps.core.model.DayTime
 import com.shahaabapps.core.model.FocusName
 import com.shahaabapps.core.model.IsoDays
+import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.model.ProtectionLock
 import com.shahaabapps.core.model.TimeWindow
 import kotlinx.coroutines.channels.awaitClose
@@ -105,6 +106,8 @@ class FirebaseChildLockRepository @Inject constructor(
             .put("protection", lock.protection.name)
             .put("focusName", lock.focusName.name)
             .put("watchEverySeconds", lock.watchEverySeconds)
+            .put("pictureLevel", lock.pictureLevel)
+            .put("holdMinutes", lock.holdMinutes)
 
         fun decode(id: String, json: JSONObject, createdAtMillis: Long): ChildLock? {
             val kind = ChildLockKind.of(json.optString("kind")) ?: return null
@@ -125,6 +128,8 @@ class FirebaseChildLockRepository @Inject constructor(
                 protection = ProtectionLock.of(json.optString("protection")) ?: ProtectionLock.LOCK_SETTINGS,
                 focusName = FocusName.of(json.optString("focusName")),
                 watchEverySeconds = json.optInt("watchEverySeconds", 0).coerceAtLeast(0),
+                pictureLevel = PictureCheck.level(json.optInt("pictureLevel", PictureCheck.EXPLICIT)),
+                holdMinutes = PictureCheck.hold(json.optInt("holdMinutes", PictureCheck.DEFAULT_HOLD)),
             )
         }
     }

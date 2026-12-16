@@ -1,5 +1,6 @@
 package com.shahaabapps.shield.enforcement
 
+import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
@@ -45,7 +46,7 @@ internal fun blockTitle(variant: BlockVariant, label: String): String = when (va
  * shown as-is).
  */
 internal fun blockMessage(variant: BlockVariant, label: String, reason: String): String = when {
-    isPictureBlock(reason) -> "Shield closed $label because of a picture on screen. You can open it again in a minute."
+    isPictureBlock(reason) -> "Shield closed $label because of a picture on screen.${reason.removePrefix(PICTURE_REASON)}"
     isInstallBlock(reason) ->
         "$label didn't come from the Play Store, so it's off for now. You can ask your parent for it below."
     reason.startsWith("This new app") -> "$label is new, so it waits for your parent to say yes. You can ask them below."
@@ -72,7 +73,15 @@ internal fun isInstallBlock(reason: String?): Boolean = reason == INSTALL_GUARD_
 /** Why "Check pictures" closed an app (EnforcementService's block reason). */
 internal const val PICTURE_REASON = "A picture on screen isn't allowed."
 
-internal fun isPictureBlock(reason: String?): Boolean = reason == PICTURE_REASON
+private const val MS_PER_MINUTE = 60_000L
+
+/** [PICTURE_REASON] with how long the app stays closed (whole minutes, rounded up). */
+internal fun pictureReason(leftMs: Long): String {
+    val minutes = ((leftMs + MS_PER_MINUTE - 1) / MS_PER_MINUTE).toInt().coerceAtLeast(1)
+    return "$PICTURE_REASON You can open it again in ${ChildLocks.minutesLabel(minutes)}."
+}
+
+internal fun isPictureBlock(reason: String?): Boolean = reason?.startsWith(PICTURE_REASON) == true
 
 /** The request the "Ask…" button sends to the parent for this kind of block. */
 internal fun askRequestFor(variant: BlockVariant, pkg: String, label: String, reason: String? = null): TimeRequest = when {

@@ -26,6 +26,10 @@ data class ChildLock(
     val focusName: FocusName = FocusName.QUIET,
     /** [ChildLockKind.APP_SUPERVISE]: a screenshot in every this many seconds of use. */
     val watchEverySeconds: Int = 0,
+    /** [ChildLockKind.APP_CHECK_PICTURES]: how readily a picture counts ([PictureCheck.LEVELS]). */
+    val pictureLevel: Int = PictureCheck.EXPLICIT,
+    /** [ChildLockKind.APP_CHECK_PICTURES]: minutes the app stays closed after a picture. */
+    val holdMinutes: Int = PictureCheck.DEFAULT_HOLD,
 )
 
 enum class FocusName {
@@ -120,6 +124,13 @@ object ChildLocks {
         watchEverySeconds = mergedWatch(watchEverySeconds, lock),
         noFloating = noFloating || lock.kind == ChildLockKind.APP_NO_FLOATING,
         checkPictures = checkPictures || lock.kind == ChildLockKind.APP_CHECK_PICTURES,
+        // The stricter level and the longer closed time, of the rule's and the lock's.
+        pictureLevel = if (lock.kind == ChildLockKind.APP_CHECK_PICTURES) {
+            if (checkPictures) maxOf(pictureLevel, lock.pictureLevel) else lock.pictureLevel
+        } else pictureLevel,
+        pictureHoldMinutes = if (lock.kind == ChildLockKind.APP_CHECK_PICTURES) {
+            if (checkPictures) maxOf(pictureHoldMinutes, lock.holdMinutes) else lock.holdMinutes
+        } else pictureHoldMinutes,
         // A new restriction voids an older approval, as a parent's change does.
         updatedAtMillis = maxOf(updatedAtMillis, lock.createdAtMillis),
     )
@@ -197,7 +208,9 @@ object ChildLocks {
             ChildLockKind.APP_ALLOWED_HOURS -> "$app only at set hours" to "Open $hours"
             ChildLockKind.APP_SUPERVISE -> "Supervise $app" to "Screenshots ${watchLabel(lock.watchEverySeconds)} while it's used"
             ChildLockKind.APP_NO_FLOATING -> "Turn off $app's floating player" to "It still opens full screen"
-            ChildLockKind.APP_CHECK_PICTURES -> "Check pictures in $app" to "Shield closes it when an explicit picture is on screen"
+            ChildLockKind.APP_CHECK_PICTURES -> "Check pictures in $app" to
+                PictureCheck.levelName(lock.pictureLevel) +
+                ": closed for ${minutesLabel(PictureCheck.hold(lock.holdMinutes))} after a picture"
             ChildLockKind.QUIET_TIME -> focusTitle(lock.focusName) to "All apps pause except calls: $hours"
             ChildLockKind.INSTALL_BLOCK -> "Block installing $app" to "Not from outside the Play Store, updates included"
             ChildLockKind.INSTALL_ALL -> "Stop new apps from outside the Play Store" to

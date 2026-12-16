@@ -1,5 +1,6 @@
 package com.shahaabapps.shield.enforcement
 
+import com.shahaabapps.shield.enforcement.PictureClassifier.Companion.closer
 import com.shahaabapps.shield.enforcement.PictureClassifier.Companion.explicitProbability
 import com.shahaabapps.shield.enforcement.PictureClassifier.Companion.fillInput
 import com.shahaabapps.shield.enforcement.PictureClassifier.Companion.squares
@@ -60,11 +61,44 @@ class PictureCheckTest {
     }
 
     @Test
-    fun `a tall screen is checked as its top and bottom squares`() {
-        assertEquals(listOf(Square(0, 0, 540), Square(0, 660, 540)), squares(540, 1200))
-        assertEquals(listOf(Square(0, 0, 540), Square(660, 0, 540)), squares(1200, 540))
+    fun `a tall screen is checked as its top, middle and bottom squares`() {
+        assertEquals(listOf(Square(0, 0, 540), Square(0, 330, 540), Square(0, 660, 540)), squares(540, 1200))
+        assertEquals(listOf(Square(0, 0, 540), Square(330, 0, 540), Square(660, 0, 540)), squares(1200, 540))
         assertEquals(listOf(Square(0, 0, 384)), squares(384, 384))
         assertTrue(squares(0, 100).isEmpty())
+    }
+
+    @Test
+    fun `a doubtful square is checked again in smaller squares around it`() {
+        val close = closer(540, 1200, Square(0, 330, 540))
+        assertTrue(close.all { it.side == 405 && it.x in setOf(0, 135) })
+        assertEquals(listOf(195, 397, 599, 600), close.map { it.y }.distinct())
+        // Stays on the screen at either end, and works sideways too.
+        assertTrue(closer(540, 1200, Square(0, 0, 540)).all { it.y >= 0 })
+        assertTrue(closer(540, 1200, Square(0, 660, 540)).all { it.y + it.side <= 1200 })
+        assertTrue(closer(1200, 540, Square(330, 0, 540)).all { it.x + it.side <= 1200 && it.y in setOf(0, 135) })
+    }
+
+    @Test
+    fun `each level counts lower scores than the one before`() {
+        fun twice(score: Float, level: Int) =
+            PictureStreak().run { onScore("a", score, PictureStreak.limitsFor(level)); onScore("a", score, PictureStreak.limitsFor(level)) }
+        assertEquals(listOf(false, true, true), (0..2).map { twice(0.7f, it) })
+        assertEquals(listOf(false, false, true), (0..2).map { twice(0.5f, it) })
+        assertEquals(listOf(false, false, false), (0..2).map { twice(0.3f, it) })
+        // One frame is enough once the level's "sure" score is reached.
+        assertEquals(listOf(false, true, true), (0..2).map { PictureStreak().onScore("a", 0.92f, PictureStreak.limitsFor(it)) })
+        assertEquals(PictureStreak.limitsFor(2), PictureStreak.limitsFor(9))
+    }
+
+    @Test
+    fun `the block screen says how long the app stays closed`() {
+        assertTrue(isPictureBlock(pictureReason(60_000)))
+        assertTrue(pictureReason(60_000).endsWith("You can open it again in 1 min."))
+        assertTrue(pictureReason(4 * 60_000 + 1).endsWith("in 5 min."))
+        assertTrue(pictureReason(60 * 60_000).endsWith("in 1 h."))
+        assertEquals(240_000, PictureHolds.run { clear(); hold(app, 300_000, 0); remainingMs(app, 60_000) })
+        PictureHolds.clear()
     }
 
     @Test

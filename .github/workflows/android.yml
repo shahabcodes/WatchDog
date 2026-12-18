@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_21_X64" PATH="$JAVA_HOME_21_X64/bin:$PATH"
           java -version
-          npm install -g firebase-tools --no-audit --no-fund
+          npm install -g firebase-tools@15 --no-audit --no-fund
           npm ci --prefix firebase/rules-tests --no-audit --no-fund
           firebase emulators:exec --only firestore,storage --project demo-ci "npm --prefix firebase/rules-tests test"
 

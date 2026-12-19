@@ -6,6 +6,7 @@ const SETUP_GRACE_MS = 15 * 60 * 1000;
 // "your child" → "Your child"; zone offsets and labels (pure helpers, unit-tested).
 const { capitalize } = require("./lib/text");
 const { offsetMinutes, zoneLabel } = require("./lib/zone");
+const { updateAlerts } = require("./lib/update");
 /**
  * Tamper alerts. A parental-control app can't stop every way of switching it off
  * on a child's phone, so the parent must at least be told (each alert can be
@@ -15,6 +16,8 @@ const { offsetMinutes, zoneLabel } = require("./lib/zone");
  *    service, usage access, device admin) flip from on to off, push the parents.
  *    It also stamps each heartbeat with SERVER time in childMonitor/{childId}
  *    (server-only), so a child moving the phone's clock can't fake liveness.
+ *    And it reports when Shield is updated, goes back to an older version, or
+ *    is signed with a different key (lib/update.js).
  *  - checkStaleChildren: every 15 minutes, alert once when a supervised phone
  *    hasn't checked in for STALE_MS (off, no signal, or Shield removed), and once
  *    when the phone has been on a different time zone than the child's home zone
@@ -171,6 +174,11 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
       `Shield protection changed on ${childName}'s phone`,
       `On ${childName}'s phone, ${turnedOff.join("; ")}. Open Watch Dog to check.`,
     ));
+  }
+  // Shield updated, rolled back, or signed with another key (lib/update.js).
+  const updates = updateAlerts(beforeGuard, afterGuard, childName);
+  if (updates.length > 0 && (switches || await alertSwitches(childId)).protectionOff) {
+    updates.forEach((u) => work.push(pairing.notifyParents(parents, u.title, u.body)));
   }
   await Promise.all(work.map((p) => p.catch((e) => console.error("watchChildGuard", e))));
 });

@@ -162,6 +162,15 @@ data class DevicePermissions(
     /** The app's background activity is restricted by the system. */
     val backgroundRestricted: Boolean = false,
     val reportedAtMillis: Long = 0L,
+    // --- which Shield is installed, so the parent is told when it changes ---
+    /** Shield's build number (0 = not reported). */
+    val appVersion: Int = 0,
+    /** Shield's version as shown to people, e.g. "0.1.406". */
+    val appVersionName: String = "",
+    /** SHA-256 of the certificate Shield is signed with (hex), "" if unreadable. */
+    val signer: String = "",
+    /** This build changed the code that applies or removes restrictions. */
+    val restrictionChange: Boolean = false,
 )
 
 /**

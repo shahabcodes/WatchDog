@@ -5,6 +5,22 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.407
+
+- **Watch Dog is told when Shield changes.** Shield reports its version and the key it is signed
+  with. Parents get an alert when Shield is updated (saying whether the update changes how
+  restrictions are applied or removed), when it goes back to an older version, and when it is
+  signed with a different key. These use the "Protection turned off" alert switch.
+- **Releases say whether they touch restrictions.** Each build is compared with the last release;
+  the release notes start with "does not change how restrictions work" or "CHANGES how
+  restrictions are applied or removed" and the files that changed.
+- **Signing moved to its own approval-gated step.** The apps are signed and published by a
+  separate `release` job that can be set to wait for the supervisor's approval and a waiting
+  period. Builds from other branches are never signed with the release key.
+  `docs/supervisor-handover.md` has the steps to hand the repository, the key and the server to
+  the supervisor.
+- The build pins the Firebase tools to version 15 (version 16 needs Java 25).
+
 ## 0.1.401
 
 - **Turn off private browsing, per app.** New switch "Close when the screen is hidden" in an app's

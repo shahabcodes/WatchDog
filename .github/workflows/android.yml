@@ -24,6 +24,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Does this build change the code that applies or removes restrictions?
+      # Compared with the last published release (the `latest` tag). The answer is
+      # built into Shield (Watch Dog then tells the parent when the phone updates)
+      # and written into the release notes. tools/release/restriction-check.sh
+      # lists what counts; the script and this workflow are on that list.
+      - name: Check for restriction changes
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "+refs/tags/latest:refs/tags/latest" || echo "No previous release tag."
+          bash tools/release/restriction-check.sh latest > "$RUNNER_TEMP/restriction-files.txt"
+          if [ -s "$RUNNER_TEMP/restriction-files.txt" ]; then
+            echo "RESTRICTION_CHANGE=true" >> "$GITHUB_ENV"
+            {
+              echo "## ⚠️ This update CHANGES how restrictions are applied or removed"
+              echo
+              echo "Ask what changed before approving or installing it. Files that changed:"
+              echo
+              sed 's/^/- `/; s/$/`/' "$RUNNER_TEMP/restriction-files.txt"
+            } > "$RUNNER_TEMP/restriction-note.md"
+          else
+            echo "RESTRICTION_CHANGE=false" >> "$GITHUB_ENV"
+            echo "## ✅ This update does not change how restrictions work" > "$RUNNER_TEMP/restriction-note.md"
+          fi
+          cat "$RUNNER_TEMP/restriction-note.md" | tee -a "$GITHUB_STEP_SUMMARY"
+
       # 17 builds the apps (the last listed is the default); 21 is for the
       # Firebase emulators, which no longer run on older Java.
       - name: Set up JDK 17 (and 21 for the emulators)
@@ -101,44 +126,8 @@ jobs:
       - name: Build debug APKs
         run: gradle :parent-app:assembleDebug :child-app:assembleDebug --no-daemon --stacktrace
 
-      # Release signing (key rotation). Gradle signs with the public shared debug
-      # key; here the APKs are re-signed so Android 9+ sees the PRIVATE release
-      # key, vouched for by the old key in keystore/signing-lineage.bin — phones
-      # update normally, and an update signed only with the public key is refused.
-      # Android 8 (minSdk 26) still checks the old key. The release keystore and
-      # its password live only in repo secrets.
-      - name: Sign APKs with the release key (rotation)
-        env:
-          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
-          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-          IS_RELEASE: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
-        run: |
-          set -euo pipefail
-          if [ ! -f keystore/signing-lineage.bin ]; then
-            echo "No signing lineage committed; APKs stay signed with the shared debug key."
-            exit 0
-          fi
-          if [ -z "${RELEASE_KEYSTORE_B64:-}" ] || [ -z "${RELEASE_KEYSTORE_PASSWORD:-}" ]; then
-            if [ "$IS_RELEASE" = "true" ]; then
-              echo "::error::Release key secrets are missing. Phones already on the release key can't install a debug-key-only build, so this release is stopped."
-              exit 1
-            fi
-            echo "Release key secrets unavailable (e.g. a pull request); skipping release signing."
-            exit 0
-          fi
-          echo "$RELEASE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
-          trap 'rm -f "$RUNNER_TEMP/release.p12"' EXIT
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          for apk in parent-app/build/outputs/apk/debug/*.apk child-app/build/outputs/apk/debug/*.apk; do
-            "$BT/apksigner" sign               --ks keystore/debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey               --next-signer --ks "$RUNNER_TEMP/release.p12" --ks-pass env:RELEASE_KEYSTORE_PASSWORD --ks-key-alias watchdog               --lineage keystore/signing-lineage.bin --rotation-min-sdk-version 28               --out "$apk.signed" "$apk"
-            mv "$apk.signed" "$apk"
-            echo "$(basename "$apk") on Android 9+: $("$BT/apksigner" verify --min-sdk-version 28 --print-certs "$apk" | grep -m1 'SHA-256')"
-          done
-
-      # APKs are delivered via Releases (below), not Actions artifacts — avoids
-      # the Actions artifact storage quota.
-
-      # ----- Releases (so the APKs show up under the repo's Releases tab) -----
+      # The apps and the restriction note go to the release job as a short-lived
+      # artifact. They are signed there, not here: this job can't reach the key.
       - name: Collect APKs for release
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         run: |
@@ -146,31 +135,97 @@ jobs:
           mkdir -p dist
           cp parent-app/build/outputs/apk/debug/*.apk "dist/watchdog-parent-v${APP_VERSION_NAME}.apk"
           cp child-app/build/outputs/apk/debug/*.apk  "dist/shield-child-v${APP_VERSION_NAME}.apk"
+          cp "$RUNNER_TEMP/restriction-note.md" dist/restriction-note.md
+
+      - name: Hand the APKs to the release job
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: dist/
+          retention-days: 1
+          compression-level: 0
+
+  # Signs with the release key and publishes. It runs in the `release`
+  # environment: the supervisor (the repo's owner) puts the signing key there as
+  # environment secrets and sets "Required reviewers" and a "Wait timer" on it,
+  # so nothing is signed until she approves it and the wait has passed
+  # (docs/supervisor-handover.md). Only `main` is ever signed: a build from any
+  # other branch keeps the public debug key and can't install over a real Shield.
+  release:
+    needs: build
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release
+    env:
+      APP_VERSION_NAME: 0.1.${{ github.run_number }}
+    steps:
+      - name: Checkout (for the signing lineage)
+        uses: actions/checkout@v4
+
+      - name: Fetch the APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: dist
+
+      # Release signing (key rotation). Gradle signs with the public shared debug
+      # key; here the APKs are re-signed so Android 9+ sees the PRIVATE release
+      # key, vouched for by the old key in keystore/signing-lineage.bin — phones
+      # update normally, and an update signed only with the public key is refused.
+      # Android 8 (minSdk 26) still checks the old key.
+      - name: Sign APKs with the release key (rotation)
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RELEASE_KEYSTORE_B64:-}" ] || [ -z "${RELEASE_KEYSTORE_PASSWORD:-}" ]; then
+            echo "::error::Release key secrets are missing. Phones already on the release key can't install a debug-key-only build, so this release is stopped."
+            exit 1
+          fi
+          echo "$RELEASE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$RUNNER_TEMP/release.p12"' EXIT
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for apk in dist/*.apk; do
+            "$BT/apksigner" sign \
+              --ks keystore/debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey \
+              --next-signer --ks "$RUNNER_TEMP/release.p12" --ks-pass env:RELEASE_KEYSTORE_PASSWORD --ks-key-alias watchdog \
+              --lineage keystore/signing-lineage.bin --rotation-min-sdk-version 28 \
+              --out "$apk.signed" "$apk"
+            mv "$apk.signed" "$apk"
+            echo "$(basename "$apk") on Android 9+: $("$BT/apksigner" verify --min-sdk-version 28 --print-certs "$apk" | grep -m1 'SHA-256')"
+          done
+
+      - name: Write the release notes
+        run: |
+          set -euo pipefail
+          {
+            cat dist/restriction-note.md
+            echo
+            echo "Version ${APP_VERSION_NAME} (build ${{ github.run_number }}), built from \`main\`."
+            echo "Full history: see [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)."
+          } > "$RUNNER_TEMP/release-notes.md"
+          rm dist/restriction-note.md
 
       - name: Reset "latest" release so its date reflects this build
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release delete latest --repo "${{ github.repository }}" --yes --cleanup-tag || true
 
       - name: Publish rolling "latest" pre-release
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: v${{ env.APP_VERSION_NAME }} (latest)
           prerelease: true
-          body: >
-            Debug APKs from the latest `main` build — version ${{ env.APP_VERSION_NAME }}
-            (build ${{ github.run_number }}). Full history: see the Releases list and
-            [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md).
+          body_path: ${{ runner.temp }}/release-notes.md
           files: dist/*.apk
 
       # Only the rolling "latest" release keeps APKs. Delete every other release
       # (and its tag) each build so old APKs don't pile up in git storage. The
       # textual history still lives in CHANGELOG.md and the git log.
       - name: Prune old release APKs to save storage
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

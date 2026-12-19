@@ -17,6 +17,10 @@ android {
         if (System.getenv("CI") == "true") {
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
+        // Whether this build changed the code that applies or removes restrictions
+        // (tools/release/restriction-check.sh, run by CI). Shield reports it and
+        // Watch Dog tells the parent. A build that wasn't checked counts as changed.
+        resValue("bool", "restriction_change", (System.getenv("RESTRICTION_CHANGE") != "false").toString())
     }
 
     lint {

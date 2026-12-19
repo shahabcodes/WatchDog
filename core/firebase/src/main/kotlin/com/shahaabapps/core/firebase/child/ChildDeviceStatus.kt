@@ -143,6 +143,12 @@ internal class ChildDeviceStatus(
                 "aad2" to true,
                 "tz" to permissions.phoneZone,
                 "homeTz" to permissions.homeZone,
+                // Which Shield is installed: the server tells the parent when the
+                // version or the signing key changes (functions/lib/update.js).
+                "ver" to permissions.appVersion,
+                "vn" to permissions.appVersionName,
+                "sig" to permissions.signer,
+                "rc" to permissions.restrictionChange,
             )
             val deviceMap: Map<String, Any> = if (sealed != null) {
                 mapOf("permsE" to sealed, "permsEnc" to true, "permissions" to FieldValue.delete(), "guard" to guard)

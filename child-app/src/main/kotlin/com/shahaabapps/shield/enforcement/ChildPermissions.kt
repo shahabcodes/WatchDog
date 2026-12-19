@@ -61,6 +61,10 @@ object ChildPermissions {
             locationServicesOff = locationServicesOff(context),
             backgroundRestricted = backgroundRestricted(context),
             reportedAtMillis = System.currentTimeMillis(),
+            appVersion = AppIdentity.versionCode(context),
+            appVersionName = AppIdentity.versionName(context),
+            signer = AppIdentity.signer(context),
+            restrictionChange = AppIdentity.restrictionChange(context),
         )
     }
 

@@ -5,7 +5,7 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
-## 0.1.407
+## 0.1.408
 
 - **Watch Dog is told when Shield changes.** Shield reports its version and the key it is signed
   with. Parents get an alert when Shield is updated (saying whether the update changes how

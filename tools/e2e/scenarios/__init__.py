@@ -15,6 +15,7 @@ MODULES = (
     "screenshots",
     "location",
     "child_locks",
+    "one_rule",
     "push_widgets",
     "parent_account",
     "pairing",

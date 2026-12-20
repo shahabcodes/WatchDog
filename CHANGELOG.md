@@ -5,6 +5,15 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## 0.1.409
+
+- **A rule added on the phone and the parent's rule are one.** In Watch Dog, an app's screen now
+  shows a restriction added on the phone in Shield (block, daily limit, supervise, floating
+  player, picture check, private browsing) as that switch being on. Saving or removing the app's
+  rule removes the phone's copies, so a switch the parent turns off is off on the phone. Set
+  hours added on the phone stay in "Added on the phone". Only Watch Dog can remove; Shield still
+  can only add.
+
 ## 0.1.408
 
 - **Watch Dog is told when Shield changes.** Shield reports its version and the key it is signed

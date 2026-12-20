@@ -9,6 +9,8 @@ import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.ChildRepository
+import com.shahaabapps.core.firebase.child.KidDirectory
+import com.shahaabapps.core.firebase.childlock.ChildLockRepository
 import com.shahaabapps.core.firebase.protection.PendingAppsRepository
 import com.shahaabapps.core.firebase.protection.ProtectionRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
@@ -17,6 +19,8 @@ import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.usage.ChildDay
 import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.model.AppRule
+import com.shahaabapps.core.model.ChildLock
+import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.model.RequestKind
@@ -37,6 +41,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -118,6 +123,8 @@ class UsageViewModel @Inject constructor(
     private val requestRepository: RequestRepository,
     childDay: ChildDay,
     childRepository: ChildRepository,
+    private val childLockRepository: ChildLockRepository,
+    private val kids: KidDirectory,
 ) : ViewModel() {
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
@@ -159,6 +166,38 @@ class UsageViewModel @Inject constructor(
         }
     }
 
+    /**
+     * The restrictions added on the child's phones that belong in an app's rule
+     * ([ChildLocks.inRule]), each with the phone it's on. They show as the rule's
+     * own switches, and saving or removing the rule removes them.
+     */
+    private val phoneLocks: StateFlow<List<Pair<String, ChildLock>>> = flow { emit(kids.phonesOf(childId)) }
+        .flatMapLatest { phones ->
+            combine(
+                phones.map { phone ->
+                    childLockRepository.observe(phone).onStart { emit(emptyList()) }
+                        .map { list -> list.filter(ChildLocks::inRule).map { phone to it } }
+                },
+            ) { lists -> lists.toList().flatten() }
+        }
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** The parent's rules with the phones' own restrictions switched on in them. */
+    private val shownRules: Flow<List<AppRule>> =
+        combine(appRulesRepository.observeAppRules(childId), phoneLocks) { rules, locks ->
+            ChildLocks.shownRules(rules, locks.map { it.second })
+        }
+
+    /**
+     * Removes the phones' restrictions that [packageName]'s rule stands for: the
+     * rule just saved (or removed) is now the only word on them.
+     */
+    private suspend fun removePhoneLocks(packageName: String) {
+        phoneLocks.value.filter { it.second.packageName == packageName }
+            .forEach { (phone, lock) -> childLockRepository.remove(phone, lock.id) }
+    }
+
     /** When this screen began loading, for the first-answer timings in diagnostics. */
     private val openedAt = SystemClock.elapsedRealtime()
 
@@ -181,7 +220,7 @@ class UsageViewModel @Inject constructor(
         childDay.today(childId).flatMapLatest { usageRepository.observeUsage(childId, it.toString()) }.filling("usage"),
         appRulesRepository.observeInstalledApps(childId).filling("apps"),
         combine(
-            appRulesRepository.observeAppRules(childId).filling("rules"),
+            shownRules.filling("rules"),
             pendingAppsRepository.observe(childId).filling("review"),
             protectionRepository.observe(childId).filling("protection"),
         ) { r, p, prot -> Triple(r.orEmpty(), p.orEmpty(), prot?.let { it.blockNewApps && it.newAppsBlocked } == true) },
@@ -319,6 +358,7 @@ class UsageViewModel @Inject constructor(
         val previous = uiState.value.rows.firstOrNull { it.app.packageName == app.packageName }?.rule
         viewModelScope.launch {
             val saved = appRulesRepository.saveAppRule(childId, rule)
+            if (saved is AppResult.Success) removePhoneLocks(app.packageName)
             if (clearReview && saved is AppResult.Success) {
                 pendingAppsRepository.remove(childId, app.packageName)
             }
@@ -351,6 +391,7 @@ class UsageViewModel @Inject constructor(
         viewModelScope.launch {
             val removed = appRulesRepository.deleteAppRule(childId, packageName)
             if (removed is AppResult.Success) {
+                removePhoneLocks(packageName)
                 val app = previous?.appLabel?.ifBlank { null } ?: packageName
                 val undo: (() -> Unit)? = previous?.let { rule -> { restore(packageName, rule) } }
                 notify("Rule removed from $app for $whoName", undo)

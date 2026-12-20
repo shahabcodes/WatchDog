@@ -168,6 +168,27 @@ class ChildLockTest {
         assertFalse(out.blocked)
     }
 
+    @Test fun watchDogShowsPhoneRestrictionsAsTheRule() {
+        val out = ChildLocks.shownRules(
+            listOf(AppRule(packageName = "com.yt")),
+            listOf(
+                lock(ChildLockKind.APP_CHECK_PICTURES),
+                lock(ChildLockKind.APP_NO_FLOATING),
+                lock(ChildLockKind.APP_HOURS),
+                lock(ChildLockKind.APP_BLOCK, pkg = "x", app = "Other"),
+            ),
+        )
+        val yt = out.first { it.packageName == "com.yt" }
+        assertTrue(yt.checkPictures)
+        assertTrue(yt.noFloating)
+        // Set hours stay in the "added on the phone" list, not in the rule.
+        assertEquals(emptyList<TimeWindow>(), yt.lockedHours)
+        assertTrue(out.first { it.packageName == "x" }.blocked)
+        assertTrue(ChildLocks.inRule(lock(ChildLockKind.APP_CHECK_PICTURES)))
+        assertFalse(ChildLocks.inRule(lock(ChildLockKind.APP_HOURS)))
+        assertFalse(ChildLocks.inRule(lock(ChildLockKind.QUIET_TIME)))
+    }
+
     @Test fun supervisionTakesTheMoreFrequent() {
         fun watch(parent: Int, phone: Int) = ChildLocks.applyToRules(
             listOf(AppRule(packageName = "com.yt", watchEverySeconds = parent)),

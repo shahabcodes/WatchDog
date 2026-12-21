@@ -708,6 +708,8 @@ exports.setRemovalPin = pin.setRemovalPin;
 exports.migratePin = pin.migratePin;
 exports.verifyRemovalPin = pin.verifyRemovalPin;
 exports.linkedParentInfo = pairing.linkedParentInfo;
+// Deleting an account and its data (account.js).
+exports.deleteAccount = require("./account").makeDeleteAccount(STORAGE_BUCKET);
 
 // One child with several phones (kids.js).
 exports.mergeChildren = kids.mergeChildren;

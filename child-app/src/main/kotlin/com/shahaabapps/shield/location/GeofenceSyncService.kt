@@ -3,6 +3,7 @@ package com.shahaabapps.shield.location
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -18,6 +19,8 @@ import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.tracking.TrackingRepository
 import com.shahaabapps.shield.MILLIS_PER_SECOND
+import com.shahaabapps.shield.MainActivity
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.data.PendingTrailDao
 import com.shahaabapps.shield.enforcement.ChildPermissions
 import com.shahaabapps.shield.enforcement.PhoneLocks
@@ -252,13 +255,23 @@ class GeofenceSyncService : Service() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (manager.getNotificationChannel(channelId) == null) {
             manager.createNotificationChannel(
-                NotificationChannel(channelId, "Location protection", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(channelId, "Supervision", NotificationManager.IMPORTANCE_LOW),
             )
         }
+        // Always shown while a parent supervises this phone, so whoever holds it
+        // knows (it also keeps the service running). Opens Shield.
+        val open = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val notification: Notification = Notification.Builder(this, channelId)
-            .setContentTitle("Shield is active")
-            .setContentText("Keeping your family's places up to date")
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setContentTitle(SUPERVISED_TITLE)
+            .setContentText(SUPERVISED_TEXT)
+            .setStyle(Notification.BigTextStyle().bigText(SUPERVISED_DETAIL))
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentIntent(open)
             .setOngoing(true)
             .build()
 
@@ -301,6 +314,11 @@ class GeofenceSyncService : Service() {
         /** A stop this soon after a task left recents counts as "swiped away". */
         private const val SWIPE_STOP_WINDOW_MS = 10_000L
         private const val NOTIFICATION_ID = 42
+
+        const val SUPERVISED_TITLE = "This phone is supervised"
+        const val SUPERVISED_TEXT = "A parent can see its location and app use"
+        const val SUPERVISED_DETAIL = "A parent can see this phone's location, which apps are used and for how long, " +
+            "and can block apps, set limits and ask for a picture of the screen. Open Shield to see your rules."
 
         // Presence heartbeat interval.
         private const val HEARTBEAT_MS = 2 * 60_000L

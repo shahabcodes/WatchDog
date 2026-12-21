@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LockReset
@@ -60,6 +61,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenSecurity: () -> Unit = {},
     onOpenChangePassword: () -> Unit = {},
+    onOpenDeleteAccount: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
     onOpenGuide: () -> Unit = {},
     onReadGuide: () -> Unit = {},
@@ -118,6 +120,12 @@ fun SettingsScreen(
                         leadingIcon = Icons.Filled.LockReset,
                         onClick = { if (!sendingReset) confirmReset = true },
                         modifier = Modifier.tourTarget("settings.reset"),
+                    )
+                    CupertinoListRow(
+                        title = "Delete account",
+                        subtitle = "Remove your account and everything kept for it",
+                        leadingIcon = Icons.Filled.DeleteForever,
+                        onClick = onOpenDeleteAccount,
                     )
                 }
                 CupertinoListRow(

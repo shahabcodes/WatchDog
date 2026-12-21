@@ -23,6 +23,16 @@ older releases to save storage; this file and the git log are the version histor
 - **Server libraries updated.** The 17 reported vulnerabilities (all in libraries the server
   functions and the rules tests pull in) are fixed by pinning the patched versions.
 - Server functions can require App Check (`ENFORCE_APP_CHECK=true`); off until the apps are on Play.
+- **Delete account.** Watch Dog: Settings, Delete account (password, and 2FA code if on, then
+  type DELETE). The account and everything kept for it are deleted; a child only that parent
+  supervises is deleted too, and one with another parent stays with them. A supervised Shield
+  phone can't delete itself.
+- **"This phone is supervised".** Shield's lasting notification now says so, says what a parent
+  can see, and opens Shield.
+- **Shield says what it collects before asking.** Accessibility, usage access and location each
+  show what is collected and why, with Agree or Not now, before Android's own screen opens.
+  Location is no longer asked for automatically when setup is first shown.
+- Draft privacy policy, terms and account-deletion pages in `docs/legal/` (not published).
 
 ## 0.1.409
 

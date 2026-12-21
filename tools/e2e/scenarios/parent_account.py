@@ -34,3 +34,26 @@ def change_password(ctx: Context) -> None:
     dev.wait_for(Sel(text="Confirm new password"))
     dev.tap(Sel(desc="Back"))
     dev.wait_for(Sel(text="Two-factor authentication"))
+
+
+@test("parent_delete_account_screen", needs=("parent",))
+def delete_account(ctx: Context) -> None:
+    """Settings -> Delete account shows the warning and its two fields (nothing is typed or deleted)."""
+    dev = open_parent_settings(ctx)
+    dev.tap(dev.scroll_to(Sel(text="Delete account")))
+    dev.wait_for(Sel(text="This can't be undone"))
+    dev.wait_for(Sel(text="Your password"))
+    dev.wait_for(Sel(text="Type DELETE to confirm"))
+    dev.tap(Sel(desc="Back"))
+    dev.wait_for(Sel(text="Change password"))
+
+
+@test("child_supervised_notification", needs=("child",))
+def supervised_notice(ctx: Context) -> None:
+    """A supervised phone always shows that it is supervised (S/location/GeofenceSyncService.kt)."""
+    from harness.apps import open_shield
+    from harness.config import CHILD_PACKAGE
+    from harness.waits import wait_until
+    open_shield(ctx)
+    wait_until(lambda: ctx.child.has_notification(CHILD_PACKAGE, "This phone is supervised"), ctx.t(30), 2.0,
+               "Shield's 'This phone is supervised' notification")

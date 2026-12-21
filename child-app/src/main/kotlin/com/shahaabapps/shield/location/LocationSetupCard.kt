@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +22,8 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.Disclosures
+import com.shahaabapps.shield.rememberDisclosureGate
 import com.shahaabapps.shield.ui.SetupActionButton
 import com.shahaabapps.shield.ui.SetupRow
 
@@ -42,17 +43,8 @@ fun LocationSetupCard(modifier: Modifier = Modifier) {
         ActivityResultContracts.RequestPermission(),
     ) { backgroundGranted = hasBackgroundLocation(context) }
 
-    // Ask for location automatically the first time setup is shown.
-    LaunchedEffect(Unit) {
-        if (!fineGranted) {
-            fineLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                ),
-            )
-        }
-    }
+    // Nothing is asked for until the person taps "Turn on" and agrees to what is collected.
+    val ask = rememberDisclosureGate()
 
     LifecycleResumeEffect(Unit) {
         fineGranted = hasFineLocation(context)
@@ -77,12 +69,14 @@ fun LocationSetupCard(modifier: Modifier = Modifier) {
                     title = "Location access",
                     granted = fineGranted,
                     onEnable = {
-                        fineLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION,
-                            ),
-                        )
+                        ask(Disclosures.Kind.LOCATION) {
+                            fineLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                                ),
+                            )
+                        }
                     },
                 )
                 PermissionRow(
@@ -90,7 +84,9 @@ fun LocationSetupCard(modifier: Modifier = Modifier) {
                     granted = backgroundGranted,
                     onEnable = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                            ask(Disclosures.Kind.LOCATION) {
+                                backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                            }
                         }
                     },
                 )

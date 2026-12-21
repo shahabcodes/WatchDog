@@ -70,6 +70,10 @@ class MainActivity : ComponentActivity() {
     /** A "fix a permission" push was tapped — open the exact settings screen for it. */
     private fun handlePermissionIntent(intent: Intent?) {
         val permission = intent?.getStringExtra(PermissionNavigator.EXTRA_PERMISSION) ?: return
+        // Not before the person has read and agreed to what that permission collects:
+        // Shield's setup list, which is now in front, asks first.
+        val disclosure = Disclosures.kindFor(permission)
+        if (disclosure != null && !Disclosures.agreed(this, disclosure)) return
         // "Lock Shield's settings" would bounce the page that grants it.
         GrantPass.open(this, permission)
         runCatching { startActivity(PermissionNavigator.intentFor(this, permission)) }

@@ -21,6 +21,7 @@ import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.overview.OverviewScreen
 import com.shahaabapps.watchdog.feature.overview.PhoneScreen
 import com.shahaabapps.watchdog.feature.security.ChangePasswordScreen
+import com.shahaabapps.watchdog.feature.security.DeleteAccountScreen
 import com.shahaabapps.watchdog.feature.security.MfaScreen
 import com.shahaabapps.watchdog.feature.settings.SettingsScreen
 import com.shahaabapps.watchdog.feature.usage.UsageScreen
@@ -188,6 +189,7 @@ private fun NavGraphBuilder.guideRoutes(navController: NavHostController, childN
             onBack = { navController.popBackStack() },
             onOpenSecurity = { navController.navigate("security") },
             onOpenChangePassword = { navController.navigate("password") },
+            onOpenDeleteAccount = { navController.navigate("deleteAccount") },
             onOpenDiagnostics = { navController.navigate("diagnostics") },
             onOpenGuide = guide.startWalkthrough,
             onReadGuide = { navController.navigate("guide") { launchSingleTop = true } },
@@ -207,6 +209,9 @@ private fun NavGraphBuilder.accountRoutes(
     }
     composable("password") {
         ChangePasswordScreen(onBack = { navController.popBackStack() })
+    }
+    composable("deleteAccount") {
+        DeleteAccountScreen(onBack = { navController.popBackStack() })
     }
     composable("diagnostics") {
         DiagnosticsScreen(onBack = { navController.popBackStack() })

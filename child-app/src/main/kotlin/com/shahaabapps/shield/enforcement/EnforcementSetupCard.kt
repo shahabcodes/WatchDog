@@ -18,6 +18,8 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.Disclosures
+import com.shahaabapps.shield.rememberDisclosureGate
 import com.shahaabapps.shield.ui.SetupActionButton
 import com.shahaabapps.shield.ui.SetupRow
 
@@ -28,6 +30,7 @@ import com.shahaabapps.shield.ui.SetupRow
 @Composable
 fun EnforcementSetupCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val ask = rememberDisclosureGate()
     var usageGranted by remember { mutableStateOf(EnforcementPermissions.hasUsageAccess(context)) }
     var accessibilityGranted by remember {
         mutableStateOf(EnforcementPermissions.isAccessibilityEnabled(context))
@@ -58,12 +61,18 @@ fun EnforcementSetupCard(modifier: Modifier = Modifier) {
                 PermissionRow(
                     title = "Usage access",
                     granted = usageGranted,
-                    onEnable = { context.startActivity(EnforcementPermissions.usageAccessIntent()) },
+                    onEnable = {
+                        ask(Disclosures.Kind.USAGE) { context.startActivity(EnforcementPermissions.usageAccessIntent()) }
+                    },
                 )
                 PermissionRow(
                     title = "Accessibility (Shield)",
                     granted = accessibilityGranted,
-                    onEnable = { context.startActivity(EnforcementPermissions.accessibilityIntent()) },
+                    onEnable = {
+                        ask(Disclosures.Kind.ACCESSIBILITY) {
+                            context.startActivity(EnforcementPermissions.accessibilityIntent())
+                        }
+                    },
                 )
             }
         }

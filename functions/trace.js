@@ -45,6 +45,14 @@ async function serverDiag(level, tag, message, uid = "") {
   }
 }
 
+/**
+ * App Check for every callable: with ENFORCE_APP_CHECK=true (functions/.env) a
+ * call that doesn't come from a genuine Watch Dog or Shield is refused. Off until
+ * both apps are on Play and registered for Play Integrity, since a build Play
+ * doesn't know can't get a token.
+ */
+const ENFORCE_APP_CHECK = process.env.ENFORCE_APP_CHECK === "true";
+
 /** onCall with a diagnostics record per call. Same signature as firebase-functions' onCall. */
 function onCall(optsOrHandler, maybeHandler) {
   const handler = maybeHandler || optsOrHandler;
@@ -66,7 +74,8 @@ function onCall(optsOrHandler, maybeHandler) {
       throw e;
     }
   };
-  return maybeHandler ? rawOnCall(optsOrHandler, traced) : rawOnCall(traced);
+  const opts = maybeHandler ? optsOrHandler : {};
+  return rawOnCall(ENFORCE_APP_CHECK ? { ...opts, enforceAppCheck: true } : opts, traced);
 }
 
 module.exports = { onCall, serverDiag };

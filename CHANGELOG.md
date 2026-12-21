@@ -20,6 +20,9 @@ older releases to save storage; this file and the git log are the version histor
   library supports 16 KB memory pages, CI also builds shrunk release bundles, and notifications
   are only posted when the user allows them.
 - Tests: the install guard's new rules, and the picture-check test works again.
+- **Server libraries updated.** The 17 reported vulnerabilities (all in libraries the server
+  functions and the rules tests pull in) are fixed by pinning the patched versions.
+- Server functions can require App Check (`ENFORCE_APP_CHECK=true`); off until the apps are on Play.
 
 ## 0.1.409
 

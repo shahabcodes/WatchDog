@@ -4,11 +4,11 @@ plugins {
 
 android {
     namespace = "com.shahaabapps.e2e.floater"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.shahaabapps.e2e.floater"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1"
     }

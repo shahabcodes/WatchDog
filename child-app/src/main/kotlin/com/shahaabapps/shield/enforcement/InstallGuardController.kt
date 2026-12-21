@@ -2,6 +2,7 @@ package com.shahaabapps.shield.enforcement
 
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.Handler
@@ -9,6 +10,7 @@ import android.os.SystemClock
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.model.BlockAttemptReason
 import com.shahaabapps.core.model.InstallGuard
+import com.shahaabapps.shield.install.InstallNotices
 import com.shahaabapps.shield.install.InstallScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,9 +18,10 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The install guard's accessibility side: tells sideloaded apps apart, stops
- * Android's install screen from updating a blocked app (covering the installer
- * while it reads which app it is), and reports an update that got in anyway.
+ * The install guard: tells sideloaded apps apart, stops Android's install screen
+ * from updating a blocked app (covering the installer while it reads which app
+ * it is), keeps a blocked app that was sideloaded closed, and reports an update
+ * that got in anyway. It needs no file access.
  * Main thread, except [isSideloaded] and [prewarmBlockedApps].
  */
 internal class InstallGuardController(
@@ -35,6 +38,14 @@ internal class InstallGuardController(
 
     /** Cache of whether a package was sideloaded (not from Play Store). */
     private val sideloadedCache = ConcurrentHashMap<String, Boolean>()
+
+    /** When each package was first installed (cleared when it is installed again). */
+    private val installedAtCache = ConcurrentHashMap<String, Long>()
+
+    private val state get() = service.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE)
+
+    /** The policy as last seen by [onPolicyChanged], to notice "only listed apps" being switched off. */
+    @Volatile private var lastPolicy: InstallGuard? = null
 
     /** The last app in front that wasn't the installer: the one that opened it. */
     @Volatile private var installSource: String? = null
@@ -93,12 +104,64 @@ internal class InstallGuardController(
     }
 
     /**
+     * The parent's policy arrived or changed. Notes when "only listed apps may be
+     * sideloaded" came on: apps sideloaded from then on stay closed, while the
+     * ones already on the phone keep working.
+     */
+    fun onPolicyChanged() {
+        val guard = inputs.installGuard
+        val allowOnly = guard.enabled && guard.allowlist
+        val was = lastPolicy?.let { it.enabled && it.allowlist } == true
+        lastPolicy = guard
+        when {
+            allowOnly && state.getLong(KEY_ALLOW_ONLY_SINCE, 0L) == 0L ->
+                state.edit().putLong(KEY_ALLOW_ONLY_SINCE, System.currentTimeMillis()).apply()
+            // Only a change seen while running clears it: the empty policy Shield
+            // starts with, before the parent's is read, must not.
+            was && !allowOnly -> state.edit().remove(KEY_ALLOW_ONLY_SINCE).apply()
+        }
+        prewarmBlockedApps()
+    }
+
+    /**
+     * Whether the install guard keeps [pkg] closed: a blocked app that didn't come
+     * from the Play Store. With "only listed apps", just the ones installed since
+     * that was switched on.
+     */
+    fun keepsClosed(pkg: String): Boolean {
+        if (pkg == service.packageName) return false
+        val guard = inputs.installGuard
+        if (!guard.blocks(pkg)) return false
+        return InstallGuardLaunch.keepsClosed(
+            guard = guard,
+            sideloaded = isSideloaded(pkg),
+            installedAt = installedAt(pkg),
+            allowOnlySince = state.getLong(KEY_ALLOW_ONLY_SINCE, 0L),
+        )
+    }
+
+    private fun installedAt(pkg: String): Long = installedAtCache.getOrPut(pkg) {
+        runCatching { packageManager.getPackageInfo(pkg, 0).firstInstallTime }.getOrDefault(0L)
+    }
+
+    /**
      * An app was (re)installed. Re-evaluate the install source so the install
      * guard's launch-time block reflects where this copy actually came from.
      */
     fun onPackageAdded(pkg: String, replacing: Boolean) {
         sideloadedCache.remove(pkg)
-        if (!replacing) return
+        installedAtCache.remove(pkg)
+        if (!replacing) {
+            // A blocked app was sideloaded: it stays closed. Tell the child (who can
+            // ask) and the parent now, not only when it is first opened.
+            if (inputs.supervised && keepsClosed(pkg)) {
+                Diag.info("guard", "blocked app installed from outside the Play Store")
+                val label = appLabelFor(pkg)
+                InstallNotices.installedButClosed(service, label, pkg)
+                blockAttempts().record(pkg, label, BlockAttemptReason.INSTALL_GUARD)
+            }
+            return
+        }
         // An update the install guard should have stopped got in anyway: from a
         // computer (adb install, which no app can block) or another installer.
         // Tell the parent; it used to pass unnoticed.
@@ -192,6 +255,9 @@ internal class InstallGuardController(
     }
 
     private companion object {
+        const val STATE_PREFS = "install_guard_state"
+        const val KEY_ALLOW_ONLY_SINCE = "allowOnlySince"
+
         /** How long the installer stays covered while Shield reads which app it is. */
         const val INSTALLER_COVER_MS = 1_500L
         const val BLOCKED_APPS_TTL_MS = 5 * 60_000L

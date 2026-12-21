@@ -53,7 +53,6 @@ import com.shahaabapps.shield.enforcement.ProtectionSetupCard
 import com.shahaabapps.shield.enforcement.ProtectionStatusViewModel
 import com.shahaabapps.shield.enforcement.SetupArea
 import com.shahaabapps.shield.enforcement.SetupChecks
-import com.shahaabapps.shield.install.InstallGuardSetupCard
 import com.shahaabapps.shield.location.AlertsSetupCard
 import com.shahaabapps.shield.location.BatterySetupCard
 import com.shahaabapps.shield.location.LocationSetupCard
@@ -178,7 +177,6 @@ private fun SetupCards() {
                 SetupArea.LOCATION -> LocationSetupCard()
                 SetupArea.ALERTS -> AlertsSetupCard()
                 SetupArea.BATTERY -> BatterySetupCard()
-                SetupArea.INSTALLS -> InstallGuardSetupCard()
             }
         }
     }

@@ -6,11 +6,11 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.shield.MainActivity
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.SafeNotify
 
 /**
  * Tells the child, kindly, when a parent answers an ask "Not now", so they
@@ -63,6 +63,6 @@ object NotNowNotifier {
             .setContentIntent(tap)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n) }
+        SafeNotify.show(context, NOTIFICATION_ID, n)
     }
 }

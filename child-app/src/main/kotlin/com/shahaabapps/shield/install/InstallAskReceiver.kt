@@ -17,8 +17,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /**
- * "Ask to install" on the install-blocked notification: asks the parent to allow
- * the app. Once they do, [ApkInstallGuard] gives the held APK back.
+ * "Ask to allow it" on the install-blocked notification: asks the parent to allow
+ * the app. Once they do, the install guard lets it open.
  */
 @AndroidEntryPoint
 class InstallAskReceiver : BroadcastReceiver() {
@@ -44,13 +44,13 @@ class InstallAskReceiver : BroadcastReceiver() {
                     }
                 }
                 val sent = result.isSuccess && result.getOrNull() !is AppResult.Failure
-                ApkInstallGuard.post(
+                InstallNotices.post(
                     context, pkg,
-                    ApkInstallGuard.builder(context)
+                    InstallNotices.builder(context)
                         .setContentTitle(if (sent) "Asked your parent" else "Couldn't ask your parent")
                         .setContentText(
                             if (sent) "You'll get a notification here if they allow $label."
-                            else "Check your connection and download $label again.",
+                            else "Check your connection and try again.",
                         ),
                 )
             } finally {

@@ -5,7 +5,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.shahaabapps.core.common.Diag
@@ -13,6 +12,7 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
 import com.shahaabapps.shield.MainActivity
 import com.shahaabapps.shield.PermissionNavigator
+import com.shahaabapps.shield.SafeNotify
 import com.shahaabapps.shield.enforcement.EnforcementService
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -85,7 +85,7 @@ class ShieldMessagingService : FirebaseMessagingService() {
             .setAutoCancel(true)
             .setContentIntent(tap)
             .build()
-        runCatching { NotificationManagerCompat.from(this).notify(PERMISSION_NOTIFICATION_ID, notification) }
+        SafeNotify.show(this, PERMISSION_NOTIFICATION_ID, notification)
     }
 
     private companion object {

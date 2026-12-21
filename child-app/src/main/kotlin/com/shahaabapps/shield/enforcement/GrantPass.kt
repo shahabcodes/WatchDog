@@ -6,7 +6,7 @@ import com.shahaabapps.core.model.DevicePermissions
 /**
  * A short pass through "Lock Shield's settings" for the one page that grants a
  * permission the parent asked for. With the lock on, the page Shield itself opened
- * (e.g. All files access, which install blocking needs) was bounced because it
+ * (e.g. Usage access) was bounced because it
  * names Shield, so the request could never be granted.
  *
  * The pass lasts [PASS_MS], only while that permission is still missing, and only
@@ -74,7 +74,6 @@ object GrantPass {
 
     /** Words on each permission's grant page. */
     private val GRANT_PAGE_CUES = mapOf(
-        "storage" to listOf("all files", "manage all files", "management of all files"),
         "notifications" to listOf("notification"),
         "battery" to listOf("background", "battery"),
         "fullScreenAlarm" to listOf("full screen", "full-screen"),
@@ -84,7 +83,6 @@ object GrantPass {
 
     /** Whether each permission is still missing. */
     private val IS_MISSING: Map<String, (DevicePermissions) -> Boolean> = mapOf(
-        "storage" to { !it.storageAccess },
         "notifications" to { !it.notifications },
         "battery" to { !it.batteryUnrestricted },
         "fullScreenAlarm" to { !it.fullScreenAlarm },

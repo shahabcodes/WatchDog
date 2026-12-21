@@ -12,7 +12,7 @@ internal fun Project.configureKotlinAndroid(
     commonExtension: CommonExtension<*, *, *, *, *, *>,
 ) {
     commonExtension.apply {
-        compileSdk = 35
+        compileSdk = 36
 
         defaultConfig {
             // 28: Android 8 trusts the v2 signature, made with the public debug key;
@@ -31,6 +31,10 @@ internal fun Project.configureKotlinAndroid(
             abortOnError = true
             warningsAsErrors = true
             checkReleaseBuilds = true
+            // A style suggestion (prefer the KTX helpers) newer lint raises as a warning.
+            disable += "UseKtx"
+            // About the machine's own local.properties (not in the repo), on Windows only.
+            disable += "PropertyEscape"
         }
     }
 

@@ -70,7 +70,7 @@ internal object WatchdogNotifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pending)
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify(RequestNotices.newAppTag(childId, appPackage), 0, notification) }
+        SafeNotify.show(context, 0, notification, tag = RequestNotices.newAppTag(childId, appPackage))
     }
 
     /** "Added on the phone" alert; a tap opens that list for [childId]. */
@@ -95,7 +95,7 @@ internal object WatchdogNotifications {
             .setAutoCancel(true)
             .setContentIntent(pending)
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify(intent.action.hashCode(), notification) }
+        SafeNotify.show(context, intent.action.hashCode(), notification)
     }
 
     /** Blocked-app alert; a tap opens [childId]'s Activity tab on [appPackage]'s rule. */
@@ -129,7 +129,7 @@ internal object WatchdogNotifications {
             .setContentIntent(pending)
             .build()
         // One notification per child and app: a later attempt replaces it.
-        runCatching { NotificationManagerCompat.from(context).notify(blockedTag(childId, appPackage ?: eventId), 0, notification) }
+        SafeNotify.show(context, 0, notification, tag = blockedTag(childId, appPackage ?: eventId))
     }
 
     /** The tag of the blocked-app alert for [childId] and [appPackage]. */
@@ -206,7 +206,7 @@ internal object WatchdogNotifications {
             .setContentIntent(pending)
             .addExtras(askExtras(childId, appPackage))
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify(requestId.hashCode(), notification) }
+        SafeNotify.show(context, requestId.hashCode(), notification)
     }
 
     private fun ensureRequestChannel(context: Context) {
@@ -265,9 +265,7 @@ internal object WatchdogNotifications {
             .addAction(0, "Not now", requestIntent(context, childId, requestId, ACTION_REJECT))
             .addExtras(askExtras(childId, appPackage))
             .build()
-        runCatching {
-            NotificationManagerCompat.from(context).notify(requestId.hashCode(), notification)
-        }
+        SafeNotify.show(context, requestId.hashCode(), notification)
     }
 
     fun showNotification(context: Context, title: String, body: String) {
@@ -289,9 +287,6 @@ internal object WatchdogNotifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pending)
             .build()
-        runCatching {
-            NotificationManagerCompat.from(context)
-                .notify(title.hashCode(), notification)
-        }
+        SafeNotify.show(context, title.hashCode(), notification)
     }
 }

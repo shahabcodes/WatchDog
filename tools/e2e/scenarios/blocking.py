@@ -8,6 +8,7 @@ import os
 import time
 
 from harness.apps import BLOCK_ACTIVITY, expect_blocked, expect_opens, open_parent, parent_tab, pick_apps, target_app
+from harness.config import CHILD_PACKAGE
 from harness.runner import Context, test
 from harness.seed import ALMOST_ALL_DAY, ONLY_MIDNIGHT, delete_new_docs, new_docs, seed_protection, seed_rule, window
 from harness.uitree import Sel
@@ -183,6 +184,8 @@ def check_pictures(ctx: Context) -> None:
     explicit picture.
     """
     dev = ctx.child
+    if "DEBUGGABLE" not in dev.adb.shell(f"dumpsys package {CHILD_PACKAGE}"):
+        ctx.skip("Shield honours the test threshold in a debuggable build only (S/enforcement/PictureDebug.kt)")
     pkg, label = target_app(ctx)
     dev.adb.shell(f"settings delete global {PICTURE_THRESHOLD}")
     seed_rule(ctx, pkg, label, check_pictures=True)
@@ -191,6 +194,11 @@ def check_pictures(ctx: Context) -> None:
     expect_opens(ctx, pkg, hold=12)
 
     dev.adb.shell(f"settings put global {PICTURE_THRESHOLD} 0.01")
+    # The checker skips a screen it has already cleared, so the same app has to
+    # look different now: switch the phone between light and dark.
+    was_dark = "yes" in dev.adb.shell("cmd uimode night")
+    ctx.cleanup("restore light/dark", lambda: dev.adb.shell(f"cmd uimode night {'yes' if was_dark else 'no'}"))
+    dev.adb.shell(f"cmd uimode night {'no' if was_dark else 'yes'}")
     try:
         dev.home()
         dev.launch(pkg)

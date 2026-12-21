@@ -22,7 +22,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             extensions.configure<ApplicationExtension> {
                 configureKotlinAndroid(this)
                 defaultConfig {
-                    targetSdk = 35
+                    targetSdk = 36
                     // CI passes the build number; local builds fall back to 1 / 0.1.0.
                     versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1
                     versionName = System.getenv("APP_VERSION_NAME") ?: "0.1.0"
@@ -44,6 +44,17 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                         // builds are not debuggable. Local builds stay debuggable
                         // for Android Studio. Signing (shared key) is unchanged.
                         isDebuggable = System.getenv("CI") != "true"
+                        // -PshrinkDebug=true shrinks this variant exactly as release is,
+                        // so the end-to-end suite (which needs the Firebase emulators,
+                        // debug only) can run against shrunk code.
+                        if (project.findProperty("shrinkDebug") == "true") {
+                            isDebuggable = false
+                            isMinifyEnabled = true
+                            proguardFiles(
+                                getDefaultProguardFile("proguard-android-optimize.txt"),
+                                "proguard-rules.pro",
+                            )
+                        }
                     }
                     release {
                         isMinifyEnabled = true

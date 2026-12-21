@@ -103,8 +103,7 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Answer approval requests", "\"Connect a parent?\", \"Approve a parent's phone?\" and \"Remove a parent?\" only appear " +
                 "while Shield is open. Nothing changes until someone taps there."),
         ),
-        tip = "\"Protection setup\" is this list on Shield's Me tab. File access for app installs has no card here: grant it from " +
-            "the notification Watch Dog's \"Request\" sends. After a restore, go through this list again.",
+        tip = "\"Protection setup\" is this list on Shield's Me tab. After a restore, go through this list again.",
     ),
     GuideChapter(
         id = "home",

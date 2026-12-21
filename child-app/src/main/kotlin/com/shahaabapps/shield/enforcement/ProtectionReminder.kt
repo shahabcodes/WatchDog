@@ -10,6 +10,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.shahaabapps.shield.MainActivity
 import com.shahaabapps.shield.PermissionNavigator
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.SafeNotify
 
 /**
  * A notification that stays while uninstall protection (device admin) is off, so
@@ -56,6 +57,6 @@ object ProtectionReminder {
             .setContentIntent(tap)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-        runCatching { nm.notify(NOTIFICATION_ID, n) }
+        SafeNotify.show(context, NOTIFICATION_ID, n)
     }
 }

@@ -91,7 +91,7 @@ object SetupChecks {
 }
 
 /** The Protection setup cards on Me, most important first (uninstall protection leads, as Watch Dog flags it in red). */
-enum class SetupArea { UNINSTALL, PHONE, BLOCKING, LOCATION, ALERTS, BATTERY, INSTALLS }
+enum class SetupArea { UNINSTALL, PHONE, BLOCKING, LOCATION, ALERTS, BATTERY }
 
 enum class PhoneProblem(val title: String, val subtitle: String, val action: String?, val intent: String?) {
     USB_DEBUGGING(

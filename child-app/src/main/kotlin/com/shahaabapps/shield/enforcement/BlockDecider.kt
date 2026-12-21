@@ -23,7 +23,7 @@ internal class BlockDecider(
     private val context: Context,
     private val inputs: EnforcementInputs,
     private val usageTracker: UsageTracker,
-    private val isSideloaded: (String) -> Boolean,
+    private val installGuardKeepsClosed: (String) -> Boolean,
 ) {
     private val packageManager get() = context.packageManager
 
@@ -78,14 +78,12 @@ internal class BlockDecider(
     }
 
     /**
-     * Install guard — launch-time block ONLY in blocklist mode (explicitly named
-     * apps the parent wants dead). Allowlist mode controls *installs* via the
-     * download quarantine and must NOT disable already-installed apps (doing so
-     * would block the launcher/other apps across the device).
+     * Install guard: a blocked app that was sideloaded stays closed. With "only
+     * listed apps" that is just the ones installed since it came on, never the
+     * apps the phone already had (InstallGuardLaunch).
      */
     private fun installGuardBlock(packageName: String): BlockDecision? {
-        val installGuard = inputs.installGuard
-        if (installGuard.allowlist || !installGuard.blocks(packageName) || !isSideloaded(packageName)) return null
+        if (!installGuardKeepsClosed(packageName)) return null
         return BlockDecision(appLabelFor(packageName), INSTALL_GUARD_REASON, BlockAttemptReason.INSTALL_GUARD)
     }
 

@@ -5,6 +5,22 @@ Versions are `0.1.<build>`, where `<build>` is the CI build number. Each CI buil
 on `main` publishes the APKs to a single rolling `latest` release and prunes
 older releases to save storage; this file and the git log are the version history.
 
+## Unreleased
+
+- **Shield no longer asks for "All files access".** The install guard used it to hold back a
+  blocked app's installer file in Downloads. That is replaced by rules that need no file access:
+  a blocked app sideloaded while the guard is on stays closed, and the child and the parent are
+  told when it is installed, not only when it is opened. This now also covers "only listed apps
+  may be sideloaded": any other app sideloaded after that was switched on stays closed (apps
+  already on the phone keep working). Before, that mode only watched Downloads. What changes for
+  the worse: the installer file itself is no longer renamed, so a blocked app can be installed;
+  it just can't be opened. Updates of blocked apps are still closed at Android's install screen.
+  Watch Dog no longer shows or requests the "Install control (file access)" permission.
+- **Ready for Play Store builds.** Both apps target Android 16 (API 36), the picture model's
+  library supports 16 KB memory pages, CI also builds shrunk release bundles, and notifications
+  are only posted when the user allows them.
+- Tests: the install guard's new rules, and the picture-check test works again.
+
 ## 0.1.409
 
 - **A rule added on the phone and the parent's rule are one.** In Watch Dog, an app's screen now

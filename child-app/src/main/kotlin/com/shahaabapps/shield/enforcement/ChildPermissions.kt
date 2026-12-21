@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Build
-import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
@@ -56,7 +55,8 @@ object ChildPermissions {
             notifications = notifications,
             batteryUnrestricted = battery,
             fullScreenAlarm = fullScreenAlarm(context),
-            storageAccess = storageAccess(context),
+            // Nothing needs file access any more; reported as on so an older Watch Dog asks for nothing.
+            storageAccess = true,
             powerSaveMode = powerSaveMode(context),
             locationServicesOff = locationServicesOff(context),
             backgroundRestricted = backgroundRestricted(context),
@@ -80,13 +80,6 @@ object ChildPermissions {
             }.getOrDefault(false)
         } else {
             true
-        }
-
-    private fun storageAccess(context: Context): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
-        } else {
-            isGranted(context, Manifest.permission.READ_EXTERNAL_STORAGE)
         }
 
     // Device state that stops background location even when permissions are fine.

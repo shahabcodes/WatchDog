@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.shahaabapps.core.common.Diag
@@ -160,7 +159,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                 .setLargeIcon(bitmap)
                 .setOnlyAlertOnce(true)
                 .build()
-            runCatching { NotificationManagerCompat.from(this@WatchdogMessagingService).notify(requestId.hashCode(), updated) }
+            SafeNotify.show(this@WatchdogMessagingService, requestId.hashCode(), updated)
         }
     }
 

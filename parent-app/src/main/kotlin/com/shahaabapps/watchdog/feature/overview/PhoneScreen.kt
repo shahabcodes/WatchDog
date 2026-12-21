@@ -35,7 +35,6 @@ fun PhoneScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val trackingMode by viewModel.trackingMode.collectAsStateWithLifecycle()
-    val installGuardEnabled by viewModel.installGuardEnabled.collectAsStateWithLifecycle()
     val uninstallWanted by viewModel.uninstallProtectionWanted.collectAsStateWithLifecycle()
     val loc by viewModel.childLocation.collectAsStateWithLifecycle()
     val locStatus by viewModel.locationStatus.collectAsStateWithLifecycle()
@@ -93,7 +92,8 @@ fun PhoneScreen(
                     Box(Modifier.tourTarget("phone.permissions")) { DashSection("Permissions") {
                         PermissionsCard(
                             perms,
-                            showStorage = installGuardEnabled,
+                            // Shield no longer needs file access for the install guard.
+                            showStorage = false,
                             uninstallWanted = uninstallWanted,
                             childName = state.childName,
                             onRequest = { viewModel.requestPermission(it) },

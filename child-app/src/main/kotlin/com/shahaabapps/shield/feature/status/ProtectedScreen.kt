@@ -51,7 +51,6 @@ import com.shahaabapps.shield.enforcement.EnforcementSetupCard
 import com.shahaabapps.shield.enforcement.ProtectionSetupCard
 import com.shahaabapps.shield.feature.ask.AskViewModel
 import com.shahaabapps.shield.feature.settings.SettingsScreen
-import com.shahaabapps.shield.install.InstallGuardSetupCard
 import com.shahaabapps.shield.location.AlertsSetupCard
 import com.shahaabapps.shield.location.BatterySetupCard
 import com.shahaabapps.shield.location.LocationSetupCard
@@ -146,7 +145,6 @@ fun ProtectedScreen(
             BatterySetupCard()
             AlertsSetupCard()
             ProtectionSetupCard()
-            InstallGuardSetupCard()
         }
     }
 }

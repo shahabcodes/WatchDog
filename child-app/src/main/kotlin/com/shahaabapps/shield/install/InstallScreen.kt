@@ -5,8 +5,8 @@ import com.shahaabapps.shield.enforcement.ProtectionLocalStore
 
 /**
  * Reads Android's install screen, so the install guard can stop an update to a
- * blocked app wherever its APK came from (a file manager folder, a chat app,
- * Bluetooth), not only from Downloads, which [ApkInstallGuard] watches.
+ * blocked app wherever its APK came from (Downloads, a file manager folder,
+ * a chat app, Bluetooth).
  *
  * An app that is already installed shows on the install screen by its name, so
  * a node whose text is exactly a blocked app's name marks an update to it.

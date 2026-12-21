@@ -24,7 +24,6 @@ import com.shahaabapps.shield.enforcement.PhoneLocks
 import com.shahaabapps.shield.enforcement.ProtectionLocalStore
 import com.shahaabapps.shield.enforcement.ProtectionReminder
 import com.shahaabapps.shield.enforcement.TrustedClock
-import com.shahaabapps.shield.install.ApkInstallGuard
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,8 +59,6 @@ class GeofenceSyncService : Service() {
     @Inject lateinit var trackingRepository: TrackingRepository
     @Inject lateinit var e2eeManager: E2eeManager
     @Inject lateinit var phoneLocks: PhoneLocks
-
-    private var apkInstallGuard: ApkInstallGuard? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var started = false
@@ -105,10 +102,6 @@ class GeofenceSyncService : Service() {
         if (started) return
         started = true
         val childId = authRepository.currentUserIdOrNull() ?: return
-        // Watch downloaded APKs and quarantine ones the parent's sideload policy blocks.
-        apkInstallGuard = ApkInstallGuard(
-            this, scope, phoneLocks, authRepository,
-        ).also { it.start() }
         startKeySync(childId)
         startGeofenceSync(childId)
         startRingSync(childId)
@@ -290,7 +283,6 @@ class GeofenceSyncService : Service() {
         Diag.warn("service", "location service destroyed")
         super.onDestroy()
         if (samplerLazy.isInitialized()) sampler.stop()
-        apkInstallGuard?.stop()
         // Best-effort final status on a detached scope (the service scope is about
         // to be cancelled). If the process is killed outright this won't land — the
         // parent then infers "stopped" from the diagnostic going stale.

@@ -23,7 +23,6 @@ class GrantPassTest {
 
     @Test
     fun `the grant page stays open while the permission is missing`() {
-        assertEquals(PageCheck.ALLOW, check("storage", "All files access  Shield  Allow access to manage all files"))
         assertEquals(PageCheck.ALLOW, check("notifications", "Shield Notifications"))
         assertEquals(PageCheck.ALLOW, check("battery", "Shield  Background usage"))
         assertEquals(PageCheck.ALLOW, check("fullScreenAlarm", "Full screen notifications"))
@@ -34,7 +33,6 @@ class GrantPassTest {
     @Test
     fun `once granted the pass ends`() {
         listOf(
-            "storage" to "All files access",
             "notifications" to "Notifications",
             "battery" to "Battery",
             "fullScreenAlarm" to "Full-screen alerts",
@@ -45,7 +43,7 @@ class GrantPassTest {
 
     @Test
     fun `app info and switch-off pages stay locked`() {
-        assertEquals(PageCheck.DENY, check("storage", "All files access  Force stop  Uninstall"))
+        assertEquals(PageCheck.DENY, check("location", "Location  Force stop  Uninstall"))
         assertEquals(PageCheck.DENY, check("notifications", "Notifications  Clear data"))
         assertEquals(PageCheck.DENY, check("battery", "Battery  Clear storage"))
         assertEquals(PageCheck.DENY, check("usageAccess", "Usage  Deactivate"))
@@ -53,24 +51,26 @@ class GrantPassTest {
 
     @Test
     fun `another permission's page stays locked`() {
-        assertEquals(PageCheck.DENY, check("storage", "Notifications  Shield"))
+        assertEquals(PageCheck.DENY, check("battery", "Notifications  Shield"))
         assertEquals(PageCheck.DENY, check("location", "Location  Allow only while using the app"))
     }
 
     @Test
     fun `an unknown permission never passes`() {
         assertEquals(PageCheck.DENY, check("camera", "Camera  Allow"))
+        // File access is no longer asked for, so its page gets no pass.
+        assertEquals(PageCheck.DENY, check("storage", "All files access  Shield  Allow access to manage all files"))
     }
 
     @Test
     fun `unreadable permissions keep the lock`() {
-        assertEquals(PageCheck.DENY, check("storage", "All files access", perms = null))
+        assertEquals(PageCheck.DENY, check("notifications", "Notifications", perms = null))
     }
 
     @Test
     fun `permissions are only read for a matching page`() {
         var read = false
-        GrantPass.pageCheck("storage", "Notifications") { read = true; missing }
+        GrantPass.pageCheck("battery", "Notifications") { read = true; missing }
         assertFalse(read)
     }
 }

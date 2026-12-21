@@ -264,18 +264,18 @@ fun InstallGuardContent(
                 item(key = "note") {
                     Text(
                         buildString {
-                            append("Matches by the app's real package name from the downloaded APK, so a renamed copy can't slip through. ")
+                            append("Matches by the app's real package name, so a renamed copy can't slip through. ")
                             if (guard.allowlist) {
-                                append("Only these apps can be installed or updated from outside the Play Store. Other new sideloads are " +
-                                    "held back in Downloads, and updates to other apps are closed at Android's install screen, from any " +
-                                    "folder. Apps already on the phone (and all system apps) keep working. ")
+                                append("Only these apps can be installed or updated from outside the Play Store. Any other app " +
+                                    "sideloaded from now on stays closed, and updates to other apps are closed at Android's install " +
+                                    "screen, from any folder. Apps already on the phone (and all system apps) keep working. ")
                             } else {
-                                append("These apps can't be installed or updated from outside the Play Store: a copy in Downloads is " +
-                                    "held back, an update opened from any folder is closed at Android's install screen, and one already " +
-                                    "sideloaded is stopped from opening. ")
+                                append("These apps can't be installed or updated from outside the Play Store: an update opened " +
+                                    "from any folder is closed at Android's install screen, and one that was sideloaded is stopped " +
+                                    "from opening. ")
                             }
                             append("Your child can ask you to allow one. Installs from a computer (USB/adb) can't be stopped this way; " +
-                                "you'll be notified instead. Needs All-files access and Accessibility on the child's phone.")
+                                "you'll be notified instead. Needs Accessibility on the child's phone.")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.secondaryLabel,

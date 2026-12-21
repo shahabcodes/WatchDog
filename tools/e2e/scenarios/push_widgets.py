@@ -54,7 +54,9 @@ def push_ask(ctx: Context) -> None:
 
 def _widget_snapshot(ctx: Context) -> dict[str, Any] | None:
     out = ctx.parent.adb.shell(f"run-as {PARENT_PACKAGE} cat files/widgets/snapshot.json")
-    if "not debuggable" in out or "Unknown package" in out:
+    # run-as reports this on stderr, which shell() doesn't return: ask the package manager too.
+    if ("not debuggable" in out or "Unknown package" in out
+            or (not out.strip() and "DEBUGGABLE" not in ctx.parent.adb.shell(f"dumpsys package {PARENT_PACKAGE}"))):
         ctx.skip(f"can't read Watch Dog's files with run-as (needs a debug build): {out.strip()[:120]}")
     try:
         return json.loads(out)

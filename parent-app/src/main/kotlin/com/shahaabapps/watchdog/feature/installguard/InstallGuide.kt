@@ -54,16 +54,16 @@ object InstallGuide {
         step(
             "installs.app", "Block its updates",
             "Tick an app to block it. A new version of it opened from a file manager, WhatsApp or Bluetooth is " +
-                "closed at Android's install screen, and a copy saved in Downloads is held back.",
+                "closed at Android's install screen.",
         ),
         step(
             "installs.addByName", "Not on their phone yet?",
-            "Type its package name, like com.android.chrome, and tap \"Block this package\". New installs are " +
-                "caught from Downloads only.",
+            "Type its package name, like com.android.chrome, and tap \"Block this package\". If it gets " +
+                "installed from outside the Play Store, it stays closed.",
         ),
         step(
             "installs.note", "What your child sees",
-            "\"Install blocked\", with \"Ask to install\" or \"Ask to allow it\". Their ask arrives in the bell; " +
+            "\"Install blocked\", with \"Ask to allow it\". Their ask arrives in the bell; " +
                 "approve it and the app can install. Shield needs All-files access and Accessibility on their phone.",
         ),
     )

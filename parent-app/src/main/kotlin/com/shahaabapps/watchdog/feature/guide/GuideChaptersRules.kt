@@ -137,8 +137,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "\"Name A–Z\", \"Name Z–A\" or \"Package\"."),
             step("Add by package name", "For an app that isn't on the phone yet, type its package name (for example com.android.chrome). " +
                 "Then tap \"Allow this package\" or \"Block this package\"."),
-            step("File access needed", "Shield needs All-files access on your child's phone for this to work. If it's missing, tap " +
-                "\"Request\" on the \"Install control (file access)\" row on the Phone screen (Dashboard → Phone details)."),
+            step("What Shield needs", "Only Accessibility on your child's phone, which Shield's setup already turns on. " +
+                "It needs no access to files."),
         ),
         tip = "Every change saves straight away, so there's no Save button. Installs from a computer over USB can't be stopped, but you " +
             "are notified about them.",

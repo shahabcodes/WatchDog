@@ -60,7 +60,7 @@ class EnforcementService : AccessibilityService() {
     private val inputs = EnforcementInputs()
 
     private val grabber = ScreenGrabber(this, mainHandler)
-    private val decider: BlockDecider by lazy { BlockDecider(this, inputs, usageTracker) { installGuard.isSideloaded(it) } }
+    private val decider: BlockDecider by lazy { BlockDecider(this, inputs, usageTracker) { installGuard.keepsClosed(it) } }
     private val launcher: BlockLauncher by lazy { BlockLauncher(this) { blockAttempts } }
     private val installGuard: InstallGuardController by lazy {
         InstallGuardController(
@@ -223,7 +223,7 @@ class EnforcementService : AccessibilityService() {
                 timeZone = timeZoneRepository,
             ),
             onBlockInputsChanged = ::onBlockInputsChanged,
-            onInstallGuardChanged = { installGuard.prewarmBlockedApps() },
+            onInstallGuardChanged = { installGuard.onPolicyChanged() },
         )
     }
 

@@ -69,7 +69,6 @@ fun OverviewScreen(
 ) {
     val mapStyle by mapStyleViewModel.style.collectAsStateWithLifecycle()
     val keyVerified by viewModel.keyVerified.collectAsStateWithLifecycle()
-    val installGuardEnabled by viewModel.installGuardEnabled.collectAsStateWithLifecycle()
     val phoneLocks by childLocksViewModel.locks.collectAsStateWithLifecycle()
     // Asks waiting per child, so another child's ask shows here too.
     val asksVm: PendingAsksViewModel = hiltViewModel()
@@ -278,7 +277,8 @@ fun OverviewScreen(
             }
             // Battery, temperature, tracking mode and permissions: one row to the Phone screen.
             item(key = "phone") {
-                val missingPerms = state.permissions?.let { missingPermissionCount(it, installGuardEnabled, uninstallWanted) } ?: 0
+                val missingPerms = state.permissions
+                    ?.let { missingPermissionCount(it, showStorage = false, uninstallWanted = uninstallWanted) } ?: 0
                 PhoneDetailsSection(state, trackingMode, missingPerms, onOpenPhone)
             }
             // Next scheduled downtime banner.

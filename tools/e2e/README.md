@@ -33,7 +33,6 @@ Every setting can be overridden with an environment variable or in
 4. Both phones set up once by hand:
    - Watch Dog is signed in.
    - Shield is paired, with its accessibility service and Usage access on.
-   - "All files access" is granted to Shield if you want the Downloads quarantine test.
    - Screen lock is None or Swipe.
 
 ## 1. Start the Firebase emulators

@@ -50,6 +50,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ChildApp">
 
+        <!-- Google Play: this app supervises a child's phone (parental control). -->
+        <meta-data
+            android:name="isMonitoringTool"
+            android:value="child_monitoring" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -171,3 +171,20 @@ def child_focus(ctx: Context) -> None:
     dev.wait_for(Sel(text="School?"))
     doc_id = _confirm_add(ctx, before, "QUIET_TIME")
     _parent_removes(ctx, Sel(text="School"), doc_id)
+
+
+@test("child_adds_set_hours_parent_removes")
+def child_set_hours(ctx: Context) -> None:
+    """Child blocks an app at set hours -> sealed APP_HOURS doc -> Watch Dog lists it under
+    "Added on the phone" (set hours are not a switch on the app's rule) -> parent removes it."""
+    pkg, label = target_app(ctx)
+    before = delete_new_docs(ctx, ctx.paths.child_locks)
+    dev = open_add_restriction(ctx)
+    dev.tap(dev.scroll_to(Sel(text="Block an app at set hours")))
+    dev.tap(Sel(text="Search apps"))
+    dev.type_text(label)
+    dev.tap(Sel(text=pkg), timeout=20)
+    dev.tap(dev.scroll_to(Sel(text="Continue")))
+    dev.wait_for(Sel(text_regex=r"^Block .+ at set hours\?$"))
+    doc_id = _confirm_add(ctx, before, "APP_HOURS")
+    _parent_removes(ctx, Sel(text_regex=r"^Block .+ at set hours$"), doc_id)

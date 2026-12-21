@@ -17,6 +17,8 @@ MODULES = (
     "child_locks",
     "one_rule",
     "subscription",
+    "offline",
+    "upgrade",
     "push_widgets",
     "parent_account",
     "pairing",

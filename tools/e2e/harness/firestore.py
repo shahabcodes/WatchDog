@@ -163,6 +163,11 @@ class Firestore:
         query = [("updateMask.fieldPaths", _field_path(k)) for k in data]
         self._request("PATCH", self._url(path, query), {"fields": to_fields(data)})
 
+    def delete_field(self, path: str, key: str) -> None:
+        """Removes one top-level field from a document."""
+        progress.step("data", f"remove {key} from {_short(path)}")
+        self._request("PATCH", self._url(path, [("updateMask.fieldPaths", _field_path(key))]), {"fields": {}})
+
     def delete(self, path: str) -> None:
         """Deletes a document (no error if it doesn't exist)."""
         progress.step("data", f"delete {_short(path)}")

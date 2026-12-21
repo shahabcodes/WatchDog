@@ -18,6 +18,7 @@ MODULES = (
     "one_rule",
     "subscription",
     "offline",
+    "two_phones",
     "upgrade",
     "push_widgets",
     "parent_account",

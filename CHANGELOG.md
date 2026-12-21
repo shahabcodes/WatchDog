@@ -38,7 +38,8 @@ older releases to save storage; this file and the git log are the version histor
   restore, manage in Google Play, sign out, delete account). Shield is never affected: the rules
   already set keep applying. The APKs from GitHub have no subscription and never lock.
 - Shield's manifest declares it a child-monitoring tool (`isMonitoringTool`), as Google Play asks.
-- Tests: set hours added on the phone, the phone offline, and updating from the last release.
+- Tests: set hours added on the phone, the phone offline, updating from the last release, and
+  one child with two phones sharing a rule.
   Draft Play listing and declaration answers in `docs/play/`.
 
 ## 0.1.409

@@ -13,6 +13,19 @@ android {
     defaultConfig {
         applicationId = "com.shahaabapps.watchdog"
     }
+
+    // The subscription is required in the Play Store build (release) only. The
+    // APKs from GitHub (the debug variant) have no Play Billing, so they never
+    // lock. -Psubscription=true turns it on in a debug build, for testing.
+    buildFeatures { buildConfig = true }
+    buildTypes {
+        debug {
+            buildConfigField("boolean", "SUBSCRIPTION_REQUIRED", "${project.findProperty("subscription") == "true"}")
+        }
+        release {
+            buildConfigField("boolean", "SUBSCRIPTION_REQUIRED", "true")
+        }
+    }
 }
 
 dependencies {
@@ -27,6 +40,8 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.hilt.navigation.compose)
     implementation(libs.coil.compose)
+    // The subscription (Google Play Billing)
+    implementation(libs.billing.ktx)
 
     // QR scanning (parent scans the child's pairing code)
     implementation(libs.zxing.android.embedded)

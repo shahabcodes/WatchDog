@@ -23,11 +23,14 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.CelebrationHost
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.watchdog.billing.PaywallScreen
+import com.shahaabapps.watchdog.billing.PaywallViewModel
 import com.shahaabapps.watchdog.feature.auth.AuthFlow
 import com.shahaabapps.watchdog.feature.profile.ProfileSetupScreen
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
@@ -179,10 +182,21 @@ private fun ParentAppRoot(
             LaunchedEffect(current.profile.id) {
                 viewModel.registerFcmToken(current.profile.id)
             }
-            ParentShell(
-                deepLink = deepLink,
-                onDeepLinkHandled = onDeepLinkHandled,
-            )
+            // No subscription (Play Store build only): the subscribe screen replaces the tabs.
+            val paywall: PaywallViewModel = hiltViewModel()
+            val locked by paywall.locked.collectAsStateWithLifecycle()
+            LifecycleResumeEffect(Unit) {
+                paywall.refresh()
+                onPauseOrDispose { }
+            }
+            if (locked) {
+                PaywallScreen(paywall)
+            } else {
+                ParentShell(
+                    deepLink = deepLink,
+                    onDeepLinkHandled = onDeepLinkHandled,
+                )
+            }
         }
     }
 }

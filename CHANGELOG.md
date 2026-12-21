@@ -33,6 +33,10 @@ older releases to save storage; this file and the git log are the version histor
   show what is collected and why, with Agree or Not now, before Android's own screen opens.
   Location is no longer asked for automatically when setup is first shown.
 - Draft privacy policy, terms and account-deletion pages in `docs/legal/` (not published).
+- **Subscription (Play Store build only).** Watch Dog built for the Play Store asks for a
+  subscription through Google Play; without one, a subscribe screen replaces the tabs (subscribe,
+  restore, manage in Google Play, sign out, delete account). Shield is never affected: the rules
+  already set keep applying. The APKs from GitHub have no subscription and never lock.
 
 ## 0.1.409
 

@@ -112,8 +112,9 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "One dashboard for each child.",
         whereToFind = "Bottom bar → Dashboard",
         steps = listOf(
-            step("The live map", "The map at the top shows \"Online\" or \"Offline\", where your child is (for example \"At Home\" or " +
-                "\"Outside known areas\"), their battery level and when it last updated. Tap the map to open the Map tab."),
+            step("The live map", "The map at the top shows \"Online\" or \"Offline\", where your child is (for example " +
+                "\"At Home\", or the street or place they are near), their battery level and when it last updated. " +
+                "Tap the map to open the Map tab."),
             step("Switch children", "Tap the name pill at the top left to open \"Your children\". Tap a child to switch the whole app to " +
                 "them. This sheet also has \"Add child\", \"Manage children\", \"App guide\", \"Settings\" and \"Log out\"."),
             step("Notifications", "Tap the bell at the top right to open this child's requests and place alerts."),

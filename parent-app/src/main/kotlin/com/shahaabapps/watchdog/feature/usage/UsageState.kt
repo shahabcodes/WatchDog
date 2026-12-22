@@ -40,7 +40,8 @@ data class AppRow(
     val blocked: Boolean get() = rule?.blocked == true || (reviewing && newAppsBlocked)
     val supervised: Boolean get() = !blocked && (rule?.watched == true || reviewing)
     /** A daily limit or allowed / blocked hours (not blocked outright). */
-    val restricted: Boolean get() = !blocked && rule != null && (rule.dailyLimitMinutes != null || rule.schedule.isNotEmpty())
+    val restricted: Boolean get() = !blocked && rule != null &&
+        (rule.dailyLimitMinutes != null || rule.schedule.isNotEmpty() || rule.hasPhoneHours)
 }
 
 data class UsageUiState(
@@ -184,3 +185,6 @@ internal fun rulePageState(packageName: String?, data: AppsData): RulePageState?
         newAppsBlocked = data.newAppsBlocked == true,
     )
 }
+
+/** The child added set hours to this app in Shield; they run beside the parent's own. */
+internal val AppRule.hasPhoneHours: Boolean get() = lockedHours.isNotEmpty() || lockedAllowedHours.isNotEmpty()

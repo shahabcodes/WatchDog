@@ -348,7 +348,7 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (selected) AppTheme.colors.accent else AppTheme.colors.card)
+            .background(if (selected) AppTheme.colors.accentFill else AppTheme.colors.card)
             .clickable(onClick = onClick)
             .padding(horizontal = Spacing.md, vertical = Spacing.sm),
     ) {
@@ -359,7 +359,6 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
             }
             Text(
                 text,
-                // White on navy in light mode, navy on the light-blue accent in dark.
                 color = if (selected) AppTheme.colors.onAccent else MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyMedium,
             )

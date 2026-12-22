@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.util
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -10,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -20,6 +22,9 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+
+/** A background darker than this means the app is showing its dark theme. */
+internal const val DARK_BELOW = 0.5f
 
 @Composable
 fun OpenFreeMap(
@@ -35,6 +40,9 @@ fun OpenFreeMap(
     val lifecycleOwner = LocalLifecycleOwner.current
     val clickState = rememberUpdatedState(onMapClick)
     val styleState = rememberUpdatedState(style)
+    // The map follows the app's theme: dark while the app is dark.
+    val appDark = MaterialTheme.colorScheme.background.luminance() < DARK_BELOW
+    val darkState = rememberUpdatedState(appDark)
 
     val mapView = remember {
         MapLibre.getInstance(context)
@@ -56,7 +64,7 @@ fun OpenFreeMap(
         mapView.getMapAsync { map ->
             controller.map = map
             val chosen = styleState.value
-            map.setStyle(Style.Builder().fromUri(chosen.resolvedStyleUrl()))
+            map.setStyle(Style.Builder().fromUri(chosen.resolvedStyleUrl(darkState.value)))
             val (lat, lng, zoom) = controller.initial
             // The 3D style extrudes buildings when the camera is pitched; other
             // styles start flat. Recenters via newLatLngZoom keep the tilt.
@@ -96,11 +104,11 @@ fun OpenFreeMap(
         }
     }
 
-    // Re-style the live map when the parent changes the Map style setting,
+    // Re-style the live map when the parent changes the Map style setting or the app's theme,
     // reapplying the style's tilt so 3D stays tilted and flat styles flatten.
-    LaunchedEffect(style) {
+    LaunchedEffect(style, appDark) {
         val map = controller.map ?: return@LaunchedEffect
-        map.setStyle(Style.Builder().fromUri(style.resolvedStyleUrl()))
+        map.setStyle(Style.Builder().fromUri(style.resolvedStyleUrl(appDark)))
         val current = map.cameraPosition
         map.cameraPosition = CameraPosition.Builder(current)
             .tilt(style.tiltDegrees)

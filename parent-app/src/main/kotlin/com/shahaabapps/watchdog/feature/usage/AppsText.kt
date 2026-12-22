@@ -147,9 +147,23 @@ internal fun withWindowEdge(windows: List<Pair<Int, Int>>, index: Int, isStart: 
 internal fun hoursText(windows: List<Pair<Int, Int>>): String =
     windows.joinToString(", ") { "${formatMinutes(it.first)} – ${formatMinutes(it.second)}" }
 
-internal fun hoursAskBody(hours: String, blocks: Boolean): String =
-    (if (blocks) "Blocked $hours. " else "Allowed only $hours. ") +
-        "Removing them lets the app work at any time; its daily limit stays."
+internal fun hoursAskBody(hours: String, blocks: Boolean, phone: String = ""): String =
+    listOfNotNull(
+        if (hours.isNotBlank()) (if (blocks) "Blocked $hours." else "Allowed only $hours.") else null,
+        if (phone.isNotBlank()) "Added on the phone: $phone." else null,
+    ).joinToString(" ") + " Removing them lets the app work at any time; its daily limit stays."
+
+/**
+ * The set hours the child added to the app in Shield, or "" for none:
+ * "closed 4:00 PM – 6:00 PM; open only 8:00 AM – 11:00 AM".
+ */
+internal fun phoneHoursText(rule: AppRule?): String {
+    fun text(windows: List<TimeWindow>) = hoursText(windows.map { it.startMinuteOfDay to it.endMinuteOfDay })
+    return listOfNotNull(
+        rule?.lockedHours?.takeIf { it.isNotEmpty() }?.let { "closed ${text(it)}" },
+        rule?.lockedAllowedHours?.takeIf { it.isNotEmpty() }?.let { "open only ${text(it)}" },
+    ).joinToString("; ")
+}
 
 /** "8:05 AM" from minutes after midnight. */
 internal fun formatMinutes(min: Int): String {

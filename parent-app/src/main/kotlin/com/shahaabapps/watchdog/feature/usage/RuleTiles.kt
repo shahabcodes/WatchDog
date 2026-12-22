@@ -132,7 +132,7 @@ private fun RuleTile(tile: TileSpec, onHelp: () -> Unit, modifier: Modifier = Mo
     Surface(
         shape = shape,
         color = AppTheme.colors.card,
-        border = BorderStroke(1.dp, AppTheme.colors.separator),
+        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
         modifier = modifier
             .alpha(if (tile.enabled) 1f else 0.45f)
             .clip(shape)

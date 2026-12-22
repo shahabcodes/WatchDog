@@ -16,6 +16,7 @@ import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.watchdog.feature.childlocks.PhoneHours
 import com.shahaabapps.watchdog.messaging.BellLog
 import com.shahaabapps.watchdog.messaging.RequestNotices
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -53,6 +54,7 @@ import javax.inject.Inject
 /** How long a one-off read may take: a failed read is retried, not answered, so it needs a limit. */
 private const val ONE_READ_MS = 8_000L
 @HiltViewModel
+@Suppress("LongParameterList")
 class AlertsViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     savedStateHandle: SavedStateHandle,
@@ -61,6 +63,7 @@ class AlertsViewModel @Inject constructor(
     private val appRulesRepository: AppRulesRepository,
     private val pendingAppsRepository: PendingAppsRepository,
     private val kids: KidDirectory,
+    private val phoneHours: PhoneHours,
     private val installGuardRepository: InstallGuardRepository,
     childRepository: ChildRepository,
 ) : ViewModel() {
@@ -266,6 +269,8 @@ class AlertsViewModel @Inject constructor(
                 AppResult.Success(Unit)
             }
             if (saved is AppResult.Success) {
+                // Hours the child added in Shield close the app too: they go with the parent's.
+                phoneHours.remove(childId, request.appPackage)
                 if (answer(childId, request.id, true, 0L, request.appPackage)) {
                     _messages.tryEmit("${request.appLabel.ifBlank { "The app" }} can be used at any time now")
                 }

@@ -119,7 +119,7 @@ internal fun ChildSwitcherSheet(
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = AppTheme.colors.card,
-            border = BorderStroke(1.dp, AppTheme.colors.separator),
+            border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
             modifier = Modifier.fillMaxWidth().tourTarget("sheet.add").clickable(onClick = onAddChild),
         ) {
             Row(

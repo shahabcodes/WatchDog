@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.ui.shell
 
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +27,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -44,12 +47,14 @@ import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.feature.childphoto.ChildPhotosViewModel
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.QrImageDecoder
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
@@ -131,6 +136,18 @@ internal fun ManageChildrenScreen(
                 .setPrompt("Scan the code on the reinstalled Shield").setBeepEnabled(false)
                 .setOrientationLocked(false),
         )
+    }
+    // The child's profile picture: chosen here, stored encrypted, shown on every avatar.
+    val photos: ChildPhotosViewModel = hiltViewModel()
+    val pictures = LocalChildPhotos.current
+    var pictureFor by remember { mutableStateOf<String?>(null) }
+    val picturePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val id = pictureFor
+        pictureFor = null
+        if (uri != null && id != null) photos.set(id, uri)
+    }
+    LaunchedEffect(photos) {
+        photos.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     }
     fun launchReconnectFromGallery(childId: String) {
         pendingReconnectId = childId
@@ -241,6 +258,14 @@ internal fun ManageChildrenScreen(
                                 onDismiss = { menu = false },
                                 onRename = { renaming = true },
                                 onParents = { viewModel.openParents(child.childId, child.profile.name.ifBlank { "your child" }) },
+                                hasPicture = child.childId in pictures,
+                                onSetPicture = {
+                                    pictureFor = child.childId
+                                    picturePicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                },
+                                onRemovePicture = { photos.remove(child.childId) },
                                 onRestoreScan = { launchReconnectScan(child.childId) },
                                 onRestoreGallery = { launchReconnectFromGallery(child.childId) },
                                 onSeparate = { separate = child },

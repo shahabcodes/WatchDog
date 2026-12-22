@@ -165,7 +165,7 @@ internal fun RuleChip(
         colors = FilterChipDefaults.filterChipColors(
             containerColor = AppTheme.colors.card,
             labelColor = MaterialTheme.colorScheme.onBackground,
-            selectedContainerColor = AppTheme.colors.accent,
+            selectedContainerColor = AppTheme.colors.accentFill,
             selectedLabelColor = AppTheme.colors.onAccent,
             selectedLeadingIconColor = AppTheme.colors.onAccent,
         ),

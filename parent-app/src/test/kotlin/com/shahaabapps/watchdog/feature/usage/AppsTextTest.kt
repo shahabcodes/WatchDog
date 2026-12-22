@@ -106,6 +106,31 @@ class AppsTextTest {
     }
 
     @Test
+    fun `hours added on the phone are spelled out`() {
+        val evening = TimeWindow(startMinuteOfDay = 960, endMinuteOfDay = 1080)
+        val morning = TimeWindow(startMinuteOfDay = 480, endMinuteOfDay = 660)
+        assertEquals("", phoneHoursText(null))
+        assertEquals("", phoneHoursText(AppRule(packageName = "a", schedule = listOf(evening))))
+        assertEquals("closed 4:00 PM – 6:00 PM", phoneHoursText(AppRule(packageName = "a", lockedHours = listOf(evening))))
+        assertEquals(
+            "closed 4:00 PM – 6:00 PM; open only 8:00 AM – 11:00 AM",
+            phoneHoursText(AppRule(packageName = "a", lockedHours = listOf(evening), lockedAllowedHours = listOf(morning))),
+        )
+        assertTrue(AppRule(packageName = "a", lockedAllowedHours = listOf(morning)).hasPhoneHours)
+        assertFalse(AppRule(packageName = "a", schedule = listOf(morning)).hasPhoneHours)
+        // The child's ask names the phone's hours too, alone or with the parent's.
+        assertEquals(
+            "Added on the phone: closed 4:00 PM – 6:00 PM. Removing them lets the app work at any time; its daily limit stays.",
+            hoursAskBody("", blocks = false, phone = "closed 4:00 PM – 6:00 PM"),
+        )
+        assertEquals(
+            "Allowed only 8:00 AM – 11:00 AM. Added on the phone: closed 4:00 PM – 6:00 PM. " +
+                "Removing them lets the app work at any time; its daily limit stays.",
+            hoursAskBody("8:00 AM – 11:00 AM", blocks = false, phone = "closed 4:00 PM – 6:00 PM"),
+        )
+    }
+
+    @Test
     fun `an empty list says why`() {
         assertNull(emptyAppsMessage(AppFilter.ALL, " "))
         assertEquals("No apps called “tik”", emptyAppsMessage(AppFilter.BLOCKED, " tik ")?.first)

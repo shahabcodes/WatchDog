@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.Geofence
+import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.theme.Brand
 import com.shahaabapps.core.ui.theme.Spacing
@@ -39,6 +40,7 @@ import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.travel.TravelHistoryViewModel
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
+import com.shahaabapps.watchdog.util.CoordinatesPill
 import com.shahaabapps.watchdog.util.MapStyleViewModel
 import com.shahaabapps.watchdog.util.OpenFreeMap
 import com.shahaabapps.watchdog.util.rememberOpenFreeMapController
@@ -111,6 +113,7 @@ fun GeofenceScreen(
         Brand.avatarColors(child?.kidKey ?: viewModel.childId)
     }
     val childInitial = childInitialOf(child?.name)
+    val childPhoto = LocalChildPhotos.current[child?.kidKey ?: viewModel.childId]
     val livePulse = liveLocationPulse(animate = !rememberReducedMotion())
 
     // ---- History / playback (reuses the travel data for this child) ----
@@ -175,7 +178,7 @@ fun GeofenceScreen(
                         drawChildPin(
                             controller,
                             loc.latitude, loc.longitude,
-                            who = PinIdentity(colors = childColors, initial = childInitial, name = child?.name),
+                            who = PinIdentity(childColors, childInitial, child?.name, childPhoto),
                             diameterPx = palette.childPx,
                             labelTextPx = palette.labelPx,
                             pulse = if (liveStale) 0f else livePulse,
@@ -285,6 +288,15 @@ fun GeofenceScreen(
                     .fillMaxWidth(),
             )
         } else {
+            // The child's exact position, level with the Places button; a tap opens it in Google Maps.
+            if (!historyMode) {
+                childLocation?.let { loc ->
+                    CoordinatesPill(
+                        loc.latitude, loc.longitude, onMap = false,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(start = Spacing.lg, bottom = bottomLane()),
+                    )
+                }
+            }
             // Places list FAB, named for TalkBack ("Places, 2 saved"), not just "Button".
             val placesLabel = if (placesLoaded) placesButtonDescription(geofences.size) else "Places"
             ExtendedFloatingActionButton(

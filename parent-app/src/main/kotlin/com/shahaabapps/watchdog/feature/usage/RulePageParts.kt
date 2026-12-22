@@ -117,7 +117,7 @@ internal fun RuleLoading() {
 /** "Right now — YouTube: 1 hour a day, not from 9 pm to 7 am." */
 @Composable
 internal fun RuleSentenceCard(sentence: String) {
-    Surface(shape = RoundedCornerShape(22.dp), color = AppTheme.colors.accent, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(22.dp), color = AppTheme.colors.accentPanel, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(horizontal = Spacing.md, vertical = 12.dp)) {
             Text(
                 "RIGHT NOW",
@@ -147,7 +147,7 @@ internal fun AccessSection(access: Access, onPick: (Access) -> Unit, onHelp: () 
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = AppTheme.colors.card,
-            border = BorderStroke(1.dp, AppTheme.colors.separator),
+            border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(modifier = Modifier.height(IntrinsicSize.Min).selectableGroup()) {
@@ -173,7 +173,7 @@ private fun AccessSegment(label: String, icon: ImageVector, selected: Boolean, o
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
-            .background(if (selected) AppTheme.colors.accent else AppTheme.colors.card)
+            .background(if (selected) AppTheme.colors.accentFill else AppTheme.colors.card)
             // Read out as a radio choice with its selected state.
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 52.dp)
@@ -197,7 +197,7 @@ internal fun ScreenshotsRow(value: String, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = AppTheme.colors.card,
-        border = BorderStroke(1.dp, AppTheme.colors.separator),
+        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(

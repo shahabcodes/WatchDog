@@ -345,6 +345,11 @@ describe("legitimate app writes still work", () => {
     await assertSucceeds(setDoc(doc(parent(), `children/${CHILD}/appRules/a2`), { e: "x", enc: true, updatedAtMillis: 1 }));
     await assertSucceeds(deleteDoc(doc(parent(), `children/${CHILD}/appRules/a1`)));
     await assertSucceeds(setDoc(doc(parent(), `children/${CHILD}/geofences/g1`), { e: "x", enc: true, radiusMeters: 100 }));
+    // A child's profile picture is stored sealed only.
+    await assertSucceeds(setDoc(doc(parent(), `children/${CHILD}/settings/photo`), { e: "sealed", enc: true, updatedAtMillis: 1 }));
+    await assertFails(setDoc(doc(parent(), `children/${CHILD}/settings/photo`), { jpeg: "plain", updatedAtMillis: 1 }));
+    await assertFails(setDoc(doc(parent(), `children/${CHILD}/settings/photo`), { e: "x", enc: false }));
+    await assertFails(setDoc(doc(child(), `children/${CHILD}/settings/photo`), { e: "sealed", enc: true }));
     await assertSucceeds(setDoc(doc(parent(), `children/${CHILD}/settings/tracking`), { mode: "x", updatedAtMillis: 1 }));
     await assertSucceeds(setDoc(doc(parent(), `children/${CHILD}/settings/timezone`), { zoneId: "Asia/Dubai", updatedAtMillis: 1 }));
     await assertSucceeds(getDoc(doc(child(), `children/${CHILD}/settings/timezone`)));

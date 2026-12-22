@@ -51,7 +51,8 @@ class ThemePreferences @Inject constructor(
         val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         val KEY_ACCENT_PALETTE = stringPreferencesKey("accent_palette")
         val KEY_MAP_STYLE = stringPreferencesKey("map_style")
-        const val DEFAULT_MODE = "LIGHT"
+        /** Follows the phone's light / dark setting until the user picks one. */
+        const val DEFAULT_MODE = "SYSTEM"
         const val DEFAULT_PALETTE = "NEW_ZEALAND"
         const val DEFAULT_MAP_STYLE = "THREE_D"
     }

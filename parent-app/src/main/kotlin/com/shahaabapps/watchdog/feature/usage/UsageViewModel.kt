@@ -129,7 +129,7 @@ class UsageViewModel @Inject constructor(
         .flatMapLatest { phones ->
             combine(
                 phones.map { phone ->
-                    childLockRepository.observe(phone).map { list -> list.filter(ChildLocks::inRule).map { phone to it } }
+                    childLockRepository.observe(phone).map { list -> list.filter(ChildLocks::onAppPage).map { phone to it } }
                 },
             ) { lists -> lists.toList().flatten() }
         }
@@ -151,9 +151,26 @@ class UsageViewModel @Inject constructor(
      * Removes the phones' restrictions that [packageName]'s rule stands for: the
      * rule just saved (or removed) is now the only word on them.
      */
-    private suspend fun removePhoneLocks(packageName: String) {
-        phoneLocks.value.orEmpty().filter { it.second.packageName == packageName }
+    private suspend fun removePhoneLocks(packageName: String, which: (ChildLock) -> Boolean = ChildLocks::inRule) {
+        phoneLocks.value.orEmpty().filter { it.second.packageName == packageName && which(it.second) }
             .forEach { (phone, lock) -> childLockRepository.remove(phone, lock.id) }
+    }
+
+    /**
+     * Removes the set hours the child added to [packageName] in Shield. The
+     * parent's own rule stays as it is. A waiting "remove the set hours" ask is
+     * answered yes when no hours are left on the app.
+     */
+    fun removePhoneHours(packageName: String) {
+        viewModelScope.launch {
+            removePhoneLocks(packageName, ChildLocks::setHours)
+            val rule = data.value.ruleOf(packageName)
+            if (rule?.schedule.isNullOrEmpty()) {
+                hoursAsks.value[packageName]?.let { requestRepository.respond(childId, it.id, true, 0L) }
+            }
+            val app = rule?.appLabel?.ifBlank { null } ?: packageName
+            notify("Hours added on the phone removed from $app for $whoName")
+        }
     }
 
     /** When this screen began loading, for the first-answer timings in diagnostics. */
@@ -245,6 +262,8 @@ class UsageViewModel @Inject constructor(
                 AppResult.Success(Unit)
             }
             if (saved is AppResult.Success) {
+                // Hours the child added in Shield close the app too: they go with the parent's.
+                removePhoneLocks(request.appPackage, ChildLocks::setHours)
                 requestRepository.respond(childId, request.id, true, 0L)
                 val app = current?.appLabel?.ifBlank { null } ?: request.appPackage
                 notify("Set times removed from $app for $whoName")
@@ -285,7 +304,9 @@ class UsageViewModel @Inject constructor(
             }
             // Hours removed by hand (or the app blocked/limited without hours):
             // a waiting "remove the hours" ask is answered yes.
-            if (rule.schedule.isEmpty() && saved is AppResult.Success) {
+            val phoneHoursLeft = phoneLocks.value.orEmpty()
+                .any { it.second.packageName == app.packageName && ChildLocks.setHours(it.second) }
+            if (rule.schedule.isEmpty() && !phoneHoursLeft && saved is AppResult.Success) {
                 hoursAsks.value[app.packageName]?.let { requestRepository.respond(childId, it.id, true, 0L) }
             }
             if (saved is AppResult.Success) {
@@ -313,7 +334,8 @@ class UsageViewModel @Inject constructor(
         viewModelScope.launch {
             val removed = appRulesRepository.deleteAppRule(childId, packageName)
             if (removed is AppResult.Success) {
-                removePhoneLocks(packageName)
+                // Removing the rule clears everything on the app, the phone's set hours included.
+                removePhoneLocks(packageName) { true }
                 val app = previous?.appLabel?.ifBlank { null } ?: packageName
                 val undo: (() -> Unit)? = previous?.let { rule -> { restore(packageName, rule) } }
                 notify("Rule removed from $app for $whoName", undo)

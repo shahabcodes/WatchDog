@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -78,6 +80,9 @@ private fun howToFix(gap: ProtectionGap): String? = when (gap) {
     else -> null
 }
 
+/** The red edge down the left of the card in dark mode. */
+private val RED_EDGE = 4.dp
+
 /**
  * Each missing protection with its own fix under it: an "Ask … to turn on …"
  * link where the phone can be asked from here, steps where it can't. (One
@@ -85,12 +90,17 @@ private fun howToFix(gap: ProtectionGap): String? = when (gap) {
  */
 @Composable
 internal fun ProtectionIncompleteCard(childName: String, gaps: List<ProtectionGap>, onRequest: (String) -> Unit) {
+    val dark = AppTheme.colors.dark
+    val red = AppTheme.colors.destructive
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
-            .background(AppTheme.colors.destructive.copy(alpha = 0.12f))
+            // Light: a red tint. Dark: an ordinary card with a red edge (a red
+            // tint on near-black turned muddy brown).
+            .background(if (dark) AppTheme.colors.card else red.copy(alpha = 0.12f))
+            .drawBehind { if (dark) drawRect(red, size = Size(RED_EDGE.toPx(), size.height)) }
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

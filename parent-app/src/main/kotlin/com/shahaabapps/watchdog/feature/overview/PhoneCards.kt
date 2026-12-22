@@ -99,7 +99,7 @@ private fun TrackSeg(label: String, selected: Boolean, modifier: Modifier = Modi
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) AppTheme.colors.accent else Color.Transparent)
+            .background(if (selected) AppTheme.colors.accentFill else Color.Transparent)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 44.dp)
             .padding(vertical = 8.dp),

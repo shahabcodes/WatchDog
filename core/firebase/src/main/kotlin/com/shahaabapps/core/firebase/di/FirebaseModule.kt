@@ -18,6 +18,8 @@ import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.child.FirebaseChildRepository
 import com.shahaabapps.core.firebase.childlock.ChildLockRepository
 import com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository
+import com.shahaabapps.core.firebase.childphoto.ChildPhotoRepository
+import com.shahaabapps.core.firebase.childphoto.FirebaseChildPhotoRepository
 import com.shahaabapps.core.firebase.device.DeviceRepository
 import com.shahaabapps.core.firebase.device.FirebaseDeviceRepository
 import com.shahaabapps.core.firebase.e2ee.E2eeKeyRepository
@@ -168,4 +170,8 @@ interface FirebaseBindsModule {
     @Binds
     @Singleton
     fun bindChildLockRepository(impl: FirebaseChildLockRepository): ChildLockRepository
+
+    @Binds
+    @Singleton
+    fun bindChildPhotoRepository(impl: FirebaseChildPhotoRepository): ChildPhotoRepository
 }

@@ -3,9 +3,11 @@ package com.shahaabapps.watchdog.ui.shell
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.HideImage
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -118,6 +120,9 @@ internal fun ChildMenuItems(
     onDismiss: () -> Unit,
     onRename: () -> Unit,
     onParents: () -> Unit,
+    hasPicture: Boolean,
+    onSetPicture: () -> Unit,
+    onRemovePicture: () -> Unit,
     onRestoreScan: () -> Unit,
     onRestoreGallery: () -> Unit,
     onSeparate: () -> Unit,
@@ -133,6 +138,18 @@ internal fun ChildMenuItems(
             onClick = { onDismiss(); onRename() },
             leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null, tint = AppTheme.colors.accent) },
         )
+        DropdownMenuItem(
+            text = { Text(if (hasPicture) "Change picture" else "Set picture") },
+            onClick = { onDismiss(); onSetPicture() },
+            leadingIcon = { Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = AppTheme.colors.accent) },
+        )
+        if (hasPicture) {
+            DropdownMenuItem(
+                text = { Text("Remove picture") },
+                onClick = { onDismiss(); onRemovePicture() },
+                leadingIcon = { Icon(Icons.Filled.HideImage, contentDescription = null, tint = AppTheme.colors.accent) },
+            )
+        }
         DropdownMenuItem(
             modifier = Modifier.tour("menu.parents"),
             text = { Text("Parents") },

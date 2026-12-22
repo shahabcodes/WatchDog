@@ -40,6 +40,20 @@ data class CupertinoColors(
      * than the track in dark mode so the selection doesn't read backwards.
      */
     val raised: Color = card,
+    /**
+     * The fill of an accent button, selected chip or segment, under [onAccent].
+     * The [accent] itself in light mode; in dark mode a stronger blue than the
+     * light-blue [accent] (which is for text and icons on dark cards).
+     */
+    val accentFill: Color = accent,
+    /** A large accent block, such as the rule page's sentence card, under [onAccent]. */
+    val accentPanel: Color = accent,
+    /**
+     * The hairline around a card. Dark mode has none: a card there is a lighter
+     * surface than the page, and outlines on every card read as a wireframe.
+     */
+    val cardBorder: Color = separator,
+    val dark: Boolean = false,
 ) {
     /** The accent hero gradient as a diagonal brush. */
     val heroBrush: Brush

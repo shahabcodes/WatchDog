@@ -66,7 +66,7 @@ fun PhoneSwitcherBar(
             Surface(
                 shape = RoundedCornerShape(50),
                 color = if (selected) AppTheme.colors.accent else AppTheme.colors.groupedBackground,
-                border = if (selected) null else BorderStroke(1.dp, AppTheme.colors.separator),
+                border = if (selected) null else BorderStroke(1.dp, AppTheme.colors.cardBorder),
                 modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onSelect(id) },
             ) {
                 Row(

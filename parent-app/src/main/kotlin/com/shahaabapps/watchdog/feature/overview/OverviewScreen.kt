@@ -142,10 +142,12 @@ fun OverviewScreen(
                 // Collected here (not at screen scope) so location fixes only recompose the hero.
                 val childLocation by viewModel.childLocation.collectAsStateWithLifecycle()
                 val currentPlace by viewModel.currentPlace.collectAsStateWithLifecycle()
+                val nearLabel by viewModel.nearLabel.collectAsStateWithLifecycle()
                 CompositionLocalProvider(LocalOtherAsks provides otherAsks) {
                     HomeHero(
                         location = childLocation,
                         place = currentPlace,
+                        near = nearLabel,
                         online = state.online,
                         lastSeenMillis = state.lastSeenMillis,
                         batteryPercent = state.batteryPercent,

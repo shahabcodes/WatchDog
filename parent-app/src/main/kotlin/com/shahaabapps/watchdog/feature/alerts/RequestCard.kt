@@ -112,7 +112,7 @@ internal fun RequestCard(
                         .weight(1f)
                         .height(48.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .border(BorderStroke(1.dp, AppTheme.colors.separator), RoundedCornerShape(14.dp))
+                        .border(BorderStroke(1.dp, AppTheme.colors.cardBorder), RoundedCornerShape(14.dp))
                         .clickable(onClick = onNotNow),
                     contentAlignment = Alignment.Center,
                 ) {

@@ -178,7 +178,7 @@ private fun CategorySheet(
 private fun CategoryPill(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = if (selected) AppTheme.colors.accent else AppTheme.colors.card,
+        color = if (selected) AppTheme.colors.accentFill else AppTheme.colors.card,
         tonalElevation = 2.dp,
         shadowElevation = 3.dp,
         modifier = Modifier.clickable(onClick = onClick),

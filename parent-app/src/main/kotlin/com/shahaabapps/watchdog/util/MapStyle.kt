@@ -25,7 +25,10 @@ internal fun isNightHour(hour: Int): Boolean = hour < DAY_START_HOUR || hour >= 
  * The map styles a parent can pick (Settings → Map style). OpenFreeMap's own
  * "3D" option is just the Liberty vector style rendered with a camera pitch
  * (the style extrudes buildings when tilted), so 3D = Liberty + tilt here.
- * [AUTO] keeps the old behaviour: Liberty by day, Dark at night.
+ * [AUTO] is Liberty by day, Dark at night.
+ *
+ * Every style follows the app's theme: while the app is dark the map is dark
+ * too (keeping the style's tilt), so a dark screen never holds a bright map.
  */
 enum class MapStyle(
     val label: String,
@@ -41,16 +44,22 @@ enum class MapStyle(
     DARK("Dark", "Dark everywhere", OPENFREEMAP_DARK_STYLE, 0.0),
     AUTO("Auto", "Dark at night, light by day", OPENFREEMAP_STYLE, 0.0, auto = true);
 
-    /** The tile style URL to load, accounting for time of day when [auto]. */
-    fun resolvedStyleUrl(): String = resolvedStyleUrl(isNightNow())
+    /**
+     * The tile style URL to load: the dark style while the app is dark
+     * ([appDark]) or, for [auto], at night; the chosen style otherwise.
+     */
+    fun resolvedStyleUrl(appDark: Boolean = false): String = resolvedStyleUrl(appDark, isNightNow())
 
-    internal fun resolvedStyleUrl(night: Boolean): String =
-        if (auto && night) OPENFREEMAP_DARK_STYLE else styleUrl
+    internal fun resolvedStyleUrl(appDark: Boolean, night: Boolean): String =
+        if (showsDark(appDark, night)) OPENFREEMAP_DARK_STYLE else styleUrl
 
     /** A short cache-key token that varies when the resolved style changes. */
-    fun cacheToken(): String = cacheToken(isNightNow())
+    fun cacheToken(appDark: Boolean = false): String = cacheToken(appDark, isNightNow())
 
-    internal fun cacheToken(night: Boolean): String = if (auto) "auto${if (night) "d" else "l"}" else name
+    internal fun cacheToken(appDark: Boolean, night: Boolean): String =
+        if (showsDark(appDark, night)) "$name-dark" else name
+
+    private fun showsDark(appDark: Boolean, night: Boolean): Boolean = appDark || (auto && night)
 
     companion object {
         val DEFAULT = THREE_D

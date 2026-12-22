@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.ui.shell
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 
@@ -58,10 +60,13 @@ private const val SELECTED_WEIGHT = 2f
 @Composable
 internal fun ParentBottomBar(currentTab: String, onSelect: (Tab) -> Unit) {
     // Floating navy pill with a gold chip on the active tab (sign-in palette).
-    val barColor = Color(0xFF00133F)
+    // Dark mode: navy on near-black disappeared, so the bar is a raised grey with a fine edge.
+    val dark = AppTheme.colors.dark
+    val barColor = if (dark) Color(0xFF1B202B) else Color(0xFF00133F)
     Surface(
         shape = RoundedCornerShape(34.dp),
         color = barColor,
+        border = if (dark) BorderStroke(1.dp, Color(0xFF2A3040)) else null,
         shadowElevation = 12.dp,
         modifier = Modifier
             .navigationBarsPadding()

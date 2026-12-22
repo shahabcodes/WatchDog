@@ -67,7 +67,7 @@ private fun QuickActionTile(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
 ) {
-    val bg = if (primary) AppTheme.colors.accent else AppTheme.colors.card
+    val bg = if (primary) AppTheme.colors.accentFill else AppTheme.colors.card
     val labelColor = if (primary) AppTheme.colors.onAccent else MaterialTheme.colorScheme.onBackground
     val iconTint = if (primary) AppTheme.colors.gold else AppTheme.colors.accent
     // With larger text, "Focus times" wraps to two lines and the tile grows to fit
@@ -78,7 +78,7 @@ private fun QuickActionTile(
             .heightIn(min = 80.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(bg)
-            .then(if (primary) Modifier else Modifier.border(1.dp, AppTheme.colors.separator, RoundedCornerShape(20.dp)))
+            .then(if (primary) Modifier else Modifier.border(1.dp, AppTheme.colors.cardBorder, RoundedCornerShape(20.dp)))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

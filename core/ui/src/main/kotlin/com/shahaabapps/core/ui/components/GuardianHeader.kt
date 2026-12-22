@@ -51,7 +51,7 @@ fun GuardianHeader(
             Surface(
                 shape = CircleShape,
                 color = AppTheme.colors.card,
-                border = BorderStroke(1.dp, AppTheme.colors.separator),
+                border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
                 modifier = Modifier.size(44.dp).clickable(onClick = onBack),
             ) {
                 Box(contentAlignment = Alignment.Center) {

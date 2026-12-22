@@ -16,22 +16,29 @@ internal object Palette {
     val SecondaryLabelLight = Color(0xFF5C6270)
     val SeparatorLight = Color(0x1F15171C)
 
-    // Neutral surfaces (dark): navy-tinted, the same hue as Shield's kid screens
-    // (KidColors), so no dark screen mixes green-grey cards with navy ones.
-    val BackgroundDark = Color(0xFF080B14)
-    val SurfaceDark = Color(0xFF151B2B)
-    val SurfaceVariantDark = Color(0xFF1E2538)
+    // Neutral surfaces (dark): near-black with cool grey cards, each level a step
+    // lighter than the one under it, so cards need no outline. Shield's kid screens
+    // (KidColors) use the same values.
+
+    /** Filled buttons, selected chips and segments in dark mode: white text reads on it at 4.8:1. */
+    val AccentFillDark = Color(0xFF3A6BE0)
+
+    /** A large accent block in dark mode (the rule page's sentence): deep navy under white text. */
+    val AccentPanelDark = Color(0xFF16244A)
+    val BackgroundDark = Color(0xFF0B0D12)
+    val SurfaceDark = Color(0xFF171B24)
+    val SurfaceVariantDark = Color(0xFF1F2430)
     val OutlineDark = Color(0x33FFFFFF)
-    val LabelDark = Color(0xFFE6EAF5)
-    val SecondaryLabelDark = Color(0xFF9AA6C2)
-    val SeparatorDark = Color(0x22FFFFFF)
+    val LabelDark = Color(0xFFF1F3F8)
+    val SecondaryLabelDark = Color(0xFF9AA3B5)
+    val SeparatorDark = Color(0x1AFFFFFF)
 
     /** Segment tracks and other recessed fills on a dark card. */
-    val TrackDark = Color(0xFF232B3E)
+    val TrackDark = Color(0xFF232936)
 
     /** A selected thumb: lighter than [TrackDark], so the selection reads as raised. */
-    val RaisedDark = Color(0xFF34405E)
-    val OutlineVariantDark = Color(0xFF2E3850)
+    val RaisedDark = Color(0xFF39414F)
+    val OutlineVariantDark = Color(0xFF2A303D)
 
     // Brand gold — the Lighthouse signature, used for the primary CTA across the
     // whole app so sign-in and the dashboard feel like one product. Deep navy ink
@@ -45,7 +52,7 @@ internal object Palette {
     // keep that text at 4.5:1 or better there (#C1362B gave 4.1, #1E8E5A 3.5).
     val BlockedLight = Color(0xFFAE2F25)
     val BlockedBgLight = Color(0xFFFBEAE8)
-    val BlockedDark = Color(0xFFF28B82)
+    val BlockedDark = Color(0xFFFF8F85)
     val BlockedBgDark = Color(0xFF3A1D1A)
 
     val AllowedLight = Color(0xFF146C44)

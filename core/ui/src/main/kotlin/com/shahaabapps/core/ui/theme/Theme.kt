@@ -20,13 +20,13 @@ val LocalAccentPalette = staticCompositionLocalOf { AccentPalette.NEW_ZEALAND }
 // The one fixed brand palette — the sign-in / sign-up (Lighthouse) colours, used
 // everywhere so the whole app is navy + gold. The selectable accent is ignored.
 private val LhNavy = Color(0xFF012169) // accent / primary (light)
-private val LhNavyOnDark = Color(0xFF86A6E8) // accent / primary on dark surfaces
+private val LhNavyOnDark = Color(0xFF7EA6FF) // accent / primary on dark surfaces
 private val LhNavyDeep = Color(0xFF00133F)
 private val LhGradient = listOf(Color(0xFF1E4FB0), Color(0xFF012169), Color(0xFF00133F))
 private val LhBackgroundLight = Color(0xFFEEF1F8)
-private val LhBackgroundDark = Color(0xFF080B14)
+private val LhBackgroundDark = Color(0xFF0B0D12)
 private val LhVariantLight = Color(0xFFD4DDF0)
-private val LhVariantDark = Color(0xFF121826)
+private val LhVariantDark = Color(0xFF1A1F29)
 private val LhSecondaryLight = Color(0xFF4A5878)
 
 private fun lightColors() = lightColorScheme(
@@ -65,8 +65,17 @@ private fun darkColors() = darkColorScheme(
 
 private fun cupertinoColors(dark: Boolean): CupertinoColors {
     val base = baseCupertinoColors(dark)
-    // Dark: navy ink on the light-blue accent, and a raised surface lighter than tracks.
-    return if (dark) base.copy(onAccent = LhNavyDeep, raised = Palette.RaisedDark) else base
+    // Dark: white on a stronger blue fill (the light-blue accent is for text and
+    // icons), cards without outlines, and a raised surface lighter than tracks.
+    return if (dark) {
+        base.copy(
+            raised = Palette.RaisedDark,
+            accentFill = Palette.AccentFillDark,
+            accentPanel = Palette.AccentPanelDark,
+            cardBorder = Color.Transparent,
+            dark = true,
+        )
+    } else base
 }
 
 private fun baseCupertinoColors(dark: Boolean) = CupertinoColors(

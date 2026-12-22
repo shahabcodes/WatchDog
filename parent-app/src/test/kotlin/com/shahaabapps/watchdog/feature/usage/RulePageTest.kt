@@ -47,6 +47,7 @@ class RulePageTest {
         onViewShots = {},
         onLiftHours = {},
         onKeepHours = {},
+        onRemovePhoneHours = {},
         onUndo = { undone++ },
     )
 

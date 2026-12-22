@@ -3,16 +3,29 @@ package com.shahaabapps.watchdog.feature.geofence
 import android.graphics.Paint
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.shahaabapps.watchdog.util.OpenFreeMapController
+import kotlin.math.roundToInt
 
 /** Whose pin it is: their avatar colours, initial and (optional) name tag. */
-data class PinIdentity(val colors: List<Color>, val initial: String, val name: String?)
+data class PinIdentity(
+    val colors: List<Color>,
+    val initial: String,
+    val name: String?,
+    /** Their profile picture, drawn in place of the initial when set. */
+    val photo: ImageBitmap? = null,
+)
 
 /** Opacity of a pin whose fix is old. */
 private const val FADED_ALPHA = 0.55f
@@ -28,6 +41,9 @@ private const val SHADOW_DROP = 0.18f
 
 /** The initial's text size, as a share of the radius. */
 private const val INITIAL_TEXT_SCALE = 0.95f
+
+/** The picture's radius, as a share of the pin's: the same as the gradient disc. */
+private const val PHOTO_RADIUS = 0.86f
 
 /** The name tag's padding and gap under the disc, as shares of the label text size. */
 private const val TAG_PAD_X = 0.6f
@@ -62,6 +78,29 @@ fun DrawScope.drawChildPin(
         )
     }
     drawPinDisc(o, r, who.colors.ifEmpty { listOf(main, main) }, alpha)
+    if (who.photo != null) {
+        drawPinPhoto(who.photo, o, r * PHOTO_RADIUS, alpha)
+    } else {
+        drawPinInitial(who.initial, o, r, alpha)
+    }
+    if (who.name.isNullOrBlank()) return
+    drawNameTag(who.name, Offset(o.x, o.y + r + labelTextPx * TAG_GAP), labelTextPx, alpha)
+}
+
+/** [photo] cropped to a circle of [radius] around [o]. */
+private fun DrawScope.drawPinPhoto(photo: ImageBitmap, o: Offset, radius: Float, alpha: Float) {
+    val circle = Path().apply { addOval(Rect(center = o, radius = radius)) }
+    clipPath(circle) {
+        drawImage(
+            image = photo,
+            dstOffset = IntOffset((o.x - radius).roundToInt(), (o.y - radius).roundToInt()),
+            dstSize = IntSize((radius * 2).roundToInt(), (radius * 2).roundToInt()),
+            alpha = alpha,
+        )
+    }
+}
+
+private fun DrawScope.drawPinInitial(initial: String, o: Offset, r: Float, alpha: Float) {
     val canvas = drawContext.canvas.nativeCanvas
     val initialPaint = Paint().apply {
         color = Color.White.copy(alpha = alpha).toArgb()
@@ -70,10 +109,7 @@ fun DrawScope.drawChildPin(
         isFakeBoldText = true
         isAntiAlias = true
     }
-    canvas.drawText(who.initial, o.x, o.y - (initialPaint.descent() + initialPaint.ascent()) / 2f, initialPaint)
-
-    if (who.name.isNullOrBlank()) return
-    drawNameTag(who.name, Offset(o.x, o.y + r + labelTextPx * TAG_GAP), labelTextPx, alpha)
+    canvas.drawText(initial, o.x, o.y - (initialPaint.descent() + initialPaint.ascent()) / 2f, initialPaint)
 }
 
 /** Soft drop shadow, white ring, gradient disc. */

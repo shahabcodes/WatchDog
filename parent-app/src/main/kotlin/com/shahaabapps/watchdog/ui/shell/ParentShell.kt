@@ -30,12 +30,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourController
 import com.shahaabapps.core.ui.tour.TourExit
 import com.shahaabapps.core.ui.tour.TourHost
+import com.shahaabapps.watchdog.feature.childphoto.ChildPhotosViewModel
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
 import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
@@ -282,7 +284,8 @@ fun ParentShell(
         )
     }
 
-    CompositionLocalProvider(LocalTour provides tour) {
+    val childPhotos by hiltViewModel<ChildPhotosViewModel>().byKey.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalTour provides tour, LocalChildPhotos provides childPhotos) {
         Box(Modifier.fillMaxSize()) {
             Scaffold(
                 containerColor = AppTheme.colors.groupedBackground,

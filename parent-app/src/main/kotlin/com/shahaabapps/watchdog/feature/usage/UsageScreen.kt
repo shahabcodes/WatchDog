@@ -98,7 +98,7 @@ fun UsageScreen(
                 page = current,
                 childPhone = phoneOf(child),
                 hoursAsk = (current as? RulePageState.Ready)?.let { ready ->
-                    hoursAsks[packageName]?.takeIf { ready.rule?.schedule?.isNotEmpty() == true }
+                    hoursAsks[packageName]?.takeIf { ready.rule?.schedule?.isNotEmpty() == true || ready.rule?.hasPhoneHours == true }
                 },
                 notice = pageNotice.value,
                 actions = RulePageActions(
@@ -119,6 +119,7 @@ fun UsageScreen(
                         viewModel.closeRule()
                     },
                     onKeepHours = viewModel::declineHoursAsk,
+                    onRemovePhoneHours = { ready -> viewModel.removePhoneHours(ready.app.packageName) },
                     onUndo = { notice ->
                         pageNotice.value = null
                         notice.undo?.invoke()

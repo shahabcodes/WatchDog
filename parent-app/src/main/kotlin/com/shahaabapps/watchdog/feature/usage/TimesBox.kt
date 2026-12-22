@@ -144,7 +144,7 @@ private fun TimeBox(label: String, time: String, onClick: () -> Unit, modifier: 
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = AppTheme.colors.groupedBackground,
-        border = BorderStroke(1.dp, AppTheme.colors.separator),
+        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
         modifier = modifier,
     ) {
         Column(

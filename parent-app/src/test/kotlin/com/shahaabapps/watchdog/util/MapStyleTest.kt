@@ -19,25 +19,37 @@ class MapStyleTest {
 
     @Test
     fun autoGoesDarkAtNight() {
-        assertEquals(OPENFREEMAP_DARK_STYLE, MapStyle.AUTO.resolvedStyleUrl(night = true))
-        assertEquals(OPENFREEMAP_STYLE, MapStyle.AUTO.resolvedStyleUrl(night = false))
+        assertEquals(OPENFREEMAP_DARK_STYLE, MapStyle.AUTO.resolvedStyleUrl(appDark = false, night = true))
+        assertEquals(OPENFREEMAP_STYLE, MapStyle.AUTO.resolvedStyleUrl(appDark = false, night = false))
     }
 
     @Test
     fun fixedStylesIgnoreTheTime() {
         listOf(true, false).forEach { night ->
-            assertEquals(OPENFREEMAP_STYLE, MapStyle.THREE_D.resolvedStyleUrl(night))
-            assertEquals(OPENFREEMAP_STYLE, MapStyle.LIBERTY.resolvedStyleUrl(night))
-            assertEquals(OPENFREEMAP_DARK_STYLE, MapStyle.DARK.resolvedStyleUrl(night))
-            assertEquals("https://tiles.openfreemap.org/styles/bright", MapStyle.BRIGHT.resolvedStyleUrl(night))
+            assertEquals(OPENFREEMAP_STYLE, MapStyle.THREE_D.resolvedStyleUrl(false, night))
+            assertEquals(OPENFREEMAP_STYLE, MapStyle.LIBERTY.resolvedStyleUrl(false, night))
+            assertEquals(OPENFREEMAP_DARK_STYLE, MapStyle.DARK.resolvedStyleUrl(false, night))
+            assertEquals("https://tiles.openfreemap.org/styles/bright", MapStyle.BRIGHT.resolvedStyleUrl(false, night))
         }
     }
 
     @Test
-    fun cacheTokenChangesWithAutoResolution() {
-        assertEquals("autod", MapStyle.AUTO.cacheToken(night = true))
-        assertEquals("autol", MapStyle.AUTO.cacheToken(night = false))
-        assertEquals("POSITRON", MapStyle.POSITRON.cacheToken(night = true))
+    fun everyStyleIsDarkWhileTheAppIsDark() {
+        MapStyle.entries.forEach { style ->
+            listOf(true, false).forEach { night ->
+                assertEquals(OPENFREEMAP_DARK_STYLE, style.resolvedStyleUrl(appDark = true, night = night))
+            }
+        }
+        // The tilt is the style's own, dark or not.
+        assertEquals(MAP_TILT_DEGREES, MapStyle.THREE_D.tiltDegrees, 0.0)
+    }
+
+    @Test
+    fun cacheTokenChangesWhenTheMapGoesDark() {
+        assertEquals("AUTO-dark", MapStyle.AUTO.cacheToken(appDark = false, night = true))
+        assertEquals("AUTO", MapStyle.AUTO.cacheToken(appDark = false, night = false))
+        assertEquals("POSITRON", MapStyle.POSITRON.cacheToken(appDark = false, night = true))
+        assertEquals("POSITRON-dark", MapStyle.POSITRON.cacheToken(appDark = true, night = false))
     }
 
     @Test

@@ -170,3 +170,27 @@ def keep_the_rest(ctx: Context) -> None:
     assert _pictures_on(dev), f"the picture check was lost on save\n{dev.describe_screen()}"
     assert not _tile(dev, "No floating player").checked, "'No floating player' came back"
     dev.back()
+
+
+@test("phone_set_hours_show_on_the_apps_rule")
+def set_hours_on_the_rule(ctx: Context) -> None:
+    """Child blocks an app at set hours -> the app's rule in Watch Dog says so -> "Remove these hours" removes them."""
+    pkg, label = target_app(ctx)
+    _keep_rule(ctx, pkg)
+    before = delete_new_docs(ctx, ctx.paths.child_locks)
+    child = open_add_restriction(ctx)
+    child.tap(child.scroll_to(Sel(text="Block an app at set hours")))
+    child.tap(Sel(text="Search apps"))
+    child.type_text(label)
+    child.tap(Sel(text=pkg), timeout=20)
+    child.tap(child.scroll_to(Sel(text="Continue")))
+    child.wait_for(Sel(text_regex=r"^Block .+ at set hours\?$"))
+    doc_id = _confirm_add(ctx, before, "APP_HOURS")
+    child.home()
+
+    dev = _open_app_rule(ctx, label)
+    dev.scroll_to(Sel(text="Hours added on the phone"), max_swipes=12)
+    dev.tap(dev.scroll_to(Sel(text="Remove these hours"), max_swipes=12))
+    _gone(ctx, before, f"childLocks/{doc_id}")
+    wait_until(lambda: not dev.exists(Sel(text="Hours added on the phone")), ctx.t(10), 1.0, "the phone hours banner to go")
+    dev.back()

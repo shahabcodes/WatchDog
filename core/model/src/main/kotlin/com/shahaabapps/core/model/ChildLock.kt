@@ -108,16 +108,31 @@ object ChildLocks {
     /**
      * The app kinds that say the same thing as a switch in the parent's app rule,
      * so Watch Dog shows them as that rule. Set hours aren't among them: the
-     * phone's run beside the parent's and stay in the "added on the phone" list.
+     * phone's run beside the parent's ([setHours]).
      */
     private val RULE_KINDS = APP_KINDS - setOf(ChildLockKind.APP_HOURS, ChildLockKind.APP_ALLOWED_HOURS)
 
     /** [lock] is shown, changed and removed as part of its app's rule in Watch Dog. */
     fun inRule(lock: ChildLock): Boolean = lock.packageName.isNotBlank() && lock.kind in RULE_KINDS
 
-    /** The parent's rules as Watch Dog shows them: with the phone's [inRule] restrictions switched on in them. */
+    /**
+     * [lock] is set hours for an app, added on the phone. They can't be a switch
+     * of the parent's rule (which has one set of hours, allowed or blocked), so
+     * Watch Dog shows them on the app's page beside it, with their own Remove.
+     */
+    fun setHours(lock: ChildLock): Boolean = lock.packageName.isNotBlank() &&
+        (lock.kind == ChildLockKind.APP_HOURS || lock.kind == ChildLockKind.APP_ALLOWED_HOURS)
+
+    /** [lock] shows on its app's page in Watch Dog: as a switch of the rule, or as the phone's set hours. */
+    fun onAppPage(lock: ChildLock): Boolean = inRule(lock) || setHours(lock)
+
+    /**
+     * The parent's rules as Watch Dog shows them: with the phone's [inRule]
+     * restrictions switched on in them, and the phone's [setHours] beside them
+     * ([AppRule.lockedHours], [AppRule.lockedAllowedHours]).
+     */
     fun shownRules(rules: List<AppRule>, locks: List<ChildLock>): List<AppRule> =
-        applyToRules(rules, locks.filter(::inRule))
+        applyToRules(rules, locks.filter(::onAppPage))
 
     /** App rules: blocks, the lower limit, extra hours, and the more frequent supervision. */
     fun applyToRules(rules: List<AppRule>, locks: List<ChildLock>): List<AppRule> {

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -74,7 +75,13 @@ internal fun VerifyConnectionBanner(
                     color = AppTheme.colors.secondaryLabel,
                 )
             }
-            Button(onClick = onVerify) { Text("Verify") }
+            Button(
+                onClick = onVerify,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AppTheme.colors.accentFill,
+                    contentColor = AppTheme.colors.onAccent,
+                ),
+            ) { Text("Verify") }
         }
     }
 }

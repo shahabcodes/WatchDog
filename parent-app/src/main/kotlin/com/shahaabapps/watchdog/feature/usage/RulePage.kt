@@ -34,6 +34,8 @@ internal class RulePageActions(
     val onViewShots: (packageName: String) -> Unit,
     val onLiftHours: (TimeRequest) -> Unit,
     val onKeepHours: (TimeRequest) -> Unit,
+    /** Removes the set hours the child added to the app in Shield. */
+    val onRemovePhoneHours: (page: RulePageState.Ready) -> Unit,
     val onUndo: (RuleNotice) -> Unit,
 )
 
@@ -103,15 +105,19 @@ private fun RuleReady(
     val label = page.app.label.ifBlank { page.app.packageName }
 
     RuleHeader(app = page.app, childPhone = childPhone, minutesToday = page.minutesToday, onBack = actions.onBack)
+    val phoneHours = phoneHoursText(page.rule)
     if (hoursAsk != null) {
         HoursAskBanner(
-            hours = hoursText(draft.windows),
+            hours = hoursText(draft.windows.filter { it.first != it.second }),
             blocks = draft.scheduleBlocks,
             onRemove = { actions.onLiftHours(hoursAsk) },
             onKeep = { actions.onKeepHours(hoursAsk) },
+            phone = phoneHours,
         )
+    } else if (phoneHours.isNotBlank()) {
+        PhoneHoursBanner(hours = phoneHours, onRemove = { actions.onRemovePhoneHours(page) })
     }
-    RuleSentenceCard(ruleSentence(label, draft, page.reviewing))
+    RuleSentenceCard(ruleSentence(label, draft, page.reviewing, phoneHours))
     AccessSection(
         access = draft.access,
         onPick = { change(draft.copy(access = it)) },

@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -63,6 +65,8 @@ fun OpenFreeMapSnapshot(
     style: MapStyle = MapStyle.DEFAULT,
 ) {
     val context = LocalContext.current
+    // The picture follows the app's theme, as the live map does.
+    val appDark = MaterialTheme.colorScheme.background.luminance() < DARK_BELOW
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     val snapshotter = remember { mutableStateOf<MapSnapshotter?>(null) }
     DisposableEffect(Unit) {
@@ -80,9 +84,9 @@ fun OpenFreeMapSnapshot(
         // Defer the GL snapshot so it doesn't contend with the tab-switch transition
         // (the Map tab's live map is tearing down at the same moment). The card shows
         // a light placeholder until the image is ready.
-        LaunchedEffect(lat, lng, zoom, wPx, hPx, style) {
-            val styleUrl = style.resolvedStyleUrl()
-            val cacheKey = "%.5f,%.5f,%.2f,%d,%d,%s".format(lat, lng, zoom, wPx, hPx, style.cacheToken())
+        LaunchedEffect(lat, lng, zoom, wPx, hPx, style, appDark) {
+            val styleUrl = style.resolvedStyleUrl(appDark)
+            val cacheKey = "%.5f,%.5f,%.2f,%d,%d,%s".format(lat, lng, zoom, wPx, hPx, style.cacheToken(appDark))
             // Instant reuse on scroll re-entry — no GL render, no placeholder flash.
             snapshotCacheGet(cacheKey)?.let { bitmap = it; return@LaunchedEffect }
             delay(400)

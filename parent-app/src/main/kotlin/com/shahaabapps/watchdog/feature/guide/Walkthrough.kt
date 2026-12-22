@@ -33,7 +33,7 @@ object Walkthrough {
             "code\" on your child's phone. The banner names the phone and goes once it's verified."),
         step(HOME, "home.hero", "The live map", "Where your child is right now. Tap it to open the Map tab, or swipe down on Home for a " +
             "fresh location."),
-        step(HOME, "home.status", "Status at a glance", "\"Online\" or \"Offline\", the place they're at (or \"Outside known areas\"), " +
+        step(HOME, "home.status", "Status at a glance", "\"Online\" or \"Offline\", the place they're at or near, " +
             "their battery and when it last updated."),
         step(HOME, "nav.bar", "Getting around", "\"Dashboard\" is the overview, \"Map\" shows places and live location, \"Apps\" shows " +
             "screen time and app rules. All three follow the child you picked."),
@@ -154,7 +154,8 @@ object Walkthrough {
 
         // ---- Settings ----
         step(SETTINGS, "settings.appearance", "Appearance", "Pick \"System\", \"Light\" or \"Dark\". It applies right away."),
-        step(SETTINGS, "settings.mapStyle", "Map style", "Every map in Watch Dog uses your choice. \"Auto\" turns dark at night."),
+        step(SETTINGS, "settings.mapStyle", "Map style", "Every map in Watch Dog uses your choice. \"Auto\" turns dark " +
+            "at night, and every map is dark while the app is."),
         step(SETTINGS, "settings.twoFactor", "Two-factor", "A second lock on your account, with an authenticator app and backup codes."),
         step(SETTINGS, "settings.password", "Change password", "Enter your current password and the new one twice, plus a code if " +
             "two-factor is on."),

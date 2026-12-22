@@ -229,7 +229,10 @@ service cloud.firestore {
         allow delete: if isParent();
         allow create, update: if isParent()
           && (!(docId == 'focus' || docId == 'installGuard') || encWriteOk())
-          && (docId != 'protection' || noPinFields());
+          && (docId != 'protection' || noPinFields())
+          // The profile picture is only ever stored sealed, and small.
+          && (docId != 'photo' || (request.resource.data.enc == true
+              && request.resource.data.e is string && request.resource.data.e.size() < 400000));
       }
       // The removal PIN is set and checked only by Cloud Functions (pin.js).
       function noPinFields() {

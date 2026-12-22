@@ -22,6 +22,7 @@ import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.model.GeoMath
 import com.shahaabapps.core.model.LocationStatus
 import com.shahaabapps.core.model.TrackingMode
+import com.shahaabapps.watchdog.feature.travel.AddressResolver
 import com.shahaabapps.watchdog.util.MINUTE_MS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -91,6 +92,7 @@ class OverviewViewModel @Inject constructor(
     protectionRepository: ProtectionRepository,
     childDay: ChildDay,
     private val dashboardStore: DashboardStore,
+    private val addressResolver: AddressResolver,
 ) : ViewModel() {
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
@@ -122,6 +124,18 @@ class OverviewViewModel @Inject constructor(
         .distinctUntilChanged()
         .onEach { remember { DashboardMemory.remember(childId, it) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardMemory.location(childId))
+
+    /**
+     * What the child is near (a named place or a street), for when they are at
+     * no saved place. Null until the phone's geocoder has answered, or when it has none.
+     */
+    val nearLabel: StateFlow<String?> = childLocation
+        .onEach { loc -> loc?.let { addressResolver.request(it.latitude, it.longitude) } }
+        .combine(addressResolver.addresses) { loc, known ->
+            loc?.let { known[addressResolver.keyOf(it.latitude, it.longitude)] }
+        }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Child-reported location-pipeline diagnostic (plaintext), for the health card. */
     val locationStatus: StateFlow<LocationStatus?> =

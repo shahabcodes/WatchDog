@@ -7,6 +7,29 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- A child can have a profile picture: choose it in Manage children (⋮ → Set picture). It shows on the Dashboard, the map pin, the child switcher, the Apps header and requests, and is stored end-to-end encrypted, so the server only ever holds ciphertext.
+- **The Dashboard says what the child is near.** Away from every saved place it used to say
+  "Outside known areas"; it now names the nearest place or street the phone can find ("Near
+  Lafayette Park", "Near 12 Ortega Avenue"), and falls back to "Outside known areas" when it
+  can't. Stops in the Map's Today view are named the same way.
+- **A better dark mode in both apps.** Near-black pages with lighter cards and no outlines; a
+  stronger blue with white text for buttons, switches and selections; a deep navy sentence card
+  on the app page; the warning card is an ordinary card with a red edge; the bottom bar is a
+  raised grey.
+- **Latitude and longitude on the Dashboard and the Map.** The child's exact position shows as
+  a small pill ("37.77493, -122.41942"): on the Dashboard's map picture under the battery line,
+  and on the Map tab's Live view beside the Places button. A tap opens the point in Google Maps;
+  holding it copies the numbers.
+- **Hours a child adds to an app in Shield now show on that app in Watch Dog.** "Block at set
+  hours" and "Allow only at set hours" added on the phone used to show only in the Dashboard's
+  "Added on the phone" list: the app's own page said "Any time", and approving the child's
+  "remove the set hours" ask left them on. The app's page now shows them ("Hours added on the
+  phone") with "Remove these hours"; approving the ask, from the page or the bell, removes them
+  too; so does Remove rule. The app also counts under "Has limits".
+- **Both apps follow the phone's light or dark setting** until you pick one in Settings (they
+  used to start Light). An install that never chose a theme changes with the phone from now on.
+- **Watch Dog's maps are dark while the app is dark**, whichever map style is chosen; the style
+  applies as before in the light theme. "Auto" still goes dark at night.
 - **An app's rule is a page of small tiles, not a long sheet.** Tapping an app in Watch Dog
   opens one screen: a sentence saying what the rule is, Allowed / Supervised / Blocked, and six
   tiles (Daily limit, Times, Check pictures, No floating player, Private browsing, Remove rule).

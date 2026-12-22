@@ -156,7 +156,7 @@ private fun ModeToggle(historyMode: Boolean, onLive: () -> Unit, onHistory: () -
     Surface(
         shape = RoundedCornerShape(50),
         color = AppTheme.colors.card,
-        border = BorderStroke(1.dp, AppTheme.colors.separator),
+        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
         shadowElevation = 3.dp,
     ) {
         Row(
@@ -175,7 +175,7 @@ private fun ModeSegment(label: String, selected: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (selected) AppTheme.colors.accent else Color.Transparent)
+            .background(if (selected) AppTheme.colors.accentFill else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
@@ -195,7 +195,7 @@ private fun AddPlaceChip(mode: DrawMode, onClick: () -> Unit) {
     Surface(
         shape = CircleShape,
         color = AppTheme.colors.card,
-        border = BorderStroke(1.dp, AppTheme.colors.separator),
+        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
         shadowElevation = 3.dp,
         modifier = Modifier.size(48.dp).clickable(onClick = onClick),
     ) {

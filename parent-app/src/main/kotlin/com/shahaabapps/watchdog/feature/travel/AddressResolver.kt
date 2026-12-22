@@ -60,10 +60,20 @@ class AddressResolver @Inject constructor(
     }
 
     /**
-     * Picks the most street-specific label across the geocoder's candidates: a
-     * street (with number when known) first, then neighbourhood, then city.
+     * Picks the most specific label across the geocoder's candidates: a named
+     * place (a shop, school, park) when it gives one, then a street (with number
+     * when known), then neighbourhood, then city.
      */
-    private fun bestLabel(results: List<Address>): String? {
+    private fun bestLabel(results: List<Address>): String? =
+        results.firstNotNullOfOrNull { a ->
+            landmarkOf(
+                a.featureName,
+                listOf(a.thoroughfare, a.subThoroughfare, a.subLocality, a.locality, a.adminArea, a.countryName, a.postalCode),
+            )
+        } ?: streetLabel(results)
+
+    /** A street (with number when known), then neighbourhood, then city. */
+    private fun streetLabel(results: List<Address>): String? {
         results.firstOrNull { !it.thoroughfare.isNullOrBlank() }?.let { a ->
             val number = a.subThoroughfare
             return if (!number.isNullOrBlank()) "$number ${a.thoroughfare}" else a.thoroughfare
@@ -73,3 +83,17 @@ class AddressResolver @Inject constructor(
         return first.locality ?: first.featureName ?: first.getAddressLine(0)
     }
 }
+
+/**
+ * [feature] when it names a place rather than repeating part of the address:
+ * the geocoder often puts a house number, a plus code ("8QX9+2M") or the street
+ * itself there. [addressParts]: the address's own street, number, area, city, etc.
+ */
+internal fun landmarkOf(feature: String?, addressParts: List<String?>): String? {
+    val name = feature?.trim().orEmpty()
+    val isName = name.length >= MIN_NAME && name.any { it.isLetter() } && '+' !in name && name.none { it.isDigit() }
+    val repeats = addressParts.any { it != null && it.trim().equals(name, ignoreCase = true) }
+    return name.takeIf { isName && !repeats }
+}
+
+private const val MIN_NAME = 3

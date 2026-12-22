@@ -120,4 +120,18 @@ class RuleSentenceTest {
         assertEquals("About once a minute", screenshotsValue(60))
         assertEquals("About every 5 minutes", screenshotsValue(300))
     }
+
+    @Test
+    fun `hours added on the phone are part of the sentence`() {
+        val phone = "closed 4:00 PM – 6:00 PM"
+        assertEquals(
+            "Calendar is allowed all day, with no limit. On the phone: closed 4:00 PM – 6:00 PM.",
+            ruleSentence("Calendar", draft(), phoneHours = phone),
+        )
+        // A blocked app is closed all day: the phone's hours add nothing.
+        assertEquals(
+            "Calendar is blocked. It can't be opened at all.",
+            ruleSentence("Calendar", draft(access = Access.BLOCKED), phoneHours = phone),
+        )
+    }
 }

@@ -75,9 +75,32 @@ internal fun CustomLimitDialog(initialMinutes: Int, onDismiss: () -> Unit, onCon
     }
 }
 
+/** The set hours the child added in Shield, which run beside the parent's own, with their Remove. */
+@Composable
+internal fun PhoneHoursBanner(hours: String, onRemove: () -> Unit) {
+    CupertinoCard {
+        Column(
+            modifier = Modifier.padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Schedule, contentDescription = null, tint = AppTheme.colors.accent)
+                Spacer(Modifier.width(Spacing.sm))
+                Text("Hours added on the phone", style = MaterialTheme.typography.titleMedium)
+            }
+            Text(
+                "${hours.replaceFirstChar { it.uppercase() }}. Added in Shield; they apply as well as your own times.",
+                style = MaterialTheme.typography.bodySmall,
+                color = AppTheme.colors.secondaryLabel,
+            )
+            CupertinoTextButton(text = "Remove these hours", onClick = onRemove)
+        }
+    }
+}
+
 /** "Your child asked to remove these hours": Remove (approves) or Keep (declines). */
 @Composable
-internal fun HoursAskBanner(hours: String, blocks: Boolean, onRemove: () -> Unit, onKeep: () -> Unit) {
+internal fun HoursAskBanner(hours: String, blocks: Boolean, onRemove: () -> Unit, onKeep: () -> Unit, phone: String = "") {
     CupertinoCard {
         Column(
             modifier = Modifier.padding(Spacing.md),
@@ -92,7 +115,7 @@ internal fun HoursAskBanner(hours: String, blocks: Boolean, onRemove: () -> Unit
                 )
             }
             Text(
-                hoursAskBody(hours, blocks),
+                hoursAskBody(hours, blocks, phone),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )

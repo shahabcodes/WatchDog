@@ -61,7 +61,13 @@ internal fun spokenTimes(windows: List<Pair<Int, Int>>, blocks: Boolean): String
  * with no limit.", "TikTok is blocked. It can't be opened at all."
  * [reviewing]: a new app with no rule yet, held as [draft] says until the parent chooses.
  */
-internal fun ruleSentence(appLabel: String, draft: RuleDraft, reviewing: Boolean = false): String {
+internal fun ruleSentence(appLabel: String, draft: RuleDraft, reviewing: Boolean = false, phoneHours: String = ""): String {
+    val sentence = parentSentence(appLabel, draft, reviewing)
+    // Hours the child added in Shield apply as well, unless the app is blocked outright.
+    return if (phoneHours.isBlank() || draft.access == Access.BLOCKED) sentence else "$sentence On the phone: $phoneHours."
+}
+
+private fun parentSentence(appLabel: String, draft: RuleDraft, reviewing: Boolean): String {
     val app = appLabel.ifBlank { "This app" }
     if (reviewing) {
         val held = if (draft.access == Access.BLOCKED) "blocked" else "supervised"

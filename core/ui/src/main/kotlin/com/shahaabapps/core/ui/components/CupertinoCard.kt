@@ -26,8 +26,8 @@ fun CupertinoCard(
         shape = RoundedCornerShape(22.dp),
         color = AppTheme.colors.card,
         tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
-        border = BorderStroke(1.dp, AppTheme.colors.separator),
+        shadowElevation = if (AppTheme.colors.dark) 0.dp else 1.dp,
+        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),

@@ -181,8 +181,14 @@ class ChildLockTest {
         val yt = out.first { it.packageName == "com.yt" }
         assertTrue(yt.checkPictures)
         assertTrue(yt.noFloating)
-        // Set hours stay in the "added on the phone" list, not in the rule.
-        assertEquals(emptyList<TimeWindow>(), yt.lockedHours)
+        // Set hours aren't a switch of the rule: they show beside it, as the phone's.
+        assertEquals(1, yt.lockedHours.size)
+        assertEquals(emptyList<TimeWindow>(), yt.schedule)
+        assertTrue(ChildLocks.setHours(lock(ChildLockKind.APP_HOURS)))
+        assertTrue(ChildLocks.setHours(lock(ChildLockKind.APP_ALLOWED_HOURS)))
+        assertFalse(ChildLocks.setHours(lock(ChildLockKind.APP_BLOCK)))
+        assertTrue(ChildLocks.onAppPage(lock(ChildLockKind.APP_HOURS)))
+        assertFalse(ChildLocks.onAppPage(lock(ChildLockKind.QUIET_TIME)))
         assertTrue(out.first { it.packageName == "x" }.blocked)
         assertTrue(ChildLocks.inRule(lock(ChildLockKind.APP_CHECK_PICTURES)))
         assertFalse(ChildLocks.inRule(lock(ChildLockKind.APP_HOURS)))

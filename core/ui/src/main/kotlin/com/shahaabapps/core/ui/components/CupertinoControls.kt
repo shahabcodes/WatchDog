@@ -46,7 +46,7 @@ fun CupertinoSwitch(
             // Contrasts with the accent track in both themes (white on the dark
             // theme's light-blue track was faint).
             checkedThumbColor = AppTheme.colors.onAccent,
-            checkedTrackColor = AppTheme.colors.accent,
+            checkedTrackColor = AppTheme.colors.accentFill,
             // Off was a pale track with a white thumb on a white card (well under 3:1):
             // an outlined track and a dark thumb show both that it's a switch and that it's off.
             uncheckedThumbColor = MaterialTheme.colorScheme.outline,

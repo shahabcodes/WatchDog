@@ -51,6 +51,7 @@ import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
+import com.shahaabapps.watchdog.util.CoordinatesPill
 import com.shahaabapps.watchdog.util.MapStyle
 import com.shahaabapps.watchdog.util.OpenFreeMapSnapshot
 import kotlin.math.round
@@ -65,6 +66,8 @@ internal fun HomeHero(
     location: ChildLocation?,
     /** Null until the saved places have answered: then nothing is said about where they are. */
     place: PlaceNow?,
+    /** What they are near (a named place or a street) when at no saved place; null when unknown. */
+    near: String?,
     online: Boolean,
     lastSeenMillis: Long,
     batteryPercent: Int,
@@ -161,7 +164,7 @@ internal fun HomeHero(
             Text(
                 when {
                     place?.name != null -> "At ${place.name}"
-                    location != null && place != null -> "Outside known areas"
+                    location != null && place != null -> heroPlaceTitle(near)
                     loading || location != null -> "Finding $childName…"
                     else -> "Location unknown"
                 },
@@ -184,6 +187,8 @@ internal fun HomeHero(
             if (sub.isNotBlank()) {
                 Text(sub, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall.copy(shadow = TEXT_SHADOW))
             }
+            // Where exactly: a tap opens the point in Google Maps (the rest of the picture opens the Map tab).
+            location?.let { CoordinatesPill(it.latitude, it.longitude, onMap = true) }
         }
     }
 }
@@ -248,7 +253,7 @@ private fun HomeTopRowContent(
         Surface(
             shape = CircleShape,
             color = AppTheme.colors.card,
-            border = BorderStroke(1.dp, AppTheme.colors.separator),
+            border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
             modifier = Modifier.weight(1f, fill = false).tourTarget("home.switcher").clip(CircleShape).clickable(onClick = onOpenSwitcher),
         ) {
             Row(
@@ -287,7 +292,7 @@ private fun HomeTopRowContent(
             Surface(
                 shape = CircleShape,
                 color = AppTheme.colors.card,
-                border = BorderStroke(1.dp, AppTheme.colors.separator),
+                border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
                 modifier = Modifier.size(48.dp).tourTarget("home.settings").clickable(onClick = onOpenSettings),
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -301,7 +306,7 @@ private fun HomeTopRowContent(
                 Surface(
                     shape = CircleShape,
                     color = AppTheme.colors.card,
-                    border = BorderStroke(1.dp, AppTheme.colors.separator),
+                    border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
                     modifier = Modifier.size(48.dp).tourTarget("home.bell").clickable(onClick = onOpenAlerts),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -349,3 +354,10 @@ private const val SCRIM_BOTTOM = 0.72f
 
 /** Keeps white text readable where a light map label passes behind it. */
 private val TEXT_SHADOW = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)
+
+/**
+ * The hero's headline when the child is at none of the saved places: what they
+ * are near, or "Outside known areas" when the phone can't name the spot.
+ */
+internal fun heroPlaceTitle(near: String?): String =
+    near?.trim()?.takeIf { it.isNotEmpty() }?.let { "Near $it" } ?: "Outside known areas"

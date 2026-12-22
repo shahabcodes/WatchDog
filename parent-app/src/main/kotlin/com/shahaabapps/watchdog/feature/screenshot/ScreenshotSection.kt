@@ -191,7 +191,7 @@ private fun CaptureButton(waiting: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .tourTarget("shot.capture")
             .clip(RoundedCornerShape(50))
-            .background(AppTheme.colors.accent)
+            .background(AppTheme.colors.accentFill)
             .clickable(enabled = !waiting, onClick = onClick)
             .padding(horizontal = Spacing.md, vertical = Spacing.sm),
         contentAlignment = Alignment.Center,

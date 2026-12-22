@@ -22,7 +22,7 @@ from harness.waits import now_ms, wait_until
 
 # Added to every packet the phone sends: a round trip to the server takes ~3 s.
 SLOW_MS = 1500
-HERO_LOCATION = Sel(text_regex=r"^(At .+|Outside known areas)$")
+HERO_LOCATION = Sel(text_regex=r"^(At .+|Near .+|Outside known areas)$")
 LOADING_APPS = Sel(text="Loading apps…")
 SYNCING = Sel(text="Syncing…")
 # The Dashboard's loading state, which a return to it from another tab mustn't show.

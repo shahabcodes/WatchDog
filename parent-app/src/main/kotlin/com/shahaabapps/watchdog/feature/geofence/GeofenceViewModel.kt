@@ -48,8 +48,13 @@ class GeofenceViewModel @Inject constructor(
     val events: StateFlow<List<GeofenceEvent>> = geofenceRepository.observeRecentEvents(childId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    // Starts from the fix the Dashboard last showed, so the map opens on the child.
     val childLocation: StateFlow<ChildLocation?> = deviceRepository.observeLocation(childId)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            com.shahaabapps.watchdog.feature.overview.DashboardMemory.location(childId),
+        )
 
     fun ringDevice(message: String) {
         viewModelScope.launch { deviceRepository.sendRing(childId, message) }

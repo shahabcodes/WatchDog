@@ -53,6 +53,12 @@ class PhoneLocks @Inject constructor(
     fun appRules(childId: String): Flow<List<AppRule>> =
         combine(appRules.observeAppRules(childId), locks(childId), ChildLocks::applyToRules)
 
+    /** The parent's own rules, without this phone's restrictions (for telling what a parent changed). */
+    fun parentRules(childId: String): Flow<List<AppRule>> = appRules.observeAppRules(childId)
+
+    /** The parent's own focus times, without this phone's. */
+    fun parentFocus(childId: String): Flow<FocusSettings> = focus.observe(childId)
+
     fun focus(childId: String): Flow<FocusSettings> =
         combine(focus.observe(childId), locks(childId), ChildLocks::applyToFocus)
 

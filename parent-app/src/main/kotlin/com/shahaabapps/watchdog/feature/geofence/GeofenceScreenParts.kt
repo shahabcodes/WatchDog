@@ -49,14 +49,20 @@ internal fun CenterOnChildWhenOpened(
     childLocation: ChildLocation?,
     geofences: List<Geofence>,
 ) {
-    var didInitialCenter by remember { mutableStateOf(false) }
+    // A saved place is only somewhere to look until the child's fix arrives. It used
+    // to count as the opening view: when the places answered first, the map stayed on
+    // the first place (Home) with the child, at School, off screen.
+    var centeredOnChild by remember { mutableStateOf(false) }
+    var centeredOnPlace by remember { mutableStateOf(false) }
     LaunchedEffect(childLocation, geofences, controller.hasMap()) {
-        if (!didInitialCenter && controller.hasMap()) {
-            val target = childLocation?.let { it.latitude to it.longitude }
-                ?: geofences.firstOrNull()?.let { it.latitude to it.longitude }
-            if (target != null) {
-                didInitialCenter = true
-                runCatching { controller.animateTo(target.first, target.second, 17.5) }
+        if (centeredOnChild || !controller.hasMap()) return@LaunchedEffect
+        if (childLocation != null) {
+            centeredOnChild = true
+            runCatching { controller.animateTo(childLocation.latitude, childLocation.longitude, 17.5) }
+        } else if (!centeredOnPlace) {
+            geofences.firstOrNull()?.let { place ->
+                centeredOnPlace = true
+                runCatching { controller.animateTo(place.latitude, place.longitude, 17.5) }
             }
         }
     }

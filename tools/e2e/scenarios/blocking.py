@@ -298,3 +298,25 @@ def hidden_screen(ctx: Context) -> None:
     finally:
         dev.adb.shell(f"run-as {FLOATER} rm -f files/secure")
         dev.force_stop(FLOATER)
+
+
+@test("rule_change_is_told_to_the_child", needs=("child",))
+def rule_change_told(ctx: Context) -> None:
+    """A parent blocks, then unblocks an app -> Shield tells the child each time (S/enforcement/RuleChangeNotifier.kt)."""
+    import time
+
+    from harness.apps import open_shield
+    from harness.config import CHILD_PACKAGE
+    pkg, label = target_app(ctx)
+    # A rule that restricts nothing reads as no rule: Shield's starting point.
+    seed_rule(ctx, pkg, label)
+    open_shield(ctx)
+    ctx.child.home()
+    # Shield takes a read once it has stood for 5 s (a list still loading isn't a change).
+    time.sleep(ctx.t(9))
+    seed_rule(ctx, pkg, label, blocked=True)
+    wait_until(lambda: ctx.child.has_notification(CHILD_PACKAGE, f"Your parent blocked {label}."), ctx.t(40), 2.0,
+               f"Shield to tell the child that {label} was blocked")
+    seed_rule(ctx, pkg, label)
+    wait_until(lambda: ctx.child.has_notification(CHILD_PACKAGE, f"Your parent unblocked {label}."), ctx.t(40), 2.0,
+               f"Shield to tell the child that {label} was unblocked")

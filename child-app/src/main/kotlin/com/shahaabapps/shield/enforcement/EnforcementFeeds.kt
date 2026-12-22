@@ -23,6 +23,8 @@ internal class EnforcementFeeds(
     /** Rules, grants, focus or settings changed. */
     private val onBlockInputsChanged: () -> Unit,
     private val onInstallGuardChanged: () -> Unit,
+    /** Tells the child what a parent changed. */
+    private val ruleChanges: RuleChangeNotifier,
 ) {
     /** Where the parent's side of the inputs is read from (besides [PhoneLocks]). */
     class Repositories(
@@ -34,6 +36,7 @@ internal class EnforcementFeeds(
 
     /** Rules, supervision, the review list, focus, install guard and approvals. */
     fun startRuleFeeds(childId: String) {
+        ruleChanges.start(childId)
         scope.launch {
             phoneLocks.appRules(childId).collectLatest { rules ->
                 inputs.rulesByPackage = rules.associateBy { it.packageName }

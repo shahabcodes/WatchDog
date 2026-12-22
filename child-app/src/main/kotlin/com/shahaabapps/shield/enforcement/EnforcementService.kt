@@ -224,6 +224,7 @@ class EnforcementService : AccessibilityService() {
             ),
             onBlockInputsChanged = ::onBlockInputsChanged,
             onInstallGuardChanged = { installGuard.onPolicyChanged() },
+            ruleChanges = RuleChangeNotifier(this, serviceScope, phoneLocks, decider::appLabelFor),
         )
     }
 

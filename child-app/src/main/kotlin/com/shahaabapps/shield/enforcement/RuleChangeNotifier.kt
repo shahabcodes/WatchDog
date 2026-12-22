@@ -1,0 +1,152 @@
+package com.shahaabapps.shield.enforcement
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import com.shahaabapps.core.model.AppRule
+import com.shahaabapps.core.model.ChildLock
+import com.shahaabapps.core.model.FocusSettings
+import com.shahaabapps.shield.MainActivity
+import com.shahaabapps.shield.R
+import com.shahaabapps.shield.SafeNotify
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+/**
+ * Tells the child when a parent sets, changes or removes a restriction: an app's
+ * rule, the focus times, or a restriction the child added themself. The phone
+ * shouldn't change how it behaves without saying so.
+ *
+ * Each read is compared with the last one this phone saw (kept in preferences, so
+ * a change made while Shield wasn't running is still told). The first read after
+ * install or pairing only sets that baseline. Reads are settled for a few seconds
+ * first, so a list that is still loading isn't taken for a removal.
+ */
+@OptIn(FlowPreview::class)
+internal class RuleChangeNotifier(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val phoneLocks: PhoneLocks,
+    private val appLabel: (String) -> String,
+) {
+    private val prefs get() = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** Packages whose rule change was just told: their removed phone restrictions aren't told again. */
+    private val justTold = HashMap<String, Long>()
+
+    fun start(childId: String) {
+        scope.launch { phoneLocks.parentRules(childId).debounce(SETTLE_MS).collect { onRules(childId, it) } }
+        scope.launch { phoneLocks.parentFocus(childId).debounce(SETTLE_MS).collect { onFocus(childId, it) } }
+        scope.launch { phoneLocks.locks(childId).debounce(SETTLE_MS).collect { onLocks(childId, it) } }
+    }
+
+    private fun onRules(childId: String, rules: List<AppRule>) {
+        val key = "rules_$childId"
+        val now = RuleChanges.marks(rules)
+        val before = prefs.getString(key, null)?.let(::decodeMarks)
+        prefs.edit().putString(key, encodeMarks(now)).apply()
+        if (before == null) return
+        val lines = RuleChanges.describe(before, now) { pkg ->
+            rules.firstOrNull { it.packageName == pkg }?.appLabel?.ifBlank { null } ?: appLabel(pkg)
+        }
+        if (lines.isEmpty()) return
+        val at = System.currentTimeMillis()
+        (before.keys + now.keys).filter { before[it] != now[it] }.forEach { justTold[it] = at }
+        show(RULES_ID, lines)
+    }
+
+    private fun onFocus(childId: String, focus: FocusSettings) {
+        val key = "focus_$childId"
+        val now = RuleChanges.focusMark(focus)
+        val before = prefs.getString(key, null)
+        prefs.edit().putString(key, now).apply()
+        if (before != null && before != now) show(FOCUS_ID, listOf("Your parent changed your focus times."))
+    }
+
+    /** Only a parent can remove what the child added, so one that's gone was removed by them. */
+    private fun onLocks(childId: String, locks: List<ChildLock>) {
+        val key = "locks_$childId"
+        val now = JSONObject().apply { locks.forEach { put(it.id, JSONObject().put("p", it.packageName).put("l", it.appLabel)) } }
+        val before = prefs.getString(key, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+        prefs.edit().putString(key, now.toString()).apply()
+        if (before == null) return
+        val at = System.currentTimeMillis()
+        val lines = before.keys().asSequence().filter { !now.has(it) }.mapNotNull { id ->
+            val gone = before.optJSONObject(id) ?: return@mapNotNull null
+            val pkg = gone.optString("p")
+            // The parent's rule for the app replaced it, and that was just told.
+            if (pkg.isNotBlank() && at - (justTold[pkg] ?: 0L) < SAME_CHANGE_MS) return@mapNotNull null
+            val app = gone.optString("l").ifBlank { if (pkg.isBlank()) "" else appLabel(pkg) }
+            if (app.isBlank()) "Your parent removed a restriction you added." else "Your parent removed a restriction you added on $app."
+        }.distinct().toList()
+        if (lines.isNotEmpty()) show(LOCKS_ID, lines)
+    }
+
+    private fun show(id: Int, lines: List<String>) {
+        val mgr = context.getSystemService(NotificationManager::class.java) ?: return
+        if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
+            mgr.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "Rule changes", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "When your parent sets, changes or removes a rule on this phone." },
+            )
+        }
+        val text = if (lines.size > MAX_LINES) {
+            "Your parent changed ${lines.size} rules. Open Shield to see them."
+        } else {
+            lines.joinToString("\n")
+        }
+        val tap = PendingIntent.getActivity(
+            context,
+            id,
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle("Your rules changed")
+            .setContentText(text.substringBefore('\n'))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setContentIntent(tap)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        SafeNotify.show(context, id, n)
+    }
+
+    private fun encodeMarks(marks: Map<String, RuleChanges.Mark>): String = JSONObject().apply {
+        marks.forEach { (pkg, m) ->
+            put(pkg, JSONObject().put("b", m.blocked).put("l", m.limitMinutes ?: JSONObject.NULL).put("r", m.rest))
+        }
+    }.toString()
+
+    private fun decodeMarks(json: String): Map<String, RuleChanges.Mark>? = runCatching {
+        val o = JSONObject(json)
+        o.keys().asSequence().associateWith { pkg ->
+            val m = o.getJSONObject(pkg)
+            RuleChanges.Mark(m.optBoolean("b"), if (m.isNull("l")) null else m.optInt("l"), m.optString("r"))
+        }
+    }.getOrNull()
+
+    private companion object {
+        const val PREFS = "rule_changes"
+        const val CHANNEL_ID = "rule_changes"
+        const val RULES_ID = 62
+        const val FOCUS_ID = 63
+        const val LOCKS_ID = 64
+
+        /** A read counts once it has stood this long (a list still loading isn't a removal). */
+        const val SETTLE_MS = 5_000L
+
+        /** A phone restriction that goes within this of its app's rule change is the same change. */
+        const val SAME_CHANGE_MS = 30_000L
+
+        /** More changes than this at once are told as a count. */
+        const val MAX_LINES = 4
+    }
+}

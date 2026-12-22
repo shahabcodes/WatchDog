@@ -63,7 +63,8 @@ import kotlin.math.round
 @Composable
 internal fun HomeHero(
     location: ChildLocation?,
-    place: String?,
+    /** Null until the saved places have answered: then nothing is said about where they are. */
+    place: PlaceNow?,
     online: Boolean,
     lastSeenMillis: Long,
     batteryPercent: Int,
@@ -159,9 +160,9 @@ internal fun HomeHero(
             }
             Text(
                 when {
-                    place != null -> "At $place"
-                    location != null -> "Outside known areas"
-                    loading -> "Finding $childName…"
+                    place?.name != null -> "At ${place.name}"
+                    location != null && place != null -> "Outside known areas"
+                    loading || location != null -> "Finding $childName…"
                     else -> "Location unknown"
                 },
                 color = Color.White,

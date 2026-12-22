@@ -7,6 +7,11 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- **Watch Dog's dashboard opens on what it last showed.** After the app was closed it started
+  on "Finding …" and "Loading …'s phone" until the key, the phone's copy and the server had all
+  answered. It now keeps its last values on the phone (sealed with the phone's own key, cleared
+  on sign-out), shows them at once with their age, and updates live.
+- The dashboard no longer says "Outside known areas" before the saved places have loaded.
 - **Shield no longer asks for "All files access".** The install guard used it to hold back a
   blocked app's installer file in Downloads. That is replaced by rules that need no file access:
   a blocked app sideloaded while the guard is on stays closed, and the child and the parent are

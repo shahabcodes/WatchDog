@@ -36,6 +36,7 @@ class ParentAppViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     profileRepository: ProfileRepository,
     private val messagingTokenRepository: MessagingTokenRepository,
+    private val dashboardStore: com.shahaabapps.watchdog.feature.overview.DashboardStore,
 ) : ViewModel() {
 
     /** Stores this device's FCM token so the geofence function can push to it. */
@@ -50,7 +51,12 @@ class ParentAppViewModel @Inject constructor(
 
     val state: StateFlow<ParentAppState> = authRepository.currentUserId
         .distinctUntilChanged()
-        .onEach { if (it == null) DashboardMemory.clear() }
+        .onEach {
+            if (it == null) {
+                DashboardMemory.clear()
+                dashboardStore.clear()
+            }
+        }
         .flatMapLatest { userId ->
             when {
                 userId == null -> flowOf(ParentAppState.SignedOut)

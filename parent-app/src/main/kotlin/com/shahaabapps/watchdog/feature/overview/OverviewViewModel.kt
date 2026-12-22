@@ -90,11 +90,14 @@ class OverviewViewModel @Inject constructor(
     installGuardRepository: InstallGuardRepository,
     protectionRepository: ProtectionRepository,
     childDay: ChildDay,
+    private val dashboardStore: DashboardStore,
 ) : ViewModel() {
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
 
     init {
+        // What this phone last showed, before the first listener is read below.
+        dashboardStore.restore(childId)
         // One-time backfill: re-encrypt any pre-E2EE plaintext data for this child.
         viewModelScope.launch { runCatching { e2eeMigrator.runIfNeeded(childId) } }
         Diag.info("dashboard", "opened remembered=${DashboardMemory.state(childId) != null}")
@@ -117,7 +120,7 @@ class OverviewViewModel @Inject constructor(
 
     val childLocation: StateFlow<ChildLocation?> = deviceRepository.observeLocation(childId)
         .distinctUntilChanged()
-        .onEach { DashboardMemory.remember(childId, it) }
+        .onEach { remember { DashboardMemory.remember(childId, it) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardMemory.location(childId))
 
     /** Child-reported location-pipeline diagnostic (plaintext), for the health card. */
@@ -135,15 +138,21 @@ class OverviewViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /**
-     * Name of the saved place the child is currently inside (nearest one whose
-     * circle contains the live fix), or null when outside every saved place or
-     * there is no fix yet. Used for the dashboard "At Home / Outside" status.
+     * The saved place the child is currently inside (nearest one whose circle
+     * contains the live fix), or outside every one. Null until both the fix and the
+     * places have answered: "Outside known areas" used to show in that gap.
      */
-    val currentPlace: StateFlow<String?> = combine(
+    val currentPlace: StateFlow<PlaceNow?> = combine(
         childLocation,
         geofenceRepository.observeGeofences(childId),
     ) { loc, geofences ->
         if (loc == null) return@combine null
+        PlaceNow(nearestPlace(loc, geofences))
+    }
+        .onEach { remember { DashboardMemory.remember(childId, it) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardMemory.place(childId))
+
+    private fun nearestPlace(loc: ChildLocation, geofences: List<com.shahaabapps.core.model.Geofence>): String? =
         geofences
             .filter { it.active }
             .mapNotNull { g ->
@@ -154,7 +163,12 @@ class OverviewViewModel @Inject constructor(
             }
             .minByOrNull { it.second }
             ?.first
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Keeps [change] in [DashboardMemory] and on the phone for the next start. */
+    private inline fun remember(change: () -> Unit) {
+        change()
+        dashboardStore.saveSoon(childId)
+    }
 
     /** Last 7 days of total screen time, oldest first, with zero-filled gaps. */
     val weekly: StateFlow<List<DayUsage>> =
@@ -216,7 +230,7 @@ class OverviewViewModel @Inject constructor(
             loading = false,
         )
     }
-        .onEach { DashboardMemory.remember(childId, it) }
+        .onEach { remember { DashboardMemory.remember(childId, it) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardMemory.state(childId) ?: OverviewUiState())
 
     private val _isRefreshing = MutableStateFlow(false)
@@ -254,16 +268,16 @@ class OverviewViewModel @Inject constructor(
         viewModelScope.launch { trackingRepository.setMode(childId, mode) }
     }
 
-    private companion object {
+    internal companion object {
         const val ONLINE_THRESHOLD_MS = 5 * MINUTE_MS
 
         /** The week chart: today and the six days before it. */
-        const val WEEK_DAYS_BACK = 6L
+        private const val WEEK_DAYS_BACK = 6L
 
         /** Apps listed on the screen-time card. */
-        const val TOP_APPS = 5
+        private const val TOP_APPS = 5
 
         /** How long the pull-to-refresh spinner shows while the phone is asked for a fix. */
-        const val REFRESH_SPINNER_MS = 1_200L
+        private const val REFRESH_SPINNER_MS = 1_200L
     }
 }

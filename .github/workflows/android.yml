@@ -11,6 +11,11 @@ on:
 permissions:
   contents: write
 
+# Three jobs run side by side, and the release waits for all of them:
+#   build   - the APKs that get released
+#   checks  - tests, static analysis and the security rules
+#   bundles - the Play Store bundles (the slowest step, about 7 minutes)
+# They used to be one job of about 15 minutes, run one step after another.
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -48,6 +53,75 @@ jobs:
             echo "## ✅ This update does not change how restrictions work" > "$RUNNER_TEMP/restriction-note.md"
           fi
           cat "$RUNNER_TEMP/restriction-note.md" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Provision google-services.json
+        env:
+          PARENT_B64: ${{ secrets.GOOGLE_SERVICES_PARENT_B64 }}
+          CHILD_B64: ${{ secrets.GOOGLE_SERVICES_CHILD_B64 }}
+        run: |
+          set -euo pipefail
+          # Use real credentials from repo secrets when present, otherwise fall
+          # back to the committed placeholders so an APK can still be produced.
+          if [ -n "${PARENT_B64:-}" ]; then
+            echo "$PARENT_B64" | base64 -d > parent-app/google-services.json
+            echo "parent: using google-services.json from secret."
+          else
+            cp ci/google-services-placeholder.parent.json parent-app/google-services.json
+            echo "parent: using committed placeholder."
+          fi
+          if [ -n "${CHILD_B64:-}" ]; then
+            echo "$CHILD_B64" | base64 -d > child-app/google-services.json
+            echo "child: using google-services.json from secret."
+          else
+            cp ci/google-services-placeholder.child.json child-app/google-services.json
+            echo "child: using committed placeholder."
+          fi
+
+      - name: Build debug APKs
+        run: gradle :parent-app:assembleDebug :child-app:assembleDebug --no-daemon --stacktrace
+
+      # The apps and the restriction note go to the release job as a short-lived
+      # artifact. They are signed there, not here: this job can't reach the key.
+      - name: Collect APKs for release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp parent-app/build/outputs/apk/debug/*.apk "dist/watchdog-parent-v${APP_VERSION_NAME}.apk"
+          cp child-app/build/outputs/apk/debug/*.apk  "dist/shield-child-v${APP_VERSION_NAME}.apk"
+          cp "$RUNNER_TEMP/restriction-note.md" dist/restriction-note.md
+
+      - name: Hand the APKs to the release job
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: dist/
+          retention-days: 1
+          compression-level: 0
+
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      # Build-number-based app version; the Gradle convention plugin reads these.
+      APP_VERSION_NAME: 0.1.${{ github.run_number }}
+      APP_VERSION_CODE: ${{ github.run_number }}
+      # Google Maps key (empty if the secret isn't set — map tiles just won't load).
+      MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       # 17 builds the apps (the last listed is the default); 21 is for the
       # Firebase emulators, which no longer run on older Java.
@@ -123,8 +197,76 @@ jobs:
           npm ci --prefix firebase/rules-tests --no-audit --no-fund
           firebase emulators:exec --only firestore,storage --project demo-ci "npm --prefix firebase/rules-tests test"
 
-      - name: Build debug APKs
-        run: gradle :parent-app:assembleDebug :child-app:assembleDebug --no-daemon --stacktrace
+  bundles:
+    runs-on: ubuntu-latest
+    env:
+      # Build-number-based app version; the Gradle convention plugin reads these.
+      APP_VERSION_NAME: 0.1.${{ github.run_number }}
+      APP_VERSION_CODE: ${{ github.run_number }}
+      # Google Maps key (empty if the secret isn't set — map tiles just won't load).
+      MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Does this build change the code that applies or removes restrictions?
+      # Compared with the last published release (the `latest` tag). The answer is
+      # built into Shield (Watch Dog then tells the parent when the phone updates)
+      # and written into the release notes. tools/release/restriction-check.sh
+      # lists what counts; the script and this workflow are on that list.
+      - name: Check for restriction changes
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "+refs/tags/latest:refs/tags/latest" || echo "No previous release tag."
+          bash tools/release/restriction-check.sh latest > "$RUNNER_TEMP/restriction-files.txt"
+          if [ -s "$RUNNER_TEMP/restriction-files.txt" ]; then
+            echo "RESTRICTION_CHANGE=true" >> "$GITHUB_ENV"
+            {
+              echo "## ⚠️ This update CHANGES how restrictions are applied or removed"
+              echo
+              echo "Ask what changed before approving or installing it. Files that changed:"
+              echo
+              sed 's/^/- `/; s/$/`/' "$RUNNER_TEMP/restriction-files.txt"
+            } > "$RUNNER_TEMP/restriction-note.md"
+          else
+            echo "RESTRICTION_CHANGE=false" >> "$GITHUB_ENV"
+            echo "## ✅ This update does not change how restrictions work" > "$RUNNER_TEMP/restriction-note.md"
+          fi
+          cat "$RUNNER_TEMP/restriction-note.md" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Provision google-services.json
+        env:
+          PARENT_B64: ${{ secrets.GOOGLE_SERVICES_PARENT_B64 }}
+          CHILD_B64: ${{ secrets.GOOGLE_SERVICES_CHILD_B64 }}
+        run: |
+          set -euo pipefail
+          # Use real credentials from repo secrets when present, otherwise fall
+          # back to the committed placeholders so an APK can still be produced.
+          if [ -n "${PARENT_B64:-}" ]; then
+            echo "$PARENT_B64" | base64 -d > parent-app/google-services.json
+            echo "parent: using google-services.json from secret."
+          else
+            cp ci/google-services-placeholder.parent.json parent-app/google-services.json
+            echo "parent: using committed placeholder."
+          fi
+          if [ -n "${CHILD_B64:-}" ]; then
+            echo "$CHILD_B64" | base64 -d > child-app/google-services.json
+            echo "child: using google-services.json from secret."
+          else
+            cp ci/google-services-placeholder.child.json child-app/google-services.json
+            echo "child: using committed placeholder."
+          fi
 
       # The Play Store takes release-variant app bundles (shrunk, not debuggable).
       # Built on every run so shrinking never breaks unnoticed; they are unsigned
@@ -143,26 +285,6 @@ jobs:
           retention-days: 7
           compression-level: 0
 
-      # The apps and the restriction note go to the release job as a short-lived
-      # artifact. They are signed there, not here: this job can't reach the key.
-      - name: Collect APKs for release
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          cp parent-app/build/outputs/apk/debug/*.apk "dist/watchdog-parent-v${APP_VERSION_NAME}.apk"
-          cp child-app/build/outputs/apk/debug/*.apk  "dist/shield-child-v${APP_VERSION_NAME}.apk"
-          cp "$RUNNER_TEMP/restriction-note.md" dist/restriction-note.md
-
-      - name: Hand the APKs to the release job
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v4
-        with:
-          name: apks
-          path: dist/
-          retention-days: 1
-          compression-level: 0
-
   # Signs with the release key and publishes. It runs in the `release`
   # environment: the supervisor (the repo's owner) puts the signing key there as
   # environment secrets and sets "Required reviewers" and a "Wait timer" on it,
@@ -170,7 +292,7 @@ jobs:
   # (docs/supervisor-handover.md). Only `main` is ever signed: a build from any
   # other branch keeps the public debug key and can't install over a real Shield.
   release:
-    needs: build
+    needs: [build, checks, bundles]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: release

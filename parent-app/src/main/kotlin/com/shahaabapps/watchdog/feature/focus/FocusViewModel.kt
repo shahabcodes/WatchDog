@@ -32,8 +32,9 @@ class FocusViewModel @Inject constructor(
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
 
-    val settings: StateFlow<FocusSettings> = focusRepository.observe(childId)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FocusSettings())
+    /** The saved focus times, or null until they have really been read (never shown as "off" before). */
+    val settings: StateFlow<FocusSettings?> = focusRepository.observe(childId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Installed apps on the child device, for the per-window allowlist picker. */
     val installedApps: StateFlow<List<InstalledApp>> =

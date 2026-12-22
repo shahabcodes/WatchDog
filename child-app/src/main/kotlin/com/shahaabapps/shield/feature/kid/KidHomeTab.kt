@@ -192,11 +192,18 @@ internal fun KidHome(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ScreenTimeRing(usedMinutes = state.totalMinutes, capMinutes = state.apps.mapNotNull { it.limitMinutes }.sum())
+                ScreenTimeRing(
+                    usedMinutes = state.totalMinutes.takeUnless { state.loading },
+                    capMinutes = state.apps.mapNotNull { it.limitMinutes }.sum(),
+                )
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Screen time today", color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("${formatDur(state.totalMinutes)} used.", color = MUTED, fontSize = 13.sp)
+                    Text(
+                        if (state.loading) "Loading…" else "${formatDur(state.totalMinutes)} used.",
+                        color = MUTED,
+                        fontSize = 13.sp,
+                    )
                     Text(
                         "See my apps",
                         color = NAVY2,
@@ -207,14 +214,23 @@ internal fun KidHome(
                 }
             }
             Row(modifier = Modifier.fillMaxWidth()) {
-                MiniStat(if (appsUsed > 0) "$appsUsed" else "0", if (appsUsed == 1) "app today" else "apps today", Modifier.weight(1f))
+                // Until today's numbers load, a dash: "0 apps today" would be a wrong answer.
+                MiniStat(
+                    if (state.loading) NOT_LOADED else "$appsUsed",
+                    if (appsUsed == 1) "app today" else "apps today",
+                    Modifier.weight(1f),
+                )
                 MiniStat(if (battery > 0) "$battery%" else "—", "battery", Modifier.weight(1f))
-                MiniStat("${state.apps.count { it.limitMinutes != null }}", "with limits", Modifier.weight(1f))
+                MiniStat(
+                    if (state.loading) NOT_LOADED else "${state.apps.count { it.limitMinutes != null }}",
+                    "with limits",
+                    Modifier.weight(1f),
+                )
             }
         }
 
         // Focus times (Bedtime / School) so the day is predictable.
-        ScheduleCard(focus = state.focus, onRules = onRules)
+        ScheduleCard(focus = state.focus.takeUnless { state.loading }, onRules = onRules)
 
         // Ask for more time — only when a time limit actually applies.
         val hasTimeLimit = state.apps.any { it.limitMinutes != null } ||

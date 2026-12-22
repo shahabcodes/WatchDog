@@ -29,6 +29,8 @@ import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.InlineSpinner
+import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.components.SectionHeader
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -53,12 +55,19 @@ fun AddedOnPhoneSection(state: PhoneLocksState, onAdd: () -> Unit) {
                 },
             )
         }
+        // Null = not known yet (see PhoneLocksState.supervised): a spinner, never "Link a parent first".
+        val linked = state.supervised
         CupertinoListRow(
             title = "Add a restriction",
-            subtitle = if (state.supervised) null else "Link a parent first: only they can remove it",
+            subtitle = addRestrictionHint(linked),
             leadingIcon = Icons.Filled.Add,
             showDivider = false,
-            onClick = if (state.supervised) onAdd else null,
+            onClick = if (linked == true) onAdd else null,
+            trailing = if (linked == null) {
+                { InlineSpinner() }
+            } else {
+                null
+            },
         )
     }
     Text(
@@ -119,8 +128,13 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
     ) {
         GuardianHeader(title = "Add a restriction", onBack = back)
         when (step) {
-            Step.KIND -> KindList(state.protection, state.locks, ::choose)
-            Step.APP -> AppPicker(state.apps, ::pickApp)
+            // Which choices are left depends on the protection in force: wait for it.
+            Step.KIND -> Loaded(state.protection, placeholder = { LoadingView(label = "Loading…") }) {
+                KindList(it, state.locks, ::choose)
+            }
+            Step.APP -> Loaded(state.apps, placeholder = { LoadingView(label = "Loading your apps…") }) {
+                AppPicker(it, ::pickApp)
+            }
             Step.DETAILS -> when (val k = kind) {
                 ChildLockKind.APP_LIMIT -> LimitDetails(app) { minutes ->
                     pending = ChildLock(
@@ -156,8 +170,8 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
                         holdMinutes = minutes,
                     )
                 }
-                ChildLockKind.PROTECTION -> ProtectionDetails(state.protection, state.locks) { p ->
-                    pending = ChildLock(kind = k, protection = p)
+                ChildLockKind.PROTECTION -> Loaded(state.protection, placeholder = { LoadingView(label = "Loading…") }) {
+                    ProtectionDetails(it, state.locks) { p -> pending = ChildLock(kind = k, protection = p) }
                 }
                 else -> Unit
             }

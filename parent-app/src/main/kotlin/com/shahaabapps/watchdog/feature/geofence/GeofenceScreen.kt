@@ -71,6 +71,7 @@ fun GeofenceScreen(
 ) {
     val mapStyle by mapStyleViewModel.style.collectAsStateWithLifecycle()
     val geofences by viewModel.geofences.collectAsStateWithLifecycle()
+    val placesLoaded by viewModel.placesLoaded.collectAsStateWithLifecycle()
     val events by viewModel.events.collectAsStateWithLifecycle()
     val childLocation by viewModel.childLocation.collectAsStateWithLifecycle()
     val child by viewModel.child.collectAsStateWithLifecycle()
@@ -285,11 +286,11 @@ fun GeofenceScreen(
             )
         } else {
             // Places list FAB, named for TalkBack ("Places, 2 saved"), not just "Button".
-            val placesLabel = placesButtonDescription(geofences.size)
+            val placesLabel = if (placesLoaded) placesButtonDescription(geofences.size) else "Places"
             ExtendedFloatingActionButton(
                 onClick = { showList = true },
                 icon = { Icon(Icons.Filled.Place, contentDescription = null) },
-                text = { Text("Places (${geofences.size})") },
+                text = { Text(if (placesLoaded) "Places (${geofences.size})" else "Places") },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = Spacing.lg, bottom = bottomLane())
@@ -328,6 +329,7 @@ fun GeofenceScreen(
     if (showList) {
         PlacesListSheet(
             geofences = geofences,
+            loaded = placesLoaded,
             events = events,
             onDismiss = { showList = false },
             onDelete = { showList = false; viewModel.deleteGeofence(it) },

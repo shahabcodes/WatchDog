@@ -22,11 +22,9 @@ import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.ChildLock
 import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.model.InstalledApp
-import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
-import com.shahaabapps.core.model.TimeWindow
 import com.shahaabapps.watchdog.feature.watch.LocalWatchStore
 import com.shahaabapps.watchdog.feature.watch.WatchShotSync
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,6 +37,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -47,72 +46,25 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
-
-enum class AppSort(val label: String) {
-    USED("Used time"),
-    NAME("Name"),
-    INSTALLED("Installed on"),
-}
-
-/** Which apps the list shows. */
-enum class AppFilter(val label: String) {
-    ALL("All apps"),
-    /** A daily limit or set times (not blocked outright). */
-    RESTRICTED("Has limits"),
-    BLOCKED("Blocked"),
-    SUPERVISED("Supervised"),
-}
-
-/**
- * One app row: the app, today's usage minutes, and its rule (if any). [newApp]: just
- * installed and awaiting review, so Shield blocks it ([newAppsBlocked]) or
- * supervises it until the parent decides.
- */
-data class AppRow(
-    val app: InstalledApp,
-    val minutes: Int,
-    val rule: AppRule?,
-    val newApp: Boolean = false,
-    val newAppsBlocked: Boolean = false,
-    /** Today's usage has arrived; until then [minutes] is 0 and shown as "–", not "Not used". */
-    val usageKnown: Boolean = true,
-) {
-    /** Awaiting review with no rule of its own yet. */
-    val reviewing: Boolean get() = rule == null && newApp
-    val blocked: Boolean get() = rule?.blocked == true || (reviewing && newAppsBlocked)
-    val supervised: Boolean get() = !blocked && (rule?.watched == true || reviewing)
-    /** A daily limit or allowed / blocked hours (not blocked outright). */
-    val restricted: Boolean get() = !blocked && rule != null && (rule.dailyLimitMinutes != null || rule.schedule.isNotEmpty())
-}
-
-data class UsageUiState(
-    /** The app list hasn't arrived yet (the rest fills in as it comes). */
-    val loading: Boolean = true,
-    /** Today's usage hasn't arrived yet: no total to show (it was a made-up "0m"). */
-    val usageLoading: Boolean = true,
-    val totalMinutes: Int = 0,
-    val query: String = "",
-    val sort: AppSort = AppSort.USED,
-    val filter: AppFilter = AppFilter.ALL,
-    val rows: List<AppRow> = emptyList(),
-    /** How many apps are watched, and their screenshots on this phone from today. */
-    val watchedApps: Int = 0,
-    val watchShotsToday: Int = 0,
-)
 
 /** A snackbar after a rule change: what happened, and how to take it back (if it can be). */
 class RuleNotice(val message: String, val undo: (() -> Unit)? = null)
 
 // Injected by Hilt: one parameter per repository the Apps tab reads; bundling
 // them into a holder would only hide what the screen depends on.
+
+/** How long a one-off read may take: a failed read is retried, not answered, so it needs a limit. */
+private const val ONE_READ_MS = 8_000L
+
 @Suppress("LongParameterList")
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class UsageViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     usageRepository: UsageRepository,
     private val appRulesRepository: AppRulesRepository,
     private val pendingAppsRepository: PendingAppsRepository,
@@ -135,7 +87,7 @@ class UsageViewModel @Inject constructor(
     /** Today's watched-app screenshots stored on this phone; refreshed as new ones arrive. */
     private val shotsToday = MutableStateFlow(0)
 
-    /** Whose apps these are: shown in the title and the rule sheet so a rule isn't set on the wrong child. */
+    /** Whose apps these are: shown in the title and the rule page so a rule isn't set on the wrong child. */
     val child: StateFlow<ChildLabel?> = childRepository.observeChild(childId)
         .map { it?.toChildLabel() }
         .catch { emit(null) }
@@ -169,23 +121,29 @@ class UsageViewModel @Inject constructor(
     /**
      * The restrictions added on the child's phones that belong in an app's rule
      * ([ChildLocks.inRule]), each with the phone it's on. They show as the rule's
-     * own switches, and saving or removing the rule removes them.
+     * own switches, and saving or removing the rule removes them. Null until every
+     * phone's list has really arrived: "not loaded" must not read as "none", or a
+     * rule opened too soon would show (and save) without them.
      */
-    private val phoneLocks: StateFlow<List<Pair<String, ChildLock>>> = flow { emit(kids.phonesOf(childId)) }
+    private val phoneLocks: StateFlow<List<Pair<String, ChildLock>>?> = flow { emit(kids.phonesOf(childId)) }
         .flatMapLatest { phones ->
             combine(
                 phones.map { phone ->
-                    childLockRepository.observe(phone).onStart { emit(emptyList()) }
-                        .map { list -> list.filter(ChildLocks::inRule).map { phone to it } }
+                    childLockRepository.observe(phone).map { list -> list.filter(ChildLocks::inRule).map { phone to it } }
                 },
             ) { lists -> lists.toList().flatten() }
         }
-        .catch { emit(emptyList()) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .map<List<Pair<String, ChildLock>>, List<Pair<String, ChildLock>>?> { it }
+        // A failed read leaves them not loaded (the rule page waits) rather than "none".
+        .catch { Diag.warn("apps", "phone restrictions read failed child=$childId", it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** The parent's rules with the phones' own restrictions switched on in them. */
+    /**
+     * The parent's rules with the phones' own restrictions switched on in them.
+     * Emits only once both have loaded.
+     */
     private val shownRules: Flow<List<AppRule>> =
-        combine(appRulesRepository.observeAppRules(childId), phoneLocks) { rules, locks ->
+        combine(appRulesRepository.observeAppRules(childId), phoneLocks.filterNotNull()) { rules, locks ->
             ChildLocks.shownRules(rules, locks.map { it.second })
         }
 
@@ -194,7 +152,7 @@ class UsageViewModel @Inject constructor(
      * rule just saved (or removed) is now the only word on them.
      */
     private suspend fun removePhoneLocks(packageName: String) {
-        phoneLocks.value.filter { it.second.packageName == packageName }
+        phoneLocks.value.orEmpty().filter { it.second.packageName == packageName }
             .forEach { (phone, lock) -> childLockRepository.remove(phone, lock.id) }
     }
 
@@ -202,73 +160,57 @@ class UsageViewModel @Inject constructor(
     private val openedAt = SystemClock.elapsedRealtime()
 
     /**
-     * [this] with null first and the first answer's time logged. Each stream fills in
-     * on its own: the list had waited for the slowest of six.
+     * [this] with null until its first answer (whose time is logged). Each stream
+     * fills in on its own: the list had waited for the slowest of six. Collected
+     * again (the tab comes back after a while), it starts from its last answer
+     * instead of from "not loaded".
      */
-    private fun <T> Flow<T>.filling(name: String): Flow<T?> {
-        var logged = false
+    private fun <T : Any> Flow<T>.filling(name: String): Flow<T?> {
+        var last: T? = null
         return map<T, T?> { value ->
-            if (!logged) {
-                logged = true
+            if (last == null) {
                 Diag.info("timing", "apps tab $name first answer after ${SystemClock.elapsedRealtime() - openedAt}ms")
             }
+            last = value
             value
-        }.onStart { emit(null) }
+        }.onStart { emit(last) }
     }
 
-    val uiState: StateFlow<UsageUiState> = combine(
+    /** Everything the tab reads, each part null until it has really arrived. */
+    private val data: StateFlow<AppsData> = combine(
         childDay.today(childId).flatMapLatest { usageRepository.observeUsage(childId, it.toString()) }.filling("usage"),
         appRulesRepository.observeInstalledApps(childId).filling("apps"),
-        combine(
-            shownRules.filling("rules"),
-            pendingAppsRepository.observe(childId).filling("review"),
-            protectionRepository.observe(childId).filling("protection"),
-        ) { r, p, prot -> Triple(r.orEmpty(), p.orEmpty(), prot?.let { it.blockNewApps && it.newAppsBlocked } == true) },
-        combine(query, filter) { a, b -> a to b },
-        combine(sort, shotsToday) { a, b -> a to b },
-    ) { usageOrNull, appsOrNull, (rules, pending, newAppsBlocked), (q, selectedFilter), (selectedSort, todayShots) ->
-        if (appsOrNull == null) return@combine UsageUiState(query = q, sort = selectedSort, filter = selectedFilter)
-        val apps: List<InstalledApp> = appsOrNull
-        val usage = usageOrNull.orEmpty()
-        val rulesByPackage = rules.associateBy { it.packageName }
-        val newApps = pending.map { it.packageName }.toSet()
-        val total = apps.sumOf { usage[it.packageName] ?: 0 }
-        val allRows = apps.map { app ->
-            AppRow(
-                app = app,
-                minutes = usage[app.packageName] ?: 0,
-                rule = rulesByPackage[app.packageName],
-                newApp = app.packageName in newApps,
-                newAppsBlocked = newAppsBlocked,
-                usageKnown = usageOrNull != null,
-            )
-        }
-        var rows = when (selectedFilter) {
-            AppFilter.ALL -> allRows
-            AppFilter.RESTRICTED -> allRows.filter { it.restricted }
-            AppFilter.BLOCKED -> allRows.filter { it.blocked }
-            AppFilter.SUPERVISED -> allRows.filter { it.supervised }
-        }
-        if (q.isNotBlank()) {
-            rows = rows.filter { it.app.label.contains(q, ignoreCase = true) }
-        }
-        rows = when (selectedSort) {
-            AppSort.USED -> rows.sortedWith(compareByDescending<AppRow> { it.minutes }.thenBy { it.app.label.lowercase() })
-            AppSort.NAME -> rows.sortedBy { it.app.label.lowercase() }
-            AppSort.INSTALLED -> rows.sortedByDescending { it.app.installedAtMillis }
-        }
-        UsageUiState(
-            loading = false,
-            usageLoading = usageOrNull == null,
-            totalMinutes = total,
-            query = q,
-            sort = selectedSort,
-            filter = selectedFilter,
-            rows = rows,
-            watchedApps = allRows.count { it.supervised },
-            watchShotsToday = todayShots,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UsageUiState())
+        shownRules.filling("rules"),
+        pendingAppsRepository.observe(childId).map { list -> list.map { it.packageName }.toSet() }.filling("review"),
+        protectionRepository.observe(childId).map { it.blockNewApps && it.newAppsBlocked }.filling("protection"),
+    ) { usage, apps, rules, pending, newAppsBlocked -> AppsData(usage, apps, rules, pending, newAppsBlocked) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), AppsData())
+
+    val uiState: StateFlow<UsageUiState> = combine(
+        data,
+        combine(query, filter, sort) { q, f, s -> ListChoice(q, f, s) },
+        shotsToday,
+    ) { loaded, choice, todayShots -> usageUiState(loaded, choice, todayShots) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), UsageUiState())
+
+    /** The app whose rule page is open, kept across a restart of the app. */
+    private val editingApp: StateFlow<String?> = savedStateHandle.getStateFlow(KEY_EDITING_APP, null)
+
+    /** True from the moment a rule page is asked for until it is closed. */
+    val rulePageOpen: Boolean get() = editingApp.value != null
+
+    /**
+     * The open rule page (null: none). It stays [RulePageState.Loading] until the
+     * rules and the phone's own restrictions have loaded: opened sooner, it showed
+     * "Allowed, no limit" for an app with a rule, and saving wrote that over it.
+     */
+    internal val rulePage: StateFlow<RulePageState?> = combine(editingApp, data) { pkg, loaded -> rulePageState(pkg, loaded) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), rulePageState(editingApp.value, AppsData()))
+
+    /** Opens [packageName]'s rule page. */
+    fun openRule(packageName: String) { savedStateHandle[KEY_EDITING_APP] = packageName }
+
+    fun closeRule() { savedStateHandle[KEY_EDITING_APP] = null }
 
     /**
      * Apps the parent let through for now (an approved ask still running), by
@@ -294,7 +236,8 @@ class UsageViewModel @Inject constructor(
     /** Approve the child's ask: the app keeps its rule but loses its hours. */
     fun liftHours(request: TimeRequest) {
         viewModelScope.launch {
-            val current = runCatching { appRulesRepository.observeAppRules(childId).first() }.getOrDefault(emptyList())
+            val current = runCatching { withTimeout(ONE_READ_MS) { appRulesRepository.observeAppRules(childId).first() } }
+                .getOrDefault(emptyList())
                 .firstOrNull { it.packageName == request.appPackage }
             val saved = if (current != null) {
                 appRulesRepository.saveAppRule(childId, current.copy(schedule = emptyList(), scheduleBlocks = false))
@@ -320,42 +263,20 @@ class UsageViewModel @Inject constructor(
     fun setSort(value: AppSort) { sort.value = value }
     fun setFilter(value: AppFilter) { filter.value = value }
 
-    fun saveRule(
+    /**
+     * Saves [draft] as [app]'s rule. Only a page that is [RulePageState.Ready] calls
+     * this, so [draft] started from the loaded rule. [onFailed] runs when it didn't save.
+     */
+    internal fun saveRule(
         app: InstalledApp,
-        dailyLimitMinutes: Int?,
-        blocked: Boolean,
-        schedule: List<TimeWindow>,
-        watchEverySeconds: Int,
-        /** [schedule] holds blocked hours, not allowed hours. */
-        scheduleBlocks: Boolean = false,
-        /** The app may not run in a floating player. */
-        noFloating: Boolean = false,
-        /** Shield checks the app's screen for explicit pictures. */
-        checkPictures: Boolean = false,
-        /** With [checkPictures]: how readily a picture counts, and minutes the app then stays closed. */
-        pictureLevel: Int = PictureCheck.EXPLICIT,
-        pictureHoldMinutes: Int = PictureCheck.DEFAULT_HOLD,
-        /** Shield closes the app while it hides its screen (a private tab). */
-        closeWhenHidden: Boolean = false,
+        draft: RuleDraft,
         /** A new app awaiting review: the saved rule is the parent's decision. */
         clearReview: Boolean = false,
+        onFailed: () -> Unit = {},
     ) {
-        val rule = AppRule(
-            packageName = app.packageName,
-            appLabel = app.label,
-            dailyLimitMinutes = dailyLimitMinutes,
-            blocked = blocked,
-            schedule = schedule,
-            watchEverySeconds = watchEverySeconds,
-            scheduleBlocks = scheduleBlocks,
-            noFloating = noFloating,
-            checkPictures = checkPictures,
-            pictureLevel = if (checkPictures) PictureCheck.level(pictureLevel) else PictureCheck.EXPLICIT,
-            pictureHoldMinutes = if (checkPictures) PictureCheck.hold(pictureHoldMinutes) else PictureCheck.DEFAULT_HOLD,
-            closeWhenHidden = closeWhenHidden,
-        )
+        val rule = draft.toRule(app.packageName, app.label)
         // What was there before, so Undo can put it back.
-        val previous = uiState.value.rows.firstOrNull { it.app.packageName == app.packageName }?.rule
+        val previous = data.value.ruleOf(app.packageName)
         viewModelScope.launch {
             val saved = appRulesRepository.saveAppRule(childId, rule)
             if (saved is AppResult.Success) removePhoneLocks(app.packageName)
@@ -364,12 +285,13 @@ class UsageViewModel @Inject constructor(
             }
             // Hours removed by hand (or the app blocked/limited without hours):
             // a waiting "remove the hours" ask is answered yes.
-            if (schedule.isEmpty() && saved is AppResult.Success) {
+            if (rule.schedule.isEmpty() && saved is AppResult.Success) {
                 hoursAsks.value[app.packageName]?.let { requestRepository.respond(childId, it.id, true, 0L) }
             }
             if (saved is AppResult.Success) {
                 notify(ruleSavedMessage(app.label, rule, child.value?.name)) { restore(app.packageName, previous) }
             } else {
+                onFailed()
                 notify(couldNotSave)
             }
         }
@@ -387,7 +309,7 @@ class UsageViewModel @Inject constructor(
     }
 
     fun clearRule(packageName: String) {
-        val previous = uiState.value.rows.firstOrNull { it.app.packageName == packageName }?.rule
+        val previous = data.value.ruleOf(packageName)
         viewModelScope.launch {
             val removed = appRulesRepository.deleteAppRule(childId, packageName)
             if (removed is AppResult.Success) {
@@ -399,5 +321,10 @@ class UsageViewModel @Inject constructor(
                 notify(couldNotSave)
             }
         }
+    }
+
+    private companion object {
+        const val KEY_EDITING_APP = "editingApp"
+        const val STOP_AFTER_MS = 5_000L
     }
 }

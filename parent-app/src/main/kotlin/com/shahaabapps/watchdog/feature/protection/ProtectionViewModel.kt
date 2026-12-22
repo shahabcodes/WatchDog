@@ -23,8 +23,13 @@ class ProtectionViewModel @Inject constructor(
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
 
-    val settings: StateFlow<ProtectionSettings> = protectionRepository.observe(childId)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProtectionSettings())
+    /**
+     * The saved settings, or null until they have really been read. Nothing may be
+     * shown or edited as "off" before that: the sheet used to open on the defaults
+     * and Save wrote them over the real ones.
+     */
+    val settings: StateFlow<ProtectionSettings?> = protectionRepository.observe(childId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
         // Move an old PIN hash out of the child-readable doc to the server-only
@@ -37,8 +42,8 @@ class ProtectionViewModel @Inject constructor(
     }
 
     /** Which alerts parents get for this child. */
-    val alerts: StateFlow<AlertSettings> = protectionRepository.observeAlerts(childId)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AlertSettings())
+    val alerts: StateFlow<AlertSettings?> = protectionRepository.observeAlerts(childId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** [newPin] is the plaintext PIN to (re)set, or null to keep the existing one. */
     fun save(
@@ -52,7 +57,8 @@ class ProtectionViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             protectionRepository.save(childId, uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, newAppsBlocked)
-            if (alerts != this@ProtectionViewModel.alerts.value) protectionRepository.saveAlerts(childId, alerts)
+            val shown = this@ProtectionViewModel.alerts.value
+            if (shown != null && alerts != shown) protectionRepository.saveAlerts(childId, alerts)
         }
     }
 }

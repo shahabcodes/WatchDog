@@ -18,10 +18,13 @@ import com.shahaabapps.watchdog.feature.usage.ChildLabel
 import com.shahaabapps.watchdog.feature.usage.toChildLabel
 import com.shahaabapps.watchdog.util.MIN_POLYGON_POINTS
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -42,7 +45,13 @@ class GeofenceViewModel @Inject constructor(
         .catch { emit(null) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    private val _placesLoaded = MutableStateFlow(false)
+
+    /** Whether the saved places have really been read: before that an empty list isn't "none yet". */
+    val placesLoaded: StateFlow<Boolean> = _placesLoaded.asStateFlow()
+
     val geofences: StateFlow<List<Geofence>> = geofenceRepository.observeGeofences(childId)
+        .onEach { _placesLoaded.value = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val events: StateFlow<List<GeofenceEvent>> = geofenceRepository.observeRecentEvents(childId)

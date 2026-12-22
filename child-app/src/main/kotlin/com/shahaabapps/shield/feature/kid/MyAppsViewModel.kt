@@ -15,6 +15,7 @@ import com.shahaabapps.shield.enforcement.ChildZone
 import com.shahaabapps.shield.enforcement.PhoneLocks
 import com.shahaabapps.shield.enforcement.ProtectionLocalStore
 import com.shahaabapps.shield.feature.ask.NOT_NOW_SHOWN_MS
+import com.shahaabapps.shield.feature.retrying
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,6 +50,8 @@ data class MyAppsState(
     val blocked: List<MyApp> = emptyList(),
     val restricted: List<MyApp> = emptyList(),
     val supervised: List<MyApp> = emptyList(),
+    /** The lists haven't arrived yet: empty here means "not known", not "none". */
+    val loading: Boolean = true,
 )
 
 @HiltViewModel
@@ -66,7 +69,7 @@ class MyAppsViewModel @Inject constructor(
 
     val state: StateFlow<MyAppsState> = (
         if (childId == null) {
-            flowOf(MyAppsState())
+            flowOf(MyAppsState(loading = false))
         } else {
             combine(
                 appRulesRepository.observeInstalledApps(childId),
@@ -138,8 +141,11 @@ class MyAppsViewModel @Inject constructor(
                     blocked = blocked.sortedBy { it.label.lowercase() },
                     restricted = restricted.sortedBy { it.label.lowercase() },
                     supervised = supervised.sortedBy { it.label.lowercase() },
+                    loading = false,
                 )
             }
+                // A failed read is tried again; it used to end the lists (and crash the screen).
+                .retrying()
         }
         ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MyAppsState())
 

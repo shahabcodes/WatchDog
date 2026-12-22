@@ -39,13 +39,16 @@ internal object Palette {
     val Gold = Color(0xFFF5B83D)
     val OnGold = Color(0xFF00133F)
 
-    // Semantic (palette-independent)
-    val BlockedLight = Color(0xFFC1362B)
+    // Semantic (palette-independent). The light reds and greens are also drawn as
+    // text on their own tint (StatusChip at 14%, the "Protection incomplete" card at
+    // 12%), on white and on the grey-blue page: these are the lightest values that
+    // keep that text at 4.5:1 or better there (#C1362B gave 4.1, #1E8E5A 3.5).
+    val BlockedLight = Color(0xFFAE2F25)
     val BlockedBgLight = Color(0xFFFBEAE8)
     val BlockedDark = Color(0xFFF28B82)
     val BlockedBgDark = Color(0xFF3A1D1A)
 
-    val AllowedLight = Color(0xFF1E8E5A)
+    val AllowedLight = Color(0xFF146C44)
     val AllowedBgLight = Color(0xFFE4F1EA)
     val AllowedDark = Color(0xFF7FD1A3)
     val AllowedBgDark = Color(0xFF17301F)
@@ -53,7 +56,7 @@ internal object Palette {
     val WarnLight = Color(0xFFD9622B)
     val WarnDark = Color(0xFFFBC02D)
 
-    val SuccessLight = Color(0xFF1E8E5A)
+    val SuccessLight = Color(0xFF146C44)
     val SuccessDark = Color(0xFF7FD1A3)
 }
 

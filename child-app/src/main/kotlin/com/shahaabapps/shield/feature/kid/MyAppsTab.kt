@@ -94,7 +94,10 @@ internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
                 color = MUTED, fontSize = 13.sp,
             )
         }
-        if (apps.isEmpty()) {
+        if (state.loading) {
+            // Not loaded yet: say so, never "No apps are blocked." (the asks live on the real rows).
+            KidLoadingCard("Loading your apps…")
+        } else if (apps.isEmpty()) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),

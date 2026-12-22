@@ -31,11 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shahaabapps.core.model.MultiWindowBlock
-import com.shahaabapps.core.model.TrackingMode
-import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.CupertinoCard
-import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -112,9 +108,11 @@ fun RulesContent(
 
             // ---- Focus times ------------------------------------------------------
             Section("Focus times")
-            CupertinoCard {
-                FocusRow("Bedtime", Icons.Filled.Bedtime, s.focus.bedtime, ::label, divider = true)
-                FocusRow("School", Icons.Filled.School, s.focus.school, ::label, divider = false)
+            Loaded(s.focus) { focus ->
+                CupertinoCard {
+                    FocusRow("Bedtime", Icons.Filled.Bedtime, focus.bedtime, ::label, divider = true)
+                    FocusRow("School", Icons.Filled.School, focus.school, ::label, divider = false)
+                }
             }
             s.timeZone?.takeIf { it.isNotBlank() }?.let { zone ->
                 Note("Times follow ${zone.replace('_', ' ')}.")
@@ -122,159 +120,43 @@ fun RulesContent(
 
             // ---- Apps ------------------------------------------------------------
             Section("Blocked apps")
-            AppList(apps.blocked, "No apps are blocked.")
+            // Not loaded yet is not "none": an empty note only once the lists are in.
+            AppList(apps.blocked.takeUnless { apps.loading }, "No apps are blocked.")
             Section("Has limits")
-            AppList(apps.restricted, "No apps have a time limit or set hours.")
+            AppList(apps.restricted.takeUnless { apps.loading }, "No apps have a time limit or set hours.")
             Section("Supervised apps")
-            AppList(apps.supervised, "No apps are supervised.")
+            AppList(apps.supervised.takeUnless { apps.loading }, "No apps are supervised.")
             if (apps.supervised.isNotEmpty()) {
                 Note("These work, but your parent sees screenshots of them, taken at random moments while you use them.")
             }
 
             // ---- New apps ----------------------------------------------------------
             Section("New apps")
-            val newApps = newAppsChoice(s.protection)
-            CupertinoCard {
-                Choice(
-                    "Block until reviewed",
-                    "Newly installed apps stay blocked until your parent allows them",
-                    newApps == 0,
-                    divider = true,
-                )
-                Choice(
-                    "Supervise until reviewed",
-                    "They work straight away, with a screenshot every minute, until your parent reviews them",
-                    newApps == 1,
-                    divider = true,
-                )
-                Choice("Allow", "They work straight away with no review", newApps == 2, divider = false)
-            }
+            Loaded(s.protection) { NewAppsCard(it) }
 
             // ---- Pop-up and split screen ------------------------------------------
             Section("Pop-up and split-screen view")
-            val mw = s.protection.multiWindowBlock
-            CupertinoCard {
-                Choice("Off", "Apps can open in a pop-up, split screen or picture-in-picture.", mw == MultiWindowBlock.OFF, divider = true)
-                Choice(
-                    "During focus times",
-                    "Only during Bedtime and School, any app opened that way is covered and closed.",
-                    mw == MultiWindowBlock.FOCUS,
-                    divider = true,
-                )
-                Choice(
-                    "Always",
-                    "Any app opened that way is always covered and closed. Calls still work.",
-                    mw == MultiWindowBlock.ALWAYS,
-                    divider = false,
-                )
-            }
+            Loaded(s.protection) { MultiWindowCard(it.multiWindowBlock) }
 
             // ---- Protection ----------------------------------------------------------
             Section("Protection")
-            CupertinoCard {
-                Locked(
-                    "Prevent uninstall",
-                    "Shield can't be removed without your parent's PIN",
-                    s.protection.uninstallBlocked,
-                    divider = true,
-                )
-                Locked(
-                    "Lock Shield's settings",
-                    "Keeps the phone's Settings pages that switch Shield off (accessibility, usage access, app info) closed",
-                    s.protection.lockSettings,
-                    divider = false,
-                )
-            }
+            Loaded(s.protection) { ProtectionCard(it) }
 
             // ---- App installs ----------------------------------------------------------
             Section("App installs")
-            val guard = s.installGuard
-            CupertinoCard {
-                Locked(
-                    "Check apps from outside the Play Store",
-                    "Apps installed or updated from somewhere else are checked first",
-                    guard.enabled,
-                    divider = guard.enabled,
-                )
-                if (guard.enabled) {
-                    Locked(
-                        "Allow only picked apps",
-                        "Only the apps your parent picked can be installed from outside the Play Store",
-                        guard.allowlist,
-                        divider = false,
-                    )
-                }
-            }
-            if (guard.enabled) {
-                Section(if (guard.allowlist) "Allowed to install" else "Blocked from installing")
-                if (guard.packages.isEmpty()) {
-                    Note(if (guard.allowlist) "None yet, so no app from outside the Play Store can be installed." else "None yet.")
-                } else {
-                    CupertinoCard {
-                        val pkgs = guard.packages.sortedBy { label(it).lowercase() }
-                        pkgs.forEachIndexed { i, pkg ->
-                            CupertinoListRow(
-                                title = label(pkg),
-                                subtitle = pkg.takeIf { s.appLabels[it] != null },
-                                showDivider = i < pkgs.lastIndex,
-                                trailing = { AppIcon(base64 = s.appIcons[pkg], label = label(pkg), size = 32.dp) },
-                            )
-                        }
-                    }
-                }
-            }
+            Loaded(s.installGuard) { InstallGuardSections(it, s) }
 
             // ---- Places ----------------------------------------------------------------
             Section("Places")
-            if (s.places.isEmpty()) {
-                Note("Your parent hasn't saved any places.")
-            } else {
-                CupertinoCard {
-                    s.places.forEachIndexed { i, place ->
-                        CupertinoListRow(
-                            title = place.name.ifBlank { "Place" },
-                            subtitle = placeDetail(place.active, place.trigger),
-                            leadingIcon = placeIcon(place.icon),
-                            showDivider = i < s.places.lastIndex,
-                        )
-                    }
-                }
-            }
+            Loaded(s.places) { PlacesList(it) }
 
             // ---- Location ----------------------------------------------------------------
             Section("Location accuracy")
-            CupertinoCard {
-                Choice(
-                    "Saver",
-                    "Lowest battery use. The path is less precise, especially while travelling.",
-                    s.tracking == TrackingMode.SAVER,
-                    divider = true,
-                )
-                Choice(
-                    "Balanced",
-                    "Precise while moving, light on battery when still.",
-                    s.tracking == TrackingMode.ADAPTIVE,
-                    divider = true,
-                )
-                Choice("High", "Most precise everywhere. Uses the most battery.", s.tracking == TrackingMode.HIGH, divider = false)
-            }
+            Loaded(s.tracking) { TrackingCard(it) }
 
             // ---- Alerts ------------------------------------------------------------------
             Section("Alerts your parent gets")
-            val a = s.alerts
-            CupertinoCard {
-                Locked(
-                    "Protection turned off",
-                    "App blocking, screen-time tracking or uninstall protection was switched off",
-                    a.protectionOff,
-                    divider = true,
-                )
-                Locked("Date or time changed", "The phone's clock was set by hand", a.clockChanged, divider = true)
-                Locked("Fake GPS", "A fake-location app is feeding made-up positions", a.fakeGps, divider = true)
-                Locked("Travelling", "The phone has been on another time zone for 2 hours", a.travel, divider = true)
-                Locked("Not checking in", "No contact with the phone for 3 hours, and when it's back", a.noCheckIn, divider = true)
-                Locked("Blocked app attempts", "When you try to open a blocked app", a.blockedApps, divider = false)
-            }
+            Loaded(s.alerts) { AlertsCard(it) }
         }
     }
 }

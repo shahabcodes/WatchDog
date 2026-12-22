@@ -29,6 +29,22 @@ class KidTimeTest {
     }
 
     @Test
+    fun beforeItLoadsItSaysLoadingNotZero() {
+        show(KidUiState())
+        compose.onNodeWithText("Loading your time…").assertIsDisplayed()
+        compose.onNodeWithText(NOT_LOADED).assertIsDisplayed()
+        compose.onNodeWithText("0m").assertDoesNotExist()
+        compose.onNodeWithText("Nothing tracked yet today").assertDoesNotExist()
+    }
+
+    @Test
+    fun weekViewSaysLoadingBeforeItLoads() {
+        show(KidUiState())
+        compose.onNodeWithText("This week").performClick()
+        compose.onNodeWithText("Loading your week…").assertIsDisplayed()
+    }
+
+    @Test
     fun showsTotalAndEachAppsStatus() {
         show(
             KidUiState(

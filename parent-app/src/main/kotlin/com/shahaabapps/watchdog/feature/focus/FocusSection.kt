@@ -30,7 +30,7 @@ import com.shahaabapps.core.ui.theme.Spacing
 
 /** Compact summary card shown on the dashboard; tap to edit. */
 @Composable
-fun FocusCard(settings: FocusSettings, onEdit: () -> Unit, zones: ChildZones = ChildZones(), childName: String = "") {
+fun FocusCard(settings: FocusSettings?, onEdit: () -> Unit, zones: ChildZones = ChildZones(), childName: String = "") {
     CupertinoCard(onClick = onEdit) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             ZoneNote(zones, childName)
@@ -38,20 +38,20 @@ fun FocusCard(settings: FocusSettings, onEdit: () -> Unit, zones: ChildZones = C
                 icon = Icons.Filled.Bedtime,
                 tint = BEDTIME_TINT,
                 title = "Bedtime",
-                window = settings.bedtime,
+                window = settings?.bedtime,
             )
             FocusSummaryRow(
                 icon = Icons.Filled.School,
                 tint = SCHOOL_TINT,
                 title = "School",
-                window = settings.school,
+                window = settings?.school,
             )
         }
     }
 }
 
 @Composable
-private fun FocusSummaryRow(icon: ImageVector, tint: Color, title: String, window: FocusWindow) {
+private fun FocusSummaryRow(icon: ImageVector, tint: Color, title: String, window: FocusWindow?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
@@ -65,18 +65,18 @@ private fun FocusSummaryRow(icon: ImageVector, tint: Color, title: String, windo
         Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(
-                if (window.enabled) {
-                    "${clock(window.startMinute)} – ${clock(window.endMinute)} · ${daysSummary(window.days)}"
-                } else {
-                    "Tap to set a schedule"
+                when {
+                    window == null -> "Checking…"
+                    window.enabled -> "${clock(window.startMinute)} – ${clock(window.endMinute)} · ${daysSummary(window.days)}"
+                    else -> "Tap to set a schedule"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )
         }
         StatusChip(
-            text = if (window.enabled) "On" else "Off",
-            color = if (window.enabled) AppTheme.colors.success else AppTheme.colors.secondaryLabel,
+            text = when (window?.enabled) { null -> "…"; true -> "On"; false -> "Off" },
+            color = if (window?.enabled == true) AppTheme.colors.success else AppTheme.colors.secondaryLabel,
         )
     }
 }

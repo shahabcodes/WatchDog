@@ -44,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -114,7 +113,7 @@ internal fun AppPicker(apps: List<InstalledApp>, onPick: (InstalledApp) -> Unit)
         Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = Spacing.xl)) {
             if (shown.isEmpty()) {
                 Text(
-                    if (apps.isEmpty()) "Your apps haven't loaded yet." else "No app matches.",
+                    if (apps.isEmpty()) "No apps to pick from yet." else "No app matches.",
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.padding(Spacing.md),
@@ -355,12 +354,13 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (selected) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Icon(Icons.Filled.Check, contentDescription = null, tint = AppTheme.colors.onAccent, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
             }
             Text(
                 text,
-                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+                // White on navy in light mode, navy on the light-blue accent in dark.
+                color = if (selected) AppTheme.colors.onAccent else MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

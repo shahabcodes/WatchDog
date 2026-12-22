@@ -7,13 +7,13 @@ import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.common.runCatchingResult
+import com.shahaabapps.core.firebase.listenFlow
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.model.activeGrants
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -76,13 +76,13 @@ class FirebaseRequestRepository @Inject constructor(
             Unit
         }
 
-    override fun observe(childId: String, limit: Long): Flow<List<TimeRequest>> = callbackFlow {
+    override fun observe(childId: String, limit: Long): Flow<List<TimeRequest>> = listenFlow {
         val registration = requests(childId)
             .orderBy("createdAtMillis", Query.Direction.DESCENDING)
             .limit(limit)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    trySend(emptyList()); return@addSnapshotListener
+                    close(error); return@addSnapshotListener
                 }
                 trySend(snapshot?.documents?.map { it.toRequest() } ?: emptyList())
             }

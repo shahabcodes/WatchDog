@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,9 +77,10 @@ internal fun MiniStat(value: String, label: String, modifier: Modifier = Modifie
     }
 }
 
+/** Today's screen time in a ring. [usedMinutes] is null until it loads: an empty ring and a dash, not "0m". */
 @Composable
-internal fun ScreenTimeRing(usedMinutes: Int, capMinutes: Int) {
-    val frac = if (capMinutes > 0) (usedMinutes.toFloat() / capMinutes).coerceIn(0f, 1f) else 0f
+internal fun ScreenTimeRing(usedMinutes: Int?, capMinutes: Int) {
+    val frac = if (usedMinutes != null && capMinutes > 0) (usedMinutes.toFloat() / capMinutes).coerceIn(0f, 1f) else 0f
     val track = TRACK
     Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(96.dp)) {
@@ -106,7 +108,7 @@ internal fun ScreenTimeRing(usedMinutes: Int, capMinutes: Int) {
                 )
             }
         }
-        Text(formatDur(usedMinutes), color = NAVY, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+        Text(usedMinutes?.let(::formatDur) ?: NOT_LOADED, color = NAVY, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
     }
 }
 
@@ -141,14 +143,16 @@ internal fun NameCard(viewModel: ProfileViewModel = hiltViewModel()) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        ui.errorMessage?.let { Text(it, color = Color(0xFFC1362B), fontSize = 13.sp) }
+        // The theme's red: the fixed light-mode one was hard to read on the dark card.
+        ui.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
         Box(
             modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp))
                 .background(if (ui.name.isNotBlank() && !ui.isSaving) NAVY else NAVY.copy(alpha = 0.35f))
                 .clickable(enabled = ui.name.isNotBlank() && !ui.isSaving) { viewModel.save {} },
             contentAlignment = Alignment.Center,
         ) {
-            Text(if (ui.isSaving) "Saving…" else "Save", color = Color.White, fontWeight = FontWeight.Bold)
+            // The page colour, not white: in dark mode the button is near-white.
+            Text(if (ui.isSaving) "Saving…" else "Save", color = kidColors.bg, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -48,7 +47,7 @@ class ChildLocksViewModel @Inject constructor(
         .flatMapLatest { phones ->
             combine(
                 phones.map { phone ->
-                    repository.observe(phone).onStart { emit(emptyList()) }.map { list ->
+                    repository.observe(phone).map { list ->
                         val label = if (phones.size > 1) kids.labelOf(phone).ifBlank { "Another phone" } else ""
                         ChildLocks.rows(list).map { PhoneLock(phone, label, it.lock, it.ids) }
                     }

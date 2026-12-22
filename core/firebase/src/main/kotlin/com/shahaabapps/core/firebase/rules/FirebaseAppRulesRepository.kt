@@ -10,6 +10,7 @@ import com.shahaabapps.core.common.runCatchingResult
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.KidDirectory
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
+import com.shahaabapps.core.firebase.listenFlow
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.DayTime
 import com.shahaabapps.core.model.InstalledApp
@@ -41,12 +42,11 @@ class FirebaseAppRulesRepository @Inject constructor(
 
     override fun observeAppRules(childId: String): Flow<List<AppRule>> =
         e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
-            callbackFlow {
+            listenFlow {
                 val registration = appRulesCollection(childId)
                     .addSnapshotListener { snapshot, error ->
                         if (error != null) {
-                            trySend(emptyList())
-                            return@addSnapshotListener
+                            close(error); return@addSnapshotListener
                         }
                         // Dedupe by package: a rule may briefly exist both as a legacy
                         // plaintext-id doc and as the new hashed-id encrypted doc.

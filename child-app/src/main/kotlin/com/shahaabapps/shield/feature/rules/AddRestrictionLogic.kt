@@ -11,6 +11,16 @@ import com.shahaabapps.core.model.TimeWindow
 /** One choice on the "Add a restriction" list: the kind, its title and its subtitle. */
 internal typealias KindChoice = Triple<ChildLockKind, String, String>
 
+/**
+ * The line under "Add a restriction". [linked] is null while it isn't known whether
+ * a parent is linked: that says "Checking…", never "Link a parent first".
+ */
+internal fun addRestrictionHint(linked: Boolean?): String? = when (linked) {
+    null -> "Checking…"
+    true -> null
+    false -> "Link a parent first: only they can remove it"
+}
+
 /** Whether a kind of restriction is for one app (so an app is picked first). */
 internal fun ChildLockKind?.needsApp() =
     this != null && this != ChildLockKind.QUIET_TIME && this != ChildLockKind.PROTECTION && this != ChildLockKind.INSTALL_ALL

@@ -4,10 +4,10 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.common.runCatchingResult
+import com.shahaabapps.core.firebase.listenFlow
 import com.shahaabapps.core.model.TrackingMode
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
@@ -26,9 +26,12 @@ class FirebaseTrackingRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
 ) : TrackingRepository {
 
-    override fun observe(childId: String): Flow<TrackingMode> = callbackFlow {
+    override fun observe(childId: String): Flow<TrackingMode> = listenFlow {
         val registration = doc(childId).addSnapshotListener { snapshot, error ->
-            if (error != null || snapshot == null || !snapshot.exists()) {
+            if (error != null) {
+                close(error); return@addSnapshotListener
+            }
+            if (snapshot == null || !snapshot.exists()) {
                 trySend(TrackingMode.DEFAULT)
                 return@addSnapshotListener
             }

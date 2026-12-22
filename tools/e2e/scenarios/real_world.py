@@ -129,3 +129,37 @@ def open_writes_nothing(ctx: Context) -> None:
     assert ctx.fs.list(f"publicKeys/{uid}/devices") == keys_before, "opening the app rewrote its encryption key"
     assert ctx.fs.list(f"users/{uid}/fcmTokens") == tokens_before, "opening the app rewrote its push token"
     assert not syncing_on, f"\"Syncing…\" showed with nothing saved, on: {', '.join(syncing_on)}"
+
+
+@test("apps_list_opens_on_most_used")
+def apps_list_top(ctx: Context) -> None:
+    """Watch Dog restarted -> Apps tab -> the most-used app is at the top, not the first by name.
+
+    W/feature/usage/UsageScreen.kt rememberListKeptAtTop: the list opened in name order,
+    then followed its old first row down when the screen time arrived.
+    """
+    from harness.apps import pick_apps
+    from harness.seed import keep_doc
+    # The last by name, so name order and used-time order put it at opposite ends.
+    pkg, label = max(pick_apps(ctx, 7), key=lambda app: app[1].lower())
+    day = ctx.parent.adb.shell("date +%F").strip()
+    path = f"{ctx.paths.doc}/usage/{day}"
+    keep_doc(ctx, path)
+    # Shield reports the real screen time over the seeded one: its phone is offline for
+    # the test (never force-stop Shield: that turns its accessibility service off).
+    ctx.cleanup("child phone back online", lambda: ctx.child.adb.shell("svc wifi enable; svc data enable"))
+    ctx.child.adb.shell("svc wifi disable; svc data disable")
+    ctx.fs.set(path, {"apps": {pkg: 50}, "updatedAtMillis": now_ms()})
+    open_parent(ctx, fresh=True)
+    select_child(ctx, ctx.cfg.child_name)
+    dev = parent_tab(ctx, "Apps")
+    dev.wait_for(Sel(text="50m"), timeout=30)
+    # Let the order settle, then look at what is on screen.
+    dev.wait_for(Sel(text_regex=r"^\d+ apps$"))
+    nodes = dev.dump()
+    # "50m" is also the total in the header: the app's row is the lower one.
+    used = max((n for n in nodes if n.text == "50m"), key=lambda n: n.bounds[1])
+    above = [n for n in nodes if n.text == "Not used" and n.bounds[1] < used.bounds[1]]
+    assert not above, f"{len(above)} unused apps sit above {label} (50m): the list didn't open at the top\n{dev.describe_screen()}"
+    assert any(n.text == label and abs(n.bounds[1] - used.bounds[1]) < 120 for n in nodes), \
+        f"the 50m row isn't {label}\n{dev.describe_screen()}"

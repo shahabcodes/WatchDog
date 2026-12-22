@@ -142,7 +142,7 @@ internal fun SortMenu(sort: AppSort, onSort: (AppSort) -> Unit, modifier: Modifi
 }
 
 /**
- * Watch Dog's choice chip, for the Apps filters and the rules sheet: navy when
+ * Watch Dog's choice chip, for the Apps filters and an app's rule boxes: navy when
  * selected, with a check so the choice doesn't rest on colour alone, in the
  * app's own typeface.
  */

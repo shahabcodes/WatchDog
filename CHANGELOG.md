@@ -7,6 +7,34 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- **An app's rule is a page of small tiles, not a long sheet.** Tapping an app in Watch Dog
+  opens one screen: a sentence saying what the rule is, Allowed / Supervised / Blocked, and six
+  tiles (Daily limit, Times, Check pictures, No floating player, Private browsing, Remove rule).
+  Each tile shows its value and opens a small box or flips in one tap; the long explanations are
+  behind "?". Changes save as you tap, with Undo. The page waits for the rules to load before it
+  can be edited, so a rule can't be replaced by "Allowed" from a page opened too early.
+- **A failed or slow read is never shown, or enforced, as "nothing set".** When a read of the
+  rules, focus times, places, new apps to review, App installs or protection failed, both apps
+  took it as an empty answer: Watch Dog showed everything off, and Shield stopped enforcing the
+  parent's rules, focus times and place alerts until it restarted. The listener is now attached
+  again (after 1 s, 2 s … up to 30 s) and the last real answer is kept meanwhile.
+- **Watch Dog's Protection and Focus times sheets wait for the real settings.** Opened before
+  the settings had been read they showed everything off, and Save wrote that over the real
+  settings (turning uninstall protection, the settings lock or Bedtime and School off). They now
+  show a loader until the settings are read, and the dashboard cards say "Checking…" not "Off".
+- **Watch Dog no longer shows "nothing here" before it has looked.** The bell said "All quiet",
+  Added on the phone said nothing had been added, and the Map said "Places (0)" until their
+  lists arrived.
+- **Adding a second child no longer shows the first-child "connected" screen.**
+- **Shield no longer shows empty answers while loading.** Home and My time showed 0m, My apps
+  said "No apps are blocked", the Rules screen showed everything off and Add a restriction said
+  "Link a parent first" on a linked phone, until the data arrived (and for good after one failed
+  read). They show a loading state and try again.
+- **"Granted", "Blocked" and "Protection incomplete" are easier to read.** The green and red
+  status colours are darker in light mode (contrast now at least 4.6:1; it was 3.5–4.4:1).
+- **Watch Dog's Apps list opens at the top.** It opened in name order before the screen time
+  arrived, then followed its old first row down when the most-used apps moved to the top, so it
+  always showed "Not used" apps until scrolled up.
 - **Shield tells the child when a parent changes the rules.** A notification says which app was
   blocked or unblocked, got a daily limit or had its rule changed or removed, when the focus
   times changed, and when a parent removed a restriction the child had added. Changes made

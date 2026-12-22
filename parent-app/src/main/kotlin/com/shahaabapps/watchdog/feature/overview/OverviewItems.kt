@@ -25,6 +25,7 @@ import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoDisclosure
 import com.shahaabapps.core.ui.components.CupertinoListRow
+import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
@@ -116,7 +117,7 @@ internal fun RingSheet(onDismiss: () -> Unit, onRing: (message: String) -> Unit)
 /** The Focus times sheet: Bedtime and School schedules, and the child's time zone. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FocusSheet(focusVm: FocusViewModel, focus: FocusSettings, zones: ChildZones, childName: String, onDismiss: () -> Unit) {
+internal fun FocusSheet(focusVm: FocusViewModel, focus: FocusSettings?, zones: ChildZones, childName: String, onDismiss: () -> Unit) {
     // Unsaved changes: Back, dragging down or tapping outside asks first, as the
     // Protection sheet does (they used to be dropped silently).
     var dirty by remember { mutableStateOf(false) }
@@ -152,6 +153,11 @@ internal fun FocusSheet(focusVm: FocusViewModel, focus: FocusSettings, zones: Ch
         BackHandler(enabled = dirty) { askDiscard = true }
         TourLayer()
         val focusApps by focusVm.installedApps.collectAsStateWithLifecycle()
+        // Not read yet: the editor starts from what it is first given, so it waits for the real times.
+        if (focus == null) {
+            LoadingView(label = "Loading the focus times…")
+            return@ModalBottomSheet
+        }
         FocusEditor(
             initial = focus,
             installedApps = focusApps,

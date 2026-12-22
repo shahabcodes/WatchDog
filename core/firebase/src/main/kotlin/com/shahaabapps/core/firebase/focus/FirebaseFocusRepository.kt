@@ -8,11 +8,11 @@ import com.shahaabapps.core.common.runCatchingResult
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.KidDirectory
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
+import com.shahaabapps.core.firebase.listenFlow
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.FocusWindow
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
@@ -41,9 +41,12 @@ class FirebaseFocusRepository @Inject constructor(
 
     override fun observe(childId: String): Flow<FocusSettings> =
         e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
-            callbackFlow {
+            listenFlow {
                 val registration = doc(childId).addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null || !snapshot.exists()) {
+                    if (error != null) {
+                        close(error); return@addSnapshotListener
+                    }
+                    if (snapshot == null || !snapshot.exists()) {
                         trySend(FocusSettings())
                         return@addSnapshotListener
                     }

@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.usage
 
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.model.TimeWindow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,7 +64,7 @@ class AppsTextTest {
     }
 
     @Test
-    fun `the rules sheet opens on the app's current access`() {
+    fun `the rule page opens on the app's current access`() {
         assertEquals(Access.ALLOWED, initialAccess(null, newApp = false, newAppBlocked = false))
         assertEquals(Access.BLOCKED, initialAccess(rule(blocked = true, watch = 60), newApp = false, newAppBlocked = false))
         assertEquals(Access.WATCHED, initialAccess(rule(watch = 30), newApp = false, newAppBlocked = false))
@@ -95,6 +96,7 @@ class AppsTextTest {
         assertEquals("", appCountLabel(loading = true, count = 3))
         assertEquals("1 app", appCountLabel(loading = false, count = 1))
         assertEquals("3 apps", appCountLabel(loading = false, count = 3))
+        assertEquals("3 apps · Loading rules…", appCountLabel(loading = false, count = 3, rulesLoading = true))
         assertEquals("1 app · 1 screenshot today", watchedSubtitle(1, 1))
         assertEquals("2 apps · 0 screenshots today", watchedSubtitle(2, 0))
         assertEquals(
@@ -125,6 +127,53 @@ class AppsTextTest {
         assertEquals("Allowed until 3:00 PM" to StatusTone.ALLOWED, appStatus(row(rule(hours = true)), 5L, clock))
         // An allowance on an app with no limits changes nothing.
         assertNull(appStatus(row(), 5L, clock))
+    }
+
+    @Test
+    fun `a change saves the whole rule`() {
+        val draft = RuleDraft(
+            access = Access.WATCHED, watchEvery = 30, limit = 60, windows = listOf(1260 to 420, 600 to 600), scheduleBlocks = true,
+            noFloating = true, checkPictures = true, pictureLevel = PictureCheck.SUGGESTIVE, pictureHold = 5, closeWhenHidden = true,
+        )
+        assertEquals(
+            AppRule(
+                packageName = "com.yt", appLabel = "YouTube", dailyLimitMinutes = 60,
+                schedule = listOf(TimeWindow(1260, 420, setOf(1, 2, 3, 4, 5, 6, 7))), scheduleBlocks = true, watchEverySeconds = 30,
+                noFloating = true, checkPictures = true, pictureLevel = PictureCheck.SUGGESTIVE, pictureHoldMinutes = 5,
+                closeWhenHidden = true,
+            ),
+            draft.toRule("com.yt", "YouTube"),
+        )
+        // Blocked keeps the limit and times for later; the rate only counts while Supervised.
+        val blocked = draft.copy(access = Access.BLOCKED).toRule("com.yt", "YouTube")
+        assertTrue(blocked.blocked)
+        assertEquals(0, blocked.watchEverySeconds)
+        assertEquals(60, blocked.dailyLimitMinutes)
+        assertEquals(1, blocked.schedule.size)
+        // The picture settings only count with "Check pictures".
+        val unchecked = draft.copy(checkPictures = false).toRule("com.yt", "YouTube")
+        assertEquals(PictureCheck.EXPLICIT to PictureCheck.DEFAULT_HOLD, unchecked.pictureLevel to unchecked.pictureHoldMinutes)
+    }
+
+    @Test
+    fun `a saved rule opens as the same draft`() {
+        val draft = RuleDraft(
+            access = Access.WATCHED, watchEvery = 30, limit = 60, windows = listOf(1260 to 420), scheduleBlocks = true,
+            noFloating = true, checkPictures = true, pictureLevel = PictureCheck.SUGGESTIVE, pictureHold = 5, closeWhenHidden = true,
+        )
+        assertEquals(draft, RuleDraft.of(draft.toRule("com.yt", "YouTube"), newApp = false, newAppBlocked = false))
+    }
+
+    @Test
+    fun `every part of a rule has its longer explanation`() {
+        RuleHelp.entries.forEach { help ->
+            assertTrue(help.name, ruleHelpText(help).all { it.isNotBlank() } && ruleHelpText(help).isNotEmpty())
+            assertTrue(help.name, ruleHelpLine(help, "YouTube").length < 60)
+        }
+        assertTrue(ruleHelpText(RuleHelp.ACCESS, 30).any { it.contains("about twice a minute") })
+        assertTrue(ruleHelpText(RuleHelp.PRIVATE).any { it.contains("Use it for browsers only") })
+        assertTrue(ruleHelpText(RuleHelp.PICTURES).any { it.contains("no picture leaves the phone") })
+        assertTrue(ruleHelpText(RuleHelp.TIMES).any { it.contains("cross midnight") })
     }
 
     @Test

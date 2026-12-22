@@ -81,7 +81,8 @@ internal fun VerifyConnectionBanner(
 
 /** Navy banner showing the next scheduled focus window (bedtime / school). */
 @Composable
-internal fun BedtimeBanner(focus: FocusSettings) {
+internal fun BedtimeBanner(focus: FocusSettings?) {
+    if (focus == null) return
     val window = when {
         focus.bedtime.enabled -> "Bedtime" to focus.bedtime
         focus.school.enabled -> "School" to focus.school
@@ -179,18 +180,20 @@ internal fun PendingAppsCard(
  */
 @Composable
 internal fun ProtectionCard(
-    blocked: Boolean,
+    blocked: Boolean?,
     adminActive: Boolean?,
     childName: String,
     onClick: () -> Unit,
 ) {
-    val waiting = blocked && adminActive == false
+    val waiting = blocked == true && adminActive == false
     val subtitle = when {
+        blocked == null -> "Checking…"
         waiting -> "Waiting for ${phoneOf(childName)} to switch it on. Until then Shield can be removed."
-        blocked -> "A PIN is needed to remove Shield"
+        blocked == true -> "A PIN is needed to remove Shield"
         else -> "Tap to protect Shield"
     }
     val (chipText, chipColor) = when {
+        blocked == null -> "…" to AppTheme.colors.secondaryLabel
         waiting -> "Not active yet" to AppTheme.colors.warn
         blocked -> "On" to AppTheme.colors.success
         else -> "Off" to AppTheme.colors.secondaryLabel
@@ -205,7 +208,7 @@ internal fun ProtectionCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (blocked && !waiting) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                    if (blocked == true && !waiting) Icons.Filled.Lock else Icons.Filled.LockOpen,
                     contentDescription = null,
                     tint = if (waiting) AppTheme.colors.warn else AppTheme.colors.accent,
                 )

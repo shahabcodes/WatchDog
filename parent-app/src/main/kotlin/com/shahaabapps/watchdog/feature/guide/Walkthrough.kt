@@ -113,7 +113,8 @@ object Walkthrough {
             scene = "activity.rule"),
         step(ACTIVITY, "rule.hours", "Times", "\"Only allow during\" or \"Block during\", then \"Add times\" for each window. " +
             "Times can cross midnight.", scene = "activity.rule"),
-        step(ACTIVITY, "rule.save", "Save", "Sends the rule to your child's phone. Limits and hours follow your child's time zone from " +
+        step(ACTIVITY, "rule.save", "Saved as you tap", "Each change goes to your child's phone at once, with Undo. Limits and hours " +
+            "follow your child's time zone from " +
             "Focus times.", scene = "activity.rule"),
 
         // ---- Notifications (the bell) ----

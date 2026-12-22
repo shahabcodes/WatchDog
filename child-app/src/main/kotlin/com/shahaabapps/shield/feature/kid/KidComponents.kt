@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.theme.Brand
 import com.shahaabapps.shield.MINUTES_PER_HOUR
 import com.shahaabapps.shield.enforcement.DeviceAdmin
@@ -111,6 +113,20 @@ internal fun KidSeg(label: String, selected: Boolean, modifier: Modifier = Modif
             },
             modifier = Modifier.drawWithContent { if (fitted) drawContent() },
         )
+    }
+}
+
+/** Shown in place of a number that hasn't loaded yet (never "0", which reads as a real count). */
+internal const val NOT_LOADED = "—"
+
+/** A card saying its content is still loading, where an empty state would be a wrong answer. */
+@Composable
+internal fun KidLoadingCard(label: String) {
+    Box(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(kidColors.card),
+        contentAlignment = Alignment.Center,
+    ) {
+        LoadingView(label = label)
     }
 }
 

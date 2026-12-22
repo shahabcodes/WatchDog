@@ -10,6 +10,7 @@ import com.shahaabapps.core.common.runCatchingResult
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.KidDirectory
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
+import com.shahaabapps.core.firebase.listenFlow
 import com.shahaabapps.core.model.GeoPoint
 import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceEvent
@@ -35,10 +36,10 @@ class FirebaseGeofenceRepository @Inject constructor(
 
     override fun observeGeofences(childId: String): Flow<List<Geofence>> =
         e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
-            callbackFlow {
+            listenFlow {
                 val registration = geofences(childId).addSnapshotListener { snapshot, error ->
                     if (error != null) {
-                        trySend(emptyList()); return@addSnapshotListener
+                        close(error); return@addSnapshotListener
                     }
                     trySend(snapshot?.documents?.mapNotNull { it.toGeofence(childId, viewerUid) } ?: emptyList())
                 }

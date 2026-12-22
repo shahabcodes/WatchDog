@@ -23,10 +23,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /** Receives geofence, request and blocked-app pushes and keeps the parent's FCM token in Firestore. */
+
+/** How long a one-off read may take: a failed read is retried, not answered, so it needs a limit. */
+private const val ONE_READ_MS = 8_000L
 @AndroidEntryPoint
 class WatchdogMessagingService : FirebaseMessagingService() {
 
@@ -181,7 +185,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                 ?: event?.geofenceName?.ifBlank { null }
                 ?: gid?.let { id ->
                     runCatching {
-                        geofenceRepository.observeGeofences(childId).first()
+                        withTimeout(ONE_READ_MS) { geofenceRepository.observeGeofences(childId).first() }
                             .firstOrNull { it.id == id }?.name?.ifBlank { null }
                     }.getOrNull()
                 }

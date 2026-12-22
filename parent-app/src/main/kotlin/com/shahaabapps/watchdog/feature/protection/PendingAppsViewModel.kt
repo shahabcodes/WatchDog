@@ -16,7 +16,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import javax.inject.Inject
+
+/** How long a one-off read may take: a failed read is retried, not answered, so it needs a limit. */
+private const val ONE_READ_MS = 8_000L
 
 @HiltViewModel
 class PendingAppsViewModel @Inject constructor(
@@ -61,7 +65,7 @@ class PendingAppsViewModel @Inject constructor(
      * that's already been decided here.
      */
     private suspend fun answerRequestsFor(packageName: String, approved: Boolean) {
-        val pending = runCatching { requestRepository.observe(childId).first() }.getOrDefault(emptyList())
+        val pending = runCatching { withTimeout(ONE_READ_MS) { requestRepository.observe(childId).first() } }.getOrDefault(emptyList())
             .filter { it.status == RequestStatus.PENDING && it.appPackage == packageName }
         for (r in pending) runCatching { requestRepository.respond(childId, r.id, approved) }
     }

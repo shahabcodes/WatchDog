@@ -71,7 +71,7 @@ internal fun KidTime(state: KidUiState) {
         if (!week) {
             Column {
                 Text(
-                    formatDur(state.totalMinutes),
+                    if (state.loading) NOT_LOADED else formatDur(state.totalMinutes),
                     color = NAVY,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -79,7 +79,10 @@ internal fun KidTime(state: KidUiState) {
                 )
                 Text("on your apps today", color = MUTED, fontSize = 13.sp)
             }
-            if (state.apps.isEmpty()) {
+            if (state.loading) {
+                // Not loaded yet is not "nothing tracked".
+                KidLoadingCard("Loading your time…")
+            } else if (state.apps.isEmpty()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -133,6 +136,9 @@ internal fun KidTime(state: KidUiState) {
                     }
                 }
             }
+        } else if (state.loading) {
+            Text("Last 7 days", color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            KidLoadingCard("Loading your week…")
         } else {
             val maxM = (state.weekly.maxOfOrNull { it.minutes } ?: 1).coerceAtLeast(1)
             Text("Last 7 days", color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp)

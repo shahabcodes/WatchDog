@@ -75,7 +75,10 @@ fun ParentShell(
     var sawEmpty by rememberSaveable { mutableStateOf(false) }
     // "Take the tour" on the connected screen starts the walk-through once the shell is up.
     var pendingTour by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(children) { if (children.isEmpty()) sawEmpty = true }
+    // Only a family really read as empty counts: while it loads the list is empty too,
+    // which made every later child look like the first.
+    // It is forgotten once that screen has been shown, so a second child doesn't get it.
+    LaunchedEffect(children, loading) { if (!loading && children.isEmpty()) sawEmpty = true }
     // The child just linked, so "… is connected" names them, not the first child.
     var connectedChildId by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(linkState) {
@@ -115,13 +118,13 @@ fun ParentShell(
                 onContinue = {
                     guidePrefs.markSeen()
                     guidePrefs.markWalkthroughSeen()
-                    justConnected = false
+                    justConnected = false; sawEmpty = false
                     sawEmpty = false
                     viewModel.clearLinkState()
                 },
                 onTour = {
                     pendingTour = true
-                    justConnected = false
+                    justConnected = false; sawEmpty = false
                     sawEmpty = false
                     viewModel.clearLinkState()
                 },

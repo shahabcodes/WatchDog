@@ -12,6 +12,7 @@ import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.shield.DAYS_PER_WEEK
 import com.shahaabapps.shield.enforcement.ChildZone
 import com.shahaabapps.shield.enforcement.PhoneLocks
+import com.shahaabapps.shield.feature.retrying
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -39,6 +40,10 @@ data class KidApp(
 
 data class KidDay(val label: String, val minutes: Int, val isToday: Boolean)
 
+/**
+ * While [loading], the numbers and lists here are placeholders, not answers: the
+ * tabs show "—" and a loading card, never "0m" or "Nothing tracked yet".
+ */
 data class KidUiState(
     val totalMinutes: Int = 0,
     val apps: List<KidApp> = emptyList(),
@@ -110,6 +115,8 @@ class KidViewModel @Inject constructor(
                 }
                 KidUiState(total, appList, week, focus, loading = false)
             }
+                // A failed read is tried again, keeping what's on screen.
+                .retrying()
         }
 
     val uiState: StateFlow<KidUiState> =

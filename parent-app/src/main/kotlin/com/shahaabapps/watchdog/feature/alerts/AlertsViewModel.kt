@@ -32,20 +32,26 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /** Feed of place arrival/departure alerts for the current child. */
+
+/** How long a one-off read may take: a failed read is retried, not answered, so it needs a limit. */
+private const val ONE_READ_MS = 8_000L
 @HiltViewModel
 class AlertsViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
@@ -106,6 +112,11 @@ class AlertsViewModel @Inject constructor(
             }) { lists -> lists.toList().flatten().sortedByDescending { it.createdAtMillis } }
         }
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    private val _loaded = MutableStateFlow(false)
+
+    /** Whether the feed has really been read: before that an empty list isn't "All quiet". */
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
     /** Asks turned down a moment ago: hidden while their Undo is on screen, sent after. */
     private val decliningIds = MutableStateFlow<Set<String>>(emptySet())
@@ -201,7 +212,7 @@ class AlertsViewModel @Inject constructor(
     fun approveSupervised(request: TimeRequest, watchEverySeconds: Int) {
         val childId = phoneOf(request)
         viewModelScope.launch {
-            val current = runCatching { appRulesRepository.observeAppRules(childId).first() }.getOrDefault(emptyList())
+            val current = rulesOnce(childId)
                 .firstOrNull { it.packageName == request.appPackage }
             val rule = (current ?: AppRule(packageName = request.appPackage))
                 .copy(
@@ -227,7 +238,7 @@ class AlertsViewModel @Inject constructor(
     fun approveAlways(request: TimeRequest) {
         val childId = phoneOf(request)
         viewModelScope.launch {
-            val current = runCatching { appRulesRepository.observeAppRules(childId).first() }.getOrDefault(emptyList())
+            val current = rulesOnce(childId)
                 .firstOrNull { it.packageName == request.appPackage }
             val saved = if (current != null) {
                 appRulesRepository.saveAppRule(childId, current.copy(blocked = false, watchEverySeconds = 0))
@@ -247,7 +258,7 @@ class AlertsViewModel @Inject constructor(
     fun liftHours(request: TimeRequest) {
         val childId = phoneOf(request)
         viewModelScope.launch {
-            val current = runCatching { appRulesRepository.observeAppRules(childId).first() }.getOrDefault(emptyList())
+            val current = rulesOnce(childId)
                 .firstOrNull { it.packageName == request.appPackage }
             val saved = if (current != null) {
                 appRulesRepository.saveAppRule(childId, current.copy(schedule = emptyList(), scheduleBlocks = false))
@@ -300,7 +311,7 @@ class AlertsViewModel @Inject constructor(
         }
         combine(items, allRequests, named) { places, requests, (since, blocked) ->
             mergeHistory(places, requests, blocked, clearedAt = since, nowMillis = System.currentTimeMillis())
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.onEach { _loaded.value = true }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     }
 
     // Join events with the current geofences so each alert shows the saved
@@ -336,4 +347,9 @@ class AlertsViewModel @Inject constructor(
             SupervisorJob() + Dispatchers.Main.immediate,
         )
     }
+
+    /** The child's rules read once, or none when the read doesn't answer in time. */
+    private suspend fun rulesOnce(childId: String): List<AppRule> =
+        runCatching { withTimeout(ONE_READ_MS) { appRulesRepository.observeAppRules(childId).first() } }
+            .getOrDefault(emptyList())
 }

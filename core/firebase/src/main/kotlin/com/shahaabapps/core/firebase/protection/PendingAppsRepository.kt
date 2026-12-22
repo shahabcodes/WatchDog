@@ -4,10 +4,10 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.common.runCatchingResult
+import com.shahaabapps.core.firebase.listenFlow
 import com.shahaabapps.core.model.PendingApp
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
@@ -27,11 +27,10 @@ class FirebasePendingAppsRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
 ) : PendingAppsRepository {
 
-    override fun observe(childId: String): Flow<List<PendingApp>> = callbackFlow {
+    override fun observe(childId: String): Flow<List<PendingApp>> = listenFlow {
         val registration = collection(childId).addSnapshotListener { snapshot, error ->
             if (error != null) {
-                trySend(emptyList())
-                return@addSnapshotListener
+                close(error); return@addSnapshotListener
             }
             trySend(
                 snapshot?.documents?.map {

@@ -17,7 +17,7 @@ from harness.runner import Context, test
 from harness.seed import keep_doc
 from harness.uitree import Sel
 from harness.waits import wait_until
-from scenarios.one_rule import _keep_rule, _open_app_rule, _save
+from scenarios.one_rule import _keep_rule, _open_app_rule
 
 BLOCKED = Sel(text_contains="is off for now")
 
@@ -68,8 +68,10 @@ def shared_rule(ctx: Context) -> None:
         phone.child.home()
 
     dev = _open_app_rule(ctx, label)
+    # The Access row's choice saves as it's tapped; the sentence above it then says so.
     dev.tap(dev.scroll_to(Sel(text="Blocked"), max_swipes=8))
-    _save(dev)
+    dev.wait_for(Sel(text_contains="is blocked."), timeout=20)
+    dev.back()
     for phone in both:
         expect_blocked(phone, pkg, BLOCKED, timeout=60)
         phone.child.home()

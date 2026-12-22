@@ -46,6 +46,7 @@ internal fun PlacesList(
     onDelete: (String) -> Unit,
     onEdit: (Geofence) -> Unit,
     onFocus: (Geofence) -> Unit,
+    loaded: Boolean = true,
 ) {
     var pendingDelete by remember { mutableStateOf<Geofence?>(null) }
     pendingDelete?.let { target ->
@@ -61,7 +62,7 @@ internal fun PlacesList(
         Text("Places & areas", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = Spacing.sm))
         if (geofences.isEmpty()) {
             Text(
-                "None yet. Tap + at the top of the map to add one.",
+                if (loaded) "None yet. Tap + at the top of the map to add one." else "Loading your places…",
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.tourTarget("places.list"),
             )

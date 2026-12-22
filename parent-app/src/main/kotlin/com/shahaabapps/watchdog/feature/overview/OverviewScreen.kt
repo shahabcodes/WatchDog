@@ -217,7 +217,7 @@ fun OverviewScreen(
                         DashSection("New apps to review") {
                             PendingAppsCard(
                                 apps = pendingApps,
-                                newAppsBlocked = protection.blockNewApps && protection.newAppsBlocked,
+                                newAppsBlocked = protection?.let { it.blockNewApps && it.newAppsBlocked } == true,
                                 onKeepSupervised = { pendingVm.keepSupervised(it) },
                                 onAllow = { pendingVm.allow(it) },
                                 onBlock = { pendingVm.keepBlocked(it) },
@@ -252,7 +252,7 @@ fun OverviewScreen(
                 Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.protection")) {
                     DashSection("Protection") {
                         ProtectionCard(
-                            blocked = protection.uninstallBlocked,
+                            blocked = protection?.uninstallBlocked,
                             adminActive = state.permissions?.adminActive,
                             childName = state.childName,
                             onClick = { showProtectionSheet = true },

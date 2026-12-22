@@ -9,6 +9,7 @@ import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.common.runCatchingResult
 import com.shahaabapps.core.firebase.callSafely
 import com.shahaabapps.core.firebase.child.KidDirectory
+import com.shahaabapps.core.firebase.listenFlow
 import com.shahaabapps.core.model.AlertSettings
 import com.shahaabapps.core.model.MultiWindowBlock
 import com.shahaabapps.core.model.ProtectionSettings
@@ -71,11 +72,10 @@ class FirebaseProtectionRepository @Inject constructor(
     private val kids: KidDirectory,
 ) : ProtectionRepository {
 
-    override fun observe(childId: String): Flow<ProtectionSettings> = callbackFlow {
+    override fun observe(childId: String): Flow<ProtectionSettings> = listenFlow {
         val registration = doc(childId).addSnapshotListener { snapshot, error ->
             if (error != null) {
-                trySend(ProtectionSettings())
-                return@addSnapshotListener
+                close(error); return@addSnapshotListener
             }
             trySend(
                 ProtectionSettings(

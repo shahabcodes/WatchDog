@@ -40,6 +40,7 @@ import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoSwitch
+import com.shahaabapps.core.ui.components.InlineSpinner
 import com.shahaabapps.core.ui.components.SectionHeader
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -58,6 +59,34 @@ internal fun Note(text: String) {
         color = AppTheme.colors.secondaryLabel,
         modifier = Modifier.padding(horizontal = Spacing.md),
     )
+}
+
+/**
+ * Stands in for a section whose rules haven't arrived yet. Drawing it from the
+ * defaults instead would tell the child a rule is off when it may be on.
+ */
+@Composable
+internal fun SectionLoading() {
+    CupertinoCard {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(Spacing.md).semantics(mergeDescendants = true) { },
+        ) {
+            InlineSpinner()
+            Spacer(Modifier.width(Spacing.md))
+            Text("Loading…", style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
+        }
+    }
+}
+
+/** [content] once [value] has loaded; until then [placeholder], a "Loading…" card unless given. */
+@Composable
+internal fun <T : Any> Loaded(
+    value: T?,
+    placeholder: @Composable () -> Unit = { SectionLoading() },
+    content: @Composable (T) -> Unit,
+) {
+    if (value == null) placeholder() else content(value)
 }
 
 /** A switch the child can see but not move. */
@@ -119,7 +148,11 @@ internal fun FocusRow(name: String, icon: ImageVector, w: FocusWindow, label: (S
 }
 
 @Composable
-internal fun AppList(apps: List<MyApp>, empty: String) {
+internal fun AppList(apps: List<MyApp>?, empty: String) {
+    if (apps == null) {
+        SectionLoading()
+        return
+    }
     if (apps.isEmpty()) {
         Note(empty)
         return

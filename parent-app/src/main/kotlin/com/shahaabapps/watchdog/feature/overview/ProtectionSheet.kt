@@ -45,6 +45,7 @@ import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.CupertinoTextField
+import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
@@ -59,8 +60,8 @@ import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ProtectionEditorSheet(
-    initial: ProtectionSettings,
-    initialAlerts: AlertSettings,
+    initial: ProtectionSettings?,
+    initialAlerts: AlertSettings?,
     onClose: () -> Unit,
     onOpenInstallGuard: () -> Unit,
     onSave: (
@@ -106,6 +107,12 @@ internal fun ProtectionEditorSheet(
     ) {
         BackHandler(enabled = protectionDirty) { askDiscard = true }
         TourLayer()
+        // Not read yet: nothing to edit. The editor starts from what it is first
+        // given, so it is only built from the real settings.
+        if (initial == null || initialAlerts == null) {
+            LoadingView(label = "Loading the settings…")
+            return@ModalBottomSheet
+        }
         ProtectionEditor(
             initialAlerts = initialAlerts,
             initial = initial,

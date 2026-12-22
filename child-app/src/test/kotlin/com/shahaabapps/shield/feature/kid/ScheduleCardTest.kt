@@ -22,8 +22,15 @@ class ScheduleCardTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun show(focus: FocusSettings, onRules: () -> Unit = {}) =
+    private fun show(focus: FocusSettings?, onRules: () -> Unit = {}) =
         compose.setContent { AppTheme { ScheduleCard(focus = focus, onRules = onRules) } }
+
+    @Test
+    fun beforeTheyLoadItSaysLoadingNotNone() {
+        show(null)
+        compose.onNodeWithText("Loading…").assertIsDisplayed()
+        compose.onNodeWithText("No focus times yet.").assertDoesNotExist()
+    }
 
     @Test
     fun saysWhenThereAreNoFocusTimes() {

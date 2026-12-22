@@ -40,15 +40,20 @@ private val NAVY2: Color @Composable get() = kidColors.accent
 private val MUTED: Color @Composable get() = kidColors.muted
 private val CHIP: Color @Composable get() = kidColors.chip
 
-/** Shows the child's focus times (Bedtime / School) so the day is predictable. */
+/**
+ * Shows the child's focus times (Bedtime / School) so the day is predictable.
+ * [focus] is null until they load, which is not "No focus times yet."
+ */
 @Composable
-internal fun ScheduleCard(focus: FocusSettings, onRules: () -> Unit) {
+internal fun ScheduleCard(focus: FocusSettings?, onRules: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("FOCUS TIMES", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        if (!focus.hasAnyFocusTime()) {
+        if (focus == null) {
+            Text("Loading…", color = MUTED, fontSize = 13.sp)
+        } else if (!focus.hasAnyFocusTime()) {
             Text("No focus times yet.", color = MUTED, fontSize = 13.sp)
         } else {
             if (focus.school.enabled) {

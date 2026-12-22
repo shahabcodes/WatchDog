@@ -12,7 +12,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 
-// Plain text and choices for the Apps screen and its rules sheet (no Compose),
+// Plain text and choices for the Apps screen and an app's rule page (no Compose),
 // so they can be unit tested.
 
 internal val LIMIT_OPTIONS = listOf(null, 15, 30, 60, 120, 180)
@@ -42,7 +42,7 @@ internal fun watchRate(watchEverySeconds: Int): String = when {
 }
 
 /**
- * What "Supervised" means, said one way everywhere (the rules sheet, the guides
+ * What "Supervised" means, said one way everywhere (the app's rule page, the guides
  * and Protection): "Allowed, and you get a screenshot about once a minute while
  * it's open. …" for the default rate.
  */
@@ -52,14 +52,7 @@ internal fun supervisedDescription(watchEverySeconds: Int = DEFAULT_WATCH_SECOND
 
 private const val SECONDS_PER_MINUTE = 60
 
-/** The access choices in the rules sheet: what each is called and what it does ([watchEverySeconds]: the rate picked). */
-internal fun accessOptions(watchEverySeconds: Int): List<Triple<Access, String, String>> = listOf(
-    Triple(Access.ALLOWED, "Allowed", "Can be used, within any daily limit or times below."),
-    Triple(Access.WATCHED, "Supervised", supervisedDescription(watchEverySeconds)),
-    Triple(Access.BLOCKED, "Blocked", "Can't be opened at all."),
-)
-
-/** The access the rules sheet opens on: a new app is supervised (or blocked) until a rule is saved. */
+/** The access an app's page opens on: a new app is supervised (or blocked) until a rule is saved. */
 internal fun initialAccess(rule: AppRule?, newApp: Boolean, newAppBlocked: Boolean): Access = when {
     rule?.blocked == true || newAppBlocked -> Access.BLOCKED
     (rule?.watchEverySeconds ?: 0) > 0 || newApp -> Access.WATCHED
@@ -69,7 +62,7 @@ internal fun initialAccess(rule: AppRule?, newApp: Boolean, newAppBlocked: Boole
 internal fun initialWatchEvery(rule: AppRule?): Int =
     rule?.watchEverySeconds?.takeIf { it > 0 } ?: DEFAULT_WATCH_SECONDS
 
-/** What the rules sheet holds: compared with what it opened on to tell unsaved changes. */
+/** One app's rule as its page shows and changes it; [toRule] is what a change saves. */
 internal data class RuleDraft(
     val access: Access,
     val watchEvery: Int,
@@ -97,8 +90,28 @@ internal data class RuleDraft(
             (windows.isNotEmpty() && scheduleBlocks != start.scheduleBlocks) ||
             (access != Access.BLOCKED && screen != start.screen)
 
+    /**
+     * The rule to save. The limit and times are kept while Blocked, so allowing the
+     * app again brings them back (Shield ignores them while it's blocked). The
+     * picture settings only count with "Check pictures".
+     */
+    fun toRule(packageName: String, appLabel: String) = AppRule(
+        packageName = packageName,
+        appLabel = appLabel,
+        dailyLimitMinutes = limit,
+        blocked = access == Access.BLOCKED,
+        schedule = scheduleOf(windows),
+        watchEverySeconds = if (access == Access.WATCHED) watchEvery else 0,
+        scheduleBlocks = scheduleBlocks,
+        noFloating = noFloating,
+        checkPictures = checkPictures,
+        pictureLevel = if (checkPictures) PictureCheck.level(pictureLevel) else PictureCheck.EXPLICIT,
+        pictureHoldMinutes = if (checkPictures) PictureCheck.hold(pictureHold) else PictureCheck.DEFAULT_HOLD,
+        closeWhenHidden = closeWhenHidden,
+    )
+
     companion object {
-        /** The sheet as it opens on [rule]. */
+        /** The page as it opens on [rule]. */
         fun of(rule: AppRule?, newApp: Boolean, newAppBlocked: Boolean) = RuleDraft(
             access = initialAccess(rule, newApp, newAppBlocked),
             watchEvery = initialWatchEvery(rule),
@@ -163,9 +176,13 @@ internal fun usageLabel(minutes: Int, limit: Int?): String = when {
 internal fun usedTodayLabel(minutesToday: Int): String =
     if (minutesToday <= 0) "Not used today" else "Used ${formatDuration(minutesToday)} today"
 
-/** "12 apps" above the list (blank while loading). */
-internal fun appCountLabel(loading: Boolean, count: Int): String =
-    if (loading) "" else if (count == 1) "1 app" else "$count apps"
+/** "12 apps" above the list (blank while the apps load). */
+internal fun appCountLabel(loading: Boolean, count: Int, rulesLoading: Boolean = false): String = when {
+    loading -> ""
+    // The rules are still on their way: an app without a chip isn't one without a rule yet.
+    rulesLoading -> "${if (count == 1) "1 app" else "$count apps"} · Loading rules…"
+    else -> if (count == 1) "1 app" else "$count apps"
+}
 
 /** "2 apps · 14 screenshots today". */
 internal fun watchedSubtitle(apps: Int, shotsToday: Int): String =

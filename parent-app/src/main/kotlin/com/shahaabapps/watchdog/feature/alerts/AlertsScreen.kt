@@ -53,6 +53,7 @@ import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.Avatar
 import com.shahaabapps.core.ui.components.ConfirmDialog
+import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -88,6 +89,7 @@ private fun AlertsScreenContent(
 ) {
     val history by viewModel.history.collectAsStateWithLifecycle()
     val requests by viewModel.pendingRequests.collectAsStateWithLifecycle()
+    val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val icons by viewModel.appIcons.collectAsStateWithLifecycle()
     val childKey by viewModel.childKey.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -222,7 +224,7 @@ private fun AlertsScreenContent(
             }
 
             if (history.isEmpty() && requests.isEmpty()) {
-                EmptyAlerts(name)
+                if (loaded) EmptyAlerts(name) else LoadingView()
             } else {
                 val grouped = groupByToday(history, LocalDate.now()) { it.atMillis }
                 LazyColumn(

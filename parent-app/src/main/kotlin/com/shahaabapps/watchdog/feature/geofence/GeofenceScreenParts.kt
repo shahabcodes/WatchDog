@@ -175,6 +175,7 @@ internal fun PlacesListSheet(
     onDelete: (String) -> Unit,
     onEdit: (Geofence) -> Unit,
     onFocus: (Geofence) -> Unit,
+    loaded: Boolean = true,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -185,6 +186,7 @@ internal fun PlacesListSheet(
             onDelete = onDelete,
             onEdit = onEdit,
             onFocus = onFocus,
+            loaded = loaded,
         )
     }
 }

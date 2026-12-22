@@ -1,10 +1,8 @@
 package com.shahaabapps.shield.feature.kid
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -61,7 +58,6 @@ import com.shahaabapps.shield.location.LocationSetupCard
 private val CARD: Color @Composable get() = kidColors.card
 private val NAVY: Color @Composable get() = kidColors.ink
 private val NAVY2: Color @Composable get() = kidColors.accent
-private val GOLD = KidGold
 private val MUTED: Color @Composable get() = kidColors.muted
 
 @Composable
@@ -82,17 +78,7 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
         ) {
-            Box(
-                modifier = Modifier.size(56.dp).clip(CircleShape).background(avatarBrush(child)).border(3.dp, GOLD, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-                    color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 22.sp,
-                )
-            }
+            KidAvatar(child, size = 56.dp, initialSize = 22.sp)
             Spacer(Modifier.width(14.dp))
             Column {
                 Text(child.profile.name.ifBlank { "Me" }, color = NAVY, fontWeight = FontWeight.Bold, fontSize = 18.sp)

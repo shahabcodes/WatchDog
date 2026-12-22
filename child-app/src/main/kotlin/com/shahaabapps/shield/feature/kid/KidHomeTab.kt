@@ -106,17 +106,7 @@ internal fun KidHome(
                     letterSpacing = (-0.6).sp,
                 )
             }
-            Box(
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(avatarBrush(child)).border(3.dp, GOLD, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    child.profile.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-                    color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 20.sp,
-                )
-            }
+            KidAvatar(child, size = 48.dp, initialSize = 20.sp)
         }
 
         // No name yet (pairing can skip the profile step): ask once, so the

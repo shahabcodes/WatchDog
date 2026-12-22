@@ -42,8 +42,14 @@ def open_parent(ctx: Context, fresh: bool = False) -> Device:
         dev.force_stop(PARENT_PACKAGE)
     dev.launch(PARENT_PACKAGE)
     for _ in range(6):
-        i, _node = dev.wait_any([Sel(any_text="Dashboard"), Sel(text="Two-factor is off"), PERMISSION_PROMPT,
-                                 Sel(desc="Back")], timeout=30)
+        try:
+            i, _node = dev.wait_any([Sel(any_text="Dashboard"), Sel(text="Two-factor is off"), PERMISSION_PROMPT,
+                                     Sel(desc="Back")], timeout=30)
+        except WaitTimeout:
+            # A screen scrolled past its own Back arrow (Settings, left that way by an earlier test).
+            dev.back()
+            dev.launch(PARENT_PACKAGE)
+            continue
         if i == 0:
             break
         if i == 1:

@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.ui.shell
 
+import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -55,6 +56,7 @@ import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.childphoto.ChildPhotosViewModel
+import com.shahaabapps.watchdog.feature.childphoto.CropPictureDialog
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.QrImageDecoder
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
@@ -141,10 +143,35 @@ internal fun ManageChildrenScreen(
     val photos: ChildPhotosViewModel = hiltViewModel()
     val pictures = LocalChildPhotos.current
     var pictureFor by remember { mutableStateOf<String?>(null) }
+    var cropping by remember { mutableStateOf<CropStep?>(null) }
+    var deletingPicture by remember { mutableStateOf<ChildAccount?>(null) }
     val picturePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val id = pictureFor
         pictureFor = null
-        if (uri != null && id != null) photos.set(id, uri)
+        if (uri != null && id != null) {
+            cropping = CropStep(id, null)
+            scope.launch {
+                val picture = photos.open(uri)
+                // Still on this picture's step, and it opened: show it; otherwise close the step.
+                cropping = if (picture != null && cropping?.childId == id) CropStep(id, picture) else null
+            }
+        }
+    }
+    cropping?.let { step ->
+        CropPictureDialog(
+            picture = step.picture,
+            onUse = { square -> step.picture?.let { photos.set(step.childId, it, square) }; cropping = null },
+            onCancel = { cropping = null },
+        )
+    }
+    deletingPicture?.let { child ->
+        ConfirmDialog(
+            title = "Delete ${child.profile.name.ifBlank { "this child" }}'s picture?",
+            message = "The picture is deleted from Watch Dog and from the server, for every parent. Their initial shows again.",
+            confirmText = "Delete",
+            onConfirm = { photos.remove(child.childId); deletingPicture = null },
+            onDismiss = { deletingPicture = null },
+        )
     }
     LaunchedEffect(photos) {
         photos.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
@@ -265,7 +292,7 @@ internal fun ManageChildrenScreen(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                                     )
                                 },
-                                onRemovePicture = { photos.remove(child.childId) },
+                                onRemovePicture = { deletingPicture = child },
                                 onRestoreScan = { launchReconnectScan(child.childId) },
                                 onRestoreGallery = { launchReconnectFromGallery(child.childId) },
                                 onSeparate = { separate = child },
@@ -308,3 +335,6 @@ internal fun ManageChildrenScreen(
         }
     }
 }
+
+/** The "move and zoom" step for [childId]'s new picture; [picture] is null while it loads. */
+private data class CropStep(val childId: String, val picture: Bitmap?)

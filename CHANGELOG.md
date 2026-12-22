@@ -7,7 +7,10 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
-- A child can have a profile picture: choose it in Manage children (⋮ → Set picture). It shows on the Dashboard, the map pin, the child switcher, the Apps header and requests, and is stored end-to-end encrypted, so the server only ever holds ciphertext.
+- Opening a screen feels like moving to it again: Settings, Notifications, Manage children and an app's rule slide in and slide back out; tabs cross-fade.
+- Light mode polish: warning orange and blocked red are darker for clearer text, and switched-off tiles are easier to read.
+- Dark mode polish: cards have a fine outline, buttons a deeper blue for clearer white text, and switched-off tiles, "Off" chips and Shield's screen-time ring are easier to see.
+- A child can have a profile picture: choose it in Manage children (⋮ → Set picture), move and zoom it under a circle, and delete it again from the same menu (it is deleted from the server too). It shows on the Dashboard, the map pin, the home-screen widgets, the child switcher, the Apps header and requests, and is stored end-to-end encrypted, so the server only ever holds ciphertext.
 - **The Dashboard says what the child is near.** Away from every saved place it used to say
   "Outside known areas"; it now names the nearest place or street the phone can find ("Near
   Lafayette Park", "Near 12 Ortega Avenue"), and falls back to "Outside known areas" when it

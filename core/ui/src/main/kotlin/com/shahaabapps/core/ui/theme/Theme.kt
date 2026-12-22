@@ -66,13 +66,13 @@ private fun darkColors() = darkColorScheme(
 private fun cupertinoColors(dark: Boolean): CupertinoColors {
     val base = baseCupertinoColors(dark)
     // Dark: white on a stronger blue fill (the light-blue accent is for text and
-    // icons), cards without outlines, and a raised surface lighter than tracks.
+    // icons), cards with a hairline outline, and a raised surface lighter than tracks.
     return if (dark) {
         base.copy(
             raised = Palette.RaisedDark,
             accentFill = Palette.AccentFillDark,
             accentPanel = Palette.AccentPanelDark,
-            cardBorder = Color.Transparent,
+            cardBorder = Palette.OutlineVariantDark,
             dark = true,
         )
     } else base

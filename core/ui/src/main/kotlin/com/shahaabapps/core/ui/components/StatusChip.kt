@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 
 /** Small pill with a status dot, e.g. "Online" / "Protected". */
@@ -27,7 +28,8 @@ fun StatusChip(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .clip(CircleShape)
-            .background(color.copy(alpha = 0.14f))
+            // A stronger tint on dark, where a faint one disappears into the card.
+            .background(color.copy(alpha = if (AppTheme.colors.dark) 0.24f else 0.14f))
             .padding(horizontal = Spacing.sm, vertical = 4.dp),
     ) {
         Box(

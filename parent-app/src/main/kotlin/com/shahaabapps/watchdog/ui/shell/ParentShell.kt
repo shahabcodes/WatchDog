@@ -1,7 +1,5 @@
 package com.shahaabapps.watchdog.ui.shell
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +24,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -48,6 +47,12 @@ import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.kids.groupKids
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.RequestDeepLink
+import com.shahaabapps.watchdog.util.backEnter
+import com.shahaabapps.watchdog.util.backExit
+import com.shahaabapps.watchdog.util.forwardEnter
+import com.shahaabapps.watchdog.util.forwardExit
+import com.shahaabapps.watchdog.util.tabEnter
+import com.shahaabapps.watchdog.util.tabExit
 import kotlinx.coroutines.delay
 
 internal enum class Tab(val route: String, val label: String, val icon: ImageVector) {
@@ -305,12 +310,11 @@ fun ParentShell(
                             navController = navController,
                             startDestination = "${Tab.OVERVIEW.route}/$initialChild",
                             modifier = Modifier.fillMaxSize(),
-                            // Instant tab switches — no crossfade that would overlap two heavy
-                            // screens (the Map tab's live map) mid-transition.
-                            enterTransition = { EnterTransition.None },
-                            exitTransition = { ExitTransition.None },
-                            popEnterTransition = { EnterTransition.None },
-                            popExitTransition = { ExitTransition.None },
+                            // Tabs cross-fade; a screen opened from one slides in, and back out.
+                            enterTransition = { if (betweenTabs(initialState, targetState)) tabEnter() else forwardEnter() },
+                            exitTransition = { if (betweenTabs(initialState, targetState)) tabExit() else forwardExit() },
+                            popEnterTransition = { if (betweenTabs(initialState, targetState)) tabEnter() else backEnter() },
+                            popExitTransition = { if (betweenTabs(initialState, targetState)) tabExit() else backExit() },
                         ) {
                             parentNavGraph(
                                 navController = navController,
@@ -331,3 +335,9 @@ fun ParentShell(
         }
     }
 }
+
+private fun isTab(entry: NavBackStackEntry): Boolean =
+    Tab.entries.any { entry.destination.route?.startsWith("${it.route}/") == true }
+
+/** Both ends are tabs: the move is sideways (a tab switch), not deeper or back. */
+private fun betweenTabs(from: NavBackStackEntry, to: NavBackStackEntry): Boolean = isTab(from) && isTab(to)

@@ -7,6 +7,7 @@ import android.graphics.Paint
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.ChildRepository
+import com.shahaabapps.core.firebase.childphoto.ChildPhotoRepository
 import com.shahaabapps.core.firebase.device.DeviceRepository
 import com.shahaabapps.core.firebase.protection.PendingAppsRepository
 import com.shahaabapps.core.firebase.protection.ProtectionRepository
@@ -30,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -38,6 +40,9 @@ import org.maplibre.android.MapLibre
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.snapshotter.MapSnapshotter
 import kotlin.coroutines.resume
+
+/** An answer about a child's picture: [jpeg] is null when they have none. */
+private class PhotoAnswer(val jpeg: ByteArray?)
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -49,6 +54,7 @@ interface WidgetEntryPoint {
     fun pending(): PendingAppsRepository
     fun protection(): ProtectionRepository
     fun requests(): RequestRepository
+    fun photos(): ChildPhotoRepository
 }
 
 /**
@@ -119,7 +125,10 @@ object WidgetRefresher {
                 ?.takeIf { it.timestampMillis > 0 }
             val previous = old.children.firstOrNull { it.id == id }
             children += widgetChild(child, name, location, previous)
-            if (location != null && mapIsStale(app, id, location, previous, name)) {
+            // Their profile picture; with no answer the one the widgets have stays.
+            val photo = d.photos().observe(id).map { PhotoAnswer(it) }.firstOrNull()
+            val photoChanged = photo != null && WidgetStore.savePhoto(app, child.kidKey, photo.jpeg)
+            if (location != null && (photoChanged || mapIsStale(app, id, location, previous, name))) {
                 renderMap(app, location.latitude, location.longitude, name, child.kidKey)?.let { WidgetStore.saveMap(app, id, it) }
             }
             apps += recentApps(d, id, name, now) ?: old.apps.filter { it.childId == id }
@@ -258,7 +267,7 @@ object WidgetRefresher {
                                 val keep = (MAP_H * PIXEL_RATIO).toInt().coerceAtMost(full.height)
                                 val out = Bitmap.createBitmap(full, 0, 0, full.width, keep)
                                     .copy(Bitmap.Config.ARGB_8888, true)
-                                drawPin(out, name, kidKey)
+                                drawPin(context, out, name, kidKey)
                                 if (cont.isActive) cont.resume(out)
                             },
                             { error ->
@@ -271,7 +280,7 @@ object WidgetRefresher {
             }
         }
 
-    private fun drawPin(bitmap: Bitmap, name: String, kidKey: String) {
+    private fun drawPin(context: Context, bitmap: Bitmap, name: String, kidKey: String) {
         val c = Canvas(bitmap)
         val cx = bitmap.width / 2f
         val cy = bitmap.height / 2f
@@ -281,7 +290,7 @@ object WidgetRefresher {
         p.color = DOT_SHADOW_COLOR
         c.drawCircle(cx, cy + DOT_SHADOW_DROP, DOT_SHADOW_RADIUS + PIN_EXTRA_RADIUS, p)
         val size = ((DOT_RING_RADIUS + PIN_EXTRA_RADIUS) * 2).toInt()
-        val pin = avatarBitmap(name, kidKey, size, ring = true, dim = false)
+        val pin = avatarBitmap(name, kidKey, size, ring = true, dim = false, photo = WidgetStore.loadPhoto(context, kidKey))
         c.drawBitmap(pin, cx - size / 2f, cy - size / 2f, null)
     }
 }

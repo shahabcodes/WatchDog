@@ -145,7 +145,7 @@ internal fun ChildMenuItems(
         )
         if (hasPicture) {
             DropdownMenuItem(
-                text = { Text("Remove picture") },
+                text = { Text("Delete picture") },
                 onClick = { onDismiss(); onRemovePicture() },
                 leadingIcon = { Icon(Icons.Filled.HideImage, contentDescription = null, tint = AppTheme.colors.accent) },
             )

@@ -1,6 +1,8 @@
 package com.shahaabapps.watchdog.feature.usage
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -24,6 +26,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
+import com.shahaabapps.watchdog.util.backEnter
+import com.shahaabapps.watchdog.util.backExit
+import com.shahaabapps.watchdog.util.forwardEnter
+import com.shahaabapps.watchdog.util.forwardExit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -68,64 +74,75 @@ fun UsageScreen(
     val focusManager = LocalFocusManager.current
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val current = page
-        if (current == null) {
-            AppsList(
-                state = state,
-                child = child,
-                embedded = embedded,
-                allowedUntil = allowedUntil,
-                listState = listState,
-                actions = AppsListActions(
-                    onBack = onBack,
-                    onQuery = viewModel::setQuery,
-                    onFilter = viewModel::setFilter,
-                    onSort = viewModel::setSort,
-                    onOpenApp = { packageName ->
-                        // The search box goes with the list: let go of it (and its keyboard) first.
-                        focusManager.clearFocus()
-                        viewModel.openRule(packageName)
+        // The page shown last, so it can slide away after it has been closed.
+        val lastPage = remember { mutableStateOf(page) }
+        page?.let { lastPage.value = it }
+        AnimatedContent(
+            targetState = page != null,
+            transitionSpec = {
+                if (targetState) forwardEnter() togetherWith forwardExit() else backEnter() togetherWith backExit()
+            },
+            label = "app rule page",
+        ) { open ->
+            val current = if (open) page ?: lastPage.value else null
+            if (current == null) {
+                AppsList(
+                    state = state,
+                    child = child,
+                    embedded = embedded,
+                    allowedUntil = allowedUntil,
+                    listState = listState,
+                    actions = AppsListActions(
+                        onBack = onBack,
+                        onQuery = viewModel::setQuery,
+                        onFilter = viewModel::setFilter,
+                        onSort = viewModel::setSort,
+                        onOpenApp = { packageName ->
+                            // The search box goes with the list: let go of it (and its keyboard) first.
+                            focusManager.clearFocus()
+                            viewModel.openRule(packageName)
+                        },
+                        onOpenWatched = { onOpenWatched(null) },
+                    ),
+                )
+            } else {
+                // System Back closes the page, as its arrow does. Every change has
+                // already saved, so there is nothing to lose (or to ask about).
+                BackHandler { viewModel.closeRule() }
+                val packageName = (current as? RulePageState.Ready)?.app?.packageName
+                RulePage(
+                    page = current,
+                    childPhone = phoneOf(child),
+                    hoursAsk = (current as? RulePageState.Ready)?.let { ready ->
+                        hoursAsks[packageName]?.takeIf { ready.rule?.schedule?.isNotEmpty() == true || ready.rule?.hasPhoneHours == true }
                     },
-                    onOpenWatched = { onOpenWatched(null) },
-                ),
-            )
-        } else {
-            // System Back closes the page, as its arrow does. Every change has
-            // already saved, so there is nothing to lose (or to ask about).
-            BackHandler { viewModel.closeRule() }
-            val packageName = (current as? RulePageState.Ready)?.app?.packageName
-            RulePage(
-                page = current,
-                childPhone = phoneOf(child),
-                hoursAsk = (current as? RulePageState.Ready)?.let { ready ->
-                    hoursAsks[packageName]?.takeIf { ready.rule?.schedule?.isNotEmpty() == true || ready.rule?.hasPhoneHours == true }
-                },
-                notice = pageNotice.value,
-                actions = RulePageActions(
-                    onBack = viewModel::closeRule,
-                    onSave = { ready, draft, onFailed ->
-                        viewModel.saveRule(ready.app, draft, clearReview = ready.newApp, onFailed = onFailed)
-                    },
-                    onRemove = { ready ->
-                        viewModel.clearRule(ready.app.packageName)
-                        viewModel.closeRule()
-                    },
-                    onViewShots = { pkg ->
-                        viewModel.closeRule()
-                        onOpenWatched(pkg)
-                    },
-                    onLiftHours = { request ->
-                        viewModel.liftHours(request)
-                        viewModel.closeRule()
-                    },
-                    onKeepHours = viewModel::declineHoursAsk,
-                    onRemovePhoneHours = { ready -> viewModel.removePhoneHours(ready.app.packageName) },
-                    onUndo = { notice ->
-                        pageNotice.value = null
-                        notice.undo?.invoke()
-                    },
-                ),
-            )
+                    notice = pageNotice.value,
+                    actions = RulePageActions(
+                        onBack = viewModel::closeRule,
+                        onSave = { ready, draft, onFailed ->
+                            viewModel.saveRule(ready.app, draft, clearReview = ready.newApp, onFailed = onFailed)
+                        },
+                        onRemove = { ready ->
+                            viewModel.clearRule(ready.app.packageName)
+                            viewModel.closeRule()
+                        },
+                        onViewShots = { pkg ->
+                            viewModel.closeRule()
+                            onOpenWatched(pkg)
+                        },
+                        onLiftHours = { request ->
+                            viewModel.liftHours(request)
+                            viewModel.closeRule()
+                        },
+                        onKeepHours = viewModel::declineHoursAsk,
+                        onRemovePhoneHours = { ready -> viewModel.removePhoneHours(ready.app.packageName) },
+                        onUndo = { notice ->
+                            pageNotice.value = null
+                            notice.undo?.invoke()
+                        },
+                    ),
+                )
+            }
         }
         SnackbarHost(
             hostState = snackbarHostState,

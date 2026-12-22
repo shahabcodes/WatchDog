@@ -70,6 +70,10 @@ private class TileSpec(
  * tap; Remove rule asks first. While the app is Blocked the first five are dimmed:
  * they're kept, but nothing applies to an app that can't be opened.
  */
+/** How faded a tile that can't be used is. Less so on dark, where faded text is harder to read. */
+private const val DISABLED_ALPHA = 0.58f
+private const val DISABLED_ALPHA_DARK = 0.62f
+
 @Composable
 internal fun RuleTiles(
     draft: RuleDraft,
@@ -134,7 +138,7 @@ private fun RuleTile(tile: TileSpec, onHelp: () -> Unit, modifier: Modifier = Mo
         color = AppTheme.colors.card,
         border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
         modifier = modifier
-            .alpha(if (tile.enabled) 1f else 0.45f)
+            .alpha(if (tile.enabled) 1f else if (AppTheme.colors.dark) DISABLED_ALPHA_DARK else DISABLED_ALPHA)
             .clip(shape)
             .combinedClickable(
                 enabled = tile.enabled,

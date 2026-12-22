@@ -228,6 +228,27 @@ object WidgetStore {
 
     private const val MAP_MAX_W = 540
 
+    // A child's profile picture for the widgets' avatars. It is decrypted by the
+    // app and kept in the app's own files (as the map picture is): the home
+    // screen draws the widgets while the app, and its keys, aren't running.
+    private fun photoFile(context: Context, kidKey: String) =
+        File(dir(context), "photo_${kidKey.hashCode().toUInt()}.jpg")
+
+    /** Keeps [jpeg] as [kidKey]'s picture, or removes it when null. True when that changed what's kept. */
+    fun savePhoto(context: Context, kidKey: String, jpeg: ByteArray?): Boolean = runCatching {
+        val f = photoFile(context, kidKey)
+        val had = if (f.exists()) f.readBytes() else null
+        if (had.contentEquals(jpeg)) return false
+        if (jpeg == null) f.delete() else f.writeBytes(jpeg)
+        changed()
+        true
+    }.getOrDefault(false)
+
+    fun loadPhoto(context: Context, kidKey: String): Bitmap? = runCatching {
+        val f = photoFile(context, kidKey)
+        if (f.exists()) BitmapFactory.decodeFile(f.path) else null
+    }.getOrNull()
+
     /** Which child the map widgets show (cycled with the arrow button). */
     fun mapChildId(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_MAP_CHILD, null)

@@ -14,6 +14,7 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.childphoto.ChildPhotoRepository
 import com.shahaabapps.core.firebase.childphoto.MAX_CHILD_PHOTO_BYTES
+import com.shahaabapps.watchdog.widget.WidgetRefreshWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -41,29 +42,26 @@ internal const val PHOTO_SIDE_PX = 256
 private const val JPEG_QUALITY = 85
 private const val LOWER_JPEG_QUALITY = 60
 
-/** The centred square of a [width] x [height] picture: left, top and side. */
-internal fun centreSquare(width: Int, height: Int): Triple<Int, Int, Int> {
-    val side = minOf(width, height)
-    return Triple((width - side) / 2, (height - side) / 2, side)
-}
+/** The longest the shorter side of a picture is while it is being cropped. */
+private const val CROP_SHORT_SIDE_PX = 1080
 
-/**
- * The picture at [uri] as a small square JPEG, or null when it can't be read.
- * Cropped to its centre; the original never leaves the phone.
- */
-internal fun squareJpeg(context: Context, uri: Uri): ByteArray? = runCatching {
-    val source = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+/** The picture at [uri], decoded at a size fit for cropping, or null when it can't be read. */
+internal fun pictureForCrop(context: Context, uri: Uri): Bitmap? = runCatching {
+    ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        // Decoded at a reduced size: a 12-megapixel photo isn't needed for a 256 px avatar.
+        // A 12-megapixel photo isn't needed to choose a 256 px avatar.
         val shortest = minOf(info.size.width, info.size.height)
-        decoder.setTargetSampleSize(maxOf(1, shortest / (PHOTO_SIDE_PX * 2)))
+        decoder.setTargetSampleSize(maxOf(1, shortest / CROP_SHORT_SIDE_PX))
     }
-    val (left, top, side) = centreSquare(source.width, source.height)
-    val square = Bitmap.createBitmap(source, left, top, side, side)
+}.getOrNull()
+
+/** The [crop] square of [source] as a small JPEG; only this ever leaves the phone, sealed. */
+internal fun avatarJpeg(source: Bitmap, crop: CropSquare): ByteArray {
+    val square = Bitmap.createBitmap(source, crop.left, crop.top, crop.side, crop.side)
     val small = Bitmap.createScaledBitmap(square, PHOTO_SIDE_PX, PHOTO_SIDE_PX, true)
     fun jpeg(quality: Int) = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
-    jpeg(JPEG_QUALITY).takeIf { it.size <= MAX_CHILD_PHOTO_BYTES } ?: jpeg(LOWER_JPEG_QUALITY)
-}.getOrNull()
+    return jpeg(JPEG_QUALITY).takeIf { it.size <= MAX_CHILD_PHOTO_BYTES } ?: jpeg(LOWER_JPEG_QUALITY)
+}
 
 /**
  * The children's profile pictures, decrypted in memory only (nothing is written
@@ -110,14 +108,19 @@ class ChildPhotosViewModel @Inject constructor(
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
-    /** Sets the picture at [uri] as [childId]'s profile picture. */
-    fun set(childId: String, uri: Uri) {
+    /** The picture at [uri], ready for the "move and zoom" step; null when it can't be opened. */
+    suspend fun open(uri: Uri): Bitmap? = withContext(Dispatchers.IO) { pictureForCrop(context, uri) }
+        .also { if (it == null) _messages.tryEmit("That picture couldn't be opened") }
+
+    /** Saves the [crop] square of [picture] as [childId]'s profile picture. */
+    fun set(childId: String, picture: Bitmap, crop: CropSquare) {
         viewModelScope.launch {
-            val jpeg = withContext(Dispatchers.IO) { squareJpeg(context, uri) }
+            val jpeg = withContext(Dispatchers.Default) { runCatching { avatarJpeg(picture, crop) }.getOrNull() }
             val saved = jpeg?.let { photos.save(childId, it) }
+            if (saved is AppResult.Success) WidgetRefreshWorker.refreshNow(context)
             _messages.tryEmit(
                 when {
-                    jpeg == null -> "That picture couldn't be opened"
+                    jpeg == null -> "That picture couldn't be used"
                     saved is AppResult.Success -> "Picture saved"
                     else -> "Couldn't save the picture. Verify this child's phone, then try again."
                 },
@@ -125,10 +128,12 @@ class ChildPhotosViewModel @Inject constructor(
         }
     }
 
+    /** Deletes [childId]'s picture, here and on the server. */
     fun remove(childId: String) {
         viewModelScope.launch {
             val removed = photos.remove(childId)
-            _messages.tryEmit(if (removed is AppResult.Success) "Picture removed" else "Couldn't remove the picture")
+            if (removed is AppResult.Success) WidgetRefreshWorker.refreshNow(context)
+            _messages.tryEmit(if (removed is AppResult.Success) "Picture deleted" else "Couldn't delete the picture")
         }
     }
 

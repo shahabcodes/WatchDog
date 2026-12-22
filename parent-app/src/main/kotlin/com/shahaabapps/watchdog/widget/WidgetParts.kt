@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -230,7 +232,7 @@ internal fun Avatar(name: String, kidKey: String, sizeDp: Int, ring: Boolean = f
     val density = LocalContext.current.resources.displayMetrics.density.coerceAtMost(2f)
     val px = (sizeDp * density).toInt().coerceAtLeast(16)
     Image(
-        provider = ImageProvider(avatarBitmap(name, kidKey, px, ring, dim)),
+        provider = ImageProvider(avatarBitmap(name, kidKey, px, ring, dim, WidgetStore.loadPhoto(LocalContext.current, kidKey))),
         contentDescription = null,
         modifier = GlanceModifier.size(sizeDp.dp),
     )
@@ -244,7 +246,8 @@ private const val AVATAR_TEXT_SCALE = 0.44f
 private const val DIM_DISC_ALPHA = 140
 private const val DIM_TEXT_ALPHA = 170
 
-internal fun avatarBitmap(name: String, kidKey: String, px: Int, ring: Boolean, dim: Boolean): Bitmap {
+@Suppress("LongParameterList")
+internal fun avatarBitmap(name: String, kidKey: String, px: Int, ring: Boolean, dim: Boolean, photo: Bitmap? = null): Bitmap {
     val colors = Brand.avatarColors(kidKey).map { it.toArgb() }
     val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
@@ -254,6 +257,12 @@ internal fun avatarBitmap(name: String, kidKey: String, px: Int, ring: Boolean, 
     paint.shader = LinearGradient(
         0f, 0f, px.toFloat(), px.toFloat(), colors.first(), colors.last(), Shader.TileMode.CLAMP,
     )
+    if (photo != null) {
+        // Their picture, cropped to the disc, in place of the colours and the initial.
+        paint.shader = BitmapShader(photo, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            setLocalMatrix(Matrix().apply { setScale(px.toFloat() / photo.width, px.toFloat() / photo.height) })
+        }
+    }
     if (dim) paint.alpha = DIM_DISC_ALPHA
     canvas.drawCircle(r, r, r - inset, paint)
     paint.shader = null
@@ -264,6 +273,7 @@ internal fun avatarBitmap(name: String, kidKey: String, px: Int, ring: Boolean, 
         canvas.drawCircle(r, r, r - paint.strokeWidth / 2f, paint)
         paint.style = Paint.Style.FILL
     }
+    if (photo != null) return bitmap
     paint.color = AndroidColor.WHITE
     if (dim) paint.alpha = DIM_TEXT_ALPHA
     paint.textSize = (px - 2 * inset) * AVATAR_TEXT_SCALE

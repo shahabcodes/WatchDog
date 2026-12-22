@@ -39,12 +39,12 @@ internal val LightKidColors = KidColors(
 
 internal val DarkKidColors = KidColors(
     bg = Color(0xFF0B0D12),
-    card = Color(0xFF171B24),
+    card = Color(0xFF1A1F29),
     ink = Color(0xFFF1F3F8),
     accent = Color(0xFF7EA6FF),
     muted = Color(0xFF9AA3B5),
     chip = Color(0xFF1E2C52),
-    track = Color(0xFF232936),
+    track = Color(0xFF303848),
     segment = Color(0xFF39414F),
     hero = Color(0xFF12265E),
     heroSub = Color(0xFFC7D3F0),

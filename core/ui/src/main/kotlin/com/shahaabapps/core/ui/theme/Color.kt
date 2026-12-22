@@ -21,12 +21,12 @@ internal object Palette {
     // (KidColors) use the same values.
 
     /** Filled buttons, selected chips and segments in dark mode: white text reads on it at 4.8:1. */
-    val AccentFillDark = Color(0xFF3A6BE0)
+    val AccentFillDark = Color(0xFF2C5BD2)
 
     /** A large accent block in dark mode (the rule page's sentence): deep navy under white text. */
     val AccentPanelDark = Color(0xFF16244A)
     val BackgroundDark = Color(0xFF0B0D12)
-    val SurfaceDark = Color(0xFF171B24)
+    val SurfaceDark = Color(0xFF1A1F29)
     val SurfaceVariantDark = Color(0xFF1F2430)
     val OutlineDark = Color(0x33FFFFFF)
     val LabelDark = Color(0xFFF1F3F8)
@@ -34,7 +34,7 @@ internal object Palette {
     val SeparatorDark = Color(0x1AFFFFFF)
 
     /** Segment tracks and other recessed fills on a dark card. */
-    val TrackDark = Color(0xFF232936)
+    val TrackDark = Color(0xFF2B3240)
 
     /** A selected thumb: lighter than [TrackDark], so the selection reads as raised. */
     val RaisedDark = Color(0xFF39414F)
@@ -50,7 +50,7 @@ internal object Palette {
     // text on their own tint (StatusChip at 14%, the "Protection incomplete" card at
     // 12%), on white and on the grey-blue page: these are the lightest values that
     // keep that text at 4.5:1 or better there (#C1362B gave 4.1, #1E8E5A 3.5).
-    val BlockedLight = Color(0xFFAE2F25)
+    val BlockedLight = Color(0xFF9F2A21)
     val BlockedBgLight = Color(0xFFFBEAE8)
     val BlockedDark = Color(0xFFFF8F85)
     val BlockedBgDark = Color(0xFF3A1D1A)
@@ -60,7 +60,7 @@ internal object Palette {
     val AllowedDark = Color(0xFF7FD1A3)
     val AllowedBgDark = Color(0xFF17301F)
 
-    val WarnLight = Color(0xFFD9622B)
+    val WarnLight = Color(0xFFB34A19)
     val WarnDark = Color(0xFFFBC02D)
 
     val SuccessLight = Color(0xFF146C44)

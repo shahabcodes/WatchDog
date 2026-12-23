@@ -46,12 +46,36 @@ interface WatchShotRepository {
      */
     suspend fun fetchOlder(childId: String, beforeMillis: Long, limit: Long): List<WatchShotRecord>
 
+    /**
+     * Parent: the newest [limit] shots after [sinceMillis], times only, asked of the
+     * server directly so nothing is read from or stored in the local database (see
+     * [observeNewest]).
+     */
+    suspend fun listNewer(childId: String, sinceMillis: Long, limit: Int): WatchShotList
+
+    /** Parent: one shot from [listNewer], still sealed; null when it couldn't be read. */
+    suspend fun fetchRecord(childId: String, id: String): WatchShotRecord?
+
     /** Parent: decrypt one record; null when it can't be opened yet. */
     suspend fun open(childId: String, record: WatchShotRecord): WatchShot?
 
     companion object {
         const val KEEP_DAYS = 3
     }
+}
+
+/** A stored shot by its id and time, without its contents. */
+data class WatchShotStub(val id: String, val capturedAtMillis: Long)
+
+/** The server's answer to "what is new". */
+sealed interface WatchShotList {
+    data class Shots(val shots: List<WatchShotStub>) : WatchShotList
+
+    /** No connection just now: ask again later. */
+    data object Offline : WatchShotList
+
+    /** The server won't answer this way (no sign-in token, or it said no). */
+    data object Refused : WatchShotList
 }
 
 /** A stored, still-sealed shot. */

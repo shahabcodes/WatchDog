@@ -18,6 +18,9 @@ object InstallScreen {
         packageName in ProtectionLocalStore.INSTALLER_PACKAGES ||
             packageName.contains("packageinstaller", ignoreCase = true)
 
+    /** Whether the window in front, by its app, is the install screen (so its texts describe the install). */
+    fun isInstallerWindow(windowPackage: String?): Boolean = windowPackage != null && isInstaller(windowPackage)
+
     /**
      * The blocked app this install screen is updating, or null.
      *

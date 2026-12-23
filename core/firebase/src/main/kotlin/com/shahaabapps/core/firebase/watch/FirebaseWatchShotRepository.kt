@@ -20,6 +20,7 @@ class FirebaseWatchShotRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val e2ee: E2eeManager,
     private val authRepository: AuthRepository,
+    private val pages: WatchShotPages,
 ) : WatchShotRepository {
 
     override suspend fun upload(
@@ -67,6 +68,11 @@ class FirebaseWatchShotRepository @Inject constructor(
             }
         awaitClose { registration.remove() }
     }
+
+    override suspend fun listNewer(childId: String, sinceMillis: Long, limit: Int): WatchShotList =
+        pages.listNewer(childId, sinceMillis, limit)
+
+    override suspend fun fetchRecord(childId: String, id: String): WatchShotRecord? = pages.fetch(childId, id)
 
     override suspend fun fetchOlder(childId: String, beforeMillis: Long, limit: Long): List<WatchShotRecord> =
         runCatching {

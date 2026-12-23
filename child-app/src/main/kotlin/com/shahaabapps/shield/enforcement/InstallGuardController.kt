@@ -218,11 +218,15 @@ internal class InstallGuardController(
             blockedInstalledApps()
         }
         if (blocked.isEmpty()) return false
-        val texts = InstallScreen.texts(runCatching { service.rootInActiveWindow }.getOrNull()) +
-            listOfNotNull(text)
+        // Only the install screen's own texts: the check also runs just after it
+        // closes, when the window in front is the home screen or another app, and
+        // an app name there (an icon's label) was taken for the one being updated.
+        val root = runCatching { service.rootInActiveWindow }.getOrNull()
+        val onInstaller = InstallScreen.isInstallerWindow(root?.packageName?.toString())
+        val texts = (if (onInstaller) InstallScreen.texts(root) else emptyList()) + listOfNotNull(text)
         val pkg = InstallScreen.updateTarget(texts, className, blocked, installSource)
             ?: return false
-        Diag.info("guard", "sideloaded update stopped at the installer")
+        Diag.info("guard", "sideloaded update stopped at the installer window=${if (onInstaller) "installer" else "none"}")
         service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
         // Keep the installer cover up until the block screen replaces it.
         mainHandler.removeCallbacks(installerCoverRelease)

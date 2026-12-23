@@ -7,6 +7,9 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Fixed "Syncing…" staying up for a long time, during which a screenshot request or any other change didn't go out. Watch Dog fetched watched-app screenshots through the phone's local database, which stored every shot again and at times read all of them before answering, holding up everything else. It now asks the server directly: a light list of what is new, then each shot on its own, checked every 3 seconds while the screen is open.
+- The sync message is a small light chip with a spinner while sending, instead of a dark pill with a "no connection" cloud; "Synced" shows for a shorter time. Diagnostics record how long each change took to send.
+- Shield no longer names the wrong app when an install is stopped. Its check of Android's install screen could run just after that screen closed and read app names from whatever was then in front (the home screen's icons), so updating one app could show "Doha Bank is off for now". It now reads names only from the install screen itself.
 - Fixed the Apps tab sometimes taking 13 seconds to a minute to show rules, limits and screen time. Fetching watched-app screenshots used a query that changed after every new shot, which made the phone's local database read every stored screenshot while everything else waited behind it. The query is now fixed, and the fetch starts after the tab has its own data.
 - Both apps ship a startup profile: a list of the code used at launch and on the main screens, so Android can compile it at install or update instead of on first use (`tools/profile/make_profiles.py` records it).
 - Shield shows the child's picture too: the one a parent sets in Watch Dog appears on Shield's Home and Me screens, and goes back to the initial when it is deleted.

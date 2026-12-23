@@ -36,4 +36,13 @@ class InstallScreenTest {
     fun `an app that isn't blocked passes`() {
         assertNull(InstallScreen.updateTarget(listOf("WhatsApp", "Update"), null, blocked, null))
     }
+
+    @Test
+    fun `only the install screen's window is read for names`() {
+        assertEquals(true, InstallScreen.isInstallerWindow("com.google.android.packageinstaller"))
+        assertEquals(true, InstallScreen.isInstallerWindow("com.samsung.android.packageinstaller"))
+        // The home screen, in front once the installer closes: its icon labels aren't an update.
+        assertEquals(false, InstallScreen.isInstallerWindow("com.sec.android.app.launcher"))
+        assertEquals(false, InstallScreen.isInstallerWindow(null))
+    }
 }

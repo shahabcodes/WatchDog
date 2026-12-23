@@ -117,7 +117,11 @@ class SyncStatus @Inject constructor(
                 _pending.value = now - maxOf(waitStart, openedAt) >= patienceMs(_online.value, now - openedAt)
             }
         }
-        if (done) _pending.value = false
+        if (done) {
+            _pending.value = false
+            // How long the parent's change took to reach the server, to see slow sends.
+            Diag.info("timing", "change sent after ${SystemClock.elapsedRealtime() - waitStart}ms")
+        }
     }
 
     private fun isOnlineNow(): Boolean = runCatching {

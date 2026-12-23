@@ -57,9 +57,8 @@ class FirebaseWatchShotRepository @Inject constructor(
 
     // Newest first, in small pages: it was the oldest 500 with their images inline,
     // so the screen waited on megabytes before showing the shot just taken.
-    override fun observeNewest(childId: String, afterMillis: Long, limit: Long): Flow<List<WatchShotRecord>> = callbackFlow {
+    override fun observeNewest(childId: String, limit: Long): Flow<List<WatchShotRecord>> = callbackFlow {
         val registration = shots(childId)
-            .whereGreaterThan("capturedAtMillis", afterMillis)
             .orderBy("capturedAtMillis", Query.Direction.DESCENDING)
             .limit(limit)
             .addSnapshotListener { snapshot, error ->
@@ -69,10 +68,9 @@ class FirebaseWatchShotRepository @Inject constructor(
         awaitClose { registration.remove() }
     }
 
-    override suspend fun fetchOlder(childId: String, afterMillis: Long, beforeMillis: Long, limit: Long): List<WatchShotRecord> =
+    override suspend fun fetchOlder(childId: String, beforeMillis: Long, limit: Long): List<WatchShotRecord> =
         runCatching {
             shots(childId)
-                .whereGreaterThan("capturedAtMillis", afterMillis)
                 .whereLessThan("capturedAtMillis", beforeMillis)
                 .orderBy("capturedAtMillis", Query.Direction.DESCENDING)
                 .limit(limit)

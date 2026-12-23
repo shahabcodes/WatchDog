@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -106,7 +107,6 @@ class UsageViewModel @Inject constructor(
 
     init {
         countShotsToday()
-        viewModelScope.launch { watchShotSync.run(childId) { countShotsToday() } }
     }
 
     private fun countShotsToday() {
@@ -202,6 +202,15 @@ class UsageViewModel @Inject constructor(
         protectionRepository.observe(childId).map { it.blockNewApps && it.newAppsBlocked }.filling("protection"),
     ) { usage, apps, rules, pending, newAppsBlocked -> AppsData(usage, apps, rules, pending, newAppsBlocked) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), AppsData())
+
+    init {
+        // Screenshots come down after the list has what it shows (or a short wait),
+        // so nothing the tab opens with queues behind megabytes of pictures.
+        viewModelScope.launch {
+            withTimeoutOrNull(SHOTS_WAIT_MS) { data.first { it.rulesLoaded && it.apps != null } }
+            watchShotSync.run(childId) { countShotsToday() }
+        }
+    }
 
     val uiState: StateFlow<UsageUiState> = combine(
         data,
@@ -348,5 +357,6 @@ class UsageViewModel @Inject constructor(
     private companion object {
         const val KEY_EDITING_APP = "editingApp"
         const val STOP_AFTER_MS = 5_000L
+        const val SHOTS_WAIT_MS = 8_000L
     }
 }

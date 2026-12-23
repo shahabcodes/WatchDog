@@ -7,6 +7,8 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Fixed the Apps tab sometimes taking 13 seconds to a minute to show rules, limits and screen time. Fetching watched-app screenshots used a query that changed after every new shot, which made the phone's local database read every stored screenshot while everything else waited behind it. The query is now fixed, and the fetch starts after the tab has its own data.
+- Both apps ship a startup profile: a list of the code used at launch and on the main screens, so Android can compile it at install or update instead of on first use (`tools/profile/make_profiles.py` records it).
 - Shield shows the child's picture too: the one a parent sets in Watch Dog appears on Shield's Home and Me screens, and goes back to the initial when it is deleted.
 - Opening a screen feels like moving to it again: Settings, Notifications, Manage children and an app's rule slide in and slide back out; tabs cross-fade.
 - Light mode polish: warning orange and blocked red are darker for clearer text, and switched-off tiles are easier to read.

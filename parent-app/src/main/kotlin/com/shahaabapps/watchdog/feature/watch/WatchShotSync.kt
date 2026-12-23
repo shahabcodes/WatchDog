@@ -64,20 +64,31 @@ class WatchShotSync @Inject constructor(
             }.awaitAll()
         }
 
-        // The newest, live.
-        launch {
-            repository.observeNewest(childId, since, PAGE).collect { store(it) }
-        }
-        // Anything older that arrived while this screen was closed, newest first.
-        launch {
-            var before = Long.MAX_VALUE
+        // What this phone doesn't have yet: newer than its newest shot.
+        fun List<WatchShotRecord>.fresh() = filter { it.capturedAtMillis > since }
+
+        // Older shots that arrived while this screen was closed, newest first. Only
+        // when the newest page is all new, so there may be more behind it: each of
+        // these pages makes the local database read every stored shot.
+        suspend fun backFill(from: Long) {
+            var before = from
             do {
-                val page = repository.fetchOlder(childId, since, before, PAGE)
-                if (page.isNotEmpty()) {
-                    store(page)
-                    before = page.minOf { it.capturedAtMillis }
-                }
-            } while (page.size >= PAGE)
+                val page = repository.fetchOlder(childId, before, PAGE)
+                store(page.fresh())
+                before = page.minOfOrNull { it.capturedAtMillis } ?: break
+            } while (page.size >= PAGE && before > since)
+        }
+
+        // The newest, live.
+        var backFilled = false
+        repository.observeNewest(childId, PAGE).collect { page ->
+            // A full page of shots this phone hasn't seen: there may be more behind it.
+            val oldest = page.minOfOrNull { it.capturedAtMillis } ?: 0L
+            if (!backFilled && page.size >= PAGE && oldest > since) {
+                backFilled = true
+                launch { backFill(oldest) }
+            }
+            store(page.fresh())
         }
     }
 

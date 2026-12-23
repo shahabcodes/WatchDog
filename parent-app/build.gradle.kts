@@ -35,6 +35,9 @@ dependencies {
     implementation(project(":core:firebase"))
 
     implementation(libs.androidx.core.ktx)
+    // Installs the startup profile (src/main/baseline-prof.txt) when the app is not from Play,
+    // so Android can compile the code used at launch. See tools/profile/make_profiles.py.
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)

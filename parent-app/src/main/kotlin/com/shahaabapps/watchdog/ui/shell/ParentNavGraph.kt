@@ -140,8 +140,6 @@ private fun NavGraphBuilder.overviewRoute(
             onOpenGuide = { navController.navigate("guide") { launchSingleTop = true } },
             onSettings = { navController.navigate("settings") },
             onVerifyConnection = { navController.navigate("verify/$currentChildId") },
-            onOpenInstallGuard = { navController.navigate("installguard/$currentChildId") },
-            onOpenChildLocks = { navController.navigate("childlocks/$currentChildId") },
             onOpenPhone = { navController.navigate("phone/$currentChildId") { launchSingleTop = true } },
             onBack = { navController.popBackStack(HOME_ROUTE, inclusive = false) },
             onOpenApp = { pkg ->

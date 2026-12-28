@@ -99,6 +99,7 @@ internal class ShellTourNavigator(
             tab && keepStack -> navController.navigate("$screen/$child") { launchSingleTop = true }
             tab -> switchTab("$screen/$child")
             screen == "alerts" -> navController.navigate("alerts/$child") { launchSingleTop = true }
+            screen == RULES_ROUTE -> navController.navigate("$RULES_ROUTE/$child") { launchSingleTop = true }
             screen == "phone" -> navController.navigate("phone/$child") { launchSingleTop = true }
             // Stepping back to a screen still on the stack pops to it instead of stacking a copy.
             !navController.popBackStack(screen, inclusive = false) ->

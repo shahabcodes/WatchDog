@@ -53,6 +53,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
 import com.shahaabapps.watchdog.feature.overview.protectionGaps
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
@@ -135,7 +136,7 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             Box {
-                HomeMap(onMap, kids.size, mapStyle, top + SHEET_OVERLAP, actions.openMap, openKid)
+                Box(Modifier.tourTarget("fam.map")) { HomeMap(onMap, kids.size, mapStyle, top + SHEET_OVERLAP, actions.openMap, openKid) }
                 HomeTop(greeting(LocalTime.now().hour, parentName), headline(whereabouts), actions)
                 if (catchingUp) {
                     CatchingUpNote(Modifier.align(Alignment.BottomCenter).padding(bottom = SHEET_OVERLAP + 34.dp))
@@ -160,10 +161,12 @@ fun HomeScreen(
                         .clip(CircleShape)
                         .background(GRAB),
                 )
-                ChildCards(cards, onOpen = openKid, modifier = Modifier.padding(top = 1.dp + figureRoom(kids.size)))
-                HomeNotice(kids, live, actions)
-                QuickActions(onRing = { sheet = HomeSheet.RING }, onSeeScreen = { sheet = HomeSheet.SCREEN })
-                Today(kids, live, actions)
+                ChildCards(cards, onOpen = openKid, modifier = Modifier.padding(top = 1.dp + figureRoom(kids.size)).tourTarget("fam.cards"))
+                Box(Modifier.tourTarget("fam.notice")) { HomeNotice(kids, live, actions) }
+                Box(Modifier.tourTarget("fam.actions")) {
+                    QuickActions(onRing = { sheet = HomeSheet.RING }, onSeeScreen = { sheet = HomeSheet.SCREEN })
+                }
+                Box(Modifier.tourTarget("fam.today")) { Today(kids, live, actions) }
             }
         }
     }

@@ -38,6 +38,7 @@ object FeatureGuides {
 
     // Screen keys understood by ParentShell's TourNavigator.
     private const val HOME = "overview"
+    private const val RULES = "rules"
     private const val PHONE_SCREEN = "phone"
     private const val ALERTS = "alerts"
 
@@ -48,17 +49,17 @@ object FeatureGuides {
     private val extra: Map<String, TourStep> = listOf(
         step(HOME, "home.settings", "Settings", "Appearance, map style, your account and signing out."),
         // Protection sheet
-        step(HOME, "prot.uninstall", "Prevent uninstall", "Switch it on and set a removal PIN: Shield then can't be removed without it. " +
+        step(RULES, "prot.uninstall", "Prevent uninstall", "Switch it on and set a removal PIN: Shield then can't be removed without it. " +
             "Keep the PIN somewhere safe.", scene = "home.protection"),
-        step(HOME, "prot.lock", "Lock Shield's settings", "Keeps your child out of the Settings pages that switch Shield off. Pages for " +
+        step(RULES, "prot.lock", "Lock Shield's settings", "Keeps your child out of the Settings pages that switch Shield off. Pages for " +
             "permissions you request from Watch Dog still open, until they're granted.", scene = "home.protection"),
-        step(HOME, "prot.newApps", "New apps", "Choose what happens to apps your child installs: blocked or supervised until you review " +
+        step(RULES, "prot.newApps", "New apps", "Choose what happens to apps your child installs: blocked or supervised until you review " +
             "them, or allowed. \"Apps from outside the Play Store\" blocks sideloaded installs and updates.", scene = "home.protection"),
-        step(HOME, "prot.popups", "Pop-ups and split screen", "\"Allow pop-ups\", \"Block during Focus times\" or \"Always block\". " +
+        step(RULES, "prot.popups", "Pop-ups and split screen", "\"Allow pop-ups\", \"Block during Focus times\" or \"Always block\". " +
             "Blocked windows are covered and closed.", scene = "home.protection"),
-        step(HOME, "prot.alerts", "Alerts", "Pick which warnings reach you: protection turned off, clock changed, fake GPS, travelling, " +
+        step(RULES, "prot.alerts", "Alerts", "Pick which warnings reach you: protection turned off, clock changed, fake GPS, travelling, " +
             "not checking in, blocked app attempts.", scene = "home.protection"),
-        step(HOME, "prot.save", "Save", "Nothing changes until you tap Save. Closing the sheet with changes asks before discarding " +
+        step(RULES, "prot.save", "Save", "Nothing changes until you tap Save. Closing the sheet with changes asks before discarding " +
             "them.", scene = "home.protection"),
         // Phone screen
         step(PHONE_SCREEN, "phone.battery", "Battery", "The level, whether it's charging or how fast it drains, and recent hours. Tap " +
@@ -101,10 +102,10 @@ object FeatureGuides {
 
     internal fun ids(id: String): List<String> = when (id) {
         DASHBOARD -> pick(
-            "home.switcher", "home.settings", "home.bell", "home.hero", "home.status", "nav.bar",
-            "home.ring", "home.locate", "home.refresh", "home.focus",
-            "home.protectionIncomplete", "home.screentime", "home.pendingApps",
-            "home.focusCard", "home.protection", "home.week", "home.phone", "home.bedtime",
+            "home.switcher", "home.bell", "home.status", "home.screentime",
+            "home.ring", "home.locate", "home.focus",
+            "home.protectionIncomplete", "home.pendingApps",
+            "home.week", "home.phone", "home.bedtime", "home.focusCard", "home.protection",
         )
         FOCUS -> pick("home.focus", "focus.bedtime", "focus.school", "focus.zone", "focus.save")
         PROTECTION -> pick("home.protection", "prot.uninstall", "prot.lock", "prot.newApps", "prot.popups", "prot.alerts", "prot.save")

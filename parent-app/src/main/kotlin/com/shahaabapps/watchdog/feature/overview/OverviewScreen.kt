@@ -39,8 +39,6 @@ import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.character.CharacterSheet
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
-import com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel
-import com.shahaabapps.watchdog.feature.focus.FocusCard
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.home.Whereabouts
@@ -69,8 +67,6 @@ fun OverviewScreen(
     onOpenGuide: () -> Unit = {},
     onSettings: () -> Unit = {},
     onVerifyConnection: () -> Unit = {},
-    onOpenInstallGuard: () -> Unit = {},
-    onOpenChildLocks: () -> Unit = {},
     onOpenPhone: () -> Unit = {},
     /** Back to Home. */
     onBack: () -> Unit = {},
@@ -79,10 +75,8 @@ fun OverviewScreen(
     /** A phone id's kid key (Brand.avatarColors seed), so avatars match every screen. */
     kidKeyOf: (String) -> String = { it },
     viewModel: OverviewViewModel = hiltViewModel(),
-    childLocksViewModel: ChildLocksViewModel = hiltViewModel(),
 ) {
     val keyVerified by viewModel.keyVerified.collectAsStateWithLifecycle()
-    val phoneLocks by childLocksViewModel.locks.collectAsStateWithLifecycle()
     // Asks waiting per child, so another child's ask shows here too.
     val asksVm: PendingAsksViewModel = hiltViewModel()
     val switcherIds = childNames.map { it.first }
@@ -103,7 +97,6 @@ fun OverviewScreen(
     val trackingMode by viewModel.trackingMode.collectAsStateWithLifecycle()
     val protectionVm: ProtectionViewModel = hiltViewModel()
     val protection by protectionVm.settings.collectAsStateWithLifecycle()
-    val protectionAlerts by protectionVm.alerts.collectAsStateWithLifecycle()
     val pendingVm: PendingAppsViewModel = hiltViewModel()
     val pendingApps by pendingVm.pending.collectAsStateWithLifecycle()
     val focusVm: FocusViewModel = hiltViewModel()
@@ -111,7 +104,6 @@ fun OverviewScreen(
     val focus by focusVm.settings.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     var showRingSheet by remember { mutableStateOf(false) }
-    var showProtectionSheet by remember { mutableStateOf(false) }
     var showFocusSheet by remember { mutableStateOf(false) }
     var showChildSheet by remember { mutableStateOf(false) }
     var showCharacterSheet by remember { mutableStateOf(false) }
@@ -123,7 +115,6 @@ fun OverviewScreen(
     // pages through the dashboard to find cards further down.
     TourScene("home.sheet") { showChildSheet = it }
     TourScene("home.focus") { showFocusSheet = it }
-    TourScene("home.protection") { showProtectionSheet = it }
     val listState = rememberLazyListState()
     TourScroller(listState)
 
@@ -241,7 +232,7 @@ fun OverviewScreen(
             if (!state.loading) item(key = "locationHealth") { LocationHealthSection(viewModel, state, onOpenPhone) }
             // Screen time today.
             if (!state.loading) item(key = "screentime") {
-                Box(Modifier.padding(horizontal = Spacing.lg).dashReveal().tourTarget("home.screentime")) {
+                Box(Modifier.padding(horizontal = Spacing.lg).dashReveal()) {
                     ScreenTimeCard(
                         totalMinutes = state.screenTimeMinutes,
                         yesterdayMinutes = if (weekly.size >= 2) weekly[weekly.lastIndex - 1].minutes else null,
@@ -273,37 +264,6 @@ fun OverviewScreen(
                         ScreenshotSection()
                     }
                 }
-            }
-            // Focus times.
-            item(key = "focus") {
-                Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.focusCard")) {
-                    DashSection("Focus times") {
-                        FocusCard(
-                            settings = focus,
-                            onEdit = { showFocusSheet = true },
-                            zones = focusZones,
-                            childName = state.childName,
-                        )
-                    }
-                }
-            }
-            // Protection.
-            item(key = "protection") {
-                Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.protection")) {
-                    DashSection("Protection") {
-                        ProtectionCard(
-                            blocked = protection?.uninstallBlocked,
-                            adminActive = state.permissions?.adminActive,
-                            childName = state.childName,
-                            onClick = { showProtectionSheet = true },
-                        )
-                    }
-                }
-            }
-            // Restrictions the child added in Shield (only a parent removes them).
-            val added = phoneLocks.orEmpty()
-            if (added.isNotEmpty()) {
-                item(key = "phoneLocks") { PhoneLocksSection(added, onOpenChildLocks) }
             }
             // This week.
             if (weekly.any { it.minutes > 0 }) {
@@ -375,19 +335,6 @@ fun OverviewScreen(
             onRing = { message ->
                 viewModel.ringDevice(message)
                 showRingSheet = false
-            },
-        )
-    }
-
-    if (showProtectionSheet) {
-        ProtectionEditorSheet(
-            initial = protection,
-            initialAlerts = protectionAlerts,
-            onClose = { showProtectionSheet = false },
-            onOpenInstallGuard = onOpenInstallGuard,
-            onSave = { uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts ->
-                protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked)
-                showProtectionSheet = false
             },
         )
     }

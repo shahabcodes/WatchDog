@@ -24,6 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.tour.TourScene
+import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel
 import com.shahaabapps.watchdog.feature.focus.FocusCard
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
@@ -59,6 +61,8 @@ fun RulesScreen(
     val protectionAlerts by protectionVm.alerts.collectAsStateWithLifecycle()
     var showFocusSheet by remember { mutableStateOf(false) }
     var showProtectionSheet by remember { mutableStateOf(false) }
+    // The guides open the protection sheet for its steps.
+    TourScene("home.protection") { showProtectionSheet = it }
     // Until this child's data arrives, the name from the family list.
     val childName = state.childName.ifBlank { children.firstOrNull { it.id == selectedChildId }?.name.orEmpty() }
 
@@ -82,10 +86,10 @@ fun RulesScreen(
                 },
             )
             WhichChildRow(children, selectedChildId, onSelectChild)
-            DashSection("Focus times") {
+            DashSection("Focus times", modifier = Modifier.tourTarget("home.focusCard")) {
                 FocusCard(settings = focus, onEdit = { showFocusSheet = true }, zones = focusZones, childName = childName)
             }
-            DashSection("Protection") {
+            DashSection("Protection", modifier = Modifier.tourTarget("home.protection")) {
                 ProtectionCard(
                     blocked = protection?.uninstallBlocked,
                     adminActive = state.permissions?.adminActive,

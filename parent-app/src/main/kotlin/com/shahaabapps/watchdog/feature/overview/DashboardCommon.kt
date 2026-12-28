@@ -41,8 +41,13 @@ internal fun Modifier.dashReveal(): Modifier {
 }
 
 @Composable
-internal fun DashSection(title: String, guide: String? = null, content: @Composable () -> Unit) {
-    Column(modifier = Modifier.dashReveal(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+internal fun DashSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    guide: String? = null,
+    content: @Composable () -> Unit,
+) {
+    Column(modifier = modifier.dashReveal(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = title.uppercase(),

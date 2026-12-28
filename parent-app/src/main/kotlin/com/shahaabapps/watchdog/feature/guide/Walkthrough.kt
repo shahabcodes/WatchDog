@@ -12,7 +12,9 @@ import com.shahaabapps.core.ui.tour.TourStep
 object Walkthrough {
 
     // Screen keys understood by ParentShell's TourNavigator.
+    private const val FAMILY = "home"
     private const val HOME = "overview"
+    private const val RULES = "rules"
     private const val MAP = "map"
     private const val ACTIVITY = "screentime"
     private const val ALERTS = "alerts"
@@ -24,25 +26,30 @@ object Walkthrough {
         TourStep(id = target, screen = screen, target = target, title = title, text = text, scene = scene)
 
     val steps: List<TourStep> = listOf(
-        // ---- Home ----
-        step(HOME, "home.switcher", "Switch children", "Tap the name pill to open \"Your children\". Pick a child and the whole app " +
-            "switches to them."),
-        step(HOME, "home.bell", "Notifications", "The bell opens this child's requests and place alerts. A red dot means an ask is " +
-            "waiting for you."),
-        step(HOME, "home.verify", "Finish securing", "Tap \"Verify\", then scan the code from Shield → Me → Settings → \"Show secure " +
-            "code\" on your child's phone. The banner names the phone and goes once it's verified."),
-        step(HOME, "home.hero", "The live map", "Where your child is right now. Tap it to open the Map tab, or swipe down on Home for a " +
-            "fresh location."),
-        step(HOME, "home.status", "Status at a glance", "\"Online\" or \"Offline\", the place they're at or near, " +
-            "their battery and when it last updated."),
-        step(HOME, "nav.bar", "Getting around", "\"Menu\" opens Home, Apps, the Inbox, the Map, Family and Settings. Apps, Inbox and " +
-            "Map follow the child you picked."),
+        // ---- Home: the whole family ----
+        step(FAMILY, "fam.map", "Everyone on the map", "Each child's face sits where their phone last was. Tap a face to open that " +
+            "child's page, or pull down on Home for fresh locations."),
+        step(FAMILY, "fam.cards", "Your children", "A card for each child: where they are and the time they have left today. Tap a card " +
+            "to open that child's page."),
+        step(FAMILY, "fam.notice", "What needs you", "An ask from a child, or something switched off on a phone, shows here with its " +
+            "answer beside it."),
+        step(FAMILY, "fam.actions", "Ring and See screen", "Ring a phone loudly, even on silent, or ask for a picture of a child's " +
+            "screen. With several children you pick who."),
+        step(FAMILY, "fam.today", "Today", "The latest arrivals, answered asks and blocked apps across the family. \"See all\" opens " +
+            "the Inbox."),
+        step(FAMILY, "nav.bar", "Getting around", "\"Menu\" opens Home, Apps, Rules, the Inbox, the Map, Family and Settings. Apps, " +
+            "Rules, Inbox and Map each have a row at the top to pick the child."),
+
+        // ---- A child's page ----
+        step(HOME, "home.switcher", "Another child", "The pill beside Back goes to your other child, or lists them when you have more."),
+        step(HOME, "home.bell", "Inbox", "The bell opens this child's asks and alerts. A dot means an ask is waiting for you."),
+        step(HOME, "home.status", "Where they are", "The place they're at or near, whether the phone is online, and its battery."),
+        step(HOME, "home.screentime", "Time left today", "What is left across the apps with a daily limit. The tiles under it are those " +
+            "apps; tap one for its rule, or the number for every app."),
         step(HOME, "home.ring", "Ring", "Type a message if you like, then tap \"Ring now\". Their phone plays a loud alarm, even on " +
             "silent, and shows your message."),
-        step(HOME, "home.locate", "Locate", "Jumps to the Map tab. It doesn't ask the phone for a new location."),
-        step(HOME, "home.refresh", "Refresh", "Asks your child's phone for a fresh, precise location. It may arrive a moment after the " +
-            "spinner stops."),
-        step(HOME, "home.focus", "Focus times", "Edits the Bedtime and School schedules, the hours when apps pause."),
+        step(HOME, "home.locate", "Places", "Opens the Map for this child, with their saved places and where they went today."),
+        step(HOME, "home.focus", "Bedtime", "Edits the Bedtime and School schedules, the hours when apps pause."),
 
         // ---- Focus sheet ----
         step(HOME, "focus.zone", "Time zone", "Schedules follow your child's home time zone. Tap to pick \"Use the phone's zone\" or " +
@@ -53,27 +60,28 @@ object Walkthrough {
             "work.", scene = "home.focus"),
         step(HOME, "focus.save", "Save", "Sends both to your child's phone.", scene = "home.focus"),
 
-        // ---- Home cards ----
+        // ---- The rest of a child's page ----
+        step(HOME, "home.verify", "Finish securing", "Tap \"Verify\", then scan the code from Shield → Me → Settings → \"Show secure " +
+            "code\" on your child's phone. The banner names the phone and goes once it's verified."),
         step(HOME, "home.protectionIncomplete", "Protection incomplete", "Appears when something is off on your child's phone, like app " +
             "blocking or a fake-location app. Most fixes are in Shield → Me → Protection setup."),
         step(HOME, "home.phone", "Their phone", "Battery, temperature, location health, tracking mode and Shield's permissions. Tap it " +
-            "for the details; anything wrong with location also shows on the dashboard."),
-        step(HOME, "home.screentime", "Screen time today", "Today's total compared with yesterday, and the top apps. Open Apps for every " +
-            "app."),
+            "for the details; anything wrong with location also shows on the child's page."),
         step(HOME, "home.pendingApps", "New apps to review", "New apps are blocked or supervised (your choice in Protection) until you " +
             "decide. Tap \"Keep supervised\", \"Allow\" or \"Block\"."),
         step(HOME, "shot.capture", "See their screen", "Tap \"Capture\" for a snapshot of what's on their screen now. It needs the phone " +
             "online and Accessibility on for Shield."),
         step(HOME, "shot.gallery", "Your screenshots", "Tap one to open it full screen. \"Save all\" copies them to Pictures/WatchDog; " +
             "they're kept on this phone for 14 days."),
-        step(HOME, "home.focusCard", "Focus times", "Your Bedtime and School schedules at a glance. Tap to edit them."),
-        step(HOME, "home.protection", "Prevent uninstall", "Set a removal PIN so Shield can't be removed, lock Shield's settings, choose " +
-            "what happens to new apps (including installs from outside the Play Store), and pick your safety alerts."),
-
         step(HOME, "home.week", "This week", "A 7-day screen-time chart with the daily average."),
         step("phone", "home.permRequest", "Request", "On the Phone screen: sends your child an \"Action needed\" notification that opens " +
             "the right setting."),
         step(HOME, "home.bedtime", "Next focus window", "When Bedtime or School next starts, and when apps unpause."),
+
+        // ---- Rules ----
+        step(RULES, "home.focusCard", "Focus times", "Your Bedtime and School schedules at a glance. Tap to edit them."),
+        step(RULES, "home.protection", "Prevent uninstall", "Set a removal PIN so Shield can't be removed, lock Shield's settings, " +
+            "choose what happens to new apps (including installs from outside the Play Store), and pick your safety alerts."),
 
         // ---- Map ----
         step(MAP, "map.mode", "Live and Today", "\"Live\" shows where your child is now. \"Today\" replays where they went."),
@@ -99,13 +107,13 @@ object Walkthrough {
         step(MAP, "today.fit", "Fit and recenter", "Fit the whole day on screen, or fly back to your child.", scene = "map.today"),
 
         // ---- Activity ----
-        step(ACTIVITY, "activity.total", "Screen time today", "Today's total for the child you picked on the Dashboard, updated as " +
+        step(ACTIVITY, "activity.total", "Screen time today", "Today's total for the child picked in the row above, updated as " +
             "Shield reports usage."),
         step(ACTIVITY, "activity.search", "Find an app", "Type in \"Search apps\" to find one by name."),
         step(ACTIVITY, "activity.sort", "Sort the list", "Sort by \"Used time\", \"Name\" or \"Installed on\", which also shows each " +
             "app's install date."),
-        step(ACTIVITY, "activity.app", "Apps and rules", "Each card shows today's time. \"Blocked\" or \"Limited\" marks an app with a " +
-            "rule; tap an app to set one."),
+        step(ACTIVITY, "activity.app", "Apps and rules", "Each row shows today's time and what is left. The switch blocks an app or " +
+            "opens it again; tap the row for its limit, hours and more."),
         step(ACTIVITY, "activity.waiting", "Waiting for apps", "Open Shield on your child's phone so it sends its list of apps."),
         step(ACTIVITY, "rule.block", "Allowed, Supervised or Blocked", "Allowed follows the limit and hours. Supervised also sends you " +
             "screenshots at random moments while it's open. Blocked is always off.", scene = "activity.rule"),
@@ -117,12 +125,12 @@ object Walkthrough {
             "follow your child's time zone from " +
             "Focus times.", scene = "activity.rule"),
 
-        // ---- Notifications (the bell) ----
-        step(ALERTS, "alerts.title", "Notifications", "Asks, blocked apps and place alerts for this child. Safety alerts arrive " +
+        // ---- Inbox ----
+        step(ALERTS, "alerts.title", "Inbox", "Asks, blocked apps and place alerts for this child. Safety alerts arrive " +
             "only as phone notifications."),
         step(ALERTS, "alerts.request", "An ask", "Your child's ask, with the app and when it came in. Approve or answer " +
             "\"Not now\" right here."),
-        step(ALERTS, "alerts.history", "History", "\"TODAY\" and \"EARLIER\" list answered asks with what you decided, " +
+        step(ALERTS, "alerts.history", "History", "\"Today\" and \"Earlier\" list answered asks with what you decided, " +
             "blocked apps your child tried to open, and arrivals and departures."),
         step(ALERTS, "alerts.clear", "Clear all", "Deletes this history for every parent, after asking you to confirm."),
 
@@ -134,8 +142,8 @@ object Walkthrough {
             "child.", scene = "home.sheet"),
         step(HOME, "sheet.guide", "App guide", "Opens the readable guide. Each chapter has \"Show me\" to walk you through that screen, " +
             "and the full walk-through is offered there too.", scene = "home.sheet"),
-        step(HOME, "sheet.settings", "Settings", "Appearance, map style, your account and signing out. Also the gear next to the " +
-            "bell.", scene = "home.sheet"),
+        step(HOME, "sheet.settings", "Settings", "Appearance, map style, your account and signing out. Also the gear at the top " +
+            "of Home.", scene = "home.sheet"),
 
         // ---- Manage children ----
         step(MANAGE, "manage.card", "Each child", "Shows whether their phone is \"Online\" (checked in within 5 minutes) or \"Offline\"."),

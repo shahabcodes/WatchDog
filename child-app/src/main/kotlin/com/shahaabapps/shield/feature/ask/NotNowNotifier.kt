@@ -52,7 +52,7 @@ object NotNowNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Not right now")
             .setContentText("Your parent said not now when you asked ${kidAskSummary(r)}. You can ask again later.")
             .setStyle(

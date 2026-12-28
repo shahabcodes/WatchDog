@@ -49,7 +49,7 @@
             android:value="geofence_alerts" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/ic_launcher_monochrome" />
+            android:resource="@drawable/ic_notification" />
 
         <!-- Home-screen widgets. -->
         <receiver

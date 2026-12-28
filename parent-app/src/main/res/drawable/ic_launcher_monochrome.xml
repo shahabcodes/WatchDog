@@ -1,21 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Okiddo's mark: a smile under a head, with a small sun. Drawn inside the adaptive icon's safe zone. -->
+<!-- One-colour icon for Android 13 themed icons. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:translateY="3">
-        <path
-            android:pathData="M72.72,52.89 A19.92,19.92 0 0 1 35.28,52.89"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="8.16"
-            android:strokeLineCap="round" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M50.16,39.6 m-7.2,0 a7.2,7.2 0 1 0 14.4,0 a7.2,7.2 0 1 0 -14.4,0" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M64.56,44.4 m-4.08,0 a4.08,4.08 0 1 0 8.16,0 a4.08,4.08 0 1 0 -8.16,0" />
-    </group>
+    <path
+        android:fillColor="#000000"
+        android:pathData="M36.12,44.32a8.94,8.94 0 1,0 17.88,0a8.94,8.94 0 1,0 -17.88,0z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M59.09,49.78a5.83,5.83 0 1,0 11.67,0a5.83,5.83 0 1,0 -11.67,0z" />
+    <path
+        android:pathData="M31.16,53.75C36.12,77.59 71.38,78.58 77.34,55.74"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="9.19" />
 </vector>

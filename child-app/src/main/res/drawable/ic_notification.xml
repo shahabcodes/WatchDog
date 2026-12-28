@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small icon for the status bar. White on clear, as Android asks. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M8.44,8.31a3.56,3.56 0 1,0 7.12,0a3.56,3.56 0 1,0 -7.12,0z" />
+    <path
+        android:pathData="M4.88,10.80C6.48,19.70 17.52,19.70 19.12,10.80"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.29" />
+</vector>

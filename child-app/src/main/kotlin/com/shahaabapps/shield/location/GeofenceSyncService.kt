@@ -270,7 +270,7 @@ class GeofenceSyncService : Service() {
             .setContentTitle(SUPERVISED_TITLE)
             .setContentText(SUPERVISED_TEXT)
             .setStyle(Notification.BigTextStyle().bigText(SUPERVISED_DETAIL))
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(open)
             .setOngoing(true)
             .build()

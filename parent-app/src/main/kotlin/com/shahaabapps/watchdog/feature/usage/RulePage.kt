@@ -53,6 +53,8 @@ internal fun RulePage(
     page: RulePageState,
     /** "Emma's phone": whose phone the rule goes to. */
     childPhone: String,
+    /** The child's key, for the colour of the cover. */
+    childKey: String? = null,
     /** The child asked to remove this app's hours (shown as a banner with Remove / Not now). */
     hoursAsk: TimeRequest?,
     /** What the last change did, shown under the tiles for a moment. */
@@ -66,17 +68,17 @@ internal fun RulePage(
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.lg)
-            .padding(top = Spacing.xs, bottom = Spacing.md + LocalBottomBarInset.current),
+            .padding(top = Spacing.sm, bottom = Spacing.md + LocalBottomBarInset.current),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         when (page) {
             is RulePageState.Loading -> {
-                RuleHeader(app = page.app, childPhone = childPhone, minutesToday = null, onBack = actions.onBack)
+                RuleCover(RuleCoverState(page.app, childPhone, childKey), actions.onBack)
                 RuleLoading()
             }
             RulePageState.Missing -> LaunchedEffect(Unit) { actions.onBack() }
             // A page per app: nothing of one app's page carries over to the next.
-            is RulePageState.Ready -> key(page.app.packageName) { RuleReady(page, childPhone, hoursAsk, notice, actions) }
+            is RulePageState.Ready -> key(page.app.packageName) { RuleReady(page, childPhone to childKey, hoursAsk, notice, actions) }
         }
     }
 }
@@ -84,7 +86,8 @@ internal fun RulePage(
 @Composable
 private fun RuleReady(
     page: RulePageState.Ready,
-    childPhone: String,
+    /** "Emma's phone" and the child's key. */
+    child: Pair<String, String?>,
     hoursAsk: TimeRequest?,
     notice: RuleNotice?,
     actions: RulePageActions,
@@ -104,8 +107,17 @@ private fun RuleReady(
     }
     val label = page.app.label.ifBlank { page.app.packageName }
 
-    RuleHeader(app = page.app, childPhone = childPhone, minutesToday = page.minutesToday, onBack = actions.onBack)
     val phoneHours = phoneHoursText(page.rule)
+    RuleCover(
+        RuleCoverState(
+            app = page.app,
+            childPhone = child.first,
+            childKey = child.second,
+            sentence = ruleSentence(label, draft, page.reviewing, phoneHours),
+            usage = coverUsage(page.minutesToday, draft.limit.takeIf { draft.access != Access.BLOCKED }),
+        ),
+        actions.onBack,
+    )
     if (hoursAsk != null) {
         HoursAskBanner(
             hours = hoursText(draft.windows.filter { it.first != it.second }),
@@ -117,7 +129,6 @@ private fun RuleReady(
     } else if (phoneHours.isNotBlank()) {
         PhoneHoursBanner(hours = phoneHours, onRemove = { actions.onRemovePhoneHours(page) })
     }
-    RuleSentenceCard(ruleSentence(label, draft, page.reviewing, phoneHours))
     AccessSection(
         access = draft.access,
         onPick = { change(draft.copy(access = it)) },

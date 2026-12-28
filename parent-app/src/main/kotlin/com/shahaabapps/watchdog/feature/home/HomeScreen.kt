@@ -315,7 +315,7 @@ private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: Hom
                     Text(event.title, style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
                     if (event.detail.isNotBlank()) Text(event.detail, style = OkType.small, color = AppTheme.colors.secondaryLabel)
                 }
-                val at = LocalTime.ofInstant(Instant.ofEpochMilli(event.atMillis), ZoneId.systemDefault())
+                val at = Instant.ofEpochMilli(event.atMillis).atZone(ZoneId.systemDefault()).toLocalTime()
                 Text(
                     clock(at.hour * MINUTES_PER_HOUR + at.minute),
                     style = OkType.small,

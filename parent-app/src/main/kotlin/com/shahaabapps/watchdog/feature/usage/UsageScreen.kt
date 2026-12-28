@@ -122,6 +122,7 @@ fun UsageScreen(
                 RulePage(
                     page = current,
                     childPhone = phoneOf(child),
+                    childKey = child?.kidKey,
                     hoursAsk = (current as? RulePageState.Ready)?.let { ready ->
                         hoursAsks[packageName]?.takeIf { ready.rule?.schedule?.isNotEmpty() == true || ready.rule?.hasPhoneHours == true }
                     },

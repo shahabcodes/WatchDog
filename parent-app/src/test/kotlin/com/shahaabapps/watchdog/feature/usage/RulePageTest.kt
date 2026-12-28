@@ -73,7 +73,7 @@ class RulePageTest {
         show(ready(rule))
         compose.onNodeWithText("YouTube").assertIsDisplayed()
         compose.onNodeWithText("on Emma's phone").assertIsDisplayed()
-        compose.onNodeWithText("Used 1h 5m today").assertIsDisplayed()
+        compose.onNodeWithText("Used 1h 5m today, time is up").assertIsDisplayed()
         compose.onNodeWithText("YouTube: 1 hour a day, not from 9 pm to 7 am, no floating player.").assertIsDisplayed()
         compose.onNode(hasText("Allowed") and isSelectable()).assertIsSelected()
         compose.onNodeWithText("1 hour").assertIsDisplayed()

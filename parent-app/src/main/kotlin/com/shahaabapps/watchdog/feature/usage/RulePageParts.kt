@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,7 +19,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
@@ -52,8 +50,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.shahaabapps.core.model.InstalledApp
-import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.ui.PawLoading
@@ -61,38 +57,6 @@ import kotlinx.coroutines.delay
 
 /** How long the loader runs before it says the rules are slow to come. */
 private const val SLOW_AFTER_MS = 8_000L
-
-/** Back, then "YouTube on Emma's phone": rules are per child, so the header says whose. */
-@Composable
-internal fun RuleHeader(app: InstalledApp?, childPhone: String, minutesToday: Int?, onBack: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = (-12).dp)) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
-        }
-        if (app == null) return@Row
-        AppIcon(base64 = app.icon, label = app.label, size = 40.dp, modifier = Modifier.padding(end = Spacing.md))
-        Column(modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
-            Text(
-                app.label.ifBlank { app.packageName },
-                style = MaterialTheme.typography.headlineMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                "on $childPhone",
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = AppTheme.colors.accent,
-            )
-            Text(
-                // Today's use, so a limit can be set against it ("–" until it arrives).
-                minutesToday?.let(::usedTodayLabel) ?: "–",
-                style = MaterialTheme.typography.bodySmall,
-                color = AppTheme.colors.secondaryLabel,
-            )
-        }
-    }
-}
 
 /** Shown instead of the controls until the app's rule has really loaded. */
 @Composable
@@ -111,22 +75,6 @@ internal fun RuleLoading() {
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
-    }
-}
-
-/** "Right now — YouTube: 1 hour a day, not from 9 pm to 7 am." */
-@Composable
-internal fun RuleSentenceCard(sentence: String) {
-    Surface(shape = RoundedCornerShape(22.dp), color = AppTheme.colors.accentPanel, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(horizontal = Spacing.md, vertical = 12.dp)) {
-            Text(
-                "RIGHT NOW",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = AppTheme.colors.onAccent.copy(alpha = 0.75f),
-            )
-            Text(sentence, style = MaterialTheme.typography.titleMedium, color = AppTheme.colors.onAccent)
-        }
     }
 }
 

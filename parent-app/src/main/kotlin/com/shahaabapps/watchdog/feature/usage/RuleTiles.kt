@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -22,7 +23,6 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureInPictureAlt
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.CupertinoSwitch
@@ -65,9 +66,9 @@ private class TileSpec(
 )
 
 /**
- * The six small tiles under Access, two to a row: Daily limit, Times and Check
+ * The small tiles under the daily limit, two to a row: Times and Check
  * pictures open a small box; No floating player and Private browsing switch in one
- * tap; Remove rule asks first. While the app is Blocked the first five are dimmed:
+ * tap; Remove rule asks first. While the app is closed the first four are dimmed:
  * they're kept, but nothing applies to an app that can't be opened.
  */
 /** How faded a tile that can't be used is. Less so on dark, where faded text is harder to read. */
@@ -85,10 +86,6 @@ internal fun RuleTiles(
 ) {
     val usable = draft.access != Access.BLOCKED
     val tiles = listOf(
-        TileSpec(
-            "Daily limit", limitTileValue(draft.limit), Icons.Filled.Timer, RuleHelp.LIMIT,
-            enabled = usable, tourId = "rule.limit", onClick = { onOpen(RuleBoxKind.LIMIT) },
-        ),
         TileSpec(
             "Times", timesTileValue(draft.windows, draft.scheduleBlocks), Icons.Filled.Bedtime, RuleHelp.TIMES,
             enabled = usable, tourId = "rule.hours", onClick = { onOpen(RuleBoxKind.TIMES) },
@@ -120,6 +117,7 @@ internal fun RuleTiles(
                         tile = tile,
                         onHelp = { onHelp(tile.help) },
                         modifier = Modifier.weight(1f).fillMaxHeight().then(tile.tourId?.let { Modifier.tourTarget(it) } ?: Modifier),
+                        wide = pair.size == 1,
                     )
                 }
             }
@@ -129,7 +127,7 @@ internal fun RuleTiles(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RuleTile(tile: TileSpec, onHelp: () -> Unit, modifier: Modifier = Modifier) {
+private fun RuleTile(tile: TileSpec, onHelp: () -> Unit, modifier: Modifier = Modifier, wide: Boolean = false) {
     val shape = RoundedCornerShape(18.dp)
     val on = tile.checked == true
     val tint = if (tile.destructive) AppTheme.colors.destructive else AppTheme.colors.accent
@@ -154,6 +152,30 @@ private fun RuleTile(tile: TileSpec, onHelp: () -> Unit, modifier: Modifier = Mo
                 }
             },
     ) {
+        // A tile alone on its row lies flat, so the page keeps to one screen.
+        if (wide) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Icon(tile.icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+                Text(
+                    tile.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (tile.destructive) AppTheme.colors.destructive else MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    tile.value,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppTheme.colors.secondaryLabel,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            return@Surface
+        }
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(28.dp)) {
                 Icon(tile.icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))

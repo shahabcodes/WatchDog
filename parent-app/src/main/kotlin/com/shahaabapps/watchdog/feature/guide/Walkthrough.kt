@@ -115,9 +115,9 @@ object Walkthrough {
         step(ACTIVITY, "activity.app", "Apps and rules", "Each row shows today's time and what is left. The switch blocks an app or " +
             "opens it again; tap the row for its limit, hours and more."),
         step(ACTIVITY, "activity.waiting", "Waiting for apps", "Open Shield on your child's phone so it sends its list of apps."),
-        step(ACTIVITY, "rule.block", "Allowed, Supervised or Blocked", "Allowed follows the limit and hours. Supervised also sends you " +
-            "screenshots at random moments while it's open. Blocked is always off.", scene = "activity.rule"),
-        step(ACTIVITY, "rule.limit", "Daily limit", "The most time per day, from \"15m\" to \"3h\", or \"No limit\".",
+        step(ACTIVITY, "rule.block", "Open, or not", "Open follows the limit and hours. With screenshots also sends you " +
+            "screenshots at random moments while it's open. Switch Open off and the app can't be opened.", scene = "activity.rule"),
+        step(ACTIVITY, "rule.limit", "Time a day", "The most time per day, from \"15m\" to \"3h\", or \"No limit\".",
             scene = "activity.rule"),
         step(ACTIVITY, "rule.hours", "Times", "\"Only allow during\" or \"Block during\", then \"Add times\" for each window. " +
             "Times can cross midnight.", scene = "activity.rule"),

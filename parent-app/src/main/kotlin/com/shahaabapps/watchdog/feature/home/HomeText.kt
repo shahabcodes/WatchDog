@@ -2,7 +2,10 @@ package com.shahaabapps.watchdog.feature.home
 
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.watchdog.feature.alerts.attemptsLabel
+import com.shahaabapps.watchdog.feature.alerts.blockedTitle
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
+import com.shahaabapps.watchdog.messaging.BellLog
 
 // The words on Home, kept apart from the screen so they can be tested.
 
@@ -199,3 +202,13 @@ private const val SLIM_ROW = 3
 private const val MINUTES_PER_HOUR = 60
 private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 private const val HALF_DAY = 12
+
+/** A Today line for an app the child tried to open while it was blocked: "Leo: Chrome — tried to open", with why. */
+internal fun attemptEvent(kidName: String, kidKey: String, attempt: BellLog.Attempt): HomeEvent =
+    HomeEvent(
+        atMillis = attempt.atMillis,
+        kidKey = kidKey,
+        phoneId = attempt.childId,
+        title = "$kidName: ${blockedTitle(attempt.label, attempt.reason)}",
+        detail = listOf(attempt.reason, attemptsLabel(attempt.count, attempt.reason)).filter { it.isNotBlank() }.joinToString(" · "),
+    )

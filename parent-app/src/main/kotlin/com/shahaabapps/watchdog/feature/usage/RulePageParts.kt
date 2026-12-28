@@ -1,27 +1,16 @@
 package com.shahaabapps.watchdog.feature.usage
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Visibility
@@ -39,16 +28,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -78,68 +64,7 @@ internal fun RuleLoading() {
     }
 }
 
-private val accessChoices: List<Triple<Access, String, ImageVector>> = listOf(
-    Triple(Access.ALLOWED, "Allowed", Icons.Filled.Check),
-    Triple(Access.WATCHED, "Supervised", Icons.Filled.Visibility),
-    Triple(Access.BLOCKED, "Blocked", Icons.Filled.Block),
-)
-
-/** "Access ?" over one row: Allowed / Supervised / Blocked. */
-@Composable
-internal fun AccessSection(access: Access, onPick: (Access) -> Unit, onHelp: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Access", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            HelpMark(onClick = onHelp, about = "Access")
-        }
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = AppTheme.colors.card,
-            border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(modifier = Modifier.height(IntrinsicSize.Min).selectableGroup()) {
-                accessChoices.forEachIndexed { index, (option, label, icon) ->
-                    if (index > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(AppTheme.colors.separator))
-                    AccessSegment(
-                        label = label,
-                        icon = icon,
-                        selected = option == access,
-                        onClick = { onPick(option) },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AccessSegment(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val ink = if (selected) AppTheme.colors.onAccent else MaterialTheme.colorScheme.onBackground
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = modifier
-            .background(if (selected) AppTheme.colors.accentFill else AppTheme.colors.card)
-            // Read out as a radio choice with its selected state.
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .heightIn(min = 52.dp)
-            .padding(horizontal = 2.dp, vertical = 6.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/** Under Access while Supervised: how often a screenshot is taken, and the way to see them. */
+/** Under the Open card while screenshots are on: how often a screenshot is taken, and the way to see them. */
 @Composable
 internal fun ScreenshotsRow(value: String, onClick: () -> Unit) {
     Surface(

@@ -157,10 +157,12 @@ internal fun RuleChip(
     onClick: () -> Unit,
     label: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     FilterChip(
         selected = selected,
         onClick = onClick,
+        enabled = enabled,
         label = { Text(label, fontFamily = AppFonts.body, fontWeight = FontWeight.SemiBold) },
         leadingIcon = if (selected) {
             { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }

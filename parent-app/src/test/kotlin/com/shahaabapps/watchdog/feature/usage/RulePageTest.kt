@@ -8,12 +8,13 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.InstalledApp
@@ -61,6 +62,8 @@ class RulePageTest {
     }
 
     /** The tile titled [title]: its text sits inside the one clickable box. */
+    private fun toggle(title: String) = compose.onNode(isToggleable() and hasText(title))
+
     private fun tile(title: String) = compose.onNode(hasClickAction() and hasText(title))
 
     private val rule = AppRule(
@@ -75,8 +78,9 @@ class RulePageTest {
         compose.onNodeWithText("on Emma's phone").assertIsDisplayed()
         compose.onNodeWithText("Used 1h 5m today, time is up").assertIsDisplayed()
         compose.onNodeWithText("YouTube: 1 hour a day, not from 9 pm to 7 am, no floating player.").assertIsDisplayed()
-        compose.onNode(hasText("Allowed") and isSelectable()).assertIsSelected()
-        compose.onNodeWithText("1 hour").assertIsDisplayed()
+        toggle("Open").assertIsOn()
+        toggle("With screenshots").assertIsOff()
+        compose.onNodeWithText("1h").assertIsSelected()
         compose.onNodeWithText("Not after 9 pm").assertIsDisplayed()
         tile("No floating player").assertIsOn()
         tile("Private browsing").assertIsOff()
@@ -98,9 +102,8 @@ class RulePageTest {
         show(RulePageState.Loading(app))
         compose.onNodeWithText("YouTube").assertIsDisplayed()
         compose.onNodeWithText("Loading this app's rule…").assertIsDisplayed()
-        compose.onNodeWithText("Access").assertDoesNotExist()
-        compose.onNodeWithText("Blocked").assertDoesNotExist()
-        compose.onNodeWithText("Daily limit").assertDoesNotExist()
+        compose.onNodeWithText("Open").assertDoesNotExist()
+        compose.onNodeWithText("Time a day").assertDoesNotExist()
         compose.onNodeWithText("Remove rule").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back").performClick()
         assertEquals(1, closed)
@@ -109,15 +112,19 @@ class RulePageTest {
     @Test
     fun blockingSavesAtOnceAndKeepsTheRest() {
         show(ready(rule))
-        compose.onNodeWithText("Blocked").performClick()
+        toggle("Open").performClick()
         assertEquals(listOf(ready(rule).start.copy(access = Access.BLOCKED)), saved)
         compose.onNodeWithText("YouTube is blocked. It can't be opened at all.").assertIsDisplayed()
+        toggle("Open").assertIsOff()
+        // Screenshots mean nothing for an app that can't be opened.
+        compose.onNodeWithText("With screenshots").assertDoesNotExist()
         // The rest stays as it was, but can't be changed while the app is blocked.
-        tile("Daily limit").assertIsNotEnabled()
+        compose.onNodeWithText("1h").assertIsNotEnabled()
         tile("No floating player").assertIsNotEnabled()
-        // The choice already made saves nothing more.
-        compose.onNodeWithText("Blocked").performClick()
-        assertEquals(1, saved.size)
+        // Opening it again brings the same limit back.
+        toggle("Open").performClick()
+        assertEquals(Access.ALLOWED, saved.last().access)
+        assertEquals(60, saved.last().limit)
     }
 
     @Test
@@ -133,13 +140,13 @@ class RulePageTest {
     }
 
     @Test
-    fun theDailyLimitBoxSetsALimitAndCloses() {
+    fun aTimeChipSetsTheDailyLimitInOneTap() {
         show(ready())
-        tile("Daily limit").performClick()
-        compose.onNodeWithText("How long YouTube can be used each day.").assertIsDisplayed()
-        compose.onNodeWithText("30m").performClick()
+        // With no limit the row starts at its end, where "No limit" is; the shorter times are a swipe away.
+        compose.onNodeWithText("No limit").assertIsSelected()
+        compose.onNodeWithText("30m").performScrollTo().performClick()
         assertEquals(30, saved.single().limit)
-        compose.onNodeWithText("How long YouTube can be used each day.").assertDoesNotExist()
+        compose.onNodeWithText("30m").assertIsSelected()
         compose.onNodeWithText("YouTube: 30 minutes a day.").assertIsDisplayed()
     }
 
@@ -174,7 +181,7 @@ class RulePageTest {
     fun supervisedShowsItsScreenshotRate() {
         show(ready())
         compose.onNodeWithText("Screenshots").assertDoesNotExist()
-        compose.onNodeWithText("Supervised").performClick()
+        toggle("With screenshots").performClick()
         assertEquals(Access.WATCHED, saved.single().access)
         compose.onNodeWithText("Screenshots").performClick()
         compose.onNodeWithText("2 a minute").performClick()
@@ -204,7 +211,7 @@ class RulePageTest {
     fun aNewAppIsKeptAsItIsHeldWithOneTap() {
         show(ready(newApp = true))
         compose.onNodeWithText("YouTube is new. It's supervised until you choose.").assertIsDisplayed()
-        compose.onNodeWithText("Supervised").assertIsSelected()
+        toggle("With screenshots").assertIsOn()
         compose.onNodeWithText("Keep it supervised").performClick()
         assertEquals(Access.WATCHED, saved.single().access)
     }
@@ -212,8 +219,8 @@ class RulePageTest {
     @Test
     fun aNewAppsChoiceSavesEvenWhenItIsTheOneShown() {
         show(ready(newApp = true, newAppsBlocked = true))
-        compose.onNodeWithText("Keep it blocked").assertIsDisplayed()
-        compose.onNodeWithText("Blocked").performClick()
+        toggle("Open").assertIsOff()
+        compose.onNodeWithText("Keep it blocked").performClick()
         assertEquals(Access.BLOCKED, saved.single().access)
     }
 
@@ -224,8 +231,8 @@ class RulePageTest {
         compose.onNodeWithText("Close when the screen is hidden.").assertIsDisplayed()
         assertTrue(saved.isEmpty())
         compose.onNodeWithText("OK").performClick()
-        compose.onNodeWithContentDescription("What is Access?").performClick()
-        compose.onNodeWithText("Blocked: can't be opened at all.", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("What is Open?").performClick()
+        compose.onNodeWithText("Not open: can't be opened at all.", substring = true).assertIsDisplayed()
     }
 
     @Test

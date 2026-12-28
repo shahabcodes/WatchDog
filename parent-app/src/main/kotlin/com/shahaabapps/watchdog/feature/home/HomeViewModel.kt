@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.home
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.common.Diag
@@ -28,17 +29,22 @@ import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.watchdog.feature.overview.DashboardMemory
 import com.shahaabapps.watchdog.feature.overview.DashboardStore
 import com.shahaabapps.watchdog.feature.travel.AddressResolver
+import com.shahaabapps.watchdog.messaging.BellLog
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -110,6 +116,7 @@ class HomeViewModel @Inject constructor(
     private val dashboardStore: DashboardStore,
     profileRepository: ProfileRepository,
     authRepository: AuthRepository,
+    @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
     private val kids = MutableStateFlow<List<HomeKidIds>>(emptyList())
@@ -162,7 +169,8 @@ class HomeViewModel @Inject constructor(
             .map<_, Boolean?> { it.uninstallBlocked }
             .onStart { emit(null) }
         val status = combine(limits, focus, uninstallWanted) { l, f, wanted -> Triple(l, f, wanted) }
-        return combine(whereabouts, status, requestsOf(kid), placeEventsOf(kid)) { where, (l, f, wanted), requests, places ->
+        val happened = combine(placeEventsOf(kid), attemptEventsOf(kid)) { places, attempts -> places + attempts }
+        return combine(whereabouts, status, requestsOf(kid), happened) { where, (l, f, wanted), requests, places ->
             val answered = requests.filter { it.status != RequestStatus.PENDING && it.respondedAtMillis > 0 }.map { r ->
                 HomeEvent(
                     atMillis = r.respondedAtMillis,
@@ -204,6 +212,14 @@ class HomeViewModel @Inject constructor(
                 HomeEvent(atMillis = e.timestampMillis, kidKey = kid.key, phoneId = kid.phoneId, title = "${kid.name} $did $place")
             }
         }.onStart { emit(emptyList()) }
+
+    /** Apps the child tried to open today while they were blocked, from this phone's own log of those alerts. */
+    private fun attemptEventsOf(kid: HomeKidIds): Flow<List<HomeEvent>> =
+        BellLog.changes
+            .map { BellLog.attempts(appContext, kid.phoneIds, startOfToday()).map { attemptEvent(kid.name, kid.key, it) } }
+            .flowOn(Dispatchers.IO)
+            .catch { emit(emptyList()) }
+            .onStart { emit(emptyList()) }
 
     private fun whereaboutsOf(id: String, fix: Fix?, places: List<Geofence>?, addresses: Map<String, String>): HomeLive {
         val location = fix?.location ?: return HomeLive()

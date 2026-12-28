@@ -25,15 +25,17 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         tagline = "Block an app, supervise it, cap it, or set its hours.",
         whereToFind = "Apps → tap an app",
         steps = listOf(
-            step("Allowed, Supervised or Blocked", "\"Allowed\" follows the limit and hours below. \"Blocked\" blocks the app at all " +
-                "times; its limit and hours are kept for when you allow it again."),
-            step("Supervised", "The app stays allowed, and you get a screenshot about once a minute while it's open (you can pick " +
-                "every 5 minutes, or 2 or 4 a minute, instead). Your child sees a short notice when a supervised app opens. " +
-                "Apps that hide their screen, such as banking apps, show \"This app hides its screen\" instead."),
+            step("Open or not", "With \"Open\" on, the app follows the limit and hours below. Turn it off and the app can't be opened at " +
+                "all; its limit and hours are kept for when you open it again."),
+            step("With screenshots", "Turn on \"With screenshots\" and the app stays open, and you get a screenshot about once a " +
+                "minute while it's open (you can pick every 5 minutes, or 2 or 4 a minute, instead). Your child sees a short notice " +
+                "when such an app opens. Apps that hide their screen, such as banking apps, show \"This app hides its screen\" " +
+                "instead."),
             step("See the screenshots", "Supervised apps are marked \"Supervised\". Tap \"Supervised apps\" at the top of Apps, or " +
                 "\"View screenshots\" in an app's rule, to see them by visit. They stay on the server for 3 days and on your phone for " +
                 "14."),
-            step("Daily limit", "Pick \"15m\", \"30m\", \"1h\", \"2h\" or \"3h\" as the most time per day, or \"No limit\"."),
+            step("Time a day", "Tap \"15m\", \"30m\", \"1h\", \"2h\" or \"3h\" as the most time per day, \"No limit\", or \"Other…\" " +
+                "for any other time."),
             step("Times", "Choose \"Only allow during\" or \"Block during\", then tap \"Add times\" to add a window, which starts " +
                 "as 8:00 AM – 11:00 AM. Tap a time to change it, or X to remove the window. With \"Only allow during\" the app works " +
                 "only inside these windows; with \"Block during\" it's off inside them."),

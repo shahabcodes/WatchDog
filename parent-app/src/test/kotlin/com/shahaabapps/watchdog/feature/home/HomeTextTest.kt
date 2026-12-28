@@ -103,4 +103,22 @@ class HomeTextTest {
         assertEquals(CardLayout.SMALL, cardLayout(4))
         assertEquals(listOf(listOf(1, 2), listOf(3, 4), listOf(5)), smallCardRows(listOf(1, 2, 3, 4, 5)))
     }
+
+    @Test
+    fun aBlockedAttemptBecomesATodayLineWithTheChildsNameAndWhy() {
+        val attempt = com.shahaabapps.watchdog.messaging.BellLog.Attempt("phone-1", "com.chrome", "Chrome", "Daily limit reached", 500L, 3)
+        val event = attemptEvent("Leo", "leo", attempt)
+        assertEquals("Leo: Chrome — tried to open", event.title)
+        assertEquals("Daily limit reached · tried 3 times", event.detail)
+        assertEquals("phone-1", event.phoneId)
+        assertEquals(500L, event.atMillis)
+    }
+
+    @Test
+    fun aSingleAttemptOnAnUnnamedAppStillReads() {
+        val attempt = com.shahaabapps.watchdog.messaging.BellLog.Attempt("phone-1", "x", "", "Blocked", 1L, 1)
+        val event = attemptEvent("Leo", "leo", attempt)
+        assertEquals("Leo: Tried to open a blocked app", event.title)
+        assertEquals("Blocked", event.detail)
+    }
 }

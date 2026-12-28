@@ -40,7 +40,7 @@ internal class RulePageActions(
 )
 
 /** The small box open over the page. */
-internal enum class RuleBoxKind { LIMIT, CUSTOM_LIMIT, TIMES, PICTURES, SCREENSHOTS, REMOVE }
+internal enum class RuleBoxKind { CUSTOM_LIMIT, TIMES, PICTURES, SCREENSHOTS, REMOVE }
 
 /**
  * One app's rule on a page of its own: a sentence saying what is set, the access
@@ -129,7 +129,7 @@ private fun RuleReady(
     } else if (phoneHours.isNotBlank()) {
         PhoneHoursBanner(hours = phoneHours, onRemove = { actions.onRemovePhoneHours(page) })
     }
-    AccessSection(
+    OpenCard(
         access = draft.access,
         onPick = { change(draft.copy(access = it)) },
         onHelp = { help = RuleHelp.ACCESS },
@@ -138,6 +138,14 @@ private fun RuleReady(
     if (draft.access == Access.WATCHED) {
         ScreenshotsRow(value = screenshotsValue(draft.watchEvery), onClick = { box = RuleBoxKind.SCREENSHOTS })
     }
+    LimitChips(
+        limit = draft.limit,
+        enabled = draft.access != Access.BLOCKED,
+        onPick = { change(draft.copy(limit = it)) },
+        onCustom = { box = RuleBoxKind.CUSTOM_LIMIT },
+        onHelp = { help = RuleHelp.LIMIT },
+        modifier = Modifier.tourTarget("rule.limit"),
+    )
     RuleTiles(
         draft = draft,
         hasRule = page.rule != null,
@@ -177,14 +185,6 @@ private fun RuleBoxes(
     val close = { onBox(null) }
     when (box) {
         null -> Unit
-        RuleBoxKind.LIMIT -> LimitBox(
-            appLabel = label,
-            limit = draft.limit,
-            onPick = { onChange(draft.copy(limit = it)); close() },
-            onCustom = { onBox(RuleBoxKind.CUSTOM_LIMIT) },
-            onHelp = { onHelp(RuleHelp.LIMIT) },
-            onDismiss = close,
-        )
         RuleBoxKind.CUSTOM_LIMIT -> CustomLimitDialog(
             initialMinutes = draft.limit ?: 45,
             onDismiss = close,

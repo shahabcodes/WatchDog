@@ -7,9 +7,9 @@ import com.shahaabapps.core.model.PictureCheck
  * holding its tile). The page itself keeps to one short line per option.
  */
 internal enum class RuleHelp(val title: String) {
-    ACCESS("Access"),
+    ACCESS("Open"),
     SCREENSHOTS("Screenshots"),
-    LIMIT("Daily limit"),
+    LIMIT("Time a day"),
     TIMES("Times"),
     FLOATING("No floating player"),
     PRIVATE("Private browsing"),
@@ -35,9 +35,9 @@ internal fun ruleHelpLine(help: RuleHelp, appLabel: String): String {
 /** The full explanation, in paragraphs ([watchEverySeconds]: the screenshot rate picked). */
 internal fun ruleHelpText(help: RuleHelp, watchEverySeconds: Int = DEFAULT_WATCH_SECONDS): List<String> = when (help) {
     RuleHelp.ACCESS -> listOf(
-        "Allowed: can be used, within any daily limit or times you set.",
-        "Supervised: ${supervisedDescription(watchEverySeconds)}",
-        "Blocked: can't be opened at all. Its daily limit and times are kept for when you allow it again.",
+        "Open: can be used, within any daily limit or times you set.",
+        "With screenshots: ${supervisedDescription(watchEverySeconds)}",
+        "Not open: can't be opened at all. Its daily limit and times are kept for when you open it again.",
     )
     RuleHelp.SCREENSHOTS -> listOf(
         supervisedDescription(watchEverySeconds),

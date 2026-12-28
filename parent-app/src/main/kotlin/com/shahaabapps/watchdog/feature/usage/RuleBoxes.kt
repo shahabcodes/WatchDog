@@ -93,37 +93,6 @@ internal fun BoxLabel(text: String) {
 }
 
 /** Daily limit: the preset times and Custom. Tapping one sets it and closes the box. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun LimitBox(
-    appLabel: String,
-    limit: Int?,
-    onPick: (Int?) -> Unit,
-    onCustom: () -> Unit,
-    onHelp: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    RuleBox(title = "Daily limit", onDismiss = onDismiss, onHelp = onHelp, line = ruleHelpLine(RuleHelp.LIMIT, appLabel)) {
-        val isCustom = isCustomLimit(limit)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.selectableGroup()) {
-            LIMIT_OPTIONS.forEach { option ->
-                RuleChip(
-                    selected = limit == option,
-                    onClick = { onPick(option) },
-                    label = limitLabel(option),
-                    modifier = Modifier.semantics { role = Role.RadioButton },
-                )
-            }
-            RuleChip(
-                selected = isCustom,
-                onClick = onCustom,
-                label = if (isCustom) limitLabel(limit) else "Custom…",
-                modifier = Modifier.semantics { role = Role.RadioButton },
-            )
-        }
-    }
-}
-
 /** Supervised: how often a screenshot is taken, and the way to the ones already taken. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

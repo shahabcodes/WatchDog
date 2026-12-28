@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.ui.shell
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -144,12 +145,12 @@ private fun ChildPhoneCard(card: FamilyCard, onClick: () -> Unit, modifier: Modi
             .heightIn(min = 138.dp)
             .padding(horizontal = 8.dp, vertical = 12.dp),
     ) {
-        ChildFace(card.name, card.key, size = 64.dp)
+        ChildFace(card.name, card.key, size = 78.dp)
         Text(
             card.name,
             style = OkType.label,
             fontWeight = OkWeight.Title,
-            color = color.ink(dark),
+            color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 6.dp),
@@ -157,7 +158,7 @@ private fun ChildPhoneCard(card: FamilyCard, onClick: () -> Unit, modifier: Modi
         Text(
             familyCardLine(card.phone, card.online, card.restoreWaiting),
             style = OkType.small,
-            color = color.ink(dark),
+            color = if (dark) AppTheme.colors.secondaryLabel else CARD_SECOND,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -171,9 +172,9 @@ private fun AddChildCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
-            .softShadow(8.dp, Shapes.childCardSmall)
             .clip(Shapes.childCardSmall)
             .background(AppTheme.colors.card)
+            .border(1.5.dp, AppTheme.colors.separator, Shapes.childCardSmall)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 138.dp)
             .padding(horizontal = 8.dp, vertical = 12.dp),
@@ -333,3 +334,6 @@ internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack:
         }
     }
 }
+
+/** The second line on a child's coloured card: dark enough to read on every tint. */
+private val CARD_SECOND = Color(0xFF46526B)

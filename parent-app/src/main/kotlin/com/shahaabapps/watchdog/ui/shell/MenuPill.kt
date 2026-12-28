@@ -161,15 +161,17 @@ internal fun BoxScope.MenuCard(
             verticalArrangement = Arrangement.spacedBy(9.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .softShadow(16.dp, RoundedCornerShape(30.dp))
-                .clip(RoundedCornerShape(30.dp))
+                .softShadow(16.dp, RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(28.dp))
                 .background(AppTheme.colors.card)
                 // Nothing behind the card is tapped through it.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
                 .verticalScroll(rememberScrollState())
                 .padding(12.dp),
         ) {
-            entries.chunked(2).forEach { row ->
+            // Settings is not a place in the family's day: a small button on the card's top row.
+            entries.firstOrNull { it.color == null }?.let { SettingsButton(it, Modifier.align(Alignment.End)) }
+            entries.filter { it.color != null }.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     row.forEach { MenuTile(it, Modifier.weight(1f).fillMaxHeight()) }
                 }
@@ -179,10 +181,31 @@ internal fun BoxScope.MenuCard(
 }
 
 @Composable
+private fun SettingsButton(entry: MenuEntry, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(AppTheme.colors.soft)
+            .clickable(role = Role.Button, onClick = entry.open)
+            .padding(horizontal = 14.dp),
+    ) {
+        Icon(entry.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+        Text(
+            entry.label,
+            style = OkType.label.copy(fontSize = 15.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+    }
+}
+
+@Composable
 private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier) {
     val dark = AppTheme.colors.dark
     val interaction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(20.dp)
     val fill = entry.color?.from(dark) ?: AppTheme.colors.soft
     val ink = entry.color?.ink(dark) ?: MaterialTheme.colorScheme.onSurface
     Box(modifier) {

@@ -165,8 +165,8 @@ fun ParentShell(
     SideEffect { if (routeChildId != null) lastChildId = routeChildId }
     val currentChildId = routeChildId ?: lastChildId
     LaunchedEffect(currentChildId) { LastChild.set(shellContext, currentChildId) }
-    // The Menu pill shows on Home and on a child's page, Map and Apps.
-    val showChrome = route == HOME_ROUTE || Tab.entries.any { it.route == currentTab }
+    // The Menu pill shows on Home and on a child's page, Map, Apps and Inbox.
+    val showChrome = route == HOME_ROUTE || currentTab == INBOX_ROUTE || Tab.entries.any { it.route == currentTab }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(route) { menuOpen = false }
 
@@ -380,6 +380,9 @@ fun ParentShell(
         }
     }
 }
+
+/** The Inbox's route, before its child ("alerts/<childId>"). */
+private const val INBOX_ROUTE = "alerts"
 
 private fun isTab(entry: NavBackStackEntry): Boolean =
     Tab.entries.any { entry.destination.route?.startsWith("${it.route}/") == true }

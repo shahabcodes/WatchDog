@@ -192,7 +192,12 @@ private fun NavGraphBuilder.childRoutes(
             navArgument("action") { type = NavType.StringType; defaultValue = "VIEW" },
         ),
     ) {
-        AlertsScreen(onBack = { navController.popBackStack() })
+        AlertsScreen(
+            onBack = { navController.popBackStack() },
+            children = selection.choices(),
+            selectedChildId = currentChildId,
+            onSelectChild = { id -> switchTab("alerts/$id") },
+        )
     }
     appsRoute(navController, selection, switchTab)
     composable(

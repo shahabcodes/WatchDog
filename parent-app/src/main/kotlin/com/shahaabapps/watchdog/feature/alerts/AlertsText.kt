@@ -209,3 +209,27 @@ internal fun agoLabel(millis: Long, now: Long): String {
         else -> timeLabel(millis)
     }
 }
+
+/** The Inbox's title: what waits for an answer. "Inbox" until the asks have arrived. */
+internal fun inboxTitle(waiting: Int, loaded: Boolean): String = when {
+    waiting == 1 -> "One thing needs you"
+    waiting > 1 -> "$waiting things need you"
+    loaded -> "All caught up"
+    else -> "Inbox"
+}
+
+/** Which rows of the Inbox's history are shown. */
+internal enum class InboxFilter(val label: String) {
+    ALL("All"),
+    ASKS("Asks"),
+    BLOCKED("Blocked apps"),
+    ARRIVALS("Arrivals"),
+    ;
+
+    fun shows(row: FeedRow): Boolean = when (this) {
+        ALL -> true
+        ASKS -> row is FeedRow.Answered
+        BLOCKED -> row is FeedRow.Blocked
+        ARRIVALS -> row is FeedRow.Place
+    }
+}

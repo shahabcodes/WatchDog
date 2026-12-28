@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -16,12 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -43,26 +39,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.model.TimeRequest
-import com.shahaabapps.core.ui.components.Avatar
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.LoadingView
-import com.shahaabapps.core.ui.theme.AppFonts
+import com.shahaabapps.core.ui.components.OkRoundButton
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
+import com.shahaabapps.watchdog.feature.kids.ChildChoice
+import com.shahaabapps.watchdog.feature.kids.WhichChildRow
+import com.shahaabapps.watchdog.feature.usage.RuleChip
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.ui.Anim
 import com.shahaabapps.watchdog.ui.AnimatedEmpty
+import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -73,11 +75,15 @@ internal val LocalAsker = compositionLocalOf { "Your child" }
 @Composable
 fun AlertsScreen(
     onBack: () -> Unit,
+    /** The family and the child shown, for the row that picks whose Inbox this is. */
+    children: List<ChildChoice> = emptyList(),
+    selectedChildId: String = "",
+    onSelectChild: (String) -> Unit = {},
     viewModel: AlertsViewModel = hiltViewModel(),
 ) {
     val name by viewModel.childName.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalAsker provides name.ifBlank { "Your child" }) {
-        AlertsScreenContent(onBack, viewModel, name)
+        AlertsScreenContent(onBack, viewModel, name) { WhichChildRow(children, selectedChildId, onSelectChild) }
     }
 }
 
@@ -86,8 +92,11 @@ private fun AlertsScreenContent(
     onBack: () -> Unit,
     viewModel: AlertsViewModel,
     name: String,
+    whichChild: @Composable () -> Unit,
 ) {
-    val history by viewModel.history.collectAsStateWithLifecycle()
+    val allHistory by viewModel.history.collectAsStateWithLifecycle()
+    var filter by rememberSaveable { mutableStateOf(InboxFilter.ALL) }
+    val history = remember(allHistory, filter) { allHistory.filter(filter::shows) }
     val requests by viewModel.pendingRequests.collectAsStateWithLifecycle()
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val icons by viewModel.appIcons.collectAsStateWithLifecycle()
@@ -166,74 +175,33 @@ private fun AlertsScreenContent(
                 .statusBarsPadding()
                 .padding(horizontal = Spacing.lg),
         ) {
-            // Header: back circle, "Notifications" and whose they are.
+            // Header: Back, what waits for the parent, then whose Inbox this is.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.md),
+                modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm, bottom = Spacing.md),
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = AppTheme.colors.card,
-                    border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
-                    modifier = Modifier.size(44.dp).clickable(onClick = onBack),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-                Spacer(Modifier.size(14.dp))
-                Column(modifier = Modifier.weight(1f).tourTarget("alerts.title")) {
-                    // One line always: at a large font the title shrinks rather than
-                    // breaking mid-word ("Notificatio / ns").
-                    var titleSize by remember { mutableStateOf(TITLE_SIZE) }
-                    Text(
-                        "Notifications",
-                        fontFamily = AppFonts.display,
-                        fontSize = titleSize,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.6).sp,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        softWrap = false,
-                        onTextLayout = { layout ->
-                            if (layout.hasVisualOverflow && titleSize > MIN_TITLE_SIZE) titleSize *= SHRINK_STEP
-                        },
-                    )
-                    // The bell is per child: say whose it is.
-                    if (name.isNotBlank()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Avatar(name, null, size = 18.dp, childId = childKey)
-                            Spacer(Modifier.size(6.dp))
-                            Text(
-                                name,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = AppTheme.colors.secondaryLabel,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
+                OkRoundButton(OkIcons.Back, "Back", onBack)
+                Text(
+                    inboxTitle(requests.size, loaded),
+                    style = OkType.pageTitle.copy(fontSize = 27.sp, lineHeight = 32.sp),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f).padding(horizontal = 14.dp).tourTarget("alerts.title").semantics { heading() },
+                )
                 ShowMeHowButton(FeatureGuides.BELL)
             }
+            Box(Modifier.padding(bottom = Spacing.md)) { whichChild() }
 
-            if (history.isEmpty() && requests.isEmpty()) {
+            if (allHistory.isEmpty() && requests.isEmpty()) {
                 if (loaded) EmptyAlerts(name) else LoadingView()
             } else {
                 val grouped = groupByToday(history, LocalDate.now()) { it.atMillis }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    contentPadding = PaddingValues(bottom = 96.dp),
+                    contentPadding = PaddingValues(bottom = Spacing.xl + LocalBottomBarInset.current),
                 ) {
                     if (requests.isNotEmpty()) {
-                        item { SectionLabel("REQUESTS") }
                         items(requests, key = { it.childId + "/" + it.id }) { req ->
                             val quick = AskText.quickApproveMinutes(req.kind, req.minutes)
                             RequestCard(
@@ -249,16 +217,38 @@ private fun AlertsScreenContent(
                             )
                         }
                     }
+                    if (allHistory.isNotEmpty()) {
+                        item(key = "filters") {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                                modifier = Modifier.padding(top = Spacing.sm),
+                            ) {
+                                items(InboxFilter.entries, key = { it.name }) { f ->
+                                    RuleChip(selected = filter == f, onClick = { filter = f }, label = f.label)
+                                }
+                            }
+                        }
+                    }
+                    if (allHistory.isNotEmpty() && history.isEmpty()) {
+                        item(key = "none") {
+                            Text(
+                                "Nothing here. ${filter.label} land here when they happen.",
+                                style = OkType.body,
+                                color = AppTheme.colors.secondaryLabel,
+                                modifier = Modifier.padding(vertical = Spacing.lg),
+                            )
+                        }
+                    }
                     // The walk-through points at the newest group of history. "Clear all"
                     // sits on that group's label, away from the header's ? button.
                     val onClear = { confirmClear = true }
                     grouped[true]?.let { todayRows ->
-                        item { SectionLabel("TODAY", onClear) }
+                        item { SectionLabel("Today", onClear) }
                         item { FeedCard(todayRows, icons, Modifier.tourTarget("alerts.history")) }
                     }
                     grouped[false]?.let { earlier ->
                         val first = grouped[true] == null
-                        item { SectionLabel("EARLIER", if (first) onClear else null) }
+                        item { SectionLabel("Earlier", if (first) onClear else null) }
                         item { FeedCard(earlier, icons, if (first) Modifier.tourTarget("alerts.history") else Modifier) }
                     }
                 }
@@ -269,6 +259,7 @@ private fun AlertsScreenContent(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
+                .padding(bottom = LocalBottomBarInset.current)
                 .padding(Spacing.lg),
         )
     }
@@ -280,11 +271,9 @@ private fun SectionLabel(text: String, onClear: (() -> Unit)? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(
             text,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.6.sp,
-            color = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.weight(1f).padding(top = Spacing.sm, bottom = Spacing.xs),
+            style = OkType.sheetTitle.copy(fontSize = 20.sp, lineHeight = 26.sp),
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f).padding(top = Spacing.sm, bottom = Spacing.xs).semantics { heading() },
         )
         if (onClear != null) {
             Text(
@@ -315,10 +304,6 @@ private fun ClearHistoryDialog(name: String, onConfirm: () -> Unit, onDismiss: (
         onDismiss = onDismiss,
     )
 }
-
-private val TITLE_SIZE = 28.sp
-private val MIN_TITLE_SIZE = 18.sp
-private const val SHRINK_STEP = 0.9f
 
 @Composable
 private fun EmptyAlerts(name: String) {

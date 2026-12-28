@@ -6,18 +6,20 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -43,8 +45,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -52,9 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.LighthouseType
-import com.shahaabapps.watchdog.R
+import com.shahaabapps.core.ui.theme.OkType
 
 /**
  * Signed-out flow: the Welcome landing screen first, then the sign in / sign up
@@ -77,6 +79,7 @@ fun AuthFlow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AuthScreen(
     modifier: Modifier = Modifier,
@@ -89,7 +92,7 @@ fun AuthScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(NAVY_DEEP)
+            .background(AUTH_SKY)
             .imePadding(),
     ) {
         // Navy header.
@@ -119,46 +122,10 @@ fun AuthScreen(
                         modifier = Modifier.size(20.dp),
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                // Lighthouse mark on the sign-in screen.
-                if (state.mode == AuthMode.SIGN_IN) {
-                    Box(
-                        modifier = Modifier
-                            .size(60.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(NAVY),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_lighthouse),
-                            contentDescription = "Watch Dog",
-                            modifier = Modifier.size(54.dp),
-                        )
-                    }
-                }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    when (state.mode) {
-                        AuthMode.SIGN_IN -> "Welcome back"
-                        AuthMode.SIGN_UP -> "Light the way"
-                        AuthMode.FORGOT -> "Reset password"
-                    },
-                    fontFamily = AppFonts.lighthouse,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.7).sp,
-                    color = Color.White,
-                )
-                Text(
-                    when (state.mode) {
-                        AuthMode.SIGN_IN -> "Sign in to check in on your family."
-                        AuthMode.SIGN_UP -> "Create your parent account. Your children won't need one."
-                        AuthMode.FORGOT -> "We'll email you a secure reset link."
-                    },
-                    fontSize = 15.sp,
-                    color = SUBTITLE,
-                )
+            // The mark, centred under the back button; it steps aside for the keyboard so the form has room.
+            if (!WindowInsets.isImeVisible) {
+                BrandMark(size = 84.dp, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
         }
 
@@ -167,12 +134,33 @@ fun AuthScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                 .background(Color.White)
                 .verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    when (state.mode) {
+                        AuthMode.SIGN_IN -> "Welcome back"
+                        AuthMode.SIGN_UP -> "Create an account"
+                        AuthMode.FORGOT -> "Reset password"
+                    },
+                    style = OkType.sheetTitle,
+                    color = TITLE_INK,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    when (state.mode) {
+                        AuthMode.SIGN_IN -> "Sign in to check in on your family."
+                        AuthMode.SIGN_UP -> "One account per parent. Your children don't need one."
+                        AuthMode.FORGOT -> "We'll email you a secure reset link."
+                    },
+                    fontSize = 15.sp,
+                    color = LABEL,
+                )
+            }
             // Two-factor step: shown after a correct password when the account has an
             // authenticator app enrolled.
             if (state.mfaRequired) {
@@ -290,7 +278,7 @@ fun AuthScreen(
 
             if (!forgotSent) {
                 val canSubmit = state.canSubmit && (!state.isSignUp || agreed)
-                GoldButton(
+                AuthButton(
                     text = when (state.mode) {
                         AuthMode.SIGN_IN -> "Sign in"
                         AuthMode.SIGN_UP -> "Create account"

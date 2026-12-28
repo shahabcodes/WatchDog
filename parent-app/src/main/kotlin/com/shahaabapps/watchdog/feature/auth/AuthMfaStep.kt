@@ -49,7 +49,7 @@ internal fun ColumnScope.MfaStep(state: AuthUiState, viewModel: AuthViewModel) {
     state.errorMessage?.let {
         Text(it, color = Color(0xFFC1362B), fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
-    GoldButton(
+    AuthButton(
         text = if (state.useBackupCode) "Sign in with backup code" else "Verify",
         enabled = !state.isSubmitting && mfaCodeReady(state.useBackupCode, state.backupCode, state.mfaCode),
         loading = state.isSubmitting,

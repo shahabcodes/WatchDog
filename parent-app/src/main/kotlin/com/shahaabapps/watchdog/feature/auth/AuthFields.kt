@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.auth
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,22 +32,53 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.firebase.auth.PasswordRule
 
 // Lighthouse palette (fixed — the auth screens are pre-login and always on-brand).
-internal val NAVY_DEEP = Color(0xFF00133F)
-internal val NAVY = Color(0xFF012169)
-internal val NAVY_BORDER = Color(0xFF3A5AA8)
-internal val GOLD = Color(0xFFF5B83D)
-internal val SUBTITLE = Color(0xFFC7D3F0)
+/** Links, ticks and the main button. */
+internal val NAVY = Color(0xFF1D4ED8)
+internal val NAVY_BORDER = Color(0x59FFFFFF)
+internal val SUBTITLE = Color(0xFFDCE8FF)
+internal val TITLE_INK = Color(0xFF0F1B3D)
+private val SUN = Color(0xFFFFC53D)
+
+/** The blue sky behind the mark, at the top of every signed-out screen. */
+internal val AUTH_SKY = Brush.verticalGradient(listOf(Color(0xFF1E55D8), Color(0xFF5C9BF7)))
+
+/** The mark: a head, a wide smile and a small sun, drawn so it stays sharp at any size. */
+@Composable
+internal fun BrandMark(size: Dp, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val stroke = w * 0.17f
+        drawArc(
+            color = Color.White,
+            startAngle = 20f,
+            sweepAngle = 140f,
+            useCenter = false,
+            topLeft = Offset(stroke / 2, -w * 0.08f),
+            size = Size(w - stroke, w - stroke),
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
+        drawCircle(Color.White, radius = w * 0.15f, center = Offset(w * 0.42f, w * 0.2f))
+        drawCircle(SUN, radius = w * 0.085f, center = Offset(w * 0.72f, w * 0.3f))
+    }
+}
 private val INK = Color(0xFF1A1C1E)
 private val FIELD_BG = Color(0xFFF7F9FD)
 private val FIELD_BORDER = Color(0xFFD4DDF0)
@@ -154,33 +186,34 @@ internal fun PasswordStrength(pw: String) {
 }
 
 @Composable
-internal fun GoldButton(text: String, enabled: Boolean, loading: Boolean, onClick: () -> Unit) {
+internal fun AuthButton(text: String, enabled: Boolean, loading: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         if (pressed && enabled && !loading) 0.96f else 1f,
         animationSpec = spring(dampingRatio = 0.5f, stiffness = 600f),
-        label = "goldScale",
+        label = "authButtonScale",
     )
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (enabled) GOLD else GOLD.copy(alpha = 0.45f))
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (enabled) NAVY else NAVY.copy(alpha = 0.4f))
             .clickable(
                 interactionSource = interaction,
                 indication = null,
                 enabled = enabled && !loading,
+                role = Role.Button,
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
     ) {
         if (loading) {
-            CircularProgressIndicator(color = NAVY_DEEP, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+            CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
         } else {
-            Text(text, color = NAVY_DEEP, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

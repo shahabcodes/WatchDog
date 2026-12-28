@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.usage
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +15,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
+import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.OkSmallButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -43,6 +44,9 @@ import com.shahaabapps.core.ui.theme.Spacing
 @Composable
 internal fun AppCard(
     row: AppRow,
+    /** Its place in the list's shared card. */
+    first: Boolean,
+    last: Boolean,
     /** An approved ask lets it through until then (0 = none). */
     allowedUntilMillis: Long,
     showInstalled: Boolean,
@@ -52,9 +56,20 @@ internal fun AppCard(
     modifier: Modifier = Modifier,
 ) {
     val name = row.app.label.ifBlank { row.app.packageName }
-    CupertinoCard(modifier = modifier, onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(base64 = row.app.icon, label = row.app.label, size = 44.dp, modifier = Modifier.padding(end = Spacing.md))
+    val shape = RoundedCornerShape(
+        topStart = if (first) LIST_CORNER else 0.dp,
+        topEnd = if (first) LIST_CORNER else 0.dp,
+        bottomStart = if (last) LIST_CORNER else 0.dp,
+        bottomEnd = if (last) LIST_CORNER else 0.dp,
+    )
+    Column(modifier.fillMaxWidth().clip(shape).background(AppTheme.colors.card).clickable(onClick = onClick)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Spacing.md, vertical = 13.dp)) {
+            AppIcon(
+                base64 = row.app.icon,
+                label = row.app.label,
+                size = 46.dp,
+                modifier = Modifier.padding(end = Spacing.md).clip(RoundedCornerShape(13.dp)),
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,
@@ -81,15 +96,28 @@ internal fun AppCard(
             }
             when {
                 row.reviewing -> OkSmallButton("Look", onClick, Modifier.padding(start = Spacing.sm))
-                switchReady -> Switch(
+                switchReady -> CupertinoSwitch(
                     checked = !row.blocked,
                     onCheckedChange = onSetOpen,
                     modifier = Modifier.padding(start = Spacing.sm).semantics { contentDescription = "$name open" },
                 )
             }
         }
+        // A hairline to the next row, starting under the name.
+        if (!last) {
+            Box(
+                Modifier
+                    .padding(start = Spacing.md + 46.dp + Spacing.md, end = Spacing.md)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(AppTheme.colors.separator),
+            )
+        }
     }
 }
+
+/** The corners of the list's shared card. */
+private val LIST_CORNER = 26.dp
 
 /** How much of the daily limit is used; red once it is gone. */
 @Composable
@@ -116,8 +144,8 @@ private fun LimitBar(fraction: Float) {
 
 /** Top of the list while any app is watched: opens all its screenshots. */
 @Composable
-internal fun WatchedCard(apps: Int, shotsToday: Int, onClick: () -> Unit) {
-    CupertinoCard(onClick = onClick) {
+internal fun WatchedCard(apps: Int, shotsToday: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    CupertinoCard(onClick = onClick, modifier = modifier) {
         CupertinoListRow(
             title = "Apps with screenshots",
             subtitle = watchedSubtitle(apps, shotsToday),

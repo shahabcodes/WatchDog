@@ -23,11 +23,13 @@ fun CupertinoCard(
     content: @Composable () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(26.dp),
         color = AppTheme.colors.card,
         tonalElevation = 0.dp,
-        shadowElevation = if (AppTheme.colors.dark) 0.dp else 1.dp,
-        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
+        // Light: a white card on the pale page needs no edge, only a soft lift.
+        // Dark: no shadow shows, so the thin edge stays.
+        shadowElevation = if (AppTheme.colors.dark) 0.dp else 2.dp,
+        border = if (AppTheme.colors.dark) BorderStroke(1.dp, AppTheme.colors.cardBorder) else null,
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),

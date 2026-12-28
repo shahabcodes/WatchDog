@@ -14,11 +14,11 @@ enum class AppSort(val label: String) {
 
 /** Which apps the list shows. */
 enum class AppFilter(val label: String) {
-    ALL("All apps"),
+    ALL("All"),
     /** A daily limit or set times (not blocked outright). */
-    RESTRICTED("Has limits"),
-    BLOCKED("Closed"),
+    RESTRICTED("With limits"),
     SUPERVISED("With screenshots"),
+    BLOCKED("Closed"),
 }
 
 /**

@@ -106,7 +106,7 @@ val CupertinoTypography = Typography(
 
 /** The redesign's text styles, by what they are for. Sizes follow the phone's text size. */
 object OkType {
-    val pageTitle = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.PageTitle, fontSize = 31.sp, lineHeight = 36.sp)
+    val pageTitle = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.PageTitle, fontSize = 29.sp, lineHeight = 34.sp)
     val headline = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.Title, fontSize = 27.sp, lineHeight = 31.sp)
     val sheetTitle = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.Title, fontSize = 25.sp, lineHeight = 30.sp)
     val childName = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.Title, fontSize = 21.sp, lineHeight = 25.sp)

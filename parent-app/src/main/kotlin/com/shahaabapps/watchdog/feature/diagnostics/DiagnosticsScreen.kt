@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +32,7 @@ import com.shahaabapps.core.firebase.diagnostics.DiagLevel
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -69,7 +69,7 @@ fun DiagnosticsScreen(
                     subtitle = "Errors, warnings and actions from your family's phones, with date and time, to help fix problems. No " +
                         "locations or content.",
                     showDivider = false,
-                    trailing = { Switch(checked = state.enabled, onCheckedChange = viewModel::setEnabled) },
+                    trailing = { CupertinoSwitch(checked = state.enabled, onCheckedChange = viewModel::setEnabled) },
                 )
             }
             // Whose diagnostics: this phone, my account, or a child's phone.

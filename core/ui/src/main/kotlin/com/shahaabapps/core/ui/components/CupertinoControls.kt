@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,10 +44,10 @@ fun CupertinoSwitch(
         enabled = enabled,
         modifier = modifier,
         colors = SwitchDefaults.colors(
-            // Contrasts with the accent track in both themes (white on the dark
-            // theme's light-blue track was faint).
-            checkedThumbColor = AppTheme.colors.onAccent,
-            checkedTrackColor = AppTheme.colors.accentFill,
+            // On is green with a white thumb, in both themes: "open" reads at a glance
+            // and is never mistaken for the blue of a button.
+            checkedThumbColor = Color.White,
+            checkedTrackColor = SWITCH_ON,
             // Off was a pale track with a white thumb on a white card (well under 3:1):
             // an outlined track and a dark thumb show both that it's a switch and that it's off.
             uncheckedThumbColor = MaterialTheme.colorScheme.outline,
@@ -121,3 +122,6 @@ fun CupertinoTextButton(
         )
     }
 }
+
+/** A switch that is on. White on it is 3.3:1, enough for a control's own shape. */
+private val SWITCH_ON = Color(0xFF1A9A5E)

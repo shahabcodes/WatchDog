@@ -231,6 +231,7 @@ fun OkSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnSco
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = Shapes.sheet,
         containerColor = AppTheme.colors.card,
+        scrimColor = SHEET_SCRIM,
         dragHandle = {
             Box(
                 Modifier
@@ -257,3 +258,6 @@ fun OkSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnSco
 private val SHADOW = Color(0xFF5B7BB5)
 private const val PRESSED_SCALE = 0.96f
 private const val DISABLED = 0.4f
+
+/** Behind an open sheet: the page dims to navy, not grey. */
+private val SHEET_SCRIM = Color(0x8014213D)

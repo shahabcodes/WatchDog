@@ -33,7 +33,7 @@ object Shapes {
     val tile = RoundedCornerShape(22.dp)
 
     /** The main button: 60 dp tall. */
-    val mainButton = RoundedCornerShape(21.dp)
+    val mainButton = RoundedCornerShape(19.dp)
 
     /** A sheet rising from the bottom. */
     val sheet = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)

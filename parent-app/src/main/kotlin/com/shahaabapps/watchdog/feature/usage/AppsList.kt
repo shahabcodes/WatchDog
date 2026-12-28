@@ -124,10 +124,10 @@ private fun AppsHeader(state: UsageUiState, child: ChildLabel?, embedded: Boolea
             ShowMeHowButton(FeatureGuides.APPS)
         }
         WhichChildRow(actions.children, actions.selectedChildId, actions.onSelectChild)
-        Row(verticalAlignment = Alignment.Bottom) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (state.usageLoading) "–" else formatDuration(state.totalMinutes),
-                style = OkType.bigNumber.copy(fontSize = 40.sp, lineHeight = 44.sp),
+                style = OkType.bigNumber.copy(fontSize = 34.sp, lineHeight = 40.sp),
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.tourTarget("activity.total").semantics {
                     if (!state.usageLoading) contentDescription = "Screen time today, ${formatDuration(state.totalMinutes)}"
@@ -137,7 +137,7 @@ private fun AppsHeader(state: UsageUiState, child: ChildLabel?, embedded: Boolea
                 "today",
                 style = OkType.body.copy(fontWeight = OkWeight.Mid),
                 color = AppTheme.colors.secondaryLabel,
-                modifier = Modifier.padding(start = 8.dp, bottom = 7.dp).weight(1f),
+                modifier = Modifier.padding(start = 8.dp, bottom = 6.dp).weight(1f),
             )
             SortMenu(sort = state.sort, onSort = actions.onSort, modifier = Modifier.tourTarget("activity.sort"))
         }
@@ -181,8 +181,9 @@ private fun AppsControls(state: UsageUiState, child: ChildLabel?, actions: AppsL
                 RuleChip(selected = state.filter == f, onClick = { actions.onFilter(f) }, label = f.label)
             }
         }
+        // Only while something is still loading: the list never looks finished before it is.
         val count = appCountLabel(state.listLoading, state.rows.size, state.rulesLoading)
-        if (count.isNotEmpty()) {
+        if ("Loading" in count) {
             Text(
                 count,
                 style = OkType.small,
@@ -204,17 +205,24 @@ private fun AppRows(state: UsageUiState, allowedUntil: Map<String, Long>, listSt
             top = Spacing.sm,
             bottom = Spacing.lg + LocalBottomBarInset.current,
         ),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         if (state.watchedApps > 0) {
             item(key = "watched") {
-                WatchedCard(apps = state.watchedApps, shotsToday = state.watchShotsToday, onClick = actions.onOpenWatched)
+                WatchedCard(
+                    apps = state.watchedApps,
+                    shotsToday = state.watchShotsToday,
+                    onClick = actions.onOpenWatched,
+                    modifier = Modifier.padding(bottom = Spacing.sm),
+                )
             }
         }
         items(state.rows, key = { it.app.packageName }) { row ->
             AppCard(
                 modifier = if (row === state.rows.first()) Modifier.tourTarget("activity.app") else Modifier,
                 row = row,
+                // The rows share one white card: only its first and last corners are round.
+                first = row === state.rows.first(),
+                last = row === state.rows.last(),
                 allowedUntilMillis = allowedUntil[row.app.packageName] ?: 0L,
                 showInstalled = state.sort == AppSort.INSTALLED,
                 // The rules are still on their way: a switch would show "open" for an app that may be blocked.

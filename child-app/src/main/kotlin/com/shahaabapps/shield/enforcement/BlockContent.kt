@@ -78,13 +78,16 @@ internal fun BlockContent(
     val bg = when {
         bedtime -> navy
         dark -> Color(0xFF080B14)
-        else -> Color(0xFFF4F6FB)
+        else -> Color(0xFFF3F6FC)
     }
     val fg = if (night) Color.White else navy
     val sub = if (night) Color(0xFFC7D3F0) else Color(0xFF4A5878)
-    val halo = if (night) Color(0xFF0A2E80) else Color(0xFFDCE6FF)
-    val iconTint = if (night) gold else Color(0xFF012169)
-    val secondBg = if (dark && !bedtime) Color(0xFF1E2C52) else Color(0xFFDCE6FF)
+    val halo = if (night) Color(0xFF0A2E80) else Color(0xFFE0EAFF)
+    val iconTint = if (night) gold else Color(0xFF1D4ED8)
+    // The main button and the Cancel link: blue on every screen, lighter at night so it reads on dark.
+    val button = if (night) Color(0xFF2563EB) else Color(0xFF1D4ED8)
+    val link = if (night) Color(0xFF8AB4FF) else Color(0xFF1D4ED8)
+    val secondBg = if (dark && !bedtime) Color(0xFF1E2C52) else Color(0xFFE0EAFF)
     val secondFg = if (dark && !bedtime) Color.White else navy
     val icon: ImageVector = when (variant) {
         BlockVariant.TIMESUP -> Icons.Filled.Schedule
@@ -163,7 +166,7 @@ internal fun BlockContent(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Cancel ask", color = if (night) gold else Color(0xFF012169), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Cancel ask", color = link, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
         } else if (canAsk) {
@@ -172,14 +175,14 @@ internal fun BlockContent(
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(if (night) gold else Color(0xFF012169))
+                    .background(button)
                     .clickable { tapped = true; onAsk() }
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     askLabel,
-                    color = if (night) navy else Color.White,
+                    color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     textAlign = TextAlign.Center,

@@ -89,7 +89,7 @@ internal fun PhoneHoursBanner(hours: String, onRemove: () -> Unit) {
                 Text("Hours added on the phone", style = MaterialTheme.typography.titleMedium)
             }
             Text(
-                "${hours.replaceFirstChar { it.uppercase() }}. Added in Shield; they apply as well as your own times.",
+                "${hours.replaceFirstChar { it.uppercase() }}. Added in Okiddo Kids; they apply as well as your own times.",
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )

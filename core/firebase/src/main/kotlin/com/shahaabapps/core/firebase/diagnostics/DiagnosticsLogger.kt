@@ -167,7 +167,7 @@ class DiagnosticsLogger @Inject constructor(
     /** A plain-text dump of recent events for the in-app export / share. */
     fun recentText(): String = synchronized(lock) {
         buildString {
-            appendLine("Watch Dog diagnostics")
+            appendLine("Okiddo diagnostics")
             appendLine("install: $installId  uid: ${uid() ?: "-"}")
             appendLine("events: ${ring.size}")
             appendLine("----")

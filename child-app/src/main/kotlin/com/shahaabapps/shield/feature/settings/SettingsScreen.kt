@@ -180,7 +180,7 @@ private fun ShieldAbout() {
     }
     CupertinoCard {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Shield", style = MaterialTheme.typography.titleLarge)
+            Text("Okiddo Kids", style = MaterialTheme.typography.titleLarge)
             Text(
                 "Keeps this phone safe and connected to your family.",
                 style = MaterialTheme.typography.bodyMedium,

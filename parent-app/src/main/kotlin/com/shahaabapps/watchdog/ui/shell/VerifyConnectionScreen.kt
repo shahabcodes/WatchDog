@@ -133,7 +133,7 @@ internal fun VerifyConnectionScreen(
                     color = Color.White,
                 )
                 Text(
-                    "On the child's phone, open Shield → Settings → \"Show secure code\", then scan it here.",
+                    "On the child's phone, open Okiddo Kids → Settings → \"Show secure code\", then scan it here.",
                     fontSize = 14.sp,
                     color = subtitle,
                 )

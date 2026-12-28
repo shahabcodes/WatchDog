@@ -335,7 +335,7 @@ internal fun PictureDetails(app: InstalledApp?, onDone: (level: Int, holdMinutes
             }
         }
         Text(
-            "Shield checks the screen on this phone while the app is open. No picture leaves the phone.",
+            "Okiddo Kids checks the screen on this phone while the app is open. No picture leaves the phone.",
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
         )

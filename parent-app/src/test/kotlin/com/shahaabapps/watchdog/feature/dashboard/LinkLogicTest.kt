@@ -19,7 +19,7 @@ class LinkLogicTest {
 
     @Test fun verifyNeedsTheKey() {
         assertEquals(
-            "This device's app is out of date — update Shield, then try again.",
+            "This device's app is out of date — update Okiddo Kids, then try again.",
             verifyQrProblem(good.copy(childPublicKey = null), "c1"),
         )
     }

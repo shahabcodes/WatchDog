@@ -53,7 +53,7 @@ fun DeleteAccountScreen(
                     Text("This can't be undone", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
                         "Your account, your sign-in and everything kept for it are deleted. A child only you supervise " +
-                            "is deleted too, with its rules, history, places and pictures, and Shield on that phone stops " +
+                            "is deleted too, with its rules, history, places and pictures, and Okiddo Kids on that phone stops " +
                             "protecting it. A child another parent also supervises stays with them.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = AppTheme.colors.secondaryLabel,

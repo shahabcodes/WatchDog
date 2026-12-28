@@ -43,7 +43,7 @@ class LocationHealthTest {
         val status = LocationStatus(state = "no_permission", updatedAtMillis = now)
         val h = locationHealth(true, now, now, goodPerms, status, now)
         assertFalse(h.healthy)
-        assertEquals("Shield doesn't have location permission on the device, so it can't get a fix.", h.exact)
+        assertEquals("Okiddo Kids doesn't have location permission on the device, so it can't get a fix.", h.exact)
         assertTrue(h.needsAttention)
     }
 
@@ -51,7 +51,7 @@ class LocationHealthTest {
     fun `a stale report means the service stopped running`() {
         val status = LocationStatus(state = "tracking", updatedAtMillis = now - 2 * 60 * min)
         val h = locationHealth(true, now, now, goodPerms, status, now)
-        assertTrue(h.exact!!.startsWith("Shield's location service stopped running 2 hr ago"))
+        assertTrue(h.exact!!.startsWith("Okiddo Kids' location service stopped running 2 hr ago"))
         assertTrue(h.needsAttention)
     }
 
@@ -60,7 +60,7 @@ class LocationHealthTest {
         val status = LocationStatus(state = "stopped_app_removed", updatedAtMillis = now - 10 * min)
         val h = locationHealth(true, now, now, goodPerms, status, now)
         assertEquals(
-            "Shield's location service was stopped 10 min ago because the app was swiped away from recent apps.",
+            "Okiddo Kids' location service was stopped 10 min ago because the app was swiped away from recent apps.",
             h.exact,
         )
     }
@@ -69,7 +69,7 @@ class LocationHealthTest {
     fun `mock locations are reported`() {
         val status = LocationStatus(state = "tracking", lastOutcome = "rejected_mock", updatedAtMillis = now)
         val h = locationHealth(true, now, now, goodPerms, status, now)
-        assertTrue(h.exact!!.startsWith("Shield is ignoring fake locations"))
+        assertTrue(h.exact!!.startsWith("Okiddo Kids is ignoring fake locations"))
     }
 
     @Test

@@ -68,7 +68,7 @@ internal fun EmptyApps(filter: AppFilter, query: String, onShowAll: () -> Unit) 
             AnimatedEmpty(
                 anim = Anim.CORGI_BOX,
                 title = "Waiting for app list",
-                body = "Open Shield on the child's phone — its apps appear here.",
+                body = "Open Okiddo Kids on the child's phone — its apps appear here.",
             )
         }
     }

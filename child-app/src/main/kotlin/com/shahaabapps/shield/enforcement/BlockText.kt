@@ -47,8 +47,8 @@ internal fun blockTitle(variant: BlockVariant, label: String): String = when (va
  */
 internal fun blockMessage(variant: BlockVariant, label: String, reason: String): String = when {
     reason == HIDDEN_REASON ->
-        "$label hid its screen from Shield, as a private tab does, so Shield closed it. Open it again and leave the private tab."
-    isPictureBlock(reason) -> "Shield closed $label because of a picture on screen.${reason.removePrefix(PICTURE_REASON)}"
+        "$label hid its screen from Okiddo Kids, as a private tab does, so Okiddo Kids closed it. Open it again and leave the private tab."
+    isPictureBlock(reason) -> "Okiddo Kids closed $label because of a picture on screen.${reason.removePrefix(PICTURE_REASON)}"
     isInstallBlock(reason) ->
         "$label didn't come from the Play Store, so it's closed for now. You can ask your parent for it below."
     reason.startsWith("This new app") -> "$label is new, so it waits for your parent to say yes. You can ask them below."
@@ -84,7 +84,7 @@ internal fun pictureReason(leftMs: Long): String {
 }
 
 /** Why "Close when the screen is hidden" closed an app. */
-internal const val HIDDEN_REASON = "This app's screen is hidden from Shield."
+internal const val HIDDEN_REASON = "This app's screen is hidden from Okiddo Kids."
 
 /** Closed by something Shield saw (a picture, a hidden screen): there is nothing to ask a parent for. */
 internal fun isPictureBlock(reason: String?): Boolean = reason == HIDDEN_REASON || reason?.startsWith(PICTURE_REASON) == true

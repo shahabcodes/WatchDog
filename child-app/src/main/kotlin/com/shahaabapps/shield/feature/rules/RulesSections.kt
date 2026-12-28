@@ -59,13 +59,13 @@ internal fun ProtectionCard(protection: ProtectionSettings) {
     CupertinoCard {
         Locked(
             "Prevent uninstall",
-            "Shield can't be removed without your parent's PIN",
+            "Okiddo Kids can't be removed without your parent's PIN",
             protection.uninstallBlocked,
             divider = true,
         )
         Locked(
-            "Lock Shield's settings",
-            "Keeps the phone's Settings pages that switch Shield off (accessibility, usage access, app info) closed",
+            "Lock Okiddo Kids' settings",
+            "Keeps the phone's Settings pages that switch Okiddo Kids off (accessibility, usage access, app info) closed",
             protection.lockSettings,
             divider = false,
         )

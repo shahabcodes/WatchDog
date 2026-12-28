@@ -39,13 +39,13 @@ object InstallGuide {
     val steps: List<TourStep> = listOf(
         step(
             "installs.enable", "Turn it on",
-            "Switch on \"Block apps from outside the Play Store\". Shield then stops the apps you pick from being " +
+            "Switch on \"Block apps from outside the Play Store\". Okiddo Kids then stops the apps you pick from being " +
                 "installed or updated from outside the Play Store. Play Store installs and updates aren't affected.",
         ),
         step(
             "installs.mode", "Block some, or allow some",
             "Off: only the apps you pick are blocked. On: only the apps you pick can come from outside the Play Store, and every " +
-                "other app is blocked, updates included. Shield and system apps are never blocked.",
+                "other app is blocked, updates included. Okiddo Kids and system apps are never blocked.",
         ),
         step(
             "installs.search", "Find the app",
@@ -64,7 +64,7 @@ object InstallGuide {
         step(
             "installs.note", "What your child sees",
             "\"Install blocked\", with \"Ask to allow it\". Their ask arrives in the bell; " +
-                "approve it and the app can install. Shield needs All-files access and Accessibility on their phone.",
+                "approve it and the app can install. Okiddo Kids needs All-files access and Accessibility on their phone.",
         ),
     )
 }

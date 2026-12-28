@@ -90,7 +90,7 @@ class PhoneLocksStateTest {
         assertNull(state().apps)
         assertNull(state().protection)
 
-        apps.emit(listOf(InstalledApp("z.app", "Zebra"), InstalledApp("shield", "Shield"), InstalledApp("a.app", "apple")))
+        apps.emit(listOf(InstalledApp("z.app", "Zebra"), InstalledApp("shield", "Okiddo Kids"), InstalledApp("a.app", "apple")))
         protection.emit(ProtectionSettings(lockSettings = true))
         runCurrent()
         assertEquals(listOf("apple", "Zebra"), state().apps?.map { it.label })

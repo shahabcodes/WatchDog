@@ -134,7 +134,7 @@ class ScreenshotViewModel @Inject constructor(
                                 if (waiting && millis > newestShotAtRequest) {
                                     fail(
                                         "The screenshot arrived but this phone couldn't open it. On your child's phone, " +
-                                            "open Shield → Me → Settings → Re-sync security, then try again.",
+                                            "open Okiddo Kids → Me → Settings → Re-sync security, then try again.",
                                     )
                                 }
                             }
@@ -181,7 +181,7 @@ class ScreenshotViewModel @Inject constructor(
         timeoutJob = viewModelScope.launch {
             delay(ms)
             if (waiting && _captureState.value is CaptureState.Working) {
-                fail("Couldn't reach the device. Make sure it's online and Shield is running.")
+                fail("Couldn't reach the device. Make sure it's online and Okiddo Kids is running.")
             }
         }
     }

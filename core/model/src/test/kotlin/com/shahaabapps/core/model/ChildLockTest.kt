@@ -58,7 +58,7 @@ class ChildLockTest {
             ChildLocks.describe(ChildLock(kind = ChildLockKind.PROTECTION, protection = it)).first
         }
         assertEquals("Prevent uninstall", titles[ProtectionLock.PREVENT_UNINSTALL])
-        assertEquals("Lock Shield's settings", titles[ProtectionLock.LOCK_SETTINGS])
+        assertEquals("Lock Okiddo Kids' settings", titles[ProtectionLock.LOCK_SETTINGS])
         assertEquals("Block pop-up and split screen", titles[ProtectionLock.BLOCK_POPUPS])
         assertEquals("Block pop-up and split screen", titles[ProtectionLock.BLOCK_POPUPS_FOCUS])
         assertEquals("Block new apps", titles[ProtectionLock.BLOCK_NEW_APPS])

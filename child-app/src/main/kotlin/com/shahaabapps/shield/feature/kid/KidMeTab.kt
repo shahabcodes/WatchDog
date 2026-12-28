@@ -153,7 +153,7 @@ private fun SetupCards() {
     val open = remember(resumes, uninstallWanted) { SetupChecks.openAreas(context, uninstallWanted) }
     // Same name Watch Dog uses when it tells the parent what to fix.
     Text("PROTECTION SETUP", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-    Text("For grown-ups: these keep Shield working on this phone.", color = MUTED, fontSize = 13.sp)
+    Text("For grown-ups: these keep Okiddo Kids working on this phone.", color = MUTED, fontSize = 13.sp)
     // Cards that still need something first, in order of importance; finished ones after.
     SetupArea.entries.sortedBy { it !in open }.forEach { area ->
         key(area) {

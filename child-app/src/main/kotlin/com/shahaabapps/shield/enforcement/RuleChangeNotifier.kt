@@ -97,7 +97,7 @@ internal class RuleChangeNotifier(
             )
         }
         val text = if (lines.size > MAX_LINES) {
-            "Your parent changed ${lines.size} rules. Open Shield to see them."
+            "Your parent changed ${lines.size} rules. Open Okiddo Kids to see them."
         } else {
             lines.joinToString("\n")
         }

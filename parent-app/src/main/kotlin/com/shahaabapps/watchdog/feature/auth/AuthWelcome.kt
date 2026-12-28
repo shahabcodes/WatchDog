@@ -63,7 +63,7 @@ internal fun WelcomeScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
                 Text("I already have an account", color = TITLE_INK, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
             Text(
-                "Setting up a child's phone? Open the Shield app on it.",
+                "Setting up a child's phone? Open the Okiddo Kids app on it.",
                 color = LABEL,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,

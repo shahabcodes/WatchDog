@@ -18,9 +18,9 @@ internal fun restoreDoneTitle(waitMinutes: Int): String =
 internal fun restoreDoneMessage(waitMinutes: Int): String =
     if (waitMinutes > 0)
         "Another parent also supervises this child, so the restore waits about $waitMinutes minutes " +
-            "in case they want to stop it. Keep Shield open on the reinstalled phone; it restarts once when it's done."
+            "in case they want to stop it. Keep Okiddo Kids open on the reinstalled phone; it restarts once when it's done."
     else
-        "The reinstalled phone is becoming this child again, with all its places, rules and history. It takes a minute and Shield " +
+        "The reinstalled phone is becoming this child again, with all its places, rules and history. It takes a minute and Okiddo Kids " +
             "restarts once on that phone."
 
 /** The line under a child's name on a Family card. */

@@ -43,7 +43,7 @@ fun LoadingScreen(modifier: Modifier = Modifier, firstRun: Boolean = true) {
     ) {
         AppLoader(size = 46.dp)
         Text(
-            text = if (firstRun) "Setting up Shield…" else "Loading…",
+            text = if (firstRun) "Setting up Okiddo Kids…" else "Loading…",
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(top = Spacing.md),

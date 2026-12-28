@@ -96,7 +96,7 @@ enum class SetupArea { UNINSTALL, PHONE, BLOCKING, LOCATION, ALERTS, BATTERY }
 enum class PhoneProblem(val title: String, val subtitle: String, val action: String?, val intent: String?) {
     USB_DEBUGGING(
         "USB debugging is on. Turn it off",
-        "A computer could switch Shield off. Developer options → USB debugging",
+        "A computer could switch Okiddo Kids off. Developer options → USB debugging",
         "Open",
         Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
     ),

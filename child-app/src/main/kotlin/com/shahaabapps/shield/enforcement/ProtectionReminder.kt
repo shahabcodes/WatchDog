@@ -36,7 +36,7 @@ object ProtectionReminder {
         if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
             mgr.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "Protection setup", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Shows while Shield's uninstall protection is off." },
+                    .apply { description = "Shows while Okiddo Kids' uninstall protection is off." },
             )
         }
         val tap = PendingIntent.getActivity(
@@ -50,7 +50,7 @@ object ProtectionReminder {
         val text = "Uninstall protection is off. Tap to turn it on."
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle("Finish Shield setup")
+            .setContentTitle("Finish Okiddo Kids setup")
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

@@ -7,7 +7,7 @@ private const val LOCKS_LISTED = 2
 
 /** Title of the "Added on the phone" row, e.g. "2 restrictions added in Shield". */
 internal fun addedLocksTitle(count: Int): String =
-    if (count == 1) "1 restriction added in Shield" else "$count restrictions added in Shield"
+    if (count == 1) "1 restriction added in Okiddo Kids" else "$count restrictions added in Okiddo Kids"
 
 /** Subtitle of the "Added on the phone" row: the first restriction names, then who can remove them. */
 internal fun addedLocksSubtitle(names: List<String>): String =

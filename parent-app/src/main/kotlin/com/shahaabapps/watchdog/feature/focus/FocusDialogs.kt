@@ -53,7 +53,7 @@ internal fun AllowedAppsDialog(
         run {
             if (apps.isEmpty()) {
                 Text(
-                    "No apps yet. Open Shield on the child's phone so its apps appear here.",
+                    "No apps yet. Open Okiddo Kids on the child's phone so its apps appear here.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )

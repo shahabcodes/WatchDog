@@ -48,9 +48,9 @@ fun BatterySetupCard(modifier: Modifier = Modifier) {
                 Text("Background", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
                 StatusChip(text = "Always running", color = AppTheme.colors.success)
             } else {
-                Text("Keep Shield running", style = MaterialTheme.typography.titleMedium)
+                Text("Keep Okiddo Kids running", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Let Shield run in the background so location and app limits keep " +
+                    "Let Okiddo Kids run in the background so location and app limits keep " +
                         "working when the screen is off.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
@@ -66,7 +66,7 @@ fun BatterySetupCard(modifier: Modifier = Modifier) {
             SetupRow(
                 // Not a counted step (no API can check it), so say it's optional.
                 title = "Start when the phone turns on (optional)",
-                subtitle = "Some phones need this turned on in Shield's app settings",
+                subtitle = "Some phones need this turned on in Okiddo Kids' app settings",
                 trailing = { SetupActionButton("Open", onClick = { openAppSettings(context) }) },
             )
         }

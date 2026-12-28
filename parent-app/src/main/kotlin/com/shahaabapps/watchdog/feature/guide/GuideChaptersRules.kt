@@ -40,13 +40,13 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "as 8:00 AM – 11:00 AM. Tap a time to change it, or X to remove the window. With \"Only allow during\" the app works " +
                 "only inside these windows; with \"Block during\" it's off inside them."),
             step("No floating player", "Turn this on to stop the app playing in a small window over other apps " +
-                "(picture-in-picture). Shield closes that window; the app itself still opens full screen."),
+                "(picture-in-picture). Okiddo Kids closes that window; the app itself still opens full screen."),
             step("Check pictures", "Turn this on for apps where your child can come across pictures, such as a browser. " +
                 "While the app is open, the phone itself checks the screen and closes the app when it sees an " +
                 "explicit picture; you get an alert. No picture leaves the phone. It can miss things and can be wrong, and it " +
                 "can't see apps that hide their screen, such as Netflix or private browser tabs."),
             step("Close when the screen is hidden", "Turn this on for a browser to turn off private (incognito) browsing. A " +
-                "browser hides its screen for a private tab, so nothing there can be checked or captured; with this on, Shield " +
+                "browser hides its screen for a private tab, so nothing there can be checked or captured; with this on, Okiddo Kids " +
                 "closes the app when that happens and tells you. Leave it off for other apps: video and banking apps hide their " +
                 "screens too and would keep closing."),
             step("Save or remove", "Tap \"Save\" to send the rule to your child's phone. To clear a rule, tap \"Remove rule\", then " +
@@ -101,15 +101,17 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         id = "protection",
         title = "Protection",
         icon = Icons.Filled.Lock,
-        tagline = "Keep Shield on, and new apps in check.",
+        tagline = "Keep Okiddo Kids on, and new apps in check.",
         whereToFind = "Menu → Rules → Protection",
         steps = listOf(
             step("Prevent uninstall", "Turn on \"Prevent uninstall\", type a \"New removal PIN (15–20 digits)\", and tap \"Save\". Write " +
                 "the PIN down: Okiddo can never show it again, only reset it."),
-            step("Finish on their phone", "On your child's phone, open Shield → Me → \"Uninstall protection\", tap \"Turn on\", then " +
+            step("Finish on their phone", "On your child's phone, open Okiddo Kids → Me → \"Uninstall protection\", tap \"Turn on\", " +
+                "then " +
                 "\"Activate this device admin app\". Until then, the \"Protection incomplete\" card on Home offers \"Ask {child}'s phone " +
                 "to turn it on\"."),
-            step("Lock Shield's settings", "This keeps your child out of the Settings pages that could switch Shield off. Your removal " +
+            step("Lock Okiddo Kids' settings", "This keeps your child out of the Settings pages that could switch Okiddo Kids off. Your " +
+                "removal " +
                 "PIN unlocks them on the phone."),
             step("New apps", "New apps your child installs are closed, or work with a screenshot every minute, until you decide (choose " +
                 "which in Protection). They appear on the child's page under \"NEW APPS TO REVIEW\", where you tap " +
@@ -139,7 +141,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "\"Name A–Z\", \"Name Z–A\" or \"Package\"."),
             step("Add by package name", "For an app that isn't on the phone yet, type its package name (for example com.android.chrome). " +
                 "Then tap \"Allow this package\" or \"Block this package\"."),
-            step("What Shield needs", "Only Accessibility on your child's phone, which Shield's setup already turns on. " +
+            step("What Okiddo Kids needs", "Only Accessibility on your child's phone, which Okiddo Kids' setup already turns on. " +
                 "It needs no access to files."),
         ),
         tip = "Every change saves straight away, so there's no Save button. Installs from a computer over USB can't be stopped, but you " +
@@ -157,16 +159,16 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Places", "You get \"{child} arrived at …\" and \"{child} left …\" for places that have alerts on. The place name is " +
                 "decrypted on your phone, so the server never sees it."),
             step("Requests and new apps", "Requests from your child come with \"Approve\" and \"Not now\" buttons. \"New app on " +
-                "{child}'s phone\" means Shield blocked an app that was just installed."),
+                "{child}'s phone\" means Okiddo Kids blocked an app that was just installed."),
             step("Closed apps", "\"{child} tried to open …\" says which closed app and why, such as \"Bedtime\" or \"Daily limit " +
                 "reached\". You get at most one per app every 10 minutes, with \"tried 4 times\" when your child kept trying. Tap it to " +
                 "see that app's rules. The app's name is decrypted on your phone, so the server never sees it."),
-            step("Protection changes", "\"Shield protection changed on {child}'s phone\" means something was weakened, such as app " +
+            step("Protection changes", "\"Okiddo Kids protection changed on {child}'s phone\" means something was weakened, such as app " +
                 "blocking, the clock, fake GPS or USB debugging. It also comes when a parent's phone (yours or someone else's) is " +
-                "waiting for \"Approve a parent's phone?\" on your child's phone; tapping \"Approve\" in Shield clears it. If that " +
+                "waiting for \"Approve a parent's phone?\" on your child's phone; tapping \"Approve\" in Okiddo Kids clears it. If that " +
                 "wasn't you, someone may have your Okiddo login. While something stays off, \"{child}'s phone isn't fully protected\" " +
                 "reminds you once a day."),
-            step("Check-ins and travel", "\"No contact with {child}'s phone\" means Shield hasn't checked in for 3 hours, and " +
+            step("Check-ins and travel", "\"No contact with {child}'s phone\" means Okiddo Kids hasn't checked in for 3 hours, and " +
                 "\"{child}'s phone is back\" follows when it does. A time-zone alert suggests switching Focus when your child travels."),
             step("Family changes", "You're told when a parent is added or removed, and when a reinstalled phone is restored. These " +
                 "alerts can't be turned off."),
@@ -187,16 +189,17 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Parents of a child", "Tap a child, then \"Parents\" to see every parent account. Yours is marked \"(you)\"."),
             step("Remove another parent", "Tap \"Remove\" next to a parent, then \"Ask to remove\". Nothing changes until it's approved " +
                 "on your child's phone, and every parent is told."),
-            step("Reinstalled Shield?", "Don't add the phone as a new child. On that phone, open Shield and tap \"Reconnecting this " +
+            step("Reinstalled Okiddo Kids?", "Don't add the phone as a new child. On that phone, open Okiddo Kids and tap " +
+                "\"Reconnecting this " +
                 "child's device? Skip setup\" to show its QR code."),
             step("Restore it", "In Okiddo, open Family, tap the child, then \"Bring rules back\" (or \"Bring rules back from a " +
-                "screenshot\") and scan that code. Your child keeps their places, rules and history, and Shield restarts once."),
+                "screenshot\") and scan that code. Your child keeps their places, rules and history, and Okiddo Kids restarts once."),
             step("Restore waiting", "If another parent also looks after this child, the restore waits 30 minutes. During that time, any " +
                 "parent can open the child in Family and tap \"Restore waiting\" to stop it."),
             step("Remove a child", "Tap a child, then \"Remove\", and \"Remove\" again to confirm. This unlinks only your account. " +
-                "If you were the last parent, Shield's restrictions turn off on that phone."),
+                "If you were the last parent, Okiddo Kids' restrictions turn off on that phone."),
         ),
-        tip = "A restore only works once Shield has stopped checking in from the original install, so wait 10 minutes after " +
+        tip = "A restore only works once Okiddo Kids has stopped checking in from the original install, so wait 10 minutes after " +
             "reinstalling. A request to remove a parent expires after 24 hours.",
     ),
     GuideChapter(
@@ -261,13 +264,13 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         id = "child_view",
         title = "What your child sees",
         icon = Icons.Filled.ChildCare,
-        tagline = "Shield, from their side.",
-        whereToFind = "Child's phone → Shield → Home · My time · My apps · Me",
+        tagline = "Okiddo Kids, from their side.",
+        whereToFind = "Child's phone → Okiddo Kids → Home · My time · My apps · Me",
         steps = listOf(
-            step("My apps", "Shield's \"My apps\" tab shows your child which apps are Closed, Has limits (a limit or set hours) and " +
+            step("My apps", "Okiddo Kids' \"My apps\" tab shows your child which apps are Closed, Has limits (a limit or set hours) and " +
                 "With screenshots, and why. From a closed app, \"Ask to use it with screenshots\" asks you to let them use it while " +
                 "you get screenshots."),
-            step("You're protected", "Shield's Home tab shows \"You're protected\", today's screen time and their Focus times."),
+            step("You're protected", "Okiddo Kids' Home tab shows \"You're protected\", today's screen time and their Focus times."),
             step("Block screens", "When a limit, bedtime or school time starts, your child sees a block screen with a button to ask you. " +
                 "If you approve, the app opens again by itself."),
             step("Asking you", "\"Ask for more time\" sends you a request for 30 more minutes (shown when a limit, Bedtime or School " +
@@ -276,12 +279,12 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "\"Sent to your parent. Waiting…\"."),
             step("What you can see", "Their Me tab shows \"WHAT YOUR PARENT CAN SEE\": location, apps and screen time, their screen when " +
                 "you ask, and battery. It also tells them you can't read their messages or see their photos."),
-            step("Locked settings", "With \"Lock Shield's settings\" on, opening those pages sends them back to the home screen with " +
-                "\"Shield settings are locked. Ask a parent to unlock them.\""),
+            step("Locked settings", "With \"Lock Okiddo Kids' settings\" on, opening those pages sends them back to the home screen with " +
+                "\"Okiddo Kids settings are locked. Ask a parent to unlock them.\""),
         ),
-        tip = "To remove Shield, open Me → Protection setup, tap \"Enter PIN\" next to \"Allow removal\" on the \"Uninstall " +
+        tip = "To remove Okiddo Kids, open Me → Protection setup, tap \"Enter PIN\" next to \"Allow removal\" on the \"Uninstall " +
             "protection\" card, and enter your PIN. This gives a 2-minute window and switches off uninstall protection; " +
-            "if Shield isn't removed, tap \"Turn on\" on \"Uninstall protection\" again.",
+            "if Okiddo Kids isn't removed, tap \"Turn on\" on \"Uninstall protection\" again.",
     ),
     GuideChapter(
         id = "troubleshooting",
@@ -292,20 +295,24 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         steps = listOf(
             step("Location unknown", "Check \"LOCATION HEALTH\" on the child's page and fix what it says on your child's phone. Then " +
                 "swipe down on Home."),
-            step("Location or history stuck", "This often happens after reinstalling Okiddo. On your child's phone, open Shield → Me " +
+            step("Location or history stuck", "This often happens after reinstalling Okiddo. On your child's phone, open Okiddo Kids → " +
+                "Me " +
                 "→ Settings → \"Re-sync security\". If the Verify banner shows on Home, \"Reconcile secure link\" on its screen does the " +
                 "same from your phone."),
-            step("A new phone for you", "If you signed in on a new phone, or reinstalled Okiddo (or cleared its data), open Shield on " +
+            step("A new phone for you", "If you signed in on a new phone, or reinstalled Okiddo (or cleared its data), open Okiddo Kids " +
+                "on " +
                 "your child's phone and tap \"Approve\" on \"Approve a parent's phone?\". Until then, your new phone can't see their " +
-                "data. Signing out and back in on the same phone doesn't need a new approval. If Shield asks anyway, update both phones " +
+                "data. Signing out and back in on the same phone doesn't need a new approval. If Okiddo Kids asks anyway, update both " +
+                "phones " +
                 "to the latest version."),
             step("You're offline", "You can keep making changes. The pill says \"Waiting to sync\" while you're offline, then " +
                 "\"Syncing…\" and \"Synced\" once you're back online."),
-            step("Pairing won't work", "Scan the newest code from Shield. If the camera doesn't react, use \"Scan QR from gallery\", or " +
+            step("Pairing won't work", "Scan the newest code from Okiddo Kids. If the camera doesn't react, use \"Scan QR from " +
+                "gallery\", or " +
                 "leave the screen and open it again."),
             step("No alerts arriving", "Allow notifications for Okiddo in Android settings. Then check Diagnostics → \"My account\" " +
                 "to see whether each alert was sent."),
         ),
-        tip = "If Shield was reinstalled on your child's phone, restore it from Family rather than adding a new child.",
+        tip = "If Okiddo Kids was reinstalled on your child's phone, restore it from Family rather than adding a new child.",
     ),
 )

@@ -38,7 +38,7 @@ class DashboardFixesTest {
         val status = LocationStatus(state = "tracking", lastFixMillis = now - 50 * min, updatedAtMillis = now)
         val h = locationHealth(true, now, now - 15 * min, null, status, now)
         assertEquals(
-            "Shield is running, but the phone's last precise location was 50 min ago; the map shows a rougher network " +
+            "Okiddo Kids is running, but the phone's last precise location was 50 min ago; the map shows a rougher network " +
                 "location from 15 min ago. Location (GPS) may be off, or the signal blocked.",
             h.exact,
         )

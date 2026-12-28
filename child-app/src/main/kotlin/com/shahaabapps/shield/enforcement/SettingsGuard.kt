@@ -252,7 +252,7 @@ internal class SettingsGuard(
         if (named && uncoveredLogged.add(page)) {
             Diag.info(
                 "guard",
-                "settings page shows Shield but not covered ($page) exactRow=${scan.exactLabel} " +
+                "settings page shows Okiddo Kids but not covered ($page) exactRow=${scan.exactLabel} " +
                     "switch=${scan.hasSwitch} labelAt=${scan.labelIndex} nodes=${scan.nodes}",
             )
         }

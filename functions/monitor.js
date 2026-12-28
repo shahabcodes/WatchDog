@@ -37,8 +37,8 @@ const GUARD_LABELS = {
   admin: "uninstall protection (device admin) was turned off",
   clockOk: "the date or time was changed by hand",
   gpsGenuine: "a fake-location (mock GPS) app is being used",
-  adbOff: "USB debugging was turned on (a computer can then switch Shield off)",
-  parentKeysOk: "a parent's phone key changed and is waiting for approval on the child's phone (if that wasn't you, someone may have your Watch Dog login)",
+  adbOff: "USB debugging was turned on (a computer can then switch Okiddo Kids off)",
+  parentKeysOk: "a parent's phone key changed and is waiting for approval on the child's phone (if that wasn't you, someone may have your Okiddo login)",
 };
 
 // Protections that stay off until someone turns them back on (the others are
@@ -114,7 +114,7 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
       const p = prev.exists ? prev.data() : {};
       if (p.staleAlerted === true && (await alertSwitches(childId)).noCheckIn) {
         await pairing.notifyParents(parents, `${capitalize(childName)}'s phone is back`,
-          `Shield on ${childName}'s phone is checking in again.`);
+          `Okiddo Kids on ${childName}'s phone is checking in again.`);
       }
       // Time zone: the phone's zone vs the child's home zone (by current offset,
       // so two names for the same offset don't count as travelling).
@@ -144,7 +144,7 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
             parents,
             `${capitalize(childName)}'s phone isn't fully protected`,
             `On ${childName}'s phone, ${missing.map((k) => PERSISTENT_GUARDS[k]).join(", ")} ` +
-              `${missing.length === 1 ? "is" : "are"} off. Open Shield on that phone → Protection setup to turn ` +
+              `${missing.length === 1 ? "is" : "are"} off. Open Okiddo Kids on that phone → Protection setup to turn ` +
               `${missing.length === 1 ? "it" : "them"} on.`,
           );
         }
@@ -171,8 +171,8 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
   if (turnedOff.length > 0) {
     work.push(pairing.notifyParents(
       parents,
-      `Shield protection changed on ${childName}'s phone`,
-      `On ${childName}'s phone, ${turnedOff.join("; ")}. Open Watch Dog to check.`,
+      `Okiddo Kids protection changed on ${childName}'s phone`,
+      `On ${childName}'s phone, ${turnedOff.join("; ")}. Open Okiddo to check.`,
     ));
   }
   // Shield updated, rolled back, or signed with another key (lib/update.js).
@@ -199,7 +199,7 @@ exports.checkStaleChildren = onSchedule("every 15 minutes", async () => {
     await pairing.notifyParents(
       parents,
       `No contact with ${childName}'s phone`,
-      `Shield on ${childName}'s phone hasn't checked in for 3 hours. It may be switched off or out of signal, or Shield may have been removed.`,
+      `Okiddo Kids on ${childName}'s phone hasn't checked in for 3 hours. It may be switched off or out of signal, or Okiddo Kids may have been removed.`,
     ).catch((e) => console.error("checkStaleChildren", e));
   }
 });
@@ -221,7 +221,7 @@ async function promptTravellers() {
       parents,
       `${capitalize(childName)}'s phone is on ${zoneLabel(d.awayZone)} time`,
       `Bedtime and other schedules still follow ${zoneLabel(d.homeZone)} time. ` +
-        `If ${childName} is travelling, open Watch Dog → Focus to switch them to ${zoneLabel(d.awayZone)}.`,
+        `If ${childName} is travelling, open Okiddo → Focus to switch them to ${zoneLabel(d.awayZone)}.`,
     ).catch((e) => console.error("promptTravellers notify", e));
   }
 }

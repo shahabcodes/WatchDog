@@ -41,7 +41,7 @@ internal object SettingsCover {
 
     /** Same look as the block page. [ownLabel] is Shield's name, "Shield" if blank. */
     fun buildView(service: AccessibilityService, ownLabel: String): View {
-        val label = ownLabel.ifBlank { "Shield" }
+        val label = ownLabel.ifBlank { "Okiddo Kids" }
         val root = LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER

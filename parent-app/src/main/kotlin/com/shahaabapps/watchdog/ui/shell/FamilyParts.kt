@@ -108,7 +108,7 @@ internal fun FamilyList(cards: List<FamilyCard>, actions: FamilyActions) {
             }
         }
         Text(
-            "Shield reinstalled on a child's phone? Don't add it as a new child: open the child and tap " +
+            "Okiddo Kids reinstalled on a child's phone? Don't add it as a new child: open the child and tap " +
                 "\"Bring rules back\". Places, rules and history stay.",
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,

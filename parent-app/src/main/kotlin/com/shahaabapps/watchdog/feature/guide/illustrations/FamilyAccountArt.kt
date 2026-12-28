@@ -52,7 +52,7 @@ internal fun AlertsArt(reduced: Boolean, name: String) {
     val items = listOf(
         Triple(Success, "$name arrived at School", "now"),
         Triple(Gold, "$name is asking for more time", "2m"),
-        Triple(Destructive, "Shield protection changed", "5m"),
+        Triple(Destructive, "Okiddo Kids protection changed", "5m"),
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.width(256.dp)) {
         items.forEachIndexed { i, (dot, text, time) ->

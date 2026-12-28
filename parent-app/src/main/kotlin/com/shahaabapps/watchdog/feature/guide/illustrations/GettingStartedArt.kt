@@ -179,7 +179,7 @@ internal fun AddChildArt(reduced: Boolean) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 ShieldMark(Modifier.size(30.dp, 34.dp))
                 Spacer(Modifier.height(6.dp))
-                Text("Shield", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                Text("Okiddo Kids", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

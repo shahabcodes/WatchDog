@@ -25,7 +25,7 @@ class ShieldDeviceAdminReceiver : DeviceAdminReceiver() {
     @Inject lateinit var authRepository: AuthRepository
 
     override fun onDisableRequested(context: Context, intent: Intent): CharSequence =
-        "Turning this off lets Shield be uninstalled. A parent PIN is required to remove protection."
+        "Turning this off lets Okiddo Kids be uninstalled. A parent PIN is required to remove protection."
 
     override fun onDisabled(context: Context, intent: Intent) {
         Diag.warn("admin", "device admin turned OFF")
@@ -62,7 +62,7 @@ object DeviceAdmin {
             putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, component(context))
             putExtra(
                 DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                "Lets Watch Dog stop this app from being uninstalled.",
+                "Lets Okiddo stop this app from being uninstalled.",
             )
         }
 

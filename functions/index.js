@@ -288,7 +288,7 @@ exports.notifyChildLock = onDocumentCreated(
         type: "childLock",
         childId,
         title: `${childName} ${what}`,
-        body: "They added it on their phone in Shield. Tap to see it. Only you can remove it.",
+        body: "They added it on their phone in Okiddo Kids. Tap to see it. Only you can remove it.",
       },
       android: { priority: "high" },
     };
@@ -761,7 +761,7 @@ exports.restoreChild = onCall(async (request) => {
   if (lastBeat && Date.now() - lastBeat.toMillis() < RECONNECT_QUIET_MS) {
     throw new HttpsError(
       "failed-precondition",
-      "Shield is still running on the original phone. Restore is only for a phone where Shield was " +
+      "Okiddo Kids is still running on the original phone. Restore is only for a phone where Okiddo Kids was " +
         "reinstalled. If you just reinstalled it, wait 10 minutes and try again.",
     );
   }
@@ -776,8 +776,8 @@ exports.restoreChild = onCall(async (request) => {
     await issueRestore(oldChildId, newChildId, parentId);
     await pairingInternal.notifyParents(
       parents,
-      `${childName}'s Shield was restored`,
-      `${email} restored ${childName} on a phone where Shield was reinstalled.`,
+      `${childName}'s Okiddo Kids was restored`,
+      `${email} restored ${childName} on a phone where Okiddo Kids was reinstalled.`,
     ).catch((e) => console.error("restore notify", e));
     return { ok: true };
   }
@@ -789,9 +789,9 @@ exports.restoreChild = onCall(async (request) => {
   });
   await pairingInternal.notifyParents(
     parents,
-    `${childName}'s Shield will be restored in 30 minutes`,
-    `${email} is restoring ${childName} on a phone where Shield was reinstalled. ` +
-      "If you didn't expect this, cancel it in Watch Dog → Manage children.",
+    `${childName}'s Okiddo Kids will be restored in 30 minutes`,
+    `${email} is restoring ${childName} on a phone where Okiddo Kids was reinstalled. ` +
+      "If you didn't expect this, cancel it in Okiddo → Manage children.",
   ).catch((e) => console.error("restore notify", e));
   return { ok: true, pendingUntilMillis: readyAt };
 });
@@ -827,7 +827,7 @@ exports.issuePendingRestores = onSchedule("every 5 minutes", async () => {
       if (!parents.includes(parentId) || !n.exists || ((n.get("linkedParents") || []).length > 0)) continue;
       await issueRestore(oldChildId, newChildId, parentId);
       const childName = (o.get("profile") || {}).name || "your child";
-      await pairingInternal.notifyParents(parents, `${childName}'s Shield was restored`,
+      await pairingInternal.notifyParents(parents, `${childName}'s Okiddo Kids was restored`,
         `${childName} was restored on the reinstalled phone.`).catch(() => {});
     } catch (e) {
       console.error("issuePendingRestores", oldChildId, e);

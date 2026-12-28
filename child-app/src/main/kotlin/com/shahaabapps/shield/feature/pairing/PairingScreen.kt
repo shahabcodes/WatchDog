@@ -56,7 +56,7 @@ fun PairingScreen(
         AlertDialog(
             onDismissRequest = { },
             title = { Text("Restoring…") },
-            text = { Text("Your parent is restoring this phone. Shield will restart in a moment.") },
+            text = { Text("Your parent is restoring this phone. Okiddo Kids will restart in a moment.") },
             confirmButton = { },
         )
     }
@@ -76,7 +76,7 @@ fun PairingScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ShieldMark(size = 40.dp)
-            Text("Shield", color = NAVY, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("Okiddo Kids", color = NAVY, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         Text(
             text = "Hi ${child.profile.name.ifBlank { "there" }}!",

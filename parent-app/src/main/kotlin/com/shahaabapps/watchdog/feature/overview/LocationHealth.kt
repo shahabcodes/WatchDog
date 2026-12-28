@@ -78,14 +78,14 @@ internal fun locationHealth(
 /** The location service isn't running, or can't: why, from its own report. */
 private fun serviceCause(s: LocationStatus, now: Long): String? = when {
     s.state == "no_permission" ->
-        "Shield doesn't have location permission on the device, so it can't get a fix."
+        "Okiddo Kids doesn't have location permission on the device, so it can't get a fix."
     s.state == "stopped_app_removed" ->
-        "Shield's location service was stopped ${healthAgo(s.updatedAtMillis, now)} because the app was swiped away from recent " +
+        "Okiddo Kids' location service was stopped ${healthAgo(s.updatedAtMillis, now)} because the app was swiped away from recent " +
             "apps."
     s.state == "stopped" ->
-        "Shield's location service stopped ${healthAgo(s.updatedAtMillis, now)}."
+        "Okiddo Kids' location service stopped ${healthAgo(s.updatedAtMillis, now)}."
     now - s.updatedAtMillis > SERVICE_STALE_MS ->
-        "Shield's location service stopped running ${healthAgo(s.updatedAtMillis, now)} — it was likely closed or killed by the " +
+        "Okiddo Kids' location service stopped running ${healthAgo(s.updatedAtMillis, now)} — it was likely closed or killed by the " +
             "system (battery optimization / task-killer)."
     else -> null
 }
@@ -93,11 +93,11 @@ private fun serviceCause(s: LocationStatus, now: Long): String? = when {
 /** The service runs: what its last fix did (rejected, unsent, stale or fine). */
 private fun fixCause(s: LocationStatus, locationTimestampMillis: Long, now: Long): String? = when {
     s.lastOutcome == "rejected_mock" ->
-        "Shield is ignoring fake locations: a mock-GPS app on the phone is feeding made-up positions."
+        "Okiddo Kids is ignoring fake locations: a mock-GPS app on the phone is feeding made-up positions."
     s.lastOutcome == "write_failed" ->
-        "Shield has a location fix but can't send it to you — a network or write error. Check the child's internet."
+        "Okiddo Kids has a location fix but can't send it to you — a network or write error. Check the child's internet."
     s.lastOutcome == "rejected_low_accuracy" && (now - s.lastPublishMillis) > FIX_STALE_MS ->
-        "Shield is getting locations but they're too rough to trust (last within about ${s.lastAccuracyMeters.toInt()} m) — " +
+        "Okiddo Kids is getting locations but they're too rough to trust (last within about ${s.lastAccuracyMeters.toInt()} m) — " +
             "usually weak signal indoors or power-saving GPS."
     s.lastFixMillis > 0 && (now - s.lastFixMillis) > FIX_STALE_MS ->
         staleFixCause(s.lastFixMillis, locationTimestampMillis, now)
@@ -112,7 +112,7 @@ private fun fixCause(s: LocationStatus, locationTimestampMillis: Long, now: Long
  * card don't read as a contradiction.
  */
 private fun staleFixCause(lastFixMillis: Long, locationTimestampMillis: Long, now: Long): String {
-    val precise = "Shield is running, but the phone's last precise location was ${healthAgo(lastFixMillis, now)}"
+    val precise = "Okiddo Kids is running, but the phone's last precise location was ${healthAgo(lastFixMillis, now)}"
     val newerOnMap = locationTimestampMillis > lastFixMillis + MINUTE_MS
     return if (newerOnMap) {
         "$precise; the map shows a rougher network location from ${healthAgo(locationTimestampMillis, now)}. Location (GPS) " +
@@ -142,11 +142,11 @@ private fun permissionHints(p: DevicePermissions, skipPermissionRows: Boolean): 
     if (!p.locationAlways && !skipPermissionRows) add(LOCATION_ALWAYS_HINT)
     if (p.powerSaveMode) add("Battery saver is on, so it can pause background location.")
     if (!p.batteryUnrestricted && !skipPermissionRows) add(BATTERY_HINT)
-    if (p.backgroundRestricted) add("Background activity is restricted for Shield.")
+    if (p.backgroundRestricted) add("Background activity is restricted for Okiddo Kids.")
 }
 
 private const val LOCATION_ALWAYS_HINT = "Location isn't allowed “all the time”, so it can't update in the background."
-private const val BATTERY_HINT = "Shield may be stopped when the screen is off (battery limits are on for it)."
+private const val BATTERY_HINT = "Okiddo Kids may be stopped when the screen is off (battery limits are on for it)."
 
 /**
  * Why the child's location may be stale. On the dashboard ([onOpenDetails] set)
@@ -189,7 +189,8 @@ internal fun LocationHealthCard(
             }
             if (!healthy && (exact != null || hints.isNotEmpty())) {
                 Text(
-                    "Fix on the child's phone: open Shield, allow location “all the time”, turn off battery saver, and set Shield to " +
+                    "Fix on the child's phone: open Okiddo Kids, allow location “all the time”, turn off battery saver, and set Okiddo " +
+                        "Kids to " +
                         "unrestricted battery.",
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,

@@ -5,7 +5,7 @@ const { updateAlerts } = require("../lib/update");
 const KEY_A = "e61d077c";
 const KEY_B = "0badc0de";
 
-describe("Shield update alerts", () => {
+describe("Okiddo Kids update alerts", () => {
   it("says nothing the first time a phone reports its version", () => {
     assert.deepEqual(updateAlerts({}, { ver: 406, vn: "0.1.406", sig: KEY_A, rc: false }, "Leo"), []);
     assert.deepEqual(updateAlerts(undefined, undefined, "Leo"), []);
@@ -18,7 +18,7 @@ describe("Shield update alerts", () => {
     const [alert, ...rest] = updateAlerts(
       { ver: 406, vn: "0.1.406", sig: KEY_A }, { ver: 407, vn: "0.1.407", sig: KEY_A, rc: false }, "Leo");
     assert.equal(rest.length, 0);
-    assert.equal(alert.title, "Shield was updated on Leo's phone");
+    assert.equal(alert.title, "Okiddo Kids was updated on Leo's phone");
     assert.match(alert.body, /0\.1\.407 \(was 0\.1\.406\)/);
     assert.match(alert.body, /does not change how restrictions work/);
   });
@@ -29,7 +29,7 @@ describe("Shield update alerts", () => {
       assert.match(alert.body, /was build 406/);
     }
   });
-  it("warns when Shield goes back to an older version", () => {
+  it("warns when Okiddo Kids goes back to an older version", () => {
     const [alert] = updateAlerts({ ver: 406, vn: "0.1.406" }, { ver: 403, vn: "0.1.403", rc: false }, "Leo");
     assert.match(alert.title, /older version/);
   });

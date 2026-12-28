@@ -61,7 +61,7 @@ fun ProtectionSetupCard(
                 // Watch Dog's name for it ("Uninstall protection is off"); device admin is how.
                 Text("Uninstall protection", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Your parent turned this on. Turn on device admin so Shield can't be removed.",
+                    "Your parent turned this on. Turn on device admin so Okiddo Kids can't be removed.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )

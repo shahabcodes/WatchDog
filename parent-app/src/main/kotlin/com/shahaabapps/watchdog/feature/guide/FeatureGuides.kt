@@ -49,9 +49,11 @@ object FeatureGuides {
     private val extra: Map<String, TourStep> = listOf(
         step(HOME, "home.settings", "Settings", "Appearance, map style, your account and signing out."),
         // Protection sheet
-        step(RULES, "prot.uninstall", "Prevent uninstall", "Switch it on and set a removal PIN: Shield then can't be removed without it. " +
+        step(RULES, "prot.uninstall", "Prevent uninstall", "Switch it on and set a removal PIN: Okiddo Kids then can't be removed " +
+            "without it. " +
             "Keep the PIN somewhere safe.", scene = "home.protection"),
-        step(RULES, "prot.lock", "Lock Shield's settings", "Keeps your child out of the Settings pages that switch Shield off. Pages for " +
+        step(RULES, "prot.lock", "Lock Okiddo Kids' settings", "Keeps your child out of the Settings pages that switch Okiddo Kids off. " +
+            "Pages for " +
             "permissions you request from Okiddo still open, until they're granted.", scene = "home.protection"),
         step(RULES, "prot.newApps", "New apps", "Choose what happens to apps your child installs: closed or open with " +
             "screenshots until you review them, or allowed. \"Apps from outside the Play Store\" blocks sideloaded installs and " +
@@ -69,7 +71,7 @@ object FeatureGuides {
             "explains the problem and how to fix it on their phone; problems also show on the child's page."),
         step(PHONE_SCREEN, "phone.tracking", "Location tracking", "\"Saver\", \"Balanced\" or \"High\". \"Balanced\" is recommended: " +
             "precise while moving, light on battery when still."),
-        step(PHONE_SCREEN, "phone.permissions", "Permissions", "What Shield is allowed to do on their phone. Tap \"Request\" on a " +
+        step(PHONE_SCREEN, "phone.permissions", "Permissions", "What Okiddo Kids is allowed to do on their phone. Tap \"Request\" on a " +
             "missing one: your child gets a notification that opens the right setting."),
         // Bell: the ask card's controls (one card, three steps)
         step(ALERTS, "alerts.request", id = "alerts.approve", title = "Approve", text = "One tap gives what your child asked for, or 30 " +

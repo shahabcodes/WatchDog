@@ -24,11 +24,13 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "A guiding light for your family.",
         whereToFind = "Menu → Home · Apps · Rules · Inbox · Map · Family",
         steps = listOf(
-            step("Two apps, one family", "Okiddo is your app. Your child's phone runs a separate app called Shield. Shield reports " +
+            step("Two apps, one family", "Okiddo is your app. Your child's phone runs a separate app called Okiddo Kids. Okiddo Kids " +
+                "reports " +
                 "location and screen time, and applies the rules you set here."),
             step("Private by design", "Place names and locations, routes, app lists, rules and focus schedules are end-to-end encrypted. " +
-                "Only Okiddo and Shield on your family's phones can read them, not the server."),
-            step("Their phone has the final say", "Nothing links until someone holding your child's phone taps \"Approve\" in Shield. " +
+                "Only Okiddo and Okiddo Kids on your family's phones can read them, not the server."),
+            step("Their phone has the final say", "Nothing links until someone holding your child's phone taps \"Approve\" in Okiddo " +
+                "Kids. " +
                 "The same applies when a parent is added or removed, or when you sign in on a new phone or reinstall Okiddo. Signing " +
                 "out and back in on the same phone doesn't need a new approval."),
             step("Getting around", "Tap \"Menu\" at the bottom. \"Home\" shows the whole family, \"Apps\" screen time and app rules, " +
@@ -67,16 +69,20 @@ internal val startChapters: List<GuideChapter> = listOf(
         id = "add_child",
         title = "Add your child",
         icon = Icons.Filled.QrCodeScanner,
-        tagline = "Scan Shield's code, then approve on their phone.",
+        tagline = "Scan Okiddo Kids' code, then approve on their phone.",
         whereToFind = "Menu → Family → Add a child",
         steps = listOf(
-            step("Start on your child's phone", "Install Shield on your child's phone and open it. On \"Set Up Profile\", enter their " +
-                "name and tap \"Continue\". Shield then shows a pairing QR code."),
-            step("Scan the code", "The first time, \"Pair your child's phone\" opens by itself after your profile. Hold Shield's code " +
+            step("Start on your child's phone", "Install Okiddo Kids on your child's phone and open it. On \"Set Up Profile\", enter " +
+                "their " +
+                "name and tap \"Continue\". Okiddo Kids then shows a pairing QR code."),
+            step("Scan the code", "The first time, \"Pair your child's phone\" opens by itself after your profile. Hold Okiddo Kids' " +
+                "code " +
                 "inside the frame. If the camera is blocked, tap \"Enable camera\"."),
-            step("Or use a screenshot", "Tap \"Scan QR from gallery\" and pick a picture of Shield's code, for example a screenshot your " +
+            step("Or use a screenshot", "Tap \"Scan QR from gallery\" and pick a picture of Okiddo Kids' code, for example a screenshot " +
+                "your " +
                 "child sent you."),
-            step("Approve on their phone", "\"Almost done\" means Shield is asking to connect your account. On your child's phone, tap " +
+            step("Approve on their phone", "\"Almost done\" means Okiddo Kids is asking to connect your account. On your child's phone, " +
+                "tap " +
                 "\"Approve\" on \"Connect a parent?\" within 15 minutes."),
             step("All set", "Once their phone approves, you see \"ALL SET\" and that your child is connected. Tap \"Go to the " +
                 "dashboard\" to go to Home."),
@@ -90,21 +96,23 @@ internal val startChapters: List<GuideChapter> = listOf(
         id = "child_phone",
         title = "Set up your child's phone",
         icon = Icons.Filled.PhoneAndroid,
-        tagline = "Give Shield what it needs to work.",
-        whereToFind = "Child's phone → Shield → Me → Protection setup",
+        tagline = "Give Okiddo Kids what it needs to work.",
+        whereToFind = "Child's phone → Okiddo Kids → Me → Protection setup",
         steps = listOf(
-            step("Finish setup", "Under \"Finish setup\", tap \"Turn on\" for \"Usage access\" and for \"Accessibility (Shield)\". These " +
+            step("Finish setup", "Under \"Finish setup\", tap \"Turn on\" for \"Usage access\" and for \"Accessibility (Okiddo Kids)\". " +
+                "These " +
                 "turn on screen time, app blocking and screen capture."),
             step("Enable places", "Allow location, then choose \"Allow all the time\", so places and live location work."),
-            step("Keep Shield running", "Tap \"Allow\" for \"Unrestricted battery\". On some phones, also tap \"Open\" for \"Start when " +
+            step("Keep Okiddo Kids running", "Tap \"Allow\" for \"Unrestricted battery\". On some phones, also tap \"Open\" for \"Start " +
+                "when " +
                 "the phone turns on\"."),
             step("Enable alerts", "Allow notifications. Turn on the optional \"Full-screen ring alarm\" too, so a ring fills the screen."),
             step("Uninstall protection", "After you turn on Prevent uninstall in Okiddo, tap \"Turn on\" under " +
                 "\"Uninstall protection\", then \"Activate this device admin app\"."),
             step("Answer approval requests", "\"Connect a parent?\", \"Approve a parent's phone?\" and \"Remove a parent?\" only appear " +
-                "while Shield is open. Nothing changes until someone taps there."),
+                "while Okiddo Kids is open. Nothing changes until someone taps there."),
         ),
-        tip = "\"Protection setup\" is this list on Shield's Me tab. After a restore, go through this list again.",
+        tip = "\"Protection setup\" is this list on Okiddo Kids' Me tab. After a restore, go through this list again.",
     ),
     GuideChapter(
         id = "home",
@@ -120,11 +128,12 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "more. Adding and removing children is in \"Family\"."),
             step("Inbox", "Tap the bell at the top right of a child's page to open their asks and place alerts."),
             step("Pull to refresh", "Swipe down from the top of Home to ask your children's phones for a fresh location."),
-            step("Finish securing this connection", "If you see this banner, tap \"Verify\". On your child's phone, open Shield → Me → " +
+            step("Finish securing this connection", "If you see this banner, tap \"Verify\". On your child's phone, open Okiddo Kids → " +
+                "Me → " +
                 "Settings → \"Show secure code\", then scan that code. The banner goes away once the connection is verified."),
             step("Protection incomplete", "This red card appears when something is wrong on your child's phone, such as app blocking " +
                 "switched off or a fake-location app in use. Missing permissions (app blocking, screen-time tracking, uninstall " +
-                "protection) are fixed in Shield → Me → Protection setup on their phone. For the others, use the phone's own " +
+                "protection) are fixed in Okiddo Kids → Me → Protection setup on their phone. For the others, use the phone's own " +
                 "Settings: set the " +
                 "date and time to automatic, uninstall the fake-location app, or turn off Developer options → USB debugging."),
         ),
@@ -147,7 +156,7 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "second, and the new location may arrive a little later."),
             step("Focus times", "Tap \"Focus times\" to edit the Bedtime and School schedules."),
         ),
-        tip = "Ring and Refresh only work while your child's phone is online and Shield is running. Okiddo doesn't show whether a " +
+        tip = "Ring and Refresh only work while your child's phone is online and Okiddo Kids is running. Okiddo doesn't show whether a " +
             "ring was delivered. For a full-screen ring, \"Full-screen alarm\" must be on under Permissions.",
     ),
     GuideChapter(
@@ -167,11 +176,12 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "peak reading and a chart. Tap the header to see each reading."),
             step("Location tracking", "Pick \"Saver\", \"Balanced\" or \"High\". \"Balanced\" is recommended: precise while moving and " +
                 "light on battery when still. Your choice saves straight away."),
-            step("Permissions on their phone", "Each row shows what Shield is allowed to do, with a green tick or an orange warning. Tap " +
+            step("Permissions on their phone", "Each row shows what Okiddo Kids is allowed to do, with a green tick or an orange " +
+                "warning. Tap " +
                 "\"Request\" on a missing permission. Your child gets an \"Action needed\" notification that opens the right setting."),
         ),
         tip = "\"Online\" means the phone checked in within the last 5 minutes; otherwise the child's page says when it was last seen. " +
-            "Shield checks in about every 2 minutes.",
+            "Okiddo Kids checks in about every 2 minutes.",
     ),
     GuideChapter(
         id = "screen_capture",
@@ -183,7 +193,7 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Capture", "Tap \"Capture\". You'll see \"Waking the device…\", then \"Capturing the screen…\" and \"Receiving…\", and " +
                 "then the new picture appears."),
             step("If nothing arrives", "A red message explains why, for example \"Couldn't reach the device. Make sure it's online and " +
-                "Shield is running.\" Tap \"Tap to try again\"."),
+                "Okiddo Kids is running.\" Tap \"Tap to try again\"."),
             step("Browse", "Swipe the strip of thumbnails, which starts with the newest. Tap one to open it full screen. Pinch or " +
                 "double-tap to zoom, and swipe to move between pictures."),
             step("Save, share or delete", "In the full-screen view, use the download, share or bin icon. Under the thumbnails, \"Save " +
@@ -191,7 +201,8 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Where they're kept", "Screenshots are kept only on this phone and are deleted after 14 days. Uninstalling Okiddo or " +
                 "clearing its data loses them. Copies you saved to the Gallery stay there."),
         ),
-        tip = "Capture only works when Accessibility is on for Shield and your child's phone runs Android 11 or newer. Your child isn't " +
+        tip = "Capture only works when Accessibility is on for Okiddo Kids and your child's phone runs Android 11 or newer. Your child " +
+            "isn't " +
             "notified when you capture. The bin icon in the full-screen view deletes without asking first.",
     ),
     GuideChapter(
@@ -248,7 +259,7 @@ internal val startChapters: List<GuideChapter> = listOf(
         whereToFind = "Menu → Apps",
         steps = listOf(
             step("Today's total", "The top of the screen shows today's screen time for the child picked in the row above. It " +
-                "updates as Shield reports usage."),
+                "updates as Okiddo Kids reports usage."),
             step("Filter", "Show \"All\", or only \"With limits\" (a daily limit or hours), \"Closed\" or \"With screenshots\" apps."),
             step("Find an app", "Type in \"Search apps\", or sort the list with \"Used time\", \"Name\" or \"Installed on\". \"Installed " +
                 "on\" also shows each app's install date."),
@@ -256,7 +267,8 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "marks an app that sends you screenshots. Tap a row for its limit, hours and more."),
             step("On the child's page too", "A child's page shows \"Time left today\" and the apps with a limit. \"THIS " +
                 "WEEK\" shows a 7-day chart with the daily average."),
-            step("Empty list?", "If you see \"Waiting for app list\", open Shield on your child's phone so it sends its list of apps."),
+            step("Empty list?", "If you see \"Waiting for app list\", open Okiddo Kids on your child's phone so it sends its list of " +
+                "apps."),
         ),
         tip = "Tap any app to give it a rule. The next chapter shows how.",
     ),

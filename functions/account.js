@@ -89,7 +89,7 @@ function makeDeleteAccount(bucket) {
     const own = await db().doc(`children/${uid}`).get();
     if (own.exists && (own.get("linkedParents") || []).length > 0) {
       throw new HttpsError("permission-denied",
-        "This phone is supervised. Only a parent can remove it, from Watch Dog.");
+        "This phone is supervised. Only a parent can remove it, from Okiddo.");
     }
     if (!pairing.isAnonymous(request.auth) && !signedInRecently(request.auth.token, Date.now())) {
       throw new HttpsError("failed-precondition", "Confirm your password again to delete your account.");

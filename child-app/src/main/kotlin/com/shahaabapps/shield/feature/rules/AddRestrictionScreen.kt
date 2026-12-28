@@ -71,7 +71,7 @@ fun AddedOnPhoneSection(state: PhoneLocksState, onAdd: () -> Unit) {
         )
     }
     Text(
-        "You can add limits to this phone yourself. They can't be undone here: only your parent can remove them, in Watch Dog.",
+        "You can add limits to this phone yourself. They can't be undone here: only your parent can remove them, in Okiddo.",
         style = MaterialTheme.typography.bodySmall,
         color = AppTheme.colors.secondaryLabel,
         modifier = Modifier.padding(horizontal = Spacing.md),
@@ -183,7 +183,7 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
         val close = { pending = null }
         AppDialog(onDismiss = close, title = "Already on", confirmText = "OK", onConfirm = close, dismissText = null) {
             Text(
-                "\"$title\" is already on this phone, the same or stricter. Only your parent can remove it, in Watch Dog.",
+                "\"$title\" is already on this phone, the same or stricter. Only your parent can remove it, in Okiddo.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -192,7 +192,7 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
         val (title, detail) = ChildLocks.describe(lock)
         ConfirmDialog(
             title = "$title?",
-            message = "$detail.\n\nYou can't undo this on this phone. Only your parent can remove it, in Watch Dog.",
+            message = "$detail.\n\nYou can't undo this on this phone. Only your parent can remove it, in Okiddo.",
             confirmText = if (saving) "Adding…" else "Add it",
             destructive = false,
             onDismiss = { if (!saving) pending = null },

@@ -86,7 +86,7 @@ internal fun ConnectedChildScreen(childName: String?, onContinue: () -> Unit, on
                 textAlign = TextAlign.Center,
             )
             Text(
-                "Shield is running on their phone. You can adjust their rules any time.",
+                "Okiddo Kids is running on their phone. You can adjust their rules any time.",
                 color = subtitle,
                 fontSize = 15.sp,
                 textAlign = TextAlign.Center,

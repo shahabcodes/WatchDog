@@ -152,8 +152,8 @@ internal fun PermissionsCard(
                     neutral = !perms.adminActive && !uninstallWanted,
                     detail = when {
                         perms.adminActive -> "On"
-                        !uninstallWanted -> "Not in use: turned off in Protection — Shield can be uninstalled"
-                        else -> "Off — Shield can be uninstalled"
+                        !uninstallWanted -> "Not in use: turned off in Protection — Okiddo Kids can be uninstalled"
+                        else -> "Off — Okiddo Kids can be uninstalled"
                     },
                     permKey = "admin",
                     onRequest = onRequest,
@@ -186,7 +186,7 @@ internal fun PermissionsCard(
                     Icons.Filled.BatteryStd,
                     "Unrestricted battery",
                     perms.batteryUnrestricted,
-                    if (perms.batteryUnrestricted) "On" else "Off — Shield may be stopped when the screen is off",
+                    if (perms.batteryUnrestricted) "On" else "Off — Okiddo Kids may be stopped when the screen is off",
                     "battery",
                     onRequest,
                 )

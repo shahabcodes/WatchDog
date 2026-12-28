@@ -107,7 +107,7 @@ internal fun ManageChildrenScreen(
         pendingReconnectId = childId
         scanLauncher.launch(
             ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt("Scan the code on the reinstalled Shield").setBeepEnabled(false)
+                .setPrompt("Scan the code on the reinstalled Okiddo Kids").setBeepEnabled(false)
                 .setOrientationLocked(false),
         )
     }
@@ -156,7 +156,8 @@ internal fun ManageChildrenScreen(
     confirm?.let { child ->
         ConfirmDialog(
             title = "Remove ${child.profile.name.ifBlank { "this child" }}?",
-            message = "This unlinks your account from this phone. If you're its last parent, Shield's restrictions turn off and it shows " +
+            message = "This unlinks your account from this phone. If you're its last parent, Okiddo Kids' restrictions turn off and it " +
+                "shows " +
                 "as no longer supervised. You can re-pair anytime.",
             confirmText = "Remove",
             onConfirm = { onRemove(child.childId); confirm = null },

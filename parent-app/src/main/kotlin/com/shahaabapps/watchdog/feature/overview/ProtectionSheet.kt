@@ -179,7 +179,7 @@ private fun ProtectionEditor(
         CupertinoCard(modifier = Modifier.tourTarget("prot.uninstall")) {
             CupertinoListRow(
                 title = "Prevent uninstall",
-                subtitle = "Shield can't be removed without the PIN",
+                subtitle = "Okiddo Kids can't be removed without the PIN",
                 showDivider = false,
                 trailing = { CupertinoSwitch(checked = blocked, onCheckedChange = { blocked = it }) },
             )
@@ -235,8 +235,8 @@ private fun ProtectionEditor(
         }
         CupertinoCard(modifier = Modifier.tourTarget("prot.lock")) {
             CupertinoListRow(
-                title = "Lock Shield's settings",
-                subtitle = "Keeps your child out of the phone's Settings pages that switch Shield off " +
+                title = "Lock Okiddo Kids' settings",
+                subtitle = "Keeps your child out of the phone's Settings pages that switch Okiddo Kids off " +
                     "(accessibility, usage access, app info). The removal PIN unlocks them on the phone.",
                 showDivider = false,
                 trailing = { CupertinoSwitch(checked = lockSettings, onCheckedChange = { lockSettings = it }) },

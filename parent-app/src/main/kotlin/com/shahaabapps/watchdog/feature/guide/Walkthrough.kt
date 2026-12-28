@@ -61,16 +61,18 @@ object Walkthrough {
         step(HOME, "focus.save", "Save", "Sends both to your child's phone.", scene = "home.focus"),
 
         // ---- The rest of a child's page ----
-        step(HOME, "home.verify", "Finish securing", "Tap \"Verify\", then scan the code from Shield → Me → Settings → \"Show secure " +
+        step(HOME, "home.verify", "Finish securing", "Tap \"Verify\", then scan the code from Okiddo Kids → Me → Settings → \"Show " +
+            "secure " +
             "code\" on your child's phone. The banner names the phone and goes once it's verified."),
         step(HOME, "home.protectionIncomplete", "Protection incomplete", "Appears when something is off on your child's phone, like app " +
-            "blocking or a fake-location app. Most fixes are in Shield → Me → Protection setup."),
-        step(HOME, "home.phone", "Their phone", "Battery, temperature, location health, tracking mode and Shield's permissions. Tap it " +
+            "blocking or a fake-location app. Most fixes are in Okiddo Kids → Me → Protection setup."),
+        step(HOME, "home.phone", "Their phone", "Battery, temperature, location health, tracking mode and Okiddo Kids' permissions. Tap " +
+            "it " +
             "for the details; anything wrong with location also shows on the child's page."),
         step(HOME, "home.pendingApps", "New apps to review", "New apps are closed or open with screenshots (your choice in " +
             "Protection) until you decide. Tap \"Keep screenshots on\", \"Allow\" or \"Block\"."),
         step(HOME, "shot.capture", "See their screen", "Tap \"Capture\" for a snapshot of what's on their screen now. It needs the phone " +
-            "online and Accessibility on for Shield."),
+            "online and Accessibility on for Okiddo Kids."),
         step(HOME, "shot.gallery", "Your screenshots", "Tap one to open it full screen. \"Save all\" copies them to Pictures/WatchDog; " +
             "they're kept on this phone for 14 days."),
         step(HOME, "home.week", "This week", "A 7-day screen-time chart with the daily average."),
@@ -80,7 +82,8 @@ object Walkthrough {
 
         // ---- Rules ----
         step(RULES, "home.focusCard", "Focus times", "Your Bedtime and School schedules at a glance. Tap to edit them."),
-        step(RULES, "home.protection", "Prevent uninstall", "Set a removal PIN so Shield can't be removed, lock Shield's settings, " +
+        step(RULES, "home.protection", "Prevent uninstall", "Set a removal PIN so Okiddo Kids can't be removed, lock Okiddo Kids' " +
+            "settings, " +
             "choose what happens to new apps (including installs from outside the Play Store), and pick your safety alerts."),
 
         // ---- Map ----
@@ -108,13 +111,13 @@ object Walkthrough {
 
         // ---- Activity ----
         step(ACTIVITY, "activity.total", "Screen time today", "Today's total for the child picked in the row above, updated as " +
-            "Shield reports usage."),
+            "Okiddo Kids reports usage."),
         step(ACTIVITY, "activity.search", "Find an app", "Type in \"Search apps\" to find one by name."),
         step(ACTIVITY, "activity.sort", "Sort the list", "Sort by \"Used time\", \"Name\" or \"Installed on\", which also shows each " +
             "app's install date."),
         step(ACTIVITY, "activity.app", "Apps and rules", "Each row shows today's time and what is left. The switch blocks an app or " +
             "opens it again; tap the row for its limit, hours and more."),
-        step(ACTIVITY, "activity.waiting", "Waiting for apps", "Open Shield on your child's phone so it sends its list of apps."),
+        step(ACTIVITY, "activity.waiting", "Waiting for apps", "Open Okiddo Kids on your child's phone so it sends its list of apps."),
         step(ACTIVITY, "rule.block", "Open, or not", "Open follows the limit and hours. With screenshots also sends you " +
             "screenshots at random moments while it's open. Switch Open off and the app can't be opened.", scene = "activity.rule"),
         step(ACTIVITY, "rule.limit", "Time a day", "The most time per day, from \"15m\" to \"3h\", or \"No limit\".",
@@ -137,7 +140,7 @@ object Walkthrough {
         // ---- Your children sheet ----
         step(HOME, "sheet.child", "Your children", "Tap a child to switch the whole app to them. The tick marks who you're " +
             "viewing.", scene = "home.sheet"),
-        step(HOME, "sheet.add", "Add child", "Pair another phone by scanning its Shield code.", scene = "home.sheet"),
+        step(HOME, "sheet.add", "Add child", "Pair another phone by scanning its Okiddo Kids code.", scene = "home.sheet"),
         step(HOME, "sheet.manage", "Manage children", "Parents, restoring a reinstalled phone, and removing a " +
             "child.", scene = "home.sheet"),
         step(HOME, "sheet.guide", "App guide", "Opens the readable guide. Each chapter has \"Show me\" to walk you through that screen, " +
@@ -150,11 +153,13 @@ object Walkthrough {
             "a child for their picture, name, parents, restoring a reinstalled phone, and removing them."),
         step(MANAGE, "menu.parents", "Parents", "Every parent account for this child; yours is marked \"(you)\". Removing a parent needs " +
             "approval on your child's phone.", scene = "manage.menu"),
-        step(MANAGE, "menu.restoreScan", "Bring rules back", "Shield reinstalled? Don't add a new child: scan its code here and they " +
+        step(MANAGE, "menu.restoreScan", "Bring rules back", "Okiddo Kids reinstalled? Don't add a new child: scan its code here and " +
+            "they " +
             "keep their places, rules and history.", scene = "manage.menu"),
-        step(MANAGE, "menu.restoreGallery", "From a screenshot", "The same restore, from a screenshot of Shield's " +
+        step(MANAGE, "menu.restoreGallery", "From a screenshot", "The same restore, from a screenshot of Okiddo Kids' " +
             "code.", scene = "manage.menu"),
-        step(MANAGE, "menu.remove", "Remove", "Unlinks only your account. If you were the last parent, Shield's restrictions turn off on " +
+        step(MANAGE, "menu.remove", "Remove", "Unlinks only your account. If you were the last parent, Okiddo Kids' restrictions turn " +
+            "off on " +
             "that phone.", scene = "manage.menu"),
         step(MANAGE, "manage.restoreWaiting", "Restore waiting", "With another parent, a restore waits 30 minutes. Any parent can tap " +
             "here to cancel it.", scene = "manage.menu"),

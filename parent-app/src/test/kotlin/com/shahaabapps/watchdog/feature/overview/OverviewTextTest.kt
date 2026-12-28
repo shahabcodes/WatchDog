@@ -8,8 +8,8 @@ class OverviewTextTest {
 
     @Test
     fun addedLocksTitle_singularAndPlural() {
-        assertEquals("1 restriction added in Shield", addedLocksTitle(1))
-        assertEquals("3 restrictions added in Shield", addedLocksTitle(3))
+        assertEquals("1 restriction added in Okiddo Kids", addedLocksTitle(1))
+        assertEquals("3 restrictions added in Okiddo Kids", addedLocksTitle(3))
     }
 
     @Test

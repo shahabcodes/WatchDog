@@ -129,7 +129,7 @@ fun WatchShotsScreen(
                 AnimatedEmpty(
                     anim = Anim.CAMERA,
                     title = "No screenshots yet",
-                    body = "They arrive while your child uses an app with screenshots on and Shield is up to date. " +
+                    body = "They arrive while your child uses an app with screenshots on and Okiddo Kids is up to date. " +
                         "Each one stays on the server for 3 days, so open Okiddo at least that often.",
                 )
             }

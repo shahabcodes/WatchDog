@@ -62,7 +62,7 @@ fun PaywallScreen(viewModel: PaywallViewModel) {
             style = MaterialTheme.typography.bodyLarge,
         )
         Text(
-            "Until then, Shield keeps applying the rules you already set on your child's phone. Nothing is switched off.",
+            "Until then, Okiddo Kids keeps applying the rules you already set on your child's phone. Nothing is switched off.",
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
         )

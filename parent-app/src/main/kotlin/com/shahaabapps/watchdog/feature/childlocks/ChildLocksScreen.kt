@@ -68,7 +68,7 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             Text(
-                "Your child added these in Shield. They apply on top of your rules (the stricter one counts), " +
+                "Your child added these in Okiddo Kids. They apply on top of your rules (the stricter one counts), " +
                     "and only a parent can remove them.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = AppTheme.colors.secondaryLabel,

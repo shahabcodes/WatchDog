@@ -136,7 +136,7 @@ internal fun AddChildScreen(
                         color = Color.White,
                     )
                     Text(
-                        "On the child's phone, open Shield and show its code. Point your camera at it.",
+                        "On the child's phone, open Okiddo Kids and show its code. Point your camera at it.",
                         fontSize = 14.sp,
                         color = subtitle,
                     )
@@ -168,7 +168,7 @@ internal fun AddChildScreen(
                     fontWeight = FontWeight.ExtraBold,
                 )
                 Text(
-                    "On your child's phone, Shield is asking to connect your account. Tap Approve there.",
+                    "On your child's phone, Okiddo Kids is asking to connect your account. Tap Approve there.",
                     color = Color(0xFF5C4A1E),
                     fontSize = 15.sp,
                     textAlign = TextAlign.Center,
@@ -210,7 +210,8 @@ internal fun AddChildScreen(
             var typedCode by rememberSaveable { mutableStateOf("") }
             val cleanCode = typedCode.uppercase().filter { it.isLetterOrDigit() }
             Text(
-                "Can't scan? Type the 8-character code shown in Shield. You'll be asked to scan it once later, to verify the encrypted " +
+                "Can't scan? Type the 8-character code shown in Okiddo Kids. You'll be asked to scan it once later, to verify the " +
+                    "encrypted " +
                     "connection.",
                 color = Color(0xFF4A5878),
                 fontSize = 13.sp,

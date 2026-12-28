@@ -39,7 +39,7 @@ class DashboardLogicTest {
         val noAdmin = allGranted.copy(adminActive = false)
         assertEquals(emptyList<String>(), missingProtections(noAdmin, uninstallWanted = false))
         assertEquals(
-            listOf("Uninstall protection is off, so Shield can be removed."),
+            listOf("Uninstall protection is off, so Okiddo Kids can be removed."),
             missingProtections(noAdmin, uninstallWanted = true),
         )
     }
@@ -56,12 +56,12 @@ class DashboardLogicTest {
         )
         assertEquals(
             listOf(
-                "Uninstall protection is off, so Shield can be removed.",
+                "Uninstall protection is off, so Okiddo Kids can be removed.",
                 "App blocking (accessibility) is off.",
                 "Screen-time tracking (usage access) is off.",
                 "The date or time was changed by hand.",
                 "A fake-location app is being used.",
-                "USB debugging is on, so a computer can switch Shield's protections off.",
+                "USB debugging is on, so a computer can switch Okiddo Kids' protections off.",
             ),
             missingProtections(perms, uninstallWanted = true),
         )

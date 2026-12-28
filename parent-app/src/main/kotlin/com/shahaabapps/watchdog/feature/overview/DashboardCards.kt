@@ -70,7 +70,7 @@ internal fun VerifyConnectionBanner(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    "Scan the code in Shield (Settings → Show secure code) so only you can read what it sends.",
+                    "Scan the code in Okiddo Kids (Settings → Show secure code) so only you can read what it sends.",
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                 )
@@ -195,9 +195,9 @@ internal fun ProtectionCard(
     val waiting = blocked == true && adminActive == false
     val subtitle = when {
         blocked == null -> "Checking…"
-        waiting -> "Waiting for ${phoneOf(childName)} to switch it on. Until then Shield can be removed."
-        blocked == true -> "A PIN is needed to remove Shield"
-        else -> "Tap to protect Shield"
+        waiting -> "Waiting for ${phoneOf(childName)} to switch it on. Until then Okiddo Kids can be removed."
+        blocked == true -> "A PIN is needed to remove Okiddo Kids"
+        else -> "Tap to protect Okiddo Kids"
     }
     val (chipText, chipColor) = when {
         blocked == null -> "…" to AppTheme.colors.secondaryLabel

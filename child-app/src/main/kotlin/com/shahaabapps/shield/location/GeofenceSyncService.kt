@@ -318,7 +318,7 @@ class GeofenceSyncService : Service() {
         const val SUPERVISED_TITLE = "This phone is supervised"
         const val SUPERVISED_TEXT = "A parent can see its location and app use"
         const val SUPERVISED_DETAIL = "A parent can see this phone's location, which apps are used and for how long, " +
-            "and can block apps, set limits and ask for a picture of the screen. Open Shield to see your rules."
+            "and can block apps, set limits and ask for a picture of the screen. Open Okiddo Kids to see your rules."
 
         // Presence heartbeat interval.
         private const val HEARTBEAT_MS = 2 * 60_000L

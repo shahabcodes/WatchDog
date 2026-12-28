@@ -43,13 +43,13 @@ object PermissionNavigator {
 
     fun label(permission: String): String = when (permission) {
         "location" -> "Location — set to \"Allow all the time\""
-        "accessibility" -> "Accessibility for Shield"
-        "admin" -> "Uninstall protection for Shield"
-        "usageAccess" -> "Usage access for Shield"
-        "notifications" -> "Notifications for Shield"
-        "battery" -> "Unrestricted battery for Shield"
-        "fullScreenAlarm" -> "Full-screen alarm for Shield"
-        "storage" -> "File access for Shield (to block app installs)"
+        "accessibility" -> "Accessibility for Okiddo Kids"
+        "admin" -> "Uninstall protection for Okiddo Kids"
+        "usageAccess" -> "Usage access for Okiddo Kids"
+        "notifications" -> "Notifications for Okiddo Kids"
+        "battery" -> "Unrestricted battery for Okiddo Kids"
+        "fullScreenAlarm" -> "Full-screen alarm for Okiddo Kids"
+        "storage" -> "File access for Okiddo Kids (to block app installs)"
         else -> "the requested permission"
     }
 }

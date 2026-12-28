@@ -80,7 +80,7 @@ private fun PinUnlockScreen(
         Icon(Icons.Filled.Lock, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(48.dp))
         Text("Enter parent PIN", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Enter the removal PIN to let Shield be uninstalled for a couple of minutes.",
+            "Enter the removal PIN to let Okiddo Kids be uninstalled for a couple of minutes.",
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
             textAlign = TextAlign.Center,

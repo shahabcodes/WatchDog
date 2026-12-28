@@ -66,7 +66,7 @@ fun EnforcementSetupCard(modifier: Modifier = Modifier) {
                     },
                 )
                 PermissionRow(
-                    title = "Accessibility (Shield)",
+                    title = "Accessibility (Okiddo Kids)",
                     granted = accessibilityGranted,
                     onEnable = {
                         ask(Disclosures.Kind.ACCESSIBILITY) {

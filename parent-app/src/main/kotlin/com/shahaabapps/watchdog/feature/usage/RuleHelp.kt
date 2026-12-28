@@ -58,7 +58,7 @@ internal fun ruleHelpText(help: RuleHelp, watchEverySeconds: Int = DEFAULT_WATCH
     RuleHelp.PRIVATE -> listOf(
         "Close when the screen is hidden.",
         "Turns off private (incognito) browsing. A browser hides its screen for a private tab; with this " +
-            "on, Shield closes the app when that happens and tells you.",
+            "on, Okiddo Kids closes the app when that happens and tells you.",
         "Use it for browsers only. Video and banking apps hide their screens too, so with this on they would keep closing.",
     )
     RuleHelp.PICTURES -> listOf(

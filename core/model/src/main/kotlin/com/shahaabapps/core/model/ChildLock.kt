@@ -285,7 +285,7 @@ object ChildLocks {
                 PictureCheck.levelName(lock.pictureLevel) +
                 ": closed for ${minutesLabel(PictureCheck.hold(lock.holdMinutes))} after a picture"
             ChildLockKind.APP_NO_HIDDEN -> "Turn off private browsing in $app" to
-                "Shield closes it when it hides its screen, as a private tab does. Meant for browsers"
+                "Okiddo Kids closes it when it hides its screen, as a private tab does. Meant for browsers"
             ChildLockKind.QUIET_TIME -> focusTitle(lock.focusName) to "All apps pause except calls: $hours"
             ChildLockKind.INSTALL_BLOCK -> "Block installing $app" to "Not from outside the Play Store, updates included"
             ChildLockKind.INSTALL_ALL -> "Stop new apps from outside the Play Store" to
@@ -301,8 +301,8 @@ object ChildLocks {
     }
 
     private fun describeProtection(protection: ProtectionLock): Pair<String, String> = when (protection) {
-        ProtectionLock.PREVENT_UNINSTALL -> "Prevent uninstall" to "Shield can't be removed without the parent's PIN"
-        ProtectionLock.LOCK_SETTINGS -> "Lock Shield's settings" to "The Settings pages that switch Shield off stay closed"
+        ProtectionLock.PREVENT_UNINSTALL -> "Prevent uninstall" to "Okiddo Kids can't be removed without the parent's PIN"
+        ProtectionLock.LOCK_SETTINGS -> "Lock Okiddo Kids' settings" to "The Settings pages that switch Okiddo Kids off stay closed"
         ProtectionLock.BLOCK_POPUPS -> "Block pop-up and split screen" to "Always, any app"
         ProtectionLock.BLOCK_POPUPS_FOCUS -> "Block pop-up and split screen" to "During Bedtime and School"
         ProtectionLock.BLOCK_NEW_APPS -> "Block new apps" to "New apps stay blocked until a parent allows them"

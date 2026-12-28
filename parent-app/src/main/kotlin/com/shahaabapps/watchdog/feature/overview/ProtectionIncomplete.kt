@@ -35,12 +35,12 @@ import com.shahaabapps.core.ui.theme.Spacing
 
 /** One protection that's off on the child's phone, and what fixes it. */
 internal enum class ProtectionGap(val text: String, val requestKey: String? = null) {
-    UNINSTALL("Uninstall protection is off, so Shield can be removed.", "admin"),
+    UNINSTALL("Uninstall protection is off, so Okiddo Kids can be removed.", "admin"),
     ACCESSIBILITY("App blocking (accessibility) is off.", "accessibility"),
     USAGE_ACCESS("Screen-time tracking (usage access) is off.", "usageAccess"),
     CLOCK("The date or time was changed by hand."),
     FAKE_GPS("A fake-location app is being used."),
-    USB_DEBUGGING("USB debugging is on, so a computer can switch Shield's protections off."),
+    USB_DEBUGGING("USB debugging is on, so a computer can switch Okiddo Kids' protections off."),
 }
 
 /** Protections that are off on the child's phone, worst first. */
@@ -115,7 +115,7 @@ internal fun ProtectionIncompleteCard(childName: String, gaps: List<ProtectionGa
         }
         gaps.forEach { gap -> GapItem(gap, phoneOf(childName), onRequest) }
         Text(
-            "Most fixes are in Shield on ${phoneOf(childName)} → Me → Protection setup.",
+            "Most fixes are in Okiddo Kids on ${phoneOf(childName)} → Me → Protection setup.",
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
         )

@@ -28,9 +28,9 @@ internal fun blockReasonText(reason: BlockAttemptReason): String = when (reason)
 
 /** Why "Check pictures" closed an app, as the alert and the Notifications list say it. */
 /** Why "Close when the screen is hidden" closed an app. */
-internal const val HIDDEN_CLOSED = "Shield closed it: the app hid its screen, as a private tab does"
+internal const val HIDDEN_CLOSED = "Okiddo Kids closed it: the app hid its screen, as a private tab does"
 
-internal const val PICTURE_CLOSED = "Shield closed it: an explicit picture was on screen"
+internal const val PICTURE_CLOSED = "Okiddo Kids closed it: an explicit picture was on screen"
 
 /** Longest app name shown in a push, ellipsis included. */
 private const val MAX_PUSH_LABEL_LENGTH = 60

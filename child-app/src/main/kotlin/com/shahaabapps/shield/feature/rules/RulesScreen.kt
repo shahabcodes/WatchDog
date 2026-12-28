@@ -91,7 +91,7 @@ fun RulesContent(
                 Icon(Icons.Filled.Lock, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(Spacing.sm))
                 Text(
-                    "These are the rules on this phone. Only your parent can change them or remove any, in Watch Dog.",
+                    "These are the rules on this phone. Only your parent can change them or remove any, in Okiddo.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )

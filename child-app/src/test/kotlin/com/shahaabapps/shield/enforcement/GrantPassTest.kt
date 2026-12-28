@@ -23,10 +23,10 @@ class GrantPassTest {
 
     @Test
     fun `the grant page stays open while the permission is missing`() {
-        assertEquals(PageCheck.ALLOW, check("notifications", "Shield Notifications"))
-        assertEquals(PageCheck.ALLOW, check("battery", "Shield  Background usage"))
+        assertEquals(PageCheck.ALLOW, check("notifications", "Okiddo Kids Notifications"))
+        assertEquals(PageCheck.ALLOW, check("battery", "Okiddo Kids  Background usage"))
         assertEquals(PageCheck.ALLOW, check("fullScreenAlarm", "Full screen notifications"))
-        assertEquals(PageCheck.ALLOW, check("usageAccess", "Usage access  Shield"))
+        assertEquals(PageCheck.ALLOW, check("usageAccess", "Usage access  Okiddo Kids"))
         assertEquals(PageCheck.ALLOW, check("location", "Location permission  Allow all the time"))
     }
 
@@ -51,7 +51,7 @@ class GrantPassTest {
 
     @Test
     fun `another permission's page stays locked`() {
-        assertEquals(PageCheck.DENY, check("battery", "Notifications  Shield"))
+        assertEquals(PageCheck.DENY, check("battery", "Notifications  Okiddo Kids"))
         assertEquals(PageCheck.DENY, check("location", "Location  Allow only while using the app"))
     }
 
@@ -59,7 +59,7 @@ class GrantPassTest {
     fun `an unknown permission never passes`() {
         assertEquals(PageCheck.DENY, check("camera", "Camera  Allow"))
         // File access is no longer asked for, so its page gets no pass.
-        assertEquals(PageCheck.DENY, check("storage", "All files access  Shield  Allow access to manage all files"))
+        assertEquals(PageCheck.DENY, check("storage", "All files access  Okiddo Kids  Allow access to manage all files"))
     }
 
     @Test

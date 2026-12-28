@@ -24,7 +24,7 @@ class GuideLabelsTest {
         "New removal PIN (15–20 digits)",
         "Ask {child}'s phone to turn it on",
         "tried 4 times",
-        "Shield settings are locked. Ask a parent to unlock them.",
+        "Okiddo Kids settings are locked. Ask a parent to unlock them.",
     )
 
     private val sourceTypes = setOf("kt", "xml", "js")

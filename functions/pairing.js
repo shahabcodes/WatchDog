@@ -166,7 +166,7 @@ exports.linkChild = onCall(async (request) => {
   const parentId = request.auth && request.auth.uid;
   if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.");
   if (isAnonymous(request.auth)) {
-    throw new HttpsError("permission-denied", "Sign in to Watch Dog with your parent account.");
+    throw new HttpsError("permission-denied", "Sign in to Okiddo with your parent account.");
   }
   // The child's phone is shown this email when asked to approve, so it must be
   // one the parent really owns.
@@ -195,7 +195,7 @@ exports.linkChild = onCall(async (request) => {
   if (!childId) {
     throw new HttpsError(
       "not-found",
-      "That code is wrong or has expired. Open Shield on your child's phone for a fresh code.",
+      "That code is wrong or has expired. Open Okiddo Kids on your child's phone for a fresh code.",
     );
   }
 
@@ -262,7 +262,7 @@ exports.respondToParentRequest = onCall(async (request) => {
       await notifyParents(
         result.existing,
         `New parent linked to ${result.childName}`,
-        `${result.email} can now see ${result.childName}'s location and activity. If you didn't expect this, open Watch Dog.`,
+        `${result.email} can now see ${result.childName}'s location and activity. If you didn't expect this, open Okiddo.`,
       ).catch((e) => console.error("notify existing parents failed", e));
     }
   }

@@ -19,8 +19,8 @@ function updateAlerts(before, after, childName) {
   const newSig = text(a.sig);
   if (oldSig && newSig && oldSig !== newSig) {
     alerts.push({
-      title: `Shield on ${childName}'s phone is signed with a different key`,
-      body: `The Shield app on ${childName}'s phone was replaced by one signed with a different key. ` +
+      title: `Okiddo Kids on ${childName}'s phone is signed with a different key`,
+      body: `The Okiddo Kids app on ${childName}'s phone was replaced by one signed with a different key. ` +
         "Unless you approved a new signing key, it may be a modified copy. Ask what was installed.",
     });
   }
@@ -32,16 +32,16 @@ function updateAlerts(before, after, childName) {
     const was = text(b.vn) || `build ${oldVer}`;
     if (newVer < oldVer) {
       alerts.push({
-        title: `Shield on ${childName}'s phone went back to an older version`,
-        body: `Shield went from ${was} back to ${name}. That only happens if Shield was removed and ` +
+        title: `Okiddo Kids on ${childName}'s phone went back to an older version`,
+        body: `Okiddo Kids went from ${was} back to ${name}. That only happens if Okiddo Kids was removed and ` +
           "installed again. Ask why.",
       });
     } else {
       alerts.push({
-        title: `Shield was updated on ${childName}'s phone`,
+        title: `Okiddo Kids was updated on ${childName}'s phone`,
         body: a.rc === false
-          ? `Shield is now version ${name} (was ${was}). This update does not change how restrictions work.`
-          : `Shield is now version ${name} (was ${was}). This update CHANGES how restrictions are applied ` +
+          ? `Okiddo Kids is now version ${name} (was ${was}). This update does not change how restrictions work.`
+          : `Okiddo Kids is now version ${name} (was ${was}). This update CHANGES how restrictions are applied ` +
             "or removed. Ask what changed before you trust it.",
       });
     }

@@ -108,7 +108,7 @@ class PhoneLocksViewModel @Inject constructor(
 
     /** Adds [lock]; [done] gets null when it's saved, else what went wrong. */
     fun add(lock: ChildLock, done: (String?) -> Unit) {
-        val id = childId ?: return done("Shield isn't signed in.")
+        val id = childId ?: return done("Okiddo Kids isn't signed in.")
         if (_saving.value) return
         _saving.value = true
         viewModelScope.launch {

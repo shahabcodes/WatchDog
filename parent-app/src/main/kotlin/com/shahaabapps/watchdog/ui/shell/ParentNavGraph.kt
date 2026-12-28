@@ -180,7 +180,15 @@ private fun NavGraphBuilder.childRoutes(
             )
         }
     }
-    composable("map/{childId}", childArg) { GeofenceScreen(onBack = { }, showBack = false) }
+    composable("map/{childId}", childArg) {
+        GeofenceScreen(
+            onBack = { },
+            showBack = false,
+            children = selection.choices(),
+            selectedChildId = currentChildId,
+            onSelectChild = { id -> switchTab("${Tab.MAP.route}/$id") },
+        )
+    }
     composable("phone/{childId}", childArg) {
         PhoneScreen(onBack = { navController.popBackStack() })
     }

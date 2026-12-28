@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +50,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.softShadow
@@ -61,7 +59,6 @@ import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.tour.tourTarget
-import com.shahaabapps.watchdog.feature.kids.KidView
 
 /** One place the menu leads to. [color] tints its icon; null is the quiet grey of Settings. */
 internal class MenuEntry(
@@ -136,9 +133,6 @@ private fun CountBadge(count: Int, modifier: Modifier = Modifier) {
 @Composable
 internal fun BoxScope.MenuCard(
     open: Boolean,
-    kids: List<KidView>,
-    pickedKid: KidView,
-    onPickKid: (KidView) -> Unit,
     entries: List<MenuEntry>,
     onClose: () -> Unit,
 ) {
@@ -175,50 +169,9 @@ internal fun BoxScope.MenuCard(
                 .verticalScroll(rememberScrollState())
                 .padding(12.dp),
         ) {
-            if (kids.size > 1) KidPicker(kids, pickedKid, onPickKid)
             entries.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     row.forEach { MenuTile(it, Modifier.weight(1f).fillMaxHeight()) }
-                }
-            }
-        }
-    }
-}
-
-/** Whose Apps, Inbox and Map the menu opens. */
-@Composable
-private fun KidPicker(kids: List<KidView>, picked: KidView, onPick: (KidView) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            "Apps, Inbox and Map for",
-            style = OkType.small,
-            color = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.padding(start = 6.dp, top = 2.dp),
-        )
-        kids.chunked(KIDS_PER_ROW).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { kid ->
-                    val selected = kid.key == picked.key
-                    val shape = RoundedCornerShape(18.dp)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .clip(shape)
-                            .background(if (selected) AppTheme.colors.selected else AppTheme.colors.soft)
-                            .then(if (selected) Modifier.border(BorderStroke(2.dp, AppTheme.colors.primary), shape) else Modifier)
-                            .selectable(selected = selected, role = Role.RadioButton) { onPick(kid) }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                    ) {
-                        ChildFace(kid.name, kid.key, size = 32.dp)
-                        Text(
-                            kid.name,
-                            style = OkType.label,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    }
                 }
             }
         }
@@ -270,7 +223,6 @@ private val SCRIM = Color(0x8014213D)
 private val BADGE = Color(0xFFE8513B)
 private val TILE_SECOND = Color(0xFF46526B)
 private const val MAX_COUNT = 9
-private const val KIDS_PER_ROW = 2
 private const val FADE_MS = 160
 private const val GROW_MS = 240
 private const val SMALL = 0.9f

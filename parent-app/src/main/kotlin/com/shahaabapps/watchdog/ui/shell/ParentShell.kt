@@ -306,16 +306,10 @@ fun ParentShell(
     val asksVm: PendingAsksViewModel = hiltViewModel()
     val askPhones = remember(kids) { kids.map { it.phoneIds.first() } }
     val waitingByPhone by remember(askPhones) { asksVm.counts(askPhones) }.collectAsStateWithLifecycle(emptyMap())
-    // The child picked in the menu, for its Apps, Inbox and Map: the one on screen until another is tapped.
-    var menuKidKey by rememberSaveable { mutableStateOf<String?>(null) }
-    val menuKid = kids.firstOrNull { it.key == menuKidKey } ?: selectedKid
     val menu = ShellMenu(
         open = menuOpen,
         waiting = waitingByPhone,
-        toggle = {
-            menuKidKey = null
-            menuOpen = !menuOpen
-        },
+        toggle = { menuOpen = !menuOpen },
         entries = { kid ->
             val phone = phoneToOpen(kid)
             menuEntries(
@@ -371,7 +365,7 @@ fun ParentShell(
                             )
                         }
                         ShellOverlays(viewModel, linkState, children, kids, selectedKid)
-                        if (showChrome) ShellMenuCard(menu, kids, menuKid) { menuKidKey = it.key }
+                        if (showChrome) ShellMenuCard(menu, selectedKid)
                     }
                 }
             }

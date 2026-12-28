@@ -22,6 +22,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -33,11 +35,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.ui.components.LocalChildPhotos
+import com.shahaabapps.core.ui.components.childCharacterOf
 import com.shahaabapps.core.ui.components.rememberReducedMotion
-import com.shahaabapps.core.ui.theme.Brand
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.feature.kids.ChildChoice
+import com.shahaabapps.watchdog.feature.kids.WhichChildRow
 import com.shahaabapps.watchdog.feature.travel.TravelHistoryViewModel
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.CoordinatesPill
@@ -68,6 +73,10 @@ private fun bottomLane(): Dp = BOTTOM_LANE + LocalBottomBarInset.current
 fun GeofenceScreen(
     onBack: () -> Unit,
     showBack: Boolean = true,
+    /** The family and the child shown, for the row that picks whose map this is. */
+    children: List<ChildChoice> = emptyList(),
+    selectedChildId: String = "",
+    onSelectChild: (String) -> Unit = {},
     viewModel: GeofenceViewModel = hiltViewModel(),
     mapStyleViewModel: MapStyleViewModel = hiltViewModel(),
 ) {
@@ -108,12 +117,13 @@ fun GeofenceScreen(
 
     val palette = rememberMapPalette()
     val accent = palette.accent
-    // Same colours as the child's avatar on every other screen (seeded by kid key).
-    val childColors = remember(child?.kidKey, viewModel.childId) {
-        Brand.avatarColors(child?.kidKey ?: viewModel.childId)
-    }
+    // The child's face as it is on every other screen: their photo, else their
+    // character, on their colour.
+    val pinKey = child?.kidKey ?: viewModel.childId
+    val pinColor = childColorOf(pinKey)
+    val childColors = remember(pinColor) { listOf(pinColor.from(false), pinColor.to(false)) }
     val childInitial = childInitialOf(child?.name)
-    val childPhoto = LocalChildPhotos.current[child?.kidKey ?: viewModel.childId]
+    val childPhoto = LocalChildPhotos.current[pinKey] ?: ImageBitmap.imageResource(childCharacterOf(pinKey).picture)
     val livePulse = liveLocationPulse(animate = !rememberReducedMotion())
 
     // ---- History / playback (reuses the travel data for this child) ----
@@ -201,6 +211,7 @@ fun GeofenceScreen(
         )
 
         MapTopControls(
+            whichChild = { WhichChildRow(children, selectedChildId, onSelectChild) },
             showBack = showBack,
             onBack = onBack,
             historyMode = historyMode,

@@ -92,17 +92,10 @@ internal fun ShellBottomBar(
     }
 }
 
-/** The open menu over the page. Picking a child there makes them the one Apps, Inbox and Map open for. */
+/** The open menu over the page. Apps, Inbox and Map open for [selectedKid]; each of those pages has its own row to pick another. */
 @Composable
-internal fun BoxScope.ShellMenuCard(menu: ShellMenu, kids: List<KidView>, selectedKid: KidView, onPickKid: (KidView) -> Unit) {
-    MenuCard(
-        open = menu.open,
-        kids = kids,
-        pickedKid = selectedKid,
-        onPickKid = onPickKid,
-        entries = menu.entries(selectedKid),
-        onClose = menu.toggle,
-    )
+internal fun BoxScope.ShellMenuCard(menu: ShellMenu, selectedKid: KidView) {
+    MenuCard(open = menu.open, entries = menu.entries(selectedKid), onClose = menu.toggle)
 }
 
 /** Over the screens: pairing and merge dialogs, and the sync or signed-out pill at the bottom. */

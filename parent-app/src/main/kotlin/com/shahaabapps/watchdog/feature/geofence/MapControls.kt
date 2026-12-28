@@ -50,6 +50,8 @@ import java.time.LocalDate
  */
 @Composable
 internal fun MapTopControls(
+    /** The row that picks whose map this is (nothing for one child). */
+    whichChild: @Composable () -> Unit,
     showBack: Boolean,
     onBack: () -> Unit,
     historyMode: Boolean,
@@ -113,6 +115,8 @@ internal fun MapTopControls(
                 )
             }
         }
+
+        Box(Modifier.padding(horizontal = Spacing.md)) { whichChild() }
 
         if (historyMode) {
             Row(

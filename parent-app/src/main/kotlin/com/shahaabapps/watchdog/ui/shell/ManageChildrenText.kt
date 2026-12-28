@@ -22,3 +22,15 @@ internal fun restoreDoneMessage(waitMinutes: Int): String =
     else
         "The reinstalled phone is becoming this child again, with all its places, rules and history. It takes a minute and Shield " +
             "restarts once on that phone."
+
+/** The line under a child's name on a Family card. */
+internal fun familyCardLine(phone: String?, online: Boolean, restoreWaiting: Boolean): String = when {
+    restoreWaiting -> "Restore waiting"
+    phone != null -> "$phone, ${if (online) "online" else "offline"}"
+    online -> "Online"
+    else -> "Offline"
+}
+
+/** The line under "Picture" on a child's page. */
+internal fun pictureLine(hasPhoto: Boolean): String =
+    if (hasPhoto) "A photo you chose. Shows on the map and in widgets" else "Shows on the map, on cards and in widgets"

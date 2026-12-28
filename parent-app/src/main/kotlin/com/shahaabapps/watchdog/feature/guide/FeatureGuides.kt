@@ -78,7 +78,7 @@ object FeatureGuides {
         // Manage children
         step("manage", "menu.rename", "Rename", "Changes the child's name in both apps.", scene = "manage.menu"),
         step("manage", "manage.merge", "Merge with another phone", "One child with two phones? Merge them so they show as one child and " +
-            "share rules."),
+            "share rules.", scene = "manage.menu"),
     ).associateBy { it.id }
 
     private val walk: Map<String, TourStep> by lazy { Walkthrough.steps.associateBy { it.id } }
@@ -123,7 +123,7 @@ object FeatureGuides {
         BELL -> pick("alerts.title", "alerts.request", "alerts.approve", "alerts.notNow", "alerts.history", "alerts.clear")
         CHILDREN -> pick(
             "sheet.child", "sheet.add", "sheet.manage",
-            "manage.card", "manage.more", "menu.rename", "menu.parents", "menu.restoreScan",
+            "manage.card", "menu.rename", "menu.parents", "menu.restoreScan",
             "menu.restoreGallery", "menu.remove", "manage.merge", "manage.restoreWaiting", "manage.add",
         )
         SETTINGS -> pick(

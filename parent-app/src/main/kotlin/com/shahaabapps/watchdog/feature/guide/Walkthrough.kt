@@ -146,18 +146,18 @@ object Walkthrough {
             "of Home.", scene = "home.sheet"),
 
         // ---- Manage children ----
-        step(MANAGE, "manage.card", "Each child", "Shows whether their phone is \"Online\" (checked in within 5 minutes) or \"Offline\"."),
-        step(MANAGE, "manage.more", "More options", "Tap ⋮ for \"Parents\", restoring a reinstalled phone, and \"Remove\"."),
+        step(MANAGE, "manage.card", "Each child", "Shows whether their phone is online (checked in within 5 minutes) or offline. Tap " +
+            "a child for their picture, name, parents, restoring a reinstalled phone, and removing them."),
         step(MANAGE, "menu.parents", "Parents", "Every parent account for this child; yours is marked \"(you)\". Removing a parent needs " +
             "approval on your child's phone.", scene = "manage.menu"),
-        step(MANAGE, "menu.restoreScan", "Restore by scan", "Shield reinstalled? Don't add a new child: scan its code here and they keep " +
-            "their places, rules and history.", scene = "manage.menu"),
-        step(MANAGE, "menu.restoreGallery", "Restore from gallery", "The same restore, from a screenshot of Shield's " +
+        step(MANAGE, "menu.restoreScan", "Bring rules back", "Shield reinstalled? Don't add a new child: scan its code here and they " +
+            "keep their places, rules and history.", scene = "manage.menu"),
+        step(MANAGE, "menu.restoreGallery", "From a screenshot", "The same restore, from a screenshot of Shield's " +
             "code.", scene = "manage.menu"),
         step(MANAGE, "menu.remove", "Remove", "Unlinks only your account. If you were the last parent, Shield's restrictions turn off on " +
             "that phone.", scene = "manage.menu"),
         step(MANAGE, "manage.restoreWaiting", "Restore waiting", "With another parent, a restore waits 30 minutes. Any parent can tap " +
-            "here to cancel it."),
+            "here to cancel it.", scene = "manage.menu"),
         step(MANAGE, "manage.add", "Add a child", "Pairs a new child's phone."),
 
         // ---- Settings ----

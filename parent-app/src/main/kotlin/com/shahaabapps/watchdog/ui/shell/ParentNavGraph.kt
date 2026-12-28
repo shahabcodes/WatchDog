@@ -73,7 +73,7 @@ internal fun NavGraphBuilder.parentNavGraph(
     overviewRoute(navController, children, selection, switchTab)
     childRoutes(navController, viewModel, selection, switchTab)
     guideRoutes(navController, selection.selectedKid.name, guide)
-    accountRoutes(navController, viewModel, children, linkState)
+    accountRoutes(navController, viewModel, children, linkState, guide.startWalkthrough)
 }
 
 /** Home: every child at once. */
@@ -263,6 +263,7 @@ private fun NavGraphBuilder.accountRoutes(
     viewModel: DashboardViewModel,
     children: () -> List<ChildAccount>,
     linkState: () -> LinkState,
+    startTour: () -> Unit,
 ) {
     composable("security") {
         MfaScreen(onBack = { navController.popBackStack() })
@@ -282,7 +283,9 @@ private fun NavGraphBuilder.accountRoutes(
             viewModel = viewModel,
             onRemove = { viewModel.removeChild(it) },
             onAdd = { navController.navigate("add") },
-            onBack = { navController.popBackStack() },
+            onVerify = { navController.navigate("verify/$it") },
+            onTour = startTour,
+            onSettings = { navController.navigate("settings") { launchSingleTop = true } },
         )
     }
     composable("add") {

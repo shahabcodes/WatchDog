@@ -165,8 +165,8 @@ fun ParentShell(
     SideEffect { if (routeChildId != null) lastChildId = routeChildId }
     val currentChildId = routeChildId ?: lastChildId
     LaunchedEffect(currentChildId) { LastChild.set(shellContext, currentChildId) }
-    // The Menu pill shows on Home and on a child's page, Map, Apps, Rules and Inbox.
-    val showChrome = route == HOME_ROUTE || currentTab == INBOX_ROUTE || currentTab == RULES_ROUTE ||
+    // The Menu pill shows on Home, Family and on a child's page, Map, Apps, Rules and Inbox.
+    val showChrome = route == HOME_ROUTE || route == "manage" || currentTab == INBOX_ROUTE || currentTab == RULES_ROUTE ||
         Tab.entries.any { it.route == currentTab }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(route) { menuOpen = false }

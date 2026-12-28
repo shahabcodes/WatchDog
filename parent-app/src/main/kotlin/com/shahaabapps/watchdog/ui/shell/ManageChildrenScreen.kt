@@ -2,65 +2,35 @@ package com.shahaabapps.watchdog.ui.shell
 
 import android.graphics.Bitmap
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.shahaabapps.core.model.ChildAccount
-import com.shahaabapps.core.ui.components.Avatar
 import com.shahaabapps.core.ui.components.ConfirmDialog
-import com.shahaabapps.core.ui.components.CupertinoCard
-import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
-import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.LocalChildPhotos
-import com.shahaabapps.core.ui.components.StatusChip
-import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.components.childCharacterOf
 import com.shahaabapps.core.ui.tour.TourScene
-import com.shahaabapps.core.ui.tour.TourScroller
-import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.feature.character.CharacterSheet
+import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.childphoto.ChildPhotosViewModel
 import com.shahaabapps.watchdog.feature.childphoto.CropPictureDialog
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.QrImageDecoder
-import com.shahaabapps.watchdog.feature.guide.FeatureGuides
-import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.feature.kids.MergePhonesDialog
 import com.shahaabapps.watchdog.feature.kids.groupKids
 import com.shahaabapps.watchdog.feature.kids.phoneLabel
@@ -74,7 +44,9 @@ internal fun ManageChildrenScreen(
     viewModel: DashboardViewModel,
     onRemove: (String) -> Unit,
     onAdd: () -> Unit,
-    onBack: () -> Unit,
+    onVerify: (String) -> Unit,
+    onTour: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     var confirm by remember { mutableStateOf<ChildAccount?>(null) }
     var pendingReconnectId by remember { mutableStateOf<String?>(null) }
@@ -198,141 +170,92 @@ internal fun ManageChildrenScreen(
 
     ReconnectDialogs(reconnectState, onClear = viewModel::clearReconnectState)
 
-    val listState = rememberLazyListState()
-    TourScroller(listState)
-    Column(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
-        // The same header as Phone, Notifications and Settings; its guide starts here,
-        // not on the dashboard's child sheet.
-        GuardianHeader(title = "Manage children", onBack = onBack) {
-            ShowMeHowButton(FeatureGuides.CHILDREN, from = "manage")
+    var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    val open = children.firstOrNull { it.childId == openId }
+    // The guides open the first child's page for its steps.
+    TourScene("manage.menu") { openId = if (it) children.firstOrNull()?.childId else null }
+    BackHandler(enabled = open != null) { openId = null }
+
+    var renaming by remember { mutableStateOf<ChildAccount?>(null) }
+    renaming?.let { child ->
+        RenameChildDialog(
+            initialName = child.profile.name,
+            onDismiss = { renaming = null },
+            onSave = { name, done -> viewModel.renameChild(child.childId, name, done) },
+        )
+    }
+    var pictureOf by remember { mutableStateOf<ChildAccount?>(null) }
+    var characterOf by remember { mutableStateOf<ChildAccount?>(null) }
+    val characterVm: ChildCharacterViewModel = hiltViewModel()
+    pictureOf?.let { child ->
+        PictureSheet(
+            childName = child.profile.name.ifBlank { "Child" },
+            hasPhoto = child.childId in pictures,
+            onCharacter = { pictureOf = null; characterOf = child },
+            onPhoto = {
+                pictureOf = null
+                pictureFor = child.childId
+                picturePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            onDeletePhoto = { pictureOf = null; deletingPicture = child },
+            onDismiss = { pictureOf = null },
+        )
+    }
+    characterOf?.let { child ->
+        CharacterSheet(
+            childName = child.profile.name.ifBlank { "Child" },
+            childKey = child.kidKey,
+            current = childCharacterOf(child.kidKey),
+            hasPhoto = child.childId in pictures,
+            onPick = { characterVm.pick(child.kidKey, it) },
+            onDismiss = { characterOf = null },
+        )
+    }
+
+    val now = System.currentTimeMillis()
+    if (open != null) {
+        val kid = kidOf[open.childId]
+        val merged = kid?.merged == true
+        val name = open.profile.name.ifBlank { "Child" }
+        val online = if (deviceOnline(open.device.lastSeenMillis, now)) "online" else "offline"
+        ChildPage(
+            state = ChildPageState(
+                name = name,
+                key = open.kidKey,
+                line = if (kid != null && merged) "${phoneLabel(open, kid.phones)}, $online" else "Phone is $online",
+                hasPhoto = open.childId in pictures,
+                mergedInto = kid?.takeIf { merged }?.name,
+                canMerge = kids.size >= 2,
+                restoreWaiting = open.childId in pendingRestores,
+                first = open.childId == children.first().childId,
+            ),
+            onBack = { openId = null },
+            actions = ChildPageActions(
+                onPicture = { pictureOf = open },
+                onRename = { renaming = open },
+                onParents = { viewModel.openParents(open.childId, open.profile.name.ifBlank { "your child" }) },
+                onVerify = { onVerify(open.childId) },
+                onRestoreScan = { launchReconnectScan(open.childId) },
+                onRestoreGallery = { launchReconnectFromGallery(open.childId) },
+                onCancelRestore = { viewModel.cancelRestore(open.childId) },
+                onMerge = { merging = setOf(kid?.key ?: open.childId) },
+                onSeparate = { separate = open },
+            ),
+            onRemove = { confirm = open },
+        )
+    } else {
+        val cards = ordered.map { child ->
+            val kid = kidOf[child.childId]
+            FamilyCard(
+                id = child.childId,
+                key = child.kidKey,
+                name = child.profile.name.ifBlank { "Child" },
+                phone = kid?.takeIf { it.merged }?.let { phoneLabel(child, it.phones) },
+                online = deviceOnline(child.device.lastSeenMillis, now),
+                restoreWaiting = child.childId in pendingRestores,
+            )
         }
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            items(ordered, key = { it.childId }) { child ->
-                val kid = kidOf[child.childId]
-                val merged = kid?.merged == true
-                if (kid != null && merged && kid.phones.first() == child) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(top = Spacing.sm, bottom = 2.dp),
-                    ) {
-                        Avatar(name = kid.name, photoUrl = kid.photoUrl, size = 32.dp, childId = kid.key)
-                        Text(
-                            "${kid.name} · ${kid.phones.size} phones",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(start = Spacing.sm),
-                        )
-                    }
-                }
-                val online = deviceOnline(child.device.lastSeenMillis, System.currentTimeMillis())
-                // The tour spotlights the first child's card and its ⋮ menu.
-                val first = child.childId == children.first().childId
-                fun Modifier.tour(id: String) = if (first) tourTarget(id) else this
-                CupertinoCard(modifier = Modifier.tour("manage.card")) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(
-                            name = child.profile.name.ifBlank { "Child" },
-                            photoUrl = child.profile.photoUrl,
-                            size = 48.dp,
-                            childId = child.kidKey,
-                        )
-                        Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
-                            Text(
-                                if (kid != null && merged) phoneLabel(child, kid.phones)
-                                else child.profile.name.ifBlank { "Child" },
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            StatusChip(
-                                text = if (online) "Online" else "Offline",
-                                color = if (online) AppTheme.colors.success else AppTheme.colors.secondaryLabel,
-                            )
-                            if (child.childId in pendingRestores) {
-                                TextButton(
-                                    onClick = { viewModel.cancelRestore(child.childId) },
-                                    modifier = Modifier.tourTarget("manage.restoreWaiting"),
-                                ) {
-                                    Text("Restore waiting · Cancel", color = AppTheme.colors.destructive)
-                                }
-                            }
-                        }
-                        var menu by remember { mutableStateOf(false) }
-                        var renaming by remember { mutableStateOf(false) }
-                        if (renaming) {
-                            RenameChildDialog(
-                                initialName = child.profile.name,
-                                onDismiss = { renaming = false },
-                                onSave = { name, done -> viewModel.renameChild(child.childId, name, done) },
-                            )
-                        }
-                        if (first) TourScene("manage.menu") { menu = it }
-                        Box {
-                            IconButton(onClick = { menu = true }, modifier = Modifier.tour("manage.more")) {
-                                Icon(
-                                    Icons.Filled.MoreVert,
-                                    contentDescription = "More",
-                                    tint = AppTheme.colors.secondaryLabel,
-                                )
-                            }
-                            ChildMenuItems(
-                                expanded = menu,
-                                first = first,
-                                mergedInto = kid?.takeIf { merged }?.name,
-                                canMerge = kids.size >= 2,
-                                onDismiss = { menu = false },
-                                onRename = { renaming = true },
-                                onParents = { viewModel.openParents(child.childId, child.profile.name.ifBlank { "your child" }) },
-                                hasPicture = child.childId in pictures,
-                                onSetPicture = {
-                                    pictureFor = child.childId
-                                    picturePicker.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                    )
-                                },
-                                onRemovePicture = { deletingPicture = child },
-                                onRestoreScan = { launchReconnectScan(child.childId) },
-                                onRestoreGallery = { launchReconnectFromGallery(child.childId) },
-                                onSeparate = { separate = child },
-                                onMerge = { merging = setOf(kid?.key ?: child.childId) },
-                                onRemove = { confirm = child },
-                            )
-                        }
-                    }
-                }
-            }
-            item {
-                Text(
-                    "Shield reinstalled on a child's phone? Don't add it as a new child: use ⋮ → \"Restore reinstalled phone\" on that " +
-                        "child and scan its code. Its places, rules and history stay.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppTheme.colors.secondaryLabel,
-                    modifier = Modifier.padding(vertical = Spacing.sm),
-                )
-                CupertinoPrimaryButton(
-                    text = "Add a child",
-                    onClick = onAdd,
-                    modifier = Modifier.padding(top = Spacing.sm).tourTarget("manage.add"),
-                )
-                if (kids.size >= 2) {
-                    Text(
-                        "One child with two phones? Merge them, so they show as one child and share their rules.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AppTheme.colors.secondaryLabel,
-                        modifier = Modifier.padding(top = Spacing.md),
-                    )
-                    OutlinedButton(
-                        onClick = { merging = emptySet() },
-                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs).tourTarget("manage.merge"),
-                    ) {
-                        Icon(Icons.Filled.PhoneAndroid, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("  Merge with another phone")
-                    }
-                }
-            }
-        }
+        FamilyList(cards, FamilyActions(onOpen = { openId = it }, onAdd = onAdd, onTour = onTour, onSettings = onSettings))
     }
 }
 

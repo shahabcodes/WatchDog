@@ -178,21 +178,21 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         title = "Children and co-parents",
         icon = Icons.Filled.People,
         tagline = "Parents, restores and removals.",
-        whereToFind = "Dashboard → name pill → Manage children",
+        whereToFind = "Menu → Family",
         steps = listOf(
-            step("See every child", "Each card shows \"Online\" or \"Offline\". Tap ⋮ for \"Parents\", the restore options and " +
-                "\"Remove\"."),
-            step("Parents of a child", "Tap ⋮ → \"Parents\" to see every parent account. Yours is marked \"(you)\"."),
+            step("See every child", "Each card shows \"Online\" or \"Offline\". Tap a child for their picture, name, parents, the " +
+                "restore options and \"Remove\"."),
+            step("Parents of a child", "Tap a child, then \"Parents\" to see every parent account. Yours is marked \"(you)\"."),
             step("Remove another parent", "Tap \"Remove\" next to a parent, then \"Ask to remove\". Nothing changes until it's approved " +
                 "on your child's phone, and every parent is told."),
             step("Reinstalled Shield?", "Don't add the phone as a new child. On that phone, open Shield and tap \"Reconnecting this " +
                 "child's device? Skip setup\" to show its QR code."),
-            step("Restore it", "In Watch Dog, tap ⋮ → \"Restore reinstalled phone: scan its code\" (or \"choose a photo of the code\") " +
-                "and scan that code. Your child keeps their places, rules and history, and Shield restarts once."),
+            step("Restore it", "In Watch Dog, open Family, tap the child, then \"Bring rules back\" (or \"Bring rules back from a " +
+                "screenshot\") and scan that code. Your child keeps their places, rules and history, and Shield restarts once."),
             step("Restore waiting", "If another parent also looks after this child, the restore waits 30 minutes. During that time, any " +
-                "parent can tap \"Restore waiting · Cancel\" to stop it."),
-            step("Remove a child", "Tap ⋮ → \"Remove\", then \"Remove\" again to confirm. This unlinks only your account. If you were " +
-                "the last parent, Shield's restrictions turn off on that phone."),
+                "parent can open the child in Family and tap \"Restore waiting\" to stop it."),
+            step("Remove a child", "Tap a child, then \"Remove\", and \"Remove\" again to confirm. This unlinks only your account. " +
+                "If you were the last parent, Shield's restrictions turn off on that phone."),
         ),
         tip = "A restore only works once Shield has stopped checking in from the original install, so wait 10 minutes after " +
             "reinstalling. A request to remove a parent expires after 24 hours.",
@@ -305,6 +305,6 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("No alerts arriving", "Allow notifications for Watch Dog in Android settings. Then check Diagnostics → \"My account\" " +
                 "to see whether each alert was sent."),
         ),
-        tip = "If Shield was reinstalled on your child's phone, restore it from Manage children rather than adding a new child.",
+        tip = "If Shield was reinstalled on your child's phone, restore it from Family rather than adding a new child.",
     ),
 )

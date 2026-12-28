@@ -2,19 +2,9 @@ package com.shahaabapps.watchdog.ui.shell
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.HideImage
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,9 +19,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.AppLoader
+import com.shahaabapps.core.ui.components.OkSheet
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.tour.TourLayer
-import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.feature.dashboard.ReconnectState
 import com.shahaabapps.watchdog.widget.Widgets
 
@@ -107,85 +98,27 @@ internal fun RenameChildDialog(
     }
 }
 
-/**
- * A child card's ⋮ menu. [first] marks the first card, whose items the tour
- * spotlights; [mergedInto] names the child this phone is merged into, if any.
- */
+/** "Leo's picture": a character, a photo of your own, or the photo deleted. */
 @Composable
-internal fun ChildMenuItems(
-    expanded: Boolean,
-    first: Boolean,
-    mergedInto: String?,
-    canMerge: Boolean,
+internal fun PictureSheet(
+    childName: String,
+    hasPhoto: Boolean,
+    onCharacter: () -> Unit,
+    onPhoto: () -> Unit,
+    onDeletePhoto: () -> Unit,
     onDismiss: () -> Unit,
-    onRename: () -> Unit,
-    onParents: () -> Unit,
-    hasPicture: Boolean,
-    onSetPicture: () -> Unit,
-    onRemovePicture: () -> Unit,
-    onRestoreScan: () -> Unit,
-    onRestoreGallery: () -> Unit,
-    onSeparate: () -> Unit,
-    onMerge: () -> Unit,
-    onRemove: () -> Unit,
 ) {
-    fun Modifier.tour(id: String) = if (first) tourTarget(id) else this
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        if (first) TourLayer()
-        DropdownMenuItem(
-            modifier = Modifier.tour("menu.rename"),
-            text = { Text("Rename") },
-            onClick = { onDismiss(); onRename() },
-            leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null, tint = AppTheme.colors.accent) },
+    OkSheet("$childName's picture", onDismiss) {
+        Text(
+            "It shows on the map, on cards and in widgets.",
+            style = OkType.small,
+            color = AppTheme.colors.secondaryLabel,
+            modifier = Modifier.padding(bottom = 8.dp),
         )
-        DropdownMenuItem(
-            text = { Text(if (hasPicture) "Change picture" else "Set picture") },
-            onClick = { onDismiss(); onSetPicture() },
-            leadingIcon = { Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = AppTheme.colors.accent) },
-        )
-        if (hasPicture) {
-            DropdownMenuItem(
-                text = { Text("Delete picture") },
-                onClick = { onDismiss(); onRemovePicture() },
-                leadingIcon = { Icon(Icons.Filled.HideImage, contentDescription = null, tint = AppTheme.colors.accent) },
-            )
+        FamilyRow(OkIcons.User, "Choose a character", "One of eight faces", onCharacter)
+        FamilyRow(OkIcons.Picture, if (hasPhoto) "Change the photo" else "Choose a photo", "Stored encrypted, for every parent", onPhoto)
+        if (hasPhoto) {
+            FamilyRow(OkIcons.Trash, "Delete the photo", "The character comes back", onDeletePhoto, danger = true)
         }
-        DropdownMenuItem(
-            modifier = Modifier.tour("menu.parents"),
-            text = { Text("Parents") },
-            onClick = { onDismiss(); onParents() },
-            leadingIcon = { Icon(Icons.Filled.People, contentDescription = null, tint = AppTheme.colors.accent) },
-        )
-        DropdownMenuItem(
-            modifier = Modifier.tour("menu.restoreScan"),
-            text = { Text("Restore reinstalled phone: scan its code") },
-            onClick = { onDismiss(); onRestoreScan() },
-            leadingIcon = { Icon(Icons.Filled.QrCodeScanner, contentDescription = null, tint = AppTheme.colors.accent) },
-        )
-        DropdownMenuItem(
-            modifier = Modifier.tour("menu.restoreGallery"),
-            text = { Text("Restore reinstalled phone: choose a photo of the code") },
-            onClick = { onDismiss(); onRestoreGallery() },
-            leadingIcon = { Icon(Icons.Filled.Image, contentDescription = null, tint = AppTheme.colors.accent) },
-        )
-        if (mergedInto != null) {
-            DropdownMenuItem(
-                text = { Text("Separate from $mergedInto") },
-                onClick = { onDismiss(); onSeparate() },
-                leadingIcon = { Icon(Icons.Filled.PhoneAndroid, contentDescription = null, tint = AppTheme.colors.accent) },
-            )
-        } else if (canMerge) {
-            DropdownMenuItem(
-                text = { Text("Merge with another phone…") },
-                onClick = { onDismiss(); onMerge() },
-                leadingIcon = { Icon(Icons.Filled.PhoneAndroid, contentDescription = null, tint = AppTheme.colors.accent) },
-            )
-        }
-        DropdownMenuItem(
-            modifier = Modifier.tour("menu.remove"),
-            text = { Text("Remove", color = AppTheme.colors.destructive) },
-            onClick = { onDismiss(); onRemove() },
-            leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = AppTheme.colors.destructive) },
-        )
     }
 }

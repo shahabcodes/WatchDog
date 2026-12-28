@@ -157,7 +157,7 @@ fun AppGuideChapterScreen(
                     modifier = Modifier
                         .padding(end = 10.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(AppTheme.colors.gold)
+                        .background(Color.White)
                         .clickable(role = Role.Button) { onShowMe(liveGuide) }
                         .heightIn(min = 40.dp)
                         .padding(horizontal = 16.dp, vertical = 10.dp)
@@ -259,8 +259,8 @@ private fun ChapterPage(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             "CHAPTER %02d · %s".format(number, section.uppercase()),
-                            color = AppTheme.colors.gold,
-                            fontSize = 12.sp,
+                            color = LighthouseColors.Subtitle,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 2.sp,
                         )

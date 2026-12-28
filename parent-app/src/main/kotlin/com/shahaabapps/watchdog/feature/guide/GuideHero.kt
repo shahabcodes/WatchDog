@@ -64,7 +64,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.shahaabapps.core.ui.components.rememberReducedMotion
-import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseColors
 import com.shahaabapps.watchdog.R
 
@@ -140,12 +139,12 @@ internal fun GuideHeroPage(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     NavyCircleButton(Icons.Filled.Close, contentDescription = "Close the guide", onClick = onClose)
                 }
-                GuideLighthouseScene(Modifier.fillMaxWidth().height(260.dp))
+                GuideMarkScene(Modifier.fillMaxWidth().height(260.dp))
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(eyebrow, color = AppTheme.colors.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text(eyebrow, color = LighthouseColors.Subtitle, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text(
                         headline,
                         color = Color.White,
@@ -175,7 +174,7 @@ internal fun GuideHeroPage(
  * Holds a still mid-glow (0.32) when animations are off.
  */
 @Composable
-private fun GuideLighthouseScene(modifier: Modifier = Modifier) {
+private fun GuideMarkScene(modifier: Modifier = Modifier) {
     val reduced = rememberReducedMotion()
     val beamAlpha = if (reduced) {
         0.32f
@@ -192,13 +191,13 @@ private fun GuideLighthouseScene(modifier: Modifier = Modifier) {
     }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
-            painter = painterResource(R.drawable.ic_lighthouse_scene),
-            contentDescription = "A lighthouse shining over the sea at night",
+            painter = painterResource(R.drawable.ic_okiddo_scene),
+            contentDescription = "The Okiddo mark under a blue sky",
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize(),
         )
         Image(
-            painter = painterResource(R.drawable.ic_lighthouse_beams),
+            painter = painterResource(R.drawable.ic_okiddo_sun),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             alpha = beamAlpha,
@@ -207,7 +206,7 @@ private fun GuideLighthouseScene(modifier: Modifier = Modifier) {
     }
 }
 
-/** 56dp gold CTA on navy; shrinks to 0.96 while pressed (no ripple), like the auth GoldButton. */
+/** 56dp white button on the blue page; shrinks to 0.96 while pressed (no ripple), like the auth GoldButton. */
 @Composable
 private fun NavyGoldButton(text: String, onClick: () -> Unit) {
     val reduced = rememberReducedMotion()
@@ -225,11 +224,11 @@ private fun NavyGoldButton(text: String, onClick: () -> Unit) {
             .heightIn(min = 56.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(16.dp))
-            .background(AppTheme.colors.gold)
+            .background(Color.White)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(vertical = 14.dp),
     ) {
-        Text(text, color = AppTheme.colors.onGold, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(text, color = LighthouseColors.NavyDeep, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
 

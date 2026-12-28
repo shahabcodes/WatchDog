@@ -15,13 +15,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,14 +31,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
-import com.shahaabapps.core.ui.components.Hero
-import com.shahaabapps.core.ui.components.HeroIconButton
+import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.feature.screenshot.LocalShot
 import com.shahaabapps.watchdog.feature.screenshot.ScreenshotViewer
@@ -83,34 +84,35 @@ fun WatchShotsScreen(
     }
 
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
-        Hero(
+        GuardianHeader(
             title = when {
                 selecting -> "${selected.size} selected"
-                else -> state.selectedApp?.let(::labelOf) ?: "Apps with screenshots"
+                else -> state.selectedApp?.let(::labelOf) ?: "Screenshots"
             },
-            subtitle = if (selecting) "Tap screenshots, or a visit's box, to select more" else "Screenshots at random moments",
-            actions = { Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                if (selecting) {
-                    HeroIconButton(onClick = { selected = emptySet() }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Cancel selection", tint = Color.White)
-                    }
-                    HeroIconButton(onClick = { selected = allEntries.mapTo(HashSet(), ::keyOf) }) {
-                        Icon(Icons.Filled.SelectAll, contentDescription = "Select all", tint = Color.White)
-                    }
-                    HeroIconButton(onClick = { confirm = DeleteAsk.Selected(allEntries.filter { keyOf(it) in selected }) }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Delete selected", tint = Color.White)
-                    }
-                } else {
-                    HeroIconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
-                    }
-                    if (allEntries.isNotEmpty()) {
-                        HeroIconButton(onClick = { confirm = DeleteAsk.All(allEntries, state.selectedApp?.let(::labelOf)) }) {
-                            Icon(Icons.Filled.DeleteSweep, contentDescription = "Delete all screenshots", tint = Color.White)
-                        }
-                    }
+            onBack = if (selecting) null else onBack,
+        ) {
+            val ink = MaterialTheme.colorScheme.onBackground
+            if (selecting) {
+                IconButton(onClick = { selected = emptySet() }) {
+                    Icon(Icons.Filled.Close, contentDescription = "Cancel selection", tint = ink)
                 }
-            } },
+                IconButton(onClick = { selected = allEntries.mapTo(HashSet(), ::keyOf) }) {
+                    Icon(Icons.Filled.SelectAll, contentDescription = "Select all", tint = ink)
+                }
+                IconButton(onClick = { confirm = DeleteAsk.Selected(allEntries.filter { keyOf(it) in selected }) }) {
+                    Icon(Icons.Filled.Delete, contentDescription = "Delete selected", tint = AppTheme.colors.destructive)
+                }
+            } else if (allEntries.isNotEmpty()) {
+                IconButton(onClick = { confirm = DeleteAsk.All(allEntries, state.selectedApp?.let(::labelOf)) }) {
+                    Icon(Icons.Filled.DeleteSweep, contentDescription = "Delete all screenshots", tint = ink)
+                }
+            }
+        }
+        Text(
+            if (selecting) "Tap screenshots, or a visit's box, to select more" else "Taken at random moments",
+            style = OkType.small,
+            color = AppTheme.colors.secondaryLabel,
+            modifier = Modifier.padding(horizontal = Spacing.lg),
         )
         if (!selecting && showAppFilter(state.apps.size, state.selectedApp != null)) {
             Row(

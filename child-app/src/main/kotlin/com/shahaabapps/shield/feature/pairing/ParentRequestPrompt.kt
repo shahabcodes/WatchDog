@@ -1,10 +1,36 @@
 package com.shahaabapps.shield.feature.pairing
 
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,6 +41,11 @@ import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.child.ParentRemoval
 import com.shahaabapps.core.firebase.child.ParentRequest
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
+import com.shahaabapps.core.ui.components.OkSky
+import com.shahaabapps.core.ui.components.OkSkySecond
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.Shapes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -126,7 +157,11 @@ class ParentRequestViewModel @Inject constructor(
     }
 }
 
-/** Shows "Link <email> as a parent?" while a parent request is waiting. */
+/**
+ * A full blue page while a parent is waiting for an answer on this phone: a new
+ * parent, a parent's new phone, or a parent being removed. It can't be swiped
+ * away; one of its two buttons answers it.
+ */
 @Composable
 fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
     val request by viewModel.pending.collectAsStateWithLifecycle()
@@ -137,63 +172,130 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
     val removal by viewModel.removal.collectAsStateWithLifecycle()
     val rm = removal
     if (request == null && rm != null) {
-        val who = rm.email.ifBlank { "A parent account" }
+        val who = rm.email.ifBlank { "a parent" }
         val by = rm.requestedByEmail.ifBlank { "Another parent" }
-        AlertDialog(
-            onDismissRequest = { },
-            title = { Text("Remove a parent?") },
-            text = {
-                Text(
-                    "$by asked to remove $who as a parent of this phone. If you approve, $who " +
-                        "will no longer see this phone's location and activity.\n\n" +
-                        "Only approve if you agree this account should stop supervising this phone." +
-                        (error?.let { "\n\n$it" } ?: ""),
-                )
-            },
-            confirmButton = {
-                TextButton(enabled = !busy, onClick = { viewModel.respondRemoval(rm, approve = true) }) { Text("Remove") }
-            },
-            dismissButton = {
-                TextButton(enabled = !busy, onClick = { viewModel.respondRemoval(rm, approve = false) }) { Text("Keep") }
-            },
+        SkyAsk(
+            title = "Remove $who as a parent?",
+            body = "$by asked for this. After that, $who no longer sees where this phone is or what it does. " +
+                "Only approve if you agree.",
+            error = error,
+            yes = "Remove",
+            no = "Keep",
+            enabled = !busy,
+            onYes = { viewModel.respondRemoval(rm, approve = true) },
+            onNo = { viewModel.respondRemoval(rm, approve = false) },
         )
         return
     }
     val change = keyChange
     if (request == null && change != null && change.first !in dismissed) {
         val who = change.second.ifBlank { "One of your parents" }
-        AlertDialog(
-            onDismissRequest = { },
-            title = { Text("Approve a parent's phone?") },
-            text = {
-                Text(
-                    "$who signed in to Okiddo on a new phone (or reinstalled it). Until you approve, " +
-                        "that phone can't see this phone's location and activity.\n\n" +
-                        "Only approve if you know your parent is using that phone.",
-                )
-            },
-            confirmButton = { TextButton(onClick = { viewModel.approveKeyChange(change.first) }) { Text("Approve") } },
-            dismissButton = { TextButton(onClick = { viewModel.dismissKeyChange(change.first) }) { Text("Not now") } },
+        SkyAsk(
+            title = "Is this your parent's new phone?",
+            body = "$who signed in to Okiddo on a new phone, or installed it again. Until you approve, that phone " +
+                "can't see where this phone is or what it does. Only say yes if you know your parent is using it.",
+            error = null,
+            yes = "Yes, approve",
+            no = "Not now",
+            enabled = true,
+            onYes = { viewModel.approveKeyChange(change.first) },
+            onNo = { viewModel.dismissKeyChange(change.first) },
         )
         return
     }
     val r = request ?: return
-    val who = r.email.ifBlank { "A parent account" }
-    AlertDialog(
-        onDismissRequest = { },
-        title = { Text("Connect a parent?") },
-        text = {
-            Text(
-                "$who wants to supervise this phone. They will see its location and activity " +
-                    "and can set limits.\n\nOnly approve if you know this is your parent or guardian." +
-                    (error?.let { "\n\n$it" } ?: ""),
-            )
-        },
-        confirmButton = {
-            TextButton(enabled = !busy, onClick = { viewModel.respond(r, approve = true) }) { Text("Approve") }
-        },
-        dismissButton = {
-            TextButton(enabled = !busy, onClick = { viewModel.respond(r, approve = false) }) { Text("Deny") }
-        },
+    val who = r.email.ifBlank { "A parent" }
+    SkyAsk(
+        title = "Can a parent look after this phone?",
+        body = "$who scanned your code. They will see where this phone is and what it does, and can set limits. " +
+            "Only say yes if you know who this is.",
+        error = error,
+        yes = "Yes, approve",
+        no = "No",
+        enabled = !busy,
+        onYes = { viewModel.respond(r, approve = true) },
+        onNo = { viewModel.respond(r, approve = false) },
     )
 }
+
+/** The blue page: one question in white, what it means, then a white "yes" and a see-through "no". */
+@Composable
+private fun SkyAsk(
+    title: String,
+    body: String,
+    error: String?,
+    yes: String,
+    no: String,
+    enabled: Boolean,
+    onYes: () -> Unit,
+    onNo: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = { },
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(OkSky)
+                .systemBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+        ) {
+            Spacer(Modifier.height(48.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(132.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f)),
+            ) {
+                Icon(OkIcons.Users, contentDescription = null, tint = Color.White, modifier = Modifier.size(64.dp))
+            }
+            Spacer(Modifier.height(36.dp))
+            Text(
+                title,
+                style = OkType.headline,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(body, style = OkType.body, color = OkSkySecond, textAlign = TextAlign.Center)
+            if (error != null) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    error,
+                    style = OkType.label,
+                    color = ERROR_INK,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
+            Spacer(Modifier.height(28.dp))
+            SkyAnswer(yes, filled = true, enabled = enabled, onClick = onYes)
+            Spacer(Modifier.height(12.dp))
+            SkyAnswer(no, filled = false, enabled = enabled, onClick = onNo)
+        }
+    }
+}
+
+@Composable
+private fun SkyAnswer(text: String, filled: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(Shapes.mainButton)
+            .background(if (filled) Color.White else Color.White.copy(alpha = 0.2f))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(text, style = OkType.button, color = if (filled) SKY_INK else Color.White, textAlign = TextAlign.Center)
+    }
+}
+
+private val SKY_INK = Color(0xFF14213D)
+private val ERROR_INK = Color(0xFFC4321F)

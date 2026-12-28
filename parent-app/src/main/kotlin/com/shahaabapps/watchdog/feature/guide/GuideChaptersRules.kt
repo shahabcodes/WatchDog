@@ -69,7 +69,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "Apps."),
             step("Not now", "\"Not now\" turns the request down; it doesn't snooze it. Tap \"Undo\" within a few seconds to take it " +
                 "back. Your child is told kindly and can ask again later."),
-            step("From a notification", "\"Approve\" on the notification opens the options in Okiddo. \"Not now\" answers straight " +
+            step("From a notification", "\"Yes, approve\" on the notification opens the options in Okiddo. \"Not now\" answers straight " +
                 "away, with Undo. The bell keeps answered asks and closed apps under \"Today\" and \"Earlier\"."),
             step("Place history", "\"TODAY\" and \"EARLIER\" list arrivals and departures. \"Clear all\" deletes this history straight " +
                 "away, for every parent."),
@@ -165,7 +165,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "see that app's rules. The app's name is decrypted on your phone, so the server never sees it."),
             step("Protection changes", "\"Okiddo Kids protection changed on {child}'s phone\" means something was weakened, such as app " +
                 "blocking, the clock, fake GPS or USB debugging. It also comes when a parent's phone (yours or someone else's) is " +
-                "waiting for \"Approve a parent's phone?\" on your child's phone; tapping \"Approve\" in Okiddo Kids clears it. If that " +
+                "waiting for \"Is this your parent's new phone?\" on your child's phone; tapping \"Yes, approve\" in " +
+                "Okiddo Kids clears it. If that " +
                 "wasn't you, someone may have your Okiddo login. While something stays off, \"{child}'s phone isn't fully protected\" " +
                 "reminds you once a day."),
             step("Check-ins and travel", "\"No contact with {child}'s phone\" means Okiddo Kids hasn't checked in for 3 hours, and " +
@@ -190,8 +191,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Remove another parent", "Tap \"Remove\" next to a parent, then \"Ask to remove\". Nothing changes until it's approved " +
                 "on your child's phone, and every parent is told."),
             step("Reinstalled Okiddo Kids?", "Don't add the phone as a new child. On that phone, open Okiddo Kids and tap " +
-                "\"Reconnecting this " +
-                "child's device? Skip setup\" to show its QR code."),
+                "\"This phone was here before\" to show its QR code."),
             step("Restore it", "In Okiddo, open Family, tap the child, then \"Bring rules back\" (or \"Bring rules back from a " +
                 "screenshot\") and scan that code. Your child keeps their places, rules and history, and Okiddo Kids restarts once."),
             step("Restore waiting", "If another parent also looks after this child, the restore waits 30 minutes. During that time, any " +
@@ -301,7 +301,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "same from your phone."),
             step("A new phone for you", "If you signed in on a new phone, or reinstalled Okiddo (or cleared its data), open Okiddo Kids " +
                 "on " +
-                "your child's phone and tap \"Approve\" on \"Approve a parent's phone?\". Until then, your new phone can't see their " +
+                "your child's phone and tap \"Yes, approve\" on \"Is this your parent's new phone?\". Until then, your " +
+                "new phone can't see their " +
                 "data. Signing out and back in on the same phone doesn't need a new approval. If Okiddo Kids asks anyway, update both " +
                 "phones " +
                 "to the latest version."),

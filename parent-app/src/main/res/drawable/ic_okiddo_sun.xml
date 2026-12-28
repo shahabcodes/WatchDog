@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sun's glow, in the same box as ic_okiddo_scene so it lies exactly over the sun.
+     Full strength here; the page fades it in and out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="VectorRaster"
+    android:width="300dp"
+    android:height="263dp"
+    android:viewportWidth="300"
+    android:viewportHeight="263">
+    <path android:fillColor="#FFD873" android:pathData="M159.2,110 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0" />
+</vector>

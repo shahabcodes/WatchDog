@@ -206,7 +206,7 @@ private fun TourCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .padding(horizontal = Spacing.md, vertical = 14.dp),
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_lighthouse),
+            painter = painterResource(R.drawable.ic_okiddo_mark),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.size(48.dp),

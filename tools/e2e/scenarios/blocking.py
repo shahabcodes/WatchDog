@@ -116,7 +116,7 @@ def supervised(ctx: Context) -> None:
     # W/feature/usage/AppCard.kt:125 "Supervised apps" card -> W/feature/watch/WatchShotsScreen.kt:91
     dev = parent_tab(ctx, "Apps")
     dev.tap(dev.scroll_to(Sel(text="Supervised apps")))
-    dev.wait_for(Sel(text="Screenshots at random moments"))
+    dev.wait_for(Sel(text="Taken at random moments"))
     dev.wait_for(Sel(desc="Screenshot"), timeout=30)
     dev.tap(Sel(desc="Back"))
 

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Okiddo mark on a transparent ground: a head, a wide smile and a small sun. Sits on blue. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="4" android:translateY="10">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="17" android:strokeLineCap="round"
+            android:pathData="M89,47.7 A41.5,41.5 0 0 1 11,47.7" />
+        <path android:fillColor="#FFFFFF" android:pathData="M27,20 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" />
+        <path android:fillColor="#FFB81F" android:pathData="M63.5,30 a8.5,8.5 0 1,0 17.0,0 a8.5,8.5 0 1,0 -17.0,0" />
+    </group>
+</vector>

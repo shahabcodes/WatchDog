@@ -81,7 +81,7 @@ internal fun AddChildScreen(
             // Code accepted; nothing is linked until the child's phone approves.
             Text("Almost done", style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                "On your child's phone, Okiddo Kids is asking to connect your account. Tap Approve there.",
+                "On your child's phone, Okiddo Kids asks whether you can look after it. Tap Yes, approve there.",
                 style = OkType.body,
                 color = AppTheme.colors.secondaryLabel,
                 textAlign = TextAlign.Center,

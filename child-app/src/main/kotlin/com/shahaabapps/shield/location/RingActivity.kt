@@ -52,19 +52,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.OkSky
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.shield.ui.SystemBarIcons
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
-// Lighthouse palette (fixed — the ring alarm is always on-brand, like the block screen).
-private val NAVY_DEEP = Color(0xFF00133F)
-private val NAVY = Color(0xFF0A2E80)
-private val NAVY_BORDER = Color(0xFF3A5AA8)
-private val GOLD = Color(0xFFF5B83D)
-private val SUBTITLE = Color(0xFFC7D3F0)
-private val GREEN = Color(0xFF1E8E5A)
+// The ring page is always the blue sky with white on it. The names are from the older navy and gold look.
+private val NAVY_DEEP = Color(0xFF14213D)
+private val NAVY = Color(0xFF2F6BE6)
+private val NAVY_BORDER = Color(0x66FFFFFF)
+private val GOLD = Color.White
+private val SUBTITLE = Color(0xFFE6EEFF)
+private val GREEN = Color(0xFFB9F5D8)
 
 /**
  * Full-screen alarm shown when the parent rings the device (Shield prototype
@@ -176,7 +177,7 @@ private fun RingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(NAVY_DEEP)
+            .background(OkSky)
             .padding(start = 24.dp, end = 24.dp, top = 72.dp, bottom = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(24.dp),

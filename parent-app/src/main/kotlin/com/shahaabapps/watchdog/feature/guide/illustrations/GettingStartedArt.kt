@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.watchdog.R
 
-/** Watch Dog and Shield phones linked by an encrypted (locked) gold arc, lighthouse between. */
+/** The Okiddo and Okiddo Kids phones linked by a locked gold arc. */
 @Composable
 internal fun WelcomeArt(reduced: Boolean) {
     val dash = loop(reduced, 1400, hold = 0f)
@@ -74,21 +74,9 @@ internal fun WelcomeArt(reduced: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PhoneOutline(58.dp, 96.dp) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(30.dp).clip(CircleShape).background(Gold),
-                ) {
-                    Text("W", color = NavyDeep, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-                }
-            }
-            Image(
-                painter = painterResource(R.drawable.ic_lighthouse),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(64.dp),
-            )
-            PhoneOutline(58.dp, 96.dp) { ShieldMark(Modifier.size(28.dp, 32.dp)) }
+            PhoneOutline(58.dp, 96.dp) { AppDot(Navy) }
+            Spacer(Modifier.size(64.dp))
+            PhoneOutline(58.dp, 96.dp) { AppDot(KidsOrange) }
         }
         Box(
             contentAlignment = Alignment.Center,
@@ -226,3 +214,18 @@ internal fun ChildPhoneArt(reduced: Boolean) {
         }
     }
 }
+
+/** An app's round icon inside a drawn phone: the mark on blue (Okiddo) or on orange (Okiddo Kids). */
+@Composable
+private fun AppDot(fill: Color) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(32.dp).clip(CircleShape).background(fill)) {
+        Image(
+            painter = painterResource(R.drawable.ic_okiddo_mark),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+private val KidsOrange = Color(0xFFF08A24)

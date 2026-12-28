@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 
 // Below this the title would wrap into a narrow column, so the action moves under it.
@@ -46,7 +47,7 @@ fun SetupRow(
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = Spacing.rowMinHeight)
-            .padding(horizontal = Spacing.md, vertical = 10.dp),
+            .padding(horizontal = Spacing.md, vertical = 14.dp),
     ) {
         if (leadingIcon != null) {
             Icon(imageVector = leadingIcon, contentDescription = null, tint = AppTheme.colors.accent)
@@ -54,9 +55,9 @@ fun SetupRow(
         TextThenAction(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text(title, style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
                     if (subtitle != null) {
-                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
+                        Text(subtitle, style = OkType.small, color = AppTheme.colors.secondaryLabel)
                     }
                 }
             },

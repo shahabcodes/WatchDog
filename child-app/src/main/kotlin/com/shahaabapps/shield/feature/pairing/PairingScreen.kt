@@ -1,19 +1,18 @@
 package com.shahaabapps.shield.feature.pairing
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,14 +32,11 @@ import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.PairingCodec
 import com.shahaabapps.core.model.PairingData
 import com.shahaabapps.core.ui.components.AppLoader
-import com.shahaabapps.core.ui.theme.AppFonts
+import com.shahaabapps.core.ui.components.OkSkyPage
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
-import com.shahaabapps.shield.ui.ShieldMark
-
-private val CREAM = Color(0xFFFFF6E0)
-private val NAVY = Color(0xFF00133F)
-private val NAVY2 = Color(0xFF012169)
-private val MUTED = Color(0xFF5C4A1E)
 
 @Composable
 fun PairingScreen(
@@ -55,7 +51,7 @@ fun PairingScreen(
     if (restoring) {
         AlertDialog(
             onDismissRequest = { },
-            title = { Text("Restoring…") },
+            title = { Text("Bringing your rules back") },
             text = { Text("Your parent is restoring this phone. Okiddo Kids will restart in a moment.") },
             confirmButton = { },
         )
@@ -64,84 +60,69 @@ fun PairingScreen(
         code?.let { QrCodeGenerator.generate(PairingCodec.encode(PairingData(child.childId, it, publicKey))) }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(CREAM)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    val name = child.profile.name.ifBlank { null }
+    OkSkyPage(
+        title = "Let a parent scan this",
+        subtitle = "${name?.let { "Hi $it. " }.orEmpty()}They open Okiddo, tap Add a child and point the camera here.",
+        onBack = null,
+        modifier = modifier,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ShieldMark(size = 40.dp)
-            Text("Okiddo Kids", color = NAVY, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        }
-        Text(
-            text = "Hi ${child.profile.name.ifBlank { "there" }}!",
-            color = NAVY,
-            fontFamily = AppFonts.lighthouse,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.7).sp,
-            modifier = Modifier.padding(top = Spacing.sm),
-        )
-        Text(
-            text = "This device isn't supervised yet. Ask a parent to open Okiddo and scan this code to connect.",
-            color = MUTED,
-            fontSize = 14.sp,
-            textAlign = TextAlign.Center,
-        )
-
-        // Navy viewport holding a white QR tile (stays dark-on-white so it scans).
+        // The code stays dark on white, on any theme, so it scans.
         Box(
             modifier = Modifier
-                .padding(top = Spacing.sm)
-                .size(260.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(NAVY),
+                .clip(RoundedCornerShape(26.dp))
+                .background(Color.White)
+                .border(BorderStroke(1.5.dp, AppTheme.colors.separator), RoundedCornerShape(26.dp))
+                .padding(Spacing.md),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .padding(Spacing.md),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (qrBitmap != null) {
-                    Image(bitmap = qrBitmap, contentDescription = "Pairing QR code", modifier = Modifier.size(176.dp))
-                } else {
-                    Box(modifier = Modifier.size(176.dp), contentAlignment = Alignment.Center) {
-                        AppLoader(size = 28.dp, color = MUTED, strokeWidth = 3.dp)
-                    }
+            if (qrBitmap != null) {
+                Image(bitmap = qrBitmap, contentDescription = "Pairing QR code", modifier = Modifier.size(200.dp))
+            } else {
+                Box(modifier = Modifier.size(200.dp), contentAlignment = Alignment.Center) {
+                    AppLoader(size = 28.dp, color = QR_INK, strokeWidth = 3.dp)
                 }
             }
         }
 
-        codeError?.let { Text(it, color = Color(0xFFC1362B), fontSize = 14.sp, textAlign = TextAlign.Center) }
-        Text("Or enter this code · it changes every 10 minutes", color = MUTED, fontSize = 13.sp)
+        codeError?.let { Text(it, style = OkType.body, color = AppTheme.colors.destructive, textAlign = TextAlign.Center) }
         Text(
-            text = code?.let { "${it.take(4)} ${it.drop(4)}" } ?: "…",
+            text = code?.let { "${it.take(HALF_CODE)} ${it.drop(HALF_CODE)}" } ?: "\u2026",
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
             fontSize = 28.sp,
             letterSpacing = 6.sp,
-            color = NAVY2,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFFF0DDB0))
+                .clip(RoundedCornerShape(16.dp))
+                .background(AppTheme.colors.soft)
                 .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         )
-
+        Text(
+            "Or they type this code. It changes every 10 minutes.",
+            style = OkType.small,
+            color = AppTheme.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
+        )
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            modifier = Modifier.padding(top = Spacing.sm),
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(Shapes.mainButton)
+                .background(AppTheme.colors.soft)
+                .padding(horizontal = Spacing.md, vertical = 16.dp),
         ) {
-            AppLoader(size = 16.dp, color = MUTED, strokeWidth = 2.dp)
-            Text("Waiting for a parent to connect…", color = MUTED, fontSize = 14.sp)
+            AppLoader(size = 16.dp, color = AppTheme.colors.secondaryLabel, strokeWidth = 2.dp)
+            Text(
+                "Waiting for a parent",
+                style = OkType.label,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = Spacing.sm),
+            )
         }
     }
 }
+
+private val QR_INK = Color(0xFF14213D)
+private const val HALF_CODE = 4

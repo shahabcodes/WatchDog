@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The large picture on the guide's first page, drawn once: bigger than 200dp by design.
+     The mark in front of two pale rings, on the blue sky. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="VectorRaster"
+    android:width="300dp"
+    android:height="263dp"
+    android:viewportWidth="300"
+    android:viewportHeight="263">
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.10" android:pathData="M25,134 a125,125 0 1,0 250,0 a125,125 0 1,0 -250,0" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.12" android:pathData="M62,134 a88,88 0 1,0 176,0 a88,88 0 1,0 -176,0" />
+    <group android:translateX="70" android:translateY="62" android:scaleX="1.6" android:scaleY="1.6">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="17" android:strokeLineCap="round"
+            android:pathData="M89,47.7 A41.5,41.5 0 0 1 11,47.7" />
+        <path android:fillColor="#FFFFFF" android:pathData="M27,20 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" />
+        <path android:fillColor="#FFB81F" android:pathData="M63.5,30 a8.5,8.5 0 1,0 17.0,0 a8.5,8.5 0 1,0 -17.0,0" />
+    </group>
+</vector>

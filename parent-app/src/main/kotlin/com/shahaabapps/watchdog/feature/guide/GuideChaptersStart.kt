@@ -21,7 +21,7 @@ internal val startChapters: List<GuideChapter> = listOf(
         id = "welcome",
         title = "Welcome to Okiddo",
         icon = Icons.Filled.FamilyRestroom,
-        tagline = "A guiding light for your family.",
+        tagline = "Time, apps and places, in one calm place.",
         whereToFind = "Menu → Home · Apps · Rules · Inbox · Map · Family",
         steps = listOf(
             step("Two apps, one family", "Okiddo is your app. Your child's phone runs a separate app called Okiddo Kids. Okiddo Kids " +
@@ -52,8 +52,8 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Create an account", "Tap \"Create an account\" and enter your email. Pick a password of at least 10 characters with a " +
                 "lowercase letter and a number (the meter tells you what's missing), then type it again in \"Confirm password\". Tick " +
                 "\"I'm the parent or guardian…\" to turn on \"Create account\"."),
-            step("Set up your profile", "\"Your Profile\" opens next. Only your name is required. \"Tap to add a photo\" and \"Select " +
-                "date of birth\" are optional, then tap \"Continue\"."),
+            step("Set up your profile", "\"Your profile\" opens next. Only your name is required. \"Tap to add a photo\" and " +
+                "\"Date of birth\" are optional, then tap \"Continue\"."),
             step("Sign in", "Tap \"I already have an account\", enter your email and password, then tap \"Sign in\". The eye icon shows " +
                 "or hides your password."),
             step("Two-factor at sign-in", "If two-factor is on, enter the 6-digit code from your authenticator app and tap \"Verify\". " +
@@ -72,9 +72,8 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "Scan Okiddo Kids' code, then approve on their phone.",
         whereToFind = "Menu → Family → Add a child",
         steps = listOf(
-            step("Start on your child's phone", "Install Okiddo Kids on your child's phone and open it. On \"Set Up Profile\", enter " +
-                "their " +
-                "name and tap \"Continue\". Okiddo Kids then shows a pairing QR code."),
+            step("Start on your child's phone", "Install Okiddo Kids on your child's phone and open it. On \"Who is this phone " +
+                "for?\", enter their name and tap \"Continue\". Okiddo Kids then shows a pairing QR code."),
             step("Scan the code", "The first time, \"Add a child\" opens by itself after your profile. Hold Okiddo Kids' " +
                 "code " +
                 "inside the frame. If the camera is blocked, tap \"Enable camera\"."),
@@ -82,7 +81,7 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "for example a screenshot your child sent you."),
             step("Approve on their phone", "\"Almost done\" means Okiddo Kids is asking to connect your account. On your child's phone, " +
                 "tap " +
-                "\"Approve\" on \"Connect a parent?\" within 15 minutes."),
+                "\"Yes, approve\" on \"Can a parent look after this phone?\" within 15 minutes."),
             step("All set", "Once their phone approves, you see that your child is connected. Tap \"Go to Home\"."),
             step("If it fails", "Red text explains what went wrong, for example an expired code or \"Verify your email first\". Each " +
                 "code lasts 10 minutes and works once, so scan the newest one."),
@@ -107,8 +106,9 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Enable alerts", "Allow notifications. Turn on the optional \"Full-screen ring alarm\" too, so a ring fills the screen."),
             step("Uninstall protection", "After you turn on Prevent uninstall in Okiddo, tap \"Turn on\" under " +
                 "\"Uninstall protection\", then \"Activate this device admin app\"."),
-            step("Answer approval requests", "\"Connect a parent?\", \"Approve a parent's phone?\" and \"Remove a parent?\" only appear " +
-                "while Okiddo Kids is open. Nothing changes until someone taps there."),
+            step("Answer approval requests", "\"Can a parent look after this phone?\", \"Is this your parent's new phone?\" " +
+                "and the question about removing a parent only appear while Okiddo Kids is open. Nothing changes until " +
+                "someone taps there."),
         ),
         tip = "\"Protection setup\" is this list on Okiddo Kids' Me tab. After a restore, go through this list again.",
     ),

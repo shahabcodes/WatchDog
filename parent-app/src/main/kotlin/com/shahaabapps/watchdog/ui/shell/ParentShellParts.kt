@@ -50,12 +50,16 @@ internal fun menuEntries(
     openTab: (Tab) -> Unit,
     openScreen: (String) -> Unit,
     inbox: String,
+    rules: String,
 ): List<MenuEntry> {
     val screen = screenOfRoute(route)
     return listOf(
         MenuEntry("Home", "Map and children", OkIcons.Home, ChildColor.BLUE, current = screen == HOME_ROUTE, open = goHome),
         MenuEntry("Apps", "$childName's time and limits", OkIcons.Grid, ChildColor.VIOLET, current = screen == Tab.SCREENTIME.route) {
             openTab(Tab.SCREENTIME)
+        },
+        MenuEntry("Rules", "$childName's bedtime and protection", OkIcons.Rules, ChildColor.YELLOW, current = screen == RULES_ROUTE) {
+            openScreen(rules)
         },
         MenuEntry("Inbox", "$childName's asks and alerts", OkIcons.Bell, ChildColor.CORAL, badge = waiting) { openScreen(inbox) },
         MenuEntry("Map", "Places, and where $childName went", OkIcons.Route, ChildColor.GREEN, current = screen == Tab.MAP.route) {

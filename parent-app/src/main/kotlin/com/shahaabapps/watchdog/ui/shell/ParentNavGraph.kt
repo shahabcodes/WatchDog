@@ -24,6 +24,7 @@ import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.overview.OverviewScreen
 import com.shahaabapps.watchdog.feature.overview.PhoneScreen
+import com.shahaabapps.watchdog.feature.overview.RulesScreen
 import com.shahaabapps.watchdog.feature.security.ChangePasswordScreen
 import com.shahaabapps.watchdog.feature.security.DeleteAccountScreen
 import com.shahaabapps.watchdog.feature.security.MfaScreen
@@ -208,6 +209,7 @@ private fun NavGraphBuilder.childRoutes(
         )
     }
     appsRoute(navController, selection, switchTab)
+    rulesRoute(navController, selection, switchTab)
     composable(
         "watched/{childId}?app={app}",
         childArg + navArgument("app") { type = NavType.StringType; nullable = true; defaultValue = null },
@@ -311,6 +313,20 @@ private fun NavGraphBuilder.appsRoute(navController: NavHostController, selectio
             children = selection.choices(),
             selectedChildId = currentChildId,
             onSelectChild = { id -> switchTab("${Tab.SCREENTIME.route}/$id") },
+        )
+    }
+}
+
+/** A child's rules: bedtime, school and protection. */
+private fun NavGraphBuilder.rulesRoute(navController: NavHostController, selection: KidSelection, switchTab: (String) -> Unit) {
+    val currentChildId = selection.currentChildId
+    composable("$RULES_ROUTE/{childId}", childArg) {
+        RulesScreen(
+            children = selection.choices(),
+            selectedChildId = currentChildId,
+            onSelectChild = { id -> switchTab("$RULES_ROUTE/$id") },
+            onOpenInstallGuard = { navController.navigate("installguard/$currentChildId") },
+            onOpenChildLocks = { navController.navigate("childlocks/$currentChildId") },
         )
     }
 }

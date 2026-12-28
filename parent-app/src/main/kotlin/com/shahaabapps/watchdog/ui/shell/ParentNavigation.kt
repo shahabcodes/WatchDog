@@ -19,6 +19,9 @@ internal fun screenOfRoute(route: String?): String? = route?.substringBefore("/"
 /** Home: every child at once. The start of the app, under every other screen. */
 internal const val HOME_ROUTE = "home"
 
+/** A child's rules, before the child ("rules/<childId>"). */
+internal const val RULES_ROUTE = "rules"
+
 /** Home itself, or one child's own page: where the walk-through may start. */
 internal fun isHomeRoute(route: String): Boolean = route == HOME_ROUTE || tabOfRoute(route) == Tab.OVERVIEW.route
 

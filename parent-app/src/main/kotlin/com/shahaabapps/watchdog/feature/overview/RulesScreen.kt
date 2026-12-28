@@ -1,0 +1,123 @@
+package com.shahaabapps.watchdog.feature.overview
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel
+import com.shahaabapps.watchdog.feature.focus.FocusCard
+import com.shahaabapps.watchdog.feature.focus.FocusViewModel
+import com.shahaabapps.watchdog.feature.kids.ChildChoice
+import com.shahaabapps.watchdog.feature.kids.WhichChildRow
+import com.shahaabapps.watchdog.feature.protection.ProtectionViewModel
+import com.shahaabapps.watchdog.feature.usage.possessive
+import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
+
+/**
+ * A child's rules in one place: bedtime and school, what keeps Shield on the
+ * phone, and anything the child added on the phone. Each opens the same sheet
+ * as on the child's own page. Rules for apps are on Apps.
+ */
+@Composable
+fun RulesScreen(
+    /** The family and the child shown, for the row that picks whose rules these are. */
+    children: List<ChildChoice>,
+    selectedChildId: String,
+    onSelectChild: (String) -> Unit,
+    onOpenInstallGuard: () -> Unit,
+    onOpenChildLocks: () -> Unit,
+    viewModel: OverviewViewModel = hiltViewModel(),
+    childLocksViewModel: ChildLocksViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val phoneLocks by childLocksViewModel.locks.collectAsStateWithLifecycle()
+    val focusVm: FocusViewModel = hiltViewModel()
+    val focus by focusVm.settings.collectAsStateWithLifecycle()
+    val focusZones by focusVm.zones.collectAsStateWithLifecycle()
+    val protectionVm: ProtectionViewModel = hiltViewModel()
+    val protection by protectionVm.settings.collectAsStateWithLifecycle()
+    val protectionAlerts by protectionVm.alerts.collectAsStateWithLifecycle()
+    var showFocusSheet by remember { mutableStateOf(false) }
+    var showProtectionSheet by remember { mutableStateOf(false) }
+    // Until this child's data arrives, the name from the family list.
+    val childName = state.childName.ifBlank { children.firstOrNull { it.id == selectedChildId }?.name.orEmpty() }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppTheme.colors.groupedBackground)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(top = Spacing.sm, bottom = Spacing.lg + LocalBottomBarInset.current),
+    ) {
+        Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Text(
+                "Rules",
+                style = OkType.pageTitle,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics {
+                    heading()
+                    if (childName.isNotBlank()) contentDescription = "${possessive(childName)} rules"
+                },
+            )
+            WhichChildRow(children, selectedChildId, onSelectChild)
+            DashSection("Focus times") {
+                FocusCard(settings = focus, onEdit = { showFocusSheet = true }, zones = focusZones, childName = childName)
+            }
+            DashSection("Protection") {
+                ProtectionCard(
+                    blocked = protection?.uninstallBlocked,
+                    adminActive = state.permissions?.adminActive,
+                    childName = childName,
+                    onClick = { showProtectionSheet = true },
+                )
+            }
+        }
+        // Restrictions the child added in Shield (only a parent removes them).
+        val added = phoneLocks.orEmpty()
+        if (added.isNotEmpty()) PhoneLocksSection(added, onOpenChildLocks)
+        Text(
+            "Limits, hours and screenshots for one app are on Apps.",
+            style = OkType.small,
+            color = AppTheme.colors.secondaryLabel,
+            modifier = Modifier.padding(horizontal = Spacing.lg),
+        )
+    }
+
+    if (showProtectionSheet) {
+        ProtectionEditorSheet(
+            initial = protection,
+            initialAlerts = protectionAlerts,
+            onClose = { showProtectionSheet = false },
+            onOpenInstallGuard = onOpenInstallGuard,
+            onSave = { uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts ->
+                protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked)
+                showProtectionSheet = false
+            },
+        )
+    }
+    if (showFocusSheet) {
+        FocusSheet(focusVm, focus, focusZones, childName, onDismiss = { showFocusSheet = false })
+    }
+}

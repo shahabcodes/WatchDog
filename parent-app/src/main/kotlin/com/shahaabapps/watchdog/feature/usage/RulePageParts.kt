@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
 import com.shahaabapps.watchdog.ui.PawLoading
 import kotlinx.coroutines.delay
 
@@ -118,7 +119,12 @@ internal fun RuleFooter(notice: RuleNotice?, onUndo: (RuleNotice) -> Unit, modif
     ) {
         if (notice == null) {
             Text(
-                "Changes save as you tap. Hold a tile for a short “what is this?”.",
+                // A child with several devices: the rule is shared, the minutes are not.
+                if (LocalDeviceSwitch.current != null) {
+                    "Changes save as you tap, for every device. Each device counts its own time."
+                } else {
+                    "Changes save as you tap. Hold a tile for a short “what is this?”."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
                 textAlign = TextAlign.Center,

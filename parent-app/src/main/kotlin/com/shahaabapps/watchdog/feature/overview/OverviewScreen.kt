@@ -46,6 +46,7 @@ import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.home.CloseAppsSheet
 import com.shahaabapps.watchdog.feature.home.HomeKid
 import com.shahaabapps.watchdog.feature.home.HomeLive
+import com.shahaabapps.watchdog.feature.home.HomePhone
 import com.shahaabapps.watchdog.feature.home.Whereabouts
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.feature.home.isHomePlace
@@ -350,7 +351,7 @@ fun OverviewScreen(
     if (showCloseSheet) {
         val key = kidKeyOf(selectedId)
         CloseAppsSheet(
-            kids = listOf(HomeKid(key, childName, selectedId, phonesOf(selectedId), permissions = null)),
+            kids = listOf(HomeKid(key, childName, selectedId, phonesOf(selectedId).map { HomePhone(it, "") })),
             live = mapOf(key to HomeLive(focus = summary?.focus)),
             onDismiss = { showCloseSheet = false },
             onClose = { _, until ->

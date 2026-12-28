@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -40,6 +41,7 @@ import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.pressBounce
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
@@ -58,11 +60,22 @@ internal data class ChildCardText(
     val asking: Boolean,
     /** Bedtime is on: the card is drawn a little quieter. */
     val asleep: Boolean,
+    /** The time left on each of two devices, for a card with room; else empty and [third] has the least. */
+    val deviceTimes: List<String> = emptyList(),
 )
 
 internal fun childCardText(kid: HomeKid, live: HomeLive?): ChildCardText {
     val where = Whereabouts(kid.name, known = live?.location != null, place = live?.place, home = live?.home == true, near = live?.near)
-    val lines = cardLines(where, live?.focus, live?.leftMinutes, live?.hasLimits)
+    // With several devices the card's one number is the device with the least left.
+    val devices = live?.devices.orEmpty()
+    val least = if (devices.size > 1) leastLeft(devices) else null
+    val loaded = devices.size <= 1 || devices.all { it.hasLimits != null && (it.hasLimits == false || it.leftMinutes != null) }
+    val lines = cardLines(
+        where,
+        live?.focus,
+        leftMinutes = if (devices.size > 1) least?.leftMinutes ?: 0.takeIf { loaded } else live?.leftMinutes,
+        hasLimits = if (devices.size > 1) (least != null).takeIf { loaded } else live?.hasLimits,
+    )
     return ChildCardText(
         key = kid.key,
         name = kid.name,
@@ -70,6 +83,7 @@ internal fun childCardText(kid: HomeKid, live: HomeLive?): ChildCardText {
         third = lines.third,
         asking = live?.asks?.isNotEmpty() == true,
         asleep = live?.focus?.kind == FocusKind.BEDTIME,
+        deviceTimes = if (live?.focus == null) deviceTimes(devices) else emptyList(),
     )
 }
 
@@ -107,7 +121,8 @@ private fun Modifier.childCard(card: ChildCardText, small: Boolean, onOpen: (Str
     val color = childColorOf(card.key)
     val dark = AppTheme.colors.dark
     val from = color.from(dark)
-    val spoken = listOf(card.name, card.second, card.third, if (card.asking) "Asking for something" else "").filter { it.isNotBlank() }
+    val times = if (card.deviceTimes.isEmpty()) card.third else card.deviceTimes.joinToString(" and ") + " left"
+    val spoken = listOf(card.name, card.second, times, if (card.asking) "Asking for something" else "").filter { it.isNotBlank() }
     return this
         .pressBounce(interaction)
         .clip(shape)
@@ -133,7 +148,7 @@ private fun WideCard(card: ChildCardText, onOpen: (String) -> Unit, modifier: Mo
                 Name(card, OkType.childName.copy(fontSize = 30.sp, lineHeight = 34.sp), TextAlign.Start)
                 val second = OkType.body.copy(fontSize = 16.5.sp, fontWeight = OkWeight.Mid)
                 Second(card, second, TextAlign.Start, Modifier.padding(top = 3.dp, bottom = 5.dp))
-                Third(card, OkType.cardNumber.copy(fontSize = 23.sp, lineHeight = 27.sp), TextAlign.Start)
+                Times(card, OkType.cardNumber.copy(fontSize = 23.sp, lineHeight = 27.sp), TextAlign.Start)
             }
         }
         if (photo) {
@@ -168,7 +183,8 @@ private fun TallCard(card: ChildCardText, slim: Boolean, onOpen: (String) -> Uni
             ) {
                 Name(card, if (slim) OkType.childName.copy(fontSize = 18.5.sp, lineHeight = 21.sp) else OkType.childName, TextAlign.Center)
                 Second(card, OkType.small.copy(fontSize = if (slim) 14.sp else 15.sp, fontWeight = OkWeight.Mid), TextAlign.Center)
-                Third(card, if (slim) OkType.cardNumberSmall.copy(fontSize = 16.sp) else OkType.cardNumber, TextAlign.Center)
+                if (slim) Third(card, OkType.cardNumberSmall.copy(fontSize = 16.sp), TextAlign.Center)
+                else Times(card, OkType.cardNumber, TextAlign.Center)
             }
         }
         Box(Modifier.align(Alignment.TopCenter)) {
@@ -231,6 +247,31 @@ private fun Third(card: ChildCardText, style: TextStyle, align: TextAlign) {
     Text(card.third, style = style, color = childColorOf(card.key).ink(AppTheme.colors.dark), textAlign = align, maxLines = 1)
 }
 
+/**
+ * The card's number on a card with room: with two devices the time left on each,
+ * a small device mark before it; otherwise the one line.
+ */
+@Composable
+private fun Times(card: ChildCardText, style: TextStyle, align: TextAlign) {
+    if (card.deviceTimes.isEmpty()) return Third(card, style, align)
+    val ink = childColorOf(card.key).ink(AppTheme.colors.dark)
+    val small = style.copy(fontSize = style.fontSize * DEVICE_TIME_SCALE)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(
+            8.dp,
+            if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        card.deviceTimes.forEach { time ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(OkIcons.Phone, contentDescription = null, tint = ink, modifier = Modifier.size(17.dp))
+                Text(time, style = small, color = ink, maxLines = 1, modifier = Modifier.padding(start = 2.dp))
+            }
+        }
+    }
+}
+
 /** The small "?" on a child who is asking for something. */
 @Composable
 private fun AskMark(modifier: Modifier = Modifier) {
@@ -262,6 +303,7 @@ private val CARD_SECOND = Color(0xFF33415F)
 private val ASK_BADGE = Color(0xFFFFC53D)
 private val ASK_INK = Color(0xFF3B2A00)
 private const val GRADIENT_END = 0.72f
+private const val DEVICE_TIME_SCALE = 0.84f
 private const val SECOND_ALPHA = 0.82f
 private const val LONG_NAME = 9
 private const val LONG_NAME_SCALE = 0.86f

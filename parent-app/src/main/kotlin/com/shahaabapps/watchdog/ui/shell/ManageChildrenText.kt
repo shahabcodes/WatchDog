@@ -23,10 +23,17 @@ internal fun restoreDoneMessage(waitMinutes: Int): String =
         "The reinstalled phone is becoming this child again, with all its places, rules and history. It takes a minute and Okiddo Kids " +
             "restarts once on that phone."
 
-/** The line under a child's name on a Family card. */
-internal fun familyCardLine(phone: String?, online: Boolean, restoreWaiting: Boolean): String = when {
+/** The line under a child's name on their Family card: one card for the child, however many devices they have. */
+internal fun familyCardLine(devices: Int, online: Boolean, restoreWaiting: Boolean): String = when {
     restoreWaiting -> "Restore waiting"
-    phone != null -> "$phone, ${if (online) "online" else "offline"}"
+    devices > 1 -> "$devices devices"
+    online -> "Online"
+    else -> "Offline"
+}
+
+/** A device's line on the child's Family page: "Online · 82%", "Offline". The battery is only said while it is reachable. */
+internal fun deviceStateLine(online: Boolean, batteryPercent: Int): String = when {
+    online && batteryPercent > 0 -> "Online · $batteryPercent%"
     online -> "Online"
     else -> "Offline"
 }

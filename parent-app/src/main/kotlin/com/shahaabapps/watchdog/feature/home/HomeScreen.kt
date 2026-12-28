@@ -56,7 +56,6 @@ import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
-import com.shahaabapps.watchdog.feature.overview.protectionGaps
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.MapStyleViewModel
 import java.time.Instant
@@ -67,11 +66,16 @@ import java.time.ZoneId
 data class HomeKid(
     val key: String,
     val name: String,
-    /** The phone opened for them. */
+    /** The device opened for them. */
     val phoneId: String,
-    val phoneIds: List<String>,
-    val permissions: DevicePermissions?,
-)
+    /** Every device of theirs, each with the short name it goes by. */
+    val phones: List<HomePhone>,
+    /** What each device last reported about its own protection, by device id. */
+    val permissions: Map<String, DevicePermissions> = emptyMap(),
+) {
+    val phoneIds: List<String> get() = phones.map { it.id }
+    val merged: Boolean get() = phones.size > 1
+}
 
 /** Where Home can lead. */
 class HomeActions(
@@ -101,7 +105,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     mapStyleViewModel: MapStyleViewModel = hiltViewModel(),
 ) {
-    val ids = remember(kids) { kids.map { HomeKidIds(it.key, it.name, it.phoneId, it.phoneIds) } }
+    val ids = remember(kids) { kids.map { HomeKidIds(it.key, it.name, it.phoneId, it.phones) } }
     LaunchedEffect(ids) { viewModel.show(ids) }
     val live by viewModel.live.collectAsStateWithLifecycle()
     val parentName by viewModel.parentName.collectAsStateWithLifecycle()
@@ -183,12 +187,13 @@ fun HomeScreen(
             kids = kids,
             live = live,
             onDismiss = { sheet = HomeSheet.NONE },
-            onGive = { key, apps, minutes ->
+            onGive = { keys, only, apps, minutes ->
                 sheet = HomeSheet.NONE
-                val name = whoLabel(key, kids)
+                val name = whoLabel(keys, kids).replaceFirstChar { it.uppercase() }
                 val what = apps.singleOrNull()?.label ?: "every app"
-                viewModel.giveTime(key, apps, minutes) { ok ->
-                    val text = if (ok) "$name has $minutes more minutes of $what" else "That didn't go through. Try again."
+                val has = if (keys.size > 1) "have" else "has"
+                viewModel.giveTime(keys, only, apps, minutes) { ok ->
+                    val text = if (ok) "$name $has $minutes more minutes of $what" else "That didn't go through. Try again."
                     Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
                 }
             },
@@ -212,19 +217,19 @@ fun HomeScreen(
         HomeSheet.RING -> RingSheet(
             kids = kids,
             onDismiss = { sheet = HomeSheet.NONE },
-            onRing = { keys, message ->
-                viewModel.ring(keys, message)
+            onRing = { keys, message, only ->
+                viewModel.ring(keys, message, only)
                 sheet = HomeSheet.NONE
             },
         )
         HomeSheet.SCREEN -> SeeScreenSheet(
             kids = kids,
             onDismiss = { sheet = HomeSheet.NONE },
-            onSee = { key ->
-                viewModel.seeScreen(key)
+            onSee = { key, phone ->
+                viewModel.seeScreen(key, phone)
                 sheet = HomeSheet.NONE
-                // The picture arrives on the child's own page.
-                openKid(key)
+                // The picture arrives on that device's own page.
+                actions.openChild(phone)
             },
         )
         HomeSheet.NONE -> Unit
@@ -291,14 +296,10 @@ private fun HomeNotice(kids: List<HomeKid>, live: Map<String, HomeLive>, actions
         )
         return
     }
-    val gap = kids.firstNotNullOfOrNull { kid ->
-        val perms = kid.permissions ?: return@firstNotNullOfOrNull null
-        // Until the parent's own setting has loaded, uninstall protection is not called missing.
-        protectionGaps(perms, live[kid.key]?.uninstallWanted == true).firstOrNull()?.let { kid to it }
-    }
+    val gap = firstGap(kids, live)
     val context = LocalContext.current
     when {
-        gap != null -> GapCard(gap.second, gap.first.name, onFix = { actions.openChild(gap.first.phoneId) })
+        gap != null -> GapCard(gap.gap, gapWhose(gap), onFix = { actions.openChild(gap.phoneId) })
         !remember { AppGuidePrefs(context) }.walkthroughSeen -> TipCard(onShow = actions.startTour)
     }
 }

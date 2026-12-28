@@ -80,8 +80,8 @@ object FeatureGuides {
             "within a few seconds to take it back. Your child is told kindly and can ask again later."),
         // Manage children
         step("manage", "menu.rename", "Rename", "Changes the child's name in both apps.", scene = "manage.menu"),
-        step("manage", "manage.merge", "Merge with another phone", "One child with two phones? Merge them so they show as one child and " +
-            "share rules.", scene = "manage.menu"),
+        step("manage", "manage.merge", "Join with another device", "One child with two devices? Join them so they show as one child " +
+            "and share rules. Each device still counts its own time.", scene = "manage.menu"),
     ).associateBy { it.id }
 
     private val walk: Map<String, TourStep> by lazy { Walkthrough.steps.associateBy { it.id } }

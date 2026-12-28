@@ -62,6 +62,8 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.home.FocusKind
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.feature.home.duration
+import com.shahaabapps.watchdog.feature.kids.DeviceSwitch
+import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
 
 /** What the cover of a child's page says and where it leads. */
 internal class CoverState(
@@ -254,6 +256,8 @@ internal fun ChildSummarySheet(
             .padding(start = 20.dp, end = 20.dp, top = 9.dp, bottom = 18.dp),
     ) {
         Box(Modifier.align(Alignment.CenterHorizontally).size(width = 42.dp, height = 5.dp).clip(CircleShape).background(GRAB))
+        // The page below is this device's: its place, battery, time used and time left.
+        DeviceSwitch()
         TimeLeft(childKey, summary, actions.openApps)
         if (summary != null && summary.apps.isNotEmpty()) {
             val shown = summary.apps.take(MAX_APPS)
@@ -362,7 +366,9 @@ private fun MoreTime(app: LimitedApp, onGive: (LimitedApp, Int) -> Unit) {
             }
         }
         Text(
-            "For ${app.label}, only today",
+            // With several devices the minutes go to the one this page shows: each counts its own time.
+            LocalDeviceSwitch.current?.let { sw -> sw.devices.firstOrNull { it.id == sw.selectedId }?.label }
+                ?.let { "For ${app.label} on the $it, only today" } ?: "For ${app.label}, only today",
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(top = 8.dp),

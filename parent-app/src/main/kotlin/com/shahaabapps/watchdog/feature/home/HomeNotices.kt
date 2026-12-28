@@ -34,6 +34,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
+import com.shahaabapps.watchdog.feature.overview.protectionGaps
 
 /** The first ask waiting for an answer, with No and Allow, and how many more wait behind it. */
 @Composable
@@ -76,16 +77,38 @@ internal fun AskCard(
     }
 }
 
-/** A protection that is off on a child's phone, and the way to its fix. */
+/** A protection that is off on one device of a child. */
+internal data class DeviceGap(val kidName: String, val phoneId: String, val phoneLabel: String?, val gap: ProtectionGap)
+
+/**
+ * The first protection that is off on ANY device of any child, the shown device
+ * first. A child with several devices has the device named, so the parent knows
+ * which one to pick up.
+ */
+internal fun firstGap(kids: List<HomeKid>, live: Map<String, HomeLive>): DeviceGap? =
+    kids.firstNotNullOfOrNull { kid ->
+        kid.phones.sortedByDescending { it.id == kid.phoneId }.firstNotNullOfOrNull { phone ->
+            val perms = kid.permissions[phone.id] ?: return@firstNotNullOfOrNull null
+            val l = live[kid.key]
+            // Until the parent's own setting has loaded, uninstall protection is not called missing.
+            val wanted = (l?.device(phone.id)?.uninstallWanted ?: l?.uninstallWanted.takeIf { phone.id == kid.phoneId }) == true
+            protectionGaps(perms, wanted).firstOrNull()?.let { DeviceGap(kid.name, phone.id, phone.label.takeIf { kid.merged }, it) }
+        }
+    }
+
+/** Whose device a gap is on: "Leo's phone", or "Leo's Pixel 7a" when Leo has several. */
+internal fun gapWhose(gap: DeviceGap): String = "${gap.kidName}'s ${gap.phoneLabel ?: "phone"}"
+
+/** A protection that is off on a child's device ([whose]: "Leo's phone"), and the way to its fix. */
 @Composable
-internal fun GapCard(gap: ProtectionGap, childName: String, onFix: () -> Unit, modifier: Modifier = Modifier) {
+internal fun GapCard(gap: ProtectionGap, whose: String, onFix: () -> Unit, modifier: Modifier = Modifier) {
     Notice(
         AppTheme.colors.blockedBackground,
         WARN_SECOND,
         OkIcons.Alert,
         AppTheme.colors.blocked,
         gapTitle(gap),
-        "$childName's phone",
+        whose,
         modifier,
     ) { OkSmallButton("How to fix", onClick = onFix) }
 }

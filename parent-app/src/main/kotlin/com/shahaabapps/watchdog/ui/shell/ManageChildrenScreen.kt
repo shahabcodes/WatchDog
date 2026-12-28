@@ -55,8 +55,6 @@ internal fun ManageChildrenScreen(
     val pendingRestores by viewModel.pendingRestores.collectAsStateWithLifecycle()
     val kids = remember(children) { groupKids(children) }
     val kidOf = remember(kids) { kids.flatMap { k -> k.phones.map { it.childId to k } }.toMap() }
-    // Phones of one child listed together.
-    val ordered = remember(kids) { kids.flatMap { it.phones } }
     var merging by remember { mutableStateOf<Set<String>?>(null) }
     var separate by remember { mutableStateOf<ChildAccount?>(null) }
     val mergePreview by viewModel.mergePreview.collectAsStateWithLifecycle()
@@ -175,7 +173,10 @@ internal fun ManageChildrenScreen(
     val open = children.firstOrNull { it.childId == openId }
     // The guides open the first child's page for its steps.
     TourScene("manage.menu") { openId = if (it) children.firstOrNull()?.childId else null }
-    BackHandler(enabled = open != null) { openId = null }
+    // A child with several devices opens on their list of devices first.
+    var openKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val openKid = kids.firstOrNull { it.key == openKey && it.merged }
+    BackHandler(enabled = open != null || openKid != null) { if (open != null) openId = null else openKey = null }
 
     var renaming by remember { mutableStateOf<ChildAccount?>(null) }
     renaming?.let { child ->
@@ -224,6 +225,7 @@ internal fun ManageChildrenScreen(
                 name = name,
                 key = open.kidKey,
                 line = if (kid != null && merged) "${phoneLabel(open, kid.phones)}, $online" else "Phone is $online",
+                device = if (kid != null && merged) phoneLabel(open, kid.phones) else "phone",
                 hasPhoto = open.childId in pictures,
                 mergedInto = kid?.takeIf { merged }?.name,
                 canMerge = kids.size >= 2,
@@ -241,22 +243,43 @@ internal fun ManageChildrenScreen(
                 onCancelRestore = { viewModel.cancelRestore(open.childId) },
                 onMerge = { merging = setOf(kid?.key ?: open.childId) },
                 onSeparate = { separate = open },
+                onAddDevice = onAdd,
             ),
             onRemove = { confirm = open },
         )
+    } else if (openKid != null) {
+        KidPage(
+            state = KidPageState(
+                name = openKid.name,
+                key = openKid.key,
+                devices = openKid.phones.map { phone ->
+                    val online = deviceOnline(phone.device.lastSeenMillis, now)
+                    val waiting = phone.childId in pendingRestores
+                    val line = if (waiting) "Restore waiting" else deviceStateLine(online, phone.device.batteryPercent)
+                    DeviceLine(phone.childId, phoneLabel(phone, openKid.phones), line, online)
+                },
+            ),
+            onBack = { openKey = null },
+            onOpenDevice = { openId = it },
+            onAddDevice = onAdd,
+        )
     } else {
-        val cards = ordered.map { child ->
-            val kid = kidOf[child.childId]
+        val cards = kids.map { kid ->
             FamilyCard(
-                id = child.childId,
-                key = child.kidKey,
-                name = child.profile.name.ifBlank { "Child" },
-                phone = kid?.takeIf { it.merged }?.let { phoneLabel(child, it.phones) },
-                online = deviceOnline(child.device.lastSeenMillis, now),
-                restoreWaiting = child.childId in pendingRestores,
+                key = kid.key,
+                name = kid.name,
+                line = familyCardLine(
+                    devices = kid.phones.size,
+                    online = kid.phones.any { deviceOnline(it.device.lastSeenMillis, now) },
+                    restoreWaiting = kid.phoneIds.any { it in pendingRestores },
+                ),
             )
         }
-        FamilyList(cards, FamilyActions(onOpen = { openId = it }, onAdd = onAdd, onTour = onTour, onSettings = onSettings))
+        val open: (String) -> Unit = { key ->
+            val kid = kids.firstOrNull { it.key == key }
+            if (kid != null && kid.merged) openKey = key else openId = kid?.phoneIds?.firstOrNull()
+        }
+        FamilyList(cards, FamilyActions(onOpen = open, onAdd = onAdd, onTour = onTour, onSettings = onSettings))
     }
 }
 

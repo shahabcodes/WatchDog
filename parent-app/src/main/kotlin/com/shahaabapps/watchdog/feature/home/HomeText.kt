@@ -121,6 +121,22 @@ internal fun cardLines(where: Whereabouts, focus: FocusNow?, leftMinutes: Int?, 
     return CardLines(placeLine(where), third)
 }
 
+/** The device with the least time left today among those whose limits have loaded; null when none has a limit yet. */
+internal fun leastLeft(devices: List<DeviceLive>): DeviceLive? =
+    devices.filter { it.hasLimits == true && it.leftMinutes != null }.minByOrNull { it.leftMinutes ?: 0 }
+
+/**
+ * The time left on each of a child's devices, for a card with room for them:
+ * "1h 45m", "3h 4m". Empty unless the child has exactly two devices (more would
+ * not fit beside each other) and both have loaded with a limit.
+ */
+internal fun deviceTimes(devices: List<DeviceLive>): List<String> =
+    if (devices.size != ROOM_FOR_DEVICES || devices.any { it.hasLimits != true || it.leftMinutes == null }) {
+        emptyList()
+    } else {
+        devices.map { if ((it.leftMinutes ?: 0) > 0) duration(it.leftMinutes ?: 0) else "0m" }
+    }
+
 /** "1h 45m", "54m". */
 internal fun duration(minutes: Int): String {
     val h = minutes / MINUTES_PER_HOUR
@@ -202,6 +218,7 @@ private const val MORNING_FROM = 4
 private const val NOON = 12
 private const val EVENING_FROM = 17
 private const val SLIM_ROW = 3
+private const val ROOM_FOR_DEVICES = 2
 private const val MINUTES_PER_HOUR = 60
 private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 private const val HALF_DAY = 12

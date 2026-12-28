@@ -18,10 +18,12 @@ import com.shahaabapps.watchdog.feature.guide.AppGuideChapterScreen
 import com.shahaabapps.watchdog.feature.guide.AppGuideIndexScreen
 import com.shahaabapps.watchdog.feature.home.HomeActions
 import com.shahaabapps.watchdog.feature.home.HomeKid
+import com.shahaabapps.watchdog.feature.home.HomePhone
 import com.shahaabapps.watchdog.feature.home.HomeScreen
 import com.shahaabapps.watchdog.feature.installguard.InstallGuardScreen
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.KidView
+import com.shahaabapps.watchdog.feature.kids.phoneLabel
 import com.shahaabapps.watchdog.feature.overview.OverviewScreen
 import com.shahaabapps.watchdog.feature.overview.PhoneScreen
 import com.shahaabapps.watchdog.feature.overview.RulesScreen
@@ -92,8 +94,8 @@ private fun NavGraphBuilder.homeRoute(
                 key = kid.key,
                 name = kid.name,
                 phoneId = shown.childId,
-                phoneIds = kid.phoneIds,
-                permissions = shown.device.permissions,
+                phones = kid.phones.map { HomePhone(it.childId, phoneLabel(it, kid.phones)) },
+                permissions = kid.phones.mapNotNull { p -> p.device.permissions?.let { p.childId to it } }.toMap(),
             )
         }
         val inbox = "alerts/{childId}?requestId={requestId}&action={action}"

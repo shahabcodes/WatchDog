@@ -46,6 +46,7 @@ import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
+import com.shahaabapps.watchdog.feature.kids.DeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.WhichChildRow
 import com.shahaabapps.watchdog.feature.travel.TravelHistoryViewModel
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
@@ -236,7 +237,10 @@ fun GeofenceScreen(
         )
 
         MapTopControls(
-            whichChild = { WhichChildRow(children, selectedChildId, onSelectChild) },
+            whichChild = {
+                WhichChildRow(children, selectedChildId, onSelectChild)
+                DeviceSwitch(Modifier.padding(top = 6.dp))
+            },
             showBack = showBack,
             onBack = onBack,
             historyMode = historyMode,

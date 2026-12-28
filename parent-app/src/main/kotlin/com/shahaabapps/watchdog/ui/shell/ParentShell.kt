@@ -44,6 +44,7 @@ import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.Walkthrough
 import com.shahaabapps.watchdog.feature.installguard.InstallGuide
 import com.shahaabapps.watchdog.feature.kids.KidView
+import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.groupKids
 import com.shahaabapps.watchdog.feature.overview.PendingAsksViewModel
 import com.shahaabapps.watchdog.ui.PawLoading
@@ -332,6 +333,7 @@ fun ParentShell(
         },
     )
     CompositionLocalProvider(
+        LocalDeviceSwitch provides deviceSwitchOf(selectedKid, currentChildId, currentTab, switchTab),
         LocalTour provides tour,
         LocalChildPhotos provides childPhotos,
         LocalChildColors provides childColors,
@@ -345,7 +347,7 @@ fun ParentShell(
                 // avoids double-padding the screens that add their own header insets.
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
-                    if (showChrome) ShellBottomBar(selectedKid, currentChildId, currentTab, switchTab, menu)
+                    if (showChrome) ShellBottomBar(menu)
                 },
             ) { padding ->
                 // The tab bar floats: screens run on behind it (no band of background

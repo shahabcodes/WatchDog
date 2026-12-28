@@ -4,8 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,8 +26,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -49,9 +53,9 @@ fun WhichChildRow(
     waiting: Map<String, Int> = emptyMap(),
 ) {
     if (children.size < 2) return
-    val stacked = children.size > SIDE_BY_SIDE
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    val rows = fullRows(children, tilesPerRow(children.map { it.name }))
+    Column(
+        verticalArrangement = Arrangement.spacedBy(5.dp),
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
@@ -60,53 +64,63 @@ fun WhichChildRow(
             .selectableGroup()
             .semantics { contentDescription = "Which child" },
     ) {
-        children.forEach { child ->
-            val selected = child.id == selectedId
-            val shape = RoundedCornerShape(19.dp)
-            val tile = Modifier
-                .weight(1f)
-                .heightIn(min = 52.dp)
-                .then(if (selected) Modifier.softShadow(4.dp, shape) else Modifier)
-                .clip(shape)
-                .background(if (selected) AppTheme.colors.card else AppTheme.colors.soft)
-                .selectable(selected = selected, role = Role.Tab) { if (!selected) onSelect(child.id) }
-                .padding(horizontal = 4.dp, vertical = 6.dp)
-            val asks = waiting[child.id] ?: 0
-            val face = @Composable { faceModifier: Modifier ->
-                Box(faceModifier) {
-                    ChildFace(child.name, child.key, size = 34.dp)
-                    if (asks > 0) {
-                        Box(
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .size(12.dp)
-                                .clip(CircleShape)
-                                .background(WAITING)
-                                .semantics { contentDescription = "$asks waiting" },
-                        )
-                    }
+        rows.forEach { row ->
+            // Beside the face while there is room; under it once the row is full or a name is long.
+            val stacked = row.size > SIDE_BY_SIDE || (row.size == SIDE_BY_SIDE && row.any { isLongName(it.name) })
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { child ->
+                    ChildTile(child, child.id == selectedId, stacked, waiting[child.id] ?: 0, onSelect, Modifier.weight(1f))
                 }
             }
-            val name = @Composable {
-                Text(
-                    child.name,
-                    style = OkType.label.copy(fontWeight = OkWeight.Title),
-                    color = if (selected) MaterialTheme.colorScheme.onSurface else AppTheme.colors.secondaryLabel,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+        }
+    }
+}
+
+@Composable
+private fun ChildTile(child: ChildChoice, selected: Boolean, stacked: Boolean, asks: Int, onSelect: (String) -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(19.dp)
+    val tile = modifier
+        .fillMaxHeight()
+        .heightIn(min = 52.dp)
+        .then(if (selected) Modifier.softShadow(4.dp, shape) else Modifier)
+        .clip(shape)
+        .background(if (selected) AppTheme.colors.card else AppTheme.colors.soft)
+        .selectable(selected = selected, role = Role.Tab) { if (!selected) onSelect(child.id) }
+        .padding(horizontal = 4.dp, vertical = 6.dp)
+    val face = @Composable { faceModifier: Modifier ->
+        Box(faceModifier) {
+            ChildFace(child.name, child.key, size = 34.dp)
+            if (asks > 0) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(WAITING)
+                        .semantics { contentDescription = "$asks waiting" },
                 )
             }
-            if (stacked) {
-                Column(tile, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    face(Modifier)
-                    name()
-                }
-            } else {
-                Row(tile, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                    face(Modifier.padding(end = 8.dp))
-                    name()
-                }
-            }
+        }
+    }
+    val name = @Composable {
+        // A name is never cut: a long one is set smaller and may take a second line.
+        val style = OkType.label.copy(fontWeight = OkWeight.Title)
+        Text(
+            child.name,
+            style = if (isLongName(child.name)) style.copy(fontSize = 13.sp, lineHeight = 16.sp) else style,
+            color = if (selected) MaterialTheme.colorScheme.onSurface else AppTheme.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
+        )
+    }
+    if (stacked) {
+        Column(tile, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            face(Modifier)
+            name()
+        }
+    } else {
+        Row(tile, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            face(Modifier.padding(end = 8.dp))
+            name()
         }
     }
 }

@@ -47,6 +47,7 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
+import com.shahaabapps.watchdog.feature.kids.DeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.WhichChildRow
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
@@ -124,6 +125,7 @@ private fun AppsHeader(state: UsageUiState, child: ChildLabel?, embedded: Boolea
             ShowMeHowButton(FeatureGuides.APPS)
         }
         WhichChildRow(actions.children, actions.selectedChildId, actions.onSelectChild)
+        DeviceSwitch()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (state.usageLoading) "–" else formatDuration(state.totalMinutes),

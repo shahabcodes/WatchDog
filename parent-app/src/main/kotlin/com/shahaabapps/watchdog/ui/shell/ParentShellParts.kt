@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.icons.OkIcons
@@ -16,9 +18,11 @@ import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
 import com.shahaabapps.watchdog.feature.kids.AnotherPhoneDialog
+import com.shahaabapps.watchdog.feature.kids.DeviceChoice
+import com.shahaabapps.watchdog.feature.kids.DeviceSwitchState
+import com.shahaabapps.watchdog.feature.kids.DeviceTimesViewModel
 import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.kids.MergeStateDialog
-import com.shahaabapps.watchdog.feature.kids.PhoneSwitcherBar
 import com.shahaabapps.watchdog.feature.kids.phoneLabel
 
 // Pieces of the parent shell: the Menu, and what shows over the screens.
@@ -70,30 +74,37 @@ internal fun menuEntries(
     )
 }
 
-/** The phone switcher (for a child with several phones) above the Menu pill. */
+/** The Menu pill. A child's devices are switched at the top of their own pages, not here. */
 @Composable
-internal fun ShellBottomBar(
-    selectedKid: KidView,
-    currentChildId: String,
-    currentTab: String,
-    switchTab: (String) -> Unit,
-    menu: ShellMenu,
-) {
+internal fun ShellBottomBar(menu: ShellMenu) {
     Column {
-        // Only on a child's own pages: Home shows every child.
-        if (selectedKid.merged && currentTab != HOME_ROUTE && !menu.open) {
-            PhoneSwitcherBar(
-                phones = selectedKid.phones.map {
-                    it.childId to phoneLabel(it, selectedKid.phones)
-                },
-                selectedId = currentChildId,
-                onSelect = { id -> if (id != currentChildId) switchTab("$currentTab/$id") },
-            )
-        }
         MenuPill(open = menu.open, waiting = menu.waiting.values.sum(), onToggle = menu.toggle)
         // Back closes the open menu first.
         BackHandler(enabled = menu.open, onBack = menu.toggle)
     }
+}
+
+/**
+ * The device switch for [selectedKid]'s own pages: each device by its name, with
+ * the time left on it. Null for a child with one device, and on Home.
+ */
+@Composable
+internal fun deviceSwitchOf(
+    selectedKid: KidView,
+    currentChildId: String,
+    currentTab: String,
+    switchTab: (String) -> Unit,
+    times: DeviceTimesViewModel = hiltViewModel(),
+): DeviceSwitchState? {
+    val ids = selectedKid.phoneIds
+    LaunchedEffect(ids) { times.show(ids) }
+    val lines by times.lines.collectAsStateWithLifecycle()
+    if (!selectedKid.merged || currentTab == HOME_ROUTE) return null
+    return DeviceSwitchState(
+        devices = selectedKid.phones.map { DeviceChoice(it.childId, phoneLabel(it, selectedKid.phones), lines[it.childId].orEmpty()) },
+        selectedId = currentChildId,
+        onSelect = { id -> if (id != currentChildId) switchTab("$currentTab/$id") },
+    )
 }
 
 /** The open menu over the page. Apps, Inbox and Map open for [selectedKid]; each of those pages has its own row to pick another. */

@@ -57,8 +57,34 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import javax.inject.Inject
 
-/** One child as Home needs to find them: their key, the phone shown for them, and all their phones. */
-data class HomeKidIds(val key: String, val name: String, val phoneId: String, val phoneIds: List<String>)
+/** One of a child's devices, with the short name it is shown by ("Pixel 7a"). */
+data class HomePhone(val id: String, val label: String)
+
+/** One child as Home needs to find them: their key, the device shown for them, and all their devices. */
+data class HomeKidIds(val key: String, val name: String, val phoneId: String, val phones: List<HomePhone>) {
+    val phoneIds: List<String> get() = phones.map { it.id }
+    val merged: Boolean get() = phones.size > 1
+}
+
+/**
+ * What one device of a child reports: where it is, what closes its apps now, the
+ * time left on it today and whether its protection is wanted. A null field has
+ * not loaded. Rules are shared between a child's devices; time counts on each.
+ */
+internal data class DeviceLive(
+    val phoneId: String,
+    val label: String,
+    val location: ChildLocation? = null,
+    val remembered: Boolean = false,
+    val place: String? = null,
+    val home: Boolean = false,
+    val near: String? = null,
+    val focus: FocusNow? = null,
+    val leftMinutes: Int? = null,
+    val hasLimits: Boolean? = null,
+    val timedApps: List<TimedApp>? = null,
+    val uninstallWanted: Boolean? = null,
+)
 
 /**
  * What Home shows for one child beyond their name. A null field has not loaded:
@@ -86,7 +112,11 @@ internal data class HomeLive(
     val asks: List<TimeRequest> = emptyList(),
     /** What happened today: places reached or left and asks answered, newest first. */
     val today: List<HomeEvent> = emptyList(),
-)
+    /** Every device of the child, in the family's order. The fields above are the shown device's. */
+    val devices: List<DeviceLive> = emptyList(),
+) {
+    fun device(phoneId: String): DeviceLive? = devices.firstOrNull { it.phoneId == phoneId }
+}
 
 /** One line of Home's "Today" list. */
 internal data class HomeEvent(
@@ -130,7 +160,7 @@ class HomeViewModel @Inject constructor(
     fun show(family: List<HomeKidIds>) {
         if (family == kids.value) return
         // What this phone last showed for each child, before the first answer.
-        family.forEach { dashboardStore.restore(it.phoneId) }
+        family.flatMap { it.phoneIds }.forEach { dashboardStore.restore(it) }
         Diag.info("home", "showing children=${family.size}")
         kids.value = family
     }
@@ -151,15 +181,42 @@ class HomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), null)
 
     private fun liveOf(kid: HomeKidIds): Flow<HomeLive> {
-        val id = kid.phoneId
+        val devices = combine(kid.phones.map(::deviceOf)) { it.toList() }
+        val happened = combine(placeEventsOf(kid), attemptEventsOf(kid)) { places, attempts -> places + attempts }
+        return combine(devices, requestsOf(kid), happened) { all, requests, places ->
+            val answered = requests.filter { it.status != RequestStatus.PENDING && it.respondedAtMillis > 0 }.map { r ->
+                HomeEvent(
+                    atMillis = r.respondedAtMillis,
+                    kidKey = kid.key,
+                    phoneId = r.childId,
+                    title = "${kid.name} ${askSentence(r)}",
+                    detail = when {
+                        r.givenByParent -> "Given without being asked"
+                        r.status == RequestStatus.APPROVED -> "You said yes"
+                        else -> "You said not now"
+                    },
+                )
+            }
+            homeLive(
+                shownId = kid.phoneId,
+                devices = all,
+                asks = requests.filter { it.status == RequestStatus.PENDING },
+                today = (answered + places).filter { it.atMillis >= startOfToday() }.sortedByDescending { it.atMillis }.take(TODAY_ROWS),
+            )
+        }.distinctUntilChanged()
+    }
+
+    /** Everything Home keeps about one device. */
+    private fun deviceOf(phone: HomePhone): Flow<DeviceLive> {
+        val id = phone.id
         val whereabouts = combine(
             deviceRepository.observeLocation(id).distinctUntilChanged()
                 .map<ChildLocation?, Fix?> { Fix(it, remembered = false) }
                 .onStart { emit(DashboardMemory.location(id)?.let { Fix(it, remembered = true) }) },
             geofenceRepository.observeGeofences(id).map<List<Geofence>, List<Geofence>?> { it }.onStart { emit(null) },
             addressResolver.addresses,
-        ) { fix, places, addresses -> whereaboutsOf(id, fix, places, addresses) }
-        // Minutes left today across the apps that have a daily limit.
+        ) { fix, places, addresses -> whereaboutsOf(phone, fix, places, addresses) }
+        // Minutes left today across the apps that have a daily limit, counted on this device alone.
         val limits = childDay.today(id)
             .flatMapLatest { day -> usageRepository.observeUsage(id, day.toString()) }
             .combine(appRulesRepository.observeAppRules(id)) { usage, rules -> usage to rules }
@@ -177,32 +234,9 @@ class HomeViewModel @Inject constructor(
         val uninstallWanted = protectionRepository.observe(id)
             .map<_, Boolean?> { it.uninstallBlocked }
             .onStart { emit(null) }
-        val status = combine(limits, focus, uninstallWanted) { l, f, wanted -> Triple(l, f, wanted) }
-        val happened = combine(placeEventsOf(kid), attemptEventsOf(kid)) { places, attempts -> places + attempts }
-        return combine(whereabouts, status, requestsOf(kid), happened) { where, (l, f, wanted), requests, places ->
-            val answered = requests.filter { it.status != RequestStatus.PENDING && it.respondedAtMillis > 0 }.map { r ->
-                HomeEvent(
-                    atMillis = r.respondedAtMillis,
-                    kidKey = kid.key,
-                    phoneId = r.childId,
-                    title = "${kid.name} ${askSentence(r)}",
-                    detail = when {
-                        r.givenByParent -> "Given without being asked"
-                        r.status == RequestStatus.APPROVED -> "You said yes"
-                        else -> "You said not now"
-                    },
-                )
-            }
-            where.copy(
-                focus = f,
-                leftMinutes = l?.left,
-                hasLimits = l?.any,
-                timedApps = l?.apps,
-                uninstallWanted = wanted,
-                asks = requests.filter { it.status == RequestStatus.PENDING },
-                today = (answered + places).filter { it.atMillis >= startOfToday() }.sortedByDescending { it.atMillis }.take(TODAY_ROWS),
-            )
-        }.distinctUntilChanged()
+        return combine(whereabouts, limits, focus, uninstallWanted) { where, l, f, wanted ->
+            where.copy(focus = f, leftMinutes = l?.left, hasLimits = l?.any, timedApps = l?.apps, uninstallWanted = wanted)
+        }
     }
 
     /** Every ask from any of the child's phones, newest first, each marked with its phone. */
@@ -213,19 +247,31 @@ class HomeViewModel @Inject constructor(
             },
         ) { perPhone -> perPhone.flatMap { it }.sortedByDescending { it.createdAtMillis } }
 
-    /** The saved places the child reached or left lately, named from the saved places. */
+    /** The saved places the child reached or left lately on any device, named from that device's saved places. */
     private fun placeEventsOf(kid: HomeKidIds): Flow<List<HomeEvent>> =
         combine(
-            geofenceRepository.observeRecentEvents(kid.phoneId, RECENT_PLACE_EVENTS),
-            geofenceRepository.observeGeofences(kid.phoneId),
-        ) { events, places ->
-            val byId = places.associateBy { it.id }
-            events.mapNotNull { e ->
-                val place = byId[e.geofenceId]?.name?.ifBlank { null } ?: e.geofenceName.ifBlank { null } ?: return@mapNotNull null
-                val did = if (e.transition == GeofenceTransition.ENTER) "arrived at" else "left"
-                HomeEvent(atMillis = e.timestampMillis, kidKey = kid.key, phoneId = kid.phoneId, title = "${kid.name} $did $place")
-            }
-        }.onStart { emit(emptyList()) }
+            kid.phones.map { phone ->
+                combine(
+                    geofenceRepository.observeRecentEvents(phone.id, RECENT_PLACE_EVENTS),
+                    geofenceRepository.observeGeofences(phone.id),
+                ) { events, places ->
+                    val byId = places.associateBy { it.id }
+                    events.mapNotNull { e ->
+                        val place = byId[e.geofenceId]?.name?.ifBlank { null } ?: e.geofenceName.ifBlank { null }
+                            ?: return@mapNotNull null
+                        val did = if (e.transition == GeofenceTransition.ENTER) "arrived at" else "left"
+                        HomeEvent(
+                            atMillis = e.timestampMillis,
+                            kidKey = kid.key,
+                            phoneId = phone.id,
+                            title = "${kid.name} $did $place",
+                            // Two devices can be in two places: say which one this was.
+                            detail = if (kid.merged) phone.label else "",
+                        )
+                    }
+                }.onStart { emit(emptyList()) }
+            },
+        ) { perPhone -> perPhone.flatMap { it } }
 
     /** Apps the child tried to open today while they were blocked, from this phone's own log of those alerts. */
     private fun attemptEventsOf(kid: HomeKidIds): Flow<List<HomeEvent>> =
@@ -235,15 +281,15 @@ class HomeViewModel @Inject constructor(
             .catch { emit(emptyList()) }
             .onStart { emit(emptyList()) }
 
-    private fun whereaboutsOf(id: String, fix: Fix?, places: List<Geofence>?, addresses: Map<String, String>): HomeLive {
-        val location = fix?.location ?: return HomeLive()
+    private fun whereaboutsOf(phone: HomePhone, fix: Fix?, places: List<Geofence>?, addresses: Map<String, String>): DeviceLive {
+        val location = fix?.location ?: return DeviceLive(phone.id, phone.label)
         addressResolver.request(location.latitude, location.longitude)
         val near = addresses[addressResolver.keyOf(location.latitude, location.longitude)]
         // Until the places answer, the place this phone remembered for the child.
         val inside = if (places != null) nearestPlace(location, places) else null
-        val placeName = if (places != null) inside?.name?.ifBlank { "a saved place" } else DashboardMemory.place(id)?.name
+        val placeName = if (places != null) inside?.name?.ifBlank { "a saved place" } else DashboardMemory.place(phone.id)?.name
         val home = if (inside != null) isHomePlace(inside.name, inside.icon) else placeName?.let { isHomePlace(it, "") } == true
-        return HomeLive(location = location, remembered = fix.remembered, place = placeName, home = home, near = near)
+        return DeviceLive(phone.id, phone.label, location, fix.remembered, placeName, home, near)
     }
 
     private val _locating = MutableStateFlow(false)
@@ -262,37 +308,48 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Rings every phone of each child in [keys], loud even on silent, with [message] on screen. */
-    fun ring(keys: Set<String>, message: String) {
-        val phones = kids.value.filter { it.key in keys }.flatMap { it.phoneIds }
+    /** The devices of the children in [keys]; [only] narrows it to those devices (empty means all of them). */
+    private fun phonesOf(keys: Set<String>, only: Set<String>): List<String> =
+        kids.value.filter { it.key in keys }.flatMap { it.phoneIds }.filter { only.isEmpty() || it in only }
+
+    /**
+     * Rings the devices of each child in [keys], loud even on silent, with [message]
+     * on screen: all of them, or only those in [only].
+     */
+    fun ring(keys: Set<String>, message: String, only: Set<String> = emptySet()) {
+        val phones = phonesOf(keys, only)
         Diag.info("home", "ring phones=${phones.size}")
         viewModelScope.launch { phones.forEach { deviceRepository.sendRing(it, message) } }
     }
 
-    /** Asks [key]'s phone for a picture of its screen now. The child's page shows it when it arrives. */
-    fun seeScreen(key: String) {
-        val phone = kids.value.firstOrNull { it.key == key }?.phoneId ?: return
+    /** Asks [key]'s device [phoneId] for a picture of its screen now. That device's page shows it when it arrives. */
+    fun seeScreen(key: String, phoneId: String) {
+        val kid = kids.value.firstOrNull { it.key == key } ?: return
+        val phone = phoneId.takeIf { it in kid.phoneIds } ?: kid.phoneId
         viewModelScope.launch { screenshotRepository.requestCapture(phone) }
     }
 
     /**
-     * Gives [key] [minutes] more of one app now, without being asked. Home's
-     * "Today" shows it once the server has it; [onDone] hears whether it went.
+     * Gives each child in [keys] [minutes] more of [apps] now, without being asked,
+     * on every device of theirs or only on [only]. A child gets an app only where
+     * it has a time a day for them. "Today" shows it once the server has it;
+     * [onDone] hears whether all of it went.
      */
-    internal fun giveTime(key: String, apps: List<TimedApp>, minutes: Int, onDone: (Boolean) -> Unit) {
-        val phone = kids.value.firstOrNull { it.key == key }?.phoneId ?: return onDone(false)
+    internal fun giveTime(keys: Set<String>, only: Set<String>, apps: List<TimedApp>, minutes: Int, onDone: (Boolean) -> Unit) {
+        val gifts = giftsFor(kids.value.filter { it.key in keys }, live.value, only, apps.map { it.packageName }.toSet())
+        Diag.info("home", "giveTime children=${keys.size} gifts=${gifts.size}")
         viewModelScope.launch {
-            val results = apps.map { requestRepository.give(phone, it.packageName, it.label, minutes) }
-            onDone(apps.isNotEmpty() && results.all { it is AppResult.Success })
+            val results = gifts.map { requestRepository.give(it.phoneId, it.packageName, it.label, minutes) }
+            onDone(gifts.isNotEmpty() && results.all { it is AppResult.Success })
         }
     }
 
     /**
-     * Closes every app on the phones of [keys] until [untilMillis], or opens them
-     * again with 0. [onDone] hears whether every phone took it.
+     * Closes every app on every device of [keys] until [untilMillis], or opens
+     * them again with 0. [onDone] hears whether every device took it.
      */
     fun closeApps(keys: Set<String>, untilMillis: Long, onDone: (Boolean) -> Unit) {
-        val phones = kids.value.filter { it.key in keys }.flatMap { it.phoneIds }
+        val phones = phonesOf(keys, emptySet())
         Diag.info("home", "closeApps phones=${phones.size} on=${untilMillis > 0}")
         viewModelScope.launch {
             val results = phones.map { focusRepository.setClosed(it, untilMillis) }
@@ -322,6 +379,46 @@ class HomeViewModel @Inject constructor(
                 .minByOrNull { it.second }
                 ?.first
     }
+}
+
+/** One app on one device that Give time adds minutes to. */
+internal data class Gift(val phoneId: String, val packageName: String, val label: String)
+
+/**
+ * What Give time sends: for each child in [kids], on each of their devices (or
+ * only those in [only]), every app in [packages] that has a time a day there.
+ */
+internal fun giftsFor(kids: List<HomeKidIds>, live: Map<String, HomeLive>, only: Set<String>, packages: Set<String>): List<Gift> =
+    kids.flatMap { kid ->
+        live[kid.key]?.devices.orEmpty()
+            .filter { only.isEmpty() || it.phoneId in only }
+            .flatMap { device ->
+                device.timedApps.orEmpty().filter { it.packageName in packages }.map { Gift(device.phoneId, it.packageName, it.label) }
+            }
+    }
+
+/**
+ * A child's summary from their devices. The place, bedtime and time shown for
+ * the child are those of the device opened for them ([shownId]), else the first.
+ */
+internal fun homeLive(shownId: String, devices: List<DeviceLive>, asks: List<TimeRequest>, today: List<HomeEvent>): HomeLive {
+    val shown = devices.firstOrNull { it.phoneId == shownId } ?: devices.firstOrNull()
+    return HomeLive(
+        location = shown?.location,
+        remembered = shown?.remembered == true,
+        place = shown?.place,
+        home = shown?.home == true,
+        near = shown?.near,
+        // Close apps and bedtime cover every device: one that is closed shows on the card.
+        focus = shown?.focus ?: devices.firstNotNullOfOrNull { it.focus },
+        leftMinutes = shown?.leftMinutes,
+        hasLimits = shown?.hasLimits,
+        timedApps = shown?.timedApps,
+        uninstallWanted = shown?.uninstallWanted,
+        asks = asks,
+        today = today,
+        devices = devices,
+    )
 }
 
 /** Whether any app has a daily limit, and the minutes left today across those that do. */

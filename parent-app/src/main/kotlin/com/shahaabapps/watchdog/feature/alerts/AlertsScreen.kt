@@ -60,6 +60,7 @@ import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.WhichChildRow
+import com.shahaabapps.watchdog.feature.overview.PendingAsksViewModel
 import com.shahaabapps.watchdog.feature.usage.RuleChip
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.ui.Anim
@@ -83,7 +84,14 @@ fun AlertsScreen(
 ) {
     val name by viewModel.childName.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalAsker provides name.ifBlank { "Your child" }) {
-        AlertsScreenContent(onBack, viewModel, name) { WhichChildRow(children, selectedChildId, onSelectChild) }
+        // Asks waiting for the other children too: a dot on their face, and counted in the title.
+        val asksVm: PendingAsksViewModel = hiltViewModel()
+        val ids = children.map { it.id }
+        val waiting by remember(ids) { asksVm.counts(ids) }.collectAsStateWithLifecycle(emptyMap())
+        val elsewhere = waiting.filterKeys { it != selectedChildId }
+        AlertsScreenContent(onBack, viewModel, name, elsewhere.values.sum()) {
+            WhichChildRow(children, selectedChildId, onSelectChild, waiting = elsewhere)
+        }
     }
 }
 
@@ -92,6 +100,8 @@ private fun AlertsScreenContent(
     onBack: () -> Unit,
     viewModel: AlertsViewModel,
     name: String,
+    /** Asks waiting for the other children. */
+    waitingElsewhere: Int,
     whichChild: @Composable () -> Unit,
 ) {
     val allHistory by viewModel.history.collectAsStateWithLifecycle()
@@ -182,7 +192,7 @@ private fun AlertsScreenContent(
             ) {
                 OkRoundButton(OkIcons.Back, "Back", onBack)
                 Text(
-                    inboxTitle(requests.size, loaded),
+                    inboxTitle(requests.size + waitingElsewhere, loaded),
                     style = OkType.pageTitle.copy(fontSize = 27.sp, lineHeight = 32.sp),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 2,

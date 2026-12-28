@@ -124,6 +124,16 @@ fun GeofenceScreen(
     val childColors = remember(pinColor) { listOf(pinColor.from(false), pinColor.to(false)) }
     val childInitial = childInitialOf(child?.name)
     val childPhoto = LocalChildPhotos.current[pinKey] ?: ImageBitmap.imageResource(childCharacterOf(pinKey).picture)
+    // The rest of the family, smaller and still, so the child shown stands out.
+    val others = children.filter { it.id != selectedChildId }
+    val familyVm: FamilyPinsViewModel = hiltViewModel()
+    val otherIds = others.map { it.id }
+    val otherLocations by remember(otherIds) { familyVm.locations(otherIds) }.collectAsStateWithLifecycle(emptyMap())
+    val otherPins = others.map { other ->
+        val color = childColorOf(other.key)
+        val face = LocalChildPhotos.current[other.key] ?: ImageBitmap.imageResource(childCharacterOf(other.key).picture)
+        other.id to PinIdentity(listOf(color.from(false), color.to(false)), childInitialOf(other.name), other.name, face)
+    }
     val livePulse = liveLocationPulse(animate = !rememberReducedMotion())
 
     // ---- History / playback (reuses the travel data for this child) ----
@@ -182,6 +192,17 @@ fun GeofenceScreen(
                 // Only the animated live dot lives here, so the 60fps pulse repaints
                 // just this tiny layer, not the whole map overlay.
                 if (!historyMode) {
+                    otherPins.forEach { (id, who) ->
+                        otherLocations[id]?.let { at ->
+                            drawChildPin(
+                                controller,
+                                at.latitude, at.longitude,
+                                who = who,
+                                diameterPx = palette.childPx * OTHER_PIN_SCALE,
+                                labelTextPx = palette.labelPx,
+                            )
+                        }
+                    }
                     childLocation?.let { loc ->
                         // The child's avatar (initial + name tag), not a plain blue
                         // dot that reads as "my location" and doesn't say whose.
@@ -388,3 +409,6 @@ fun GeofenceScreen(
         onPickRange = { from, to -> travelVm.setTimeRange(from, to) },
     )
 }
+
+/** The size of another child's pin beside the pin of the child shown. */
+private const val OTHER_PIN_SCALE = 0.8f

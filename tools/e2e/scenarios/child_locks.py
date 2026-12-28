@@ -34,7 +34,7 @@ def _confirm_add(ctx: Context, before: set[str], kind: str) -> str:
 def _open_added_on_phone(ctx: Context) -> Device:
     select_child(ctx, ctx.cfg.child_name)
     dev = open_parent(ctx)
-    dev.tap(dev.scroll_to(Sel(text_regex=r"restrictions? added in Shield$"), max_swipes=10))
+    dev.tap(dev.scroll_to(Sel(text_regex=r"restrictions? added in Okiddo Kids$"), max_swipes=10))
     dev.wait_for(Sel(text="Added on the phone"))
     return dev
 

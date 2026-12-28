@@ -24,12 +24,12 @@ def lock_and_unlock(ctx: Context) -> None:
     dev.force_stop(PARENT_PACKAGE)
     dev.launch(PARENT_PACKAGE)
     try:
-        dev.wait_for(Sel(text="Subscribe to Watch Dog"), timeout=ctx.t(25))
+        dev.wait_for(Sel(text="Subscribe to Okiddo"), timeout=ctx.t(25))
     except WaitTimeout:
         dev.adb.shell(f"settings delete global {SETTING}")
         ctx.skip("this Watch Dog doesn't ask for a subscription (build it with -Psubscription=true)")
     # Shield is unaffected, and the ways out are all there.
-    dev.wait_for(Sel(text_contains="Shield keeps applying the rules"))
+    dev.wait_for(Sel(text_contains="Okiddo Kids keeps applying the rules"))
     for label in ("Restore purchase", "Manage in Google Play", "Sign out", "Delete account"):
         dev.wait_for(dev.scroll_to(Sel(text=label)) and Sel(text=label))
     assert not dev.find_all(Sel(any_text="Dashboard")), "the tabs are reachable without a subscription"
@@ -37,4 +37,4 @@ def lock_and_unlock(ctx: Context) -> None:
     # Leave it unlocked: the last answer is remembered when Play doesn't reply.
     dev.adb.shell(f"settings put global {SETTING} active")
     open_parent(ctx, fresh=True)
-    assert not dev.find_all(Sel(text="Subscribe to Watch Dog"))
+    assert not dev.find_all(Sel(text="Subscribe to Okiddo"))

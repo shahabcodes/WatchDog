@@ -285,7 +285,7 @@ def hidden_screen(ctx: Context) -> None:
         dev.launch(FLOATER)
         # No UI dumps while waiting (see check_pictures above).
         wait_until(lambda: dev.top_component()[1].endswith(BLOCK_ACTIVITY), ctx.t(45), 1.0, "the app to be closed")
-        dev.wait_for(Sel(text_contains="hid its screen from Shield"))
+        dev.wait_for(Sel(text_contains="hid its screen from Okiddo Kids"))
         assert not dev.find_all(Sel(text="Ask to allow it")), "a hidden-screen block offers nothing to ask for"
         dev.tap(Sel(text="Go to home screen"))
         # With the screen shown again the app stays open.

@@ -1,4 +1,4 @@
-"""One child with two Shield phones: a rule the parent sets reaches both.
+"""One child with two Okiddo Kids devices: a rule the parent sets reaches both, and they show as one child.
 
 W/feature/kids (KidDirectory fan-out), functions/kids.js. Needs a second paired
 child phone (E2E_CHILD2_SERIAL / E2E_CHILD2_UID, same parent). The two phones are
@@ -85,3 +85,32 @@ def shared_rule(ctx: Context) -> None:
     for phone in both:
         expect_opens(phone, pkg, timeout=60)
         phone.child.home()
+
+
+@test("two_phones_show_as_one_child")
+def one_child(ctx: Context) -> None:
+    """Two devices joined as one child -> Family shows one card for the child ("2 devices"),
+    not one per device -> the child's page lists each device and offers "Add another device"
+    -> the child's own page has the device switch at its top (W/feature/kids/DeviceSwitch.kt)."""
+    _second, paths2 = _second_phone(ctx)
+    phones = [ctx.cfg.child_uid, ctx.cfg.child2_uid]
+    kid = {"id": "e2e-kid", "name": ctx.cfg.child_name, "phones": phones}
+    for path in (ctx.paths.doc, paths2.doc):
+        ctx.cleanup(f"separate {path}", lambda p=path: ctx.fs.delete_field(p, "kid"))
+        ctx.fs.patch(path, {"kid": kid})
+
+    dev = ctx.parent
+    dev.launch("com.shahaabapps.watchdog")
+    dev.tap(Sel(any_text="Menu"), timeout=ctx.t(20))
+    dev.tap(Sel(text="Family"))
+    dev.wait_for(Sel(text="2 devices"), timeout=ctx.t(30))
+    assert len(dev.find_all(Sel(text=ctx.cfg.child_name))) == 1, f"one card for the child\n{dev.describe_screen()}"
+    dev.tap(Sel(text=ctx.cfg.child_name))
+    dev.wait_for(Sel(text="Devices"))
+    dev.wait_for(Sel(text="Add another device"))
+    dev.wait_for(Sel(text="Each device counts its own time"))
+    dev.back()
+    dev.back()
+    # Home: the child's card opens their page, which has the switch between the two devices.
+    dev.tap(Sel(desc_contains=ctx.cfg.child_name), timeout=ctx.t(20))
+    dev.wait_for(Sel(desc="Which device"), timeout=ctx.t(20))

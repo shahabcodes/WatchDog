@@ -181,7 +181,7 @@ private fun RingScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Text("SHIELD", color = GOLD, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text("OKIDDO KIDS", color = GOLD, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
 
         Beacon(ringing = !acknowledged)
 

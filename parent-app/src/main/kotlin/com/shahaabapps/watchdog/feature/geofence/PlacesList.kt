@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.geofence
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,8 +9,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -20,7 +23,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,12 +31,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceEvent
 import com.shahaabapps.core.model.GeofenceTransition
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 
@@ -59,7 +66,7 @@ internal fun PlacesList(
         )
     }
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl)) {
-        Text("Places & areas", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = Spacing.sm))
+        Text("Places", style = OkType.sheetTitle, modifier = Modifier.padding(bottom = Spacing.md).semantics { heading() })
         if (geofences.isEmpty()) {
             Text(
                 if (loaded) "None yet. Tap + at the top of the map to add one." else "Loading your places…",
@@ -68,24 +75,30 @@ internal fun PlacesList(
             )
         } else {
             LazyColumn(
-                modifier = Modifier.heightIn(max = 220.dp).tourTarget("places.list"),
+                modifier = Modifier.heightIn(max = 300.dp).tourTarget("places.list"),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 items(geofences, key = { it.id }) { g ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().clickable { onFocus(g) }.padding(vertical = 4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(Shapes.tile)
+                            .background(AppTheme.colors.card)
+                            .clickable { onFocus(g) }
+                            .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
                     ) {
-                        Icon(
-                            PlaceIcons.forKey(g.icon),
-                            contentDescription = null,
-                            tint = AppTheme.colors.accent,
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(AppTheme.colors.selected),
+                        ) {
+                            Icon(PlaceIcons.forKey(g.icon), contentDescription = null, tint = AppTheme.colors.accent)
+                        }
                         Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
-                            Text(g.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(g.name, style = OkType.label)
                             Text(
                                 placeDetail(g),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = OkType.small,
                                 color = AppTheme.colors.secondaryLabel,
                             )
                         }
@@ -118,8 +131,8 @@ internal fun PlacesList(
 
         if (events.isNotEmpty()) {
             Text(
-                "Recent activity",
-                style = MaterialTheme.typography.titleMedium,
+                "Lately",
+                style = OkType.label,
                 modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.sm).tourTarget("places.recent"),
             )
             val names = geofences.associate { it.id to it.name }
@@ -138,11 +151,11 @@ internal fun PlacesList(
                         Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
                             Text(
                                 placeEventTitle(entered, names[e.geofenceId], e.geofenceName),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = OkType.body,
                             )
                             Text(
                                 relativeTime(e.timestampMillis),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = OkType.small,
                                 color = AppTheme.colors.secondaryLabel,
                             )
                         }

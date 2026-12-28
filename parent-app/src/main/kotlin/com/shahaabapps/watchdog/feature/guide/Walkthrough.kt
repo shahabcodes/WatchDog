@@ -100,9 +100,9 @@ object Walkthrough {
             "map, or search for the address.", scene = "map.add"),
         step(MAP, "add.area", "Draw an area", "Tap at least 3 points around the edge, then \"Save area\". Use undo or \"Clear all\" to " +
             "fix mistakes.", scene = "map.add"),
-        step(MAP, "map.places", "Your places", "Opens \"Places & areas\", with every place and the latest arrivals and departures."),
-        step(MAP, "places.list", "Places & areas", "Tap a place to fly to it, or ⋮ for \"Edit\" or \"Delete\".", scene = "map.places"),
-        step(MAP, "places.recent", "Recent activity", "The latest arrivals and departures. Arrival alerts wait 3 minutes inside; leaving " +
+        step(MAP, "map.places", "Your places", "Opens the list, with every place and the latest arrivals and departures."),
+        step(MAP, "places.list", "Places", "Tap a place to fly to it, or ⋮ for \"Edit\" or \"Delete\".", scene = "map.places"),
+        step(MAP, "places.recent", "Lately", "The latest arrivals and departures. Arrival alerts wait 3 minutes inside; leaving " +
             "alerts wait 2 minutes outside.", scene = "map.places"),
         step(MAP, "today.pickers", "Pick a day", "Tap the date to choose a day, and the From and To times to look at part of " +
             "it.", scene = "map.today"),

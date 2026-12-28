@@ -12,7 +12,7 @@ from harness.uitree import Sel
 
 @test("verify_phone_flow_starts", needs=("parent",))
 def verify_flow(ctx: Context) -> None:
-    """The "Verify Leo's phone" banner opens "Verify secure connection"."""
+    """The "Verify Leo's phone" banner opens "Check the connection"."""
     select_child(ctx, ctx.cfg.child_name)
     dev = open_parent(ctx)
     banner = dev.find(Sel(text=f"Verify {ctx.cfg.child_name}'s phone"))
@@ -21,11 +21,11 @@ def verify_flow(ctx: Context) -> None:
                  "(the banner only shows while the key is unverified)")
     dev.tap(Sel(text="Verify"))
     # The screen asks for the camera (to scan the QR) on first use: allow it once.
-    i, _node = dev.wait_any([Sel(text="Only this time"), Sel(text="Verify secure connection")], timeout=20)
+    i, _node = dev.wait_any([Sel(text="Only this time"), Sel(text="Check the connection")], timeout=20)
     if i == 0:
         dev.tap(Sel(text="Only this time"))
-    dev.wait_for(Sel(text="Verify secure connection"))
-    dev.wait_for(Sel(text="Scan QR from gallery"))
+    dev.wait_for(Sel(text="Check the connection"))
+    dev.wait_for(Sel(text="Pick a screenshot of the code"))
     dev.tap(Sel(desc="Back"))
 
 

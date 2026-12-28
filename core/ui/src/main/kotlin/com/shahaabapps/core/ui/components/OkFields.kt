@@ -1,0 +1,97 @@
+package com.shahaabapps.core.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.Shapes
+
+/**
+ * A field with its name above it: a white box with a thin line, the same in a
+ * page and in a sheet. A password field hides what is typed and has "Show".
+ */
+@Composable
+fun OkField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    password: Boolean = false,
+    isError: Boolean = false,
+    keyboardType: KeyboardType = if (password) KeyboardType.Password else KeyboardType.Text,
+) {
+    var shown by rememberSaveable { mutableStateOf(false) }
+    val edge = if (isError) AppTheme.colors.destructive else AppTheme.colors.separator
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = OkType.small, color = MaterialTheme.colorScheme.onSurface)
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            isError = isError,
+            textStyle = OkType.body,
+            placeholder = if (placeholder.isEmpty()) null else ({ Text(placeholder, color = AppTheme.colors.secondaryLabel) }),
+            visualTransformation = if (password && !shown) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            trailingIcon = if (!password) {
+                null
+            } else {
+                {
+                    Text(
+                        if (shown) "Hide" else "Show",
+                        style = OkType.small,
+                        color = AppTheme.colors.accent,
+                        modifier = Modifier
+                            .clip(Shapes.field)
+                            .clickable(role = Role.Button) { shown = !shown }
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .padding(horizontal = 10.dp, vertical = 14.dp),
+                    )
+                }
+            },
+            shape = Shapes.field,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = AppTheme.colors.card,
+                unfocusedContainerColor = AppTheme.colors.card,
+                errorContainerColor = AppTheme.colors.card,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                errorIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 54.dp)
+                .border(BorderStroke(1.5.dp, edge), Shapes.field)
+                .semantics { contentDescription = label },
+        )
+    }
+}

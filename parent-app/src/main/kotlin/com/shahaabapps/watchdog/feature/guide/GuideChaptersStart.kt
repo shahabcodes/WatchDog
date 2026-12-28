@@ -75,17 +75,15 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Start on your child's phone", "Install Okiddo Kids on your child's phone and open it. On \"Set Up Profile\", enter " +
                 "their " +
                 "name and tap \"Continue\". Okiddo Kids then shows a pairing QR code."),
-            step("Scan the code", "The first time, \"Pair your child's phone\" opens by itself after your profile. Hold Okiddo Kids' " +
+            step("Scan the code", "The first time, \"Add a child\" opens by itself after your profile. Hold Okiddo Kids' " +
                 "code " +
                 "inside the frame. If the camera is blocked, tap \"Enable camera\"."),
-            step("Or use a screenshot", "Tap \"Scan QR from gallery\" and pick a picture of Okiddo Kids' code, for example a screenshot " +
-                "your " +
-                "child sent you."),
+            step("Or use a screenshot", "Tap \"Pick a screenshot of the code\" and pick a picture of Okiddo Kids' code, " +
+                "for example a screenshot your child sent you."),
             step("Approve on their phone", "\"Almost done\" means Okiddo Kids is asking to connect your account. On your child's phone, " +
                 "tap " +
                 "\"Approve\" on \"Connect a parent?\" within 15 minutes."),
-            step("All set", "Once their phone approves, you see \"ALL SET\" and that your child is connected. Tap \"Go to the " +
-                "dashboard\" to go to Home."),
+            step("All set", "Once their phone approves, you see that your child is connected. Tap \"Go to Home\"."),
             step("If it fails", "Red text explains what went wrong, for example an expired code or \"Verify your email first\". Each " +
                 "code lasts 10 minutes and works once, so scan the newest one."),
         ),
@@ -222,8 +220,8 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "Turn on \"Tell me when {child} arrives\" and \"Tell me when {child} leaves\", then tap \"Save place\"."),
             step("Draw an area", "Tap + → \"Draw area\", then tap at least 3 points around the edge. Use undo or \"Clear all\" to fix " +
                 "mistakes. Tap \"Save area\", name the area, and tap \"Save area\" again."),
-            step("Manage places", "Tap the \"Places\" button to open \"Places & areas\". Tap a place to fly to it, or tap ⋮ for \"Edit\" " +
-                "or \"Delete\". \"Recent activity\" lists the latest arrivals and departures."),
+            step("Manage places", "Tap the \"Places\" button to open the list. Tap a place to fly to it, or tap ⋮ for \"Edit\" " +
+                "or \"Delete\". \"Lately\" lists the latest arrivals and departures."),
             step("When alerts fire", "An arrival alert waits until your child has been inside for 3 minutes. A leaving alert waits until " +
                 "they've been more than 100 m outside the edge for 2 minutes."),
         ),

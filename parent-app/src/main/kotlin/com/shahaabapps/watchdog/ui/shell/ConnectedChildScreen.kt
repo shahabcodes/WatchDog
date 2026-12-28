@@ -1,7 +1,6 @@
 package com.shahaabapps.watchdog.ui.shell
 
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,11 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,41 +25,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.theme.AppFonts
-import com.shahaabapps.watchdog.R
+import com.shahaabapps.core.ui.components.OkSky
+import com.shahaabapps.core.ui.components.OkSkySecond
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.watchdog.feature.auth.BrandMark
 import com.shahaabapps.watchdog.ui.Anim
 import com.shahaabapps.watchdog.ui.LottieAnim
 
-/** Lighthouse-styled "child connected" success screen after first pairing. */
+/** "Leo is connected": shown once, right after the first child is paired. */
 @Composable
 internal fun ConnectedChildScreen(childName: String?, onContinue: () -> Unit, onTour: () -> Unit) {
-    val navy = Color(0xFF00133F)
-    val gold = Color(0xFFF5B83D)
-    val subtitle = Color(0xFFC7D3F0)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(navy)
+            .background(OkSky)
             .statusBarsPadding()
-            .padding(start = 24.dp, end = 24.dp, top = 56.dp, bottom = 32.dp),
+            .navigationBarsPadding()
+            .padding(start = 24.dp, end = 24.dp, top = 56.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
-        // The lighthouse, with a one-time tick and confetti burst over it.
+        // The mark, with a one-time tick and confetti burst over it.
         var celebrating by remember { mutableStateOf(true) }
         Box(modifier = Modifier.fillMaxWidth().height(230.dp), contentAlignment = Alignment.Center) {
-            Image(
-                painter = painterResource(R.drawable.ic_lighthouse_scene),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(),
-            )
+            BrandMark(size = 132.dp)
             androidx.compose.animation.AnimatedVisibility(
                 visible = celebrating,
                 exit = fadeOut(),
@@ -75,45 +68,40 @@ internal fun ConnectedChildScreen(childName: String?, onContinue: () -> Unit, on
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("ALL SET", color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Text(
                 "${childName?.ifBlank { null } ?: "Your child"} is connected",
+                style = OkType.headline,
                 color = Color.White,
-                fontFamily = AppFonts.lighthouse,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.7).sp,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
-                "Okiddo Kids is running on their phone. You can adjust their rules any time.",
-                color = subtitle,
-                fontSize = 15.sp,
+                "Okiddo Kids is running on their phone. You can change their rules at any time.",
+                style = OkType.body,
+                color = OkSkySecond,
                 textAlign = TextAlign.Center,
             )
         }
         Spacer(Modifier.weight(1f))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(gold)
-                .clickable(onClick = onContinue),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("Go to the dashboard", color = navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
-        // Borderless secondary action, white on navy (the accent text button would vanish here).
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 44.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .clickable(onClick = onTour),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("Take the tour", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        }
+        SkyButton("Go to Home", filled = true, onClick = onContinue)
+        SkyButton("Show me how it works", filled = false, onClick = onTour)
     }
 }
+
+/** A button on the sky: white with blue words, or see-through white with white words. */
+@Composable
+private fun SkyButton(text: String, filled: Boolean, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(Shapes.mainButton)
+            .background(if (filled) Color.White else Color.White.copy(alpha = 0.2f))
+            .clickable(role = Role.Button, onClick = onClick),
+    ) {
+        Text(text, style = OkType.button, color = if (filled) SKY_INK else Color.White)
+    }
+}
+
+private val SKY_INK = Color(0xFF1B4FCC)

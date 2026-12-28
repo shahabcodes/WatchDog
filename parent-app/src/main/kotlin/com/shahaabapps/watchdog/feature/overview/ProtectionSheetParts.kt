@@ -2,19 +2,15 @@ package com.shahaabapps.watchdog.feature.overview
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import com.shahaabapps.core.model.MultiWindowBlock
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoSwitch
-import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.components.OkChoiceDot
 import com.shahaabapps.core.ui.theme.Spacing
 
 // Rows of the Protection sheet: the pop-up blocking picker and alert switches.
@@ -51,11 +47,7 @@ internal fun MultiWindowBlockPicker(
                     subtitle = subtitle,
                     showDivider = index < options.lastIndex,
                     onClick = { onSelect(option) },
-                    trailing = {
-                        if (option == value) {
-                            Icon(Icons.Filled.Check, contentDescription = "Selected", tint = AppTheme.colors.accent)
-                        }
-                    },
+                    trailing = { OkChoiceDot(option == value) },
                 )
             }
         }

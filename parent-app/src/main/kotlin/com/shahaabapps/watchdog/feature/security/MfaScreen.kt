@@ -32,14 +32,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.OkField
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.ui.OtpInput
 import com.shahaabapps.watchdog.util.SecureScreen
@@ -88,7 +89,7 @@ fun MfaScreen(
                                     "Your account asks for a code from your authenticator app after your password."
                                 else
                                     "Add a second step at sign-in using Google Authenticator (or any TOTP app).",
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = OkType.body,
                                 color = AppTheme.colors.secondaryLabel,
                             )
                         }
@@ -110,11 +111,11 @@ fun MfaScreen(
                 }
 
                 MfaStep.VERIFY_EMAIL -> {
-                    Text("Verify your email first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Verify your email first", style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
                     Text(
                         "Two-factor needs a verified email. We'll send a link to ${state.email.ifBlank { "your email" }} — tap it, then " +
                             "come back and press \"I've verified\".",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = OkType.body,
                         color = AppTheme.colors.secondaryLabel,
                     )
                     state.info?.let { InfoText(it) }
@@ -135,22 +136,13 @@ fun MfaScreen(
                 }
 
                 MfaStep.REAUTH -> {
-                    Text("Confirm your password", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Confirm your password", style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
                     Text(
                         "For your security, re-enter your password to change two-factor settings.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = OkType.body,
                         color = AppTheme.colors.secondaryLabel,
                     )
-                    OutlinedTextField(
-                        value = state.password,
-                        onValueChange = viewModel::onPassword,
-                        singleLine = true,
-                        label = { Text("Password") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    OkField("Password", state.password, viewModel::onPassword, password = true)
                     state.error?.let { ErrorText(it) }
                     CupertinoPrimaryButton(
                         text = "Continue",
@@ -162,11 +154,11 @@ fun MfaScreen(
 
                 MfaStep.REAUTH_CODE -> {
                     if (state.useBackupCode) {
-                        Text("Use a backup code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Use a backup code", style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
                         Text(
                             "Lost your authenticator? Enter one of your saved backup codes. This turns two-factor off so you can set it " +
                                 "up again on your new phone.",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = OkType.body,
                             color = AppTheme.colors.secondaryLabel,
                         )
                         OutlinedTextField(
@@ -192,10 +184,10 @@ fun MfaScreen(
                         )
                         TextLink("Use my authenticator instead", viewModel::toggleBackupCode)
                     } else {
-                        Text("Enter your verification code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Enter your 6-digit code", style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
                         Text(
                             "Enter the 6-digit code from your authenticator app.",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = OkType.body,
                             color = AppTheme.colors.secondaryLabel,
                         )
                         OtpInput(
@@ -216,11 +208,11 @@ fun MfaScreen(
 
                 MfaStep.CODES -> {
                     val allCodes = state.backupCodes.joinToString("\n")
-                    Text("Save your backup codes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Save your backup codes", style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
                     Text(
                         "If you lose your phone, each code gets you into your account once. Keep them somewhere safe, like a password " +
                             "manager or on paper. You won't see them again.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = OkType.body,
                         color = AppTheme.colors.secondaryLabel,
                     )
                     CupertinoCard {
@@ -261,10 +253,10 @@ fun MfaScreen(
                 }
 
                 MfaStep.ENROLL -> {
-                    Text("Scan this in your authenticator", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Scan this code", style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
                     Text(
                         "Open Google Authenticator → add account → scan. Or enter the key below manually.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = OkType.body,
                         color = AppTheme.colors.secondaryLabel,
                     )
                     state.enrollment?.let { enr ->
@@ -285,7 +277,7 @@ fun MfaScreen(
                                 ) {
                                     Text(
                                         enr.sharedKey,
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        style = OkType.body,
                                         fontFamily = FontFamily.Monospace,
                                     )
                                     Icon(
@@ -298,7 +290,7 @@ fun MfaScreen(
                             }
                         }
                     }
-                    Text("Enter the 6-digit code", style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
+                    Text("Enter the 6-digit code", style = OkType.body, color = AppTheme.colors.secondaryLabel)
                     OtpInput(
                         value = state.code,
                         onValueChange = viewModel::onCode,

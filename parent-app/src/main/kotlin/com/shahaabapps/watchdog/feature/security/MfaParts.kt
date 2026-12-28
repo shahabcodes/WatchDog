@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.shahaabapps.core.firebase.auth.BackupCodeStatus
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 
 // Small pieces of the two-factor screen.
@@ -22,7 +23,7 @@ import com.shahaabapps.core.ui.theme.Spacing
 internal fun BackupCodesCard(status: BackupCodeStatus?, onRegenerate: () -> Unit) {
     CupertinoCard {
         Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Text("Backup codes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Backup codes", style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
             val (text, warn) = when {
                 status == null -> "Checking…" to false
                 status.remaining == 0 -> "You have no backup codes. Get some, so you can still sign in if you lose your phone." to true
@@ -31,7 +32,7 @@ internal fun BackupCodesCard(status: BackupCodeStatus?, onRegenerate: () -> Unit
             }
             Text(
                 text,
-                style = MaterialTheme.typography.bodyMedium,
+                style = OkType.body,
                 color = if (warn) AppTheme.colors.destructive else AppTheme.colors.secondaryLabel,
             )
             TextLink("Get new backup codes", onRegenerate)
@@ -43,7 +44,7 @@ internal fun BackupCodesCard(status: BackupCodeStatus?, onRegenerate: () -> Unit
 internal fun TextLink(text: String, onClick: () -> Unit) =
     Text(
         text,
-        style = MaterialTheme.typography.bodyMedium,
+        style = OkType.body,
         color = AppTheme.colors.accent,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clickable(onClick = onClick).padding(vertical = Spacing.sm),
@@ -51,17 +52,17 @@ internal fun TextLink(text: String, onClick: () -> Unit) =
 
 @Composable
 internal fun InfoText(text: String) =
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.success, fontWeight = FontWeight.SemiBold)
+    Text(text, style = OkType.body, color = AppTheme.colors.success, fontWeight = FontWeight.SemiBold)
 
 @Composable
 internal fun ErrorText(text: String) =
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.destructive)
+    Text(text, style = OkType.body, color = AppTheme.colors.destructive)
 
 @Composable
 internal fun CancelLink(onClick: () -> Unit) =
     Text(
         "Cancel",
-        style = MaterialTheme.typography.bodyMedium,
+        style = OkType.body,
         color = AppTheme.colors.secondaryLabel,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(Spacing.sm),

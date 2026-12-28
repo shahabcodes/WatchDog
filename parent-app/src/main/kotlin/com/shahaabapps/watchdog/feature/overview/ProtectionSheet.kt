@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
@@ -30,7 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.AlertSettings
@@ -46,7 +45,9 @@ import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.components.OkChoiceDot
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
@@ -173,7 +174,7 @@ private fun ProtectionEditor(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Protection", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            Text("Protection", style = OkType.sheetTitle, modifier = Modifier.weight(1f).semantics { heading() })
             ShowMeHowButton(FeatureGuides.PROTECTION)
         }
         CupertinoCard(modifier = Modifier.tourTarget("prot.uninstall")) {
@@ -273,11 +274,7 @@ private fun ProtectionEditor(
                         subtitle = subtitle,
                         showDivider = index < newAppOptions.lastIndex || onOpenInstallGuard != null,
                         onClick = choose,
-                        trailing = {
-                            if (index == selected) {
-                                Icon(Icons.Filled.Check, contentDescription = "Selected", tint = AppTheme.colors.accent)
-                            }
-                        },
+                        trailing = { OkChoiceDot(index == selected) },
                     )
                 }
                 // One place for new apps: this used to be a separate dashboard card.

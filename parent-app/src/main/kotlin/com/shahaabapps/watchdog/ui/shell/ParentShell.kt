@@ -85,7 +85,7 @@ fun ParentShell(
     // onboarding (we only arrived here from the empty/first-run state).
     var justConnected by rememberSaveable { mutableStateOf(false) }
     var sawEmpty by rememberSaveable { mutableStateOf(false) }
-    // "Take the tour" on the connected screen starts the walk-through once the shell is up.
+    // "Show me how it works" on the connected screen starts the walk-through once the shell is up.
     var pendingTour by rememberSaveable { mutableStateOf(false) }
     // Only a family really read as empty counts: while it loads the list is empty too,
     // which made every later child look like the first.
@@ -126,7 +126,7 @@ fun ParentShell(
         LighthouseType {
             ConnectedChildScreen(
                 childName = (children.firstOrNull { it.childId == connectedChildId } ?: children.firstOrNull())?.profile?.name,
-                // "Go to the dashboard" declines the tour, so it doesn't auto-start.
+                // "Go to Home" declines the tour, so it doesn't auto-start.
                 onContinue = {
                     guidePrefs.markSeen()
                     guidePrefs.markWalkthroughSeen()
@@ -234,7 +234,7 @@ fun ParentShell(
     }
 
     // The walk-through starts by itself once per phone, the first time the family
-    // dashboard shows (not over a notification deep link), or on "Take the tour".
+    // dashboard shows (not over a notification deep link), or on "Show me how it works".
     // It waits for the "Two-factor is off" notice, and only starts over Home.
     var tourAutoShown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(pendingTour, showMfaOffNotice) {

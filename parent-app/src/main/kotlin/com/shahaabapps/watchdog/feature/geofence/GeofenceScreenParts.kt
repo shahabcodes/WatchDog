@@ -165,7 +165,7 @@ internal fun HistoryPickerDialogs(
     }
 }
 
-/** "Places & areas": the saved places and recent arrivals / departures. */
+/** "Places": the saved places and recent arrivals / departures. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlacesListSheet(

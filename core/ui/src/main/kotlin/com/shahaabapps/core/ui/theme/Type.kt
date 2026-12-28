@@ -87,11 +87,11 @@ fun LighthouseType(content: @Composable () -> Unit) {
 
 val CupertinoTypography = Typography(
     // Large Title — display face
-    displayLarge = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, lineHeight = 40.sp),
+    displayLarge = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.PageTitle, fontSize = 31.sp, lineHeight = 36.sp),
     // Title 1 — display face
-    headlineLarge = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 34.sp),
-    // Title 2 — display face
-    headlineMedium = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp),
+    headlineLarge = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.Title, fontSize = 27.sp, lineHeight = 31.sp),
+    // Title 2: the title of a sheet
+    headlineMedium = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.Title, fontSize = 25.sp, lineHeight = 30.sp),
     // Headline — body face, semibold
     titleMedium = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
     // Body

@@ -344,7 +344,7 @@ class DashboardViewModel @Inject constructor(
         /** After our request goes, how long an approval may take to show us the child. */
         const val DENY_SETTLE_MS = 8_000L
 
-        /** How long "Reconcile secure link" stays busy, so the tap visibly does something. */
+        /** How long "Connect again" stays busy, so the tap visibly does something. */
         const val RECONCILE_SPINNER_MS = 1_500L
     }
 }

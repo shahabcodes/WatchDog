@@ -1,0 +1,160 @@
+package com.shahaabapps.core.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.Shapes
+
+/** The blue sky behind the first screens: sign-in, pairing, "connected". The same in light and dark. */
+val OkSky = Brush.verticalGradient(listOf(Color(0xFF1E55D8), Color(0xFF5C9BF7)))
+
+/** Second text on the sky. White at 86% on the lightest blue is above 4.5:1 for large and bold text only, so keep it 15 sp or more. */
+val OkSkySecond = Color(0xFFE6EEFF)
+
+/**
+ * A page under the blue sky: a round back button, the page's name and one line
+ * about it in white, then a card rising from the bottom that holds the work.
+ */
+@Composable
+fun OkSkyPage(
+    title: String,
+    subtitle: String?,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxSize().background(OkSky)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 22.dp),
+        ) {
+            if (onBack != null) OkSkyBack(onBack) else Spacer(Modifier.height(8.dp))
+            Text(title, style = OkType.headline, color = Color.White, modifier = Modifier.semantics { heading() })
+            if (subtitle != null) Text(subtitle, style = OkType.body, color = OkSkySecond)
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clip(Shapes.sheet)
+                .background(AppTheme.colors.card)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 24.dp),
+            content = content,
+        )
+    }
+}
+
+/** The round back button on the sky: white at one fifth, with a white arrow. 48 dp. */
+@Composable
+fun OkSkyBack(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.2f))
+            .clickable(role = Role.Button, onClick = onBack),
+    ) {
+        Icon(OkIcons.Back, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** A full-width second button under the main one: soft grey-blue, dark words. "Send it again", "Not now". */
+@Composable
+fun OkSoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    WideButton(text, onClick, modifier, enabled, AppTheme.colors.soft, MaterialTheme.colorScheme.onSurface)
+}
+
+/** A full-width button for something that can't be undone: red, white words. "Delete my account". */
+@Composable
+fun OkDangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    WideButton(text, onClick, modifier, enabled, DANGER, Color.White)
+}
+
+@Composable
+private fun WideButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, fill: Color, ink: Color) {
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .pressBounce(interaction, enabled)
+            .clip(Shapes.mainButton)
+            .background(if (enabled) fill else fill.copy(alpha = DISABLED))
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(text, style = OkType.button, color = if (enabled) ink else ink.copy(alpha = DISABLED_INK), textAlign = TextAlign.Center)
+    }
+}
+
+/** Red that carries white words at 5.6:1, in light and dark. */
+private val DANGER = Color(0xFFC4321F)
+private const val DISABLED = 0.4f
+private const val DISABLED_INK = 0.7f
+
+/**
+ * The dot at the end of a row in a list where one row is chosen: blue with a
+ * pale ring on the chosen row, a small grey dot on the others.
+ */
+@Composable
+fun OkChoiceDot(selected: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(if (selected) AppTheme.colors.selected else Color.Transparent)
+            .semantics { if (selected) contentDescription = "Selected" },
+    ) {
+        Box(
+            Modifier
+                .size(if (selected) 10.dp else 8.dp)
+                .clip(CircleShape)
+                .background(if (selected) AppTheme.colors.primary else AppTheme.colors.secondaryLabel.copy(alpha = 0.45f)),
+        )
+    }
+}

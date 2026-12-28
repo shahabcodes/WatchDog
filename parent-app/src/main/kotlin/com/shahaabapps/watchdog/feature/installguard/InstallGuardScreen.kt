@@ -130,7 +130,7 @@ fun InstallGuardContent(
     Column(
         modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground),
     ) {
-        GuardianHeader(title = "App installs", onBack = onBack) {
+        GuardianHeader(title = "Apps from downloaded files", onBack = onBack) {
             IconButton(onClick = runGuide) {
                 Icon(
                     Icons.AutoMirrored.Filled.HelpOutline,

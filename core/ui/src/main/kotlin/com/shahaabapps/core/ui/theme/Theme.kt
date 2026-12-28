@@ -1,6 +1,7 @@
 package com.shahaabapps.core.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -10,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 
 /** User-selectable light/dark preference. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -29,6 +31,9 @@ private val LhVariantLight = Palette.SurfaceVariantLight
 private val LhVariantDark = Palette.SurfaceVariantDark
 private val LhSecondaryLight = Palette.SecondaryLabelLight
 
+/** Behind a sheet or dialog the page dims to navy, not grey. */
+private val SCRIM = Color(0xFF14213D)
+
 private fun lightColors() = lightColorScheme(
     primary = LhNavy,
     onPrimary = Color.White,
@@ -40,6 +45,14 @@ private fun lightColors() = lightColorScheme(
     onSurface = Palette.LabelLight,
     surfaceVariant = LhVariantLight,
     outline = Palette.OutlineLight,
+    // Sheets, dialogs and tracks in the page's own blue-white, not Material's
+    // default grey-violet: a sheet is the page colour so its white cards stand out.
+    surfaceContainerLowest = Palette.SurfaceLight,
+    surfaceContainerLow = LhBackgroundLight,
+    surfaceContainer = LhBackgroundLight,
+    surfaceContainerHigh = Palette.SurfaceLight,
+    surfaceContainerHighest = LhVariantLight,
+    scrim = SCRIM,
 )
 
 private fun darkColors() = darkColorScheme(
@@ -61,6 +74,7 @@ private fun darkColors() = darkColorScheme(
     surfaceContainerHigh = Palette.SurfaceVariantDark,
     surfaceContainerHighest = Palette.TrackDark,
     outlineVariant = Palette.OutlineVariantDark,
+    scrim = SCRIM,
 )
 
 private fun cupertinoColors(dark: Boolean): CupertinoColors {
@@ -127,6 +141,14 @@ fun AppTheme(
         MaterialTheme(
             colorScheme = if (dark) darkColors() else lightColors(),
             typography = CupertinoTypography,
+            // Sheets rise with 30 dp corners, dialogs and menus are as round as cards.
+            shapes = androidx.compose.material3.Shapes(
+                extraSmall = RoundedCornerShape(12.dp),
+                small = RoundedCornerShape(14.dp),
+                medium = RoundedCornerShape(20.dp),
+                large = RoundedCornerShape(26.dp),
+                extraLarge = RoundedCornerShape(30.dp),
+            ),
         ) {
             // Make Figtree the default for plain Text() that sets only size/weight
             // (they otherwise fall back to the system font).

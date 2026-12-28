@@ -297,7 +297,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "swipe down on Home."),
             step("Location or history stuck", "This often happens after reinstalling Okiddo. On your child's phone, open Okiddo Kids → " +
                 "Me " +
-                "→ Settings → \"Re-sync security\". If the Verify banner shows on Home, \"Reconcile secure link\" on its screen does the " +
+                "→ Settings → \"Re-sync security\". If the Verify banner shows on Home, \"Connect again\" on its screen does the " +
                 "same from your phone."),
             step("A new phone for you", "If you signed in on a new phone, or reinstalled Okiddo (or cleared its data), open Okiddo Kids " +
                 "on " +
@@ -307,9 +307,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "to the latest version."),
             step("You're offline", "You can keep making changes. The pill says \"Waiting to sync\" while you're offline, then " +
                 "\"Syncing…\" and \"Synced\" once you're back online."),
-            step("Pairing won't work", "Scan the newest code from Okiddo Kids. If the camera doesn't react, use \"Scan QR from " +
-                "gallery\", or " +
-                "leave the screen and open it again."),
+            step("Pairing won't work", "Scan the newest code from Okiddo Kids. If the camera doesn't react, use \"Pick a screenshot " +
+                "of the code\", or leave the screen and open it again."),
             step("No alerts arriving", "Allow notifications for Okiddo in Android settings. Then check Diagnostics → \"My account\" " +
                 "to see whether each alert was sent."),
         ),

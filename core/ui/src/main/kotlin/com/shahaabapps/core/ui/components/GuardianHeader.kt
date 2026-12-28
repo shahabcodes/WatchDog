@@ -1,37 +1,37 @@
 package com.shahaabapps.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.theme.AppFonts
-import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 
 /**
- * The flat Guardian screen header: an optional white back circle plus a
- * Bricolage title on the paper ground, with optional trailing actions.
- * Replaces the old gradient [Hero] on secondary screens.
+ * The header of an inner page: a plain back arrow at the start, the page's name
+ * in the middle, and room for one or two actions at the end. The arrow turns
+ * round for right-to-left languages.
  */
 @Composable
 fun GuardianHeader(
@@ -40,40 +40,46 @@ fun GuardianHeader(
     onBack: (() -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md, bottom = Spacing.sm),
+            .padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+            .heightIn(min = 52.dp),
     ) {
-        if (onBack != null) {
-            Surface(
-                shape = CircleShape,
-                color = AppTheme.colors.card,
-                border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
-                modifier = Modifier.size(44.dp).clickable(onClick = onBack),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.width(14.dp))
-        }
         Text(
             title,
-            fontFamily = AppFonts.display,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.6).sp,
+            style = OkType.label.copy(fontSize = 18.sp, lineHeight = 22.sp),
+            fontWeight = OkWeight.Title,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                // Clear of the arrow and of the actions, so the name stays in the middle.
+                .padding(horizontal = SIDE)
+                .semantics { heading() },
         )
-        trailing()
+        if (onBack != null) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onBack),
+            ) {
+                Icon(
+                    OkIcons.Back,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterEnd), content = trailing)
     }
 }
+
+private val SIDE = 56.dp

@@ -37,8 +37,7 @@ import com.journeyapps.barcodescanner.DefaultDecoderFactory
 import com.shahaabapps.core.ui.theme.AppTheme
 
 /**
- * Live QR scanner inside a dark rounded viewport with a teal frame (prototype
- * Pair). The camera preview runs in-screen via an embedded barcode view, paused
+ * Live QR scanner inside a dark rounded window with a blue frame. The camera preview runs in-screen via an embedded barcode view, paused
  * and resumed with the composition lifecycle. Falls back to an "Enable camera"
  * prompt until the CAMERA permission is granted.
  */
@@ -53,7 +52,7 @@ internal fun QrScanner(
         modifier = modifier
             .size(260.dp)
             .clip(RoundedCornerShape(28.dp))
-            .background(Color(0xFF00133F)),
+            .background(Color(0xFF14213D)),
         contentAlignment = Alignment.Center,
     ) {
         if (hasCamera) {

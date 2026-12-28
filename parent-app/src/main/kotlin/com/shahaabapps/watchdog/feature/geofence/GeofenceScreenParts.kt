@@ -231,8 +231,8 @@ internal fun BoxScope.MapSideButtons(
                 .padding(end = Spacing.md)
                 .tourTarget("today.fit"),
         ) {
-            MapRoundButton(Icons.Filled.FitScreen, "Fit the whole day", onFitDay)
-            MapRoundButton(Icons.Filled.MyLocation, "Recenter", onRecenterDay)
+            MapRoundButton(Icons.Filled.FitScreen, "Fit the whole day", onFitDay, label = "Fit")
+            MapRoundButton(Icons.Filled.MyLocation, "Recenter", onRecenterDay, label = "Find")
         }
     } else {
         Box(
@@ -241,7 +241,7 @@ internal fun BoxScope.MapSideButtons(
                 .padding(end = Spacing.lg, bottom = bottomLane + 72.dp)
                 .tourTarget("map.recenter"),
         ) {
-            MapRoundButton(Icons.Filled.MyLocation, "Go to current location", onGoToChild)
+            MapRoundButton(Icons.Filled.MyLocation, "Go to current location", onGoToChild, label = "Find")
         }
     }
 }

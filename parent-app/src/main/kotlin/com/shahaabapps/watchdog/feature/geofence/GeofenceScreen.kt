@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -37,6 +39,8 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.childCharacterOf
 import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.tour.TourScene
@@ -334,7 +338,11 @@ fun GeofenceScreen(
             ExtendedFloatingActionButton(
                 onClick = { showList = true },
                 icon = { Icon(Icons.Filled.Place, contentDescription = null) },
-                text = { Text(if (placesLoaded) "Places (${geofences.size})" else "Places") },
+                text = { Text(if (placesLoaded) "Places (${geofences.size})" else "Places", style = OkType.label) },
+                // White with the page's ink, like the map's other tools.
+                containerColor = AppTheme.colors.card,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = Spacing.lg, bottom = bottomLane())

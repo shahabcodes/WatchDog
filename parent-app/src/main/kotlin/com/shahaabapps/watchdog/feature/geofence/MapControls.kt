@@ -32,10 +32,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.theme.inkOn
 import com.shahaabapps.core.ui.tour.tourTarget
@@ -197,17 +201,16 @@ private fun AddPlaceChip(mode: DrawMode, onClick: () -> Unit) {
     // Round white button with a + (prototype "Add a place"); the category
     // sheet that opens on tap keeps the current pin/area choice.
     Surface(
-        shape = CircleShape,
+        shape = TOOL_SHAPE,
         color = AppTheme.colors.card,
-        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
-        shadowElevation = 3.dp,
+        shadowElevation = 4.dp,
         modifier = Modifier.size(48.dp).clickable(onClick = onClick),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 Icons.Filled.Add,
                 contentDescription = if (mode == DrawMode.AREA) "Draw area" else "Add a place",
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = AppTheme.colors.accent,
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -266,11 +269,32 @@ private fun SelectorPill(icon: ImageVector, text: String, onClick: () -> Unit, m
 /** From this font scale the Today pickers drop their icons to fit the times. */
 private const val LARGE_FONT_SCALE = 1.3f
 
+/**
+ * A tool on the map: a white rounded square with a blue icon and, under it, its
+ * name in a word ([label]), so the icon is never the only clue.
+ */
 @Composable
-internal fun MapRoundButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
-    Surface(shape = CircleShape, color = AppTheme.colors.card, shadowElevation = 4.dp) {
-        IconButton(onClick = onClick) {
-            Icon(icon, contentDescription = contentDescription, tint = AppTheme.colors.accent)
+internal fun MapRoundButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, label: String? = null) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(shape = TOOL_SHAPE, color = AppTheme.colors.card, shadowElevation = 4.dp) {
+            IconButton(onClick = onClick) {
+                Icon(icon, contentDescription = contentDescription, tint = AppTheme.colors.accent)
+            }
+        }
+        if (label != null) {
+            Text(
+                label,
+                style = OkType.small.copy(fontSize = 12.sp, fontWeight = OkWeight.Title),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .padding(top = 3.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(AppTheme.colors.card.copy(alpha = 0.85f))
+                    .padding(horizontal = 5.dp)
+                    .clearAndSetSemantics { },
+            )
         }
     }
 }
+
+private val TOOL_SHAPE = RoundedCornerShape(15.dp)

@@ -49,8 +49,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
 
 // The redesign's shared controls. Nothing here is smaller than 48 dp to touch.
@@ -149,7 +151,7 @@ fun OkRoundButton(icon: ImageVector, description: String, onClick: () -> Unit, m
             .background(AppTheme.colors.card)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
     ) {
-        Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -202,16 +204,17 @@ fun OkActionTile(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(fill),
+            modifier = Modifier.size(60.dp).clip(RoundedCornerShape(21.dp)).background(fill),
         ) {
-            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(26.dp))
+            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(31.dp))
         }
         Text(
             label,
-            style = OkType.small,
+            style = OkType.small.copy(fontSize = 15.sp, fontWeight = OkWeight.Label),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 8.dp),
+            maxLines = 1,
+            modifier = Modifier.padding(top = 7.dp),
         )
     }
 }

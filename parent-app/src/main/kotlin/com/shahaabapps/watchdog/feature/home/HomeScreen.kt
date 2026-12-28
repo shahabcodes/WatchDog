@@ -1,20 +1,21 @@
 package com.shahaabapps.watchdog.feature.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -30,26 +31,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.DevicePermissions
+import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.OkActionTile
 import com.shahaabapps.core.ui.components.OkRoundButton
+import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.Shapes
-import com.shahaabapps.watchdog.feature.overview.OverviewViewModel
+import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
 import com.shahaabapps.watchdog.feature.overview.protectionGaps
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.MapStyleViewModel
+import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneId
 
 /** One child on Home: who they are and what their phone last reported about itself. */
 data class HomeKid(
@@ -58,7 +68,6 @@ data class HomeKid(
     /** The phone opened for them. */
     val phoneId: String,
     val phoneIds: List<String>,
-    val lastSeenMillis: Long,
     val permissions: DevicePermissions?,
 )
 
@@ -72,12 +81,14 @@ class HomeActions(
     val openInbox: (phoneId: String) -> Unit,
     val openSettings: () -> Unit,
     val openGuide: () -> Unit,
+    /** The walk-through over the real screens. */
+    val startTour: () -> Unit,
 )
 
 /**
  * Home: every child at once. The map is the top of the page with each child's
- * face on it; their cards, the first thing that needs an answer and the quick
- * actions sit on a sheet below.
+ * face on it; their cards, the first thing that needs an answer, the quick
+ * actions and today's events sit on a sheet below.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,96 +99,122 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     mapStyleViewModel: MapStyleViewModel = hiltViewModel(),
 ) {
-    val ids = remember(kids) { kids.map { HomeKidIds(it.key, it.phoneId, it.phoneIds) } }
+    val ids = remember(kids) { kids.map { HomeKidIds(it.key, it.name, it.phoneId, it.phoneIds) } }
     LaunchedEffect(ids) { viewModel.show(ids) }
     val live by viewModel.live.collectAsStateWithLifecycle()
     val parentName by viewModel.parentName.collectAsStateWithLifecycle()
     val locating by viewModel.locating.collectAsStateWithLifecycle()
     val mapStyle by mapStyleViewModel.style.collectAsStateWithLifecycle()
-    var ringing by rememberSaveable { mutableStateOf(false) }
+    var sheet by rememberSaveable { mutableStateOf(HomeSheet.NONE) }
 
-    val now = System.currentTimeMillis()
-    val cards = kids.map { kid ->
-        val online = kid.lastSeenMillis > 0 && now - kid.lastSeenMillis < OverviewViewModel.ONLINE_THRESHOLD_MS
-        childCardText(kid, live[kid.key], online)
-    }
+    val cards = kids.map { childCardText(it, live[it.key]) }
     val whereabouts = kids.map { kid ->
         val l = live[kid.key]
-        Whereabouts(kid.name, known = l?.location != null, place = l?.place, home = l?.home == true, near = l?.near)
+        Whereabouts(
+            kid.name,
+            known = l?.location != null,
+            place = l?.place,
+            home = l?.home == true,
+            near = l?.near,
+            inBed = l?.focus?.kind == FocusKind.BEDTIME,
+        )
     }
     val onMap = kids.mapNotNull { kid ->
         live[kid.key]?.location?.let { MapChild(kid.key, kid.name, MapPoint(it.latitude, it.longitude)) }
     }
     // A position from last time shows at once, with a note until the latest arrives.
     val catchingUp = kids.any { live[it.key]?.remembered == true }
+    val openKid: (String) -> Unit = { key -> kids.firstOrNull { it.key == key }?.let { actions.openChild(it.phoneId) } }
+    val top = mapHeight(LocalConfiguration.current.screenHeightDp.dp)
 
     PullToRefreshBox(isRefreshing = locating, onRefresh = viewModel::locate, modifier = modifier.fillMaxSize()) {
         Column(
             Modifier
                 .fillMaxSize()
-                .background(AppTheme.colors.groupedBackground)
+                .background(AppTheme.colors.card)
                 .verticalScroll(rememberScrollState()),
         ) {
             Box {
-                HomeMap(onMap, mapStyle, actions.openMap)
+                HomeMap(onMap, kids.size, mapStyle, top + SHEET_OVERLAP, actions.openMap, openKid)
                 HomeTop(greeting(LocalTime.now().hour, parentName), headline(whereabouts), actions)
                 if (catchingUp) {
-                    CatchingUpNote(Modifier.align(Alignment.BottomCenter).padding(bottom = SHEET_OVERLAP + 26.dp))
+                    CatchingUpNote(Modifier.align(Alignment.BottomCenter).padding(bottom = SHEET_OVERLAP + 34.dp))
                 }
             }
             // The sheet of cards rises over the bottom of the map.
             Column(
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(11.dp),
                 modifier = Modifier
                     .offset(y = -SHEET_OVERLAP)
                     .fillMaxWidth()
-                    .clip(Shapes.sheet)
-                    .background(AppTheme.colors.groupedBackground)
+                    .softShadow(14.dp, SHEET_SHAPE)
+                    .clip(SHEET_SHAPE)
+                    .background(AppTheme.colors.card)
                     .padding(horizontal = 16.dp)
-                    .padding(top = 10.dp, bottom = LocalBottomBarInset.current + 12.dp),
+                    .padding(top = 9.dp, bottom = LocalBottomBarInset.current + 12.dp),
             ) {
                 Box(
                     Modifier
                         .align(Alignment.CenterHorizontally)
-                        .size(width = 40.dp, height = 5.dp)
+                        .size(width = 42.dp, height = 5.dp)
                         .clip(CircleShape)
-                        .background(AppTheme.colors.separator),
+                        .background(GRAB),
                 )
-                ChildCards(cards, onOpen = { key -> kids.firstOrNull { it.key == key }?.let { actions.openChild(it.phoneId) } })
+                ChildCards(cards, onOpen = openKid, modifier = Modifier.padding(top = 1.dp + figureRoom(kids.size)))
                 HomeNotice(kids, live, actions)
-                QuickActions(onRing = { ringing = true }, onLocate = viewModel::locate)
+                QuickActions(onRing = { sheet = HomeSheet.RING }, onSeeScreen = { sheet = HomeSheet.SCREEN })
+                Today(kids, live, actions)
             }
         }
     }
 
-    if (ringing) {
-        RingSheet(
+    when (sheet) {
+        HomeSheet.RING -> RingSheet(
             kids = kids,
-            onDismiss = { ringing = false },
+            onDismiss = { sheet = HomeSheet.NONE },
             onRing = { keys, message ->
                 viewModel.ring(keys, message)
-                ringing = false
+                sheet = HomeSheet.NONE
             },
         )
+        HomeSheet.SCREEN -> SeeScreenSheet(
+            kids = kids,
+            onDismiss = { sheet = HomeSheet.NONE },
+            onSee = { key ->
+                viewModel.seeScreen(key)
+                sheet = HomeSheet.NONE
+                // The picture arrives on the child's own page.
+                openKid(key)
+            },
+        )
+        HomeSheet.NONE -> Unit
     }
 }
+
+private enum class HomeSheet { NONE, RING, SCREEN }
 
 /** The greeting and headline over the top of the map, with settings and help beside them. */
 @Composable
 private fun HomeTop(greeting: String, headline: String, actions: HomeActions) {
-    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 16.dp, top = 12.dp)) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(greeting, style = OkType.small, color = AppTheme.colors.secondaryLabel)
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 22.dp, end = 16.dp, top = 2.dp)) {
+        Column(Modifier.padding(top = 10.dp)) {
+            Text(
+                greeting,
+                style = OkType.body.copy(fontWeight = OkWeight.Mid),
+                color = AppTheme.colors.secondaryLabel,
+                // The two round buttons sit beside the greeting, not the headline.
+                modifier = Modifier.padding(end = 116.dp),
+            )
             Text(
                 headline,
                 style = OkType.headline,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(top = 6.dp).semantics { heading(); liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.padding(top = 13.dp, end = 24.dp).semantics { heading(); liveRegion = LiveRegionMode.Polite },
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OkRoundButton(OkIcons.Settings, "Settings", actions.openSettings)
-            OkRoundButton(OkIcons.Help, "Guide", actions.openGuide)
+            OkRoundButton(OkIcons.Help, "Show me how it works", actions.startTour)
         }
     }
 }
@@ -219,25 +256,76 @@ private fun HomeNotice(kids: List<HomeKid>, live: Map<String, HomeLive>, actions
         // Until the parent's own setting has loaded, uninstall protection is not called missing.
         protectionGaps(perms, live[kid.key]?.uninstallWanted == true).firstOrNull()?.let { kid to it }
     }
-    if (gap != null) {
-        GapCard(gap.second, gap.first.name, onFix = { actions.openChild(gap.first.phoneId) })
+    val context = LocalContext.current
+    when {
+        gap != null -> GapCard(gap.second, gap.first.name, onFix = { actions.openChild(gap.first.phoneId) })
+        !remember { AppGuidePrefs(context) }.walkthroughSeen -> TipCard(onShow = actions.startTour)
     }
 }
 
 /**
- * What can be done for the family from Home today: ring a phone, and ask every
- * phone where it is. Give time, Close apps and See screen join them when they are built.
+ * What can be done for the family from Home today: ring a phone and see a
+ * screen. Give time and Close apps take their places beside them when they are built.
  */
 @Composable
-private fun QuickActions(onRing: () -> Unit, onLocate: () -> Unit) {
+private fun QuickActions(onRing: () -> Unit, onSeeScreen: () -> Unit) {
     val dark = AppTheme.colors.dark
-    Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+    Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
         val ring = ChildColor.CORAL
-        OkActionTile("Ring", OkIcons.Bell, ring.from(dark), ring.ink(dark), onRing)
-        val locate = ChildColor.GREEN
-        OkActionTile("Locate", OkIcons.Pin, locate.from(dark), locate.ink(dark), onLocate)
+        OkActionTile("Ring", OkIcons.Bell, ring.from(dark), ring.ink(dark), onRing, Modifier.weight(1f))
+        val screen = ChildColor.GREEN
+        OkActionTile("See screen", OkIcons.Screen, screen.from(dark), screen.ink(dark), onSeeScreen, Modifier.weight(1f))
     }
-    Spacer(Modifier.height(4.dp))
 }
 
+/** What happened today across the family, newest first, with the way to the Inbox. */
+@Composable
+private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: HomeActions) {
+    val events = kids.flatMap { live[it.key]?.today.orEmpty() }.sortedByDescending { it.atMillis }.take(TODAY_ROWS)
+    val inbox = { actions.openInbox(events.firstOrNull()?.phoneId ?: kids.first().phoneId) }
+    Column(Modifier.padding(horizontal = 4.dp).padding(top = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(
+                "Today",
+                style = OkType.sheetTitle.copy(fontSize = 20.sp, lineHeight = 24.sp),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            Box(
+                contentAlignment = Alignment.CenterEnd,
+                modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = inbox),
+            ) {
+                Text("See all", style = OkType.label, color = AppTheme.colors.accent)
+            }
+        }
+        if (events.isEmpty()) {
+            Text("Nothing yet.", style = OkType.body, color = AppTheme.colors.secondaryLabel)
+        }
+        events.forEach { event ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 68.dp)
+                    .clickable(role = Role.Button) { actions.openInbox(event.phoneId) },
+            ) {
+                ChildFace(kids.firstOrNull { it.key == event.kidKey }?.name.orEmpty(), event.kidKey, size = 38.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(event.title, style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
+                    if (event.detail.isNotBlank()) Text(event.detail, style = OkType.small, color = AppTheme.colors.secondaryLabel)
+                }
+                Text(
+                    clock(LocalTime.ofInstant(Instant.ofEpochMilli(event.atMillis), ZoneId.systemDefault()).let { it.hour * 60 + it.minute }),
+                    style = OkType.small,
+                    color = AppTheme.colors.secondaryLabel,
+                )
+            }
+        }
+    }
+}
+
+private val SHEET_SHAPE = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
+private val GRAB = Color(0xFFD5DCE8)
 private const val NOTE_ALPHA = 0.88f
+private const val TODAY_ROWS = 4

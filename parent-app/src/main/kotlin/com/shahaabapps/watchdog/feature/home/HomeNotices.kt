@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,7 +32,7 @@ import com.shahaabapps.core.ui.components.OkSmallButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
 
 /** The first ask waiting for an answer, with No and Allow, and how many more wait behind it. */
@@ -40,20 +45,8 @@ internal fun AskCard(
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fillMaxWidth().padding(top = if (more > 0) 12.dp else 0.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(Shapes.listCard)
-                .background(AppTheme.colors.notice)
-                .padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(askTitle(ask), style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
-                Text(askDetail(ask, childName), style = OkType.small, color = AppTheme.colors.secondaryLabel)
-            }
+    Box(modifier.fillMaxWidth().padding(top = if (more > 0) 8.dp else 0.dp)) {
+        Notice(AppTheme.colors.notice, NOTICE_SECOND, icon = null, iconTint = Color.Unspecified, askTitle(ask), askDetail(ask, childName)) {
             OkSmallButton("No", onClick = { onAnswer(false) })
             OkSmallButton("Allow", onClick = { onAnswer(true) }, filled = true)
         }
@@ -62,20 +55,21 @@ internal fun AskCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = (-14).dp, y = (-24).dp)
+                    .offset(x = (-16).dp, y = (-26).dp)
                     // 48 dp to touch around a smaller pill.
                     .defaultMinSize(minHeight = 48.dp)
-                    .clickable(role = Role.Button, onClick = onMore),
+                    .clickable(role = Role.Button, onClickLabel = "Open the Inbox", onClick = onMore),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
+                        .heightIn(min = 28.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.onSurface)
-                        .padding(start = 12.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                        .padding(start = 11.dp, end = 7.dp),
                 ) {
-                    Text("$more more", fontSize = 14.sp, style = OkType.small, color = MaterialTheme.colorScheme.surface)
-                    Icon(OkIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(16.dp))
+                    Text("$more more", fontSize = 14.5.sp, fontWeight = FontWeightBold, color = MaterialTheme.colorScheme.surface)
+                    Icon(OkIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(15.dp))
                 }
             }
         }
@@ -85,20 +79,72 @@ internal fun AskCard(
 /** A protection that is off on a child's phone, and the way to its fix. */
 @Composable
 internal fun GapCard(gap: ProtectionGap, childName: String, onFix: () -> Unit, modifier: Modifier = Modifier) {
+    Notice(
+        AppTheme.colors.blockedBackground,
+        WARN_SECOND,
+        OkIcons.Alert,
+        AppTheme.colors.blocked,
+        gapTitle(gap),
+        "$childName's phone",
+        modifier,
+    ) { OkSmallButton("How to fix", onClick = onFix) }
+}
+
+/** Shown while nothing needs an answer and the walk-through has not been taken. */
+@Composable
+internal fun TipCard(onShow: () -> Unit, modifier: Modifier = Modifier) {
+    Notice(
+        AppTheme.colors.selected,
+        TIP_SECOND,
+        OkIcons.Tour,
+        AppTheme.colors.accent,
+        "New here?",
+        "See how it works in one minute",
+        modifier,
+    ) { OkSmallButton("Show me", onClick = onShow) }
+}
+
+/** One notice on Home: a title, a line under it, and its buttons at the end. */
+@Composable
+private fun Notice(
+    fill: Color,
+    secondLight: Color,
+    icon: ImageVector?,
+    iconTint: Color,
+    title: String,
+    detail: String,
+    modifier: Modifier = Modifier,
+    buttons: @Composable RowScope.() -> Unit,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier
             .fillMaxWidth()
-            .clip(Shapes.listCard)
-            .background(AppTheme.colors.blockedBackground)
-            .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+            .heightIn(min = 72.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(fill)
+            .padding(start = 15.dp, end = 9.dp, top = 7.dp, bottom = 7.dp),
     ) {
-        Icon(OkIcons.Alert, contentDescription = null, tint = AppTheme.colors.blocked, modifier = Modifier.size(26.dp))
+        if (icon != null) Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.padding(end = 5.dp).size(28.dp))
         Column(Modifier.weight(1f)) {
-            Text(gapTitle(gap), style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
-            Text("$childName's phone", style = OkType.small, color = AppTheme.colors.secondaryLabel)
+            Text(
+                title,
+                style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 20.sp, fontWeight = OkWeight.Title),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                detail,
+                style = OkType.small.copy(fontSize = 15.sp),
+                color = if (AppTheme.colors.dark) AppTheme.colors.secondaryLabel else secondLight,
+                modifier = Modifier.padding(top = 2.dp),
+            )
         }
-        OkSmallButton("How to fix", onClick = onFix)
+        buttons()
     }
 }
+
+private val FontWeightBold = androidx.compose.ui.text.font.FontWeight.Bold
+private val NOTICE_SECOND = Color(0xFF6B5A2B)
+private val WARN_SECOND = Color(0xFF7A4A40)
+private val TIP_SECOND = Color(0xFF46526B)

@@ -24,6 +24,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.ui.components.ChildCharacter
+import com.shahaabapps.core.ui.components.LocalChildCharacters
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
@@ -293,6 +295,8 @@ fun ParentShell(
     val childPhotos by hiltViewModel<ChildPhotosViewModel>().byKey.collectAsStateWithLifecycle()
     // Each child's colour, by their place in the family, so no two share one.
     val childColors = remember(kids) { kids.mapIndexed { i, kid -> kid.key to ChildColor.at(i) }.toMap() }
+    // And a character for a child with no photo: the first six wear those colours.
+    val childCharacters = remember(kids) { kids.mapIndexed { i, kid -> kid.key to ChildCharacter.at(i) }.toMap() }
     // Asks waiting across the family, for the dot on the Menu pill.
     val asksVm: PendingAsksViewModel = hiltViewModel()
     val askPhones = remember(kids) { kids.map { it.phoneIds.first() } }
@@ -324,6 +328,7 @@ fun ParentShell(
         LocalTour provides tour,
         LocalChildPhotos provides childPhotos,
         LocalChildColors provides childColors,
+        LocalChildCharacters provides childCharacters,
     ) {
         Box(Modifier.fillMaxSize()) {
             Scaffold(

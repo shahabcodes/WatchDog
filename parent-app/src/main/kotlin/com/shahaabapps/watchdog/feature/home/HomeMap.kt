@@ -1,16 +1,18 @@
 package com.shahaabapps.watchdog.feature.home
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,15 +22,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.util.MapStyle
 import com.shahaabapps.watchdog.util.OpenFreeMapSnapshot
 import kotlin.math.roundToInt
@@ -42,12 +48,23 @@ internal data class MapChild(val key: String, val name: String, val point: MapPo
  * a tap opens the live map. Children at one place share a pin.
  */
 @Composable
-internal fun HomeMap(children: List<MapChild>, style: MapStyle, onOpenMap: () -> Unit, modifier: Modifier = Modifier) {
-    val page = AppTheme.colors.groupedBackground
+internal fun HomeMap(
+    children: List<MapChild>,
+    familySize: Int,
+    style: MapStyle,
+    height: Dp,
+    onOpenMap: () -> Unit,
+    onOpenChild: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // White over the streets in the light theme, the page's navy in the dark one.
+    val page = if (AppTheme.colors.dark) AppTheme.colors.groupedBackground else AppTheme.colors.card
+    // Smaller pins once there are more than two children to fit.
+    val face = if (familySize > 2) FACE_SMALL else FACE
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .height(MAP_HEIGHT)
+            .height(height)
             .background(AppTheme.colors.soft)
             .clickable(role = Role.Button, onClickLabel = "Open the live map", onClick = onOpenMap),
     ) {
@@ -59,7 +76,8 @@ internal fun HomeMap(children: List<MapChild>, style: MapStyle, onOpenMap: () ->
         val sidePx = with(density) { PIN_SIDE.roundToPx() }
         val topPx = with(density) { PINS_FROM.roundToPx() }
         val bottomPx = with(density) { PINS_ABOVE.roundToPx() }
-        val facePx = with(density) { FACE.roundToPx() }
+        val facePx = with(density) { face.roundToPx() }
+        val tipPx = with(density) { PIN_TIP.roundToPx() }
         val points = children.map { it.point }
         val camera = remember(points, wPx, hPx) {
             fitCamera(points, wPx - 2 * sidePx, hPx - topPx - bottomPx)?.let { fit ->
@@ -83,34 +101,67 @@ internal fun HomeMap(children: List<MapChild>, style: MapStyle, onOpenMap: () ->
         // The page colour fades in from the top, so the greeting reads over the streets.
         Box(
             Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .height(FADE_HEIGHT)
                 .background(
                     Brush.verticalGradient(FADE_TOP to page, FADE_MIDDLE to page.copy(alpha = FADE_ALPHA), 1f to Color.Transparent),
                 ),
         )
         if (camera != null) {
-            val pins = remember(children, camera, wPx, hPx) {
+            val pins = remember(children, camera, wPx, hPx, facePx) {
                 groupPins(children.map { it to spotOf(it.point, camera, wPx, drawnH) }, within = facePx * SAME_PLACE)
             }
             pins.forEach { (group, spot) ->
                 val shown = group.take(MAX_FACES)
-                val width = facePx + (shown.size - 1) * (facePx * OVERLAP).roundToInt()
-                Row(
+                val step = (facePx * OVERLAP).roundToInt()
+                val width = facePx + (shown.size - 1) * step
+                // The pin's tip, under the faces, rests on the place itself.
+                Box(
                     Modifier
                         .wrapContentSize(unbounded = true)
-                        .offset { IntOffset((spot.x - width / 2f).roundToInt(), (spot.y - facePx / 2f).roundToInt()) }
-                        // The cards name every child; here the faces would be read out twice.
-                        .clearAndSetSemantics { },
+                        .offset { IntOffset((spot.x - width / 2f).roundToInt(), (spot.y - facePx - tipPx).roundToInt()) }
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = if (group.size == 1) "Open ${group[0].name}'s page" else "Open the live map",
+                        ) { if (group.size == 1) onOpenChild(group[0].key) else onOpenMap() }
+                        .semantics { contentDescription = group.joinToString(", ") { it.name } },
                 ) {
+                    Canvas(Modifier.size(with(density) { width.toDp() }, face + PIN_TIP)) {
+                        val middle = size.width / 2
+                        val top = size.height - PIN_TIP.toPx() - 2.dp.toPx()
+                        val half = PIN_TIP.toPx() * TIP_WIDTH
+                        drawPath(
+                            Path().apply {
+                                moveTo(middle - half, top)
+                                lineTo(middle + half, top)
+                                lineTo(middle, size.height)
+                                close()
+                            },
+                            Color.White,
+                        )
+                    }
                     shown.forEachIndexed { i, child ->
                         ChildFace(
                             name = child.name,
                             childKey = child.key,
-                            size = FACE,
-                            ring = 3.dp,
+                            size = face,
+                            ring = 4.dp,
+                            modifier = Modifier.zIndex((shown.size - i).toFloat()).offset { IntOffset(i * step, 0) },
+                        )
+                    }
+                    if (group.size > MAX_FACES) {
+                        Text(
+                            "+${group.size - MAX_FACES}",
+                            fontSize = 12.sp,
+                            lineHeight = 14.sp,
+                            fontWeight = OkWeight.Title,
+                            color = Color.White,
                             modifier = Modifier
-                                .zIndex((shown.size - i).toFloat())
-                                .offset { IntOffset(-i * (facePx * (1 - OVERLAP)).roundToInt(), 0) },
+                                .align(Alignment.TopEnd)
+                                .zIndex(MAX_FACES + 1f)
+                                .clip(CircleShape)
+                                .background(PIN_COUNT)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }
                 }
@@ -119,34 +170,46 @@ internal fun HomeMap(children: List<MapChild>, style: MapStyle, onOpenMap: () ->
         // OpenStreetMap asks for its credit wherever its map is shown.
         Text(
             "© OpenMapTiles © OpenStreetMap contributors",
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             lineHeight = 12.sp,
-            color = AppTheme.colors.secondaryLabel,
+            color = CREDIT_INK,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 10.dp, bottom = CREDIT_ABOVE)
+                .padding(end = 8.dp, bottom = SHEET_OVERLAP + 6.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(AppTheme.colors.card.copy(alpha = CREDIT_ALPHA))
-                .padding(horizontal = 6.dp, vertical = 2.dp),
+                .background(Color.White.copy(alpha = CREDIT_ALPHA))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
 }
 
-internal val MAP_HEIGHT = 330.dp
+/**
+ * How tall the map stands above the sheet of cards: nearly half the screen,
+ * less on a short phone so the cards and the first notice still fit.
+ */
+internal fun mapHeight(screenHeight: Dp): Dp = maxOf(MIN_MAP, minOf(screenHeight * MAP_SHARE, screenHeight - BELOW_MAP))
 
-/** How far the sheet of cards rises over the bottom of the map. */
-internal val SHEET_OVERLAP = 30.dp
+/** How far the sheet's rounded top rises over the bottom of the map. */
+internal val SHEET_OVERLAP = 34.dp
+private val MIN_MAP = 200.dp
+private val BELOW_MAP = 512.dp
 private val SNAPSHOT_CROP = 22.dp
-private val FACE = 56.dp
+private val FACE = 72.dp
+private val FACE_SMALL = 56.dp
+private val PIN_TIP = 12.dp
 private val PIN_SIDE = 56.dp
-private val PINS_FROM = 150.dp
-private val PINS_ABOVE = 76.dp
-private val CREDIT_ABOVE = SHEET_OVERLAP + 6.dp
+private val PINS_FROM = 205.dp
+private val PINS_ABOVE = 46.dp
+private val FADE_HEIGHT = 250.dp
+private val CREDIT_INK = Color(0xFF394A66)
+private val PIN_COUNT = Color(0xFF14213D)
+private const val MAP_SHARE = 0.455f
 private const val MAX_FACES = 3
 private const val OVERLAP = 0.62f
 private const val SAME_PLACE = 0.8f
+private const val TIP_WIDTH = 0.75f
 private const val PROBE_DEGREES = 0.001
-private const val FADE_TOP = 0.3f
-private const val FADE_MIDDLE = 0.5f
-private const val FADE_ALPHA = 0.75f
-private const val CREDIT_ALPHA = 0.8f
+private const val FADE_TOP = 0.48f
+private const val FADE_MIDDLE = 0.66f
+private const val FADE_ALPHA = 0.84f
+private const val CREDIT_ALPHA = 0.86f

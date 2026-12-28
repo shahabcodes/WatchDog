@@ -62,6 +62,29 @@ internal fun RingSheet(kids: List<HomeKid>, onDismiss: () -> Unit, onRing: (keys
     }
 }
 
+/**
+ * See a screen: who, what it does, and one button ("See Leo's screen"). The
+ * picture shows on that child's page when their phone has sent it.
+ */
+@Composable
+internal fun SeeScreenSheet(kids: List<HomeKid>, onDismiss: () -> Unit, onSee: (key: String) -> Unit) {
+    var choice by rememberSaveable { mutableStateOf(kids.first().key) }
+    val name = whoLabel(choice, kids)
+    OkSheet("See a screen", onDismiss) {
+        if (kids.size > 1) {
+            WhoRow(kids, choice, everyone = false) { choice = it }
+            Spacer(Modifier.height(16.dp))
+        }
+        Text(
+            "You see what is on the phone right now. $name knows you can do this.",
+            style = OkType.body,
+            color = AppTheme.colors.secondaryLabel,
+            modifier = Modifier.padding(bottom = 16.dp),
+        )
+        OkButton("See $name's screen", icon = OkIcons.Screen, onClick = { onSee(choice) })
+    }
+}
+
 /** Faces to choose from, three to a row so every row is full; "Everyone" first when [everyone]. */
 @Composable
 internal fun WhoRow(kids: List<HomeKid>, choice: String, everyone: Boolean, onChoose: (String) -> Unit) {

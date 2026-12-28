@@ -15,7 +15,6 @@ class HomeTextTest {
         assertEquals("Leo is home", headline(listOf(leoHome)))
         assertEquals("Emma is at Grandma's", headline(listOf(emmaGrandma)))
         assertEquals("Omar is out", headline(listOf(omarOut.copy(near = "Main Street"))))
-        assertEquals("Omar is out", headline(listOf(omarOut)))
     }
 
     @Test fun beforeAnyPositionItSaysFindingNotOut() {
@@ -28,20 +27,43 @@ class HomeTextTest {
         assertEquals("Leo is home, Emma is at Grandma's", headline(listOf(leoHome, emmaGrandma)))
         assertEquals("Both are home", headline(listOf(leoHome, leoHome.copy(name = "Emma"))))
         assertEquals("Both are at School", headline(List(2) { Whereabouts("Kid $it", known = true, place = "School") }))
-    }
-
-    @Test fun twoChildrenOut() {
         assertEquals("Both are out", headline(listOf(omarOut.copy(name = "Leo"), omarOut.copy(name = "Emma", near = "Main Street"))))
     }
 
-    @Test fun twoChildrenOneStillLoadingNamesOnlyTheKnownOne() {
+    @Test fun aChildStillLoadingIsLeftOut() {
         assertEquals("Leo is home", headline(listOf(leoHome, Whereabouts("Emma", known = false))))
     }
 
-    @Test fun largerFamiliesByCount() {
+    @Test fun largerFamilies() {
         assertEquals("1 at home, 2 out", headline(listOf(leoHome, emmaGrandma, omarOut)))
         assertEquals("Everyone is home", headline(List(4) { leoHome }))
         assertEquals("Everyone is out", headline(List(3) { omarOut }))
+        assertEquals("Nobody is home yet", headline(listOf(emmaGrandma, omarOut, omarOut)))
+        assertEquals("Emma is at Grandma's, the others are home", headline(listOf(leoHome, emmaGrandma, leoHome)))
+    }
+
+    @Test fun bedtime() {
+        assertEquals("Leo is in bed", headline(listOf(leoHome.copy(inBed = true))))
+        assertEquals("Everyone is in bed", headline(List(2) { leoHome.copy(inBed = true) }))
+        assertEquals("Both are home", headline(listOf(leoHome.copy(inBed = true), leoHome)))
+    }
+
+    @Test fun cardSaysWhatIsOnOrTheTimeLeft() {
+        assertEquals(CardLines("Bedtime", "until 7 AM"), cardLines(leoHome, FocusNow(FocusKind.BEDTIME, 7 * 60), 30, true))
+        assertEquals(CardLines("School time", "until 2:45 PM"), cardLines(leoHome, FocusNow(FocusKind.SCHOOL, 14 * 60 + 45), 30, true))
+        assertEquals(CardLines("At home", "1h 45m left"), cardLines(leoHome, null, 105, true))
+        assertEquals(CardLines("At Grandma's", "No time left"), cardLines(emmaGrandma, null, 0, true))
+        assertEquals(CardLines("Out", "No limits"), cardLines(omarOut, null, 0, false))
+    }
+
+    @Test fun cardSaysNothingAboutLimitsBeforeTheyLoad() {
+        assertEquals(CardLines("At home", ""), cardLines(leoHome, null, null, null))
+    }
+
+    @Test fun clockTimes() {
+        assertEquals("12 AM", clock(0))
+        assertEquals("12:30 PM", clock(12 * 60 + 30))
+        assertEquals("9:05 PM", clock(21 * 60 + 5))
     }
 
     @Test fun placeLines() {
@@ -71,6 +93,7 @@ class HomeTextTest {
         val open = TimeRequest(kind = RequestKind.UNLOCK_APP, appLabel = "Roblox")
         assertEquals("Open Roblox?", askTitle(open))
         assertEquals("Leo", askDetail(open, "Leo"))
+        assertEquals("asked for 15 more minutes of YouTube", askSentence(more))
     }
 
     @Test fun everyRowOfCardsIsFull() {

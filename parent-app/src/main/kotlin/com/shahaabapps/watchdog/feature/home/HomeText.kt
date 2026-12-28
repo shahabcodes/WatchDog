@@ -17,6 +17,8 @@ internal data class Whereabouts(
     val home: Boolean = false,
     /** The street or landmark they are near, when at no saved place. */
     val near: String? = null,
+    /** Their bedtime is on now. */
+    val inBed: Boolean = false,
 )
 
 /** A saved place counts as home by its icon or its name. */
@@ -44,45 +46,102 @@ internal fun placeLine(where: Whereabouts): String = when {
 }
 
 /**
- * Home's headline: one or two children by name ("Leo is home, Emma is at
- * Grandma's", "Both are out"), a larger family by count ("1 at home, 2 out").
+ * Home's headline. One or two children by name ("Leo is home, Emma is at
+ * Grandma's"); a larger family by what stands out ("Omar is at football, the
+ * others are home", "Nobody is home yet", "1 at home, 2 out"). Children whose
+ * position has not arrived are left out rather than called "out".
  */
 internal fun headline(children: List<Whereabouts>): String {
     val known = children.filter { it.known }
+    val out = known.filter { !it.home }
+    val allInBed = known.isNotEmpty() && known.all { it.inBed }
     return when {
         children.isEmpty() -> ""
         known.isEmpty() -> if (children.size == 1) "Finding ${children[0].name}…" else "Finding everyone…"
-        children.size == 1 -> "${children[0].name} ${isWhere(children[0])}"
-        children.size == 2 -> pairHeadline(children[0], children[1])
-        else -> countHeadline(known)
+        known.size == 1 -> if (allInBed) "${known[0].name} is in bed" else "${known[0].name} is ${where(known[0])}"
+        allInBed -> "Everyone is in bed"
+        out.isEmpty() -> if (known.size == 2) "Both are home" else "Everyone is home"
+        known.all { where(it) == where(known[0]) } -> "${if (known.size == 2) "Both are" else "Everyone is"} ${where(known[0])}"
+        known.size == 2 -> "${known[0].name} is ${where(known[0])}, ${known[1].name} is ${where(known[1])}"
+        out.size == known.size -> "Nobody is home yet"
+        out.size == 1 -> "${out[0].name} is ${where(out[0])}, the others are home"
+        else -> "${known.size - out.size} at home, ${out.size} out"
     }
 }
 
-private fun pairHeadline(a: Whereabouts, b: Whereabouts): String {
-    val together = a.known && b.known && isWhere(a) == isWhere(b)
+/** "home", "at Grandma's", "out". The street they are near is on their card: it is too long for a headline. */
+private fun where(where: Whereabouts): String = when {
+    where.home -> "home"
+    where.place != null -> "at ${where.place}"
+    else -> "out"
+}
+
+/** What closes a child's apps right now. */
+internal enum class FocusKind { BEDTIME, SCHOOL, QUIET }
+
+/** A bedtime, school time or quiet time that is on now, and the minute of the day it ends. */
+internal data class FocusNow(val kind: FocusKind, val untilMinute: Int)
+
+/** The two lines under a child's name on their card. */
+internal data class CardLines(val second: String, val third: String)
+
+/**
+ * A card's lines: during bedtime or school what is on and until when; otherwise
+ * where they are and the time left today across the apps that have a limit.
+ * [leftMinutes] and [hasLimits] are null until the rules and today's use are known:
+ * the third line then stays empty, never "No limits".
+ */
+internal fun cardLines(where: Whereabouts, focus: FocusNow?, leftMinutes: Int?, hasLimits: Boolean?): CardLines {
+    if (focus != null) {
+        val what = when (focus.kind) {
+            FocusKind.BEDTIME -> "Bedtime"
+            FocusKind.SCHOOL -> "School time"
+            FocusKind.QUIET -> "Quiet time"
+        }
+        return CardLines(what, "until ${clock(focus.untilMinute)}")
+    }
+    val third = when {
+        hasLimits == null || leftMinutes == null -> ""
+        !hasLimits -> "No limits"
+        leftMinutes > 0 -> "${duration(leftMinutes)} left"
+        else -> "No time left"
+    }
+    return CardLines(placeLine(where), third)
+}
+
+/** "1h 45m", "54m". */
+internal fun duration(minutes: Int): String {
+    val h = minutes / MINUTES_PER_HOUR
+    val m = minutes % MINUTES_PER_HOUR
     return when {
-        together -> "Both are ${isWhere(a).removePrefix("is ")}"
-        !a.known -> "${b.name} ${isWhere(b)}"
-        !b.known -> "${a.name} ${isWhere(a)}"
-        else -> "${a.name} ${isWhere(a)}, ${b.name} ${isWhere(b)}"
+        h > 0 && m > 0 -> "${h}h ${m}m"
+        h > 0 -> "${h}h"
+        else -> "${m}m"
     }
 }
 
-private fun countHeadline(known: List<Whereabouts>): String {
-    val home = known.count { it.home }
-    val out = known.size - home
-    return when {
-        out == 0 -> "Everyone is home"
-        home == 0 -> "Everyone is out"
-        else -> "$home at home, $out out"
-    }
+/** A minute of the day as a clock time: "7 AM", "2:45 PM". */
+internal fun clock(minuteOfDay: Int): String {
+    val minute = minuteOfDay.mod(MINUTES_PER_DAY)
+    val hour24 = minute / MINUTES_PER_HOUR
+    val hour = if (hour24 % HALF_DAY == 0) HALF_DAY else hour24 % HALF_DAY
+    val mins = minute % MINUTES_PER_HOUR
+    val half = if (hour24 < HALF_DAY) "AM" else "PM"
+    return if (mins == 0) "$hour $half" else "$hour:${mins.toString().padStart(2, '0')} $half"
 }
 
-/** "is home", "is at Grandma's", "is out". The street they are near is on their card: it is too long for a headline. */
-private fun isWhere(where: Whereabouts): String = when {
-    where.home -> "is home"
-    where.place != null -> "is at ${where.place}"
-    else -> "is out"
+/** What an ask was for, after the child's name: "asked for 15 more minutes of YouTube". */
+internal fun askSentence(ask: TimeRequest): String {
+    val app = ask.appLabel.ifBlank { "an app" }
+    return when (ask.kind) {
+        RequestKind.MORE_TIME -> "asked for ${ask.minutes} more minutes of $app"
+        RequestKind.UNLOCK_APP -> "asked to open $app"
+        RequestKind.EXTEND_BEDTIME -> "asked to stay up ${ask.minutes} more minutes"
+        RequestKind.USE_IN_SCHOOL -> "asked to use $app during school"
+        RequestKind.SUPERVISED_ACCESS -> "asked to use $app with screenshots"
+        RequestKind.LIFT_HOURS -> "asked to use $app outside its hours"
+        RequestKind.ALLOW_INSTALL -> "asked to install $app"
+    }
 }
 
 /** A waiting ask as a question: "15 more minutes?". */
@@ -130,3 +189,6 @@ private const val MORNING_FROM = 4
 private const val NOON = 12
 private const val EVENING_FROM = 17
 private const val SLIM_ROW = 3
+private const val MINUTES_PER_HOUR = 60
+private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+private const val HALF_DAY = 12

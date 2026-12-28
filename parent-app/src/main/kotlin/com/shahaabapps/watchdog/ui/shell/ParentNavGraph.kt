@@ -62,7 +62,7 @@ internal fun NavGraphBuilder.parentNavGraph(
     switchTab: (String) -> Unit,
     guide: GuideActions,
 ) {
-    homeRoute(navController, children, selection, switchTab)
+    homeRoute(navController, children, selection, switchTab, guide.startWalkthrough)
     overviewRoute(navController, children, selection, switchTab)
     childRoutes(navController, viewModel, selection.currentChildId)
     guideRoutes(navController, selection.selectedKid.name, guide)
@@ -75,6 +75,7 @@ private fun NavGraphBuilder.homeRoute(
     children: () -> List<ChildAccount>,
     selection: KidSelection,
     switchTab: (String) -> Unit,
+    startTour: () -> Unit,
 ) {
     composable(HOME_ROUTE) {
         val phones = children().associateBy { it.childId }
@@ -85,7 +86,6 @@ private fun NavGraphBuilder.homeRoute(
                 name = kid.name,
                 phoneId = shown.childId,
                 phoneIds = kid.phoneIds,
-                lastSeenMillis = kid.phones.maxOf { it.device.lastSeenMillis },
                 permissions = shown.device.permissions,
             )
         }
@@ -103,6 +103,7 @@ private fun NavGraphBuilder.homeRoute(
                 openInbox = { phone -> navController.navigate("alerts/$phone") { launchSingleTop = true } },
                 openSettings = { navController.navigate("settings") },
                 openGuide = { navController.navigate("guide") { launchSingleTop = true } },
+                startTour = startTour,
             ),
         )
     }

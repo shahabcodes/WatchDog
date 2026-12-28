@@ -21,6 +21,12 @@ object OkWeight {
 
     /** A page's title. */
     val PageTitle = FontWeight(780)
+
+    /** Second lines: a little firmer than body text. */
+    val Mid = FontWeight(550)
+
+    /** Labels under tiles and in lists. */
+    val Label = FontWeight(650)
 }
 
 private fun fig(weight: Int, fw: FontWeight) =
@@ -45,7 +51,9 @@ val SoraFamily = FontFamily(
 val FigtreeFamily = FontFamily(
     fig(400, FontWeight.Normal),
     fig(500, FontWeight.Medium),
+    fig(550, OkWeight.Mid),
     fig(600, FontWeight.SemiBold),
+    fig(650, OkWeight.Label),
     fig(700, FontWeight.Bold),
     fig(750, OkWeight.Title),
     fig(780, OkWeight.PageTitle),

@@ -165,7 +165,7 @@ internal fun BoxScope.MenuCard(
         modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 14.dp).padding(bottom = LocalBottomBarInset.current + 4.dp),
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .softShadow(16.dp, RoundedCornerShape(30.dp))
@@ -178,7 +178,7 @@ internal fun BoxScope.MenuCard(
         ) {
             if (kids.size > 1) KidPicker(kids, pickedKid, onPickKid)
             entries.chunked(2).forEach { row ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     row.forEach { MenuTile(it, Modifier.weight(1f).fillMaxHeight()) }
                 }
             }
@@ -230,35 +230,48 @@ private fun KidPicker(kids: List<KidView>, picked: KidView, onPick: (KidView) ->
 private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier) {
     val dark = AppTheme.colors.dark
     val interaction = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(24.dp)
     val fill = entry.color?.from(dark) ?: AppTheme.colors.soft
-    val ink = entry.color?.ink(dark) ?: AppTheme.colors.secondaryLabel
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .heightIn(min = 68.dp)
-            .pressBounce(interaction)
-            .clip(Shapes.tile)
-            .background(fill.copy(alpha = TILE_ALPHA))
-            .then(if (entry.current) Modifier.border(BorderStroke(2.dp, AppTheme.colors.primary), Shapes.tile) else Modifier)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = entry.open)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Box {
-            Icon(entry.icon, contentDescription = null, tint = ink, modifier = Modifier.size(28.dp))
-            if (entry.badge > 0) CountBadge(entry.badge, Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-8).dp))
+    val ink = entry.color?.ink(dark) ?: MaterialTheme.colorScheme.onSurface
+    Box(modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .heightIn(min = 78.dp)
+                .pressBounce(interaction)
+                .clip(shape)
+                .background(fill)
+                .then(if (entry.current) Modifier.border(BorderStroke(2.5.dp, AppTheme.colors.primary), shape) else Modifier)
+                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = entry.open)
+                .semantics { if (entry.current) stateDescription = "You are here" }
+                .padding(horizontal = 13.dp, vertical = 10.dp),
+        ) {
+            Icon(entry.icon, contentDescription = null, tint = ink, modifier = Modifier.size(31.dp))
+            Column(Modifier.padding(start = 11.dp)) {
+                Text(
+                    entry.label,
+                    style = OkType.label.copy(fontSize = 17.sp, lineHeight = 20.sp, fontWeight = OkWeight.Title),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    entry.detail,
+                    style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 17.sp),
+                    color = if (dark) AppTheme.colors.secondaryLabel else TILE_SECOND,
+                    modifier = Modifier.padding(top = 3.dp),
+                )
+            }
         }
-        Column(Modifier.padding(start = 12.dp)) {
-            Text(entry.label, style = OkType.label.copy(fontWeight = OkWeight.Title), color = MaterialTheme.colorScheme.onSurface)
-            Text(entry.detail, style = OkType.small, color = AppTheme.colors.secondaryLabel)
-        }
+        if (entry.badge > 0) CountBadge(entry.badge, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 10.dp))
     }
 }
 
 private val SCRIM = Color(0x8014213D)
-private val BADGE = Color(0xFFE5484D)
+private val BADGE = Color(0xFFE8513B)
+private val TILE_SECOND = Color(0xFF46526B)
 private const val MAX_COUNT = 9
 private const val KIDS_PER_ROW = 2
 private const val FADE_MS = 160
 private const val GROW_MS = 240
 private const val SMALL = 0.9f
-private const val TILE_ALPHA = 0.7f

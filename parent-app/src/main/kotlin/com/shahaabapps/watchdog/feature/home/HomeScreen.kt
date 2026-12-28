@@ -183,11 +183,12 @@ fun HomeScreen(
             kids = kids,
             live = live,
             onDismiss = { sheet = HomeSheet.NONE },
-            onGive = { key, app, minutes ->
+            onGive = { key, apps, minutes ->
                 sheet = HomeSheet.NONE
                 val name = whoLabel(key, kids)
-                viewModel.giveTime(key, app, minutes) { ok ->
-                    val text = if (ok) "$name has $minutes more minutes of ${app.label}" else "That didn't go through. Try again."
+                val what = apps.singleOrNull()?.label ?: "every app"
+                viewModel.giveTime(key, apps, minutes) { ok ->
+                    val text = if (ok) "$name has $minutes more minutes of $what" else "That didn't go through. Try again."
                     Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
                 }
             },
@@ -315,7 +316,7 @@ private fun QuickActions(onGive: () -> Unit, onClose: () -> Unit, onRing: () -> 
         val ring = ChildColor.CORAL
         OkActionTile("Ring", OkIcons.Bell, ring.from(dark), ring.ink(dark), onRing, Modifier.weight(1f))
         val close = ChildColor.VIOLET
-        OkActionTile("Close apps", OkIcons.Lock, close.from(dark), close.ink(dark), onClose, Modifier.weight(1f))
+        OkActionTile("Close apps", OkIcons.Moon, close.from(dark), close.ink(dark), onClose, Modifier.weight(1f))
         val screen = ChildColor.GREEN
         OkActionTile("See screen", OkIcons.Screen, screen.from(dark), screen.ink(dark), onSeeScreen, Modifier.weight(1f))
     }

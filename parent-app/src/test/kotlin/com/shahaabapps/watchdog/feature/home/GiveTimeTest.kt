@@ -32,7 +32,7 @@ class GiveTimeTest {
         assertEquals("Give Leo 15 min of YouTube", giveLabel("Leo", 15, "YouTube"))
         assertEquals("Give Leo 15 min", giveLabel("Leo", 15, null))
         assertEquals("Time is up", leftLine(TimedApp("c", "Games", 0)))
-        assertEquals("40 min left", leftLine(TimedApp("b", "YouTube", 40)))
+        assertEquals("40m left", leftLine(TimedApp("b", "YouTube", 40)))
     }
 
     @Test

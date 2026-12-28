@@ -162,7 +162,11 @@ class HomeViewModel @Inject constructor(
         // Minutes left today across the apps that have a daily limit.
         val limits = childDay.today(id)
             .flatMapLatest { day -> usageRepository.observeUsage(id, day.toString()) }
-            .combine(appRulesRepository.observeAppRules(id)) { usage, rules -> timeLeft(rules, usage) }
+            .combine(appRulesRepository.observeAppRules(id)) { usage, rules -> usage to rules }
+            // The apps' pictures, for the Give time sheet; the numbers never wait for them.
+            .combine(appRulesRepository.observeInstalledApps(id).onStart { emit(emptyList()) }) { (usage, rules), installed ->
+                timeLeft(rules, usage, installed.associate { it.packageName to it.icon })
+            }
             .map<Limits, Limits?> { it }
             .onStart { emit(null) }
         val focus = combine(
@@ -275,10 +279,11 @@ class HomeViewModel @Inject constructor(
      * Gives [key] [minutes] more of one app now, without being asked. Home's
      * "Today" shows it once the server has it; [onDone] hears whether it went.
      */
-    internal fun giveTime(key: String, app: TimedApp, minutes: Int, onDone: (Boolean) -> Unit) {
+    internal fun giveTime(key: String, apps: List<TimedApp>, minutes: Int, onDone: (Boolean) -> Unit) {
         val phone = kids.value.firstOrNull { it.key == key }?.phoneId ?: return onDone(false)
         viewModelScope.launch {
-            onDone(requestRepository.give(phone, app.packageName, app.label, minutes) is AppResult.Success)
+            val results = apps.map { requestRepository.give(phone, it.packageName, it.label, minutes) }
+            onDone(apps.isNotEmpty() && results.all { it is AppResult.Success })
         }
     }
 
@@ -323,17 +328,17 @@ class HomeViewModel @Inject constructor(
 internal data class Limits(val any: Boolean, val left: Int, val apps: List<TimedApp> = emptyList())
 
 /** An app with a daily limit, and the minutes left of it today. */
-internal data class TimedApp(val packageName: String, val label: String, val leftMinutes: Int)
+internal data class TimedApp(val packageName: String, val label: String, val leftMinutes: Int, val icon: String? = null)
 
 /** Time left today: for each app with a daily limit that isn't blocked outright, what is left of it. */
-internal fun timeLeft(rules: List<AppRule>, usedToday: Map<String, Int>): Limits {
+internal fun timeLeft(rules: List<AppRule>, usedToday: Map<String, Int>, icons: Map<String, String?> = emptyMap()): Limits {
     val limited = rules.filter { !it.blocked && it.dailyLimitMinutes != null }
     return Limits(
         any = limited.isNotEmpty(),
         left = limited.sumOf { leftOf(it, usedToday) },
         // The ones that have run out first: those are the ones a child asks about.
         apps = limited
-            .map { TimedApp(it.packageName, it.appLabel.ifBlank { it.packageName }, leftOf(it, usedToday)) }
+            .map { TimedApp(it.packageName, it.appLabel.ifBlank { it.packageName }, leftOf(it, usedToday), icons[it.packageName]) }
             .sortedWith(compareBy<TimedApp> { it.leftMinutes }.thenBy { it.label.lowercase() }),
     )
 }

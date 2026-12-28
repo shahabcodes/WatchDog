@@ -2,7 +2,6 @@ package com.shahaabapps.watchdog.feature.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,9 +10,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,12 +24,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.OkButton
@@ -37,7 +39,6 @@ import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.watchdog.feature.usage.RuleChip
 import java.time.ZonedDateTime
 
 /** The tile for every child at once, in a sheet's "who" row. */
@@ -143,8 +144,8 @@ internal fun closeLabel(who: String, choice: CloseFor): String {
 }
 
 /**
- * Close apps: who, how long, and one button that says what it will do. While a
- * child's apps are closed the sheet offers to open them again instead.
+ * Close all apps: who, for how long, and one button that says what it will do.
+ * While a child's apps are closed the sheet offers to open them again instead.
  */
 @Composable
 internal fun CloseAppsSheet(
@@ -154,27 +155,29 @@ internal fun CloseAppsSheet(
     onClose: (keys: Set<String>, untilMillis: Long) -> Unit,
 ) {
     var choice by rememberSaveable { mutableStateOf(kids.first().key) }
-    var howLong by rememberSaveable { mutableStateOf(CloseFor.HALF_HOUR) }
+    var howLong by rememberSaveable { mutableStateOf(CloseFor.HOUR) }
     val name = whoLabel(choice, kids)
     val keys = if (choice == EVERYONE) kids.map { it.key }.toSet() else setOf(choice)
     val closedNow = choice != EVERYONE && live[choice]?.focus?.kind == FocusKind.CLOSED
-    OkSheet("Close apps", onDismiss) {
+    OkSheet("Close all apps", onDismiss) {
         if (kids.size > 1) {
             WhoRow(kids, choice, everyone = true) { choice = it }
             Spacer(Modifier.height(16.dp))
         }
         if (closedNow) {
             SheetNote("$name's apps are closed until ${clock(live[choice]?.focus?.untilMinute ?: 0)}.")
-            OkButton("Open $name's apps again", icon = OkIcons.Clock, onClick = { onClose(keys, 0L) })
+            OkButton("Open $name's apps", icon = OkIcons.Sun, onClick = { onClose(keys, 0L) })
         } else {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CloseFor.entries.forEach { c -> RuleChip(selected = howLong == c, onClick = { howLong = c }, label = c.label) }
+            SheetLabel("For how long?")
+            CloseFor.entries.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { c ->
+                        PickButton(c.label, selected = howLong == c, onClick = { howLong = c }, modifier = Modifier.weight(1f))
+                    }
+                }
             }
-            SheetNote(
-                "Every app closes at once. Calls, the home screen and Okiddo Kids keep working, and they can still ask " +
-                    "you for an app. It needs the newest Okiddo Kids on their phone.",
-            )
-            OkButton(closeLabel(name, howLong), icon = OkIcons.Lock, onClick = { onClose(keys, closeUntil(howLong, ZonedDateTime.now())) })
+            SheetNote("Calls and messages keep working. It needs the newest Okiddo Kids on their phone.")
+            OkButton(closeLabel(name, howLong), onClick = { onClose(keys, closeUntil(howLong, ZonedDateTime.now())) })
         }
     }
 }
@@ -187,11 +190,14 @@ internal fun giveLabel(name: String, minutes: Int, app: String?): String =
     if (app == null) "Give $name $minutes min" else "Give $name $minutes min of $app"
 
 /** What is left of an app today, under its name: "Time is up", "20 min left". */
-internal fun leftLine(app: TimedApp): String = if (app.leftMinutes <= 0) "Time is up" else "${app.leftMinutes} min left"
+internal fun leftLine(app: TimedApp): String = if (app.leftMinutes <= 0) "Time is up" else "${app.leftMinutes}m left"
+
+/** The tile that gives to every app with a time a day at once. */
+private const val EVERY_APP = "*"
 
 /**
- * Give time: who, which app, how much, and one button that says what it will do
- * ("Give Leo 15 min of YouTube"). Only apps with a daily limit are offered: more
+ * Give more time: who, how long, for which app, and one button that says what it
+ * will do ("Give Leo 15 min"). Only apps with a daily limit are offered: more
  * time means nothing for an app that is closed or has no limit.
  */
 @Composable
@@ -199,43 +205,105 @@ internal fun GiveTimeSheet(
     kids: List<HomeKid>,
     live: Map<String, HomeLive>,
     onDismiss: () -> Unit,
-    onGive: (key: String, app: TimedApp, minutes: Int) -> Unit,
+    onGive: (key: String, apps: List<TimedApp>, minutes: Int) -> Unit,
 ) {
     var choice by rememberSaveable { mutableStateOf(kids.first().key) }
     var picked by rememberSaveable { mutableStateOf("") }
     var minutes by rememberSaveable { mutableStateOf(GIVE_MINUTES.first()) }
     val name = whoLabel(choice, kids)
     val apps = live[choice]?.timedApps
-    val app = apps?.firstOrNull { it.packageName == picked } ?: apps?.firstOrNull()
-    OkSheet("Give time", onDismiss) {
+    val chosen = when {
+        apps.isNullOrEmpty() -> emptyList()
+        picked == EVERY_APP -> apps
+        else -> listOf(apps.firstOrNull { it.packageName == picked } ?: apps.first())
+    }
+    OkSheet("Give more time", onDismiss) {
         if (kids.size > 1) {
             WhoRow(kids, choice, everyone = false) { choice = it }
             Spacer(Modifier.height(16.dp))
         }
+        SheetLabel("How long?")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GIVE_MINUTES.forEach { m ->
+                val label = if (m == HOUR_MINUTES) "1 hour" else "$m min"
+                PickButton(label, selected = minutes == m, onClick = { minutes = m }, modifier = Modifier.weight(1f))
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        SheetLabel("For which app?")
         when {
             apps == null -> SheetNote("Loading $name's apps…")
             apps.isEmpty() -> SheetNote("$name has no app with a time a day yet. Set one on an app's page, then you can give more here.")
-            else -> {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    apps.forEach { a ->
-                        RuleChip(selected = a.packageName == app?.packageName, onClick = { picked = a.packageName }, label = a.label)
+            else -> AppChoices(apps, chosen, minutes, onPick = { picked = it })
+        }
+        Spacer(Modifier.height(16.dp))
+        OkButton(
+            giveLabel(name, minutes, chosen.singleOrNull()?.label),
+            enabled = chosen.isNotEmpty(),
+            onClick = { onGive(choice, chosen, minutes) },
+        )
+    }
+}
+
+/** The apps to give time for, three to a row, then "Every app" when there is more than one. */
+@Composable
+private fun AppChoices(apps: List<TimedApp>, chosen: List<TimedApp>, minutes: Int, onPick: (String) -> Unit) {
+    val every = chosen.size > 1
+    val tiles: List<TimedApp?> = if (apps.size > 1) apps + null else apps
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        tiles.chunked(PER_ROW).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { app ->
+                    val selected = if (app == null) every else !every && chosen.firstOrNull()?.packageName == app.packageName
+                    OkChoiceTile(selected = selected, onClick = { onPick(app?.packageName ?: EVERY_APP) }, modifier = Modifier.weight(1f)) {
+                        if (app != null) {
+                            AppIcon(app.icon, app.label, size = 36.dp)
+                        } else {
+                            Icon(OkIcons.Grid, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(36.dp))
+                        }
+                        Text(
+                            app?.label ?: "Every app",
+                            style = OkType.label,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                        val up = app != null && app.leftMinutes <= 0
+                        Text(
+                            if (app != null) leftLine(app) else "$minutes min each",
+                            style = OkType.small,
+                            color = if (up) AppTheme.colors.destructive else AppTheme.colors.secondaryLabel,
+                            maxLines = 1,
+                        )
                     }
                 }
-                app?.let { Text(leftLine(it), style = OkType.small, color = AppTheme.colors.secondaryLabel) }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GIVE_MINUTES.forEach { m ->
-                        RuleChip(selected = minutes == m, onClick = { minutes = m }, label = if (m == HOUR_MINUTES) "1 hour" else "$m min")
-                    }
-                }
-                SheetNote("It starts now on $name's phone and is for today only. The time a day you set stays the same.")
+                repeat(PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        OkButton(
-            giveLabel(name, minutes, app?.label),
-            icon = OkIcons.Clock,
-            enabled = app != null,
-            onClick = { app?.let { onGive(choice, it, minutes) } },
-        )
+    }
+}
+
+/** A question above a row of choices: "How long?". */
+@Composable
+private fun SheetLabel(text: String) {
+    Text(text, style = OkType.label, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = 10.dp))
+}
+
+/** One of a few answers side by side: white with an edge, filled blue when chosen. */
+@Composable
+private fun PickButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .height(54.dp)
+            .clip(shape)
+            .background(if (selected) AppTheme.colors.primary else AppTheme.colors.card)
+            .border(1.dp, if (selected) AppTheme.colors.primary else AppTheme.colors.separator, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+    ) {
+        Text(label, style = OkType.label, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface)
     }
 }
 

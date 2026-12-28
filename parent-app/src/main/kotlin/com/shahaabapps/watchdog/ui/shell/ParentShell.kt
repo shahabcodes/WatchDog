@@ -35,6 +35,7 @@ import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourController
 import com.shahaabapps.core.ui.tour.TourExit
 import com.shahaabapps.core.ui.tour.TourHost
+import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.childphoto.ChildPhotosViewModel
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
@@ -296,7 +297,11 @@ fun ParentShell(
     // Each child's colour, by their place in the family, so no two share one.
     val childColors = remember(kids) { kids.mapIndexed { i, kid -> kid.key to ChildColor.at(i) }.toMap() }
     // And a character for a child with no photo: the first six wear those colours.
-    val childCharacters = remember(kids) { kids.mapIndexed { i, kid -> kid.key to ChildCharacter.at(i) }.toMap() }
+    // The parent's own pick wins.
+    val pickedCharacters by hiltViewModel<ChildCharacterViewModel>().picked.collectAsStateWithLifecycle()
+    val childCharacters = remember(kids, pickedCharacters) {
+        kids.mapIndexed { i, kid -> kid.key to (pickedCharacters[kid.key] ?: ChildCharacter.at(i)) }.toMap()
+    }
     // Asks waiting across the family, for the dot on the Menu pill.
     val asksVm: PendingAsksViewModel = hiltViewModel()
     val askPhones = remember(kids) { kids.map { it.phoneIds.first() } }

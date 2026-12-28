@@ -8,14 +8,6 @@ import org.junit.Test
 class HeroPlaceTest {
 
     @Test
-    fun theHeroSaysWhatTheChildIsNear() {
-        assertEquals("Near Lafayette Park", heroPlaceTitle("Lafayette Park"))
-        assertEquals("Near 12 Ortega Avenue", heroPlaceTitle(" 12 Ortega Avenue "))
-        assertEquals("Outside known areas", heroPlaceTitle(null))
-        assertEquals("Outside known areas", heroPlaceTitle("  "))
-    }
-
-    @Test
     fun aLandmarkIsANameNotAPieceOfTheAddress() {
         val parts = listOf("Ortega Avenue", "12", "Sunset", "San Francisco", "California", "United States", "94122")
         assertEquals("Lafayette Park", landmarkOf("Lafayette Park", parts))

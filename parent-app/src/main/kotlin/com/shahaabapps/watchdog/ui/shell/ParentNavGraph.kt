@@ -136,6 +136,10 @@ private fun NavGraphBuilder.overviewRoute(
             onOpenInstallGuard = { navController.navigate("installguard/$currentChildId") },
             onOpenChildLocks = { navController.navigate("childlocks/$currentChildId") },
             onOpenPhone = { navController.navigate("phone/$currentChildId") { launchSingleTop = true } },
+            onBack = { navController.popBackStack(HOME_ROUTE, inclusive = false) },
+            onOpenApp = { pkg ->
+                switchTab("${Tab.SCREENTIME.route}/$currentChildId" + if (pkg.isBlank()) "" else "?app=${Uri.encode(pkg)}")
+            },
             kidKeyOf = { id -> children().firstOrNull { it.childId == id }?.kidKey ?: id },
         )
     }

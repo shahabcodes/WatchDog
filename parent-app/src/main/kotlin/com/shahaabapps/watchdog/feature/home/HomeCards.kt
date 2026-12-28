@@ -131,14 +131,16 @@ private fun WideCard(card: ChildCardText, onOpen: (String) -> Unit, modifier: Mo
         ) {
             Column {
                 Name(card, OkType.childName.copy(fontSize = 30.sp, lineHeight = 34.sp), TextAlign.Start)
-                Second(card, OkType.body.copy(fontSize = 16.5.sp, fontWeight = OkWeight.Mid), TextAlign.Start, Modifier.padding(top = 3.dp, bottom = 5.dp))
+                val second = OkType.body.copy(fontSize = 16.5.sp, fontWeight = OkWeight.Mid)
+                Second(card, second, TextAlign.Start, Modifier.padding(top = 3.dp, bottom = 5.dp))
                 Third(card, OkType.cardNumber.copy(fontSize = 23.sp, lineHeight = 27.sp), TextAlign.Start)
             }
         }
         if (photo) {
             ChildFigure(card.key, WIDE_FIGURE, Modifier.align(Alignment.CenterStart).padding(start = 8.dp).offset(y = FIGURE_ABOVE / 2))
         } else {
-            ChildFigure(card.key, WIDE_FIGURE, Modifier.align(Alignment.BottomStart).padding(start = 8.dp).clip(Shapes.childCard), fade = false)
+            val standing = Modifier.align(Alignment.BottomStart).padding(start = 8.dp).clip(Shapes.childCard)
+            ChildFigure(card.key, WIDE_FIGURE, standing, fade = false)
         }
     }
 }
@@ -160,7 +162,9 @@ private fun TallCard(card: ChildCardText, slim: Boolean, onOpen: (String) -> Uni
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = figure - above - TEXT_OVER_FIGURE, bottom = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 6.dp, end = 6.dp, top = figure - above - TEXT_OVER_FIGURE, bottom = 12.dp),
             ) {
                 Name(card, if (slim) OkType.childName.copy(fontSize = 18.5.sp, lineHeight = 21.sp) else OkType.childName, TextAlign.Center)
                 Second(card, OkType.small.copy(fontSize = if (slim) 14.sp else 15.sp, fontWeight = OkWeight.Mid), TextAlign.Center)

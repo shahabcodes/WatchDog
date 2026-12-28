@@ -315,8 +315,9 @@ private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: Hom
                     Text(event.title, style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
                     if (event.detail.isNotBlank()) Text(event.detail, style = OkType.small, color = AppTheme.colors.secondaryLabel)
                 }
+                val at = LocalTime.ofInstant(Instant.ofEpochMilli(event.atMillis), ZoneId.systemDefault())
                 Text(
-                    clock(LocalTime.ofInstant(Instant.ofEpochMilli(event.atMillis), ZoneId.systemDefault()).let { it.hour * 60 + it.minute }),
+                    clock(at.hour * MINUTES_PER_HOUR + at.minute),
                     style = OkType.small,
                     color = AppTheme.colors.secondaryLabel,
                 )
@@ -329,3 +330,4 @@ private val SHEET_SHAPE = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
 private val GRAB = Color(0xFFD5DCE8)
 private const val NOTE_ALPHA = 0.88f
 private const val TODAY_ROWS = 4
+private const val MINUTES_PER_HOUR = 60

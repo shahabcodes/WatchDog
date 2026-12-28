@@ -60,6 +60,13 @@ internal fun headline(children: List<Whereabouts>): String {
         known.isEmpty() -> if (children.size == 1) "Finding ${children[0].name}…" else "Finding everyone…"
         known.size == 1 -> if (allInBed) "${known[0].name} is in bed" else "${known[0].name} is ${where(known[0])}"
         allInBed -> "Everyone is in bed"
+        else -> familyHeadline(known, out)
+    }
+}
+
+/** The headline for two or more children whose places are known. */
+private fun familyHeadline(known: List<Whereabouts>, out: List<Whereabouts>): String {
+    return when {
         out.isEmpty() -> if (known.size == 2) "Both are home" else "Everyone is home"
         known.all { where(it) == where(known[0]) } -> "${if (known.size == 2) "Both are" else "Everyone is"} ${where(known[0])}"
         known.size == 2 -> "${known[0].name} is ${where(known[0])}, ${known[1].name} is ${where(known[1])}"

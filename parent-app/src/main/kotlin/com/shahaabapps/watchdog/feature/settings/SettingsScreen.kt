@@ -1,59 +1,63 @@
 package com.shahaabapps.watchdog.feature.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Contrast
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LockReset
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.ViewInAr
-import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.AboutSection
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.ConfirmDialog
-import com.shahaabapps.core.ui.components.CupertinoCard
-import com.shahaabapps.core.ui.components.CupertinoListRow
-import com.shahaabapps.core.ui.components.GuardianHeader
-import com.shahaabapps.core.ui.components.SectionHeader
+import com.shahaabapps.core.ui.components.OkRoundButton
 import com.shahaabapps.core.ui.components.ThemeSettingsSection
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.ui.AnimationCredits
+import com.shahaabapps.watchdog.ui.shell.FamilyGroup
+import com.shahaabapps.watchdog.ui.shell.FamilyRow
 import com.shahaabapps.watchdog.util.MapStyle
 
 @Composable
@@ -84,7 +88,19 @@ fun SettingsScreen(
                 .padding(bottom = Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
-            GuardianHeader(title = "Settings", onBack = onBack) { ShowMeHowButton(FeatureGuides.SETTINGS) }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp),
+            ) {
+                OkRoundButton(OkIcons.Back, "Back", onBack)
+                Text(
+                    "Settings",
+                    style = OkType.pageTitle,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { heading() },
+                )
+                ShowMeHowButton(FeatureGuides.SETTINGS)
+            }
 
             ThemeSettingsSection(
                 mode = mode,
@@ -94,73 +110,52 @@ fun SettingsScreen(
                 modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.appearance"),
             )
 
-            SettingsGroup("Map style", Modifier.tourTarget("settings.mapStyle")) {
-                MapStyleRows(selected = mapStyle, onSelect = viewModel::setMapStyle)
+            SettingsGroup("Map", Modifier.tourTarget("settings.mapStyle")) {
+                MapStyleChips(selected = mapStyle, onSelect = viewModel::setMapStyle)
             }
 
             SettingsGroup("Account") {
                 if (viewModel.email != null) {
-                    CupertinoListRow(
-                        title = "Two-factor authentication",
-                        subtitle = "Protect sign-in with an authenticator app",
-                        leadingIcon = Icons.Filled.Shield,
-                        onClick = onOpenSecurity,
-                        modifier = Modifier.tourTarget("settings.twoFactor"),
+                    FamilyRow(
+                        OkIcons.Shield, "Two-factor authentication", "Protect sign-in with an authenticator app", onOpenSecurity,
+                        Modifier.tourTarget("settings.twoFactor"),
                     )
-                    CupertinoListRow(
-                        title = "Change password",
-                        subtitle = "You know your current one and want a new one",
-                        leadingIcon = Icons.Filled.Key,
-                        onClick = onOpenChangePassword,
-                        modifier = Modifier.tourTarget("settings.password"),
+                    FamilyRow(
+                        OkIcons.Key, "Change password", "You know your current one and want a new one", onOpenChangePassword,
+                        Modifier.tourTarget("settings.password"),
                     )
-                    CupertinoListRow(
-                        title = if (sendingReset) "Sending reset link…" else "Reset password",
-                        subtitle = "Forgot it? We'll email a link to ${viewModel.email}",
-                        leadingIcon = Icons.Filled.LockReset,
-                        onClick = { if (!sendingReset) confirmReset = true },
-                        modifier = Modifier.tourTarget("settings.reset"),
+                    FamilyRow(
+                        OkIcons.Mail,
+                        if (sendingReset) "Sending reset link…" else "Reset password",
+                        "Forgot it? We'll email a link to ${viewModel.email}",
+                        { if (!sendingReset) confirmReset = true },
+                        Modifier.tourTarget("settings.reset"),
                     )
-                    CupertinoListRow(
-                        title = "Delete account",
-                        subtitle = "Remove your account and everything kept for it",
-                        leadingIcon = Icons.Filled.DeleteForever,
-                        onClick = onOpenDeleteAccount,
+                    FamilyRow(
+                        OkIcons.Trash, "Delete account", "Remove your account and everything kept for it", onOpenDeleteAccount,
+                        danger = true,
                     )
                 }
-                CupertinoListRow(
-                    title = "Sign out",
-                    leadingIcon = Icons.Filled.Logout,
-                    showDivider = false,
-                    // Asks first: one stray tap signed out straight away.
-                    onClick = { confirmSignOut = true },
-                    modifier = Modifier.tourTarget("settings.signout"),
+                // Asks first: one stray tap signed out straight away.
+                FamilyRow(
+                    OkIcons.Door, "Sign out", "This phone stops getting alerts", { confirmSignOut = true },
+                    Modifier.tourTarget("settings.signout"),
                 )
             }
 
             SettingsGroup("Help") {
                 // The walk-through first; the chapter guide stays as the reference.
-                CupertinoListRow(
-                    title = "Walk-through",
-                    subtitle = "Every control on the real screens, one at a time",
-                    leadingIcon = Icons.Filled.TouchApp,
-                    onClick = onOpenGuide,
-                    modifier = Modifier.tourTarget("settings.guide"),
+                FamilyRow(
+                    OkIcons.Tour, "Show me how it works", "Every control on the real screens, one at a time", onOpenGuide,
+                    Modifier.tourTarget("settings.guide"),
                 )
-                CupertinoListRow(
-                    title = "App guide",
-                    subtitle = "Every screen, explained in short chapters",
-                    leadingIcon = Icons.AutoMirrored.Filled.MenuBook,
-                    onClick = onReadGuide,
-                    modifier = Modifier.tourTarget("settings.readGuide"),
+                FamilyRow(
+                    OkIcons.Book, "App guide", "Every screen, explained in short chapters", onReadGuide,
+                    Modifier.tourTarget("settings.readGuide"),
                 )
-                CupertinoListRow(
-                    title = "Diagnostics",
-                    subtitle = "Crash & bug reports to help fix issues",
-                    leadingIcon = Icons.Filled.BugReport,
-                    showDivider = false,
-                    onClick = onOpenDiagnostics,
-                    modifier = Modifier.tourTarget("settings.diagnostics"),
+                FamilyRow(
+                    OkIcons.Log, "Diagnostics", "Crash and bug reports to help fix issues", onOpenDiagnostics,
+                    Modifier.tourTarget("settings.diagnostics"),
                 )
             }
 
@@ -216,42 +211,53 @@ fun SettingsScreen(
     }
 }
 
-/** One settings section: the shared header over a card, at the screen's margins. */
+/** One settings section: a heading over a white card, at the screen's margins. */
 @Composable
 private fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(modifier = Modifier.padding(horizontal = Spacing.lg).then(modifier)) {
-        SectionHeader(text = title)
-        CupertinoCard { content() }
+        Text(
+            title,
+            style = OkType.label,
+            fontWeight = OkWeight.Title,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(bottom = 8.dp).semantics { heading() },
+        )
+        FamilyGroup { content() }
     }
 }
 
+/** The map styles as chips in one row that scrolls, with what the chosen one does under it. */
 @Composable
-private fun MapStyleRows(selected: MapStyle, onSelect: (MapStyle) -> Unit) {
-    val styles = MapStyle.entries
-    styles.forEachIndexed { index, style ->
-        CupertinoListRow(
-            title = style.label,
-            subtitle = style.description,
-            // One icon for all six looked like six copies of the same choice.
-            leadingIcon = when (style) {
-                MapStyle.THREE_D -> Icons.Filled.ViewInAr
-                MapStyle.LIBERTY -> Icons.Filled.Map
-                MapStyle.BRIGHT -> Icons.Filled.LightMode
-                MapStyle.POSITRON -> Icons.Filled.Contrast
-                MapStyle.DARK -> Icons.Filled.DarkMode
-                MapStyle.AUTO -> Icons.Filled.BrightnessAuto
-            },
-            showDivider = index < styles.lastIndex,
-            onClick = { onSelect(style) },
-            trailing = {
-                if (style == selected) {
-                    Icon(
-                        Icons.Filled.Check,
-                        contentDescription = "Selected",
-                        tint = AppTheme.colors.accent,
-                    )
-                }
-            },
+private fun MapStyleChips(selected: MapStyle, onSelect: (MapStyle) -> Unit) {
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+        ) {
+            MapStyle.entries.forEach { style ->
+                val on = style == selected
+                Text(
+                    style.label,
+                    style = OkType.small,
+                    fontWeight = OkWeight.Label,
+                    color = if (on) AppTheme.colors.onAccent else MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .clip(CHIP)
+                        .background(if (on) AppTheme.colors.accent else AppTheme.colors.soft)
+                        .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(style) })
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 16.dp)
+                        .wrapContentHeight(),
+                )
+            }
+        }
+        Text(
+            selected.description,
+            style = OkType.small,
+            color = AppTheme.colors.secondaryLabel,
+            modifier = Modifier.padding(top = 10.dp, start = 2.dp),
         )
     }
 }
+
+private val CHIP = RoundedCornerShape(16.dp)

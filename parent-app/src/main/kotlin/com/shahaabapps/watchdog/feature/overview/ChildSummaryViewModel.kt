@@ -3,8 +3,10 @@ package com.shahaabapps.watchdog.feature.overview
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.firebase.focus.FocusRepository
+import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
 import com.shahaabapps.core.firebase.usage.ChildDay
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** One app with a daily limit, and what is left of it today. */
@@ -41,7 +44,8 @@ internal class ChildSummaryViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     usageRepository: UsageRepository,
     appRulesRepository: AppRulesRepository,
-    focusRepository: FocusRepository,
+    private val focusRepository: FocusRepository,
+    private val requestRepository: RequestRepository,
     timeZoneRepository: ChildTimeZoneRepository,
     childDay: ChildDay,
 ) : ViewModel() {
@@ -75,6 +79,21 @@ internal class ChildSummaryViewModel @Inject constructor(
         ChildSummary(apps = apps, leftMinutes = apps.sumOf { it.leftMinutes }, focus = focusNow)
     }.map<ChildSummary, ChildSummary?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), null)
+
+    /** More time today for one app, without being asked. [onDone] hears whether it went through. */
+    fun give(app: LimitedApp, minutes: Int, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            onDone(requestRepository.give(childId, app.packageName, app.label, minutes) is AppResult.Success)
+        }
+    }
+
+    /** Closes every app on each of the child's [phones] until [untilMillis]; 0 opens them again. */
+    fun closeApps(phones: List<String>, untilMillis: Long, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val results = phones.ifEmpty { listOf(childId) }.map { focusRepository.setClosed(it, untilMillis) }
+            onDone(results.all { it is AppResult.Success })
+        }
+    }
 
     private companion object {
         const val MINUTE_MS = 60_000L

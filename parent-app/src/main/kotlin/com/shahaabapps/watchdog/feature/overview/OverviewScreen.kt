@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.overview
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.LocalChildPhotos
@@ -41,6 +43,9 @@ import com.shahaabapps.watchdog.feature.character.CharacterSheet
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
+import com.shahaabapps.watchdog.feature.home.CloseAppsSheet
+import com.shahaabapps.watchdog.feature.home.HomeKid
+import com.shahaabapps.watchdog.feature.home.HomeLive
 import com.shahaabapps.watchdog.feature.home.Whereabouts
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.feature.home.isHomePlace
@@ -74,6 +79,8 @@ fun OverviewScreen(
     onOpenApp: (packageName: String) -> Unit = {},
     /** A phone id's kid key (Brand.avatarColors seed), so avatars match every screen. */
     kidKeyOf: (String) -> String = { it },
+    /** Every phone of the child a phone id belongs to. */
+    phonesOf: (String) -> List<String> = { listOf(it) },
     viewModel: OverviewViewModel = hiltViewModel(),
 ) {
     val keyVerified by viewModel.keyVerified.collectAsStateWithLifecycle()
@@ -107,7 +114,11 @@ fun OverviewScreen(
     var showFocusSheet by remember { mutableStateOf(false) }
     var showChildSheet by remember { mutableStateOf(false) }
     var showCharacterSheet by remember { mutableStateOf(false) }
-    val summary by hiltViewModel<ChildSummaryViewModel>().summary.collectAsStateWithLifecycle()
+    val summaryVm: ChildSummaryViewModel = hiltViewModel()
+    val summary by summaryVm.summary.collectAsStateWithLifecycle()
+    var showCloseSheet by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    fun say(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     val screenshotVm: ScreenshotViewModel = hiltViewModel()
     val characterVm: ChildCharacterViewModel = hiltViewModel()
     val scope = rememberCoroutineScope()
@@ -174,6 +185,13 @@ fun OverviewScreen(
                             openApp = onOpenApp,
                             openApps = { onOpenApp("") },
                             ring = { showRingSheet = true },
+                            give = { app, minutes ->
+                                summaryVm.give(app, minutes) { ok ->
+                                    val done = "$childName has $minutes more minutes of ${app.label}"
+                                    say(if (ok) done else "That didn't go through. Try again.")
+                                }
+                            },
+                            closeApps = { showCloseSheet = true },
                             seeScreen = {
                                 screenshotVm.request()
                                 scope.launch { listState.scrollToKey("screen") }
@@ -327,6 +345,27 @@ fun OverviewScreen(
                 onSettings = { showChildSheet = false; onSettings() },
             )
         }
+    }
+
+    if (showCloseSheet) {
+        val key = kidKeyOf(selectedId)
+        CloseAppsSheet(
+            kids = listOf(HomeKid(key, childName, selectedId, phonesOf(selectedId), permissions = null)),
+            live = mapOf(key to HomeLive(focus = summary?.focus)),
+            onDismiss = { showCloseSheet = false },
+            onClose = { _, until ->
+                showCloseSheet = false
+                summaryVm.closeApps(phonesOf(selectedId), until) { ok ->
+                    say(
+                        when {
+                            !ok -> "That didn't go through. Try again."
+                            until > 0 -> "$childName's apps are closed"
+                            else -> "$childName's apps are open again"
+                        },
+                    )
+                }
+            },
+        )
     }
 
     if (showRingSheet) {

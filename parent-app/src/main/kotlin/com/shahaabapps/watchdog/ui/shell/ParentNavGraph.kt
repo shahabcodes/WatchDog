@@ -146,6 +146,10 @@ private fun NavGraphBuilder.overviewRoute(
                 switchTab("${Tab.SCREENTIME.route}/$currentChildId" + if (pkg.isBlank()) "" else "?app=${Uri.encode(pkg)}")
             },
             kidKeyOf = { id -> children().firstOrNull { it.childId == id }?.kidKey ?: id },
+            phonesOf = { id ->
+                val key = children().firstOrNull { it.childId == id }?.kidKey
+                children().filter { key != null && it.kidKey == key }.map { it.childId }.ifEmpty { listOf(id) }
+            },
         )
     }
 }

@@ -255,7 +255,7 @@ private fun AppChoices(apps: List<TimedApp>, chosen: List<TimedApp>, minutes: In
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { app ->
                     val selected = if (app == null) every else !every && chosen.firstOrNull()?.packageName == app.packageName
-                    OkChoiceTile(selected = selected, onClick = { onPick(app?.packageName ?: EVERY_APP) }, modifier = Modifier.weight(1f)) {
+                    WhoTile(selected = selected, onClick = { onPick(app?.packageName ?: EVERY_APP) }, modifier = Modifier.weight(1f)) {
                         if (app != null) {
                             AppIcon(app.icon, app.label, size = 36.dp)
                         } else {

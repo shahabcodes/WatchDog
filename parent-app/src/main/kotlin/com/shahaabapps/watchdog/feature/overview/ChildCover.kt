@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.overview
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,13 +18,18 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -211,6 +218,10 @@ internal class SummaryActions(
     val openApp: (packageName: String) -> Unit,
     val openApps: () -> Unit,
     val ring: () -> Unit,
+    /** More minutes today for one app. */
+    val give: (app: LimitedApp, minutes: Int) -> Unit,
+    /** Opens the Close all apps sheet (which opens them again while they are closed). */
+    val closeApps: () -> Unit,
     val seeScreen: () -> Unit,
     val openPhone: () -> Unit,
     val openPlaces: () -> Unit,
@@ -244,16 +255,30 @@ internal fun ChildSummarySheet(
     ) {
         Box(Modifier.align(Alignment.CenterHorizontally).size(width = 42.dp, height = 5.dp).clip(CircleShape).background(GRAB))
         TimeLeft(childKey, summary, actions.openApps)
-        if (summary != null && summary.apps.isNotEmpty()) AppTiles(summary.apps, actions.openApp)
+        if (summary != null && summary.apps.isNotEmpty()) {
+            val shown = summary.apps.take(MAX_APPS)
+            var picked by rememberSaveable { mutableStateOf("") }
+            val app = shown.firstOrNull { it.packageName == picked } ?: shown.first()
+            // A tap picks the app for the buttons below; a tap on the picked one opens its page.
+            AppTiles(shown, app.packageName) { if (it == app.packageName) actions.openApp(it) else picked = it }
+            MoreTime(app, actions.give)
+        }
         val dark = AppTheme.colors.dark
         Row(Modifier.fillMaxWidth()) {
             val coral = ChildColor.CORAL
             val green = ChildColor.GREEN
             val blue = ChildColor.BLUE
-            val third = Modifier.weight(1f)
-            OkActionTile("Ring", OkIcons.Bell, coral.from(dark), coral.ink(dark), actions.ring, third.tourTarget("home.ring"))
-            OkActionTile("See screen", OkIcons.Screen, green.from(dark), green.ink(dark), actions.seeScreen, third)
-            OkActionTile("Phone", OkIcons.Phone, blue.from(dark), blue.ink(dark), actions.openPhone, third)
+            val violet = ChildColor.VIOLET
+            val part = Modifier.weight(1f)
+            val closed = summary?.focus?.kind == FocusKind.CLOSED
+            OkActionTile("Ring", OkIcons.Bell, coral.from(dark), coral.ink(dark), actions.ring, part.tourTarget("home.ring"))
+            OkActionTile(
+                if (closed) "Open apps" else "Close apps",
+                if (closed) OkIcons.Sun else OkIcons.Moon,
+                violet.from(dark), violet.ink(dark), actions.closeApps, part,
+            )
+            OkActionTile("See screen", OkIcons.Screen, green.from(dark), green.ink(dark), actions.seeScreen, part)
+            OkActionTile("Phone", OkIcons.Phone, blue.from(dark), blue.ink(dark), actions.openPhone, part)
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             val places = if (placesCount == 1) "1 saved" else "$placesCount saved"
@@ -315,11 +340,44 @@ private fun TimeLeft(childKey: String, summary: ChildSummary?, onOpenApps: () ->
     }
 }
 
-/** Up to four apps with a daily limit, the one closest to its limit first. Each opens that app's page. */
+/** "+ 15 min" and "+ 30 min" for the picked app, and a line saying what they do. */
 @Composable
-private fun AppTiles(apps: List<LimitedApp>, onOpen: (String) -> Unit) {
+private fun MoreTime(app: LimitedApp, onGive: (LimitedApp, Int) -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MORE_MINUTES.forEach { minutes ->
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(AppTheme.colors.primary)
+                        .clickable(role = Role.Button, onClickLabel = "Give ${app.label} $minutes more minutes today") {
+                            onGive(app, minutes)
+                        },
+                ) {
+                    Text("+ $minutes min", style = OkType.label, color = Color.White)
+                }
+            }
+        }
+        Text(
+            "For ${app.label}, only today",
+            style = OkType.small,
+            color = AppTheme.colors.secondaryLabel,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+private val MORE_MINUTES = listOf(15, 30)
+
+/** Up to four apps with a daily limit, the one closest to its limit first; the [picked] one is outlined. */
+@Composable
+private fun AppTiles(apps: List<LimitedApp>, picked: String, onOpen: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        apps.take(MAX_APPS).forEach { app ->
+        apps.forEach { app ->
+            val shape = RoundedCornerShape(18.dp)
             val interaction = remember { MutableInteractionSource() }
             val up = app.leftMinutes <= 0
             Column(
@@ -328,9 +386,15 @@ private fun AppTiles(apps: List<LimitedApp>, onOpen: (String) -> Unit) {
                     .weight(1f)
                     .fillMaxHeight()
                     .pressBounce(interaction)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(AppTheme.colors.soft)
-                    .clickable(interactionSource = interaction, indication = null, role = Role.Button) { onOpen(app.packageName) }
+                    .clip(shape)
+                    .background(if (app.packageName == picked) AppTheme.colors.selected else AppTheme.colors.soft)
+                    .then(if (app.packageName == picked) Modifier.border(2.dp, AppTheme.colors.primary, shape) else Modifier)
+                    .selectable(
+                        selected = app.packageName == picked,
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.RadioButton,
+                    ) { onOpen(app.packageName) }
                     .semantics(mergeDescendants = true) { }
                     .padding(horizontal = 4.dp, vertical = 10.dp),
             ) {
@@ -353,6 +417,8 @@ private fun AppTiles(apps: List<LimitedApp>, onOpen: (String) -> Unit) {
                 )
             }
         }
+        // Tiles keep a quarter of the row each, so one app is a tile and not a banner.
+        repeat(MAX_APPS - apps.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 

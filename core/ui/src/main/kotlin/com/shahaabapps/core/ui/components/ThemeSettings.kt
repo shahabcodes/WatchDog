@@ -2,14 +2,15 @@ package com.shahaabapps.core.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -42,12 +44,27 @@ fun ThemeSettingsSection(
         // The same header, at the same indent, as every other settings section:
         // SectionHeader brings its own padding, so callers add none.
         SectionHeader(text = "Appearance")
-        SegmentedControl(
-            options = ThemeMode.entries,
-            selected = mode,
-            label = { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
-            onSelect = onModeChange,
-        )
+        // The choice sits in a white card like the other settings, with what "System" means under it.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(AppTheme.colors.card)
+                .padding(12.dp),
+        ) {
+            SegmentedControl(
+                options = ThemeMode.entries,
+                selected = mode,
+                label = { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
+                onSelect = onModeChange,
+            )
+            Text(
+                "System follows the phone's light or dark setting.",
+                style = MaterialTheme.typography.bodySmall,
+                color = AppTheme.colors.secondaryLabel,
+                modifier = Modifier.padding(top = 10.dp, start = 2.dp),
+            )
+        }
     }
 }
 
@@ -62,10 +79,10 @@ private fun <T> SegmentedControl(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+            .clip(RoundedCornerShape(18.dp))
+            .background(AppTheme.colors.soft)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEach { option ->
             val isSelected = option == selected
@@ -76,16 +93,16 @@ private fun <T> SegmentedControl(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(15.dp))
                     .background(bg)
-                    .clickable { onSelect(option) }
-                    .padding(vertical = 8.dp),
+                    .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(option) }
+                    .heightIn(min = 44.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = label(option),
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    fontWeight = FontWeight.SemiBold,
                     color = if (isSelected) {
                         MaterialTheme.colorScheme.onSurface
                     } else {

@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,17 +38,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.AboutSection
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.ConfirmDialog
-import com.shahaabapps.core.ui.components.OkRoundButton
 import com.shahaabapps.core.ui.components.ThemeSettingsSection
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -92,12 +96,17 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp),
             ) {
-                OkRoundButton(OkIcons.Back, "Back", onBack)
+                // A page reached from another page: a bare arrow and a small centred title.
+                IconButton(onClick = onBack) {
+                    Icon(OkIcons.Back, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
+                }
                 Text(
                     "Settings",
-                    style = OkType.pageTitle,
+                    style = OkType.label.copy(fontSize = 18.sp),
+                    fontWeight = OkWeight.Title,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { heading() },
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 ShowMeHowButton(FeatureGuides.SETTINGS)
             }
@@ -234,16 +243,20 @@ private fun MapStyleChips(selected: MapStyle, onSelect: (MapStyle) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
         ) {
+            // Chosen is navy with white words (the other way round on dark), like every other chip.
+            val chosenFill = if (AppTheme.colors.dark) Color.White else CHIP_NAVY
+            val chosenInk = if (AppTheme.colors.dark) CHIP_NAVY else Color.White
             MapStyle.entries.forEach { style ->
                 val on = style == selected
                 Text(
                     style.label,
                     style = OkType.small,
                     fontWeight = OkWeight.Label,
-                    color = if (on) AppTheme.colors.onAccent else MaterialTheme.colorScheme.onBackground,
+                    color = if (on) chosenInk else MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier
                         .clip(CHIP)
-                        .background(if (on) AppTheme.colors.accent else AppTheme.colors.soft)
+                        .background(if (on) chosenFill else AppTheme.colors.card)
+                        .then(if (on) Modifier else Modifier.border(1.dp, AppTheme.colors.separator, CHIP))
                         .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(style) })
                         .heightIn(min = 48.dp)
                         .padding(horizontal = 16.dp)
@@ -261,3 +274,4 @@ private fun MapStyleChips(selected: MapStyle, onSelect: (MapStyle) -> Unit) {
 }
 
 private val CHIP = RoundedCornerShape(16.dp)
+private val CHIP_NAVY = Color(0xFF14213D)

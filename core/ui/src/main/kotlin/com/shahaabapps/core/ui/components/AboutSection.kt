@@ -4,12 +4,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -40,7 +50,7 @@ fun AboutSection(
         SectionHeader(text = "About")
         CupertinoCard {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(appName, style = MaterialTheme.typography.titleLarge)
+                Text(appName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
                     tagline,
                     style = MaterialTheme.typography.bodyMedium,
@@ -62,32 +72,48 @@ fun AboutSection(
             }
         }
 
-        Text(
-            text = "What's new",
-            style = MaterialTheme.typography.titleMedium,
-            color = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.padding(top = Spacing.sm),
-        )
-        CupertinoCard {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                Changelog.entries.forEach { note ->
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            "Version ${note.version}",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        note.highlights.forEach { line ->
-                            Row {
-                                Text(
-                                    "•  ",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = AppTheme.colors.secondaryLabel,
-                                )
-                                Text(
-                                    line,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = AppTheme.colors.secondaryLabel,
-                                )
+        // The list is long: it stays folded under one row until it is asked for.
+        var open by rememberSaveable { mutableStateOf(false) }
+        CupertinoCard(onClick = { open = !open }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("What's new", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (open) "Tap to fold away" else "What changed in each version",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AppTheme.colors.secondaryLabel,
+                    )
+                }
+                Icon(
+                    if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = if (open) "Shown" else "Hidden",
+                    tint = AppTheme.colors.secondaryLabel,
+                )
+            }
+        }
+        if (open) {
+            CupertinoCard {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    Changelog.entries.forEach { note ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                "Version ${note.version}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            note.highlights.forEach { line ->
+                                Row {
+                                    Text(
+                                        "•  ",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = AppTheme.colors.secondaryLabel,
+                                    )
+                                    Text(
+                                        line,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = AppTheme.colors.secondaryLabel,
+                                    )
+                                }
                             }
                         }
                     }

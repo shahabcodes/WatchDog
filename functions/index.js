@@ -169,6 +169,66 @@ exports.notifyGeofenceEvent = onDocumentCreated(
 );
 
 /**
+ * When the child's phone sends a message home ("I'm here", ..., or "I need
+ * help"), push the linked parents at once. The message is one of six fixed
+ * kinds with no free text, so the push carries only the kind; Okiddo writes the
+ * words itself. An hourly budget stops a tampered phone flooding parents; help
+ * has its own, so ordinary messages can never use it up.
+ *
+ * Firestore trigger: children/{childId}/messages/{messageId}
+ */
+const MESSAGE_KINDS = ["HERE", "ON_MY_WAY", "CALL_ME", "PICK_ME_UP", "HOMEWORK_DONE", "HELP"];
+exports.notifyChildMessage = onDocumentCreated(
+  "children/{childId}/messages/{messageId}",
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const data = snap.data() || {};
+    const kind = MESSAGE_KINDS.includes(data.kind) ? data.kind : "";
+    if (!kind) return;
+    const childId = event.params.childId;
+    // A message that only synced later is kept for the Inbox but not pushed.
+    const sentMs = Number(data.createdAtMillis) || 0;
+    if (sentMs && Date.now() - sentMs > STALE_EVENT_MS) return;
+    const help = kind === "HELP";
+    if (!(await pushAllowed(help ? "help" : "message", childId, help ? 10 : 30))) return;
+
+    const childSnap = await db.doc(`children/${childId}`).get();
+    if (!childSnap.exists) return;
+    const child = childSnap.data() || {};
+    const parents = Array.isArray(child.linkedParents) ? child.linkedParents : [];
+    if (parents.length === 0) return;
+    const childName = clip(kids._internal.displayName(child, "Your child"), 60, "Your child");
+
+    const tokenDocs = [];
+    for (const parentId of parents) {
+      const toks = await db.collection(`users/${parentId}/fcmTokens`).get();
+      toks.forEach((d) => tokenDocs.push({ parentId, token: d.id }));
+    }
+    if (tokenDocs.length === 0) return;
+
+    // Data-only, so Okiddo builds the notification (and rings for help) itself.
+    const resp = await getMessaging().sendEachForMulticast({
+      tokens: tokenDocs.map((t) => t.token),
+      data: { type: help ? "help" : "message", childId, messageId: event.params.messageId, kind, childName },
+      android: { priority: "high" },
+    });
+    await require("./trace").serverDiag(resp.failureCount ? "WARN" : "INFO", "push",
+      `notifyChildMessage sent=${resp.successCount} failed=${resp.failureCount}`, childId);
+
+    const deletions = [];
+    resp.responses.forEach((r, i) => {
+      const code = !r.success && r.error && r.error.code;
+      if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-argument") {
+        const t = tokenDocs[i];
+        deletions.push(db.doc(`users/${t.parentId}/fcmTokens/${t.token}`).delete());
+      }
+    });
+    await Promise.all(deletions);
+  },
+);
+
+/**
  * When Shield records that the child tried to open a blocked app, push the
  * linked parents. Which app (and why it was blocked) is E2E-encrypted in the
  * event, so this function never sees it: the push is DATA-ONLY and content-free,

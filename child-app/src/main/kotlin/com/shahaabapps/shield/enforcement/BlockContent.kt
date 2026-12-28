@@ -69,6 +69,8 @@ internal fun BlockContent(
     /** Blocked apps: ask to use it supervised; hours blocks: ask to remove the hours. */
     second: SecondAsk?,
     onDismiss: () -> Unit,
+    /** The child's picture, drawn over the title; null shows the plain icon instead. */
+    face: (@Composable () -> Unit)? = null,
 ) {
     val navy = Color(0xFF00133F)
     val gold = Color(0xFFF5B83D)
@@ -115,11 +117,29 @@ internal fun BlockContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(
-                modifier = Modifier.size(128.dp).clip(CircleShape).background(halo),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(60.dp))
+            if (face != null) {
+                // The child's own character, with what closed the app as a small badge.
+                Box(modifier = Modifier.size(136.dp)) {
+                    face()
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (night) Color(0xFF0A2E80) else Color.White)
+                            .border(2.dp, halo, RoundedCornerShape(16.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(26.dp))
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier.size(128.dp).clip(CircleShape).background(halo),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(60.dp))
+                }
             }
             Spacer(Modifier.height(18.dp))
             Text(title, color = fg, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 30.sp)

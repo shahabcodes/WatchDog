@@ -18,7 +18,7 @@ class BlockVariantTest {
         for (reason in listOf("Blocked at this time", "Outside allowed hours")) {
             val variant = variantFor(reason)
             assertEquals(reason, BlockVariant.BLOCKED, variant)
-            assertEquals(reason, "Game is off for now", blockTitle(variant, "Game"))
+            assertEquals(reason, "Game is closed", blockTitle(variant, "Game"))
             assertEquals(reason, RequestKind.UNLOCK_APP, askRequestFor(variant, "p", "Game", reason).kind)
             assertEquals(reason, RequestKind.LIFT_HOURS, secondAskFor(variant, "p", reason)?.kind)
         }

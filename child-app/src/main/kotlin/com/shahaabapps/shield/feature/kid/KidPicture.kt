@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,7 +30,7 @@ import com.shahaabapps.shield.ui.isAppDark
  * picture: it is kept here, changes nothing a parent set, and a photo a parent
  * chose in Watch Dog is still shown instead.
  */
-internal object KidPicture {
+object KidPicture {
     private const val PREFS = "kid_picture"
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -41,7 +42,7 @@ internal object KidPicture {
     fun pick(context: Context, childId: String, character: ChildCharacter) =
         prefs(context).edit().putString(childId, character.name).apply()
 
-    internal fun characterNamed(name: String?): ChildCharacter? = ChildCharacter.entries.firstOrNull { it.name == name }
+    fun characterNamed(name: String?): ChildCharacter? = ChildCharacter.entries.firstOrNull { it.name == name }
 }
 
 private const val PER_ROW = 4
@@ -90,4 +91,14 @@ internal fun KidPictureSheet(
             modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
         )
     }
+}
+
+/** The child's character in a circle of their colour, filling the space it is given. */
+@Composable
+fun KidFace(childId: String, character: ChildCharacter, modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(character.picture),
+        contentDescription = null,
+        modifier = modifier.fillMaxSize().clip(CircleShape).background(kidColorOf(childId).brush(isAppDark)),
+    )
 }

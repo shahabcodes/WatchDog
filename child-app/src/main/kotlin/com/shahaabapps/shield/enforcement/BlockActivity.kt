@@ -18,6 +18,8 @@ import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.core.ui.theme.ThemeMode
+import com.shahaabapps.shield.feature.kid.KidFace
+import com.shahaabapps.shield.feature.kid.KidPicture
 import com.shahaabapps.shield.ui.SystemBarIcons
 import com.shahaabapps.shield.ui.isAppDark
 import dagger.hilt.android.AndroidEntryPoint
@@ -51,6 +53,10 @@ class BlockActivity : ComponentActivity() {
             }
         }
 
+        // Only a picture: the character the child chose on this phone. Anything wrong with it shows the plain icon.
+        val childKey = authRepository.currentUserIdOrNull()
+        val character = childKey?.let { runCatching { KidPicture.character(this, it) }.getOrNull() }
+
         setContent {
             val themeName by themePreferences.themeModeName.collectAsState(initial = ThemeMode.SYSTEM.name)
             val themeMode = runCatching { ThemeMode.valueOf(themeName) }.getOrDefault(ThemeMode.SYSTEM)
@@ -72,6 +78,11 @@ class BlockActivity : ComponentActivity() {
                         onCancel = waitingId?.let { id -> { cancel(id) } },
                         second = second,
                         onDismiss = ::goHome,
+                        face = if (childKey != null && character != null) {
+                            { KidFace(childKey, character) }
+                        } else {
+                            null
+                        },
                     )
                 }
             }

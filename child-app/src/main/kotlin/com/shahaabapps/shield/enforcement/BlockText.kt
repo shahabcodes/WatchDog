@@ -34,10 +34,10 @@ internal fun variantFor(reason: String): BlockVariant {
 }
 
 internal fun blockTitle(variant: BlockVariant, label: String): String = when (variant) {
-    BlockVariant.TIMESUP -> "Time's up for $label"
-    BlockVariant.BEDTIME -> "Bedtime. Time to wind down"
-    BlockVariant.SCHOOL -> "School time. Stay focused"
-    BlockVariant.BLOCKED -> "$label is off for now"
+    BlockVariant.TIMESUP -> "That's all your $label for today"
+    BlockVariant.BEDTIME -> "Bedtime"
+    BlockVariant.SCHOOL -> "School time"
+    BlockVariant.BLOCKED -> "$label is closed"
 }
 
 /**
@@ -50,14 +50,14 @@ internal fun blockMessage(variant: BlockVariant, label: String, reason: String):
         "$label hid its screen from Shield, as a private tab does, so Shield closed it. Open it again and leave the private tab."
     isPictureBlock(reason) -> "Shield closed $label because of a picture on screen.${reason.removePrefix(PICTURE_REASON)}"
     isInstallBlock(reason) ->
-        "$label didn't come from the Play Store, so it's off for now. You can ask your parent for it below."
+        "$label didn't come from the Play Store, so it's closed for now. You can ask your parent for it below."
     reason.startsWith("This new app") -> "$label is new, so it waits for your parent to say yes. You can ask them below."
-    reason.startsWith("Blocked at this time") -> "Your parent turned $label off at this time of day."
+    reason.startsWith("Blocked at this time") -> "Your parent closes $label at this time of day."
     reason.startsWith("Outside allowed hours") -> "Your parent lets you use $label only at set hours."
-    variant == BlockVariant.TIMESUP -> "You've used all of today's time for $label. You can ask for a little more below."
-    variant == BlockVariant.BEDTIME -> "$label is resting until Bedtime is over."
-    variant == BlockVariant.SCHOOL -> "$label is resting until School time is over."
-    else -> "Your parent turned $label off. You can ask them for it below."
+    variant == BlockVariant.TIMESUP -> "You've used all of today's time for $label. It starts again tomorrow."
+    variant == BlockVariant.BEDTIME -> "$label opens again when Bedtime is over."
+    variant == BlockVariant.SCHOOL -> "$label opens again when School time is over."
+    else -> "Your parent closed $label. You can ask them for it below."
 }
 
 internal fun askLabelFor(variant: BlockVariant): String = when (variant) {

@@ -2,6 +2,7 @@ package com.shahaabapps.shield.enforcement
 
 import com.shahaabapps.core.model.RequestKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Every reason Shield blocks with gets the right block screen and ask. */
@@ -42,5 +43,19 @@ class BlockVariantTest {
         )) {
             assertEquals(reason, BlockVariant.BLOCKED, variantFor(reason))
         }
+    }
+
+    @Test
+    fun `a parent's Close apps gets its own screen, with a way to ask`() {
+        val reason = closedNowReason(0L)
+        assertTrue(reason.startsWith(CLOSED_NOW_REASON))
+        assertEquals(BlockVariant.CLOSED_NOW, variantFor(reason))
+        assertEquals("Apps are closed for now", blockTitle(BlockVariant.CLOSED_NOW, "YouTube"))
+        val until = reason.removePrefix(CLOSED_NOW_REASON)
+        assertEquals(
+            "Your parent closed your apps until $until. You can ask them for YouTube below.",
+            blockMessage(BlockVariant.CLOSED_NOW, "YouTube", reason),
+        )
+        assertEquals("Ask to use this app", askLabelFor(BlockVariant.CLOSED_NOW))
     }
 }

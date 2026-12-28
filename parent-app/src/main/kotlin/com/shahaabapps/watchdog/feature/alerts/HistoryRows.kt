@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.firebase.request.givenByParent
 import com.shahaabapps.core.model.GeofenceTransition
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
@@ -95,7 +96,9 @@ private fun AnsweredRow(request: TimeRequest, icon: String?) {
             else StatusTile(status, approved)
         },
         title = AskText.cardTitle(request.kind, request.appLabel, request.minutes),
-        detail = listOf(answeredDetail(approved, request.grantUntilMillis, request.respondedAtMillis, request.phone)),
+        detail = listOf(
+            answeredDetail(approved, request.grantUntilMillis, request.respondedAtMillis, request.phone, request.givenByParent),
+        ),
     )
 }
 

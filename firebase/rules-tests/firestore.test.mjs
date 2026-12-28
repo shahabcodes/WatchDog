@@ -336,6 +336,32 @@ describe("legitimate app writes still work", () => {
     }));
     await assertSucceeds(deleteDoc(ref));
   });
+  it("parent gives time for one app without being asked, and nothing else that way", async () => {
+    const give = (id, over = {}) => setDoc(doc(parent(), `children/${CHILD}/requests/${id}`), {
+      kind: "MORE_TIME", appPackage: "com.game", appLabel: "Game", minutes: 15,
+      status: "APPROVED", createdAtMillis: 7, respondedAtMillis: 7, grantUntilMillis: 0, ...over,
+    });
+    await assertSucceeds(give("g1"));
+    // Only a short, plain grant of time for a named app.
+    await assertFails(give("g2", { minutes: 600 }));
+    await assertFails(give("g3", { minutes: 0 }));
+    await assertFails(give("g4", { appPackage: "" }));
+    await assertFails(give("g5", { kind: "EXTEND_BEDTIME" }));
+    await assertFails(give("g6", { kind: "UNLOCK_APP" }));
+    await assertFails(give("g7", { status: "PENDING" }));
+    await assertFails(give("g8", { grantUntilMillis: 4102444800000 }));
+    await assertFails(give("g9", { respondedAtMillis: 1 }));
+    await assertFails(give("g10", { extra: true }));
+    // Not the child, and not someone outside the family.
+    await assertFails(setDoc(doc(child(), `children/${CHILD}/requests/g11`), {
+      kind: "MORE_TIME", appPackage: "com.game", appLabel: "Game", minutes: 15,
+      status: "APPROVED", createdAtMillis: 7, respondedAtMillis: 7, grantUntilMillis: 0,
+    }));
+    await assertFails(setDoc(doc(stranger(), `children/${CHILD}/requests/g12`), {
+      kind: "MORE_TIME", appPackage: "com.game", appLabel: "Game", minutes: 15,
+      status: "APPROVED", createdAtMillis: 7, respondedAtMillis: 7, grantUntilMillis: 0,
+    }));
+  });
   it("parent approves and denies requests", async () => {
     await assertSucceeds(updateDoc(doc(parent(), `children/${CHILD}/requests/r1`), {
       status: "APPROVED", respondedAtMillis: 9, grantUntilMillis: 0,

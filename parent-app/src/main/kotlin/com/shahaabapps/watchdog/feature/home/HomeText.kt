@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.home
 
+import com.shahaabapps.core.firebase.request.givenByParent
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.watchdog.feature.alerts.attemptsLabel
@@ -87,7 +88,7 @@ private fun where(where: Whereabouts): String = when {
 }
 
 /** What closes a child's apps right now. */
-internal enum class FocusKind { BEDTIME, SCHOOL, QUIET }
+internal enum class FocusKind { BEDTIME, SCHOOL, QUIET, CLOSED }
 
 /** A bedtime, school time or quiet time that is on now, and the minute of the day it ends. */
 internal data class FocusNow(val kind: FocusKind, val untilMinute: Int)
@@ -107,6 +108,7 @@ internal fun cardLines(where: Whereabouts, focus: FocusNow?, leftMinutes: Int?, 
             FocusKind.BEDTIME -> "Bedtime"
             FocusKind.SCHOOL -> "School time"
             FocusKind.QUIET -> "Quiet time"
+            FocusKind.CLOSED -> "Apps closed"
         }
         return CardLines(what, "until ${clock(focus.untilMinute)}")
     }
@@ -143,6 +145,7 @@ internal fun clock(minuteOfDay: Int): String {
 /** What an ask was for, after the child's name: "asked for 15 more minutes of YouTube". */
 internal fun askSentence(ask: TimeRequest): String {
     val app = ask.appLabel.ifBlank { "an app" }
+    if (ask.givenByParent) return "got ${ask.minutes} more minutes of $app"
     return when (ask.kind) {
         RequestKind.MORE_TIME -> "asked for ${ask.minutes} more minutes of $app"
         RequestKind.UNLOCK_APP -> "asked to open $app"

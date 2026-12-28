@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.home
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -107,6 +108,7 @@ fun HomeScreen(
     val locating by viewModel.locating.collectAsStateWithLifecycle()
     val mapStyle by mapStyleViewModel.style.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf(HomeSheet.NONE) }
+    val context = LocalContext.current
 
     val cards = kids.map { childCardText(it, live[it.key]) }
     val whereabouts = kids.map { kid ->
@@ -164,7 +166,12 @@ fun HomeScreen(
                 ChildCards(cards, onOpen = openKid, modifier = Modifier.padding(top = 1.dp + figureRoom(kids.size)).tourTarget("fam.cards"))
                 Box(Modifier.tourTarget("fam.notice")) { HomeNotice(kids, live, actions) }
                 Box(Modifier.tourTarget("fam.actions")) {
-                    QuickActions(onRing = { sheet = HomeSheet.RING }, onSeeScreen = { sheet = HomeSheet.SCREEN })
+                    QuickActions(
+                        onGive = { sheet = HomeSheet.GIVE },
+                        onClose = { sheet = HomeSheet.CLOSE },
+                        onRing = { sheet = HomeSheet.RING },
+                        onSeeScreen = { sheet = HomeSheet.SCREEN },
+                    )
                 }
                 Box(Modifier.tourTarget("fam.today")) { Today(kids, live, actions) }
             }
@@ -172,6 +179,35 @@ fun HomeScreen(
     }
 
     when (sheet) {
+        HomeSheet.GIVE -> GiveTimeSheet(
+            kids = kids,
+            live = live,
+            onDismiss = { sheet = HomeSheet.NONE },
+            onGive = { key, app, minutes ->
+                sheet = HomeSheet.NONE
+                val name = whoLabel(key, kids)
+                viewModel.giveTime(key, app, minutes) { ok ->
+                    val text = if (ok) "$name has $minutes more minutes of ${app.label}" else "That didn't go through. Try again."
+                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+                }
+            },
+        )
+        HomeSheet.CLOSE -> CloseAppsSheet(
+            kids = kids,
+            live = live,
+            onDismiss = { sheet = HomeSheet.NONE },
+            onClose = { keys, until ->
+                sheet = HomeSheet.NONE
+                viewModel.closeApps(keys, until) { ok ->
+                    val text = when {
+                        !ok -> "That didn't go through. Try again."
+                        until > 0 -> "Apps are closed"
+                        else -> "Apps are open again"
+                    }
+                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+                }
+            },
+        )
         HomeSheet.RING -> RingSheet(
             kids = kids,
             onDismiss = { sheet = HomeSheet.NONE },
@@ -194,7 +230,7 @@ fun HomeScreen(
     }
 }
 
-private enum class HomeSheet { NONE, RING, SCREEN }
+private enum class HomeSheet { NONE, GIVE, CLOSE, RING, SCREEN }
 
 /** The greeting and headline over the top of the map, with settings and help beside them. */
 @Composable
@@ -267,15 +303,19 @@ private fun HomeNotice(kids: List<HomeKid>, live: Map<String, HomeLive>, actions
 }
 
 /**
- * What can be done for the family from Home today: ring a phone and see a
- * screen. Give time and Close apps take their places beside them when they are built.
+ * What can be done for the family from Home today: give time, ring a phone,
+ * close apps and see a screen.
  */
 @Composable
-private fun QuickActions(onRing: () -> Unit, onSeeScreen: () -> Unit) {
+private fun QuickActions(onGive: () -> Unit, onClose: () -> Unit, onRing: () -> Unit, onSeeScreen: () -> Unit) {
     val dark = AppTheme.colors.dark
     Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+        val give = ChildColor.BLUE
+        OkActionTile("Give time", OkIcons.Clock, give.from(dark), give.ink(dark), onGive, Modifier.weight(1f))
         val ring = ChildColor.CORAL
         OkActionTile("Ring", OkIcons.Bell, ring.from(dark), ring.ink(dark), onRing, Modifier.weight(1f))
+        val close = ChildColor.VIOLET
+        OkActionTile("Close apps", OkIcons.Lock, close.from(dark), close.ink(dark), onClose, Modifier.weight(1f))
         val screen = ChildColor.GREEN
         OkActionTile("See screen", OkIcons.Screen, screen.from(dark), screen.ink(dark), onSeeScreen, Modifier.weight(1f))
     }

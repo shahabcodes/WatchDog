@@ -13,7 +13,14 @@ internal fun isHoursBlock(reason: String): Boolean =
     reason.startsWith("Blocked at this time") || reason.startsWith("Outside allowed hours")
 
 // Shared with the pop-up / split-screen cover (WindowGuard) so both say the same.
-internal enum class BlockVariant { TIMESUP, BEDTIME, SCHOOL, BLOCKED }
+internal enum class BlockVariant { TIMESUP, BEDTIME, SCHOOL, BLOCKED, CLOSED_NOW }
+
+/** The start of the reason while a parent's "Close apps" is on; the time it ends follows. */
+internal const val CLOSED_NOW_REASON = "Closed by your parent until "
+
+/** The reason while a parent's "Close apps" is on, ending at [untilMillis]: "… until 6:30 PM". */
+internal fun closedNowReason(untilMillis: Long): String =
+    CLOSED_NOW_REASON + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(untilMillis))
 
 /** RuleEvaluator's reason when the app's daily limit is used up. */
 internal const val DAILY_LIMIT_REASON = "Daily time limit reached"
@@ -26,6 +33,7 @@ internal const val DAILY_LIMIT_REASON = "Daily time limit reached"
 internal fun variantFor(reason: String): BlockVariant {
     val r = reason.lowercase()
     return when {
+        reason.startsWith(CLOSED_NOW_REASON) -> BlockVariant.CLOSED_NOW
         "bedtime" in r -> BlockVariant.BEDTIME
         "school" in r -> BlockVariant.SCHOOL
         reason.startsWith(DAILY_LIMIT_REASON) -> BlockVariant.TIMESUP
@@ -38,6 +46,7 @@ internal fun blockTitle(variant: BlockVariant, label: String): String = when (va
     BlockVariant.BEDTIME -> "Bedtime"
     BlockVariant.SCHOOL -> "School time"
     BlockVariant.BLOCKED -> "$label is closed"
+    BlockVariant.CLOSED_NOW -> "Apps are closed for now"
 }
 
 /**
@@ -57,6 +66,8 @@ internal fun blockMessage(variant: BlockVariant, label: String, reason: String):
     variant == BlockVariant.TIMESUP -> "You've used all of today's time for $label. It starts again tomorrow."
     variant == BlockVariant.BEDTIME -> "$label opens again when Bedtime is over."
     variant == BlockVariant.SCHOOL -> "$label opens again when School time is over."
+    variant == BlockVariant.CLOSED_NOW ->
+        "Your parent closed your apps until ${reason.removePrefix(CLOSED_NOW_REASON)}. You can ask them for $label below."
     else -> "Your parent closed $label. You can ask them for it below."
 }
 
@@ -65,6 +76,7 @@ internal fun askLabelFor(variant: BlockVariant): String = when (variant) {
     BlockVariant.BEDTIME -> "Ask to stay up 15 minutes"
     BlockVariant.SCHOOL -> "Ask to use this app"
     BlockVariant.BLOCKED -> "Ask to allow it"
+    BlockVariant.CLOSED_NOW -> "Ask to use this app"
 }
 
 /** Why the install guard stops a sideloaded app (EnforcementService's block reason). */
@@ -101,7 +113,8 @@ private fun timeAsk(variant: BlockVariant, pkg: String, label: String): TimeRequ
         TimeRequest(kind = RequestKind.MORE_TIME, appPackage = pkg, appLabel = label, minutes = ASK_MINUTES)
     BlockVariant.BEDTIME -> TimeRequest(kind = RequestKind.EXTEND_BEDTIME, minutes = ASK_MINUTES)
     BlockVariant.SCHOOL -> TimeRequest(kind = RequestKind.USE_IN_SCHOOL, appPackage = pkg, appLabel = label)
-    BlockVariant.BLOCKED -> TimeRequest(kind = RequestKind.UNLOCK_APP, appPackage = pkg, appLabel = label)
+    BlockVariant.BLOCKED, BlockVariant.CLOSED_NOW ->
+        TimeRequest(kind = RequestKind.UNLOCK_APP, appPackage = pkg, appLabel = label)
 }
 
 /** The optional second ask on the block screen: its texts and the request kind it sends. */

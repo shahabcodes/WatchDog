@@ -18,6 +18,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import javax.inject.Inject
 
+/** The field of the focus settings that holds "Close apps": closed until this time. */
+private const val CLOSED_UNTIL = "closedUntilMillis"
+private const val CLOSED_SINCE = "closedSinceMillis"
+
 /**
  * Focus schedules (Bedtime / School) that auto-block apps on the child device.
  *
@@ -29,6 +33,12 @@ import javax.inject.Inject
 interface FocusRepository {
     fun observe(childId: String): Flow<FocusSettings>
     /** Saves bedtime/school; when [shared], to every phone of the child. */
+    /**
+     * "Close apps": closes every app on this phone until [untilMillis], or opens
+     * them again with 0. Bedtime and school are kept as they are; if they can't be
+     * read just now nothing is written, so they are never replaced by defaults.
+     */
+    suspend fun setClosed(childId: String, untilMillis: Long): AppResult<Unit>
     suspend fun save(childId: String, settings: FocusSettings, shared: Boolean = true): AppResult<Unit>
 }
 
@@ -59,6 +69,20 @@ class FirebaseFocusRepository @Inject constructor(
     override suspend fun save(childId: String, settings: FocusSettings, shared: Boolean): AppResult<Unit> =
         kids.fanOut(childId, shared) { saveOne(it, settings) }
 
+    override suspend fun setClosed(childId: String, untilMillis: Long): AppResult<Unit> =
+        runCatchingResult {
+            Diag.action("focus.close", "childId=$childId on=${untilMillis > 0}")
+            val snapshot = doc(childId).get().await()
+            val current = if (snapshot.exists()) {
+                snapshot.decodeOrNull(childId, authRepository.currentUserIdOrNull()) ?: error("focus settings not readable yet")
+            } else {
+                FocusSettings()
+            }
+            val since = if (untilMillis > 0) System.currentTimeMillis() else 0L
+            val saved = saveOne(childId, current.copy(closedUntilMillis = untilMillis, closedSinceMillis = since))
+            check(saved is AppResult.Success) { "focus settings not saved" }
+        }
+
     private suspend fun saveOne(childId: String, settings: FocusSettings): AppResult<Unit> =
         runCatchingResult {
             Diag.action("focus.save", "childId=$childId")
@@ -66,6 +90,8 @@ class FirebaseFocusRepository @Inject constructor(
             val json = JSONObject()
                 .put("bedtime", settings.bedtime.toJson())
                 .put("school", settings.school.toJson())
+                .put(CLOSED_UNTIL, settings.closedUntilMillis)
+                .put(CLOSED_SINCE, settings.closedSinceMillis)
                 .toString()
             val sealed = e2ee.sealString(childId, uid, json, slot = "settings/focus")
             val data: Map<String, Any> = if (sealed != null) {
@@ -74,6 +100,8 @@ class FirebaseFocusRepository @Inject constructor(
                 mapOf(
                     "bedtime" to settings.bedtime.toMap(),
                     "school" to settings.school.toMap(),
+                    CLOSED_UNTIL to settings.closedUntilMillis,
+                    CLOSED_SINCE to settings.closedSinceMillis,
                     "updatedAtMillis" to System.currentTimeMillis(),
                 )
             }
@@ -85,19 +113,27 @@ class FirebaseFocusRepository @Inject constructor(
         firestore.collection("children").document(childId)
             .collection("settings").document("focus")
 
-    private fun DocumentSnapshot.decode(childId: String, viewerUid: String?): FocusSettings {
+    private fun DocumentSnapshot.decode(childId: String, viewerUid: String?): FocusSettings =
+        decodeOrNull(childId, viewerUid) ?: FocusSettings()
+
+    /** The saved settings, or null when they are sealed and can't be opened on this phone yet. */
+    private fun DocumentSnapshot.decodeOrNull(childId: String, viewerUid: String?): FocusSettings? {
         val sealed = getString("e")
         if (getBoolean("enc") == true && sealed != null) {
             val json = e2ee.openStringCached(childId, viewerUid, sealed, slot = "settings/focus")?.let { JSONObject(it) }
-                ?: return FocusSettings()
+                ?: return null
             return FocusSettings(
                 bedtime = json.optJSONObject("bedtime").toWindow(FocusSettings().bedtime),
                 school = json.optJSONObject("school").toWindow(FocusSettings().school),
+                closedUntilMillis = json.optLong(CLOSED_UNTIL, 0L),
+                closedSinceMillis = json.optLong(CLOSED_SINCE, 0L),
             )
         }
         return FocusSettings(
             bedtime = window("bedtime", FocusSettings().bedtime),
             school = window("school", FocusSettings().school),
+            closedUntilMillis = getLong(CLOSED_UNTIL) ?: 0L,
+            closedSinceMillis = getLong(CLOSED_SINCE) ?: 0L,
         )
     }
 

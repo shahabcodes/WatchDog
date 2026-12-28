@@ -95,7 +95,7 @@ internal fun BlockContent(
         BlockVariant.TIMESUP -> Icons.Filled.Schedule
         BlockVariant.BEDTIME -> Icons.Filled.Bedtime
         BlockVariant.SCHOOL -> Icons.Filled.School
-        BlockVariant.BLOCKED -> Icons.Filled.Block
+        BlockVariant.BLOCKED, BlockVariant.CLOSED_NOW -> Icons.Filled.Block
     }
     val title = blockTitle(variant, label)
     val askLabel = askLabelFor(variant)

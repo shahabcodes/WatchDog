@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.home
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.firebase.auth.AuthRepository
@@ -12,6 +13,7 @@ import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.profile.ProfileRepository
 import com.shahaabapps.core.firebase.protection.ProtectionRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
+import com.shahaabapps.core.firebase.request.givenByParent
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.screenshot.ScreenshotRepository
 import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
@@ -49,6 +51,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -75,6 +78,8 @@ internal data class HomeLive(
     val leftMinutes: Int? = null,
     /** Whether any app has a daily limit; null until the rules have loaded. */
     val hasLimits: Boolean? = null,
+    /** The apps with a daily limit and what is left of each today; null until loaded. */
+    val timedApps: List<TimedApp>? = null,
     /** Whether the parent wants uninstall protection on; null until read. */
     val uninstallWanted: Boolean? = null,
     /** Asks waiting for an answer, newest first, from any of the child's phones. */
@@ -177,13 +182,18 @@ class HomeViewModel @Inject constructor(
                     kidKey = kid.key,
                     phoneId = r.childId,
                     title = "${kid.name} ${askSentence(r)}",
-                    detail = if (r.status == RequestStatus.APPROVED) "You said yes" else "You said not now",
+                    detail = when {
+                        r.givenByParent -> "Given without being asked"
+                        r.status == RequestStatus.APPROVED -> "You said yes"
+                        else -> "You said not now"
+                    },
                 )
             }
             where.copy(
                 focus = f,
                 leftMinutes = l?.left,
                 hasLimits = l?.any,
+                timedApps = l?.apps,
                 uninstallWanted = wanted,
                 asks = requests.filter { it.status == RequestStatus.PENDING },
                 today = (answered + places).filter { it.atMillis >= startOfToday() }.sortedByDescending { it.atMillis }.take(TODAY_ROWS),
@@ -261,6 +271,30 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { screenshotRepository.requestCapture(phone) }
     }
 
+    /**
+     * Gives [key] [minutes] more of one app now, without being asked. Home's
+     * "Today" shows it once the server has it; [onDone] hears whether it went.
+     */
+    internal fun giveTime(key: String, app: TimedApp, minutes: Int, onDone: (Boolean) -> Unit) {
+        val phone = kids.value.firstOrNull { it.key == key }?.phoneId ?: return onDone(false)
+        viewModelScope.launch {
+            onDone(requestRepository.give(phone, app.packageName, app.label, minutes) is AppResult.Success)
+        }
+    }
+
+    /**
+     * Closes every app on the phones of [keys] until [untilMillis], or opens them
+     * again with 0. [onDone] hears whether every phone took it.
+     */
+    fun closeApps(keys: Set<String>, untilMillis: Long, onDone: (Boolean) -> Unit) {
+        val phones = kids.value.filter { it.key in keys }.flatMap { it.phoneIds }
+        Diag.info("home", "closeApps phones=${phones.size} on=${untilMillis > 0}")
+        viewModelScope.launch {
+            val results = phones.map { focusRepository.setClosed(it, untilMillis) }
+            onDone(phones.isNotEmpty() && results.all { it is AppResult.Success })
+        }
+    }
+
     private class Fix(val location: ChildLocation?, val remembered: Boolean)
 
     private companion object {
@@ -286,16 +320,26 @@ class HomeViewModel @Inject constructor(
 }
 
 /** Whether any app has a daily limit, and the minutes left today across those that do. */
-internal data class Limits(val any: Boolean, val left: Int)
+internal data class Limits(val any: Boolean, val left: Int, val apps: List<TimedApp> = emptyList())
+
+/** An app with a daily limit, and the minutes left of it today. */
+internal data class TimedApp(val packageName: String, val label: String, val leftMinutes: Int)
 
 /** Time left today: for each app with a daily limit that isn't blocked outright, what is left of it. */
 internal fun timeLeft(rules: List<AppRule>, usedToday: Map<String, Int>): Limits {
     val limited = rules.filter { !it.blocked && it.dailyLimitMinutes != null }
     return Limits(
         any = limited.isNotEmpty(),
-        left = limited.sumOf { ((it.dailyLimitMinutes ?: 0) - (usedToday[it.packageName] ?: 0)).coerceAtLeast(0) },
+        left = limited.sumOf { leftOf(it, usedToday) },
+        // The ones that have run out first: those are the ones a child asks about.
+        apps = limited
+            .map { TimedApp(it.packageName, it.appLabel.ifBlank { it.packageName }, leftOf(it, usedToday)) }
+            .sortedWith(compareBy<TimedApp> { it.leftMinutes }.thenBy { it.label.lowercase() }),
     )
 }
+
+private fun leftOf(rule: AppRule, usedToday: Map<String, Int>): Int =
+    ((rule.dailyLimitMinutes ?: 0) - (usedToday[rule.packageName] ?: 0)).coerceAtLeast(0)
 
 /**
  * The bedtime, school time or quiet time that is on now in the child's time
@@ -309,6 +353,10 @@ internal fun focusNow(settings: FocusSettings, zone: String?, now: ZonedDateTime
     val school = (listOf(settings.school) + settings.schoolTimes).firstOrNull(::on)
     val quiet = settings.quietTimes.firstOrNull(::on)
     return when {
+        settings.closedAt(at.toInstant().toEpochMilli()) -> {
+            val until = Instant.ofEpochMilli(settings.closedUntilMillis).atZone(at.zone)
+            FocusNow(FocusKind.CLOSED, until.hour * MINUTES_PER_HOUR + until.minute)
+        }
         on(settings.bedtime) -> FocusNow(FocusKind.BEDTIME, settings.bedtime.endMinute)
         school != null -> FocusNow(FocusKind.SCHOOL, school.endMinute)
         quiet != null -> FocusNow(FocusKind.QUIET, quiet.endMinute)

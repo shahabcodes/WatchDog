@@ -118,6 +118,7 @@ internal fun activeFocusLabel(focus: FocusSettings): String? {
     val iso = now.dayOfWeek.value
     fun on(w: FocusWindow) = w.activeAt(minute, iso)
     return when {
+        focus.closedAt(System.currentTimeMillis()) -> "Your parent closed your apps for now"
         on(focus.school) -> "School focus time is on right now"
         on(focus.bedtime) -> "Bedtime is on — wind down"
         focus.schoolTimes.any(::on) -> "School focus time is on right now"

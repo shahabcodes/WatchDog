@@ -26,6 +26,8 @@ class ActiveGrantsFlowTest {
         }
         override suspend fun respond(childId: String, requestId: String, approved: Boolean, grantUntilMillis: Long) =
             AppResult.Success(Unit)
+        override suspend fun give(childId: String, appPackage: String, appLabel: String, minutes: Int): AppResult<Unit> =
+            AppResult.Success(Unit)
         override suspend fun cancel(childId: String, requestId: String): AppResult<Unit> = AppResult.Success(Unit)
     }
 

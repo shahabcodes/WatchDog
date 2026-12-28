@@ -33,8 +33,12 @@ object Walkthrough {
             "to open that child's page."),
         step(FAMILY, "fam.notice", "What needs you", "An ask from a child, or something switched off on a phone, shows here with its " +
             "answer beside it."),
-        step(FAMILY, "fam.actions", "Ring and See screen", "Ring a phone loudly, even on silent, or ask for a picture of a child's " +
-            "screen. With several children you pick who."),
+        step(
+            FAMILY, "fam.actions", "Give time, Ring and See screen",
+            "Give time adds minutes to an app today without changing its rule. " +
+                "Ring a phone loudly, even on silent, or ask for a picture of a child's " +
+                "screen. With several children you pick who.",
+        ),
         step(FAMILY, "fam.today", "Today", "The latest arrivals, answered asks and closed apps across the family. \"See all\" opens " +
             "the Inbox."),
         step(FAMILY, "nav.bar", "Getting around", "\"Menu\" opens Home, Apps, Rules, the Inbox, the Map, Family and Settings. Apps, " +

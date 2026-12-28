@@ -22,6 +22,15 @@ import javax.inject.Inject
  * Child "asks" (more time, unlock an app, …). The child creates them; a linked
  * parent reads and responds. Firestore: `children/{childId}/requests/{id}`.
  */
+/** The most a parent can give in one go; the server refuses more. */
+const val MAX_GIVE_MINUTES = 120
+
+private const val MAX_LABEL = 100
+
+/** Time a parent gave without being asked: it was approved the moment it was made. */
+val TimeRequest.givenByParent: Boolean
+    get() = status == RequestStatus.APPROVED && respondedAtMillis > 0 && respondedAtMillis == createdAtMillis
+
 interface RequestRepository {
     /** Child creates a new ask. */
     suspend fun create(childId: String, request: TimeRequest): AppResult<Unit>
@@ -40,6 +49,13 @@ interface RequestRepository {
         approved: Boolean,
         grantUntilMillis: Long = 0L,
     ): AppResult<Unit>
+
+    /**
+     * A parent gives [minutes] more of one app without being asked. Stored as an
+     * ask that is already approved, so the child's phone treats it like any
+     * approved "more time" ask. The server allows at most [MAX_GIVE_MINUTES].
+     */
+    suspend fun give(childId: String, appPackage: String, appLabel: String, minutes: Int): AppResult<Unit>
 
     /** Child withdraws a pending ask. */
     suspend fun cancel(childId: String, requestId: String): AppResult<Unit>
@@ -104,6 +120,24 @@ class FirebaseRequestRepository @Inject constructor(
                     "grantUntilMillis" to grantUntilMillis,
                 ),
             ).await()
+            Unit
+        }
+
+    override suspend fun give(childId: String, appPackage: String, appLabel: String, minutes: Int): AppResult<Unit> =
+        runCatchingResult {
+            Diag.action("request.give", "childId=$childId minutes=$minutes")
+            val now = System.currentTimeMillis()
+            val data = mapOf(
+                "kind" to RequestKind.MORE_TIME.name,
+                "appPackage" to appPackage,
+                "appLabel" to appLabel.take(MAX_LABEL),
+                "minutes" to minutes.coerceIn(1, MAX_GIVE_MINUTES),
+                "status" to RequestStatus.APPROVED.name,
+                "createdAtMillis" to now,
+                "respondedAtMillis" to now,
+                "grantUntilMillis" to 0L,
+            )
+            requests(childId).add(data).await()
             Unit
         }
 

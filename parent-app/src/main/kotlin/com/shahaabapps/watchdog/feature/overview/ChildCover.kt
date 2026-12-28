@@ -277,6 +277,7 @@ private fun TimeLeft(childKey: String, summary: ChildSummary?, onOpenApps: () ->
             FocusKind.BEDTIME -> "Bedtime"
             FocusKind.SCHOOL -> "School time"
             FocusKind.QUIET -> "Quiet time"
+            FocusKind.CLOSED -> "Apps closed"
         }
         summary.apps.isEmpty() -> "No limits"
         summary.leftMinutes > 0 -> duration(summary.leftMinutes)

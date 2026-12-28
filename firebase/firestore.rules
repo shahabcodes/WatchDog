@@ -266,6 +266,26 @@ service cloud.firestore {
           && request.resource.data.get('respondedAtMillis', 0) == 0
           && request.resource.data.get('appLabel', '') is string
           && request.resource.data.get('appLabel', '').size() <= 100;
+        // "Give time": a parent may add time for one app without being asked. It
+        // is stored as an ask that is already approved, so the child's phone
+        // treats it exactly like an approved "more time" ask: a few minutes for
+        // that app, counted from now. Nothing else can be created this way.
+        allow create: if isParent()
+          && request.resource.data.keys().hasOnly(
+               ['kind', 'appPackage', 'appLabel', 'minutes', 'status', 'createdAtMillis', 'respondedAtMillis', 'grantUntilMillis'])
+          && request.resource.data.kind == 'MORE_TIME'
+          && request.resource.data.status == 'APPROVED'
+          && request.resource.data.appPackage is string
+          && request.resource.data.appPackage.size() > 0
+          && request.resource.data.appPackage.size() <= 200
+          && request.resource.data.get('appLabel', '') is string
+          && request.resource.data.get('appLabel', '').size() <= 100
+          && request.resource.data.minutes is int
+          && request.resource.data.minutes > 0
+          && request.resource.data.minutes <= 120
+          && request.resource.data.createdAtMillis is int
+          && request.resource.data.respondedAtMillis == request.resource.data.createdAtMillis
+          && request.resource.data.get('grantUntilMillis', 0) == 0;
         allow delete: if isChild() && resource.data.status == 'PENDING';
         allow update: if isParent()
           && changedOnly(['status', 'respondedAtMillis', 'grantUntilMillis'])

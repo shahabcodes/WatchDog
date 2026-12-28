@@ -75,7 +75,7 @@ fun FocusEditor(
     var confirmLong by remember { mutableStateOf(false) }
     val dirty = bedtime != initial.bedtime || school != initial.school
     LaunchedEffect(dirty) { onDirtyChange(dirty) }
-    val save = { onSave(FocusSettings(bedtime = bedtime, school = school)) }
+    val save = { onSave(initial.copy(bedtime = bedtime, school = school)) }
     val longOnes = listOfNotNull(
         ("Bedtime" to bedtime).takeIf { isLongWindow(bedtime) },
         ("School" to school).takeIf { isLongWindow(school) },

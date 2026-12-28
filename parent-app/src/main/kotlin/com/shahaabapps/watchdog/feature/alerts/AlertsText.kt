@@ -104,10 +104,17 @@ internal fun answeredDecision(approved: Boolean, grantUntilMillis: Long, respond
  * An answered ask's second line, with one time only: "Approved for 30 min ·
  * 4:40 PM", "Not now · 4:40 PM"; "Approved until 9:00 PM" already says when.
  */
-internal fun answeredDetail(approved: Boolean, grantUntilMillis: Long, respondedAtMillis: Long, phone: String = ""): String {
+internal fun answeredDetail(
+    approved: Boolean,
+    grantUntilMillis: Long,
+    respondedAtMillis: Long,
+    phone: String = "",
+    /** Time a parent gave without being asked: nothing was approved, so it says "Given". */
+    given: Boolean = false,
+): String {
     val until = approved && grantUntilMillis > 0 && !isShortGrant(grantUntilMillis, respondedAtMillis)
     return listOf(
-        answeredDecision(approved, grantUntilMillis, respondedAtMillis),
+        if (given) "Given" else answeredDecision(approved, grantUntilMillis, respondedAtMillis),
         if (until) "" else timeLabel(respondedAtMillis),
         phone,
     ).filter { it.isNotBlank() }.joinToString(" · ")

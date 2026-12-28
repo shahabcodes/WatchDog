@@ -40,7 +40,18 @@ data class FocusSettings(
     val quietTimes: List<FocusWindow> = emptyList(),
     /** School times added on the child's phone (shown as School). Never saved. */
     val schoolTimes: List<FocusWindow> = emptyList(),
+    /**
+     * "Close apps": a parent closed every app until this time (wall-clock millis).
+     * 0, or a time that has passed, closes nothing. Applied like bedtime: the
+     * phone, the home screen and apps a parent approves stay usable.
+     */
+    val closedUntilMillis: Long = 0L,
+    /** When that "Close apps" was pressed: an approval older than this does not open an app during it. */
+    val closedSinceMillis: Long = 0L,
 ) {
+    /** Whether a parent's "Close apps" is on at [nowMillis]. */
+    fun closedAt(nowMillis: Long): Boolean = closedUntilMillis > nowMillis
+
     fun anyActiveAt(minuteOfDay: Int, isoDayOfWeek: Int): Boolean =
         bedtime.activeAt(minuteOfDay, isoDayOfWeek) || school.activeAt(minuteOfDay, isoDayOfWeek) ||
             quietTimes.any { it.activeAt(minuteOfDay, isoDayOfWeek) } ||

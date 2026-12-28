@@ -102,6 +102,7 @@ class AlertsTextTest {
         val long = answeredDetail(approved = true, grantUntilMillis = at + 6 * 60 * 60_000L, respondedAtMillis = at)
         assertEquals(1, long.split(" · ").size)
         assertTrue(answeredDetail(approved = false, grantUntilMillis = 0L, respondedAtMillis = at).startsWith("Not now · "))
+        assertTrue(answeredDetail(approved = true, grantUntilMillis = 0L, respondedAtMillis = at, given = true).startsWith("Given · "))
     }
 
     @Test

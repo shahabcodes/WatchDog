@@ -48,7 +48,15 @@ internal class BlockDecider(
         val appAllowed = grants.appAllowed(packageName, now, ruleUpdatedAt)
         val focusSuppressed = grants.focusSuppressed(now)
 
-        return focusBlock(packageName, lifted = focusSuppressed || appAllowed)
+        // A parent's "Close apps" is lifted only by an approval for this app given after
+        // it was pressed: an older approval, or a bedtime extension, does not reopen it.
+        val focus = inputs.focus
+        val lifted = if (focus.closedAt(now)) {
+            grants.appAllowed(packageName, now, maxOf(ruleUpdatedAt, focus.closedSinceMillis))
+        } else {
+            focusSuppressed || appAllowed
+        }
+        return focusBlock(packageName, lifted)
             ?: installGuardBlock(packageName)
             ?: ruleBlock(packageName, appAllowed)
     }
@@ -73,7 +81,11 @@ internal class BlockDecider(
     private fun focusBlock(packageName: String, lifted: Boolean): BlockDecision? {
         val focusReason = activeFocusReason() ?: return null
         if (lifted || packageName in inputs.focusExempt || packageName in activeFocusAllowed()) return null
-        val kind = if (variantFor(focusReason) == BlockVariant.BEDTIME) BlockAttemptReason.BEDTIME else BlockAttemptReason.SCHOOL
+        val kind = when (variantFor(focusReason)) {
+            BlockVariant.BEDTIME -> BlockAttemptReason.BEDTIME
+            BlockVariant.CLOSED_NOW -> BlockAttemptReason.BLOCKED
+            else -> BlockAttemptReason.SCHOOL
+        }
         return BlockDecision(appLabelFor(packageName), focusReason, kind)
     }
 
@@ -208,6 +220,8 @@ internal class BlockDecider(
         val iso = now.dayOfWeek.value // 1=Mon..7=Sun
         val focus = inputs.focus
         return when {
+            // "Close apps" from a parent: on until the time they chose, whatever the day's schedule says.
+            focus.closedAt(TrustedClock.now()) -> closedNowReason(focus.closedUntilMillis)
             focus.bedtime.activeAt(minute, iso) -> "Bedtime — time to wind down 😴"
             focus.school.activeAt(minute, iso) -> "School time — stay focused 📚"
             // Added on this phone; shown (and alerted) like bedtime.
@@ -224,6 +238,8 @@ internal class BlockDecider(
         val iso = now.dayOfWeek.value
         val focus = inputs.focus
         val allowed = mutableSetOf<String>()
+        // While a parent's "Close apps" is on, a bedtime or school allow-list opens nothing.
+        if (focus.closedAt(TrustedClock.now())) return allowed
         if (focus.bedtime.activeAt(minute, iso)) allowed += focus.bedtime.allowedPackages
         if (focus.school.activeAt(minute, iso)) allowed += focus.school.allowedPackages
         return allowed

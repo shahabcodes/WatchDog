@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +37,8 @@ import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.watchdog.feature.usage.RuleChip
+import java.time.ZonedDateTime
 
 /** The tile for every child at once, in a sheet's "who" row. */
 internal const val EVERYONE = "*"
@@ -109,6 +113,138 @@ internal fun SeeScreenSheet(kids: List<HomeKid>, onDismiss: () -> Unit, onSee: (
         OkButton("See $name's screen", icon = OkIcons.Screen, onClick = { onSee(choice) })
     }
 }
+
+/** How long Close apps can last. */
+internal enum class CloseFor(val label: String, val minutes: Int) {
+    HALF_HOUR("30 min", HOUR_MINUTES / 2),
+    HOUR("1 hour", HOUR_MINUTES),
+    TWO_HOURS("2 hours", 2 * HOUR_MINUTES),
+    MORNING("Until morning", 0),
+}
+
+/** The hour "Until morning" ends at. */
+private const val MORNING_HOUR = 7
+
+/** When a Close apps pressed at [now] ends: so many minutes on, or the next 7:00 in the morning. */
+internal fun closeUntil(choice: CloseFor, now: ZonedDateTime): Long {
+    val until = if (choice == CloseFor.MORNING) {
+        val morning = now.toLocalDate().atTime(MORNING_HOUR, 0).atZone(now.zone)
+        if (morning.isAfter(now)) morning else morning.plusDays(1)
+    } else {
+        now.plusMinutes(choice.minutes.toLong())
+    }
+    return until.toInstant().toEpochMilli()
+}
+
+/** What the Close apps button says: "Close Leo's apps for 30 min", "Close everyone's apps until morning". */
+internal fun closeLabel(who: String, choice: CloseFor): String {
+    val whose = if (who == "everyone") "everyone's" else "$who's"
+    return if (choice == CloseFor.MORNING) "Close $whose apps until morning" else "Close $whose apps for ${choice.label}"
+}
+
+/**
+ * Close apps: who, how long, and one button that says what it will do. While a
+ * child's apps are closed the sheet offers to open them again instead.
+ */
+@Composable
+internal fun CloseAppsSheet(
+    kids: List<HomeKid>,
+    live: Map<String, HomeLive>,
+    onDismiss: () -> Unit,
+    onClose: (keys: Set<String>, untilMillis: Long) -> Unit,
+) {
+    var choice by rememberSaveable { mutableStateOf(kids.first().key) }
+    var howLong by rememberSaveable { mutableStateOf(CloseFor.HALF_HOUR) }
+    val name = whoLabel(choice, kids)
+    val keys = if (choice == EVERYONE) kids.map { it.key }.toSet() else setOf(choice)
+    val closedNow = choice != EVERYONE && live[choice]?.focus?.kind == FocusKind.CLOSED
+    OkSheet("Close apps", onDismiss) {
+        if (kids.size > 1) {
+            WhoRow(kids, choice, everyone = true) { choice = it }
+            Spacer(Modifier.height(16.dp))
+        }
+        if (closedNow) {
+            SheetNote("$name's apps are closed until ${clock(live[choice]?.focus?.untilMinute ?: 0)}.")
+            OkButton("Open $name's apps again", icon = OkIcons.Clock, onClick = { onClose(keys, 0L) })
+        } else {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CloseFor.entries.forEach { c -> RuleChip(selected = howLong == c, onClick = { howLong = c }, label = c.label) }
+            }
+            SheetNote(
+                "Every app closes at once. Calls, the home screen and Okiddo Kids keep working, and they can still ask " +
+                    "you for an app. It needs the newest Okiddo Kids on their phone.",
+            )
+            OkButton(closeLabel(name, howLong), icon = OkIcons.Lock, onClick = { onClose(keys, closeUntil(howLong, ZonedDateTime.now())) })
+        }
+    }
+}
+
+/** The amounts Give time offers in one tap. */
+internal val GIVE_MINUTES = listOf(15, 30, 60)
+
+/** What the Give time button says: "Give Leo 15 min of YouTube". */
+internal fun giveLabel(name: String, minutes: Int, app: String?): String =
+    if (app == null) "Give $name $minutes min" else "Give $name $minutes min of $app"
+
+/** What is left of an app today, under its name: "Time is up", "20 min left". */
+internal fun leftLine(app: TimedApp): String = if (app.leftMinutes <= 0) "Time is up" else "${app.leftMinutes} min left"
+
+/**
+ * Give time: who, which app, how much, and one button that says what it will do
+ * ("Give Leo 15 min of YouTube"). Only apps with a daily limit are offered: more
+ * time means nothing for an app that is closed or has no limit.
+ */
+@Composable
+internal fun GiveTimeSheet(
+    kids: List<HomeKid>,
+    live: Map<String, HomeLive>,
+    onDismiss: () -> Unit,
+    onGive: (key: String, app: TimedApp, minutes: Int) -> Unit,
+) {
+    var choice by rememberSaveable { mutableStateOf(kids.first().key) }
+    var picked by rememberSaveable { mutableStateOf("") }
+    var minutes by rememberSaveable { mutableStateOf(GIVE_MINUTES.first()) }
+    val name = whoLabel(choice, kids)
+    val apps = live[choice]?.timedApps
+    val app = apps?.firstOrNull { it.packageName == picked } ?: apps?.firstOrNull()
+    OkSheet("Give time", onDismiss) {
+        if (kids.size > 1) {
+            WhoRow(kids, choice, everyone = false) { choice = it }
+            Spacer(Modifier.height(16.dp))
+        }
+        when {
+            apps == null -> SheetNote("Loading $name's apps…")
+            apps.isEmpty() -> SheetNote("$name has no app with a time a day yet. Set one on an app's page, then you can give more here.")
+            else -> {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    apps.forEach { a ->
+                        RuleChip(selected = a.packageName == app?.packageName, onClick = { picked = a.packageName }, label = a.label)
+                    }
+                }
+                app?.let { Text(leftLine(it), style = OkType.small, color = AppTheme.colors.secondaryLabel) }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GIVE_MINUTES.forEach { m ->
+                        RuleChip(selected = minutes == m, onClick = { minutes = m }, label = if (m == HOUR_MINUTES) "1 hour" else "$m min")
+                    }
+                }
+                SheetNote("It starts now on $name's phone and is for today only. The time a day you set stays the same.")
+            }
+        }
+        OkButton(
+            giveLabel(name, minutes, app?.label),
+            icon = OkIcons.Clock,
+            enabled = app != null,
+            onClick = { app?.let { onGive(choice, it, minutes) } },
+        )
+    }
+}
+
+@Composable
+private fun SheetNote(text: String) {
+    Text(text, style = OkType.small, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = 10.dp, bottom = 16.dp))
+}
+
+private const val HOUR_MINUTES = 60
 
 /**
  * Faces to choose from, in equal tiles: up to four side by side, more wrap three

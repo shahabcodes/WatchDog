@@ -252,4 +252,20 @@
     <string name="k_setting_up_okiddo_kids">Setting up Okiddo Kids…</string>
     <string name="k_cant_connect">Can\'t connect</string>
     <string name="k_try_again">Try again</string>
+    <string name="msg_title">Message home</string>
+    <string name="msg_tile_note">They see it right away</string>
+    <string name="msg_help">I need help</string>
+    <string name="msg_help_tile_note">Calls and shows where you are</string>
+    <string name="msg_sheet_note">Your parents see it right away.</string>
+    <string name="msg_here">I\'m here</string>
+    <string name="msg_on_my_way">I\'m on my way</string>
+    <string name="msg_call_me">Can you call me?</string>
+    <string name="msg_pick_me_up">Can you pick me up?</string>
+    <string name="msg_homework_done">I finished my homework</string>
+    <string name="msg_help_sheet_note">Your parents\' phones ring, and they see where you are.</string>
+    <string name="msg_help_now">Get help now</string>
+    <string name="msg_not_now">Not now</string>
+    <string name="msg_sent">Sent to your parents</string>
+    <string name="msg_help_sent">Your parents are being called</string>
+    <string name="msg_failed">Couldn\'t send. Check the internet and try again.</string>
 </resources>

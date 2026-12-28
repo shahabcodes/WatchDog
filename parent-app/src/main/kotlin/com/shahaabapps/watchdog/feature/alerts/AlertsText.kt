@@ -239,7 +239,7 @@ internal enum class InboxFilter(val label: String) {
 
     fun shows(row: FeedRow): Boolean = when (this) {
         ALL -> true
-        ASKS -> row is FeedRow.Answered
+        ASKS -> row is FeedRow.Answered || row is FeedRow.Message
         BLOCKED -> row is FeedRow.Blocked
         ARRIVALS -> row is FeedRow.Place
     }

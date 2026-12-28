@@ -33,12 +33,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.firebase.request.givenByParent
 import com.shahaabapps.core.model.GeofenceTransition
+import com.shahaabapps.core.model.HomeMessage
+import com.shahaabapps.core.model.HomeMessageKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.BellLog
+import com.shahaabapps.watchdog.messaging.homeMessageText
 
 /**
  * One card of history rows (places, answered asks, blocked attempts), divided by
@@ -59,6 +65,7 @@ internal fun FeedCard(rows: List<FeedRow>, icons: Map<String, String>, modifier:
                 when (row) {
                     is FeedRow.Place -> AlertRow(row.item)
                     is FeedRow.Answered -> AnsweredRow(row.request, icons[row.request.appPackage])
+                    is FeedRow.Message -> MessageRow(row.message)
                     is FeedRow.Blocked -> BlockedRow(row.attempt, icons[row.attempt.appPackage])
                 }
                 if (i != rows.lastIndex) {
@@ -99,6 +106,17 @@ private fun AnsweredRow(request: TimeRequest, icon: String?) {
         detail = listOf(
             answeredDetail(approved, request.grantUntilMillis, request.respondedAtMillis, request.phone, request.givenByParent),
         ),
+    )
+}
+
+/** "I'm on my way" from the child's phone, or "Asked for help". */
+@Composable
+private fun MessageRow(message: HomeMessage) {
+    val help = message.kind == HomeMessageKind.HELP
+    FeedLine(
+        lead = { StatusTile(if (help) OkIcons.Siren else OkIcons.Chat, highlight = true) },
+        title = homeMessageText(message.kind),
+        detail = listOf(str(R.string.msg_from_their_phone), timeLabel(message.createdAtMillis)),
     )
 }
 

@@ -1,10 +1,13 @@
 package com.shahaabapps.watchdog.messaging
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -27,6 +30,9 @@ import com.shahaabapps.watchdog.messaging.WatchdogMessagingService.Companion.REQ
 /** Channels and notification builders for the pushes [WatchdogMessagingService] receives. */
 internal object WatchdogNotifications {
 
+    /** New channel for "I need help"; the older channels keep their ids. */
+    private const val HELP_CHANNEL_ID = "help_calls"
+
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
@@ -36,6 +42,20 @@ internal object WatchdogNotifications {
                     str(R.string.p_place_alerts),
                     NotificationManager.IMPORTANCE_HIGH,
                 ).apply { description = str(R.string.p_alerts_when_your_child_enters_or) },
+            )
+        }
+        if (manager.getNotificationChannel(HELP_CHANNEL_ID) == null) {
+            // "I need help" rings like a call. (Do Not Disturb still silences it unless the parent allows this channel.)
+            val ring = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            manager.createNotificationChannel(
+                NotificationChannel(HELP_CHANNEL_ID, str(R.string.msg_help_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = str(R.string.msg_help_channel_note)
+                    setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), ring)
+                    enableVibration(true)
+                },
             )
         }
         if (manager.getNotificationChannel(BLOCKED_CHANNEL_ID) == null) {
@@ -267,6 +287,32 @@ internal object WatchdogNotifications {
             .addExtras(askExtras(childId, appPackage))
             .build()
         SafeNotify.show(context, requestId.hashCode(), notification)
+    }
+
+    /** "Leo needs help": rings until it is opened or swiped away. A tap opens Okiddo on the map. */
+    fun showHelp(context: Context, childId: String, title: String, body: String) {
+        ensureChannel(context)
+        val intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val pending = PendingIntent.getActivity(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, HELP_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .build()
+        // Keep ringing until a parent looks.
+        notification.flags = notification.flags or Notification.FLAG_INSISTENT
+        SafeNotify.show(context, ("help:$childId").hashCode(), notification)
     }
 
     fun showNotification(context: Context, title: String, body: String) {

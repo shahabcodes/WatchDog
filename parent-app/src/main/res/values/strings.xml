@@ -1180,4 +1180,16 @@
     <string name="settings_language">Language</string>
     <string name="settings_language_auto">Auto</string>
     <string name="settings_language_note">Auto follows the phone\'s language. Okiddo opens again when you change it.</string>
+    <string name="msg_here">I\'m here</string>
+    <string name="msg_on_my_way">I\'m on my way</string>
+    <string name="msg_call_me">Can you call me?</string>
+    <string name="msg_pick_me_up">Can you pick me up?</string>
+    <string name="msg_homework_done">I finished my homework</string>
+    <string name="msg_asked_for_help">Asked for help</string>
+    <string name="msg_needs_help">%1$s needs help</string>
+    <string name="msg_needs_help_body">Tap to see where %1$s is.</string>
+    <string name="msg_sent_a_message">%1$s sent a message</string>
+    <string name="msg_from_their_phone">From their phone</string>
+    <string name="msg_help_channel">Calls for help</string>
+    <string name="msg_help_channel_note">Rings when your child taps I need help</string>
 </resources>

@@ -51,6 +51,7 @@ import com.shahaabapps.shield.enforcement.SetupChecks
 import com.shahaabapps.shield.feature.ask.AskViewModel
 import com.shahaabapps.shield.feature.ask.askedAgo
 import com.shahaabapps.shield.feature.ask.kidAskSummary
+import com.shahaabapps.shield.feature.message.MessageHomeTiles
 import com.shahaabapps.shield.ui.ShieldMark
 import java.time.LocalTime
 
@@ -169,6 +170,9 @@ internal fun KidHome(
             if (!state.loading && state.apps.isNotEmpty()) {
                 HomeApps(homeApps(state.apps), now, onAllApps = onSeeApps, onRules = onRules)
             }
+
+            // Message home and I need help (drawn only once the server side is live).
+            MessageHomeTiles()
 
             // No name yet (pairing can skip the profile step): ask once, so the
             // parent sees a name instead of "Child".

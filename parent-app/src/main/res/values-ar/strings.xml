@@ -1178,4 +1178,16 @@
     <string name="settings_language">اللغة</string>
     <string name="settings_language_auto">تلقائي</string>
     <string name="settings_language_note">«تلقائي» يتبع لغة الهاتف. يُفتح Okiddo من جديد عند تغييرها.</string>
+    <string name="msg_here">أنا هنا</string>
+    <string name="msg_on_my_way">أنا في الطريق</string>
+    <string name="msg_call_me">هل تتصل بي؟</string>
+    <string name="msg_pick_me_up">هل تأتي لأخذي؟</string>
+    <string name="msg_homework_done">أنهيت واجباتي</string>
+    <string name="msg_asked_for_help">طلب المساعدة</string>
+    <string name="msg_needs_help">%1$s يحتاج مساعدة</string>
+    <string name="msg_needs_help_body">اضغط لترى أين %1$s.</string>
+    <string name="msg_sent_a_message">%1$s أرسل رسالة</string>
+    <string name="msg_from_their_phone">من هاتفه</string>
+    <string name="msg_help_channel">طلبات المساعدة</string>
+    <string name="msg_help_channel_note">يرنّ عندما يضغط طفلك «أحتاج مساعدة»</string>
 </resources>

@@ -15,6 +15,7 @@ import com.shahaabapps.core.firebase.geofence.GeofenceNameCache
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
+import com.shahaabapps.core.model.HomeMessageKind
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
@@ -60,6 +61,9 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             // A child's "ask" (unlock an app, more time…): post an interactive
             // notification with Approve / Not now buttons that deep-link into the app.
             "request" -> handleAskPush(data)
+            // A message home, or "I need help" (which rings). The push carries only
+            // which of the fixed messages it is; the words are written here.
+            "message", "help" -> handleMessagePush(data)
             // An ask was answered or withdrawn somewhere else (the other parent,
             // another phone, a notification button, the child): clear it here too.
             "requestDone" -> handleAskDonePush(data)
@@ -194,6 +198,17 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                 ?: str(R.string.p_a_saved_place)
             val (title, body) = geofencePushText(childName, left, place)
             WatchdogNotifications.showNotification(this@WatchdogMessagingService, title, body)
+        }
+    }
+
+    private fun handleMessagePush(data: Map<String, String>) {
+        val kind = runCatching { HomeMessageKind.valueOf(data["kind"].orEmpty()) }.getOrNull() ?: return
+        val childName = data["childName"]?.ifBlank { null } ?: str(R.string.p_your_child)
+        val (title, body) = homeMessagePush(childName, kind)
+        if (kind == HomeMessageKind.HELP) {
+            WatchdogNotifications.showHelp(this, data["childId"].orEmpty(), title, body)
+        } else {
+            WatchdogNotifications.showNotification(this, title, body)
         }
     }
 

@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.alerts
 
 import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceEvent
+import com.shahaabapps.core.model.HomeMessage
 import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
@@ -50,6 +51,7 @@ internal fun mergeHistory(
     blocked: List<BellLog.Attempt>,
     clearedAt: Long,
     nowMillis: Long,
+    messages: List<HomeMessage> = emptyList(),
 ): List<FeedRow> {
     val weekAgo = nowMillis - HISTORY_MS
     val answered = requests.filter {
@@ -57,8 +59,10 @@ internal fun mergeHistory(
     }
     // An ask sent from the block screen is the same moment as its attempt: one row.
     val attempts = blocked.filterNot { attempt -> requests.any { foldsInto(attempt, it) } }
-    return (places.map { FeedRow.Place(it) } + answered.map { FeedRow.Answered(it) } + attempts.map { FeedRow.Blocked(it) })
-        .sortedByDescending { it.atMillis }
+    val sent = messages.filter { it.createdAtMillis > maxOf(clearedAt, weekAgo) }
+    val rows = places.map { FeedRow.Place(it) } + answered.map { FeedRow.Answered(it) } +
+        attempts.map { FeedRow.Blocked(it) } + sent.map { FeedRow.Message(it) }
+    return rows.sortedByDescending { it.atMillis }
 }
 
 /** How close an ask must follow a blocked attempt on the same app to stand for it. */
@@ -85,6 +89,12 @@ sealed interface FeedRow {
     data class Answered(val request: TimeRequest) : FeedRow {
         override val atMillis get() = request.respondedAtMillis
         override val key get() = "r:${request.childId}:${request.id}"
+    }
+
+    /** A message home: "I'm on my way", or "Asked for help". */
+    data class Message(val message: HomeMessage) : FeedRow {
+        override val atMillis get() = message.createdAtMillis
+        override val key get() = "m:${message.childId}:${message.id}"
     }
 
     /** "Leo tried to open Chrome". */

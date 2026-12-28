@@ -9,6 +9,7 @@ import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.child.KidDirectory
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.installguard.InstallGuardRepository
+import com.shahaabapps.core.firebase.message.MessageRepository
 import com.shahaabapps.core.firebase.protection.PendingAppsRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -62,6 +64,7 @@ class AlertsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val geofenceRepository: GeofenceRepository,
     private val requestRepository: RequestRepository,
+    private val messageRepository: MessageRepository,
     private val appRulesRepository: AppRulesRepository,
     private val pendingAppsRepository: PendingAppsRepository,
     private val kids: KidDirectory,
@@ -117,6 +120,16 @@ class AlertsViewModel @Inject constructor(
             }) { lists -> lists.toList().flatten().sortedByDescending { it.createdAtMillis } }
         }
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    /** Messages home from every phone of this child, newest first. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val allMessages = phones
+        .flatMapLatest { all ->
+            combine(all.map { phone -> messageRepository.observe(phone).catch { emit(emptyList()) } }) { lists ->
+                lists.toList().flatten()
+            }
+        }
+        .onStart { emit(emptyList()) }
 
     private val _loaded = MutableStateFlow(false)
 
@@ -317,8 +330,8 @@ class AlertsViewModel @Inject constructor(
         val named = combine(attempts, installedApps.onStart { emit(emptyMap()) }) { (since, blocked), apps ->
             since to blocked.map { a -> if (a.label.isBlank()) a.copy(label = apps[a.appPackage]?.label.orEmpty()) else a }
         }
-        combine(items, allRequests, named) { places, requests, (since, blocked) ->
-            mergeHistory(places, requests, blocked, clearedAt = since, nowMillis = System.currentTimeMillis())
+        combine(items, allRequests, named, allMessages) { places, requests, (since, blocked), messages ->
+            mergeHistory(places, requests, blocked, clearedAt = since, nowMillis = System.currentTimeMillis(), messages = messages)
         }.onEach { _loaded.value = true }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     }
 

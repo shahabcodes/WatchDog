@@ -30,6 +30,8 @@ import com.shahaabapps.core.firebase.geofence.FirebaseGeofenceRepository
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.installguard.FirebaseInstallGuardRepository
 import com.shahaabapps.core.firebase.installguard.InstallGuardRepository
+import com.shahaabapps.core.firebase.message.FirebaseMessageRepository
+import com.shahaabapps.core.firebase.message.MessageRepository
 import com.shahaabapps.core.firebase.messaging.FirebaseMessagingTokenRepository
 import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
 import com.shahaabapps.core.firebase.profile.FirebaseProfileRepository
@@ -126,6 +128,10 @@ interface FirebaseBindsModule {
     @Binds
     @Singleton
     fun bindRequestRepository(impl: FirebaseRequestRepository): RequestRepository
+
+    @Binds
+    @Singleton
+    fun bindMessageRepository(impl: FirebaseMessageRepository): MessageRepository
 
     @Binds
     @Singleton

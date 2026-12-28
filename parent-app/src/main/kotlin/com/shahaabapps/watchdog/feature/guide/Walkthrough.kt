@@ -35,8 +35,8 @@ object Walkthrough {
             "fresh location."),
         step(HOME, "home.status", "Status at a glance", "\"Online\" or \"Offline\", the place they're at or near, " +
             "their battery and when it last updated."),
-        step(HOME, "nav.bar", "Getting around", "\"Dashboard\" is the overview, \"Map\" shows places and live location, \"Apps\" shows " +
-            "screen time and app rules. All three follow the child you picked."),
+        step(HOME, "nav.bar", "Getting around", "\"Menu\" opens Home, Apps, the Inbox, the Map, Family and Settings. Apps, Inbox and " +
+            "Map follow the child you picked."),
         step(HOME, "home.ring", "Ring", "Type a message if you like, then tap \"Ring now\". Their phone plays a loud alarm, even on " +
             "silent, and shows your message."),
         step(HOME, "home.locate", "Locate", "Jumps to the Map tab. It doesn't ask the phone for a new location."),

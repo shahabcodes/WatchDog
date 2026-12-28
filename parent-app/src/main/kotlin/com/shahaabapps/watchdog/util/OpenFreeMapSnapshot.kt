@@ -63,6 +63,8 @@ fun OpenFreeMapSnapshot(
     modifier: Modifier = Modifier,
     dotColor: Color = Color(0xFF4285F4),
     style: MapStyle = MapStyle.DEFAULT,
+    /** False when the caller draws its own markers over the picture. */
+    showDot: Boolean = true,
 ) {
     val context = LocalContext.current
     // The picture follows the app's theme, as the live map does.
@@ -134,7 +136,7 @@ fun OpenFreeMapSnapshot(
         } else {
             Box(modifier = Modifier.fillMaxSize().background(Color(0xFFE8EEF3)))
         }
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        if (showDot) Canvas(modifier = Modifier.fillMaxSize()) {
             val c = Offset(size.width / 2f, size.height / 2f)
             val core = with(density) { 6.dp.toPx() }
             drawCircle(color = Color.White, radius = core * 1.6f, center = c)

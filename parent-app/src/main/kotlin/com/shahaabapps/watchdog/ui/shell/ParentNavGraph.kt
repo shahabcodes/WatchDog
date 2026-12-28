@@ -16,6 +16,9 @@ import com.shahaabapps.watchdog.feature.diagnostics.DiagnosticsScreen
 import com.shahaabapps.watchdog.feature.geofence.GeofenceScreen
 import com.shahaabapps.watchdog.feature.guide.AppGuideChapterScreen
 import com.shahaabapps.watchdog.feature.guide.AppGuideIndexScreen
+import com.shahaabapps.watchdog.feature.home.HomeActions
+import com.shahaabapps.watchdog.feature.home.HomeKid
+import com.shahaabapps.watchdog.feature.home.HomeScreen
 import com.shahaabapps.watchdog.feature.installguard.InstallGuardScreen
 import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.overview.OverviewScreen
@@ -26,6 +29,7 @@ import com.shahaabapps.watchdog.feature.security.MfaScreen
 import com.shahaabapps.watchdog.feature.settings.SettingsScreen
 import com.shahaabapps.watchdog.feature.usage.UsageScreen
 import com.shahaabapps.watchdog.feature.watch.WatchShotsScreen
+import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
 
 /** The children as the shell shows them: every kid, the one picked, and the phone on screen. */
 internal class KidSelection(
@@ -46,8 +50,8 @@ internal class GuideActions(
 private val childArg = listOf(navArgument("childId") { type = NavType.StringType })
 
 /**
- * The shell's destinations: the three tabs ("<tab>/<childId>") and the screens
- * opened over them. [children] and [linkState] are read when a screen shows.
+ * The shell's destinations: Home, each child's pages ("<tab>/<childId>") and the
+ * screens opened over them. [children] and [linkState] are read when a screen shows.
  */
 internal fun NavGraphBuilder.parentNavGraph(
     navController: NavHostController,
@@ -58,10 +62,50 @@ internal fun NavGraphBuilder.parentNavGraph(
     switchTab: (String) -> Unit,
     guide: GuideActions,
 ) {
+    homeRoute(navController, children, selection, switchTab)
     overviewRoute(navController, children, selection, switchTab)
     childRoutes(navController, viewModel, selection.currentChildId)
     guideRoutes(navController, selection.selectedKid.name, guide)
     accountRoutes(navController, viewModel, children, linkState)
+}
+
+/** Home: every child at once. */
+private fun NavGraphBuilder.homeRoute(
+    navController: NavHostController,
+    children: () -> List<ChildAccount>,
+    selection: KidSelection,
+    switchTab: (String) -> Unit,
+) {
+    composable(HOME_ROUTE) {
+        val phones = children().associateBy { it.childId }
+        val kids = selection.kids.map { kid ->
+            val shown = phones[selection.phoneToOpen(kid)] ?: kid.phones.first()
+            HomeKid(
+                key = kid.key,
+                name = kid.name,
+                phoneId = shown.childId,
+                phoneIds = kid.phoneIds,
+                lastSeenMillis = kid.phones.maxOf { it.device.lastSeenMillis },
+                permissions = shown.device.permissions,
+            )
+        }
+        val inbox = "alerts/{childId}?requestId={requestId}&action={action}"
+        HomeScreen(
+            kids = kids,
+            actions = HomeActions(
+                openChild = { phone -> switchTab("${Tab.OVERVIEW.route}/$phone") },
+                openMap = { switchTab("${Tab.MAP.route}/${selection.currentChildId}") },
+                // The Inbox opens on the ask with the answer chosen, as a notification's Approve does.
+                answerAsk = { phone, requestId, allow ->
+                    val action = if (allow) WatchdogMessagingService.ACTION_APPROVE else WatchdogMessagingService.ACTION_REJECT
+                    navController.navigate("alerts/$phone?requestId=$requestId&action=$action") { popUpTo(inbox) { inclusive = true } }
+                },
+                openInbox = { phone -> navController.navigate("alerts/$phone") { launchSingleTop = true } },
+                openSettings = { navController.navigate("settings") },
+                openGuide = { navController.navigate("guide") { launchSingleTop = true } },
+            ),
+        )
+    }
 }
 
 private fun NavGraphBuilder.overviewRoute(

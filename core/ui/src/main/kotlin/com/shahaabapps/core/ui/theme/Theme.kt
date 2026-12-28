@@ -17,17 +17,17 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 /** The currently active accent palette, for UI that adapts to it (e.g. flags). */
 val LocalAccentPalette = staticCompositionLocalOf { AccentPalette.NEW_ZEALAND }
 
-// The one fixed brand palette — the sign-in / sign-up (Lighthouse) colours, used
-// everywhere so the whole app is navy + gold. The selectable accent is ignored.
-private val LhNavy = Color(0xFF012169) // accent / primary (light)
-private val LhNavyOnDark = Color(0xFF7EA6FF) // accent / primary on dark surfaces
-private val LhNavyDeep = Color(0xFF00133F)
-private val LhGradient = listOf(Color(0xFF1E4FB0), Color(0xFF012169), Color(0xFF00133F))
-private val LhBackgroundLight = Color(0xFFEEF1F8)
-private val LhBackgroundDark = Color(0xFF0B0D12)
-private val LhVariantLight = Color(0xFFD4DDF0)
-private val LhVariantDark = Color(0xFF1A1F29)
-private val LhSecondaryLight = Color(0xFF4A5878)
+// The one fixed brand palette (the selectable accent is ignored): a blue accent on
+// a blue-white page in light mode, a lighter blue on navy in dark mode.
+private val LhNavy = Palette.MainLight // accent / primary (light)
+private val LhNavyOnDark = Palette.AccentOnDark // accent / primary on dark surfaces
+private val LhNavyDeep = Color(0xFF0E1730)
+private val LhGradient = listOf(Color(0xFF4C8BFF), Color(0xFF2468EE), Color(0xFF1B4FC4))
+private val LhBackgroundLight = Palette.BackgroundLight
+private val LhBackgroundDark = Palette.BackgroundDark
+private val LhVariantLight = Palette.SurfaceVariantLight
+private val LhVariantDark = Palette.SurfaceVariantDark
+private val LhSecondaryLight = Palette.SecondaryLabelLight
 
 private fun lightColors() = lightColorScheme(
     primary = LhNavy,
@@ -67,6 +67,7 @@ private fun cupertinoColors(dark: Boolean): CupertinoColors {
     val base = baseCupertinoColors(dark)
     // Dark: white on a stronger blue fill (the light-blue accent is for text and
     // icons), cards with a hairline outline, and a raised surface lighter than tracks.
+    // Both: the soft fill, the notice fill and the chosen-tile fill.
     return if (dark) {
         base.copy(
             raised = Palette.RaisedDark,
@@ -74,8 +75,15 @@ private fun cupertinoColors(dark: Boolean): CupertinoColors {
             accentPanel = Palette.AccentPanelDark,
             cardBorder = Palette.OutlineVariantDark,
             dark = true,
+            soft = Palette.SurfaceVariantDark,
+            notice = Palette.NoticeDark,
+            selected = Palette.SelectedDark,
         )
-    } else base
+    } else base.copy(
+        soft = Palette.SurfaceVariantLight,
+        notice = Palette.NoticeLight,
+        selected = Palette.SelectedLight,
+    )
 }
 
 private fun baseCupertinoColors(dark: Boolean) = CupertinoColors(
@@ -84,8 +92,8 @@ private fun baseCupertinoColors(dark: Boolean) = CupertinoColors(
     secondaryLabel = if (dark) Palette.SecondaryLabelDark else LhSecondaryLight,
     separator = if (dark) Palette.SeparatorDark else Palette.SeparatorLight,
     accent = if (dark) LhNavyOnDark else LhNavy,
-    gold = Palette.Gold,
-    onGold = Palette.OnGold,
+    primary = if (dark) Palette.MainDark else Palette.MainLight,
+    onPrimary = Color.White,
     gradient = LhGradient,
     destructive = if (dark) Palette.BlockedDark else Palette.BlockedLight,
     success = if (dark) Palette.SuccessDark else Palette.SuccessLight,

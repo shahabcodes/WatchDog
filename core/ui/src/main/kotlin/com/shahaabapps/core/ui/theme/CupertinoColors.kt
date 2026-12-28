@@ -17,10 +17,10 @@ data class CupertinoColors(
     val secondaryLabel: Color,
     val separator: Color,
     val accent: Color,
-    /** Brand gold — the primary CTA fill (the app's signature action colour). */
-    val gold: Color,
-    /** Ink colour for text/icons sitting on [gold]. */
-    val onGold: Color,
+    /** The main button's fill: the one action a screen is for. */
+    val primary: Color,
+    /** Text and icons on [primary]. */
+    val onPrimary: Color,
     val gradient: List<Color>,
     val destructive: Color,
     val success: Color,
@@ -54,7 +54,19 @@ data class CupertinoColors(
      */
     val cardBorder: Color = separator,
     val dark: Boolean = false,
+    /** A recessed fill on a card or the page: a search field, an unselected tile, an icon's square. */
+    val soft: Color = groupedBackground,
+    /** The fill of a notice that isn't an alarm, such as a waiting ask. */
+    val notice: Color = groupedBackground,
+    /** A chosen tile's fill; its edge is [primary]. */
+    val selected: Color = groupedBackground,
 ) {
+    /** The old name of [primary], still read by screens that haven't been redrawn. */
+    val gold: Color get() = primary
+
+    /** The old name of [onPrimary]. */
+    val onGold: Color get() = onPrimary
+
     /** The accent hero gradient as a diagonal brush. */
     val heroBrush: Brush
         get() = Brush.linearGradient(gradient)
@@ -68,8 +80,8 @@ val LocalCupertinoColors = staticCompositionLocalOf {
         secondaryLabel = Palette.SecondaryLabelLight,
         separator = Palette.SeparatorLight,
         accent = AccentPalette.GUARDIAN.accentLight,
-        gold = Palette.Gold,
-        onGold = Palette.OnGold,
+        primary = Palette.MainLight,
+        onPrimary = Color.White,
         gradient = AccentPalette.GUARDIAN.gradient,
         destructive = Palette.BlockedLight,
         success = Palette.SuccessLight,

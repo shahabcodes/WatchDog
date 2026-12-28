@@ -27,23 +27,10 @@ class ShellRoutesTest {
     }
 
     @Test
-    fun `a tab saved for the same child is restored`() {
-        val saved = mapOf("map" to "kid1", "screentime" to "kid2")
-        assertTrue(restoresSavedTab("map/kid1", saved))
-        assertTrue(restoresSavedTab("screentime/kid2", saved))
-    }
-
-    @Test
-    fun `a tab saved for another child is not restored`() {
-        val saved = mapOf("map" to "kid1")
-        assertFalse(restoresSavedTab("map/kid2", saved))
-        assertFalse(restoresSavedTab("screentime/kid1", saved))
-    }
-
-    @Test
-    fun `Home and routes with arguments are never restored`() {
-        val saved = mapOf("overview" to "kid1", "screentime" to "kid1")
-        assertFalse(restoresSavedTab("overview/kid1", saved))
-        assertFalse(restoresSavedTab("screentime/kid1?app=com.yt", saved))
+    fun `Home and a child's page count as home, other screens do not`() {
+        assertTrue(isHomeRoute("home"))
+        assertTrue(isHomeRoute("overview/{childId}"))
+        assertFalse(isHomeRoute("map/{childId}"))
+        assertFalse(isHomeRoute("settings"))
     }
 }

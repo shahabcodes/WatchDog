@@ -14,6 +14,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.R
 
+/** Figtree weights between the named ones, as the design uses them. */
+object OkWeight {
+    /** Headlines, sheet titles, names and numbers on cards. */
+    val Title = FontWeight(750)
+
+    /** A page's title. */
+    val PageTitle = FontWeight(780)
+}
+
 private fun fig(weight: Int, fw: FontWeight) =
     Font(R.font.figtree, fw, variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
 
@@ -23,7 +32,7 @@ private fun bric(weight: Int, fw: FontWeight) =
 private fun sora(weight: Int, fw: FontWeight) =
     Font(R.font.sora, fw, variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
 
-/** Sora — the app's typeface (Lighthouse), used everywhere for one consistent feel. */
+/** Sora: the typeface before Figtree. No screen uses it now. */
 val SoraFamily = FontFamily(
     sora(400, FontWeight.Normal),
     sora(500, FontWeight.Medium),
@@ -32,12 +41,15 @@ val SoraFamily = FontFamily(
     sora(800, FontWeight.ExtraBold),
 )
 
-/** Figtree — the body / UI typeface (Direction 1). */
+/** Figtree: the app's typeface, for text, titles and numbers alike. */
 val FigtreeFamily = FontFamily(
     fig(400, FontWeight.Normal),
     fig(500, FontWeight.Medium),
     fig(600, FontWeight.SemiBold),
     fig(700, FontWeight.Bold),
+    fig(750, OkWeight.Title),
+    fig(780, OkWeight.PageTitle),
+    fig(800, FontWeight.ExtraBold),
 )
 
 /** Bricolage Grotesque — the display typeface for big titles and numbers. */
@@ -50,36 +62,52 @@ val BricolageFamily = FontFamily(
 /** App font families: [body] everywhere, [display] for big titles and key numbers. */
 object AppFonts {
     // One typeface across the whole app so login and post-login feel the same.
-    val body = SoraFamily
-    val display = SoraFamily
-    val lighthouse = SoraFamily
+    val body = FigtreeFamily
+    val display = FigtreeFamily
+    val lighthouse = FigtreeFamily
 }
 
-/** Makes every Text inside default to Sora — the Lighthouse screens' typeface. */
+/** Makes every Text inside default to the app's typeface (the sign-in screens once had their own). */
 @Composable
 fun LighthouseType(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalTextStyle provides
-            LocalTextStyle.current.merge(TextStyle(fontFamily = SoraFamily)),
+            LocalTextStyle.current.merge(TextStyle(fontFamily = AppFonts.lighthouse)),
         content = content,
     )
 }
 
 val CupertinoTypography = Typography(
     // Large Title — display face
-    displayLarge = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, lineHeight = 40.sp),
+    displayLarge = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, lineHeight = 40.sp),
     // Title 1 — display face
-    headlineLarge = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 34.sp),
+    headlineLarge = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 34.sp),
     // Title 2 — display face
-    headlineMedium = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp),
+    headlineMedium = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp),
     // Headline — body face, semibold
-    titleMedium = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
+    titleMedium = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
     // Body
-    bodyLarge = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 22.sp),
+    bodyLarge = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 22.sp),
     // Subhead
-    bodyMedium = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 20.sp),
+    bodyMedium = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 20.sp),
     // Footnote
-    bodySmall = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
+    bodySmall = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
     // Caption
-    labelMedium = TextStyle(fontFamily = SoraFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
+    labelMedium = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
 )
+
+/** The redesign's text styles, by what they are for. Sizes follow the phone's text size. */
+object OkType {
+    val pageTitle = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.PageTitle, fontSize = 31.sp, lineHeight = 36.sp)
+    val headline = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.Title, fontSize = 27.sp, lineHeight = 31.sp)
+    val sheetTitle = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.Title, fontSize = 25.sp, lineHeight = 30.sp)
+    val childName = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.Title, fontSize = 21.sp, lineHeight = 25.sp)
+    val childNameSmall = childName.copy(fontSize = 17.sp, lineHeight = 21.sp)
+    val cardNumber = TextStyle(fontFamily = FigtreeFamily, fontWeight = OkWeight.Title, fontSize = 18.sp, lineHeight = 22.sp)
+    val cardNumberSmall = cardNumber.copy(fontSize = 15.5.sp, lineHeight = 19.sp)
+    val bigNumber = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.ExtraBold, fontSize = 58.sp, lineHeight = 62.sp)
+    val button = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 22.sp)
+    val body = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 22.sp)
+    val label = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 20.sp)
+    val small = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 18.sp)
+}

@@ -3,18 +3,18 @@ package com.shahaabapps.core.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Palette inspired by the Browse Safe design system: a refined brand accent,
- * soft neutral surfaces, and semantic status families with tinted backgrounds.
+ * The Okiddo palette: a blue-white page, white cards, one blue for the main
+ * action, and semantic status families with tinted backgrounds.
  */
 internal object Palette {
     // Neutral surfaces (light)
-    val BackgroundLight = Color(0xFFF3F4EF)
+    val BackgroundLight = Color(0xFFF5F8FD)
     val SurfaceLight = Color(0xFFFFFFFF)
-    val SurfaceVariantLight = Color(0xFFE7EDE4)
+    val SurfaceVariantLight = Color(0xFFEDF2F9)
     val OutlineLight = Color(0x22000000)
-    val LabelLight = Color(0xFF1A1C1E)
-    val SecondaryLabelLight = Color(0xFF5C6270)
-    val SeparatorLight = Color(0x1F15171C)
+    val LabelLight = Color(0xFF14213D)
+    val SecondaryLabelLight = Color(0xFF5B6780)
+    val SeparatorLight = Color(0xFFE7ECF4)
 
     // Neutral surfaces (dark): near-black with cool grey cards, each level a step
     // lighter than the one under it, so cards need no outline. Shield's kid screens
@@ -25,35 +25,48 @@ internal object Palette {
 
     /** A large accent block in dark mode (the rule page's sentence): deep navy under white text. */
     val AccentPanelDark = Color(0xFF16244A)
-    val BackgroundDark = Color(0xFF0B0D12)
-    val SurfaceDark = Color(0xFF1A1F29)
-    val SurfaceVariantDark = Color(0xFF1F2430)
+    val BackgroundDark = Color(0xFF0E1730)
+    val SurfaceDark = Color(0xFF17223F)
+    val SurfaceVariantDark = Color(0xFF22305A)
     val OutlineDark = Color(0x33FFFFFF)
-    val LabelDark = Color(0xFFF1F3F8)
-    val SecondaryLabelDark = Color(0xFF9AA3B5)
-    val SeparatorDark = Color(0x1AFFFFFF)
+    val LabelDark = Color(0xFFF3F7FF)
+    val SecondaryLabelDark = Color(0xFFB4C0DA)
+    val SeparatorDark = Color(0xFF27365F)
 
     /** Segment tracks and other recessed fills on a dark card. */
-    val TrackDark = Color(0xFF2B3240)
+    val TrackDark = Color(0xFF22305A)
 
     /** A selected thumb: lighter than [TrackDark], so the selection reads as raised. */
-    val RaisedDark = Color(0xFF39414F)
-    val OutlineVariantDark = Color(0xFF2A303D)
+    val RaisedDark = Color(0xFF34457A)
+    val OutlineVariantDark = Color(0xFF27365F)
 
-    // Brand gold — the Lighthouse signature, used for the primary CTA across the
-    // whole app so sign-in and the dashboard feel like one product. Deep navy ink
-    // on top for high contrast (same as the auth screens).
+    // The gold and navy of the sign-in screens, until they are redrawn.
     val Gold = Color(0xFFF5B83D)
     val OnGold = Color(0xFF00133F)
 
-    // Semantic (palette-independent). The light reds and greens are also drawn as
+    // The main button: one blue for the action a screen is for. White text reads
+    // on it at 4.9:1 in light mode; in dark mode it is only used under large bold
+    // button text (3.9:1), small text sits on [AccentFillDark].
+    val MainLight = Color(0xFF2468EE)
+    val MainDark = Color(0xFF3F7DF4)
+
+    /** Text and icons in the accent colour on a dark card. */
+    val AccentOnDark = Color(0xFF8FB4FF)
+
+    // A notice that isn't an alarm (an ask, a tip), and a chosen tile with its edge.
+    val NoticeLight = Color(0xFFFFF0D2)
+    val NoticeDark = Color(0xFF37405E)
+    val SelectedLight = Color(0xFFE3EEFF)
+    val SelectedDark = Color(0xFF233A75)
+
+    // Semantic (palette-independent). The light red and green are also drawn as
     // text on their own tint (StatusChip at 14%, the "Protection incomplete" card at
-    // 12%), on white and on the grey-blue page: these are the lightest values that
-    // keep that text at 4.5:1 or better there (#C1362B gave 4.1, #1E8E5A 3.5).
-    val BlockedLight = Color(0xFF9F2A21)
-    val BlockedBgLight = Color(0xFFFBEAE8)
-    val BlockedDark = Color(0xFFFF8F85)
-    val BlockedBgDark = Color(0xFF3A1D1A)
+    // 12%), on white and on the page: they keep that text at 4.5:1 or better there.
+    // The design's danger red (#C4321F), a shade darker so it still reads on a tint of itself.
+    val BlockedLight = Color(0xFFB02A19)
+    val BlockedBgLight = Color(0xFFFFE6E1)
+    val BlockedDark = Color(0xFFFFA99C)
+    val BlockedBgDark = Color(0xFF4A2230)
 
     val AllowedLight = Color(0xFF146C44)
     val AllowedBgLight = Color(0xFFE4F1EA)

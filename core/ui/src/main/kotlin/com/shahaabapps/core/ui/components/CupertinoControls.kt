@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -21,10 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.Shapes
 
 /**
  * An iOS-style toggle. Pass a null [onCheckedChange] when the whole row is
@@ -57,9 +57,8 @@ fun CupertinoSwitch(
 }
 
 /**
- * The app's primary action: a filled, full-width gold button with deep-navy ink —
- * the Lighthouse signature CTA, identical to the auth screens so sign-in and the
- * dashboard read as one product.
+ * The app's main action: a filled, full-width blue button, 60 dp tall, the same
+ * on every screen.
  */
 @Composable
 fun CupertinoPrimaryButton(
@@ -78,19 +77,19 @@ fun CupertinoPrimaryButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 54.dp)
+            .heightIn(min = 60.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (enabled) AppTheme.colors.gold else AppTheme.colors.gold.copy(alpha = 0.4f))
+            .clip(Shapes.mainButton)
+            .background(if (enabled) AppTheme.colors.primary else AppTheme.colors.primary.copy(alpha = 0.4f))
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
-            .padding(vertical = 15.dp),
+            .padding(horizontal = 16.dp, vertical = 15.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            color = AppTheme.colors.onGold,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            color = AppTheme.colors.onPrimary,
+            style = OkType.button,
+            textAlign = TextAlign.Center,
         )
     }
 }

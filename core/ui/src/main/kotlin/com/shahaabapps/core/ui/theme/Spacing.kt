@@ -21,4 +21,20 @@ object Shapes {
     val card = RoundedCornerShape(16.dp)
     val button = RoundedCornerShape(12.dp)
     val field = RoundedCornerShape(14.dp)
+
+    /** A child's card on Home; [childCardSmall] when four or more share the page. */
+    val childCard = RoundedCornerShape(28.dp)
+    val childCardSmall = RoundedCornerShape(24.dp)
+
+    /** A card holding a list or a notice. */
+    val listCard = RoundedCornerShape(26.dp)
+
+    /** A tile to choose or tap: a child, a length of time, a menu entry. */
+    val tile = RoundedCornerShape(22.dp)
+
+    /** The main button: 60 dp tall. */
+    val mainButton = RoundedCornerShape(21.dp)
+
+    /** A sheet rising from the bottom. */
+    val sheet = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
 }

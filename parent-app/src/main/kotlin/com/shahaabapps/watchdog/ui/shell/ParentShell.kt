@@ -4,10 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,7 +16,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,7 +26,9 @@ import androidx.navigation.compose.rememberNavController
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.LighthouseType
+import com.shahaabapps.core.ui.theme.LocalChildColors
 import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourController
 import com.shahaabapps.core.ui.tour.TourExit
@@ -45,6 +42,7 @@ import com.shahaabapps.watchdog.feature.guide.Walkthrough
 import com.shahaabapps.watchdog.feature.installguard.InstallGuide
 import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.kids.groupKids
+import com.shahaabapps.watchdog.feature.overview.PendingAsksViewModel
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.RequestDeepLink
 import com.shahaabapps.watchdog.util.backEnter
@@ -55,10 +53,11 @@ import com.shahaabapps.watchdog.util.tabEnter
 import com.shahaabapps.watchdog.util.tabExit
 import kotlinx.coroutines.delay
 
-internal enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    OVERVIEW("overview", "Dashboard", Icons.Filled.GridView),
-    MAP("map", "Map", Icons.Filled.Map),
-    SCREENTIME("screentime", "Apps", Icons.Filled.Apps),
+/** The pages about one child ("<route>/<childId>"), opened over Home. */
+internal enum class Tab(val route: String) {
+    OVERVIEW("overview"),
+    MAP("map"),
+    SCREENTIME("screentime"),
 }
 
 @Composable
@@ -156,14 +155,17 @@ fun ParentShell(
     }
     val backEntry by navController.currentBackStackEntryAsState()
     val route = backEntry?.destination?.route
-    val currentTab = route?.substringBefore("/") ?: Tab.OVERVIEW.route
+    val currentTab = route?.substringBefore("/") ?: HOME_ROUTE
     // Routes without a child (guide, settings, …) keep the child last picked on a tab.
     val routeChildId = backEntry?.arguments?.getString("childId")
     var lastChildId by rememberSaveable { mutableStateOf(initialChild) }
     SideEffect { if (routeChildId != null) lastChildId = routeChildId }
     val currentChildId = routeChildId ?: lastChildId
     LaunchedEffect(currentChildId) { LastChild.set(shellContext, currentChildId) }
-    val showChrome = Tab.entries.any { it.route == currentTab }
+    // The Menu pill shows on Home and on a child's page, Map and Apps.
+    val showChrome = route == HOME_ROUTE || Tab.entries.any { it.route == currentTab }
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(route) { menuOpen = false }
 
     val selectedChild = children.firstOrNull { it.childId == currentChildId } ?: children.first()
     // Phones of the same child show as one child, with a phone switcher.
@@ -179,10 +181,9 @@ fun ParentShell(
         viewModel.repairKid(selectedKid.key, selectedKid.phoneIds)
     }
 
-    // One consistent way to move between tab destinations: see navigateToTab.
-    val savedTabChild = remember(navController) { mutableMapOf<String, String>() }
+    // One consistent way to open a child's page, Map or Apps: see navigateToTab.
     val switchTab: (String) -> Unit = remember(navController) {
-        { route -> navigateToTab(navController, savedTabChild, route) }
+        { route -> navigateToTab(navController, route) }
     }
 
     // If the selected child no longer exists (e.g. after a reconnect replaced its
@@ -219,7 +220,7 @@ fun ParentShell(
                 guidePrefs.markWalkthroughSeen()
                 // The walk-through shows App installs, so the "new" note isn't needed.
                 guidePrefs.markFeatureTourSeen(InstallGuide.ID)
-                switchTab("${Tab.OVERVIEW.route}/$lastChildId")
+                navController.popBackStack(HOME_ROUTE, inclusive = false)
                 if (exit == TourExit.FinalLink) navController.navigate("guide") { launchSingleTop = true }
             }
         }
@@ -230,7 +231,7 @@ fun ParentShell(
     // It waits for the "Two-factor is off" notice, and only starts over Home.
     var tourAutoShown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(pendingTour, showMfaOffNotice) {
-        val onHome = navController.currentDestination?.route?.startsWith(Tab.OVERVIEW.route) ?: true
+        val onHome = navController.currentDestination?.route?.let(::isHomeRoute) ?: true
         val firstTime = !tourAutoShown && !guidePrefs.walkthroughSeen && deepLink == null &&
             !showMfaOffNotice && onHome
         if (pendingTour || firstTime) {
@@ -249,7 +250,7 @@ fun ParentShell(
             guidePrefs.featureTourSeen(InstallGuide.ID)
         ) return@LaunchedEffect
         delay(800) // let Home settle
-        val onHome = navController.currentDestination?.route?.startsWith(Tab.OVERVIEW.route) ?: false
+        val onHome = navController.currentDestination?.route?.let(::isHomeRoute) ?: false
         if (!onHome || tour.active) return@LaunchedEffect
         whatsNewShown = true
         tour.start(
@@ -290,7 +291,40 @@ fun ParentShell(
     }
 
     val childPhotos by hiltViewModel<ChildPhotosViewModel>().byKey.collectAsStateWithLifecycle()
-    CompositionLocalProvider(LocalTour provides tour, LocalChildPhotos provides childPhotos) {
+    // Each child's colour, by their place in the family, so no two share one.
+    val childColors = remember(kids) { kids.mapIndexed { i, kid -> kid.key to ChildColor.at(i) }.toMap() }
+    // Asks waiting across the family, for the dot on the Menu pill.
+    val asksVm: PendingAsksViewModel = hiltViewModel()
+    val askPhones = remember(kids) { kids.map { it.phoneIds.first() } }
+    val waitingByPhone by remember(askPhones) { asksVm.counts(askPhones) }.collectAsStateWithLifecycle(emptyMap())
+    // The child picked in the menu, for its Apps, Inbox and Map: the one on screen until another is tapped.
+    var menuKidKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val menuKid = kids.firstOrNull { it.key == menuKidKey } ?: selectedKid
+    val menu = ShellMenu(
+        open = menuOpen,
+        waiting = waitingByPhone,
+        toggle = {
+            menuKidKey = null
+            menuOpen = !menuOpen
+        },
+        entries = { kid ->
+            val phone = phoneToOpen(kid)
+            menuEntries(
+                route = route,
+                childName = kid.name,
+                waiting = waitingByPhone[kid.phoneIds.first()] ?: 0,
+                goHome = { navController.popBackStack(HOME_ROUTE, inclusive = false) },
+                openTab = { tab -> switchTab("${tab.route}/$phone") },
+                openScreen = { screen -> navController.navigate(screen) { launchSingleTop = true } },
+                inbox = "alerts/$phone",
+            )
+        },
+    )
+    CompositionLocalProvider(
+        LocalTour provides tour,
+        LocalChildPhotos provides childPhotos,
+        LocalChildColors provides childColors,
+    ) {
         Box(Modifier.fillMaxSize()) {
             Scaffold(
                 containerColor = AppTheme.colors.groupedBackground,
@@ -299,7 +333,7 @@ fun ParentShell(
                 // avoids double-padding the screens that add their own header insets.
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
-                    if (showChrome) ShellBottomBar(selectedKid, currentChildId, currentTab, switchTab)
+                    if (showChrome) ShellBottomBar(selectedKid, currentChildId, currentTab, switchTab, menu)
                 },
             ) { padding ->
                 // The tab bar floats: screens run on behind it (no band of background
@@ -308,7 +342,7 @@ fun ParentShell(
                     Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                         NavHost(
                             navController = navController,
-                            startDestination = "${Tab.OVERVIEW.route}/$initialChild",
+                            startDestination = HOME_ROUTE,
                             modifier = Modifier.fillMaxSize(),
                             // Tabs cross-fade; a screen opened from one slides in, and back out.
                             enterTransition = { if (betweenTabs(initialState, targetState)) tabEnter() else forwardEnter() },
@@ -327,6 +361,7 @@ fun ParentShell(
                             )
                         }
                         ShellOverlays(viewModel, linkState, children, kids, selectedKid)
+                        if (showChrome) ShellMenuCard(menu, kids, menuKid) { menuKidKey = it.key }
                     }
                 }
             }

@@ -2,7 +2,6 @@ package com.shahaabapps.watchdog.ui.shell
 
 import android.net.Uri
 import androidx.navigation.NavController
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.tour.TourNavigator
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
@@ -17,55 +16,20 @@ internal fun childOfRoute(route: String): String = route.substringAfter("/").sub
 /** The screen a route is on, without its arguments ("alerts/{childId}?…" → "alerts"). */
 internal fun screenOfRoute(route: String?): String? = route?.substringBefore("/")?.substringBefore("?")
 
-/**
- * Whether opening [route] brings its tab back as it was saved: only for a tab
- * other than Home, saved for the same child, and not when the route carries
- * arguments (?app= opens one app's rule sheet: a fresh screen, not the saved one).
- */
-internal fun restoresSavedTab(route: String, savedTabChild: Map<String, String>): Boolean {
-    val tab = tabOfRoute(route)
-    return tab != Tab.OVERVIEW.route && savedTabChild[tab] == childOfRoute(route) && !route.contains("?")
-}
+/** Home: every child at once. The start of the app, under every other screen. */
+internal const val HOME_ROUTE = "home"
+
+/** Home itself, or one child's own page: where the walk-through may start. */
+internal fun isHomeRoute(route: String): Boolean = route == HOME_ROUTE || tabOfRoute(route) == Tab.OVERVIEW.route
 
 /**
- * One consistent way to move between tab destinations ("<tab>/<childId>"),
- * so the saved/restored back stack stays coherent however a tab was opened.
- * Each screen's ViewModel reads its child once, from its own back-stack entry,
- * so an entry must never be reused for another child: launchSingleTop keeps the
- * old entry (new arguments, old ViewModel) and restoreState brings back the tab
- * as it was saved, for whichever child that was. On a change of child the stack
- * is rebuilt from that child's Home, and a tab is restored only when it was
- * saved for the same child.
+ * One way to open a child's page, Map or Apps ("<tab>/<childId>"): on top of
+ * Home, replacing whichever of them was open. Each screen's ViewModel reads its
+ * child once, from its own back-stack entry, so an entry is never reused for
+ * another child: the old one is popped and a new one made. Back then leads Home.
  */
-internal fun navigateToTab(navController: NavController, savedTabChild: MutableMap<String, String>, route: String) {
-    val tab = tabOfRoute(route)
-    val child = childOfRoute(route)
-    val startId = navController.graph.findStartDestination().id
-    val homeChild = runCatching {
-        navController.getBackStackEntry(startId).arguments?.getString("childId")
-    }.getOrNull()
-    if (homeChild != child) {
-        savedTabChild.clear()
-        navController.navigate("${Tab.OVERVIEW.route}/$child") {
-            popUpTo(navController.graph.id) { inclusive = true }
-        }
-        if (tab == Tab.OVERVIEW.route) return
-    } else {
-        // The tab being left is saved below: remember for which child.
-        navController.currentBackStackEntry?.let { entry ->
-            val leaving = entry.destination.route?.substringBefore("/")
-            val leavingChild = entry.arguments?.getString("childId")
-            if (leaving != Tab.OVERVIEW.route && leavingChild != null &&
-                Tab.entries.any { it.route == leaving }
-            ) savedTabChild[leaving!!] = leavingChild
-        }
-    }
-    navController.navigate(route) {
-        popUpTo(startId) { saveState = true }
-        launchSingleTop = true
-        // ?app= opens one app's rule sheet: a fresh screen, not the saved one.
-        restoreState = restoresSavedTab(route, savedTabChild)
-    }
+internal fun navigateToTab(navController: NavController, route: String) {
+    navController.navigate(route) { popUpTo(HOME_ROUTE) }
 }
 
 /**

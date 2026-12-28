@@ -8,6 +8,8 @@ import com.shahaabapps.core.firebase.callSafely
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.diagnostics.DiagLevel
 import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.DAY_MS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,15 +67,15 @@ class DiagnosticsViewModel @Inject constructor(
             val children = childRepository.observeLinkedChildren(me).first()
             _state.value = _state.value.copy(
                 sources = listOf(
-                    DiagSource(THIS_PHONE, "This phone", null),
-                    DiagSource("me", "My account (all my phones)", me),
+                    DiagSource(THIS_PHONE, str(R.string.p_this_phone), null),
+                    DiagSource("me", str(R.string.p_my_account_all_my_phones), me),
                 ) + children.map { DiagSource(it.childId, "${it.profile.name.ifBlank { "Child" }}'s phone", it.childId) },
             )
         }
     }
 
     private fun localRows() = logger.recent().asReversed().map {
-        DiagRow(it.atMillis, it.level, "this phone", it.tag, it.message)
+        DiagRow(it.atMillis, it.level, str(R.string.p_this_phone_2), it.tag, it.message)
     }
 
     fun select(key: String) {
@@ -115,7 +117,7 @@ class DiagnosticsViewModel @Inject constructor(
             _state.value = _state.value.copy(
                 loading = false,
                 rows = result.getOrDefault(emptyList()),
-                error = result.exceptionOrNull()?.let { it.message ?: "Couldn't load diagnostics." },
+                error = result.exceptionOrNull()?.let { it.message ?: str(R.string.p_couldnt_load_diagnostics) },
             )
         }
     }
@@ -128,11 +130,11 @@ class DiagnosticsViewModel @Inject constructor(
     /** The list on screen as text, with full date and time, for Copy / Share. */
     fun exportText(): String {
         val s = _state.value
-        val label = s.sources.firstOrNull { it.key == s.selected }?.label ?: "This phone"
+        val label = s.sources.firstOrNull { it.key == s.selected }?.label ?: str(R.string.p_this_phone)
         val clock = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US)
         return buildString {
-            appendLine("Okiddo diagnostics: $label")
-            appendLine("exported ${clock.format(Date())}, ${s.rows.size} events (newest first)")
+            appendLine(str(R.string.p_okiddo_diagnostics_x, label))
+            appendLine(str(R.string.p_exported_x_x_events_newest_first, clock.format(Date()), s.rows.size))
             appendLine("----")
             s.rows.forEach { appendLine("${clock.format(Date(it.atMillis))}  ${it.level}  ${it.where}  [${it.tag}] ${it.message}") }
         }

@@ -37,10 +37,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.Avatar
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 
 /** Bottom-sheet child switcher: switch between children or add another. */
 @Composable
@@ -63,7 +65,7 @@ internal fun ChildSwitcherSheet(
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         Text(
-            "Your children",
+            str(R.string.p_your_children),
             fontFamily = AppFonts.display,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
@@ -110,7 +112,7 @@ internal fun ChildSwitcherSheet(
                         )
                     }
                     if (selected) {
-                        Icon(Icons.Filled.Check, contentDescription = "Current", tint = AppTheme.colors.accent)
+                        Icon(Icons.Filled.Check, contentDescription = str(R.string.p_current), tint = AppTheme.colors.accent)
                     }
                 }
             }
@@ -134,7 +136,7 @@ internal fun ChildSwitcherSheet(
                     Icon(Icons.Filled.Add, contentDescription = null, tint = AppTheme.colors.accent)
                 }
                 Spacer(Modifier.width(12.dp))
-                Text("Add child", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.p_add_child), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             }
         }
         Spacer(Modifier.height(Spacing.xs))
@@ -150,7 +152,7 @@ internal fun ChildSwitcherSheet(
         ) {
             Icon(Icons.Filled.Group, contentDescription = null, tint = AppTheme.colors.secondaryLabel)
             Spacer(Modifier.width(12.dp))
-            Text("Manage children", style = MaterialTheme.typography.bodyLarge, color = AppTheme.colors.secondaryLabel)
+            Text(str(R.string.p_manage_children), style = MaterialTheme.typography.bodyLarge, color = AppTheme.colors.secondaryLabel)
         }
         // App guide: the walk-through of every control
         Row(
@@ -164,7 +166,7 @@ internal fun ChildSwitcherSheet(
         ) {
             Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = AppTheme.colors.secondaryLabel)
             Spacer(Modifier.width(12.dp))
-            Text("App guide", style = MaterialTheme.typography.bodyLarge, color = AppTheme.colors.secondaryLabel)
+            Text(str(R.string.p_app_guide), style = MaterialTheme.typography.bodyLarge, color = AppTheme.colors.secondaryLabel)
         }
         // Settings
         Row(
@@ -178,7 +180,7 @@ internal fun ChildSwitcherSheet(
         ) {
             Icon(Icons.Filled.Settings, contentDescription = null, tint = AppTheme.colors.secondaryLabel)
             Spacer(Modifier.width(12.dp))
-            Text("Settings", style = MaterialTheme.typography.bodyLarge, color = AppTheme.colors.secondaryLabel)
+            Text(str(R.string.p_settings), style = MaterialTheme.typography.bodyLarge, color = AppTheme.colors.secondaryLabel)
         }
         // Sign out lives in Settings: it sat a thumb away from the child list here.
     }

@@ -12,9 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import com.shahaabapps.core.firebase.auth.BackupCodeStatus
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 // Small pieces of the two-factor screen.
 
@@ -23,19 +25,19 @@ import com.shahaabapps.core.ui.theme.Spacing
 internal fun BackupCodesCard(status: BackupCodeStatus?, onRegenerate: () -> Unit) {
     CupertinoCard {
         Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Text("Backup codes", style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
+            Text(str(R.string.p_backup_codes), style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
             val (text, warn) = when {
-                status == null -> "Checking…" to false
-                status.remaining == 0 -> "You have no backup codes. Get some, so you can still sign in if you lose your phone." to true
-                status.remaining <= 3 -> "${status.remaining} of ${status.total} left. Get a new set soon." to true
-                else -> "${status.remaining} of ${status.total} left. Each one signs you in once if you lose your authenticator." to false
+                status == null -> str(R.string.p_checking) to false
+                status.remaining == 0 -> str(R.string.p_you_have_no_backup_codes_get_some) to true
+                status.remaining <= 3 -> str(R.string.p_x_of_x_left_get_a_new_set_soon, status.remaining, status.total) to true
+                else -> str(R.string.p_x_of_x_left_each_one_signs_you_in, status.remaining, status.total) to false
             }
             Text(
                 text,
                 style = OkType.body,
                 color = if (warn) AppTheme.colors.destructive else AppTheme.colors.secondaryLabel,
             )
-            TextLink("Get new backup codes", onRegenerate)
+            TextLink(str(R.string.p_get_new_backup_codes), onRegenerate)
         }
     }
 }
@@ -61,7 +63,7 @@ internal fun ErrorText(text: String) =
 @Composable
 internal fun CancelLink(onClick: () -> Unit) =
     Text(
-        "Cancel",
+        str(R.string.p_cancel),
         style = OkType.body,
         color = AppTheme.colors.secondaryLabel,
         fontWeight = FontWeight.SemiBold,

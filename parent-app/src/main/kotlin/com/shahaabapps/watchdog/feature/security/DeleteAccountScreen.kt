@@ -18,9 +18,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.OkDangerButton
 import com.shahaabapps.core.ui.components.OkField
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.ui.OtpInput
 
 @Composable
@@ -35,7 +37,7 @@ fun DeleteAccountScreen(
             .fillMaxSize()
             .background(AppTheme.colors.groupedBackground),
     ) {
-        GuardianHeader(title = "Delete account", onBack = onBack)
+        GuardianHeader(title = str(R.string.p_delete_account), onBack = onBack)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -45,30 +47,28 @@ fun DeleteAccountScreen(
         ) {
             when (state.step) {
                 DeleteAccountStep.FORM -> {
-                    Text("This can't be undone", style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
+                    Text(str(R.string.p_this_cant_be_undone), style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
                     Text(
-                        "Your account, your sign-in and everything kept for it are deleted. A child only you supervise " +
-                            "is deleted too, with its rules, history, places and pictures, and Okiddo Kids on that phone stops " +
-                            "protecting it. A child another parent also supervises stays with them.",
+                        str(R.string.p_your_account_your_sign_in_and),
                         style = OkType.body,
                         color = AppTheme.colors.secondaryLabel,
                     )
-                    OkField("Your password", state.password, viewModel::onPassword, password = true)
-                    OkField("Type ${DeleteAccount.WORD} to confirm", state.typed, viewModel::onTyped)
+                    OkField(str(R.string.p_your_password), state.password, viewModel::onPassword, password = true)
+                    OkField(str(R.string.p_type_x_to_confirm, DeleteAccount.WORD), state.typed, viewModel::onTyped)
                     state.error?.let {
                         Text(it, style = OkType.body, color = AppTheme.colors.destructive)
                     }
                     OkDangerButton(
-                        text = if (state.busy) "Deleting…" else "Delete my account",
+                        text = if (state.busy) str(R.string.p_deleting) else str(R.string.p_delete_my_account),
                         onClick = viewModel::submit,
                         enabled = state.canSubmit,
                     )
                 }
 
                 DeleteAccountStep.CODE -> {
-                    Text("Enter your 6-digit code", style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
+                    Text(str(R.string.p_enter_your_6_digit_code), style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
                     Text(
-                        "It's in your authenticator app.",
+                        str(R.string.p_its_in_your_authenticator_app),
                         style = OkType.body,
                         color = AppTheme.colors.secondaryLabel,
                     )
@@ -81,7 +81,7 @@ fun DeleteAccountScreen(
                         Text(it, style = OkType.body, color = AppTheme.colors.destructive)
                     }
                     OkDangerButton(
-                        text = if (state.busy) "Deleting…" else "Delete my account",
+                        text = if (state.busy) str(R.string.p_deleting) else str(R.string.p_delete_my_account),
                         onClick = viewModel::submitCode,
                         enabled = state.code.length == 6 && !state.busy,
                     )

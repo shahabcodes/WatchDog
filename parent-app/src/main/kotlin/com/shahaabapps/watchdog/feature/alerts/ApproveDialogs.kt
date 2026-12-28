@@ -39,8 +39,10 @@ import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.ConfirmDialog
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.AskText
 
 /**
@@ -57,16 +59,16 @@ internal fun ApproveDialogs(request: TimeRequest, viewModel: AlertsViewModel, on
             onDismiss = onDone,
         )
         ApproveFlow.LIFT_HOURS -> ConfirmDialog(
-            title = "Remove the set hours?",
+            title = str(R.string.p_remove_the_set_hours),
             message = liftHoursMessage(req.appLabel),
-            confirmText = "Remove hours",
+            confirmText = str(R.string.p_remove_hours),
             onConfirm = { viewModel.liftHours(req); onDone() },
             onDismiss = onDone,
         )
         ApproveFlow.ALLOW_INSTALL -> ConfirmDialog(
-            title = "Allow this install?",
+            title = str(R.string.p_allow_this_install),
             message = allowInstallMessage(req.appLabel, req.phone, req.appPackage),
-            confirmText = "Allow",
+            confirmText = str(R.string.p_allow),
             onConfirm = { viewModel.allowInstall(req); onDone() },
             onDismiss = onDone,
         )
@@ -91,9 +93,9 @@ private fun ApproveSupervisedDialog(
     var every by remember { mutableIntStateOf(DEFAULT_WATCH_EVERY_SECONDS) }
     AppDialog(
         onDismiss = onDismiss,
-        title = "Allow it with screenshots?",
+        title = str(R.string.p_allow_it_with_screenshots),
         icon = Icons.Filled.CheckCircle,
-        confirmText = "Allow with screenshots",
+        confirmText = str(R.string.p_allow_with_screenshots),
         onConfirm = { onApprove(every) },
     ) {
         Text(
@@ -143,7 +145,7 @@ private fun ApproveRequestDialog(
 
     AppDialog(
         onDismiss = onDismiss,
-        title = if (lasting) "How should it be allowed?" else "Allow for how long?",
+        title = if (lasting) str(R.string.p_how_should_it_be_allowed) else str(R.string.p_allow_for_how_long),
         confirmText = approveConfirmText(choice),
         confirmEnabled = choice != Grant.Until || untilMinute != null,
         onConfirm = {
@@ -168,14 +170,14 @@ private fun ApproveRequestDialog(
         ) {
             durations.forEach { m ->
                 OptionRow(
-                    label = if (lasting) "For ${AskText.duration(m)}" else AskText.duration(m),
-                    detail = if (m == asked) "What they asked for" else null,
+                    label = if (lasting) str(R.string.p_for_x, AskText.duration(m)) else AskText.duration(m),
+                    detail = if (m == asked) str(R.string.p_what_they_asked_for) else null,
                     selected = choice == Grant.For(m),
                 ) { choice = Grant.For(m) }
             }
             OptionRow(
-                label = untilMinute?.let { "Until ${clockLabel(it)}" } ?: "Until a time…",
-                detail = if (untilMinute != null && choice == Grant.Until) "Tap to change the time" else null,
+                label = untilMinute?.let { str(R.string.p_until_x, clockLabel(it)) } ?: str(R.string.p_until_a_time),
+                detail = if (untilMinute != null && choice == Grant.Until) str(R.string.p_tap_to_change_the_time) else null,
                 selected = choice == Grant.Until,
             ) {
                 if (choice == Grant.Until || untilMinute == null) pickTime = true
@@ -183,13 +185,13 @@ private fun ApproveRequestDialog(
             }
             if (lasting) {
                 OptionRow(
-                    label = "Always",
-                    detail = "Opened for good, no screenshots. Any limits or hours still apply.",
+                    label = str(R.string.p_always),
+                    detail = str(R.string.p_opened_for_good_no_screenshots_any),
                     selected = choice == Grant.Always,
                 ) { choice = Grant.Always }
                 OptionRow(
-                    label = "With screenshots",
-                    detail = "Opened, and you get screenshots while it's in use.",
+                    label = str(R.string.p_with_screenshots),
+                    detail = str(R.string.p_opened_and_you_get_screenshots),
                     selected = choice == Grant.Supervised,
                 ) { choice = Grant.Supervised }
                 if (choice == Grant.Supervised) {
@@ -204,8 +206,8 @@ private fun ApproveRequestDialog(
         val state = rememberTimePickerState(initialHour = initial / 60, initialMinute = initial % 60, is24Hour = false)
         AppDialog(
             onDismiss = { pickTime = false },
-            title = "Available until",
-            confirmText = "Set",
+            title = str(R.string.p_available_until),
+            confirmText = str(R.string.p_set),
             onConfirm = { untilMinute = state.hour * 60 + state.minute; pickTime = false },
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

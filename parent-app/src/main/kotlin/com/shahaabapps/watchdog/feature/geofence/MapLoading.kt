@@ -42,8 +42,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.OpenFreeMapController
 import kotlinx.coroutines.delay
 
@@ -130,13 +132,13 @@ internal fun MapLoadingCover(controller: OpenFreeMapController, modifier: Modifi
                     }
                     Column(modifier = Modifier.padding(start = if (slow) 0.dp else Spacing.sm)) {
                         Text(
-                            if (slow) "The map can't load right now" else "Loading map…",
+                            if (slow) str(R.string.p_the_map_cant_load_right_now) else str(R.string.p_loading_map),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         if (slow) {
                             Text(
-                                "Check the connection. Places and the location still update.",
+                                str(R.string.p_check_the_connection_places_and),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AppTheme.colors.secondaryLabel,
                             )

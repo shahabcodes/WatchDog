@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.CelebrationHost
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.shield.enforcement.GrantPass
@@ -77,7 +78,7 @@ class MainActivity : ComponentActivity() {
         // "Lock Shield's settings" would bounce the page that grants it.
         GrantPass.open(this, permission)
         runCatching { startActivity(PermissionNavigator.intentFor(this, permission)) }
-        Toast.makeText(this, "Please turn on ${PermissionNavigator.label(permission)}", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, str(R.string.k_please_turn_on_x, PermissionNavigator.label(permission)), Toast.LENGTH_LONG).show()
     }
 }
 

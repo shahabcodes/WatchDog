@@ -1,7 +1,9 @@
 package com.shahaabapps.shield.feature.kid
 
 import com.shahaabapps.core.model.TimeWindow
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.MINUTES_PER_HOUR
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.SECONDS_PER_MINUTE
 import com.shahaabapps.shield.feature.rules.clock
 
@@ -27,7 +29,7 @@ internal fun hoursText(windows: List<TimeWindow>): String =
 
 /** How often a watched app is screenshotted, in the child's words. */
 internal fun watchOften(seconds: Int): String = when {
-    seconds >= MINUTES_WORDING_FROM_SECONDS -> "about every ${seconds / SECONDS_PER_MINUTE} minutes"
-    seconds >= SECONDS_PER_MINUTE -> "about once a minute"
-    else -> "about ${SECONDS_PER_MINUTE / seconds} times a minute"
+    seconds >= MINUTES_WORDING_FROM_SECONDS -> str(R.string.k_about_every_x_minutes, seconds / SECONDS_PER_MINUTE)
+    seconds >= SECONDS_PER_MINUTE -> str(R.string.k_about_once_a_minute)
+    else -> str(R.string.k_about_x_times_a_minute, SECONDS_PER_MINUTE / seconds)
 }

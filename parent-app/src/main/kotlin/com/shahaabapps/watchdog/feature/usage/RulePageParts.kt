@@ -36,8 +36,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
 import com.shahaabapps.watchdog.ui.PawLoading
 import kotlinx.coroutines.delay
@@ -53,10 +55,10 @@ internal fun RuleLoading() {
         delay(SLOW_AFTER_MS)
         slow = true
     }
-    PawLoading(label = "Loading this app's rule…")
+    PawLoading(label = str(R.string.p_loading_this_apps_rule))
     if (slow) {
         Text(
-            "This is taking a while. Check your connection; the rule can be changed once it has loaded.",
+            str(R.string.p_this_is_taking_a_while_check_your),
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
             textAlign = TextAlign.Center,
@@ -80,7 +82,7 @@ internal fun ScreenshotsRow(value: String, onClick: () -> Unit) {
             modifier = Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp),
         ) {
             Icon(Icons.Filled.Visibility, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(20.dp))
-            Text("Screenshots", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(str(R.string.p_screenshots), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             Text(
                 value,
                 style = MaterialTheme.typography.bodySmall,
@@ -96,7 +98,7 @@ internal fun ScreenshotsRow(value: String, onClick: () -> Unit) {
 /** A small "?" that opens the longer explanation of [about]. */
 @Composable
 internal fun HelpMark(onClick: () -> Unit, about: String, modifier: Modifier = Modifier) {
-    IconButton(onClick = onClick, modifier = modifier.semantics { contentDescription = "What is $about?" }) {
+    IconButton(onClick = onClick, modifier = modifier.semantics { contentDescription = str(R.string.p_what_is_x, about) }) {
         Icon(
             Icons.AutoMirrored.Filled.HelpOutline,
             contentDescription = null,
@@ -121,9 +123,9 @@ internal fun RuleFooter(notice: RuleNotice?, onUndo: (RuleNotice) -> Unit, modif
             Text(
                 // A child with several devices: the rule is shared, the minutes are not.
                 if (LocalDeviceSwitch.current != null) {
-                    "Changes save as you tap, for every device. Each device counts its own time."
+                    str(R.string.p_changes_save_as_you_tap_for_every)
                 } else {
-                    "Changes save as you tap. Hold a tile for a short “what is this?”."
+                    str(R.string.p_changes_save_as_you_tap_hold_a)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
@@ -143,7 +145,7 @@ internal fun RuleFooter(notice: RuleNotice?, onUndo: (RuleNotice) -> Unit, modif
             )
             if (notice.undo != null) {
                 TextButton(onClick = { onUndo(notice) }) {
-                    Text("Undo", color = AppTheme.colors.accent, fontWeight = FontWeight.SemiBold)
+                    Text(str(R.string.p_undo), color = AppTheme.colors.accent, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

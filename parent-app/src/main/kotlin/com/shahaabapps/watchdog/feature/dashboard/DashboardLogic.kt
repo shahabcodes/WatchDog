@@ -1,6 +1,8 @@
 package com.shahaabapps.watchdog.feature.dashboard
 
 import com.shahaabapps.core.model.PairingData
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.MINUTE_MS
 
 /** Pure decisions behind [DashboardViewModel] and [ChildRestore]. */
@@ -10,9 +12,9 @@ import com.shahaabapps.watchdog.util.MINUTE_MS
  * can. [expectedChildId], when given, guards against scanning the wrong device's code.
  */
 internal fun verifyQrProblem(pairing: PairingData?, expectedChildId: String?): String? = when {
-    pairing == null -> "That isn't a valid pairing code."
-    expectedChildId != null && pairing.childId != expectedChildId -> "That code is for a different device."
-    pairing.childPublicKey == null -> "This device's app is out of date — update Okiddo Kids, then try again."
+    pairing == null -> str(R.string.p_that_isnt_a_valid_pairing_code)
+    expectedChildId != null && pairing.childId != expectedChildId -> str(R.string.p_that_code_is_for_a_different)
+    pairing.childPublicKey == null -> str(R.string.p_this_devices_app_is_out_of_date)
     else -> null
 }
 

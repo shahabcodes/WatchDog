@@ -17,8 +17,10 @@ import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.components.OkSkyPage
 import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.security.DeleteAccountScreen
 
 /**
@@ -39,23 +41,23 @@ fun PaywallScreen(viewModel: PaywallViewModel) {
     }
 
     OkSkyPage(
-        title = "Subscribe to Okiddo",
-        subtitle = "See your child's phone, change rules, answer asks and get alerts, on all your phones and for every child.",
+        title = str(R.string.p_subscribe_to_okiddo),
+        subtitle = str(R.string.p_see_your_childs_phone_change_rules),
         onBack = null,
     ) {
         Text(
-            "Until then, Okiddo Kids keeps applying the rules you already set on your child's phone. Nothing is switched off.",
+            str(R.string.p_until_then_okiddo_kids_keeps),
             style = OkType.body,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.fillMaxWidth(),
         )
         CupertinoPrimaryButton(
-            text = price?.let { "Subscribe \u00b7 $it" } ?: "Subscribe",
+            text = price?.let { str(R.string.p_subscribe_x, it) } ?: str(R.string.p_subscribe),
             onClick = { (context as? Activity)?.let(viewModel::subscribe) },
             enabled = !busy,
         )
         Text(
-            "Paid through Google Play. It renews until you cancel, which you can do at any time in Google Play.",
+            str(R.string.p_paid_through_google_play_it_renews),
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.fillMaxWidth(),
@@ -63,12 +65,14 @@ fun PaywallScreen(viewModel: PaywallViewModel) {
         message?.let {
             Text(it, style = OkType.body, color = AppTheme.colors.destructive, modifier = Modifier.fillMaxWidth())
         }
-        OkSoftButton(if (busy) "Checking\u2026" else "Restore purchase", onClick = { viewModel.refresh(byHand = true) }, enabled = !busy)
+        OkSoftButton(if (busy) str(R.string.p_checking) else str(
+            R.string.p_restore_purchase,
+        ), onClick = { viewModel.refresh(byHand = true) }, enabled = !busy)
         OkSoftButton(
-            "Manage in Google Play",
+            str(R.string.p_manage_in_google_play),
             onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Subscription.MANAGE_URL))) } },
         )
-        OkSoftButton("Sign out", onClick = viewModel::signOut)
-        CupertinoTextButton("Delete account", onClick = { deleting = true }, destructive = true)
+        OkSoftButton(str(R.string.p_sign_out), onClick = viewModel::signOut)
+        CupertinoTextButton(str(R.string.p_delete_account), onClick = { deleting = true }, destructive = true)
     }
 }

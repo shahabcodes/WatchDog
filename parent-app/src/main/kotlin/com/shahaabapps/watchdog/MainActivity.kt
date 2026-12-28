@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
@@ -28,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.CelebrationHost
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.billing.PaywallScreen
 import com.shahaabapps.watchdog.billing.PaywallViewModel
@@ -47,6 +49,11 @@ class MainActivity : ComponentActivity() {
     // A pending request deep-link parsed from a notification tap / action button.
     // Read inside setContent (snapshot state) and cleared once handled.
     private val pendingDeepLink = mutableStateOf<RequestDeepLink?>(null)
+
+    // The language chosen in Settings, and its reading direction, for every screen.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppText.wrap(newBase))
+    }
 
     // Phones stay upright: every screen is a tall column under a map hero with a
     // floating tab bar, and in landscape the hero and bar leave almost no room for

@@ -56,10 +56,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 
 /**
@@ -124,7 +126,9 @@ internal fun HistorySheet(
                     .fillMaxWidth()
                     .tourTarget("today.sheet")
                     .clip(RoundedCornerShape(10.dp))
-                    .clickable(onClickLabel = if (expanded) "Hide stops" else "Show stops") { expanded = !expanded }
+                    .clickable(onClickLabel = if (expanded) str(
+                        R.string.p_hide_stops,
+                    ) else str(R.string.p_show_stops)) { expanded = !expanded }
                     .heightIn(min = 48.dp)
                     .padding(top = Spacing.sm),
             ) {
@@ -138,7 +142,7 @@ internal fun HistorySheet(
                 )
                 Icon(
                     Icons.Filled.ExpandMore,
-                    contentDescription = if (expanded) "Collapse" else "Expand",
+                    contentDescription = if (expanded) str(R.string.p_collapse) else str(R.string.p_expand),
                     tint = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.padding(start = 6.dp).rotate(chevronRotation),
                 )
@@ -174,7 +178,7 @@ internal fun HistorySheet(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (playing) "Pause" else "Play",
+                            contentDescription = if (playing) str(R.string.p_pause) else str(R.string.p_play),
                             tint = Color.White.copy(alpha = if (hasTrail) 1f else 0.4f),
                             modifier = Modifier.size(16.dp),
                         )
@@ -223,7 +227,7 @@ internal fun HistorySheet(
                 ) {
                     // Off at the ends: nothing before the first stop or after the last.
                     val at = progress.value
-                    StepButton(Icons.Filled.SkipPrevious, "Previous stop", enabled = hasStopBefore(stopFractions, at)) {
+                    StepButton(Icons.Filled.SkipPrevious, str(R.string.p_previous_stop), enabled = hasStopBefore(stopFractions, at)) {
                         onScrub(previousStopFraction(stopFractions, progress.value))
                     }
                     // A 48dp segmented control, so the unselected speeds don't look disabled;
@@ -254,7 +258,7 @@ internal fun HistorySheet(
                             }
                         }
                     }
-                    StepButton(Icons.Filled.SkipNext, "Next stop", enabled = hasStopAfter(stopFractions, at)) {
+                    StepButton(Icons.Filled.SkipNext, str(R.string.p_next_stop), enabled = hasStopAfter(stopFractions, at)) {
                         onScrub(nextStopFraction(stopFractions, progress.value))
                     }
                 }
@@ -273,7 +277,7 @@ internal fun HistorySheet(
             if (expanded) {
                 if (stops.isEmpty()) {
                     Text(
-                        "No stops recorded for this window. Pick another day or widen the time range.",
+                        str(R.string.p_no_stops_recorded_for_this_window),
                         style = MaterialTheme.typography.bodyMedium,
                         color = AppTheme.colors.secondaryLabel,
                         modifier = Modifier.padding(vertical = Spacing.sm),

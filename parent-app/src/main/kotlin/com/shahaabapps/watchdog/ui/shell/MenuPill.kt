@@ -54,11 +54,13 @@ import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 
 /** One place the menu leads to. [color] tints its icon; null is the quiet grey of Settings. */
 internal class MenuEntry(
@@ -95,15 +97,15 @@ internal fun MenuPill(open: Boolean, waiting: Int, onToggle: () -> Unit, modifie
                     .background(fill)
                     .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onToggle)
                     .semantics {
-                        stateDescription = if (open) "Open" else "Closed"
-                        if (waiting > 0 && !open) contentDescription = "Menu, $waiting waiting for an answer"
+                        stateDescription = if (open) "Open" else str(R.string.p_closed)
+                        if (waiting > 0 && !open) contentDescription = str(R.string.p_menu_x_waiting_for_an_answer, waiting)
                     }
                     .heightIn(min = 56.dp)
                     .padding(horizontal = 24.dp),
             ) {
                 Icon(if (open) OkIcons.Close else OkIcons.Menu, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(if (open) "Close" else "Menu", style = OkType.button.copy(fontSize = 17.sp), color = ink)
+                Text(if (open) str(R.string.p_close) else str(R.string.p_menu), style = OkType.button.copy(fontSize = 17.sp), color = ink)
             }
             if (waiting > 0 && !open) CountBadge(waiting, Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-6).dp))
         }
@@ -145,7 +147,7 @@ internal fun BoxScope.MenuCard(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClickLabel = "Close the menu",
+                    onClickLabel = str(R.string.p_close_the_menu),
                     onClick = onClose,
                 ),
         )
@@ -220,7 +222,7 @@ private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier) {
                 .background(fill)
                 .then(if (entry.current) Modifier.border(BorderStroke(2.5.dp, AppTheme.colors.primary), shape) else Modifier)
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = entry.open)
-                .semantics { if (entry.current) stateDescription = "You are here" }
+                .semantics { if (entry.current) stateDescription = str(R.string.p_you_are_here) }
                 .padding(horizontal = 13.dp, vertical = 10.dp),
         ) {
             Icon(entry.icon, contentDescription = null, tint = ink, modifier = Modifier.size(31.dp))

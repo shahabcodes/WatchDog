@@ -6,6 +6,8 @@ import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.auth.PasswordRule
 import com.shahaabapps.core.firebase.auth.SignInOutcome
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.TOTP_CODE_LENGTH
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,7 +58,7 @@ class ChangePasswordViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = authRepository.reauthenticate(s.current)) {
                 is AppResult.Failure -> _uiState.update {
-                    it.copy(busy = false, error = "Your current password is incorrect.")
+                    it.copy(busy = false, error = str(R.string.p_your_current_password_is_incorrect))
                 }
                 is AppResult.Success -> when (r.data) {
                     is SignInOutcome.Success -> change()
@@ -75,7 +77,7 @@ class ChangePasswordViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = authRepository.resolveMfa(s.code)) {
                 is AppResult.Success -> change()
-                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: "Incorrect code") }
+                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(R.string.p_incorrect_code)) }
             }
         }
     }
@@ -89,7 +91,7 @@ class ChangePasswordViewModel @Inject constructor(
                 it.copy(
                     busy = false,
                     step = ChangePasswordStep.FORM,
-                    error = PasswordRule.friendlyError(r.error) ?: r.error.message ?: "Couldn't change your password",
+                    error = PasswordRule.friendlyError(r.error) ?: r.error.message ?: str(R.string.p_couldnt_change_your_password),
                 )
             }
         }

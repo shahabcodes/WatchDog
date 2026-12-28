@@ -23,6 +23,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.firebase.child.ChildRepository
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +54,7 @@ class SupervisedByViewModel @Inject constructor(
         viewModelScope.launch {
             val r = childRepository.linkedParentInfo()
             if (r is AppResult.Success) {
-                val list = r.data.map { it.email.ifBlank { "A parent account (no email)" } }
+                val list = r.data.map { it.email.ifBlank { str(R.string.k_a_parent_account_no_email) } }
                 _emails.value = list
                 prefs.edit().putString(KEY, list.joinToString("\n")).apply()
             }
@@ -77,15 +79,15 @@ fun SupervisedByCard(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cardColor).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("SUPERVISED BY", color = mutedColor, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text(str(R.string.k_supervised_by), color = mutedColor, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         val list = emails
         when {
-            list == null -> Text("Checking…", color = mutedColor, fontSize = 14.sp)
-            list.isEmpty() -> Text("No parent is linked.", color = mutedColor, fontSize = 14.sp)
+            list == null -> Text(str(R.string.k_checking), color = mutedColor, fontSize = 14.sp)
+            list.isEmpty() -> Text(str(R.string.k_no_parent_is_linked), color = mutedColor, fontSize = 14.sp)
             else -> list.forEach { Text(it, color = titleColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
         }
         Text(
-            "If you don't recognise an account here, tell a parent.",
+            str(R.string.k_if_you_dont_recognise_an_account),
             color = mutedColor,
             fontSize = 12.sp,
         )

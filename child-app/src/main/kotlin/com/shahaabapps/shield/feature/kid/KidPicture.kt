@@ -22,7 +22,9 @@ import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.ChildCharacter
 import com.shahaabapps.core.ui.components.OkChoiceTile
 import com.shahaabapps.core.ui.components.OkSheet
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.ui.isAppDark
 
 /**
@@ -57,9 +59,9 @@ internal fun KidPictureSheet(
     onDismiss: () -> Unit,
 ) {
     val color = kidColorOf(childId)
-    OkSheet("My picture", onDismiss) {
+    OkSheet(str(R.string.k_my_picture), onDismiss) {
         Text(
-            "Who looks like you?",
+            str(R.string.k_who_looks_like_you),
             style = OkType.body,
             color = kidColors.muted,
             modifier = Modifier.padding(bottom = 10.dp),
@@ -71,7 +73,10 @@ internal fun KidPictureSheet(
                         OkChoiceTile(
                             selected = character == current,
                             onClick = { onPick(character) },
-                            modifier = Modifier.weight(1f).semantics { contentDescription = "Character ${character.ordinal + 1}" },
+                            modifier = Modifier.weight(1f).semantics { contentDescription = str(
+                                R.string.k_character_x,
+                                character.ordinal + 1,
+                            ) },
                         ) {
                             Image(
                                 painter = painterResource(character.picture),
@@ -84,8 +89,8 @@ internal fun KidPictureSheet(
             }
         }
         Text(
-            if (hasPhoto) "Your parent chose a photo of you, so it shows instead."
-            else "A parent can set a real photo of you in Okiddo. It shows here too.",
+            if (hasPhoto) str(R.string.k_your_parent_chose_a_photo_of_you)
+            else str(R.string.k_a_parent_can_set_a_real_photo_of),
             style = OkType.small,
             color = kidColors.muted,
             modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),

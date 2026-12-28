@@ -14,8 +14,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoTextField
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 @Composable
 internal fun RingEditor(onRing: (message: String) -> Unit) {
@@ -24,18 +26,17 @@ internal fun RingEditor(onRing: (message: String) -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text("Ring device", style = MaterialTheme.typography.headlineMedium)
+        Text(str(R.string.p_ring_device), style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Plays a loud alarm on the child's phone and shows your message, even if the phone is on silent. They can stop it with the " +
-                "volume or power button.",
+            str(R.string.p_plays_a_loud_alarm_on_the_childs),
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
         )
         CupertinoTextField(
             value = message,
             onValueChange = { message = it },
-            placeholder = "Message (e.g. Call me now)",
+            placeholder = str(R.string.p_message_e_g_call_me_now),
         )
-        CupertinoPrimaryButton(text = "Ring now", onClick = { onRing(message) })
+        CupertinoPrimaryButton(text = str(R.string.p_ring_now), onClick = { onRing(message) })
     }
 }

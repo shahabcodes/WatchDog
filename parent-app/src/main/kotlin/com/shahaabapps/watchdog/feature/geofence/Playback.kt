@@ -2,6 +2,8 @@ package com.shahaabapps.watchdog.feature.geofence
 
 import com.shahaabapps.core.model.GeoMath
 import com.shahaabapps.core.model.TrailPoint
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import com.shahaabapps.watchdog.util.METERS_PER_KM
 import kotlin.math.abs
@@ -108,7 +110,7 @@ internal fun hasStopAfter(fractions: List<Float>, current: Float): Boolean =
 
 /** What TalkBack says for a playback speed: "Normal speed", "2 times speed". */
 internal fun speedDescription(speed: Float): String =
-    if (speed == 1f) "Normal speed" else "${speed.toInt()} times speed"
+    if (speed == 1f) str(R.string.p_normal_speed) else str(R.string.p_x_times_speed, speed.toInt())
 
 /** The playback moment for a 0..1 [progress] through the day's [rangeMs]. */
 internal fun playbackTime(startMs: Long, progress: Float, rangeMs: Long): Long =

@@ -11,7 +11,9 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.OkChoiceDot
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 // Rows of the Protection sheet: the pop-up blocking picker and alert switches.
 
@@ -26,17 +28,17 @@ internal fun MultiWindowBlockPicker(
 ) {
     val options = listOf(
         // "Off — apps can open in a pop-up" read as the opposite of what Off meant.
-        Triple(MultiWindowBlock.OFF, "Allow pop-ups",
-            "Apps can open in a pop-up, split screen or picture-in-picture."),
-        Triple(MultiWindowBlock.FOCUS, "Block during Focus times",
-            "During Bedtime and School, any app opened that way is covered and closed."),
-        Triple(MultiWindowBlock.ALWAYS, "Always block",
-            "Any app opened that way is covered and closed. Calls still work."),
+        Triple(MultiWindowBlock.OFF, str(R.string.p_allow_pop_ups),
+            str(R.string.p_apps_can_open_in_a_pop_up_split)),
+        Triple(MultiWindowBlock.FOCUS, str(R.string.p_block_during_focus_times),
+            str(R.string.p_during_bedtime_and_school_any_app)),
+        Triple(MultiWindowBlock.ALWAYS, str(R.string.p_always_block),
+            str(R.string.p_any_app_opened_that_way_is_covered)),
     )
     Column {
         // Same heading style as "New apps" and "Alerts" in this sheet.
         Text(
-            "Pop-up and split-screen view",
+            str(R.string.p_pop_up_and_split_screen_view),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = Spacing.xs),
         )

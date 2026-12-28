@@ -30,6 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.shahaabapps.core.ui.R
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 
 /**
@@ -47,7 +49,7 @@ fun AppDialog(
     confirmText: String? = null,
     onConfirm: (() -> Unit)? = null,
     confirmEnabled: Boolean = true,
-    dismissText: String? = "Cancel",
+    dismissText: String? = str(R.string.ui_cancel),
     dismissOnOutsideTouch: Boolean = true,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {

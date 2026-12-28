@@ -8,6 +8,8 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 import com.shahaabapps.watchdog.util.MINUTE_MS
@@ -45,7 +47,7 @@ internal fun saveToGallery(context: Context, shot: LocalShot) {
     val ok = writeToGallery(context, shot)
     Toast.makeText(
         context,
-        if (ok) "Saved to gallery" else "Couldn't save to gallery",
+        if (ok) str(R.string.p_saved_to_gallery) else str(R.string.p_couldnt_save_to_gallery),
         Toast.LENGTH_SHORT,
     ).show()
 }
@@ -54,7 +56,7 @@ internal fun saveAllToGallery(context: Context, shots: List<LocalShot>) {
     val saved = shots.count { writeToGallery(context, it) }
     Toast.makeText(
         context,
-        if (saved > 0) "Saved $saved of ${shots.size} to gallery" else "Couldn't save to gallery",
+        if (saved > 0) str(R.string.p_saved_x_of_x_to_gallery, saved, shots.size) else str(R.string.p_couldnt_save_to_gallery),
         Toast.LENGTH_SHORT,
     ).show()
 }
@@ -67,7 +69,7 @@ internal fun shareLocalShot(context: Context, shot: LocalShot) {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(intent, "Share screenshot").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent.createChooser(intent, str(R.string.p_share_screenshot)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
 
@@ -77,8 +79,8 @@ internal fun relativeTime(millis: Long, nowMillis: Long = System.currentTimeMill
     val mins = (nowMillis - millis) / MINUTE_MS
     return when {
         mins < 1 -> "just now"
-        mins < MINUTES_PER_HOUR -> "${mins}m ago"
-        mins < MINUTES_PER_DAY -> "${mins / MINUTES_PER_HOUR}h ago"
-        else -> "${mins / MINUTES_PER_DAY}d ago"
+        mins < MINUTES_PER_HOUR -> str(R.string.p_x_m_ago, mins)
+        mins < MINUTES_PER_DAY -> str(R.string.p_x_h_ago_2, mins / MINUTES_PER_HOUR)
+        else -> str(R.string.p_x_d_ago_2, mins / MINUTES_PER_DAY)
     }
 }

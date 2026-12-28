@@ -51,10 +51,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.OkField
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,7 +99,7 @@ fun ProfileSetupScreen(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Text(
-            "Your profile",
+            str(R.string.p_your_profile),
             style = OkType.pageTitle,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.semantics { heading() },
@@ -119,7 +121,7 @@ fun ProfileSetupScreen(
                 if (state.photoUrl != null) {
                     AsyncImage(
                         model = state.photoUrl,
-                        contentDescription = "Profile photo",
+                        contentDescription = str(R.string.p_profile_photo),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -133,14 +135,14 @@ fun ProfileSetupScreen(
                 }
             }
             Text(
-                text = if (state.isUploadingPhoto) "Uploading\u2026" else "Tap to add a photo",
+                text = if (state.isUploadingPhoto) str(R.string.p_uploading) else str(R.string.p_tap_to_add_a_photo),
                 style = OkType.label,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(start = Spacing.md),
             )
         }
 
-        OkField("Name", state.name, viewModel::onNameChange)
+        OkField(str(R.string.p_name), state.name, viewModel::onNameChange)
         DateRow(dateOfBirthMillis = state.dateOfBirthMillis, onClick = { showDatePicker = true })
 
         if (state.errorMessage != null) {
@@ -149,7 +151,7 @@ fun ProfileSetupScreen(
 
         Spacer(Modifier.height(Spacing.sm))
         CupertinoPrimaryButton(
-            text = if (state.isSaving) "Saving\u2026" else "Continue",
+            text = if (state.isSaving) str(R.string.p_saving) else str(R.string.p_t_continue),
             onClick = { viewModel.save(onSaved) },
             enabled = state.canSave,
         )
@@ -165,10 +167,10 @@ fun ProfileSetupScreen(
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let(viewModel::onDateOfBirthSelected)
                     showDatePicker = false
-                }) { Text("Done") }
+                }) { Text(str(R.string.p_done)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                TextButton(onClick = { showDatePicker = false }) { Text(str(R.string.p_cancel)) }
             },
         ) {
             DatePicker(state = datePickerState)
@@ -183,9 +185,9 @@ private fun DateRow(
 ) {
     val formatter = remember { SimpleDateFormat("MMMM d, yyyy", Locale.getDefault()) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Date of birth", style = OkType.small, color = MaterialTheme.colorScheme.onSurface)
+        Text(str(R.string.p_date_of_birth), style = OkType.small, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            text = dateOfBirthMillis?.let { formatter.format(Date(it)) } ?: "Choose a date",
+            text = dateOfBirthMillis?.let { formatter.format(Date(it)) } ?: str(R.string.p_choose_a_date),
             style = OkType.body,
             color = if (dateOfBirthMillis == null) AppTheme.colors.secondaryLabel else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier

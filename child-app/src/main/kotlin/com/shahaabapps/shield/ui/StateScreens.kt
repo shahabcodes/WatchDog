@@ -18,9 +18,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 
 /** Remembers that this phone finished setup once, so later launches don't say "Setting up". */
 object ShieldLaunches {
@@ -44,7 +46,7 @@ fun LoadingScreen(modifier: Modifier = Modifier, firstRun: Boolean = true) {
     ) {
         AppLoader(size = 46.dp)
         Text(
-            text = if (firstRun) "Setting up Okiddo Kids…" else "Loading…",
+            text = if (firstRun) str(R.string.k_setting_up_okiddo_kids) else str(R.string.k_loading),
             style = OkType.body,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(top = Spacing.md),
@@ -72,7 +74,7 @@ fun ErrorScreen(
             modifier = Modifier.size(56.dp),
         )
         Text(
-            text = "Can't connect",
+            text = str(R.string.k_cant_connect),
             style = OkType.sheetTitle,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(top = Spacing.md),
@@ -84,6 +86,6 @@ fun ErrorScreen(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = Spacing.sm, bottom = Spacing.lg),
         )
-        CupertinoPrimaryButton(text = "Try again", onClick = onRetry)
+        CupertinoPrimaryButton(text = str(R.string.k_try_again), onClick = onRetry)
     }
 }

@@ -8,6 +8,8 @@ import com.shahaabapps.core.firebase.child.KidDirectory
 import com.shahaabapps.core.firebase.childlock.ChildLockRepository
 import com.shahaabapps.core.model.ChildLock
 import com.shahaabapps.core.model.ChildLocks
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +50,7 @@ class ChildLocksViewModel @Inject constructor(
             combine(
                 phones.map { phone ->
                     repository.observe(phone).map { list ->
-                        val label = if (phones.size > 1) kids.labelOf(phone).ifBlank { "Another phone" } else ""
+                        val label = if (phones.size > 1) kids.labelOf(phone).ifBlank { str(R.string.p_another_phone) } else ""
                         ChildLocks.rows(list).map { PhoneLock(phone, label, it.lock, it.ids) }
                     }
                 },
@@ -63,7 +65,7 @@ class ChildLocksViewModel @Inject constructor(
         viewModelScope.launch {
             // Every restriction behind the row: removing only the newest would leave the older one on.
             val failed = item.ids.map { repository.remove(item.childId, it) }.any { it is AppResult.Failure }
-            if (failed) _error.value = "Couldn't remove it. Check the internet connection and try again."
+            if (failed) _error.value = str(R.string.p_couldnt_remove_it_check_the)
         }
     }
 

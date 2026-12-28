@@ -21,8 +21,10 @@ import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoSwitch
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 /**
  * Check pictures: its switch, and with it on, how strict the check is and how
@@ -43,7 +45,7 @@ internal fun PicturesBox(
     var hold by remember { mutableIntStateOf(holdMinutes) }
 
     RuleBox(
-        title = "Check pictures",
+        title = str(R.string.p_check_pictures),
         onDismiss = onDismiss,
         onHelp = onHelp,
         line = ruleHelpLine(RuleHelp.PICTURES, ""),
@@ -51,12 +53,12 @@ internal fun PicturesBox(
             CupertinoSwitch(
                 checked = checking,
                 onCheckedChange = { checking = it },
-                modifier = Modifier.semantics { contentDescription = "Check pictures" },
+                modifier = Modifier.semantics { contentDescription = str(R.string.p_check_pictures) },
             )
         },
     ) {
         if (checking) {
-            BoxLabel("How strict")
+            BoxLabel(str(R.string.p_how_strict))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.selectableGroup()) {
                 PictureCheck.LEVELS.forEach { (value, text) ->
                     RuleChip(
@@ -72,7 +74,7 @@ internal fun PicturesBox(
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )
-            BoxLabel("How long closed")
+            BoxLabel(str(R.string.p_how_long_closed))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.selectableGroup()) {
                 // A time set on the phone that isn't one of the choices still shows as picked.
                 (PictureCheck.HOLD_OPTIONS + hold).distinct().sorted().forEach { minutes ->
@@ -85,6 +87,6 @@ internal fun PicturesBox(
                 }
             }
         }
-        CupertinoPrimaryButton(text = "Done", onClick = { onDone(checking, strictness, hold) })
+        CupertinoPrimaryButton(text = str(R.string.p_done), onClick = { onDone(checking, strictness, hold) })
     }
 }

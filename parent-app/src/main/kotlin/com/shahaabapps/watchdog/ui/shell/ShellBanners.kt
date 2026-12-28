@@ -41,9 +41,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.theme.inkOn
+import com.shahaabapps.watchdog.R
 import kotlinx.coroutines.delay
 
 /** The sign-in stopped working: say so, instead of "Syncing…" forever. */
@@ -61,14 +63,14 @@ internal fun SignedOutBanner(onSignIn: () -> Unit, modifier: Modifier = Modifier
             .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
     ) {
         Text(
-            "You've been signed out. Sign in again to send your changes.",
+            str(R.string.p_youve_been_signed_out_sign_in),
             color = ink,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = onSignIn) {
-            Text("Sign in", color = ink, fontWeight = FontWeight.Bold)
+            Text(str(R.string.p_sign_in), color = ink, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -103,12 +105,12 @@ internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modi
     }
     val who = childName.ifBlank { "your child" }
     val text = when {
-        pending && justSaved && !online -> "Saved – will reach $who's phone when you're back online"
-        pending && online -> "Syncing…"
-        pending -> "Waiting to sync"
+        pending && justSaved && !online -> str(R.string.p_saved_will_reach_x_s_phone_when, who)
+        pending && online -> str(R.string.p_syncing)
+        pending -> str(R.string.p_waiting_to_sync)
         // wasPending covers the one frame before the effect above sets justSynced:
         // without it the chip began to leave, then came back as "Synced".
-        justSynced || wasPending -> "Synced"
+        justSynced || wasPending -> str(R.string.p_synced)
         else -> null
     }
     // The last words stay while the chip fades out, instead of it emptying first.

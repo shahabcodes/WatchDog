@@ -20,9 +20,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.StatusChip
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.Disclosures
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.rememberDisclosureGate
 import com.shahaabapps.shield.ui.SetupActionButton
 import com.shahaabapps.shield.ui.SetupRow
@@ -56,17 +58,17 @@ fun LocationSetupCard(modifier: Modifier = Modifier) {
     CupertinoCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             if (fineGranted && backgroundGranted) {
-                Text("Location", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
-                StatusChip(text = "Places active", color = AppTheme.colors.success)
+                Text(str(R.string.k_location), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
+                StatusChip(text = str(R.string.k_places_active), color = AppTheme.colors.success)
             } else {
-                Text("Enable places", style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.k_enable_places), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Allow location so parents get alerts for the places they set.",
+                    str(R.string.k_allow_location_so_parents_get),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )
                 PermissionRow(
-                    title = "Location access",
+                    title = str(R.string.k_location_access),
                     granted = fineGranted,
                     onEnable = {
                         ask(Disclosures.Kind.LOCATION) {
@@ -80,7 +82,7 @@ fun LocationSetupCard(modifier: Modifier = Modifier) {
                     },
                 )
                 PermissionRow(
-                    title = "Allow all the time",
+                    title = str(R.string.k_allow_all_the_time),
                     granted = backgroundGranted,
                     onEnable = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -101,9 +103,9 @@ private fun PermissionRow(title: String, granted: Boolean, onEnable: () -> Unit)
         title = title,
         trailing = {
             if (granted) {
-                StatusChip(text = "Granted", color = AppTheme.colors.success)
+                StatusChip(text = str(R.string.k_granted), color = AppTheme.colors.success)
             } else {
-                SetupActionButton("Turn on", onClick = onEnable)
+                SetupActionButton(str(R.string.k_turn_on), onClick = onEnable)
             }
         },
     )

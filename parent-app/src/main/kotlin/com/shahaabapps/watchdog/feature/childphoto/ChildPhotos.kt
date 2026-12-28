@@ -14,6 +14,8 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.childphoto.ChildPhotoRepository
 import com.shahaabapps.core.firebase.childphoto.MAX_CHILD_PHOTO_BYTES
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.widget.WidgetRefreshWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -110,7 +112,7 @@ class ChildPhotosViewModel @Inject constructor(
 
     /** The picture at [uri], ready for the "move and zoom" step; null when it can't be opened. */
     suspend fun open(uri: Uri): Bitmap? = withContext(Dispatchers.IO) { pictureForCrop(context, uri) }
-        .also { if (it == null) _messages.tryEmit("That picture couldn't be opened") }
+        .also { if (it == null) _messages.tryEmit(str(R.string.p_that_picture_couldnt_be_opened)) }
 
     /** Saves the [crop] square of [picture] as [childId]'s profile picture. */
     fun set(childId: String, picture: Bitmap, crop: CropSquare) {
@@ -120,9 +122,9 @@ class ChildPhotosViewModel @Inject constructor(
             if (saved is AppResult.Success) WidgetRefreshWorker.refreshNow(context)
             _messages.tryEmit(
                 when {
-                    jpeg == null -> "That picture couldn't be used"
-                    saved is AppResult.Success -> "Picture saved"
-                    else -> "Couldn't save the picture. Verify this child's phone, then try again."
+                    jpeg == null -> str(R.string.p_that_picture_couldnt_be_used)
+                    saved is AppResult.Success -> str(R.string.p_picture_saved)
+                    else -> str(R.string.p_couldnt_save_the_picture_verify)
                 },
             )
         }
@@ -133,7 +135,9 @@ class ChildPhotosViewModel @Inject constructor(
         viewModelScope.launch {
             val removed = photos.remove(childId)
             if (removed is AppResult.Success) WidgetRefreshWorker.refreshNow(context)
-            _messages.tryEmit(if (removed is AppResult.Success) "Picture deleted" else "Couldn't delete the picture")
+            _messages.tryEmit(if (removed is AppResult.Success) str(R.string.p_picture_deleted) else str(
+                R.string.p_couldnt_delete_the_picture,
+            ))
         }
     }
 

@@ -2,6 +2,8 @@ package com.shahaabapps.watchdog.feature.focus
 
 import androidx.compose.ui.graphics.Color
 import com.shahaabapps.core.model.FocusWindow
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
 import com.shahaabapps.watchdog.util.HOURS_PER_DAY
 import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
@@ -54,10 +56,10 @@ internal fun switchedOn(window: FocusWindow, defaults: FocusWindow): FocusWindow
 }
 
 internal fun daysSummary(days: Set<Int>): String = when {
-    days.size == DAYS_PER_WEEK -> "Every day"
-    days == WEEKDAYS -> "Weekdays"
-    days == WEEKEND -> "Weekends"
-    days.isEmpty() -> "No days"
+    days.size == DAYS_PER_WEEK -> str(R.string.p_every_day)
+    days == WEEKDAYS -> str(R.string.p_weekdays)
+    days == WEEKEND -> str(R.string.p_weekends)
+    days.isEmpty() -> str(R.string.p_no_days)
     // "M T T" was ambiguous (Tuesday or Thursday?).
     else -> days.sorted().joinToString(", ") { DAY_SHORT[it - 1] }
 }

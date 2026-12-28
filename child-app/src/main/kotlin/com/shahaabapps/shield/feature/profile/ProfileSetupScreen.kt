@@ -52,10 +52,12 @@ import coil.compose.AsyncImage
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.OkField
 import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,7 +100,7 @@ fun ProfileSetupScreen(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Text(
-            "Who is this phone for?",
+            str(R.string.k_who_is_this_phone_for),
             style = OkType.pageTitle,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.semantics { heading() },
@@ -120,7 +122,7 @@ fun ProfileSetupScreen(
                 if (state.photoUrl != null) {
                     AsyncImage(
                         model = state.photoUrl,
-                        contentDescription = "Profile photo",
+                        contentDescription = str(R.string.k_profile_photo),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -134,20 +136,20 @@ fun ProfileSetupScreen(
                 }
             }
             Text(
-                text = if (state.isUploadingPhoto) "Uploading\u2026" else "Tap to add a photo",
+                text = if (state.isUploadingPhoto) str(R.string.k_uploading) else str(R.string.k_tap_to_add_a_photo),
                 style = OkType.label,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(start = Spacing.md),
             )
         }
 
-        OkField("First name", state.name, viewModel::onNameChange)
+        OkField(str(R.string.k_first_name), state.name, viewModel::onNameChange)
 
         val formatter = remember { SimpleDateFormat("MMMM d, yyyy", Locale.getDefault()) }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Date of birth", style = OkType.small, color = MaterialTheme.colorScheme.onSurface)
+            Text(str(R.string.k_date_of_birth), style = OkType.small, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                text = state.dateOfBirthMillis?.let { formatter.format(Date(it)) } ?: "Choose a date",
+                text = state.dateOfBirthMillis?.let { formatter.format(Date(it)) } ?: str(R.string.k_choose_a_date),
                 style = OkType.body,
                 color = if (state.dateOfBirthMillis == null) AppTheme.colors.secondaryLabel else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
@@ -166,14 +168,14 @@ fun ProfileSetupScreen(
 
         Spacer(Modifier.height(Spacing.sm))
         CupertinoPrimaryButton(
-            text = if (state.isSaving) "Saving\u2026" else "Continue",
+            text = if (state.isSaving) str(R.string.k_saving) else str(R.string.k_t_continue),
             onClick = { viewModel.save(onSaved) },
             enabled = state.canSave,
         )
 
         // A phone that was set up before: skip the name and date. The parent brings
         // the rules back and the first details return by themselves.
-        OkSoftButton("This phone was here before", onClick = { viewModel.beginReconnect(onSaved) }, enabled = !state.isSaving)
+        OkSoftButton(str(R.string.k_this_phone_was_here_before), onClick = { viewModel.beginReconnect(onSaved) }, enabled = !state.isSaving)
     }
 
     if (showDatePicker) {
@@ -186,10 +188,10 @@ fun ProfileSetupScreen(
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let(viewModel::onDateOfBirthSelected)
                     showDatePicker = false
-                }) { Text("Done") }
+                }) { Text(str(R.string.k_done)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                TextButton(onClick = { showDatePicker = false }) { Text(str(R.string.k_cancel)) }
             },
         ) {
             DatePicker(state = datePickerState)

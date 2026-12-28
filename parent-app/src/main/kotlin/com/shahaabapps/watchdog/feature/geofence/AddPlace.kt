@@ -50,10 +50,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.GeoPoint
 import com.shahaabapps.core.model.GeofenceTrigger
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import kotlinx.coroutines.launch
 
 /**
@@ -147,7 +149,7 @@ private fun CategorySheet(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text("What do you want to add?", style = MaterialTheme.typography.headlineMedium)
+        Text(str(R.string.p_what_do_you_want_to_add), style = MaterialTheme.typography.headlineMedium)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -155,7 +157,7 @@ private fun CategorySheet(
         ) {
             Box(Modifier.tourTarget("add.area")) {
                 CategoryPill(
-                    label = "Draw area",
+                    label = str(R.string.p_draw_area),
                     icon = Icons.Filled.Pentagon,
                     selected = mode == DrawMode.AREA,
                     onClick = onPickArea,
@@ -242,7 +244,7 @@ internal fun PlacingBanner(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
+                TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(R.string.p_cancel)) }
             }
             if (showSearch) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = Spacing.sm)) {
@@ -250,7 +252,7 @@ internal fun PlacingBanner(
                         value = query,
                         onValueChange = { query = it; results = null },
                         singleLine = true,
-                        label = { Text("Or search an address") },
+                        label = { Text(str(R.string.p_or_search_an_address)) },
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                         keyboardOptions = KeyboardOptions(
                             imeAction = ImeAction.Search,
@@ -258,7 +260,7 @@ internal fun PlacingBanner(
                         keyboardActions = KeyboardActions(onSearch = { search() }),
                         trailingIcon = {
                             IconButton(onClick = { search() }, enabled = query.isNotBlank() && !searching) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Search")
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = str(R.string.p_search))
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -267,13 +269,13 @@ internal fun PlacingBanner(
                 val found = results
                 when {
                     searching -> Text(
-                        "Searching…",
+                        str(R.string.p_searching),
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.secondaryLabel,
                         modifier = Modifier.padding(top = Spacing.sm),
                     )
                     found != null && found.isEmpty() -> Text(
-                        "No matches. Try a street and city, or tap the map instead.",
+                        str(R.string.p_no_matches_try_a_street_and_city),
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.secondaryLabel,
                         modifier = Modifier.padding(top = Spacing.sm, end = Spacing.sm),

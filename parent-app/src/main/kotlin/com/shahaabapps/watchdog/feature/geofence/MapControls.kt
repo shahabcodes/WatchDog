@@ -37,12 +37,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.theme.inkOn
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import java.time.LocalDate
@@ -95,7 +97,7 @@ internal fun MapTopControls(
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = str(R.string.p_back),
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
@@ -171,8 +173,8 @@ private fun ModeToggle(historyMode: Boolean, onLive: () -> Unit, onHistory: () -
             modifier = Modifier.padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            ModeSegment("Live", !historyMode, onLive)
-            ModeSegment("Today", historyMode, onHistory)
+            ModeSegment(str(R.string.p_live), !historyMode, onLive)
+            ModeSegment(str(R.string.p_today), historyMode, onHistory)
         }
     }
 }
@@ -209,7 +211,7 @@ private fun AddPlaceChip(mode: DrawMode, onClick: () -> Unit) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 Icons.Filled.Add,
-                contentDescription = if (mode == DrawMode.AREA) "Draw area" else "Add a place",
+                contentDescription = if (mode == DrawMode.AREA) str(R.string.p_draw_area) else str(R.string.p_add_a_place),
                 tint = AppTheme.colors.accent,
                 modifier = Modifier.size(22.dp),
             )

@@ -42,8 +42,10 @@ import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.fullRows
 import com.shahaabapps.watchdog.feature.kids.isLongName
 import com.shahaabapps.watchdog.feature.kids.tilesPerRow
@@ -82,24 +84,24 @@ internal fun RingSheet(
     var message by rememberSaveable { mutableStateOf("") }
     val kid = only(chosen, kids)
     val phone = kid?.phones?.firstOrNull { it.id == device }
-    OkSheet("Ring a device", onDismiss) {
+    OkSheet(str(R.string.p_ring_a_device), onDismiss) {
         if (kids.size > 1) {
             WhoRow(kids, chosen, everyone = true) { chosen = it; device = ALL_DEVICES }
             Spacer(Modifier.height(16.dp))
         }
         if (kid != null && kid.merged) {
-            SheetLabel("Which device?")
+            SheetLabel(str(R.string.p_which_device))
             DeviceRow(kid.phones, phone?.id ?: ALL_DEVICES, all = true) { device = it }
             Spacer(Modifier.height(14.dp))
         }
         Text(
-            "It rings loudly, even on silent. They stop it with a volume or power button.",
+            str(R.string.p_it_rings_loudly_even_on_silent),
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(bottom = 14.dp),
         )
         Text(
-            "Add a message, if you like",
+            str(R.string.p_add_a_message_if_you_like),
             style = OkType.label,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(bottom = 10.dp),
@@ -113,7 +115,7 @@ internal fun RingSheet(
                 }
             }
         }
-        CupertinoTextField(value = message, onValueChange = { message = it }, placeholder = "Or write your own")
+        CupertinoTextField(value = message, onValueChange = { message = it }, placeholder = str(R.string.p_or_write_your_own))
         Spacer(Modifier.height(16.dp))
         OkButton(
             ringLabel(whoLabel(chosen, kids), phone?.label),
@@ -124,7 +126,11 @@ internal fun RingSheet(
 }
 
 /** What the Ring button says: "Ring Leo", "Ring Leo's Pixel 7a". */
-internal fun ringLabel(who: String, device: String?): String = if (device == null) "Ring $who" else "Ring ${whose(who)} $device"
+internal fun ringLabel(who: String, device: String?): String = if (device == null) str(R.string.p_ring_x, who) else str(
+    R.string.p_ring_x_x,
+    whose(who),
+    device,
+)
 
 /**
  * See a screen: who, which device when they have several, and one button ("See
@@ -136,23 +142,23 @@ internal fun SeeScreenSheet(kids: List<HomeKid>, onDismiss: () -> Unit, onSee: (
     var device by rememberSaveable { mutableStateOf("") }
     val kid = kids.firstOrNull { it.key == choice } ?: kids.first()
     val phone = kid.phones.firstOrNull { it.id == device } ?: kid.phones.firstOrNull { it.id == kid.phoneId } ?: kid.phones.first()
-    OkSheet("See a screen", onDismiss) {
+    OkSheet(str(R.string.p_see_a_screen), onDismiss) {
         if (kids.size > 1) {
             WhoRow(kids, setOf(choice), everyone = false) { choice = it.first(); device = "" }
             Spacer(Modifier.height(16.dp))
         }
         if (kid.merged) {
-            SheetLabel("Which device?")
+            SheetLabel(str(R.string.p_which_device))
             DeviceRow(kid.phones, phone.id, all = false) { device = it }
             Spacer(Modifier.height(14.dp))
         }
         Text(
-            "You see what is on the screen right now. ${kid.name} knows you can do this.",
+            str(R.string.p_you_see_what_is_on_the_screen, kid.name),
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(bottom = 16.dp),
         )
-        val what = if (kid.merged) "See ${whose(kid.name)} ${phone.label}" else "See ${whose(kid.name)} screen"
+        val what = if (kid.merged) str(R.string.p_see_x_x, whose(kid.name), phone.label) else str(R.string.p_see_x_screen, whose(kid.name))
         OkButton(what, icon = OkIcons.Screen, onClick = { onSee(kid.key, phone.id) })
     }
 }
@@ -162,7 +168,7 @@ internal enum class CloseFor(val label: String, val minutes: Int) {
     HALF_HOUR("30 min", HOUR_MINUTES / 2),
     HOUR("1 hour", HOUR_MINUTES),
     TWO_HOURS("2 hours", 2 * HOUR_MINUTES),
-    MORNING("Until morning", 0),
+    MORNING(str(R.string.p_until_morning), 0),
 }
 
 /** The hour "Until morning" ends at. */
@@ -181,7 +187,11 @@ internal fun closeUntil(choice: CloseFor, now: ZonedDateTime): Long {
 
 /** What the Close apps button says: "Close Leo's apps for 30 min", "Close everyone's apps until morning". */
 internal fun closeLabel(who: String, choice: CloseFor): String =
-    if (choice == CloseFor.MORNING) "Close ${whose(who)} apps until morning" else "Close ${whose(who)} apps for ${choice.label}"
+    if (choice == CloseFor.MORNING) str(R.string.p_close_x_apps_until_morning, whose(who)) else str(
+        R.string.p_close_x_apps_for_x,
+        whose(who),
+        choice.label,
+    )
 
 /** The device of a child whose apps are closed now, if any: every device is looked at, not only the one shown. */
 internal fun closedDevice(live: HomeLive?): FocusNow? =
@@ -207,17 +217,17 @@ internal fun CloseAppsSheet(
     val kid = only(chosen, kids)
     val closed = kid?.let { closedDevice(live[it.key]) }
     val devices = kids.filter { it.key in chosen }.maxOfOrNull { it.phones.size } ?: 1
-    OkSheet("Close all apps", onDismiss) {
+    OkSheet(str(R.string.p_close_all_apps), onDismiss) {
         if (kids.size > 1) {
             WhoRow(kids, chosen, everyone = true, several = several) { chosen = it }
             SeveralSwitch(kids, several) { several = it; if (!it) chosen = setOf(chosen.firstOrNull() ?: kids.first().key) }
             Spacer(Modifier.height(12.dp))
         }
         if (closed != null) {
-            SheetNote("${whose(name)} apps are closed until ${clock(closed.untilMinute)}.")
-            OkButton("Open ${whose(name)} apps", icon = OkIcons.Sun, onClick = { onClose(chosen, 0L) })
+            SheetNote(str(R.string.p_x_apps_are_closed_until_x, whose(name), clock(closed.untilMinute)))
+            OkButton(str(R.string.p_open_x_apps, whose(name)), icon = OkIcons.Sun, onClick = { onClose(chosen, 0L) })
         } else {
-            SheetLabel("For how long?")
+            SheetLabel(str(R.string.p_for_how_long))
             CloseFor.entries.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { c ->
@@ -233,7 +243,7 @@ internal fun CloseAppsSheet(
 
 /** What Close apps says under its choices; with several devices it says that all of them close. */
 internal fun closeNote(devices: Int): String {
-    val where = if (devices > 1) "It closes the apps on every device. " else ""
+    val where = if (devices > 1) str(R.string.p_it_closes_the_apps_on_every_device) else ""
     return "${where}Calls and messages keep working. It needs the newest Okiddo Kids on their ${if (devices > 1) "devices" else "phone"}."
 }
 
@@ -245,15 +255,15 @@ internal val GIVE_MINUTES = listOf(15, 30, 60)
  * when it goes to several devices, since each counts its own time.
  */
 internal fun giveLabel(name: String, minutes: Int, app: String?, onEach: Boolean = false): String {
-    val what = if (app == null) "Give $name $minutes min" else "Give $name $minutes min of $app"
-    return if (onEach) "$what on each" else what
+    val what = if (app == null) str(R.string.p_give_x_x_min, name, minutes) else str(R.string.p_give_x_x_min_of_x, name, minutes, app)
+    return if (onEach) str(R.string.p_x_on_each, what) else what
 }
 
 /** What is left of an app today, under its name: "Time is up", "20m left". Blank when it differs between children. */
 internal fun leftLine(app: TimedApp): String = when {
     app.leftMinutes < 0 -> ""
-    app.leftMinutes == 0 -> "Time is up"
-    else -> "${app.leftMinutes}m left"
+    app.leftMinutes == 0 -> str(R.string.p_time_is_up)
+    else -> str(R.string.p_x_m_left, app.leftMinutes)
 }
 
 /** The tile that gives to every app with a time a day at once. */
@@ -307,18 +317,18 @@ internal fun GiveTimeSheet(
         picked == EVERY_APP -> apps
         else -> listOf(apps.firstOrNull { it.packageName == picked } ?: apps.first())
     }
-    OkSheet("Give more time", onDismiss) {
+    OkSheet(str(R.string.p_give_more_time), onDismiss) {
         if (kids.size > 1) {
             WhoRow(kids, chosen, everyone = true, several = several) { chosen = it; device = ALL_DEVICES }
             SeveralSwitch(kids, several) { several = it; if (!it) chosen = setOf(chosen.firstOrNull() ?: kids.first().key) }
             Spacer(Modifier.height(12.dp))
         }
         if (kid != null && kid.merged) {
-            SheetLabel("On which device?")
+            SheetLabel(str(R.string.p_on_which_device))
             DeviceRow(kid.phones, phone?.id ?: ALL_DEVICES, all = true) { device = it }
             Spacer(Modifier.height(16.dp))
         }
-        SheetLabel("How long?")
+        SheetLabel(str(R.string.p_how_long))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GIVE_MINUTES.forEach { m ->
                 val label = if (m == HOUR_MINUTES) "1 hour" else "$m min"
@@ -326,10 +336,10 @@ internal fun GiveTimeSheet(
             }
         }
         Spacer(Modifier.height(16.dp))
-        SheetLabel("For which app?")
+        SheetLabel(str(R.string.p_for_which_app))
         when {
-            apps == null -> SheetNote("Loading ${whose(name)} apps…")
-            apps.isEmpty() -> SheetNote("No app has a time a day yet. Set one on an app's page, then you can give more here.")
+            apps == null -> SheetNote(str(R.string.p_loading_x_apps, whose(name)))
+            apps.isEmpty() -> SheetNote(str(R.string.p_no_app_has_a_time_a_day_yet_set))
             else -> AppChoices(apps, given, minutes, onPick = { picked = it })
         }
         Spacer(Modifier.height(16.dp))
@@ -359,14 +369,14 @@ private fun AppChoices(apps: List<TimedApp>, chosen: List<TimedApp>, minutes: In
                             Icon(OkIcons.Grid, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(36.dp))
                         }
                         Text(
-                            app?.label ?: "Every app",
+                            app?.label ?: str(R.string.p_every_app),
                             style = OkType.label,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 6.dp),
                         )
-                        val line = if (app != null) leftLine(app) else "$minutes min each"
+                        val line = if (app != null) leftLine(app) else str(R.string.p_x_min_each, minutes)
                         if (line.isNotEmpty()) {
                             Text(
                                 line,
@@ -417,7 +427,7 @@ internal fun PickButton(label: String, selected: Boolean, onClick: () -> Unit, m
  */
 @Composable
 internal fun DeviceRow(phones: List<HomePhone>, choice: String, all: Boolean, onChoose: (String) -> Unit) {
-    val options = (if (all) listOf(HomePhone(ALL_DEVICES, "All")) else emptyList()) + phones
+    val options = (if (all) listOf(HomePhone(ALL_DEVICES, str(R.string.p_all))) else emptyList()) + phones
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         fullRows(options, PER_ROW).forEach { row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -477,7 +487,7 @@ internal fun WhoRow(
                     WhoTile(selected, tap, Modifier.weight(1f).fillMaxHeight(), several = several && kid != null) {
                         if (kid != null) ChildFace(kid.name, kid.key, size = face) else FacesTogether(kids, face)
                         // A name is never cut: a long one is set smaller and may take a second line.
-                        val name = kid?.name ?: "Everyone"
+                        val name = kid?.name ?: str(R.string.p_everyone)
                         Text(
                             name,
                             style = if (isLongName(name)) OkType.label.copy(fontSize = 13.sp, lineHeight = 16.sp) else OkType.label,
@@ -516,7 +526,7 @@ private fun SeveralSwitch(kids: List<HomeKid>, several: Boolean, onChange: (Bool
             if (several) Icon(OkIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
         }
         Text(
-            "Choose more than one",
+            str(R.string.p_choose_more_than_one),
             style = OkType.label,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 10.dp),
@@ -574,7 +584,9 @@ private fun ReadyMessage(text: String, chosen: Boolean, modifier: Modifier = Mod
 }
 
 /** What Ring offers to say in one tap. */
-internal val RING_MESSAGES = listOf("Where are you?", "Call me, please", "Dinner is ready", "Come home, please")
+internal val RING_MESSAGES = listOf(str(R.string.p_where_are_you), str(R.string.p_call_me_please), str(R.string.p_dinner_is_ready), str(
+    R.string.p_come_home_please,
+))
 
 /** Keeps the chosen children across a rotation. */
 private val KeysSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })

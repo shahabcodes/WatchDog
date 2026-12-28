@@ -26,9 +26,11 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoDisclosure
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.childlocks.PhoneLock
 import com.shahaabapps.watchdog.feature.focus.ChildZones
 import com.shahaabapps.watchdog.feature.focus.FocusEditor
@@ -50,7 +52,7 @@ internal fun LocationHealthSection(viewModel: OverviewViewModel, state: Overview
     )
     if (health.needsAttention) {
         Box(Modifier.padding(horizontal = Spacing.lg)) {
-            DashSection("Location") {
+            DashSection(str(R.string.p_location)) {
                 LocationHealthCard(
                     online = state.online,
                     lastSeenMillis = state.lastSeenMillis,
@@ -69,7 +71,7 @@ internal fun LocationHealthSection(viewModel: OverviewViewModel, state: Overview
 @Composable
 internal fun PhoneLocksSection(added: List<PhoneLock>, onOpenChildLocks: () -> Unit) {
     Box(Modifier.padding(horizontal = Spacing.lg)) {
-        DashSection("Added on the phone") {
+        DashSection(str(R.string.p_added_on_the_phone)) {
             CupertinoCard {
                 CupertinoListRow(
                     title = addedLocksTitle(added.size),
@@ -92,7 +94,7 @@ internal fun PhoneDetailsSection(state: OverviewUiState, trackingMode: TrackingM
         DashSection(phoneOf(state.childName).replaceFirstChar { it.uppercase() }) {
             CupertinoCard {
                 CupertinoListRow(
-                    title = "Phone details",
+                    title = str(R.string.p_phone_details),
                     subtitle = phoneDetailsSummary(state.batteryPercent, state.charging, trackingMode, missingPerms),
                     leadingIcon = Icons.Filled.PhoneAndroid,
                     showDivider = false,
@@ -135,10 +137,10 @@ internal fun FocusSheet(focusVm: FocusViewModel, focus: FocusSettings?, zones: C
     )
     if (askDiscard) {
         ConfirmDialog(
-            title = "Discard changes?",
-            message = "Your changes to Focus times haven't been saved.",
-            confirmText = "Discard",
-            cancelText = "Keep editing",
+            title = str(R.string.p_discard_changes),
+            message = str(R.string.p_your_changes_to_focus_times_havent),
+            confirmText = str(R.string.p_discard),
+            cancelText = str(R.string.p_keep_editing),
             onConfirm = { askDiscard = false; dirty = false; onDismiss() },
             onDismiss = { askDiscard = false },
         )
@@ -155,7 +157,7 @@ internal fun FocusSheet(focusVm: FocusViewModel, focus: FocusSettings?, zones: C
         val focusApps by focusVm.installedApps.collectAsStateWithLifecycle()
         // Not read yet: the editor starts from what it is first given, so it waits for the real times.
         if (focus == null) {
-            LoadingView(label = "Loading the focus times…")
+            LoadingView(label = str(R.string.p_loading_the_focus_times))
             return@ModalBottomSheet
         }
         FocusEditor(

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_version_x_x">Version %1$s (%2$s)</string>
+    <string name="ui_version">Version —</string>
+    <string name="ui_about">About</string>
+    <string name="ui_maps_openfreemap_openstreetmap">Maps © OpenFreeMap · OpenStreetMap contributors</string>
+    <string name="ui_whats_new">What\'s new</string>
+    <string name="ui_tap_to_fold_away">Tap to fold away</string>
+    <string name="ui_what_changed_in_each_version">What changed in each version</string>
+    <string name="ui_shown">Shown</string>
+    <string name="ui_hidden">Hidden</string>
+    <string name="ui_version_x">Version %1$s</string>
+    <string name="ui_cancel">Cancel</string>
+    <string name="ui_saved">Saved</string>
+    <string name="ui_removed">Removed</string>
+    <string name="ui_back">Back</string>
+    <string name="ui_hide">Hide</string>
+    <string name="ui_show">Show</string>
+    <string name="ui_selected">Selected</string>
+    <string name="ui_appearance">Appearance</string>
+    <string name="ui_system_follows_the_phones_light_or">System follows the phone\'s light or dark setting.</string>
+    <string name="ui_skip_tour">Skip tour</string>
+    <string name="ui_done">Done</string>
+    <string name="ui_next">Next</string>
+</resources>

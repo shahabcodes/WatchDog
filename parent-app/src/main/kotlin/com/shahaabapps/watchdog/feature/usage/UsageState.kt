@@ -2,23 +2,25 @@ package com.shahaabapps.watchdog.feature.usage
 
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 
 // What the Apps tab and an app's rule page show, worked out from what has loaded
 // so far (no Android, so it can be unit tested).
 
 enum class AppSort(val label: String) {
-    USED("Used time"),
-    NAME("Name"),
-    INSTALLED("Installed on"),
+    USED(str(R.string.p_used_time)),
+    NAME(str(R.string.p_name)),
+    INSTALLED(str(R.string.p_installed_on)),
 }
 
 /** Which apps the list shows. */
 enum class AppFilter(val label: String) {
-    ALL("All"),
+    ALL(str(R.string.p_all)),
     /** A daily limit or set times (not blocked outright). */
-    RESTRICTED("With limits"),
-    SUPERVISED("With screenshots"),
-    BLOCKED("Closed"),
+    RESTRICTED(str(R.string.p_with_limits)),
+    SUPERVISED(str(R.string.p_with_screenshots)),
+    BLOCKED(str(R.string.p_closed)),
 }
 
 /**

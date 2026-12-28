@@ -30,9 +30,11 @@ import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.watchdog.R
 
 /** What the cover's colour says about the app right now. */
 internal enum class CoverTone(val from: Color, val to: Color) {
@@ -98,7 +100,7 @@ private fun CoverTop(state: RuleCoverState, onBack: () -> Unit, modifier: Modifi
                     .clickable(role = Role.Button, onClickLabel = "Back", onClick = onBack),
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.size(38.dp).clip(CircleShape).background(GLASS)) {
-                    Icon(OkIcons.Back, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(OkIcons.Back, contentDescription = str(R.string.p_back), tint = Color.White, modifier = Modifier.size(20.dp))
                 }
             }
             Row(
@@ -158,7 +160,7 @@ internal fun coverUsage(minutesToday: Int?, limit: Int?): String {
     if (minutesToday == null) return "–"
     val left = when {
         limit == null -> null
-        minutesToday >= limit -> "time is up"
+        minutesToday >= limit -> str(R.string.p_time_is_up_2)
         else -> "${formatDuration(limit - minutesToday)} left"
     }
     return listOfNotNull(usedTodayLabel(minutesToday), left).joinToString(", ")

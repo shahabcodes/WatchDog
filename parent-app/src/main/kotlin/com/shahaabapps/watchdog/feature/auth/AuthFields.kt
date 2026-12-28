@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.firebase.auth.PasswordRule
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 
 // Lighthouse palette (fixed — the auth screens are pre-login and always on-brand).
 /** Links, ticks and the main button. */
@@ -141,7 +143,7 @@ internal fun LhPasswordField(
         trailing = {
             Icon(
                 if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                contentDescription = if (visible) "Hide password" else "Show password",
+                contentDescription = if (visible) str(R.string.p_hide_password) else str(R.string.p_show_password),
                 tint = LABEL,
                 modifier = Modifier.clickable { visible = !visible },
             )
@@ -153,7 +155,7 @@ internal fun LhPasswordField(
 internal fun PasswordStrength(pw: String) {
     val score = passwordStrengthScore(pw)
     val palette = listOf(Color(0xFFC1362B), Color(0xFFD9622B), Color(0xFFB7860B), Color(0xFF1E8E5A))
-    val labels = listOf("Too short", "Weak", "Okay", "Good", "Strong")
+    val labels = listOf(str(R.string.p_too_short), "Weak", "Okay", "Good", "Strong")
     val color = if (score > 0) palette[score - 1] else FIELD_BORDER
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {

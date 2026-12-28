@@ -23,8 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourScene
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.backEnter
@@ -87,7 +89,7 @@ fun UsageScreen(
             transitionSpec = {
                 if (targetState) forwardEnter() togetherWith forwardExit() else backEnter() togetherWith backExit()
             },
-            label = "app rule page",
+            label = str(R.string.p_app_rule_page),
         ) { open ->
             val current = if (open) page ?: lastPage.value else null
             if (current == null) {

@@ -1,5 +1,7 @@
 package com.shahaabapps.watchdog.util
 
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import java.time.LocalTime
 
 /** OpenFreeMap "liberty" vector style — free, OpenStreetMap-based, no API key. */
@@ -37,12 +39,12 @@ enum class MapStyle(
     val tiltDegrees: Double,
     private val auto: Boolean = false,
 ) {
-    THREE_D("3D", "Tilted view with buildings", OPENFREEMAP_STYLE, MAP_TILT_DEGREES),
-    LIBERTY("Standard", "Flat, detailed streets", OPENFREEMAP_STYLE, 0.0),
-    BRIGHT("Bright", "Light, high-contrast", "https://tiles.openfreemap.org/styles/bright", 0.0),
-    POSITRON("Muted", "Soft, low-contrast colours", "https://tiles.openfreemap.org/styles/positron", 0.0),
-    DARK("Dark", "Dark everywhere", OPENFREEMAP_DARK_STYLE, 0.0),
-    AUTO("Auto", "Dark at night, light by day", OPENFREEMAP_STYLE, 0.0, auto = true);
+    THREE_D("3D", str(R.string.p_tilted_view_with_buildings), OPENFREEMAP_STYLE, MAP_TILT_DEGREES),
+    LIBERTY(str(R.string.p_standard), str(R.string.p_flat_detailed_streets), OPENFREEMAP_STYLE, 0.0),
+    BRIGHT(str(R.string.p_bright), str(R.string.p_light_high_contrast), "https://tiles.openfreemap.org/styles/bright", 0.0),
+    POSITRON(str(R.string.p_muted), str(R.string.p_soft_low_contrast_colours), "https://tiles.openfreemap.org/styles/positron", 0.0),
+    DARK(str(R.string.p_dark), str(R.string.p_dark_everywhere), OPENFREEMAP_DARK_STYLE, 0.0),
+    AUTO(str(R.string.p_auto), str(R.string.p_dark_at_night_light_by_day), OPENFREEMAP_STYLE, 0.0, auto = true);
 
     /**
      * The tile style URL to load: the dark style while the app is dark

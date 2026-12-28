@@ -34,9 +34,11 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.components.StatusChip
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 
 /**
  * One-time prompt to finish securing an existing link: re-scan the child's QR so
@@ -64,13 +66,13 @@ internal fun VerifyConnectionBanner(
             )
             Column(modifier = Modifier.weight(1f).padding(horizontal = Spacing.md)) {
                 Text(
-                    "Verify ${phoneOf(childName)}",
+                    str(R.string.p_verify_x, phoneOf(childName)),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    "Scan the code in Okiddo Kids (Settings → Show secure code) so only you can read what it sends.",
+                    str(R.string.p_scan_the_code_in_okiddo_kids),
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                 )
@@ -81,7 +83,7 @@ internal fun VerifyConnectionBanner(
                     containerColor = AppTheme.colors.accentFill,
                     contentColor = AppTheme.colors.onAccent,
                 ),
-            ) { Text("Verify") }
+            ) { Text(str(R.string.p_verify)) }
         }
     }
 }
@@ -91,8 +93,8 @@ internal fun VerifyConnectionBanner(
 internal fun BedtimeBanner(focus: FocusSettings?) {
     if (focus == null) return
     val window = when {
-        focus.bedtime.enabled -> "Bedtime" to focus.bedtime
-        focus.school.enabled -> "School" to focus.school
+        focus.bedtime.enabled -> str(R.string.p_bedtime) to focus.bedtime
+        focus.school.enabled -> str(R.string.p_school) to focus.school
         else -> null
     } ?: return
     fun clock(minute: Int): String {
@@ -120,7 +122,7 @@ internal fun BedtimeBanner(focus: FocusSettings?) {
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                "Apps pause until ${clock(window.second.endMinute)}",
+                str(R.string.p_apps_pause_until_x, clock(window.second.endMinute)),
                 color = Color(0xFFC9CFF5),
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -155,20 +157,22 @@ internal fun PendingAppsCard(
                             Text(app.label.ifBlank { app.packageName }, style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 if (newAppsBlocked) {
-                                    "Just installed · closed until you decide"
+                                    str(R.string.p_just_installed_closed_until_you)
                                 } else {
-                                    "Just installed · with screenshots for now, one a minute"
+                                    str(R.string.p_just_installed_with_screenshots)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AppTheme.colors.secondaryLabel,
                             )
                         }
                     }
-                    CupertinoPrimaryButton(text = "Keep screenshots on", onClick = { onKeepSupervised(app.packageName) })
+                    CupertinoPrimaryButton(text = str(R.string.p_keep_screenshots_on), onClick = { onKeepSupervised(app.packageName) })
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        CupertinoTextButton(text = "Allow", onClick = { onAllow(app.packageName) }, modifier = Modifier.weight(1f))
+                        CupertinoTextButton(text = str(
+                            R.string.p_allow,
+                        ), onClick = { onAllow(app.packageName) }, modifier = Modifier.weight(1f))
                         CupertinoTextButton(
-                            text = "Block",
+                            text = str(R.string.p_block),
                             onClick = { onBlock(app.packageName) },
                             destructive = true,
                             modifier = Modifier.weight(1f),
@@ -194,16 +198,16 @@ internal fun ProtectionCard(
 ) {
     val waiting = blocked == true && adminActive == false
     val subtitle = when {
-        blocked == null -> "Checking…"
-        waiting -> "Waiting for ${phoneOf(childName)} to switch it on. Until then Okiddo Kids can be removed."
-        blocked == true -> "A PIN is needed to remove Okiddo Kids"
-        else -> "Tap to protect Okiddo Kids"
+        blocked == null -> str(R.string.p_checking)
+        waiting -> str(R.string.p_waiting_for_x_to_switch_it_on, phoneOf(childName))
+        blocked == true -> str(R.string.p_a_pin_is_needed_to_remove_okiddo)
+        else -> str(R.string.p_tap_to_protect_okiddo_kids)
     }
     val (chipText, chipColor) = when {
         blocked == null -> "…" to AppTheme.colors.secondaryLabel
-        waiting -> "Not active yet" to AppTheme.colors.warn
-        blocked -> "On" to AppTheme.colors.success
-        else -> "Off" to AppTheme.colors.secondaryLabel
+        waiting -> str(R.string.p_not_active_yet) to AppTheme.colors.warn
+        blocked -> str(R.string.p_on) to AppTheme.colors.success
+        else -> str(R.string.p_off) to AppTheme.colors.secondaryLabel
     }
     CupertinoCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -221,7 +225,7 @@ internal fun ProtectionCard(
                 )
             }
             Column(modifier = Modifier.weight(1f).padding(horizontal = Spacing.md)) {
-                Text("Prevent uninstall", style = MaterialTheme.typography.bodyLarge)
+                Text(str(R.string.p_prevent_uninstall), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,

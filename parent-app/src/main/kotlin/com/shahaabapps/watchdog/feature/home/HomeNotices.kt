@@ -30,9 +30,11 @@ import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.OkSmallButton
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
 import com.shahaabapps.watchdog.feature.overview.protectionGaps
 
@@ -48,8 +50,8 @@ internal fun AskCard(
 ) {
     Box(modifier.fillMaxWidth().padding(top = if (more > 0) 8.dp else 0.dp)) {
         Notice(AppTheme.colors.notice, NOTICE_SECOND, icon = null, iconTint = Color.Unspecified, askTitle(ask), askDetail(ask, childName)) {
-            OkSmallButton("No", onClick = { onAnswer(false) })
-            OkSmallButton("Allow", onClick = { onAnswer(true) }, filled = true)
+            OkSmallButton(str(R.string.p_no), onClick = { onAnswer(false) })
+            OkSmallButton(str(R.string.p_allow), onClick = { onAnswer(true) }, filled = true)
         }
         if (more > 0) {
             Row(
@@ -59,7 +61,7 @@ internal fun AskCard(
                     .offset(x = (-16).dp, y = (-26).dp)
                     // 48 dp to touch around a smaller pill.
                     .defaultMinSize(minHeight = 48.dp)
-                    .clickable(role = Role.Button, onClickLabel = "Open the Inbox", onClick = onMore),
+                    .clickable(role = Role.Button, onClickLabel = str(R.string.p_open_the_inbox), onClick = onMore),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -110,7 +112,7 @@ internal fun GapCard(gap: ProtectionGap, whose: String, onFix: () -> Unit, modif
         gapTitle(gap),
         whose,
         modifier,
-    ) { OkSmallButton("How to fix", onClick = onFix) }
+    ) { OkSmallButton(str(R.string.p_how_to_fix), onClick = onFix) }
 }
 
 /** Shown while nothing needs an answer and the walk-through has not been taken. */
@@ -121,10 +123,10 @@ internal fun TipCard(onShow: () -> Unit, modifier: Modifier = Modifier) {
         TIP_SECOND,
         OkIcons.Tour,
         AppTheme.colors.accent,
-        "New here?",
-        "See how it works in one minute",
+        str(R.string.p_new_here),
+        str(R.string.p_see_how_it_works_in_one_minute),
         modifier,
-    ) { OkSmallButton("Show me", onClick = onShow) }
+    ) { OkSmallButton(str(R.string.p_show_me), onClick = onShow) }
 }
 
 /** One notice on Home: a title, a line under it, and its buttons at the end. */

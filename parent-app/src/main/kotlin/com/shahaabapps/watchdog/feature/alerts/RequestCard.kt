@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.Avatar
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.AskText
 
 /**
@@ -116,12 +118,12 @@ internal fun RequestCard(
                         .clickable(onClick = onNotNow),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Not now", color = AppTheme.colors.secondaryLabel, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.p_not_now), color = AppTheme.colors.secondaryLabel, fontWeight = FontWeight.Bold)
                 }
             }
             if (onOptions != null) {
                 Text(
-                    "Other options",
+                    str(R.string.p_other_options),
                     color = AppTheme.colors.accent,
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.bodyMedium,

@@ -9,6 +9,8 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -69,7 +71,7 @@ class PairingKeysViewModel @Inject constructor(
                 } else {
                     diagnostics.error("restore", "restore sign-in failed install=$installId", (signIn as? AppResult.Failure)?.error)
                     _restoring.value = false
-                    _error.value = "Couldn't restore this phone. Ask the parent to try again."
+                    _error.value = str(R.string.k_couldnt_restore_this_phone_ask_the)
                 }
             }
         }
@@ -100,7 +102,7 @@ class PairingKeysViewModel @Inject constructor(
                     }
                     is AppResult.Failure -> {
                         _code.value = null
-                        _error.value = "Couldn't get a pairing code. Check the internet connection."
+                        _error.value = str(R.string.k_couldnt_get_a_pairing_code_check)
                         delay(RETRY_MS)
                     }
                 }

@@ -32,8 +32,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.OkSky
 import com.shahaabapps.core.ui.components.OkSkySecond
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.BrandMark
 import com.shahaabapps.watchdog.ui.Anim
 import com.shahaabapps.watchdog.ui.LottieAnim
@@ -76,15 +78,15 @@ internal fun ConnectedChildScreen(childName: String?, onContinue: () -> Unit, on
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                "Okiddo Kids is running on their phone. You can change their rules at any time.",
+                str(R.string.p_okiddo_kids_is_running_on_their),
                 style = OkType.body,
                 color = OkSkySecond,
                 textAlign = TextAlign.Center,
             )
         }
         Spacer(Modifier.weight(1f))
-        SkyButton("Go to Home", filled = true, onClick = onContinue)
-        SkyButton("Show me how it works", filled = false, onClick = onTour)
+        SkyButton(str(R.string.p_go_to_home), filled = true, onClick = onContinue)
+        SkyButton(str(R.string.p_show_me_how_it_works), filled = false, onClick = onTour)
     }
 }
 

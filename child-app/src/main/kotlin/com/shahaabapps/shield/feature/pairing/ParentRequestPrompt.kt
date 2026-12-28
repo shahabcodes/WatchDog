@@ -44,8 +44,10 @@ import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.ui.components.OkSky
 import com.shahaabapps.core.ui.components.OkSkySecond
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.shield.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -134,7 +136,7 @@ class ParentRequestViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = childRepository.respondToParentRemoval(removal.parentId, approve)) {
                 is AppResult.Success -> Unit
-                is AppResult.Failure -> _error.value = r.error.message ?: "Couldn't answer. Try again."
+                is AppResult.Failure -> _error.value = r.error.message ?: str(R.string.k_couldnt_answer_try_again)
             }
             _busy.value = false
         }
@@ -150,7 +152,7 @@ class ParentRequestViewModel @Inject constructor(
             if (approve) runCatching { e2eeManager.pinParentKey(request.parentId, request.email) }
             when (val r = childRepository.respondToParentRequest(request.parentId, approve)) {
                 is AppResult.Success -> Unit
-                is AppResult.Failure -> _error.value = r.error.message ?: "Couldn't answer. Try again."
+                is AppResult.Failure -> _error.value = r.error.message ?: str(R.string.k_couldnt_answer_try_again)
             }
             _busy.value = false
         }
@@ -173,14 +175,13 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
     val rm = removal
     if (request == null && rm != null) {
         val who = rm.email.ifBlank { "a parent" }
-        val by = rm.requestedByEmail.ifBlank { "Another parent" }
+        val by = rm.requestedByEmail.ifBlank { str(R.string.k_another_parent) }
         SkyAsk(
-            title = "Remove $who as a parent?",
-            body = "$by asked for this. After that, $who no longer sees where this phone is or what it does. " +
-                "Only approve if you agree.",
+            title = str(R.string.k_remove_x_as_a_parent, who),
+            body = str(R.string.k_x_asked_for_this_after_that_x_no, by, who),
             error = error,
-            yes = "Remove",
-            no = "Keep",
+            yes = str(R.string.k_remove),
+            no = str(R.string.k_keep),
             enabled = !busy,
             onYes = { viewModel.respondRemoval(rm, approve = true) },
             onNo = { viewModel.respondRemoval(rm, approve = false) },
@@ -189,14 +190,13 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
     }
     val change = keyChange
     if (request == null && change != null && change.first !in dismissed) {
-        val who = change.second.ifBlank { "One of your parents" }
+        val who = change.second.ifBlank { str(R.string.k_one_of_your_parents) }
         SkyAsk(
-            title = "Is this your parent's new phone?",
-            body = "$who signed in to Okiddo on a new phone, or installed it again. Until you approve, that phone " +
-                "can't see where this phone is or what it does. Only say yes if you know your parent is using it.",
+            title = str(R.string.k_is_this_your_parents_new_phone),
+            body = str(R.string.k_x_signed_in_to_okiddo_on_a_new, who),
             error = null,
-            yes = "Yes, approve",
-            no = "Not now",
+            yes = str(R.string.k_yes_approve),
+            no = str(R.string.k_not_now),
             enabled = true,
             onYes = { viewModel.approveKeyChange(change.first) },
             onNo = { viewModel.dismissKeyChange(change.first) },
@@ -204,14 +204,13 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
         return
     }
     val r = request ?: return
-    val who = r.email.ifBlank { "A parent" }
+    val who = r.email.ifBlank { str(R.string.k_a_parent) }
     SkyAsk(
-        title = "Can a parent look after this phone?",
-        body = "$who scanned your code. They will see where this phone is and what it does, and can set limits. " +
-            "Only say yes if you know who this is.",
+        title = str(R.string.k_can_a_parent_look_after_this_phone),
+        body = str(R.string.k_x_scanned_your_code_they_will_see, who),
         error = error,
-        yes = "Yes, approve",
-        no = "No",
+        yes = str(R.string.k_yes_approve),
+        no = str(R.string.k_no),
         enabled = !busy,
         onYes = { viewModel.respond(r, approve = true) },
         onNo = { viewModel.respond(r, approve = false) },

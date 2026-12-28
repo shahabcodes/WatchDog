@@ -29,7 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.AppDialog
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.shield.R
 
 /** The amounts a child can ask for from Home. */
 internal val ASK_MINUTE_CHOICES = listOf(15, 30, 60)
@@ -59,13 +61,13 @@ internal fun AskTimeDialog(
     val choices = remember(apps) { askableApps(apps) }
     AppDialog(
         onDismiss = onDismiss,
-        title = "Ask for more time",
+        title = str(R.string.k_ask_for_more_time),
         icon = Icons.Filled.MoreTime,
-        confirmText = "Send",
+        confirmText = str(R.string.k_send),
         onConfirm = { onSend(minutes, app) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Label("How much more?")
+            Label(str(R.string.k_how_much_more))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth().selectableGroup(),
@@ -75,16 +77,16 @@ internal fun AskTimeDialog(
                 }
             }
             if (choices.isNotEmpty()) {
-                Label("For")
+                Label(str(R.string.k_t_for))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
-                    Choice("All apps", selected = app == null, modifier = Modifier.fillMaxWidth()) { app = null }
+                    Choice(str(R.string.k_all_apps), selected = app == null, modifier = Modifier.fillMaxWidth()) { app = null }
                     choices.forEach { a ->
                         Choice(a.label, selected = app == a, modifier = Modifier.fillMaxWidth()) { app = a }
                     }
                 }
             }
             Text(
-                "Your parent gets your ask and can say yes or not now.",
+                str(R.string.k_your_parent_gets_your_ask_and_can),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )

@@ -22,6 +22,8 @@ import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.model.GeoMath
 import com.shahaabapps.core.model.LocationStatus
 import com.shahaabapps.core.model.TrackingMode
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.travel.AddressResolver
 import com.shahaabapps.watchdog.util.MINUTE_MS
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -173,7 +175,7 @@ class OverviewViewModel @Inject constructor(
                 val d = GeoMath.distanceMeters(
                     loc.latitude, loc.longitude, g.latitude, g.longitude,
                 )
-                if (d <= g.radiusMeters) g.name.ifBlank { "a saved place" } to d else null
+                if (d <= g.radiusMeters) g.name.ifBlank { str(R.string.p_a_saved_place) } to d else null
             }
             .minByOrNull { it.second }
             ?.first
@@ -226,7 +228,7 @@ class OverviewViewModel @Inject constructor(
             .sortedByDescending { it.minutes }
             .take(TOP_APPS)
         OverviewUiState(
-            childName = child?.profile?.name ?: "Child",
+            childName = child?.profile?.name ?: str(R.string.p_child),
             pairingCode = child?.pairingCode ?: "",
             online = lastSeen > 0 && System.currentTimeMillis() - lastSeen < ONLINE_THRESHOLD_MS,
             screenTimeMinutes = screenTime,

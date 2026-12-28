@@ -3,6 +3,8 @@ package com.shahaabapps.watchdog.feature.home
 import com.shahaabapps.core.firebase.request.givenByParent
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.alerts.attemptsLabel
 import com.shahaabapps.watchdog.feature.alerts.blockedTitle
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
@@ -32,9 +34,9 @@ internal fun isHomePlace(name: String, icon: String): Boolean =
 /** "Good evening, Nadia": by the hour, with the parent's first name once it is known. */
 internal fun greeting(hour: Int, parentName: String?): String {
     val part = when (hour) {
-        in MORNING_FROM until NOON -> "Good morning"
-        in NOON until EVENING_FROM -> "Good afternoon"
-        else -> "Good evening"
+        in MORNING_FROM until NOON -> str(R.string.p_good_morning)
+        in NOON until EVENING_FROM -> str(R.string.p_good_afternoon)
+        else -> str(R.string.p_good_evening)
     }
     val first = parentName?.trim()?.substringBefore(' ').orEmpty()
     return if (first.isEmpty()) part else "$part, $first"
@@ -42,11 +44,11 @@ internal fun greeting(hour: Int, parentName: String?): String {
 
 /** The line under a child's name on their card. */
 internal fun placeLine(where: Whereabouts): String = when {
-    !where.known -> "Finding…"
-    where.home -> "At home"
-    where.place != null -> "At ${where.place}"
-    where.near != null -> "Near ${where.near}"
-    else -> "Out"
+    !where.known -> str(R.string.p_finding)
+    where.home -> str(R.string.p_at_home)
+    where.place != null -> str(R.string.p_at_x, where.place)
+    where.near != null -> str(R.string.p_near_x, where.near)
+    else -> str(R.string.p_out)
 }
 
 /**
@@ -61,9 +63,9 @@ internal fun headline(children: List<Whereabouts>): String {
     val allInBed = known.isNotEmpty() && known.all { it.inBed }
     return when {
         children.isEmpty() -> ""
-        known.isEmpty() -> if (children.size == 1) "Finding ${children[0].name}…" else "Finding everyone…"
-        known.size == 1 -> if (allInBed) "${known[0].name} is in bed" else "${known[0].name} is ${where(known[0])}"
-        allInBed -> "Everyone is in bed"
+        known.isEmpty() -> if (children.size == 1) str(R.string.p_finding_x, children[0].name) else str(R.string.p_finding_everyone)
+        known.size == 1 -> if (allInBed) str(R.string.p_x_is_in_bed, known[0].name) else "${known[0].name} is ${where(known[0])}"
+        allInBed -> str(R.string.p_everyone_is_in_bed)
         else -> familyHeadline(known, out)
     }
 }
@@ -71,12 +73,12 @@ internal fun headline(children: List<Whereabouts>): String {
 /** The headline for two or more children whose places are known. */
 private fun familyHeadline(known: List<Whereabouts>, out: List<Whereabouts>): String {
     return when {
-        out.isEmpty() -> if (known.size == 2) "Both are home" else "Everyone is home"
+        out.isEmpty() -> if (known.size == 2) str(R.string.p_both_are_home) else str(R.string.p_everyone_is_home)
         known.all { where(it) == where(known[0]) } -> "${if (known.size == 2) "Both are" else "Everyone is"} ${where(known[0])}"
-        known.size == 2 -> "${known[0].name} is ${where(known[0])}, ${known[1].name} is ${where(known[1])}"
-        out.size == known.size -> "Nobody is home yet"
-        out.size == 1 -> "${out[0].name} is ${where(out[0])}, the others are home"
-        else -> "${known.size - out.size} at home, ${out.size} out"
+        known.size == 2 -> str(R.string.p_x_is_x_x_is_x, known[0].name, where(known[0]), known[1].name, where(known[1]))
+        out.size == known.size -> str(R.string.p_nobody_is_home_yet)
+        out.size == 1 -> str(R.string.p_x_is_x_the_others_are_home, out[0].name, where(out[0]))
+        else -> str(R.string.p_x_at_home_x_out, known.size - out.size, out.size)
     }
 }
 
@@ -105,18 +107,18 @@ internal data class CardLines(val second: String, val third: String)
 internal fun cardLines(where: Whereabouts, focus: FocusNow?, leftMinutes: Int?, hasLimits: Boolean?): CardLines {
     if (focus != null) {
         val what = when (focus.kind) {
-            FocusKind.BEDTIME -> "Bedtime"
-            FocusKind.SCHOOL -> "School time"
-            FocusKind.QUIET -> "Quiet time"
-            FocusKind.CLOSED -> "Apps closed"
+            FocusKind.BEDTIME -> str(R.string.p_bedtime)
+            FocusKind.SCHOOL -> str(R.string.p_school_time)
+            FocusKind.QUIET -> str(R.string.p_quiet_time)
+            FocusKind.CLOSED -> str(R.string.p_apps_closed)
         }
         return CardLines(what, "until ${clock(focus.untilMinute)}")
     }
     val third = when {
         hasLimits == null || leftMinutes == null -> ""
-        !hasLimits -> "No limits"
+        !hasLimits -> str(R.string.p_no_limits)
         leftMinutes > 0 -> "${duration(leftMinutes)} left"
-        else -> "No time left"
+        else -> str(R.string.p_no_time_left)
     }
     return CardLines(placeLine(where), third)
 }
@@ -161,15 +163,15 @@ internal fun clock(minuteOfDay: Int): String {
 /** What an ask was for, after the child's name: "asked for 15 more minutes of YouTube". */
 internal fun askSentence(ask: TimeRequest): String {
     val app = ask.appLabel.ifBlank { "an app" }
-    if (ask.givenByParent) return "got ${ask.minutes} more minutes of $app"
+    if (ask.givenByParent) return str(R.string.p_got_x_more_minutes_of_x, ask.minutes, app)
     return when (ask.kind) {
-        RequestKind.MORE_TIME -> "asked for ${ask.minutes} more minutes of $app"
-        RequestKind.UNLOCK_APP -> "asked to open $app"
-        RequestKind.EXTEND_BEDTIME -> "asked to stay up ${ask.minutes} more minutes"
-        RequestKind.USE_IN_SCHOOL -> "asked to use $app during school"
-        RequestKind.SUPERVISED_ACCESS -> "asked to use $app with screenshots"
-        RequestKind.LIFT_HOURS -> "asked to use $app outside its hours"
-        RequestKind.ALLOW_INSTALL -> "asked to install $app"
+        RequestKind.MORE_TIME -> str(R.string.p_asked_for_x_more_minutes_of_x, ask.minutes, app)
+        RequestKind.UNLOCK_APP -> str(R.string.p_asked_to_open_x, app)
+        RequestKind.EXTEND_BEDTIME -> str(R.string.p_asked_to_stay_up_x_more_minutes, ask.minutes)
+        RequestKind.USE_IN_SCHOOL -> str(R.string.p_asked_to_use_x_during_school, app)
+        RequestKind.SUPERVISED_ACCESS -> str(R.string.p_asked_to_use_x_with_screenshots, app)
+        RequestKind.LIFT_HOURS -> str(R.string.p_asked_to_use_x_outside_its_hours, app)
+        RequestKind.ALLOW_INSTALL -> str(R.string.p_asked_to_install_x, app)
     }
 }
 
@@ -177,28 +179,28 @@ internal fun askSentence(ask: TimeRequest): String {
 internal fun askTitle(ask: TimeRequest): String {
     val app = ask.appLabel.ifBlank { "an app" }
     return when (ask.kind) {
-        RequestKind.MORE_TIME -> "${ask.minutes} more minutes?"
-        RequestKind.UNLOCK_APP -> "Open $app?"
-        RequestKind.EXTEND_BEDTIME -> "Stay up ${ask.minutes} more minutes?"
-        RequestKind.USE_IN_SCHOOL -> "Use $app during school?"
-        RequestKind.SUPERVISED_ACCESS -> "Use $app with screenshots?"
-        RequestKind.LIFT_HOURS -> "Use $app outside its hours?"
-        RequestKind.ALLOW_INSTALL -> "Install $app?"
+        RequestKind.MORE_TIME -> str(R.string.p_x_more_minutes, ask.minutes)
+        RequestKind.UNLOCK_APP -> str(R.string.p_open_x, app)
+        RequestKind.EXTEND_BEDTIME -> str(R.string.p_stay_up_x_more_minutes, ask.minutes)
+        RequestKind.USE_IN_SCHOOL -> str(R.string.p_use_x_during_school, app)
+        RequestKind.SUPERVISED_ACCESS -> str(R.string.p_use_x_with_screenshots, app)
+        RequestKind.LIFT_HOURS -> str(R.string.p_use_x_outside_its_hours, app)
+        RequestKind.ALLOW_INSTALL -> str(R.string.p_install_x, app)
     }
 }
 
 /** Who asks, and for which app when the question doesn't already name it: "Leo, for YouTube". */
 internal fun askDetail(ask: TimeRequest, childName: String): String =
-    if (ask.kind == RequestKind.MORE_TIME && ask.appLabel.isNotBlank()) "$childName, for ${ask.appLabel}" else childName
+    if (ask.kind == RequestKind.MORE_TIME && ask.appLabel.isNotBlank()) str(R.string.p_x_for_x, childName, ask.appLabel) else childName
 
 /** A protection that is off, in a few words. The child's page says what fixes it. */
 internal fun gapTitle(gap: ProtectionGap): String = when (gap) {
-    ProtectionGap.UNINSTALL -> "Uninstall protection is off"
-    ProtectionGap.ACCESSIBILITY -> "App blocking is off"
-    ProtectionGap.USAGE_ACCESS -> "Screen time tracking is off"
-    ProtectionGap.CLOCK -> "The clock was changed"
-    ProtectionGap.FAKE_GPS -> "A fake location app is on"
-    ProtectionGap.USB_DEBUGGING -> "USB debugging is on"
+    ProtectionGap.UNINSTALL -> str(R.string.p_uninstall_protection_is_off)
+    ProtectionGap.ACCESSIBILITY -> str(R.string.p_app_blocking_is_off)
+    ProtectionGap.USAGE_ACCESS -> str(R.string.p_screen_time_tracking_is_off)
+    ProtectionGap.CLOCK -> str(R.string.p_the_clock_was_changed)
+    ProtectionGap.FAKE_GPS -> str(R.string.p_a_fake_location_app_is_on)
+    ProtectionGap.USB_DEBUGGING -> str(R.string.p_usb_debugging_is_on)
 }
 
 /** How many children share a row of cards on Home: every row is full. */

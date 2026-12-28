@@ -29,8 +29,10 @@ import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 /** Multi-select dialog of installed apps to allow during a focus window. */
 @Composable
@@ -46,14 +48,14 @@ internal fun AllowedAppsDialog(
     AppDialog(
         onDismiss = onDismiss,
         title = title,
-        confirmText = "Done",
+        confirmText = str(R.string.p_done),
         onConfirm = { onConfirm(picked) },
-        dismissText = "Cancel",
+        dismissText = str(R.string.p_cancel),
     ) {
         run {
             if (apps.isEmpty()) {
                 Text(
-                    "No apps yet. Open Okiddo Kids on the child's phone so its apps appear here.",
+                    str(R.string.p_no_apps_yet_open_okiddo_kids_on),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )
@@ -109,10 +111,10 @@ internal fun TimePickerDialog(initialMinute: Int, onDismiss: () -> Unit, onConfi
     )
     AppDialog(
         onDismiss = onDismiss,
-        title = "Pick a time",
+        title = str(R.string.p_pick_a_time),
         confirmText = "OK",
         onConfirm = { onConfirm(state.hour * 60 + state.minute) },
-        dismissText = "Cancel",
+        dismissText = str(R.string.p_cancel),
     ) {
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             TimePicker(state = state)

@@ -1,6 +1,8 @@
 package com.shahaabapps.watchdog.feature.usage
 
 import com.shahaabapps.core.model.ChildLocks
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 
@@ -64,28 +66,28 @@ internal fun spokenTimes(windows: List<Pair<Int, Int>>, blocks: Boolean): String
 internal fun ruleSentence(appLabel: String, draft: RuleDraft, reviewing: Boolean = false, phoneHours: String = ""): String {
     val sentence = parentSentence(appLabel, draft, reviewing)
     // Hours the child added in Shield apply as well, unless the app is blocked outright.
-    return if (phoneHours.isBlank() || draft.access == Access.BLOCKED) sentence else "$sentence On the phone: $phoneHours."
+    return if (phoneHours.isBlank() || draft.access == Access.BLOCKED) sentence else str(R.string.p_x_on_the_phone_x, sentence, phoneHours)
 }
 
 private fun parentSentence(appLabel: String, draft: RuleDraft, reviewing: Boolean): String {
-    val app = appLabel.ifBlank { "This app" }
+    val app = appLabel.ifBlank { str(R.string.p_this_app) }
     if (reviewing) {
-        val held = if (draft.access == Access.BLOCKED) "closed" else "open with screenshots"
-        return "$app is new. It's $held until you choose."
+        val held = if (draft.access == Access.BLOCKED) "closed" else str(R.string.p_open_with_screenshots)
+        return str(R.string.p_x_is_new_its_x_until_you_choose, app, held)
     }
-    if (draft.access == Access.BLOCKED) return "$app is closed. It can't be opened at all."
+    if (draft.access == Access.BLOCKED) return str(R.string.p_x_is_closed_it_cant_be_opened_at, app)
     val times = spokenTimes(draft.windows, draft.scheduleBlocks)
     val parts = buildList {
         draft.limit?.let { add("${spokenDuration(it)} a day") }
         times?.let { add(it) }
-        if (isEmpty()) add("open all day")
+        if (isEmpty()) add(str(R.string.p_open_all_day))
         if (draft.access == Access.WATCHED) add("with screenshots")
-        if (draft.noFloating) add("no floating player")
-        if (draft.closeWhenHidden) add("no private browsing")
+        if (draft.noFloating) add(str(R.string.p_no_floating_player_2))
+        if (draft.closeWhenHidden) add(str(R.string.p_no_private_browsing))
         if (draft.checkPictures) add("pictures checked")
     }
     return if (parts.size == 1 && draft.limit == null && times == null) {
-        "$app is open all day, with no limit."
+        str(R.string.p_x_is_open_all_day_with_no_limit, app)
     } else {
         "$app: ${parts.joinToString(", ")}."
     }
@@ -93,7 +95,7 @@ private fun parentSentence(appLabel: String, draft: RuleDraft, reviewing: Boolea
 
 /** The Daily limit tile: "No limit", "15 min", "1 hour", "1h 30m". */
 internal fun limitTileValue(limit: Int?): String = when {
-    limit == null -> "No limit"
+    limit == null -> str(R.string.p_no_limit)
     limit < MINUTES_PER_HOUR -> "$limit min"
     limit % MINUTES_PER_HOUR == 0 -> spokenDuration(limit)
     else -> formatDuration(limit)
@@ -104,25 +106,25 @@ internal fun timesTileValue(windows: List<Pair<Int, Int>>, blocks: Boolean): Str
     val real = windows.real()
     val one = real.singleOrNull()
     return when {
-        real.isEmpty() -> "Any time"
+        real.isEmpty() -> str(R.string.p_any_time)
         one == null -> "${real.size} ${if (blocks) "closed" else "open"} times"
         // Off overnight, back on in the morning: said the way parents say it.
-        blocks && one.first > one.second && one.second <= NOON -> "Not after ${spokenTime(one.first)}"
-        blocks -> "Not ${spokenTime(one.first)} – ${spokenTime(one.second)}"
-        else -> "Only ${spokenTime(one.first)} – ${spokenTime(one.second)}"
+        blocks && one.first > one.second && one.second <= NOON -> str(R.string.p_not_after_x, spokenTime(one.first))
+        blocks -> str(R.string.p_not_x_x, spokenTime(one.first), spokenTime(one.second))
+        else -> str(R.string.p_only_x_x, spokenTime(one.first), spokenTime(one.second))
     }
 }
 
 /** The Check pictures tile: "Off", or "On · 5 min" (how long the app then stays closed). */
 internal fun picturesTileValue(on: Boolean, holdMinutes: Int): String =
-    if (on) "On · ${ChildLocks.minutesLabel(holdMinutes)}" else "Off"
+    if (on) str(R.string.p_on_x, ChildLocks.minutesLabel(holdMinutes)) else str(R.string.p_off)
 
 /** The Screenshots row under Access while Supervised: "About once a minute". */
 internal fun screenshotsValue(watchEverySeconds: Int): String = watchRate(watchEverySeconds).replaceFirstChar { it.uppercase() }
 
 /** The button that ends a new app's review as it stands. */
 internal fun keepReviewLabel(access: Access): String = when (access) {
-    Access.BLOCKED -> "Keep it closed"
-    Access.WATCHED -> "Keep screenshots on"
-    Access.ALLOWED -> "Allow it"
+    Access.BLOCKED -> str(R.string.p_keep_it_closed)
+    Access.WATCHED -> str(R.string.p_keep_screenshots_on)
+    Access.ALLOWED -> str(R.string.p_allow_it)
 }

@@ -34,7 +34,9 @@ import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.BarcodeResult
 import com.journeyapps.barcodescanner.CompoundBarcodeView
 import com.journeyapps.barcodescanner.DefaultDecoderFactory
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.watchdog.R
 
 /**
  * Live QR scanner inside a dark rounded window with a blue frame. The camera preview runs in-screen via an embedded barcode view, paused
@@ -116,7 +118,7 @@ internal fun QrScanner(
                 )
             }
             Text(
-                "Enable camera",
+                str(R.string.p_enable_camera),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier

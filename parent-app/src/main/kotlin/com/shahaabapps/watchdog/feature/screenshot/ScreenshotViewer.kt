@@ -47,7 +47,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import coil.compose.AsyncImage
 import com.shahaabapps.core.ui.components.ConfirmDialog
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import kotlin.math.abs
 
 /** Full-screen, swipeable viewer with zoom, share and delete. */
@@ -70,9 +72,9 @@ internal fun ScreenshotViewer(
     var confirmDelete by remember { mutableStateOf<LocalShot?>(null) }
     confirmDelete?.let { shot ->
         ConfirmDialog(
-            title = "Delete this screenshot?",
-            message = "It's removed from this phone and won't download again. This can't be undone.",
-            confirmText = "Delete",
+            title = str(R.string.p_delete_this_screenshot),
+            message = str(R.string.p_its_removed_from_this_phone_and),
+            confirmText = str(R.string.p_delete),
             destructive = true,
             onConfirm = {
                 confirmDelete = null
@@ -124,7 +126,7 @@ internal fun ScreenshotViewer(
                         .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
                 ) {
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White)
+                        Icon(Icons.Filled.Close, contentDescription = str(R.string.p_close), tint = Color.White)
                     }
                     val current = shots.getOrNull(pagerState.currentPage)
                     val count = "${(pagerState.currentPage + 1).coerceAtMost(shots.size)} / ${shots.size}"
@@ -136,13 +138,13 @@ internal fun ScreenshotViewer(
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = { current?.let { saveToGallery(context, it) } }) {
-                        Icon(Icons.Filled.SaveAlt, contentDescription = "Save to gallery", tint = Color.White)
+                        Icon(Icons.Filled.SaveAlt, contentDescription = str(R.string.p_save_to_gallery), tint = Color.White)
                     }
                     IconButton(onClick = { current?.let { shareLocalShot(context, it) } }) {
-                        Icon(Icons.Filled.Share, contentDescription = "Share", tint = Color.White)
+                        Icon(Icons.Filled.Share, contentDescription = str(R.string.p_share), tint = Color.White)
                     }
                     IconButton(onClick = { current?.let { confirmDelete = it } }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = Color.White)
+                        Icon(Icons.Filled.Delete, contentDescription = str(R.string.p_delete), tint = Color.White)
                     }
                 }
             }
@@ -228,7 +230,7 @@ private fun ZoomableImage(
         val dismissScale = (1f - (dragY / 2000f)).coerceIn(0.85f, 1f)
         AsyncImage(
             model = shot.file,
-            contentDescription = "Screenshot",
+            contentDescription = str(R.string.p_screenshot),
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()

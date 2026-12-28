@@ -47,9 +47,11 @@ import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoSwitch
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
@@ -83,11 +85,11 @@ fun FocusEditor(
     if (confirmLong) {
         val (name, window) = longOnes.firstOrNull() ?: ("" to bedtime)
         ConfirmDialog(
-            title = "Block apps for ${windowMinutes(window) / MINUTES_PER_HOUR} hours a day?",
+            title = str(R.string.p_block_apps_for_x_hours_a_day, windowMinutes(window) / MINUTES_PER_HOUR),
             message = "$name runs from ${clock(window.startMinute)} to ${clock(window.endMinute)}, so " +
                 "${childName.ifBlank { "your child" }}'s apps would be closed most of the day.",
-            confirmText = "Save anyway",
-            cancelText = "Change times",
+            confirmText = str(R.string.p_save_anyway),
+            cancelText = str(R.string.p_change_times),
             onConfirm = { confirmLong = false; save() },
             onDismiss = { confirmLong = false },
         )
@@ -102,7 +104,7 @@ fun FocusEditor(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Focus times", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            Text(str(R.string.p_focus_times), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
             ShowMeHowButton(FeatureGuides.FOCUS)
         }
         Text(
@@ -114,7 +116,7 @@ fun FocusEditor(
         WindowEditor(
             icon = Icons.Filled.Bedtime,
             tint = BEDTIME_TINT,
-            title = "Bedtime",
+            title = str(R.string.p_bedtime),
             window = bedtime,
             defaults = DEFAULTS.bedtime,
             installedApps = installedApps,
@@ -124,7 +126,7 @@ fun FocusEditor(
         WindowEditor(
             icon = Icons.Filled.School,
             tint = SCHOOL_TINT,
-            title = "School",
+            title = str(R.string.p_school),
             window = school,
             defaults = DEFAULTS.school,
             installedApps = installedApps,
@@ -134,7 +136,7 @@ fun FocusEditor(
         // Below the schedules: it led the sheet, ahead of what parents came for.
         TimeZoneRow(zones = zones, childName = childName, onSetZone = onSetZone)
         CupertinoPrimaryButton(
-            text = "Save",
+            text = str(R.string.p_save),
             // A window over ~16 hours (e.g. 12:01 AM to 12:00 AM) blocks the phone
             // nearly all day: ask first.
             onClick = { if (longOnes.isNotEmpty()) confirmLong = true else save() },
@@ -191,14 +193,14 @@ private fun WindowEditor(
             if (window.enabled) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     TimeField(
-                        label = "Start",
+                        label = str(R.string.p_start),
                         minute = window.startMinute,
                         tint = tint,
                         onClick = { pickStart = true },
                         modifier = Modifier.weight(1f),
                     )
                     TimeField(
-                        label = "End",
+                        label = str(R.string.p_end),
                         minute = window.endMinute,
                         tint = tint,
                         onClick = { pickEnd = true },
@@ -226,12 +228,12 @@ private fun WindowEditor(
                         modifier = Modifier.size(20.dp),
                     )
                     Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
-                        Text("Allowed apps", style = MaterialTheme.typography.bodyLarge)
+                        Text(str(R.string.p_allowed_apps), style = MaterialTheme.typography.bodyLarge)
                         Text(
                             when (window.allowedPackages.size) {
-                                0 -> "None — everything is closed"
-                                1 -> "1 app stays usable"
-                                else -> "${window.allowedPackages.size} apps stay usable"
+                                0 -> str(R.string.p_none_everything_is_closed)
+                                1 -> str(R.string.p_t_1_app_stays_usable)
+                                else -> str(R.string.p_x_apps_stay_usable, window.allowedPackages.size)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = AppTheme.colors.secondaryLabel,
@@ -249,7 +251,7 @@ private fun WindowEditor(
 
     if (pickApps) {
         AllowedAppsDialog(
-            title = "$title · allowed apps",
+            title = str(R.string.p_x_allowed_apps, title),
             apps = installedApps,
             selected = window.allowedPackages,
             tint = tint,

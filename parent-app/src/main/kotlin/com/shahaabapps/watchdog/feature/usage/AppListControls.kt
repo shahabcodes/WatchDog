@@ -44,10 +44,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoTextButton
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.ui.Anim
 import com.shahaabapps.watchdog.ui.AnimatedEmpty
 
@@ -62,13 +64,13 @@ internal fun EmptyApps(filter: AppFilter, query: String, onShowAll: () -> Unit) 
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(body, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
-                CupertinoTextButton(text = "Show all apps", onClick = onShowAll)
+                CupertinoTextButton(text = str(R.string.p_show_all_apps), onClick = onShowAll)
             }
         } else {
             AnimatedEmpty(
                 anim = Anim.CORGI_BOX,
-                title = "Waiting for app list",
-                body = "Open Okiddo Kids on the child's phone — its apps appear here.",
+                title = str(R.string.p_waiting_for_app_list),
+                body = str(R.string.p_open_okiddo_kids_on_the_childs),
             )
         }
     }
@@ -80,7 +82,7 @@ internal fun SearchField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Search apps",
+    placeholder: String = str(R.string.p_search_apps),
 ) {
     TextField(
         value = value,
@@ -91,7 +93,7 @@ internal fun SearchField(
         trailingIcon = if (value.isNotEmpty()) {
             {
                 IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                    Icon(Icons.Filled.Close, contentDescription = str(R.string.p_clear_search))
                 }
             }
         } else {
@@ -126,7 +128,7 @@ internal fun SortMenu(sort: AppSort, onSort: (AppSort) -> Unit, modifier: Modifi
                 .background(AppTheme.colors.card)
                 .clickable(role = Role.Button) { open = true }
                 .padding(horizontal = 14.dp)
-                .semantics { contentDescription = "Sort by ${sort.label}. Change order" },
+                .semantics { contentDescription = str(R.string.p_sort_by_x_change_order, sort.label) },
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.Sort,
@@ -135,7 +137,7 @@ internal fun SortMenu(sort: AppSort, onSort: (AppSort) -> Unit, modifier: Modifi
                 modifier = Modifier.size(20.dp),
             )
             Text(
-                "Sort",
+                str(R.string.p_sort),
                 color = MaterialTheme.colorScheme.onBackground,
                 fontFamily = AppFonts.body,
                 fontWeight = FontWeight.SemiBold,
@@ -149,7 +151,7 @@ internal fun SortMenu(sort: AppSort, onSort: (AppSort) -> Unit, modifier: Modifi
                     text = { Text(option.label) },
                     onClick = { open = false; onSort(option) },
                     trailingIcon = if (option == sort) {
-                        { Icon(Icons.Filled.Check, contentDescription = "Selected", tint = AppTheme.colors.accent) }
+                        { Icon(Icons.Filled.Check, contentDescription = str(R.string.p_selected), tint = AppTheme.colors.accent) }
                     } else {
                         null
                     },

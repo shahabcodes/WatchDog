@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
+import com.shahaabapps.core.ui.R
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 
@@ -42,12 +44,12 @@ fun AboutSection(
         runCatching {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
             val code = PackageInfoCompat.getLongVersionCode(info)
-            "Version ${info.versionName} ($code)"
-        }.getOrDefault("Version —")
+            str(R.string.ui_version_x_x, info.versionName, code)
+        }.getOrDefault(str(R.string.ui_version))
     }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        SectionHeader(text = "About")
+        SectionHeader(text = str(R.string.ui_about))
         CupertinoCard {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(appName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -63,7 +65,7 @@ fun AboutSection(
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Text(
-                    "Maps © OpenFreeMap · OpenStreetMap contributors",
+                    str(R.string.ui_maps_openfreemap_openstreetmap),
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.padding(top = 4.dp),
@@ -77,16 +79,16 @@ fun AboutSection(
         CupertinoCard(onClick = { open = !open }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("What's new", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.ui_whats_new), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        if (open) "Tap to fold away" else "What changed in each version",
+                        if (open) str(R.string.ui_tap_to_fold_away) else str(R.string.ui_what_changed_in_each_version),
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.secondaryLabel,
                     )
                 }
                 Icon(
                     if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = if (open) "Shown" else "Hidden",
+                    contentDescription = if (open) str(R.string.ui_shown) else str(R.string.ui_hidden),
                     tint = AppTheme.colors.secondaryLabel,
                 )
             }
@@ -97,7 +99,7 @@ fun AboutSection(
                     Changelog.entries.forEach { note ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                "Version ${note.version}",
+                                str(R.string.ui_version_x, note.version),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Bold,
                             )

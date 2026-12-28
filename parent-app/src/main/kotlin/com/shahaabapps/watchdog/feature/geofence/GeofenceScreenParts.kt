@@ -32,9 +32,11 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceEvent
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.TrailPoint
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.OpenFreeMapController
 import java.time.LocalDate
 
@@ -231,8 +233,8 @@ internal fun BoxScope.MapSideButtons(
                 .padding(end = Spacing.md)
                 .tourTarget("today.fit"),
         ) {
-            MapRoundButton(Icons.Filled.FitScreen, "Fit the whole day", onFitDay, label = "Fit")
-            MapRoundButton(Icons.Filled.MyLocation, "Recenter", onRecenterDay, label = "Find")
+            MapRoundButton(Icons.Filled.FitScreen, str(R.string.p_fit_the_whole_day), onFitDay, label = str(R.string.p_fit))
+            MapRoundButton(Icons.Filled.MyLocation, str(R.string.p_recenter), onRecenterDay, label = str(R.string.p_find))
         }
     } else {
         Box(
@@ -241,7 +243,7 @@ internal fun BoxScope.MapSideButtons(
                 .padding(end = Spacing.lg, bottom = bottomLane + 72.dp)
                 .tourTarget("map.recenter"),
         ) {
-            MapRoundButton(Icons.Filled.MyLocation, "Go to current location", onGoToChild, label = "Find")
+            MapRoundButton(Icons.Filled.MyLocation, str(R.string.p_go_to_current_location), onGoToChild, label = str(R.string.p_find))
         }
     }
 }

@@ -33,10 +33,12 @@ import com.shahaabapps.core.model.PairingCodec
 import com.shahaabapps.core.model.PairingData
 import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.OkSkyPage
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 
 @Composable
 fun PairingScreen(
@@ -51,8 +53,8 @@ fun PairingScreen(
     if (restoring) {
         AlertDialog(
             onDismissRequest = { },
-            title = { Text("Bringing your rules back") },
-            text = { Text("Your parent is restoring this phone. Okiddo Kids will restart in a moment.") },
+            title = { Text(str(R.string.k_bringing_your_rules_back)) },
+            text = { Text(str(R.string.k_your_parent_is_restoring_this)) },
             confirmButton = { },
         )
     }
@@ -62,7 +64,7 @@ fun PairingScreen(
 
     val name = child.profile.name.ifBlank { null }
     OkSkyPage(
-        title = "Let a parent scan this",
+        title = str(R.string.k_let_a_parent_scan_this),
         subtitle = "${name?.let { "Hi $it. " }.orEmpty()}They open Okiddo, tap Add a child and point the camera here.",
         onBack = null,
         modifier = modifier,
@@ -77,7 +79,7 @@ fun PairingScreen(
             contentAlignment = Alignment.Center,
         ) {
             if (qrBitmap != null) {
-                Image(bitmap = qrBitmap, contentDescription = "Pairing QR code", modifier = Modifier.size(200.dp))
+                Image(bitmap = qrBitmap, contentDescription = str(R.string.k_pairing_qr_code), modifier = Modifier.size(200.dp))
             } else {
                 Box(modifier = Modifier.size(200.dp), contentAlignment = Alignment.Center) {
                     AppLoader(size = 28.dp, color = QR_INK, strokeWidth = 3.dp)
@@ -99,7 +101,7 @@ fun PairingScreen(
                 .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         )
         Text(
-            "Or they type this code. It changes every 10 minutes.",
+            str(R.string.k_or_they_type_this_code_it_changes),
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
             textAlign = TextAlign.Center,
@@ -115,7 +117,7 @@ fun PairingScreen(
         ) {
             AppLoader(size = 16.dp, color = AppTheme.colors.secondaryLabel, strokeWidth = 2.dp)
             Text(
-                "Waiting for a parent",
+                str(R.string.k_waiting_for_a_parent),
                 style = OkType.label,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = Spacing.sm),

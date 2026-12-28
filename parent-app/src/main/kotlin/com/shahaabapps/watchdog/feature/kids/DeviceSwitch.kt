@@ -33,9 +33,11 @@ import com.shahaabapps.core.firebase.usage.ChildDay
 import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.home.duration
 import com.shahaabapps.watchdog.feature.home.timeLeft
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -63,9 +65,9 @@ val LocalDeviceSwitch = staticCompositionLocalOf<DeviceSwitchState?> { null }
 /** What the switch says under a device's name. Null [left] has not loaded; a device with no limits says so. */
 internal fun deviceLine(hasLimits: Boolean?, left: Int?): String = when {
     hasLimits == null || left == null -> ""
-    !hasLimits -> "No limits"
+    !hasLimits -> str(R.string.p_no_limits)
     left > 0 -> "${duration(left)} left"
-    else -> "No time left"
+    else -> str(R.string.p_no_time_left)
 }
 
 /**
@@ -88,7 +90,7 @@ fun DeviceSwitch(modifier: Modifier = Modifier) {
             .then(if (scrolls) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
             .padding(5.dp)
             .selectableGroup()
-            .semantics { contentDescription = "Which device" },
+            .semantics { contentDescription = str(R.string.p_which_device_2) },
     ) {
         state.devices.forEach { device ->
             val selected = device.id == state.selectedId

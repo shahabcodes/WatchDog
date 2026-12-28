@@ -10,8 +10,10 @@ import com.google.firebase.messaging.RemoteMessage
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.MainActivity
 import com.shahaabapps.shield.PermissionNavigator
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.SafeNotify
 import com.shahaabapps.shield.enforcement.EnforcementService
 import dagger.hilt.android.AndroidEntryPoint
@@ -63,8 +65,8 @@ class ShieldMessagingService : FirebaseMessagingService() {
         val manager = getSystemService(NotificationManager::class.java)
         if (manager?.getNotificationChannel(CHANNEL_ID) == null) {
             manager?.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Permission requests", NotificationManager.IMPORTANCE_HIGH)
-                    .apply { description = "Prompts from your family to turn on a permission" },
+                NotificationChannel(CHANNEL_ID, str(R.string.k_permission_requests), NotificationManager.IMPORTANCE_HIGH)
+                    .apply { description = str(R.string.k_prompts_from_your_family_to_turn) },
             )
         }
         val tap = PendingIntent.getActivity(
@@ -75,10 +77,10 @@ class ShieldMessagingService : FirebaseMessagingService() {
                 .putExtra(PermissionNavigator.EXTRA_PERMISSION, permission),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val message = "Your family asked you to turn on ${PermissionNavigator.label(permission)}. Tap to fix it."
+        val message = str(R.string.k_your_family_asked_you_to_turn_on_x, PermissionNavigator.label(permission))
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Action needed")
+            .setContentTitle(str(R.string.k_action_needed))
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

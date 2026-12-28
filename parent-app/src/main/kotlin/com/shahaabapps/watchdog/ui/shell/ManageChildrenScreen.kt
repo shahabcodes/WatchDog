@@ -24,7 +24,9 @@ import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.childCharacterOf
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.tour.TourScene
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.character.CharacterSheet
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.childphoto.ChildPhotosViewModel
@@ -73,10 +75,9 @@ internal fun ManageChildrenScreen(
         val label = phoneLabel(phone, kid?.phones.orEmpty())
         val kidName = kid?.name ?: "the child"
         ConfirmDialog(
-            title = "Separate this phone?",
-            message = "$label shows as its own child again. It keeps the rules it has now, " +
-                "but changes to the rules of $kidName stop reaching it.",
-            confirmText = "Separate",
+            title = str(R.string.p_separate_this_phone),
+            message = str(R.string.p_x_shows_as_its_own_child_again_it, label, kidName),
+            confirmText = str(R.string.p_separate),
             onConfirm = { viewModel.unmergePhone(phone.childId); separate = null },
             onDismiss = { separate = null },
         )
@@ -105,7 +106,7 @@ internal fun ManageChildrenScreen(
         pendingReconnectId = childId
         scanLauncher.launch(
             ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt("Scan the code on the reinstalled Okiddo Kids").setBeepEnabled(false)
+                .setPrompt(str(R.string.p_scan_the_code_on_the_reinstalled)).setBeepEnabled(false)
                 .setOrientationLocked(false),
         )
     }
@@ -137,8 +138,8 @@ internal fun ManageChildrenScreen(
     deletingPicture?.let { child ->
         ConfirmDialog(
             title = "Delete ${child.profile.name.ifBlank { "this child" }}'s picture?",
-            message = "The picture is deleted from Okiddo and from the server, for every parent. Their initial shows again.",
-            confirmText = "Delete",
+            message = str(R.string.p_the_picture_is_deleted_from_okiddo),
+            confirmText = str(R.string.p_delete),
             onConfirm = { photos.remove(child.childId); deletingPicture = null },
             onDismiss = { deletingPicture = null },
         )
@@ -154,10 +155,8 @@ internal fun ManageChildrenScreen(
     confirm?.let { child ->
         ConfirmDialog(
             title = "Remove ${child.profile.name.ifBlank { "this child" }}?",
-            message = "This unlinks your account from this phone. If you're its last parent, Okiddo Kids' restrictions turn off and it " +
-                "shows " +
-                "as no longer supervised. You can re-pair anytime.",
-            confirmText = "Remove",
+            message = str(R.string.p_this_unlinks_your_account_from),
+            confirmText = str(R.string.p_remove),
             onConfirm = { onRemove(child.childId); confirm = null },
             onDismiss = { confirm = null },
         )
@@ -224,7 +223,7 @@ internal fun ManageChildrenScreen(
             state = ChildPageState(
                 name = name,
                 key = open.kidKey,
-                line = if (kid != null && merged) "${phoneLabel(open, kid.phones)}, $online" else "Phone is $online",
+                line = if (kid != null && merged) "${phoneLabel(open, kid.phones)}, $online" else str(R.string.p_phone_is_x, online),
                 device = if (kid != null && merged) phoneLabel(open, kid.phones) else "phone",
                 hasPhoto = open.childId in pictures,
                 mergedInto = kid?.takeIf { merged }?.name,
@@ -255,7 +254,7 @@ internal fun ManageChildrenScreen(
                 devices = openKid.phones.map { phone ->
                     val online = deviceOnline(phone.device.lastSeenMillis, now)
                     val waiting = phone.childId in pendingRestores
-                    val line = if (waiting) "Restore waiting" else deviceStateLine(online, phone.device.batteryPercent)
+                    val line = if (waiting) str(R.string.p_restore_waiting) else deviceStateLine(online, phone.device.batteryPercent)
                     DeviceLine(phone.childId, phoneLabel(phone, openKid.phones), line, online)
                 },
             ),

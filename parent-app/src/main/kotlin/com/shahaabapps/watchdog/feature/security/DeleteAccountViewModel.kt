@@ -6,6 +6,8 @@ import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.firebase.auth.AccountDeleter
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.auth.SignInOutcome
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.TOTP_CODE_LENGTH
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,7 +58,7 @@ class DeleteAccountViewModel @Inject constructor(
         _uiState.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             when (val r = authRepository.reauthenticate(s.password)) {
-                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = "Your password is incorrect.") }
+                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = str(R.string.p_your_password_is_incorrect)) }
                 is AppResult.Success -> when (r.data) {
                     is SignInOutcome.Success -> delete()
                     SignInOutcome.MfaRequired -> _uiState.update {
@@ -74,7 +76,7 @@ class DeleteAccountViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = authRepository.resolveMfa(s.code)) {
                 is AppResult.Success -> delete()
-                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: "Incorrect code") }
+                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(R.string.p_incorrect_code)) }
             }
         }
     }
@@ -84,7 +86,7 @@ class DeleteAccountViewModel @Inject constructor(
         val r = accountDeleter.delete()
         if (r is AppResult.Failure) {
             _uiState.update {
-                it.copy(busy = false, error = r.error.message ?: "Couldn't delete the account. Check your connection and try again.")
+                it.copy(busy = false, error = r.error.message ?: str(R.string.p_couldnt_delete_the_account_check))
             }
         }
     }

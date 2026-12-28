@@ -49,6 +49,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.Brand
 import com.shahaabapps.watchdog.MainActivity
 import com.shahaabapps.watchdog.R
@@ -139,7 +140,9 @@ internal fun Header(title: String, subtitle: String?, badge: Int? = null, refres
             if (subtitle != null) Text(subtitle, style = TextStyle(color = Muted, fontSize = 12.sp), maxLines = 1)
         }
         if (refresh) {
-            IconButton(R.drawable.ic_widget_refresh, "Refresh", actionRunCallback<RefreshAction>(), Accent, R.drawable.widget_btn_secondary)
+            IconButton(R.drawable.ic_widget_refresh, str(
+                R.string.p_refresh,
+            ), actionRunCallback<RefreshAction>(), Accent, R.drawable.widget_btn_secondary)
         }
     }
 }
@@ -319,5 +322,7 @@ private fun drawCharacter(canvas: Canvas, character: Bitmap, r: Float, inside: F
 @Composable
 internal fun SignedOut() {
     val context = LocalContext.current
-    Empty(R.drawable.ic_widget_lock, "Open Okiddo", "Sign in to see your family here", openApp(context, null, null))
+    Empty(R.drawable.ic_widget_lock, str(R.string.p_open_okiddo), str(
+        R.string.p_sign_in_to_see_your_family_here,
+    ), openApp(context, null, null))
 }

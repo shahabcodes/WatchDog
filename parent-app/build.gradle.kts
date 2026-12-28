@@ -14,6 +14,10 @@ android {
         applicationId = "com.shahaabapps.watchdog"
     }
 
+    // The language can be chosen inside the app (Settings), so the Play Store
+    // must not leave out the languages the phone itself isn't set to.
+    bundle { language { enableSplit = false } }
+
     // The subscription is required in the Play Store build (release) only. The
     // APKs from GitHub (the debug variant) have no Play Billing, so they never
     // lock. -Psubscription=true turns it on in a debug build, for testing.

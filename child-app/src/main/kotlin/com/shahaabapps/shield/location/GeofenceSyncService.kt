@@ -18,6 +18,7 @@ import com.shahaabapps.core.firebase.device.DeviceRepository
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.tracking.TrackingRepository
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.MILLIS_PER_SECOND
 import com.shahaabapps.shield.MainActivity
 import com.shahaabapps.shield.R
@@ -255,7 +256,7 @@ class GeofenceSyncService : Service() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (manager.getNotificationChannel(channelId) == null) {
             manager.createNotificationChannel(
-                NotificationChannel(channelId, "Supervision", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(channelId, str(R.string.k_supervision), NotificationManager.IMPORTANCE_LOW),
             )
         }
         // Always shown while a parent supervises this phone, so whoever holds it

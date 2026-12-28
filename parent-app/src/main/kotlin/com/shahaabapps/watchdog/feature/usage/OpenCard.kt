@@ -27,11 +27,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.CupertinoSwitch
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 /** The daily limits offered as chips, shortest first, then no limit. */
 internal val LIMIT_CHIPS: List<Int?> = LIMIT_OPTIONS.filterNotNull() + null
@@ -58,17 +60,17 @@ internal fun OpenCard(
     val open = access != Access.BLOCKED
     Column(modifier.fillMaxWidth().clip(Shapes.tile).background(AppTheme.colors.soft)) {
         SwitchRow(
-            title = "Open",
+            title = str(R.string.p_open),
             line = sentence,
             checked = open,
             onChange = { onPick(if (it) Access.ALLOWED else Access.BLOCKED) },
-            trailing = { HelpMark(onClick = onHelp, about = "Open") },
+            trailing = { HelpMark(onClick = onHelp, about = str(R.string.p_open)) },
         )
         if (open) {
             Box(Modifier.padding(start = 14.dp).fillMaxWidth().height(1.dp).background(AppTheme.colors.separator))
             SwitchRow(
-                title = "With screenshots",
-                line = if (access == Access.WATCHED) "You get screenshots while it's open" else "No screenshots",
+                title = str(R.string.p_with_screenshots),
+                line = if (access == Access.WATCHED) str(R.string.p_you_get_screenshots_while_its_open) else str(R.string.p_no_screenshots),
                 checked = access == Access.WATCHED,
                 onChange = { onPick(if (it) Access.WATCHED else Access.ALLOWED) },
             )
@@ -115,13 +117,13 @@ internal fun LimitChips(
     // (a line of its own for the name would push the page past one screen).
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.alpha(if (enabled) 1f else OFF_ALPHA)) {
         Text(
-            "Time a day",
+            str(R.string.p_time_a_day),
             style = OkType.label,
             fontWeight = OkWeight.Title,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.semantics { heading() },
         )
-        HelpMark(onClick = onHelp, about = "Time a day")
+        HelpMark(onClick = onHelp, about = str(R.string.p_time_a_day))
         val scroll = rememberScrollState()
         // The chosen time may be past the edge (3h, No limit, another time): bring it into view.
         LaunchedEffect(limit, scroll.maxValue) {
@@ -143,7 +145,7 @@ internal fun LimitChips(
             RuleChip(
                 selected = custom,
                 onClick = onCustom,
-                label = if (custom) limitLabel(limit) else "Other…",
+                label = if (custom) limitLabel(limit) else str(R.string.p_other_2),
                 enabled = enabled,
                 modifier = Modifier.semantics { role = Role.RadioButton },
             )

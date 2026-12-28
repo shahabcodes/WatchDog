@@ -7,6 +7,8 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.profile.ProfileRepository
 import com.shahaabapps.core.model.UserProfile
 import com.shahaabapps.core.model.UserRole
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,7 +50,7 @@ class ProfileViewModel @Inject constructor(
                     it.copy(isUploadingPhoto = false, photoUrl = result.data)
                 }
                 is AppResult.Failure -> _uiState.update {
-                    it.copy(isUploadingPhoto = false, errorMessage = "Photo upload failed")
+                    it.copy(isUploadingPhoto = false, errorMessage = str(R.string.p_photo_upload_failed))
                 }
             }
         }
@@ -73,7 +75,7 @@ class ProfileViewModel @Inject constructor(
                     onSaved()
                 }
                 is AppResult.Failure -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.error.message ?: "Could not save profile")
+                    it.copy(isSaving = false, errorMessage = result.error.message ?: str(R.string.p_could_not_save_profile))
                 }
             }
         }

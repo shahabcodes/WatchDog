@@ -41,8 +41,10 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -106,7 +108,9 @@ internal fun SessionCard(
                 )
             } else {
                 IconButton(onClick = onDeleteVisit) {
-                    Icon(Icons.Outlined.Delete, contentDescription = "Delete this visit", tint = AppTheme.colors.secondaryLabel)
+                    Icon(Icons.Outlined.Delete, contentDescription = str(
+                        R.string.p_delete_this_visit,
+                    ), tint = AppTheme.colors.secondaryLabel)
                 }
             }
         }
@@ -152,7 +156,7 @@ private fun Thumb(
             if (entry.file != null) {
                 AsyncImage(
                     model = entry.file,
-                    contentDescription = "Screenshot",
+                    contentDescription = str(R.string.p_screenshot),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -160,7 +164,7 @@ private fun Thumb(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(Spacing.sm)) {
                     Icon(Icons.Filled.VisibilityOff, contentDescription = null, tint = AppTheme.colors.secondaryLabel)
                     Text(
-                        "This app hides its screen",
+                        str(R.string.p_this_app_hides_its_screen),
                         style = MaterialTheme.typography.labelSmall,
                         color = AppTheme.colors.secondaryLabel,
                         textAlign = TextAlign.Center,
@@ -183,7 +187,9 @@ private fun Thumb(
                         .border(1.5.dp, Color.White, CircleShape),
                 ) {
                     if (checked) {
-                        Icon(Icons.Filled.Check, contentDescription = "Selected", tint = Color.White, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Filled.Check, contentDescription = str(
+                            R.string.p_selected,
+                        ), tint = Color.White, modifier = Modifier.size(14.dp))
                     }
                 }
             }
@@ -206,8 +212,8 @@ internal fun dayOf(millis: Long): String {
     val date = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
     val today = LocalDate.now()
     return when (date) {
-        today -> "Today"
-        today.minusDays(1) -> "Yesterday"
+        today -> str(R.string.p_today)
+        today.minusDays(1) -> str(R.string.p_yesterday)
         else -> date.format(DAY)
     }
 }

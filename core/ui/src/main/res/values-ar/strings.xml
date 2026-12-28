@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic. Not yet read by a native speaker. app_name is the same in every language. -->
+<resources>
+    <string name="ui_version_x_x">الإصدار %1$s (%2$s)</string>
+    <string name="ui_version">الإصدار —</string>
+    <string name="ui_about">حول التطبيق</string>
+    <string name="ui_maps_openfreemap_openstreetmap">الخرائط © OpenFreeMap · المساهمون في OpenStreetMap</string>
+    <string name="ui_whats_new">الجديد</string>
+    <string name="ui_tap_to_fold_away">اضغط للطي</string>
+    <string name="ui_what_changed_in_each_version">ما تغيّر في كل إصدار</string>
+    <string name="ui_shown">ظاهر</string>
+    <string name="ui_hidden">مخفي</string>
+    <string name="ui_version_x">الإصدار %1$s</string>
+    <string name="ui_cancel">إلغاء</string>
+    <string name="ui_saved">تم الحفظ</string>
+    <string name="ui_removed">تمت الإزالة</string>
+    <string name="ui_back">رجوع</string>
+    <string name="ui_hide">إخفاء</string>
+    <string name="ui_show">إظهار</string>
+    <string name="ui_selected">محدد</string>
+    <string name="ui_appearance">المظهر</string>
+    <string name="ui_system_follows_the_phones_light_or">خيار «النظام» يتبع إعداد الهاتف الفاتح أو الداكن.</string>
+    <string name="ui_skip_tour">تخطي الجولة</string>
+    <string name="ui_done">تم</string>
+    <string name="ui_next">التالي</string>
+</resources>

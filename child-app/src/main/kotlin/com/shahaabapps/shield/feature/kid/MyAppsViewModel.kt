@@ -11,6 +11,8 @@ import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.ChildZone
 import com.shahaabapps.shield.enforcement.PhoneLocks
 import com.shahaabapps.shield.enforcement.ProtectionLocalStore
@@ -107,7 +109,7 @@ class MyAppsViewModel @Inject constructor(
                     rules.filter { it.blocked }
                         .mapNotNull { app(it.packageName, it.appLabel, OFF_FOR_NOW.replaceFirstChar { c -> c.uppercaseChar() }) } +
                         (if (newBlocked) newApps else emptyList())
-                            .mapNotNull { app(it.packageName, it.label, "New app: $OFF_FOR_NOW, until your parent allows it") }
+                            .mapNotNull { app(it.packageName, it.label, str(R.string.k_new_app_x_until_your_parent_allows, OFF_FOR_NOW)) }
                     ).map { it.withAsk(blockedAsks[it.packageName]) }
                 val restricted = rules.filter {
                     !it.blocked && (
@@ -118,13 +120,15 @@ class MyAppsViewModel @Inject constructor(
                 }
                     .mapNotNull { r ->
                         val parts = buildList {
-                            r.dailyLimitMinutes?.let { add("${usage[r.packageName] ?: 0}m of ${formatLimit(it)} today") }
-                            if (r.schedule.isNotEmpty()) add((if (r.scheduleBlocks) "Closed " else "Open ") + hoursText(r.schedule))
+                            r.dailyLimitMinutes?.let { add(str(R.string.k_x_m_of_x_today, usage[r.packageName] ?: 0, formatLimit(it))) }
+                            if (r.schedule.isNotEmpty()) add((if (r.scheduleBlocks) "Closed " else str(
+                                R.string.k_open_2,
+                            )) + hoursText(r.schedule))
                             if (r.lockedAllowedHours.isNotEmpty()) add("Open " + hoursText(r.lockedAllowedHours))
                             if (r.lockedHours.isNotEmpty()) add("Closed " + hoursText(r.lockedHours))
-                            if (r.noFloating) add("No floating player")
-                            if (r.checkPictures) add("Pictures are checked on this phone")
-                            if (r.closeWhenHidden) add("No private browsing")
+                            if (r.noFloating) add(str(R.string.k_no_floating_player))
+                            if (r.checkPictures) add(str(R.string.k_pictures_are_checked_on_this_phone))
+                            if (r.closeWhenHidden) add(str(R.string.k_no_private_browsing))
                         }
                         app(r.packageName, r.appLabel, parts.joinToString(" · "))
                             ?.copy(hasHours = r.schedule.isNotEmpty(), askedHours = hoursAsks[r.packageName]?.waiting() == true)
@@ -133,10 +137,13 @@ class MyAppsViewModel @Inject constructor(
                 val ruled = rules.map { it.packageName }.toSet()
                 val supervised = rules.filter { it.watched }
                     .mapNotNull {
-                        app(it.packageName, it.appLabel, "Your parent sees screenshots of it, ${watchOften(it.watchEverySeconds)}")
+                        app(it.packageName, it.appLabel, str(
+                            R.string.k_your_parent_sees_screenshots_of_it,
+                            watchOften(it.watchEverySeconds),
+                        ))
                     } +
                     (if (newBlocked) emptyList() else pending.filter { it.packageName !in ruled })
-                        .mapNotNull { app(it.packageName, it.label, "New app: your parent sees screenshots of it until they decide") }
+                        .mapNotNull { app(it.packageName, it.label, str(R.string.k_new_app_your_parent_sees)) }
                 MyAppsState(
                     blocked = blocked.sortedBy { it.label.lowercase() },
                     restricted = restricted.sortedBy { it.label.lowercase() },

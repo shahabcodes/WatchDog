@@ -37,7 +37,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.watchdog.R
 import java.util.Locale
 
 /** "37.77493, -122.41942": five decimal places, about a metre. */
@@ -50,7 +52,7 @@ internal fun googleMapsUrl(lat: Double, lng: Double): String =
 private fun openInGoogleMaps(context: Context, lat: Double, lng: Double) {
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(googleMapsUrl(lat, lng))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(intent) }
-        .onFailure { Toast.makeText(context, "No app can open maps on this phone", Toast.LENGTH_SHORT).show() }
+        .onFailure { Toast.makeText(context, str(R.string.p_no_app_can_open_maps_on_this_phone), Toast.LENGTH_SHORT).show() }
 }
 
 /** The smallest height a finger can reliably hit. */
@@ -84,14 +86,14 @@ fun CoordinatesPill(lat: Double, lng: Double, onMap: Boolean, modifier: Modifier
                     clipboard.setText(AnnotatedString(text))
                     // Android 13 and later show their own "copied" note.
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                        Toast.makeText(context, "Coordinates copied", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, str(R.string.p_coordinates_copied), Toast.LENGTH_SHORT).show()
                     }
                 },
             )
             .clearAndSetSemantics {
-                contentDescription = "Coordinates $text. Opens in Google Maps."
+                contentDescription = str(R.string.p_coordinates_x_opens_in_google_maps, text)
                 role = Role.Button
-                onClick(label = "Open in Google Maps") { open(); true }
+                onClick(label = str(R.string.p_open_in_google_maps)) { open(); true }
             },
     ) {
         Surface(

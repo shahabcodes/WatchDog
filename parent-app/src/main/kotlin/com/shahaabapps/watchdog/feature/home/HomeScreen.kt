@@ -50,11 +50,13 @@ import com.shahaabapps.core.ui.components.OkActionTile
 import com.shahaabapps.core.ui.components.OkRoundButton
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.MapStyleViewModel
@@ -193,7 +195,13 @@ fun HomeScreen(
                 val what = apps.singleOrNull()?.label ?: "every app"
                 val has = if (keys.size > 1) "have" else "has"
                 viewModel.giveTime(keys, only, apps, minutes) { ok ->
-                    val text = if (ok) "$name $has $minutes more minutes of $what" else "That didn't go through. Try again."
+                    val text = if (ok) str(
+                        R.string.p_x_x_x_more_minutes_of_x,
+                        name,
+                        has,
+                        minutes,
+                        what,
+                    ) else str(R.string.p_that_didnt_go_through_try_again)
                     Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
                 }
             },
@@ -206,9 +214,9 @@ fun HomeScreen(
                 sheet = HomeSheet.NONE
                 viewModel.closeApps(keys, until) { ok ->
                     val text = when {
-                        !ok -> "That didn't go through. Try again."
-                        until > 0 -> "Apps are closed"
-                        else -> "Apps are open again"
+                        !ok -> str(R.string.p_that_didnt_go_through_try_again)
+                        until > 0 -> str(R.string.p_apps_are_closed)
+                        else -> str(R.string.p_apps_are_open_again)
                     }
                     Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
                 }
@@ -258,8 +266,8 @@ private fun HomeTop(greeting: String, headline: String, actions: HomeActions) {
             )
         }
         Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OkRoundButton(OkIcons.Settings, "Settings", actions.openSettings)
-            OkRoundButton(OkIcons.Help, "Show me how it works", actions.startTour)
+            OkRoundButton(OkIcons.Settings, str(R.string.p_settings), actions.openSettings)
+            OkRoundButton(OkIcons.Help, str(R.string.p_show_me_how_it_works), actions.startTour)
         }
     }
 }
@@ -267,7 +275,7 @@ private fun HomeTop(greeting: String, headline: String, actions: HomeActions) {
 @Composable
 private fun CatchingUpNote(modifier: Modifier = Modifier) {
     Text(
-        "From last time. Getting the latest…",
+        str(R.string.p_from_last_time_getting_the_latest),
         style = OkType.small,
         color = MaterialTheme.colorScheme.surface,
         modifier = modifier
@@ -313,13 +321,13 @@ private fun QuickActions(onGive: () -> Unit, onClose: () -> Unit, onRing: () -> 
     val dark = AppTheme.colors.dark
     Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
         val give = ChildColor.BLUE
-        OkActionTile("Give time", OkIcons.Clock, give.from(dark), give.ink(dark), onGive, Modifier.weight(1f))
+        OkActionTile(str(R.string.p_give_time), OkIcons.Clock, give.from(dark), give.ink(dark), onGive, Modifier.weight(1f))
         val ring = ChildColor.CORAL
-        OkActionTile("Ring", OkIcons.Bell, ring.from(dark), ring.ink(dark), onRing, Modifier.weight(1f))
+        OkActionTile(str(R.string.p_ring), OkIcons.Bell, ring.from(dark), ring.ink(dark), onRing, Modifier.weight(1f))
         val close = ChildColor.VIOLET
-        OkActionTile("Close apps", OkIcons.Moon, close.from(dark), close.ink(dark), onClose, Modifier.weight(1f))
+        OkActionTile(str(R.string.p_close_apps), OkIcons.Moon, close.from(dark), close.ink(dark), onClose, Modifier.weight(1f))
         val screen = ChildColor.GREEN
-        OkActionTile("See screen", OkIcons.Screen, screen.from(dark), screen.ink(dark), onSeeScreen, Modifier.weight(1f))
+        OkActionTile(str(R.string.p_see_screen), OkIcons.Screen, screen.from(dark), screen.ink(dark), onSeeScreen, Modifier.weight(1f))
     }
 }
 
@@ -331,7 +339,7 @@ private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: Hom
     Column(Modifier.padding(horizontal = 4.dp).padding(top = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(
-                "Today",
+                str(R.string.p_today),
                 style = OkType.sheetTitle.copy(fontSize = 20.sp, lineHeight = 24.sp),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f).semantics { heading() },
@@ -340,11 +348,11 @@ private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: Hom
                 contentAlignment = Alignment.CenterEnd,
                 modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = inbox),
             ) {
-                Text("See all", style = OkType.label, color = AppTheme.colors.accent)
+                Text(str(R.string.p_see_all), style = OkType.label, color = AppTheme.colors.accent)
             }
         }
         if (events.isEmpty()) {
-            Text("Nothing yet.", style = OkType.body, color = AppTheme.colors.secondaryLabel)
+            Text(str(R.string.p_nothing_yet), style = OkType.body, color = AppTheme.colors.secondaryLabel)
         }
         events.forEach { event ->
             Row(

@@ -38,9 +38,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.shield.R
 
 /** Room the floating Menu pill takes at the bottom of each page, so the last card clears it. */
 internal val LocalKidMenuInset = compositionLocalOf { 0.dp }
@@ -69,7 +71,7 @@ internal fun KidMenu(open: Boolean, entries: List<KidMenuEntry>, onToggle: () ->
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClickLabel = "Close menu",
+                        onClickLabel = str(R.string.k_close_menu),
                         onClick = onToggle,
                     ),
             )
@@ -105,14 +107,16 @@ internal fun KidMenu(open: Boolean, entries: List<KidMenuEntry>, onToggle: () ->
                     .clip(CircleShape)
                     .background(PILL)
                     .clickable(role = Role.Button, onClick = onToggle)
-                    .semantics { stateDescription = if (open) "Open" else "Closed" }
+                    .semantics { stateDescription = if (open) "Open" else str(R.string.k_closed) }
                     .heightIn(min = 52.dp)
                     .padding(horizontal = 22.dp),
             ) {
                 val icon = if (open) OkIcons.Close else OkIcons.Menu
                 Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(if (open) "Close" else "Menu", style = OkType.label, fontWeight = OkWeight.Title, color = Color.White)
+                Text(if (open) str(
+                    R.string.k_close,
+                ) else str(R.string.k_menu), style = OkType.label, fontWeight = OkWeight.Title, color = Color.White)
             }
         }
     }

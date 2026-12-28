@@ -33,12 +33,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.childCharacterOf
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.character.CharacterSheet
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
@@ -180,7 +182,7 @@ fun OverviewScreen(
                         childKey = kidKeyOf(selectedId),
                         summary = summary,
                         placesCount = state.placesCount,
-                        bedtime = focus?.bedtime?.let { if (it.enabled) clock(it.startMinute) else "Off" },
+                        bedtime = focus?.bedtime?.let { if (it.enabled) clock(it.startMinute) else str(R.string.p_off) },
                         weekMinutes = weekMinutes.takeIf { it.isNotEmpty() }?.sum(),
                         actions = SummaryActions(
                             openApp = onOpenApp,
@@ -188,8 +190,8 @@ fun OverviewScreen(
                             ring = { showRingSheet = true },
                             give = { app, minutes ->
                                 summaryVm.give(app, minutes) { ok ->
-                                    val done = "$childName has $minutes more minutes of ${app.label}"
-                                    say(if (ok) done else "That didn't go through. Try again.")
+                                    val done = str(R.string.p_x_has_x_more_minutes_of_x, childName, minutes, app.label)
+                                    say(if (ok) done else str(R.string.p_that_didnt_go_through_try_again))
                                 }
                             },
                             closeApps = { showCloseSheet = true },
@@ -229,7 +231,7 @@ fun OverviewScreen(
             if (state.loading) {
                 item(key = "loading") {
                     PawLoading(
-                        label = "Loading $childName's phone…",
+                        label = str(R.string.p_loading_x_s_phone, childName),
                         modifier = Modifier.fillMaxWidth().padding(top = Spacing.lg),
                     )
                 }
@@ -264,7 +266,7 @@ fun OverviewScreen(
             if (pendingApps.isNotEmpty()) {
                 item(key = "pending") {
                     Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.pendingApps")) {
-                        DashSection("New apps to review") {
+                        DashSection(str(R.string.p_new_apps_to_review)) {
                             PendingAppsCard(
                                 apps = pendingApps,
                                 newAppsBlocked = protection?.let { it.blockNewApps && it.newAppsBlocked } == true,
@@ -279,7 +281,7 @@ fun OverviewScreen(
             // Screen capture.
             item(key = "screen") {
                 Box(Modifier.padding(horizontal = Spacing.lg)) {
-                    DashSection("Screenshots", guide = FeatureGuides.SCREENSHOTS) {
+                    DashSection(str(R.string.p_screenshots), guide = FeatureGuides.SCREENSHOTS) {
                         ScreenshotSection()
                     }
                 }
@@ -288,7 +290,7 @@ fun OverviewScreen(
             if (weekly.any { it.minutes > 0 }) {
                 item(key = "week") {
                     Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.week")) {
-                        DashSection("This week") {
+                        DashSection(str(R.string.p_this_week)) {
                             WeeklyTrendChart(weekly)
                         }
                     }
@@ -359,9 +361,9 @@ fun OverviewScreen(
                 summaryVm.closeApps(phonesOf(selectedId), until) { ok ->
                     say(
                         when {
-                            !ok -> "That didn't go through. Try again."
-                            until > 0 -> "$childName's apps are closed"
-                            else -> "$childName's apps are open again"
+                            !ok -> str(R.string.p_that_didnt_go_through_try_again)
+                            until > 0 -> str(R.string.p_x_s_apps_are_closed, childName)
+                            else -> str(R.string.p_x_s_apps_are_open_again, childName)
                         },
                     )
                 }
@@ -388,8 +390,8 @@ fun OverviewScreen(
 private fun coverStatus(state: OverviewUiState): String = when {
     state.loading -> ""
     state.online -> "Online · ${state.batteryPercent}%"
-    state.lastSeenMillis > 0 -> "Offline · seen ${relativeTime(state.lastSeenMillis)}"
-    else -> "Offline"
+    state.lastSeenMillis > 0 -> str(R.string.p_offline_seen_x, relativeTime(state.lastSeenMillis))
+    else -> str(R.string.p_offline)
 }
 
 /** Scrolls until the item with [key] is on screen. */

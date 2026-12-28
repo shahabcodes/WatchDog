@@ -31,6 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.R
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 
 /** Places the bubble below the target (or above, whichever has room), clamped to the screen, with its arrow. */
@@ -113,9 +115,9 @@ internal fun TourBubble(tour: TourController, step: TourStep) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.padding(top = 10.dp),
             ) {
-                if (!last) BubbleTextButton("Skip tour", AppTheme.colors.secondaryLabel) { tour.skip() }
+                if (!last) BubbleTextButton(str(R.string.ui_skip_tour), AppTheme.colors.secondaryLabel) { tour.skip() }
                 Spacer(Modifier.weight(1f))
-                if (tour.index > 0) BubbleTextButton("Back", AppTheme.colors.accent) { tour.back() }
+                if (tour.index > 0) BubbleTextButton(str(R.string.ui_back), AppTheme.colors.accent) { tour.back() }
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
@@ -124,7 +126,7 @@ internal fun TourBubble(tour: TourController, step: TourStep) {
                         .padding(horizontal = 18.dp, vertical = 9.dp),
                 ) {
                     Text(
-                        if (last) "Done" else "Next",
+                        if (last) str(R.string.ui_done) else str(R.string.ui_next),
                         color = AppTheme.colors.onGold,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,

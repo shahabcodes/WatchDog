@@ -35,7 +35,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.R
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
@@ -97,7 +99,7 @@ fun OkSkyBack(onBack: () -> Unit, modifier: Modifier = Modifier) {
             .background(Color.White.copy(alpha = 0.2f))
             .clickable(role = Role.Button, onClick = onBack),
     ) {
-        Icon(OkIcons.Back, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(24.dp))
+        Icon(OkIcons.Back, contentDescription = str(R.string.ui_back), tint = Color.White, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -148,7 +150,7 @@ fun OkChoiceDot(selected: Boolean, modifier: Modifier = Modifier) {
             .size(22.dp)
             .clip(CircleShape)
             .background(if (selected) AppTheme.colors.selected else Color.Transparent)
-            .semantics { if (selected) contentDescription = "Selected" },
+            .semantics { if (selected) contentDescription = str(R.string.ui_selected) },
     ) {
         Box(
             Modifier

@@ -42,11 +42,13 @@ import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.childColorOf
+import com.shahaabapps.watchdog.R
 
 /** What one child's card says. */
 internal data class ChildCardText(
@@ -122,7 +124,9 @@ private fun Modifier.childCard(card: ChildCardText, small: Boolean, onOpen: (Str
     val dark = AppTheme.colors.dark
     val from = color.from(dark)
     val times = if (card.deviceTimes.isEmpty()) card.third else card.deviceTimes.joinToString(" and ") + " left"
-    val spoken = listOf(card.name, card.second, times, if (card.asking) "Asking for something" else "").filter { it.isNotBlank() }
+    val spoken = listOf(card.name, card.second, times, if (card.asking) str(
+        R.string.p_asking_for_something,
+    ) else "").filter { it.isNotBlank() }
     return this
         .pressBounce(interaction)
         .clip(shape)

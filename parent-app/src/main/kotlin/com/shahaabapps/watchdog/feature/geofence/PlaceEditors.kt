@@ -48,8 +48,10 @@ import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.CupertinoTextField
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 /** The new-place sheet: name, radius (drawn live on the map), type and alerts. */
 @Composable
@@ -75,20 +77,20 @@ internal fun CircleEditor(
     ) {
         // Save sits by the title so it's reachable while the sheet is half-height.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("New place", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            Text(str(R.string.p_new_place), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
             TextButton(
                 onClick = { onSave(name, radius, triggerFor(notifyEnter, notifyExit), icon, notifyEnter || notifyExit) },
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text("Save", fontWeight = FontWeight.Bold) }
+            ) { Text(str(R.string.p_save), fontWeight = FontWeight.Bold) }
         }
-        NameField(value = name, onValueChange = { name = it }, placeholder = "e.g. School")
+        NameField(value = name, onValueChange = { name = it }, placeholder = str(R.string.p_e_g_school))
         // Radius first: it's what the parent watches on the map above the sheet.
         RadiusSlider(radius = radius, onChange = onRadiusChange)
-        Text("Type", style = MaterialTheme.typography.titleMedium)
+        Text(str(R.string.p_type), style = MaterialTheme.typography.titleMedium)
         IconPicker(selected = icon, onSelect = { icon = it })
         AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it }, childName)
         CupertinoPrimaryButton(
-            text = "Save place",
+            text = str(R.string.p_save_place),
             onClick = { onSave(name, radius, triggerFor(notifyEnter, notifyExit), icon, notifyEnter || notifyExit) },
         )
     }
@@ -108,13 +110,13 @@ internal fun AreaEditor(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text("New area", style = MaterialTheme.typography.headlineMedium)
-        NameField(value = name, onValueChange = { name = it }, placeholder = "e.g. Neighbourhood")
-        Text("Type", style = MaterialTheme.typography.titleMedium)
+        Text(str(R.string.p_new_area), style = MaterialTheme.typography.headlineMedium)
+        NameField(value = name, onValueChange = { name = it }, placeholder = str(R.string.p_e_g_neighbourhood))
+        Text(str(R.string.p_type), style = MaterialTheme.typography.titleMedium)
         IconPicker(selected = icon, onSelect = { icon = it })
         AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it }, childName)
         CupertinoPrimaryButton(
-            text = "Save area",
+            text = str(R.string.p_save_area),
             onClick = { onSave(name, triggerFor(notifyEnter, notifyExit), icon, notifyEnter || notifyExit) },
         )
     }
@@ -140,22 +142,22 @@ internal fun EditGeofenceEditor(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text("Edit place", style = MaterialTheme.typography.headlineMedium)
-        NameField(value = name, onValueChange = { name = it }, placeholder = "e.g. School")
-        Text("Type", style = MaterialTheme.typography.titleMedium)
+        Text(str(R.string.p_edit_place), style = MaterialTheme.typography.headlineMedium)
+        NameField(value = name, onValueChange = { name = it }, placeholder = str(R.string.p_e_g_school))
+        Text(str(R.string.p_type), style = MaterialTheme.typography.titleMedium)
         IconPicker(selected = icon, onSelect = { icon = it })
         if (geofence.shape == GeofenceShape.CIRCLE) {
             RadiusSlider(radius = radius, onChange = { radius = it })
         } else {
             Text(
-                "This is a drawn area — its shape can't be changed here. Delete and redraw to change the shape.",
+                str(R.string.p_this_is_a_drawn_area_its_shape),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )
         }
         AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it }, childName)
         CupertinoPrimaryButton(
-            text = "Save changes",
+            text = str(R.string.p_save_changes),
             onClick = {
                 onSave(name, radius, icon, triggerFor(notifyEnter, notifyExit), notifyEnter || notifyExit)
             },
@@ -171,7 +173,7 @@ private fun AlertToggles(
     onExit: (Boolean) -> Unit,
     childName: String?,
 ) {
-    Text("Alerts", style = MaterialTheme.typography.titleMedium)
+    Text(str(R.string.p_alerts), style = MaterialTheme.typography.titleMedium)
     CupertinoCard {
         Column {
             AlertToggleRow(
@@ -211,12 +213,12 @@ private fun AlertToggleRow(title: String, checked: Boolean, onChange: (Boolean) 
 @Composable
 private fun NameField(value: String, onValueChange: (String) -> Unit, placeholder: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Name", style = MaterialTheme.typography.titleMedium)
+        Text(str(R.string.p_name), style = MaterialTheme.typography.titleMedium)
         CupertinoTextField(
             value = value,
             onValueChange = onValueChange,
             placeholder = placeholder,
-            modifier = Modifier.semantics { contentDescription = "Name" },
+            modifier = Modifier.semantics { contentDescription = str(R.string.p_name) },
         )
     }
 }

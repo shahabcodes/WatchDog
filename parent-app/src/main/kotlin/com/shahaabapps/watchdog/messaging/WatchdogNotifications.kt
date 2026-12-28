@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.MainActivity
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService.Companion.ACTION_APPROVE
@@ -32,18 +33,18 @@ internal object WatchdogNotifications {
             manager.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Place alerts",
+                    str(R.string.p_place_alerts),
                     NotificationManager.IMPORTANCE_HIGH,
-                ).apply { description = "Alerts when your child enters or leaves a saved place." },
+                ).apply { description = str(R.string.p_alerts_when_your_child_enters_or) },
             )
         }
         if (manager.getNotificationChannel(BLOCKED_CHANNEL_ID) == null) {
             manager.createNotificationChannel(
                 NotificationChannel(
                     BLOCKED_CHANNEL_ID,
-                    "Closed apps",
+                    str(R.string.p_closed_apps),
                     NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply { description = "When your child tries to open a closed app." },
+                ).apply { description = str(R.string.p_when_your_child_tries_to_open_a_2) },
             )
         }
     }
@@ -215,9 +216,9 @@ internal object WatchdogNotifications {
             manager.createNotificationChannel(
                 NotificationChannel(
                     REQUEST_CHANNEL_ID,
-                    "Child requests",
+                    str(R.string.p_child_requests),
                     NotificationManager.IMPORTANCE_HIGH,
-                ).apply { description = "When your child asks to unlock an app or for more time." },
+                ).apply { description = str(R.string.p_when_your_child_asks_to_unlock_an) },
             )
         }
     }
@@ -262,7 +263,7 @@ internal object WatchdogNotifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(requestIntent(context, childId, requestId, ACTION_VIEW))
             .addAction(0, "Approve", requestIntent(context, childId, requestId, ACTION_APPROVE))
-            .addAction(0, "Not now", requestIntent(context, childId, requestId, ACTION_REJECT))
+            .addAction(0, str(R.string.p_not_now), requestIntent(context, childId, requestId, ACTION_REJECT))
             .addExtras(askExtras(childId, appPackage))
             .build()
         SafeNotify.show(context, requestId.hashCode(), notification)

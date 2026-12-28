@@ -28,8 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.ui.Anim
 import com.shahaabapps.watchdog.ui.AnimatedEmpty
 import com.shahaabapps.watchdog.util.OpenFreeMapController
@@ -55,8 +57,8 @@ internal fun WaitingForFixCard(show: Boolean, modifier: Modifier = Modifier) {
         Surface(shape = RoundedCornerShape(22.dp), color = AppTheme.colors.card, shadowElevation = 6.dp) {
             AnimatedEmpty(
                 anim = Anim.PAW_PIN,
-                title = "Waiting for a location",
-                body = "It appears once your child's phone is online with location on.",
+                title = str(R.string.p_waiting_for_a_location),
+                body = str(R.string.p_it_appears_once_your_childs_phone),
                 size = 110.dp,
                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             )
@@ -91,15 +93,15 @@ internal fun AreaDraftBar(
                 modifier = Modifier.weight(1f).padding(start = Spacing.sm),
             )
             IconButton(onClick = onUndo) {
-                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo last point")
+                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = str(R.string.p_undo_last_point))
             }
             IconButton(onClick = onClear) {
-                Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear all")
+                Icon(Icons.Filled.DeleteSweep, contentDescription = str(R.string.p_clear_all))
             }
             ExtendedFloatingActionButton(
                 onClick = onSave,
                 icon = { Icon(Icons.Filled.Check, contentDescription = null) },
-                text = { Text("Save area") },
+                text = { Text(str(R.string.p_save_area)) },
                 expanded = points >= 3,
             )
         }

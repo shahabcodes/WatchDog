@@ -54,7 +54,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.OkSky
 import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.LighthouseType
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.ui.SystemBarIcons
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -182,7 +184,7 @@ private fun RingScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Text("OKIDDO KIDS", color = GOLD, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text(str(R.string.k_okiddo_kids_2), color = GOLD, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
 
         Beacon(ringing = !acknowledged)
 
@@ -191,7 +193,7 @@ private fun RingScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                if (acknowledged) "They know you're okay" else "Your family is looking for you",
+                if (acknowledged) str(R.string.k_they_know_youre_okay) else str(R.string.k_your_family_is_looking_for_you),
                 color = Color.White,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -201,9 +203,9 @@ private fun RingScreen(
             )
             Text(
                 when {
-                    acknowledged -> "We stopped the alarm and let your family know you're okay."
+                    acknowledged -> str(R.string.k_we_stopped_the_alarm_and_let_your)
                     message.isNotBlank() -> message
-                    else -> "Your phone is ringing loudly, even on silent. Let them know you're okay."
+                    else -> str(R.string.k_your_phone_is_ringing_loudly_even)
                 },
                 color = SUBTITLE,
                 fontSize = 15.sp,
@@ -215,13 +217,13 @@ private fun RingScreen(
         Spacer(Modifier.weight(1f))
 
         if (acknowledged) {
-            GoldButton(text = "Done", onClick = onDone)
+            GoldButton(text = str(R.string.k_done), onClick = onDone)
         } else {
             GoldButton(
-                text = "I'm okay, stop ringing",
+                text = str(R.string.k_im_okay_stop_ringing),
                 onClick = { acknowledged = true; onStopRinging() },
             )
-            OutlineButton(text = "Snooze 5 minutes", icon = { tint ->
+            OutlineButton(text = str(R.string.k_snooze_5_minutes), icon = { tint ->
                 Icon(Icons.Filled.Snooze, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
             }, onClick = onSnooze)
         }

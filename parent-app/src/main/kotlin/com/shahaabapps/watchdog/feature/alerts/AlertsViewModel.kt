@@ -16,6 +16,8 @@ import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.childlocks.PhoneHours
 import com.shahaabapps.watchdog.messaging.BellLog
 import com.shahaabapps.watchdog.messaging.RequestNotices
@@ -95,7 +97,7 @@ class AlertsViewModel @Inject constructor(
     }.distinctUntilChanged()
 
     private fun label(phone: String, all: List<String>): String =
-        if (all.size < 2) "" else kids.labelOf(phone).ifBlank { "Phone ${all.indexOf(phone) + 1}" }
+        if (all.size < 2) "" else kids.labelOf(phone).ifBlank { str(R.string.p_phone_x, all.indexOf(phone) + 1) }
 
     /** The phone a request came from. */
     private fun phoneOf(request: TimeRequest): String = request.childId.ifBlank { childId }
@@ -200,7 +202,7 @@ class AlertsViewModel @Inject constructor(
         val job = declineJobs.remove(requestId)
         if (job == null) {
             // Already sent (the snackbar can stay up longer with TalkBack on).
-            _messages.tryEmit("Too late to undo: that answer was already sent")
+            _messages.tryEmit(str(R.string.p_too_late_to_undo_that_answer_was))
             return
         }
         job.cancel()
@@ -228,8 +230,8 @@ class AlertsViewModel @Inject constructor(
                 // A new app waiting for review is decided now, too.
                 runCatching { pendingAppsRepository.remove(childId, request.appPackage) }
                 if (answer(childId, request.id, true, 0L, request.appPackage)) {
-                    val app = request.appLabel.ifBlank { "The app" }
-                    _messages.tryEmit("$app is open with screenshots: you'll get them while it's in use")
+                    val app = request.appLabel.ifBlank { str(R.string.p_the_app) }
+                    _messages.tryEmit(str(R.string.p_x_is_open_with_screenshots_youll, app))
                 }
             } else _messages.tryEmit(FAILED)
         }

@@ -48,9 +48,11 @@ import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.MergeState
 
 /**
@@ -99,20 +101,20 @@ private fun ChoiceRow(
 
 /** What a child's devices are today, under their name: "Pixel 7a now", "2 devices now". */
 internal fun KidView.describe(): String =
-    if (merged) "${phones.size} devices now" else "${phoneLabel(phones.first(), phones)} now"
+    if (merged) str(R.string.p_x_devices_now, phones.size) else "${phoneLabel(phones.first(), phones)} now"
 
 /** The heading of the join sheet: "Do both belong to Leo?" for two, "Do they all belong to Leo?" for more. */
 internal fun joinTitle(chosen: Int, name: String): String = when {
-    chosen < 2 -> "Join devices"
-    name.isBlank() -> if (chosen == 2) "Do both belong to one child?" else "Do they all belong to one child?"
-    chosen == 2 -> "Do both belong to $name?"
-    else -> "Do they all belong to $name?"
+    chosen < 2 -> str(R.string.p_join_devices)
+    name.isBlank() -> if (chosen == 2) str(R.string.p_do_both_belong_to_one_child) else str(R.string.p_do_they_all_belong_to_one_child)
+    chosen == 2 -> str(R.string.p_do_both_belong_to_x, name)
+    else -> str(R.string.p_do_they_all_belong_to_x, name)
 }
 
 /** What joining replaces on the other devices; null [preview] is still being counted. */
 internal fun joinNote(preview: MergePreview?): String = when {
-    preview == null -> "Checking what changes…"
-    preview.rulesChanged == 0 && preview.placesChanged == 0 -> "The other devices' rules and places stay as they are."
+    preview == null -> str(R.string.p_checking_what_changes)
+    preview.rulesChanged == 0 && preview.placesChanged == 0 -> str(R.string.p_the_other_devices_rules_and_places)
     else -> "On the other devices, ${count(preview.rulesChanged, "app rule")} and ${count(preview.placesChanged, "place")} " +
         "are replaced. Bedtime, school and app installs are copied too."
 }
@@ -146,7 +148,7 @@ fun MergePhonesDialog(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                "Join them and they show as one child, with one set of rules. Each device counts its own time.",
+                str(R.string.p_join_them_and_they_show_as_one),
                 style = OkType.body,
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.padding(bottom = 6.dp),
@@ -161,7 +163,7 @@ fun MergePhonesDialog(
             }
             if (chosen.size >= 2) {
                 Text(
-                    "Keep the rules from",
+                    str(R.string.p_keep_the_rules_from),
                     style = OkType.label,
                     fontWeight = OkWeight.Title,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -201,18 +203,20 @@ fun MergePhonesDialog(
                     )
                 }
                 Text(
-                    "Name",
+                    str(R.string.p_name),
                     style = OkType.label,
                     fontWeight = OkWeight.Title,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
                 )
-                CupertinoTextField(value = name, onValueChange = { name = it.take(NAME_MAX) }, placeholder = "The child's name")
+                CupertinoTextField(value = name, onValueChange = { name = it.take(NAME_MAX) }, placeholder = str(
+                    R.string.p_the_childs_name,
+                ))
             }
         }
         Spacer(Modifier.height(16.dp))
         OkButton(
-            "Join them",
+            str(R.string.p_join_them),
             enabled = ready,
             onClick = { if (keepKid != null) onMerge(keepKid.phoneIds.first(), others, name.trim()) },
         )
@@ -249,9 +253,9 @@ fun AnotherPhoneDialog(
 ) {
     var picked by remember { mutableStateOf<String?>(null) }
     // Closing the sheet without choosing leaves it as a new child, as "A new child" does.
-    OkSheet("Whose device is this?", onNewChild) {
+    OkSheet(str(R.string.p_whose_device_is_this), onNewChild) {
         Text(
-            "It is linked. Another device of a child you already have gets the same rules.",
+            str(R.string.p_it_is_linked_another_device_of_a),
             style = OkType.body,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(bottom = 12.dp),
@@ -259,10 +263,12 @@ fun AnotherPhoneDialog(
         Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            ChoiceRow("A new child", "Quick setup is on their Rules page", picked == null, leading = { PlusMark() }) { picked = null }
+            ChoiceRow(str(R.string.p_a_new_child), str(
+                R.string.p_quick_setup_is_on_their_rules_page,
+            ), picked == null, leading = { PlusMark() }) { picked = null }
             kids.forEach { kid ->
                 ChoiceRow(
-                    "Another device for ${kid.name}",
+                    str(R.string.p_another_device_for_x, kid.name),
                     kid.describe(),
                     picked == kid.key,
                     leading = { ChildFace(kid.name, kid.key, size = 40.dp) },
@@ -271,7 +277,7 @@ fun AnotherPhoneDialog(
         }
         Spacer(Modifier.height(16.dp))
         OkButton(
-            "Continue",
+            str(R.string.p_t_continue),
             onClick = {
                 val kid = kids.firstOrNull { it.key == picked }
                 if (kid != null) onPick(kid) else onNewChild()
@@ -297,30 +303,29 @@ fun MergeStateDialog(state: MergeState, onDismiss: () -> Unit) {
     when (state) {
         MergeState.Working -> AppDialog(
             onDismiss = { },
-            title = "Joining…",
+            title = str(R.string.p_joining),
             dismissText = null,
             dismissOnOutsideTouch = false,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppLoader(size = 22.dp)
-                Text("  Copying the rules to every device.")
+                Text(str(R.string.p_copying_the_rules_to_every_device))
             }
         }
         is MergeState.Done -> AppDialog(
             onDismiss = onDismiss,
-            title = "Devices joined",
+            title = str(R.string.p_devices_joined),
             icon = Icons.Filled.CheckCircle,
-            dismissText = "Done",
+            dismissText = str(R.string.p_done),
         ) {
             Text(
-                "${state.name} now shows as one child. Rules you set reach every device, and each device counts its own time. " +
-                    "Pick the device at the top of ${state.name}'s page.",
+                str(R.string.p_x_now_shows_as_one_child_rules_you, state.name, state.name),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
         is MergeState.Error -> AppDialog(
             onDismiss = onDismiss,
-            title = "Couldn't join them",
+            title = str(R.string.p_couldnt_join_them),
             dismissText = "OK",
         ) {
             Text(state.message, style = MaterialTheme.typography.bodyMedium)

@@ -17,7 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.AppLoader
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.watchdog.R
 
 /** Asks for notification permission on first launch (Android 13+). */
 @Composable
@@ -40,13 +42,13 @@ internal fun RequestNotificationPermission(notifContext: Context) {
 internal fun SigningOutDialog() {
     AppDialog(
         onDismiss = { },
-        title = "Signing out…",
+        title = str(R.string.p_signing_out),
         dismissText = null,
         dismissOnOutsideTouch = false,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppLoader(size = 22.dp)
-            Text("  Removing this phone from your account.")
+            Text(str(R.string.p_removing_this_phone_from_your))
         }
     }
 }
@@ -56,15 +58,14 @@ internal fun SigningOutDialog() {
 internal fun MfaOffNotice(onDismiss: () -> Unit, onSetUp: () -> Unit) {
     AppDialog(
         onDismiss = onDismiss,
-        title = "Two-factor is off",
+        title = str(R.string.p_two_factor_is_off),
         icon = Icons.Filled.Security,
-        confirmText = "Set up now",
+        confirmText = str(R.string.p_set_up_now),
         onConfirm = onSetUp,
-        dismissText = "Later",
+        dismissText = str(R.string.p_later),
     ) {
         Text(
-            "You signed in with a backup code, so two-factor authentication was turned off. " +
-                "Set it up again with your new authenticator to keep your account protected.",
+            str(R.string.p_you_signed_in_with_a_backup_code),
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
         )

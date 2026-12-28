@@ -27,7 +27,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.FocusSettings
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.DAYS_PER_WEEK
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.rules.DAY_SHORT_NAMES
 import com.shahaabapps.shield.feature.rules.WEEKDAYS
 import com.shahaabapps.shield.feature.rules.WEEKEND
@@ -50,27 +52,31 @@ internal fun ScheduleCard(focus: FocusSettings?, onRules: () -> Unit) {
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("FOCUS TIMES", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text(str(R.string.k_focus_times), color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         if (focus == null) {
-            Text("Loading…", color = MUTED, fontSize = 13.sp)
+            Text(str(R.string.k_loading), color = MUTED, fontSize = 13.sp)
         } else if (!focus.hasAnyFocusTime()) {
-            Text("No focus times yet.", color = MUTED, fontSize = 13.sp)
+            Text(str(R.string.k_no_focus_times_yet), color = MUTED, fontSize = 13.sp)
         } else {
             if (focus.school.enabled) {
-                ScheduleRow(Icons.Filled.School, "School", focus.school.startMinute, focus.school.endMinute, focus.school.days)
+                ScheduleRow(Icons.Filled.School, str(
+                    R.string.k_school,
+                ), focus.school.startMinute, focus.school.endMinute, focus.school.days)
             }
             if (focus.bedtime.enabled) {
-                ScheduleRow(Icons.Filled.Bedtime, "Bedtime", focus.bedtime.startMinute, focus.bedtime.endMinute, focus.bedtime.days)
+                ScheduleRow(Icons.Filled.Bedtime, str(
+                    R.string.k_bedtime,
+                ), focus.bedtime.startMinute, focus.bedtime.endMinute, focus.bedtime.days)
             }
             focus.schoolTimes.forEach { q ->
-                ScheduleRow(Icons.Filled.School, "School (you added)", q.startMinute, q.endMinute, q.days)
+                ScheduleRow(Icons.Filled.School, str(R.string.k_school_you_added), q.startMinute, q.endMinute, q.days)
             }
             focus.quietTimes.forEach { q ->
-                ScheduleRow(Icons.Filled.Bedtime, "Quiet time (you added)", q.startMinute, q.endMinute, q.days)
+                ScheduleRow(Icons.Filled.Bedtime, str(R.string.k_quiet_time_you_added), q.startMinute, q.endMinute, q.days)
             }
         }
         Text(
-            "See all rules",
+            str(R.string.k_see_all_rules),
             color = NAVY2,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
@@ -101,8 +107,8 @@ private fun FocusSettings.hasAnyFocusTime(): Boolean =
 
 /** Like the Rules tab's days label, but no days reads as nothing at all. */
 private fun daysLabel(days: Set<Int>): String = when {
-    days.size == DAYS_PER_WEEK -> "Every day"
-    days == WEEKDAYS -> "Weekdays"
-    days == WEEKEND -> "Weekends"
+    days.size == DAYS_PER_WEEK -> str(R.string.k_every_day)
+    days == WEEKDAYS -> str(R.string.k_weekdays)
+    days == WEEKEND -> str(R.string.k_weekends)
     else -> days.sorted().joinToString(", ") { DAY_SHORT_NAMES.getOrElse(it) { "" } }
 }

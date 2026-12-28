@@ -38,11 +38,13 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.SectionHeader
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import kotlinx.coroutines.delay
 
 @Composable
@@ -130,11 +132,11 @@ fun InstallGuardContent(
     Column(
         modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground),
     ) {
-        GuardianHeader(title = "Apps from downloaded files", onBack = onBack) {
+        GuardianHeader(title = str(R.string.p_apps_from_downloaded_files), onBack = onBack) {
             IconButton(onClick = runGuide) {
                 Icon(
                     Icons.AutoMirrored.Filled.HelpOutline,
-                    contentDescription = "Show me how",
+                    contentDescription = str(R.string.p_show_me_how),
                     tint = AppTheme.colors.accent,
                 )
             }
@@ -150,7 +152,7 @@ fun InstallGuardContent(
                     // Plain words and whose phone; the whole row is the switch, so it's the switch's name.
                     SwitchRow(
                         title = guardTitle(childName),
-                        subtitle = "Installs and updates that don't come from the Play Store",
+                        subtitle = str(R.string.p_installs_and_updates_that_dont),
                         checked = guard.enabled,
                         onCheckedChange = onEnabled,
                     )
@@ -160,12 +162,12 @@ fun InstallGuardContent(
             if (guard.enabled) {
                 item(key = "mode") {
                     Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
-                        SectionHeader("Mode", modifier = Modifier.padding(start = Spacing.md, bottom = Spacing.xs))
+                        SectionHeader(str(R.string.p_mode), modifier = Modifier.padding(start = Spacing.md, bottom = Spacing.xs))
                         CupertinoCard(modifier = Modifier.tourTarget("installs.mode")) {
                             SwitchRow(
-                                title = "Allow only the apps I pick",
-                                subtitle = if (guard.allowlist) "Every other app from outside the Play Store is blocked"
-                                else "Off: instead, block only the apps I pick below",
+                                title = str(R.string.p_allow_only_the_apps_i_pick),
+                                subtitle = if (guard.allowlist) str(R.string.p_every_other_app_from_outside_the)
+                                else str(R.string.p_off_instead_block_only_the_apps_i),
                                 checked = guard.allowlist,
                                 onCheckedChange = onAllowlist,
                             )
@@ -176,7 +178,7 @@ fun InstallGuardContent(
                 item(key = "listHeader") {
                     Column(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
                         SectionHeader(
-                            text = if (guard.allowlist) "Allowed to install" else "Blocked from installing",
+                            text = if (guard.allowlist) str(R.string.p_allowed_to_install) else str(R.string.p_blocked_from_installing),
                             modifier = Modifier.padding(start = Spacing.md, bottom = Spacing.xs),
                         )
                         SearchField(
@@ -192,11 +194,11 @@ fun InstallGuardContent(
                     item(key = "empty") {
                         RowCard(top = true, bottom = true, horizontal = true) {
                             CupertinoListRow(
-                                title = if (apps.isEmpty()) "No apps reported yet" else "No matches",
+                                title = if (apps.isEmpty()) str(R.string.p_no_apps_reported_yet) else str(R.string.p_no_matches),
                                 subtitle = if (apps.isEmpty()) {
-                                    "Pick apps once the child's app list has synced."
+                                    str(R.string.p_pick_apps_once_the_childs_app_list)
                                 } else {
-                                    "Try a different search."
+                                    str(R.string.p_try_a_different_search)
                                 },
                                 showDivider = false,
                             )
@@ -223,7 +225,7 @@ fun InstallGuardContent(
                 if (typedPackages.isNotEmpty()) {
                     item(key = "typedHeader") {
                         SectionHeader(
-                            "Added by package name",
+                            str(R.string.p_added_by_package_name),
                             modifier = Modifier.padding(start = Spacing.lg + Spacing.md, top = Spacing.md, bottom = Spacing.xs),
                         )
                     }
@@ -246,7 +248,7 @@ fun InstallGuardContent(
                             value = newPackage,
                             onValueChange = { newPackage = it.trim() },
                             singleLine = true,
-                            label = { Text("Add a package name") },
+                            label = { Text(str(R.string.p_add_a_package_name)) },
                             placeholder = { Text("com.android.chrome") },
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -257,25 +259,20 @@ fun InstallGuardContent(
                             },
                             enabled = newPackage.isNotBlank(),
                             modifier = Modifier.align(Alignment.End),
-                        ) { Text(if (guard.allowlist) "Allow this package" else "Block this package") }
+                        ) { Text(if (guard.allowlist) str(R.string.p_allow_this_package) else str(R.string.p_block_this_package)) }
                     }
                 }
 
                 item(key = "note") {
                     Text(
                         buildString {
-                            append("Matches by the app's real package name, so a renamed copy can't slip through. ")
+                            append(str(R.string.p_matches_by_the_apps_real_package))
                             if (guard.allowlist) {
-                                append("Only these apps can be installed or updated from outside the Play Store. Any other app " +
-                                    "sideloaded from now on stays closed, and updates to other apps are closed at Android's install " +
-                                    "screen, from any folder. Apps already on the phone (and all system apps) keep working. ")
+                                append(str(R.string.p_only_these_apps_can_be_installed))
                             } else {
-                                append("These apps can't be installed or updated from outside the Play Store: an update opened " +
-                                    "from any folder is closed at Android's install screen, and one that was sideloaded is stopped " +
-                                    "from opening. ")
+                                append(str(R.string.p_these_apps_cant_be_installed_or))
                             }
-                            append("Your child can ask you to allow one. Installs from a computer (USB/adb) can't be stopped this way; " +
-                                "you'll be notified instead. Needs Accessibility on the child's phone.")
+                            append(str(R.string.p_your_child_can_ask_you_to_allow))
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.secondaryLabel,

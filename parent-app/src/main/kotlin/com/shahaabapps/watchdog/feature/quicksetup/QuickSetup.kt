@@ -3,16 +3,18 @@ package com.shahaabapps.watchdog.feature.quicksetup
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 
 // Quick setup's choices and what they write, kept apart from the screen so they can be tested.
 // It only fills in rules the pages already write, and it never loosens one that is set.
 
 /** How old the child is, roughly: it picks the answers to start from. */
 enum class AgeGroup(val label: String, val bedtimeStart: Int, val limitMinutes: Int) {
-    UNDER_8("Under 8", T_7_30, HALF),
-    EIGHT_TO_TEN("8 to 10", T_8, HOUR),
-    ELEVEN_TO_THIRTEEN("11 to 13", T_9, HOUR),
-    FOURTEEN_UP("14 and up", T_10, 2 * HOUR),
+    UNDER_8(str(R.string.p_under_8), T_7_30, HALF),
+    EIGHT_TO_TEN(str(R.string.p_t_8_to_10), T_8, HOUR),
+    ELEVEN_TO_THIRTEEN(str(R.string.p_t_11_to_13), T_9, HOUR),
+    FOURTEEN_UP(str(R.string.p_t_14_and_up), T_10, 2 * HOUR),
 }
 
 /**
@@ -130,10 +132,10 @@ fun focusToCopy(source: FocusSettings): FocusSettings =
 
 /** What the button will do, for the line above it: "A time a day for YouTube and Roblox". */
 fun limitLine(apps: List<InstalledApp>): String = when (apps.size) {
-    0 -> "No video or game app found on the phone yet. Set a time a day on an app's page later."
-    1 -> "For ${apps[0].label}."
-    2 -> "For ${apps[0].label} and ${apps[1].label}."
-    else -> "For ${apps[0].label}, ${apps[1].label} and ${apps.size - 2} more."
+    0 -> str(R.string.p_no_video_or_game_app_found_on_the)
+    1 -> str(R.string.p_for_x_2, apps[0].label)
+    2 -> str(R.string.p_for_x_and_x, apps[0].label, apps[1].label)
+    else -> str(R.string.p_for_x_x_and_x_more, apps[0].label, apps[1].label, apps.size - 2)
 }
 
 private const val HOUR = 60

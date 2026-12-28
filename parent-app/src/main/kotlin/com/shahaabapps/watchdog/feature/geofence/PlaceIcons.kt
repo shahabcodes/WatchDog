@@ -15,6 +15,8 @@ import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 
 /** The selectable icons for a saved place, keyed by a stable string stored on the geofence. */
 object PlaceIcons {
@@ -51,7 +53,7 @@ object PlaceIcons {
         "hospital" to "Hospital",
         "airport" to "Airport",
         "metro" to "Metro",
-        "friends" to "Friend's house",
+        "friends" to str(R.string.p_friends_house),
         "place" to "Other",
     )
 
@@ -60,5 +62,5 @@ object PlaceIcons {
 
     fun forKey(key: String?): ImageVector = byKey[key] ?: Icons.Filled.Place
 
-    fun nameFor(key: String?): String = nameByKey[key] ?: "Other"
+    fun nameFor(key: String?): String = nameByKey[key] ?: str(R.string.p_other)
 }

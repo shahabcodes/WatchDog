@@ -36,9 +36,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.screenshot.LocalShot
 import com.shahaabapps.watchdog.feature.screenshot.ScreenshotViewer
 import com.shahaabapps.watchdog.ui.Anim
@@ -87,29 +89,29 @@ fun WatchShotsScreen(
         GuardianHeader(
             title = when {
                 selecting -> "${selected.size} selected"
-                else -> state.selectedApp?.let(::labelOf) ?: "Screenshots"
+                else -> state.selectedApp?.let(::labelOf) ?: str(R.string.p_screenshots)
             },
             onBack = if (selecting) null else onBack,
         ) {
             val ink = MaterialTheme.colorScheme.onBackground
             if (selecting) {
                 IconButton(onClick = { selected = emptySet() }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Cancel selection", tint = ink)
+                    Icon(Icons.Filled.Close, contentDescription = str(R.string.p_cancel_selection), tint = ink)
                 }
                 IconButton(onClick = { selected = allEntries.mapTo(HashSet(), ::keyOf) }) {
-                    Icon(Icons.Filled.SelectAll, contentDescription = "Select all", tint = ink)
+                    Icon(Icons.Filled.SelectAll, contentDescription = str(R.string.p_select_all), tint = ink)
                 }
                 IconButton(onClick = { confirm = DeleteAsk.Selected(allEntries.filter { keyOf(it) in selected }) }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Delete selected", tint = AppTheme.colors.destructive)
+                    Icon(Icons.Filled.Delete, contentDescription = str(R.string.p_delete_selected), tint = AppTheme.colors.destructive)
                 }
             } else if (allEntries.isNotEmpty()) {
                 IconButton(onClick = { confirm = DeleteAsk.All(allEntries, state.selectedApp?.let(::labelOf)) }) {
-                    Icon(Icons.Filled.DeleteSweep, contentDescription = "Delete all screenshots", tint = ink)
+                    Icon(Icons.Filled.DeleteSweep, contentDescription = str(R.string.p_delete_all_screenshots_2), tint = ink)
                 }
             }
         }
         Text(
-            if (selecting) "Tap screenshots, or a visit's box, to select more" else "Taken at random moments",
+            if (selecting) str(R.string.p_tap_screenshots_or_a_visits_box_to) else str(R.string.p_taken_at_random_moments),
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(horizontal = Spacing.lg),
@@ -122,7 +124,7 @@ fun WatchShotsScreen(
                     .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                AppChip("All apps", state.selectedApp == null) { viewModel.select(null) }
+                AppChip(str(R.string.p_all_apps), state.selectedApp == null) { viewModel.select(null) }
                 state.apps.forEach { pkg -> AppChip(labelOf(pkg), state.selectedApp == pkg) { viewModel.select(pkg) } }
             }
         }
@@ -130,9 +132,8 @@ fun WatchShotsScreen(
             CupertinoCard(modifier = Modifier.padding(Spacing.lg)) {
                 AnimatedEmpty(
                     anim = Anim.CAMERA,
-                    title = "No screenshots yet",
-                    body = "They arrive while your child uses an app with screenshots on and Okiddo Kids is up to date. " +
-                        "Each one stays on the server for 3 days, so open Okiddo at least that often.",
+                    title = str(R.string.p_no_screenshots_yet),
+                    body = str(R.string.p_they_arrive_while_your_child_uses),
                 )
             }
         } else {
@@ -189,13 +190,16 @@ fun WatchShotsScreen(
         val what = if (n == 1) "1 screenshot" else "$n screenshots"
         ConfirmDialog(
             title = when (ask) {
-                is DeleteAsk.All -> if (ask.app != null) "Delete all ${ask.app} screenshots?" else "Delete all screenshots?"
-                is DeleteAsk.Visit -> "Delete this visit?"
-                is DeleteAsk.Selected -> "Delete $what?"
+                is DeleteAsk.All -> if (ask.app != null) str(
+                    R.string.p_delete_all_x_screenshots,
+                    ask.app,
+                ) else str(R.string.p_delete_all_screenshots)
+                is DeleteAsk.Visit -> str(R.string.p_delete_this_visit_2)
+                is DeleteAsk.Selected -> str(R.string.p_delete_x_2, what)
             },
-            message = (if (ask is DeleteAsk.Selected) "" else "$what will be deleted. ") +
-                "They're removed from this phone and won't download again. This can't be undone.",
-            confirmText = "Delete",
+            message = (if (ask is DeleteAsk.Selected) "" else str(R.string.p_x_will_be_deleted, what)) +
+                str(R.string.p_theyre_removed_from_this_phone_and),
+            confirmText = str(R.string.p_delete),
             destructive = true,
             onConfirm = {
                 viewModel.delete(ask.entries)

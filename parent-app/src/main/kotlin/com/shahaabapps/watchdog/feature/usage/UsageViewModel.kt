@@ -25,6 +25,8 @@ import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.watch.LocalWatchStore
 import com.shahaabapps.watchdog.feature.watch.WatchShotSync
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -103,7 +105,7 @@ class UsageViewModel @Inject constructor(
     }
 
     private val whoName: String get() = child.value?.name ?: "your child"
-    private val couldNotSave = "Couldn't save. Check your connection and try again."
+    private val couldNotSave = str(R.string.p_couldnt_save_check_your_connection)
 
     init {
         countShotsToday()
@@ -169,7 +171,7 @@ class UsageViewModel @Inject constructor(
                 hoursAsks.value[packageName]?.let { requestRepository.respond(childId, it.id, true, 0L) }
             }
             val app = rule?.appLabel?.ifBlank { null } ?: packageName
-            notify("Hours added on the phone removed from $app for $whoName")
+            notify(str(R.string.p_hours_added_on_the_phone_removed, app, whoName))
         }
     }
 
@@ -275,7 +277,7 @@ class UsageViewModel @Inject constructor(
                 removePhoneLocks(request.appPackage, ChildLocks::setHours)
                 requestRepository.respond(childId, request.id, true, 0L)
                 val app = current?.appLabel?.ifBlank { null } ?: request.appPackage
-                notify("Set times removed from $app for $whoName")
+                notify(str(R.string.p_set_times_removed_from_x_for_x, app, whoName))
             } else {
                 notify(couldNotSave)
             }
@@ -357,7 +359,7 @@ class UsageViewModel @Inject constructor(
                 removePhoneLocks(packageName) { true }
                 val app = previous?.appLabel?.ifBlank { null } ?: packageName
                 val undo: (() -> Unit)? = previous?.let { rule -> { restore(packageName, rule) } }
-                notify("Rule removed from $app for $whoName", undo)
+                notify(str(R.string.p_rule_removed_from_x_for_x, app, whoName), undo)
             } else {
                 notify(couldNotSave)
             }

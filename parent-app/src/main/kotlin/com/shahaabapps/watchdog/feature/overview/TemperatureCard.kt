@@ -35,9 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.BatteryStats
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -74,9 +76,9 @@ internal fun TemperatureCard(currentTenthsC: Int, stats: BatteryStats?) {
         else -> normalColor
     }
     val status = when {
-        current >= 450 -> "Running hot"
-        current >= 400 -> "Warm"
-        else -> "Normal"
+        current >= 450 -> str(R.string.p_running_hot)
+        current >= 400 -> str(R.string.p_warm)
+        else -> str(R.string.p_normal)
     }
     // Scale the bars across a 10–50 °C window.
     val floor = 100
@@ -113,7 +115,7 @@ internal fun TemperatureCard(currentTenthsC: Int, stats: BatteryStats?) {
                 if (hasHistory) {
                     Icon(
                         if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                        contentDescription = if (expanded) "Collapse" else "Expand",
+                        contentDescription = if (expanded) str(R.string.p_collapse) else str(R.string.p_expand),
                         tint = AppTheme.colors.secondaryLabel,
                     )
                 }
@@ -127,7 +129,7 @@ internal fun TemperatureCard(currentTenthsC: Int, stats: BatteryStats?) {
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        "Peak ${tempLabel(p.tempTenthsC)} at ${clock.format(Date(p.atMillis))}",
+                        str(R.string.p_peak_x_at_x, tempLabel(p.tempTenthsC), clock.format(Date(p.atMillis))),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(start = Spacing.sm),
                     )
@@ -135,14 +137,14 @@ internal fun TemperatureCard(currentTenthsC: Int, stats: BatteryStats?) {
             }
             if (!hasHistory) {
                 Text(
-                    "Collecting history…",
+                    str(R.string.p_collecting_history),
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                 )
             }
             if (hasHistory) {
                 Text(
-                    "Recent temperature",
+                    str(R.string.p_recent_temperature),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = AppTheme.colors.accent,
@@ -180,7 +182,7 @@ internal fun TemperatureCard(currentTenthsC: Int, stats: BatteryStats?) {
                         color = AppTheme.colors.secondaryLabel,
                     )
                     Text(
-                        "now (${tempLabel(current)})",
+                        str(R.string.p_now_x, tempLabel(current)),
                         style = MaterialTheme.typography.labelSmall,
                         color = AppTheme.colors.secondaryLabel,
                     )

@@ -29,8 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.CupertinoTextButton
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 /**
  * A small centred box for one choice of an app's rule, styled as the app's other
@@ -104,7 +106,7 @@ internal fun ScreenshotsBox(
     onHelp: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    RuleBox(title = "Screenshots", onDismiss = onDismiss, onHelp = onHelp, line = ruleHelpLine(RuleHelp.SCREENSHOTS, "")) {
+    RuleBox(title = str(R.string.p_screenshots), onDismiss = onDismiss, onHelp = onHelp, line = ruleHelpLine(RuleHelp.SCREENSHOTS, "")) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.selectableGroup()) {
             WATCH_OPTIONS.forEach { (seconds, label) ->
                 RuleChip(
@@ -115,7 +117,7 @@ internal fun ScreenshotsBox(
                 )
             }
         }
-        if (canView) CupertinoTextButton(text = "View screenshots", onClick = onView)
+        if (canView) CupertinoTextButton(text = str(R.string.p_view_screenshots), onClick = onView)
     }
 }
 

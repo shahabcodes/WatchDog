@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.R
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -299,7 +301,7 @@ private fun CelebrationOverlay(
                 }
             }
             Text(
-                text = if (isSave) "Saved" else "Removed",
+                text = if (isSave) str(R.string.ui_saved) else str(R.string.ui_removed),
                 color = Color.White,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.SemiBold,

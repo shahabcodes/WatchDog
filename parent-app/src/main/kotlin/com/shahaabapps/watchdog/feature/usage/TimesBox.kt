@@ -36,8 +36,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 /**
  * Times: "Only allow during" or "Block during", then a From – Until for each time
@@ -60,22 +62,22 @@ internal fun TimesBox(
     var picking by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
 
     RuleBox(
-        title = "Times",
+        title = str(R.string.p_times),
         onDismiss = onDismiss,
         onHelp = onHelp,
-        trailing = { Text("Every day", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel) },
+        trailing = { Text(str(R.string.p_every_day), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel) },
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.selectableGroup()) {
             RuleChip(
                 selected = !blocking,
                 onClick = { blocking = false },
-                label = "Only allow during",
+                label = str(R.string.p_only_allow_during),
                 modifier = Modifier.semantics { role = Role.RadioButton },
             )
             RuleChip(
                 selected = blocking,
                 onClick = { blocking = true },
-                label = "Block during",
+                label = str(R.string.p_block_during),
                 modifier = Modifier.semantics { role = Role.RadioButton },
             )
         }
@@ -94,7 +96,7 @@ internal fun TimesBox(
         TextButton(onClick = { times = times + NEW_WINDOW }, modifier = Modifier.heightIn(min = 48.dp)) {
             Icon(Icons.Filled.Add, contentDescription = null, tint = AppTheme.colors.accent)
             Text(
-                "Add times",
+                str(R.string.p_add_times),
                 color = AppTheme.colors.accent,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -102,7 +104,7 @@ internal fun TimesBox(
             )
         }
         // An empty time (from and until the same) is never saved.
-        CupertinoPrimaryButton(text = "Done", onClick = { onDone(times.filter { it.first != it.second }, blocking) })
+        CupertinoPrimaryButton(text = str(R.string.p_done), onClick = { onDone(times.filter { it.first != it.second }, blocking) })
     }
 
     picking?.let { (index, isStart) ->
@@ -116,12 +118,12 @@ internal fun TimesBox(
 
 /** The one line under the mode: what the times do, in the mode picked. */
 internal fun timesLine(appLabel: String, blocks: Boolean, empty: Boolean): String {
-    val app = appLabel.ifBlank { "The app" }
+    val app = appLabel.ifBlank { str(R.string.p_the_app) }
     return when {
-        blocks && empty -> "$app is off during the times you add."
-        blocks -> "$app is off during these times."
-        empty -> "No times: $app is allowed all day."
-        else -> "$app works only during these times."
+        blocks && empty -> str(R.string.p_x_is_off_during_the_times_you_add, app)
+        blocks -> str(R.string.p_x_is_off_during_these_times, app)
+        empty -> str(R.string.p_no_times_x_is_allowed_all_day, app)
+        else -> str(R.string.p_x_works_only_during_these_times, app)
     }
 }
 
@@ -131,10 +133,10 @@ private fun TimeWindowRow(window: Pair<Int, Int>, onPick: (isStart: Boolean) -> 
     val from = formatMinutes(window.first)
     val until = formatMinutes(window.second)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        TimeBox(label = "From", time = from, onClick = { onPick(true) }, modifier = Modifier.weight(1f))
-        TimeBox(label = "Until", time = until, onClick = { onPick(false) }, modifier = Modifier.weight(1f))
+        TimeBox(label = str(R.string.p_from), time = from, onClick = { onPick(true) }, modifier = Modifier.weight(1f))
+        TimeBox(label = str(R.string.p_until), time = until, onClick = { onPick(false) }, modifier = Modifier.weight(1f))
         IconButton(onClick = onRemove) {
-            Icon(Icons.Filled.Close, contentDescription = "Remove $from to $until", tint = AppTheme.colors.secondaryLabel)
+            Icon(Icons.Filled.Close, contentDescription = str(R.string.p_remove_x_to_x, from, until), tint = AppTheme.colors.secondaryLabel)
         }
     }
 }
@@ -153,7 +155,7 @@ private fun TimeBox(label: String, time: String, onClick: () -> Unit, modifier: 
                 .clickable(role = Role.Button, onClick = onClick)
                 .heightIn(min = 48.dp)
                 .padding(horizontal = 10.dp, vertical = 6.dp)
-                .clearAndSetSemantics { contentDescription = "$label $time. Change" },
+                .clearAndSetSemantics { contentDescription = str(R.string.p_x_x_change, label, time) },
         ) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = AppTheme.colors.secondaryLabel)
             Text(time, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = AppTheme.colors.accent)

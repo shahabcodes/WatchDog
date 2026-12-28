@@ -28,6 +28,8 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceTransition
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.overview.DashboardMemory
 import com.shahaabapps.watchdog.feature.overview.DashboardStore
 import com.shahaabapps.watchdog.feature.travel.AddressResolver
@@ -191,9 +193,9 @@ class HomeViewModel @Inject constructor(
                     phoneId = r.childId,
                     title = "${kid.name} ${askSentence(r)}",
                     detail = when {
-                        r.givenByParent -> "Given without being asked"
-                        r.status == RequestStatus.APPROVED -> "You said yes"
-                        else -> "You said not now"
+                        r.givenByParent -> str(R.string.p_given_without_being_asked)
+                        r.status == RequestStatus.APPROVED -> str(R.string.p_you_said_yes)
+                        else -> str(R.string.p_you_said_not_now)
                     },
                 )
             }
@@ -287,7 +289,9 @@ class HomeViewModel @Inject constructor(
         val near = addresses[addressResolver.keyOf(location.latitude, location.longitude)]
         // Until the places answer, the place this phone remembered for the child.
         val inside = if (places != null) nearestPlace(location, places) else null
-        val placeName = if (places != null) inside?.name?.ifBlank { "a saved place" } else DashboardMemory.place(phone.id)?.name
+        val placeName = if (places != null) inside?.name?.ifBlank { str(
+            R.string.p_a_saved_place,
+        ) } else DashboardMemory.place(phone.id)?.name
         val home = if (inside != null) isHomePlace(inside.name, inside.icon) else placeName?.let { isHomePlace(it, "") } == true
         return DeviceLive(phone.id, phone.label, location, fix.remembered, placeName, home, near)
     }

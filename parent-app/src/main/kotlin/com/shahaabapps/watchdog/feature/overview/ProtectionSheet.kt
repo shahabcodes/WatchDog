@@ -46,11 +46,13 @@ import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.components.OkChoiceDot
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 
@@ -90,10 +92,10 @@ internal fun ProtectionEditorSheet(
     )
     if (askDiscard) {
         ConfirmDialog(
-            title = "Discard changes?",
-            message = "Your changes to Protection haven't been saved.",
-            confirmText = "Discard",
-            cancelText = "Keep editing",
+            title = str(R.string.p_discard_changes),
+            message = str(R.string.p_your_changes_to_protection_havent),
+            confirmText = str(R.string.p_discard),
+            cancelText = str(R.string.p_keep_editing),
             onConfirm = { askDiscard = false; protectionDirty = false; onClose() },
             onDismiss = { askDiscard = false },
         )
@@ -111,7 +113,7 @@ internal fun ProtectionEditorSheet(
         // Not read yet: nothing to edit. The editor starts from what it is first
         // given, so it is only built from the real settings.
         if (initial == null || initialAlerts == null) {
-            LoadingView(label = "Loading the settings…")
+            LoadingView(label = str(R.string.p_loading_the_settings))
             return@ModalBottomSheet
         }
         ProtectionEditor(
@@ -174,13 +176,13 @@ private fun ProtectionEditor(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Protection", style = OkType.sheetTitle, modifier = Modifier.weight(1f).semantics { heading() })
+            Text(str(R.string.p_protection), style = OkType.sheetTitle, modifier = Modifier.weight(1f).semantics { heading() })
             ShowMeHowButton(FeatureGuides.PROTECTION)
         }
         CupertinoCard(modifier = Modifier.tourTarget("prot.uninstall")) {
             CupertinoListRow(
-                title = "Prevent uninstall",
-                subtitle = "Okiddo Kids can't be removed without the PIN",
+                title = str(R.string.p_prevent_uninstall),
+                subtitle = str(R.string.p_okiddo_kids_cant_be_removed),
                 showDivider = false,
                 trailing = { CupertinoSwitch(checked = blocked, onCheckedChange = { blocked = it }) },
             )
@@ -190,12 +192,12 @@ private fun ProtectionEditor(
                 // A PIN is already set — offer to reset it rather than revealing it.
                 CupertinoCard {
                     CupertinoListRow(
-                        title = "Removal PIN",
-                        subtitle = "A PIN is set",
+                        title = str(R.string.p_removal_pin),
+                        subtitle = str(R.string.p_a_pin_is_set),
                         showDivider = false,
                         trailing = {
                             Text(
-                                text = "Reset PIN",
+                                text = str(R.string.p_reset_pin),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = AppTheme.colors.accent,
                                 modifier = Modifier
@@ -206,25 +208,25 @@ private fun ProtectionEditor(
                     )
                 }
             } else {
-                Text("New removal PIN ($PIN_MIN_LEN–$PIN_MAX_LEN digits)", style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.p_new_removal_pin_x_x_digits, PIN_MIN_LEN, PIN_MAX_LEN), style = MaterialTheme.typography.titleMedium)
                 CupertinoTextField(
                     value = pin,
                     onValueChange = { if (it.length <= PIN_MAX_LEN && it.all { c -> c.isDigit() }) pin = it },
-                    placeholder = "$PIN_MIN_LEN–$PIN_MAX_LEN digits",
+                    placeholder = str(R.string.p_x_x_digits, PIN_MIN_LEN, PIN_MAX_LEN),
                     keyboardType = KeyboardType.NumberPassword,
                     // Masked: a child looking at this phone mustn't read the PIN.
                     isPassword = true,
                 )
                 if (pin.isNotEmpty() && !pinValid) {
                     Text(
-                        "Enter $PIN_MIN_LEN to $PIN_MAX_LEN digits.",
+                        str(R.string.p_enter_x_to_x_digits, PIN_MIN_LEN, PIN_MAX_LEN),
                         color = AppTheme.colors.destructive,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 if (hasExistingPin) {
                     Text(
-                        text = "Keep current PIN",
+                        text = str(R.string.p_keep_current_pin),
                         style = MaterialTheme.typography.bodyLarge,
                         color = AppTheme.colors.accent,
                         modifier = Modifier
@@ -236,30 +238,29 @@ private fun ProtectionEditor(
         }
         CupertinoCard(modifier = Modifier.tourTarget("prot.lock")) {
             CupertinoListRow(
-                title = "Lock Okiddo Kids' settings",
-                subtitle = "Keeps your child out of the phone's Settings pages that switch Okiddo Kids off " +
-                    "(accessibility, usage access, app info). The removal PIN unlocks them on the phone.",
+                title = str(R.string.p_lock_okiddo_kids_settings),
+                subtitle = str(R.string.p_keeps_your_child_out_of_the_phones),
                 showDivider = false,
                 trailing = { CupertinoSwitch(checked = lockSettings, onCheckedChange = { lockSettings = it }) },
             )
         }
-        Text("New apps", style = MaterialTheme.typography.titleMedium)
+        Text(str(R.string.p_new_apps), style = MaterialTheme.typography.titleMedium)
         CupertinoCard(modifier = Modifier.tourTarget("prot.newApps")) {
             Column {
                 val newAppOptions = listOf(
                     Triple(
-                        "Block until reviewed",
-                        "Newly installed apps stay closed until you allow them",
+                        str(R.string.p_block_until_reviewed),
+                        str(R.string.p_newly_installed_apps_stay_closed),
                         { blockNewApps = true; newAppsBlocked = true },
                     ),
                     Triple(
-                        "Screenshots until reviewed",
-                        "They work straight away; you get a screenshot about once a minute while one is open, until you review it",
+                        str(R.string.p_screenshots_until_reviewed),
+                        str(R.string.p_they_work_straight_away_you_get_a),
                         { blockNewApps = true; newAppsBlocked = false },
                     ),
                     Triple(
-                        "Allow",
-                        "They work straight away with no review",
+                        str(R.string.p_allow),
+                        str(R.string.p_they_work_straight_away_with_no),
                         { blockNewApps = false },
                     ),
                 )
@@ -280,8 +281,8 @@ private fun ProtectionEditor(
                 // One place for new apps: this used to be a separate dashboard card.
                 if (onOpenInstallGuard != null) {
                     CupertinoListRow(
-                        title = "Apps from outside the Play Store",
-                        subtitle = "Approve or block them before they install",
+                        title = str(R.string.p_apps_from_outside_the_play_store),
+                        subtitle = str(R.string.p_approve_or_block_them_before_they),
                         leadingIcon = Icons.Filled.InstallMobile,
                         showDivider = false,
                         onClick = onOpenInstallGuard,
@@ -291,42 +292,44 @@ private fun ProtectionEditor(
             }
         }
         Box(Modifier.tourTarget("prot.popups")) { MultiWindowBlockPicker(multiWindowBlock) { multiWindowBlock = it } }
-        Text("Alerts", style = MaterialTheme.typography.titleMedium)
+        Text(str(R.string.p_alerts), style = MaterialTheme.typography.titleMedium)
         CupertinoCard(modifier = Modifier.tourTarget("prot.alerts")) {
             Column {
                 AlertRow(
-                    "Protection turned off",
-                    "App blocking, screen-time tracking or uninstall protection was switched off",
+                    str(R.string.p_protection_turned_off),
+                    str(R.string.p_app_blocking_screen_time_tracking),
                     alerts.protectionOff,
                 ) {
                     alerts = alerts.copy(protectionOff = it)
                 }
-                AlertRow("Date or time changed", "Someone set the phone's clock by hand", alerts.clockChanged) {
+                AlertRow(str(R.string.p_date_or_time_changed), str(R.string.p_someone_set_the_phones_clock_by), alerts.clockChanged) {
                     alerts = alerts.copy(clockChanged = it)
                 }
-                AlertRow("Fake GPS", "A fake-location app is feeding made-up positions", alerts.fakeGps) {
+                AlertRow(str(R.string.p_fake_gps), str(R.string.p_a_fake_location_app_is_feeding), alerts.fakeGps) {
                     alerts = alerts.copy(fakeGps = it)
                 }
-                AlertRow("Travelling", "The phone has been on another time zone for 2 hours", alerts.travel) {
+                AlertRow(str(R.string.p_travelling), str(R.string.p_the_phone_has_been_on_another_time), alerts.travel) {
                     alerts = alerts.copy(travel = it)
                 }
-                AlertRow("Not checking in", "No contact with the phone for 3 hours, and when it's back", alerts.noCheckIn) {
+                AlertRow(str(R.string.p_not_checking_in), str(R.string.p_no_contact_with_the_phone_for_3), alerts.noCheckIn) {
                     alerts = alerts.copy(noCheckIn = it)
                 }
-                AlertRow("Closed app attempts", "When your child tries to open a closed app", alerts.blockedApps, showDivider = false) {
+                AlertRow(str(R.string.p_closed_app_attempts), str(
+                    R.string.p_when_your_child_tries_to_open_a,
+                ), alerts.blockedApps, showDivider = false) {
                     alerts = alerts.copy(blockedApps = it)
                 }
             }
         }
         if (!canSave) {
             Text(
-                "Set a removal PIN of $PIN_MIN_LEN to $PIN_MAX_LEN digits above to save.",
+                str(R.string.p_set_a_removal_pin_of_x_to_x_digits, PIN_MIN_LEN, PIN_MAX_LEN),
                 color = AppTheme.colors.destructive,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
         CupertinoPrimaryButton(
-            text = "Save",
+            text = str(R.string.p_save),
             enabled = canSave,
             modifier = Modifier.tourTarget("prot.save"),
             onClick = {

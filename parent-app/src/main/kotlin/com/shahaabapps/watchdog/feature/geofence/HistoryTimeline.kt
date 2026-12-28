@@ -29,8 +29,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppDialog
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import java.time.Instant
 import java.time.LocalDate
@@ -86,7 +88,7 @@ internal fun TimelineRow(
             )
             if (onSaveAsPlace != null) {
                 Text(
-                    "+ Save as place",
+                    str(R.string.p_save_as_place),
                     style = MaterialTheme.typography.labelMedium,
                     color = accent,
                     fontWeight = FontWeight.SemiBold,
@@ -123,7 +125,7 @@ internal fun DayPickerDialog(date: LocalDate, onPick: (LocalDate) -> Unit, onDis
                 onDismiss()
             }) { Text("OK") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.p_cancel)) } },
     ) { DatePicker(state = dpState) }
 }
 
@@ -134,10 +136,10 @@ internal fun TimeRangePickerDialog(initialMinutes: Int, onDismiss: () -> Unit, o
     val tpState = rememberTimePickerState(initialHour = initialMinutes / 60, initialMinute = initialMinutes % 60, is24Hour = false)
     AppDialog(
         onDismiss = onDismiss,
-        title = "Pick a time",
+        title = str(R.string.p_pick_a_time),
         confirmText = "OK",
         onConfirm = { onConfirm(tpState.hour * 60 + tpState.minute) },
-        dismissText = "Cancel",
+        dismissText = str(R.string.p_cancel),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             TimePicker(state = tpState)

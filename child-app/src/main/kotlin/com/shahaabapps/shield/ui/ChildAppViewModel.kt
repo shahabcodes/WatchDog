@@ -9,6 +9,8 @@ import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,7 +95,7 @@ class ChildAppViewModel @Inject constructor(
             when (authRepository.signInAnonymously()) {
                 is AppResult.Success -> authError.value = null
                 is AppResult.Failure -> authError.value =
-                    "Couldn't connect. Check your internet and Firebase setup, then retry."
+                    str(R.string.k_couldnt_connect_check_your)
             }
         }
     }

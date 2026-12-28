@@ -1,73 +1,72 @@
 package com.shahaabapps.watchdog.feature.usage
 
 import com.shahaabapps.core.model.PictureCheck
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 
 /**
  * The longer explanation of each part of an app's rule, shown from its "?" (or by
  * holding its tile). The page itself keeps to one short line per option.
  */
 internal enum class RuleHelp(val title: String) {
-    ACCESS("Open"),
-    SCREENSHOTS("Screenshots"),
-    LIMIT("Time a day"),
-    TIMES("Times"),
-    FLOATING("No floating player"),
-    PRIVATE("Private browsing"),
-    PICTURES("Check pictures"),
-    REMOVE("Remove rule"),
+    ACCESS(str(R.string.p_open)),
+    SCREENSHOTS(str(R.string.p_screenshots)),
+    LIMIT(str(R.string.p_time_a_day)),
+    TIMES(str(R.string.p_times)),
+    FLOATING(str(R.string.p_no_floating_player)),
+    PRIVATE(str(R.string.p_private_browsing)),
+    PICTURES(str(R.string.p_check_pictures)),
+    REMOVE(str(R.string.p_remove_rule)),
 }
 
 /** The one short line under a box's title. */
 internal fun ruleHelpLine(help: RuleHelp, appLabel: String): String {
     val app = appLabel.ifBlank { "this app" }
     return when (help) {
-        RuleHelp.ACCESS -> "Whether $app can be opened."
-        RuleHelp.SCREENSHOTS -> "Taken only while the app is on screen. How often:"
-        RuleHelp.LIMIT -> "How long $app can be used each day."
-        RuleHelp.TIMES -> "When $app can be used."
-        RuleHelp.FLOATING -> "Closes the app's small floating video window."
-        RuleHelp.PRIVATE -> "Turns off private (incognito) browsing."
-        RuleHelp.PICTURES -> "Closes the app if an explicit picture shows."
-        RuleHelp.REMOVE -> "Back to no rules."
+        RuleHelp.ACCESS -> str(R.string.p_whether_x_can_be_opened, app)
+        RuleHelp.SCREENSHOTS -> str(R.string.p_taken_only_while_the_app_is_on)
+        RuleHelp.LIMIT -> str(R.string.p_how_long_x_can_be_used_each_day, app)
+        RuleHelp.TIMES -> str(R.string.p_when_x_can_be_used, app)
+        RuleHelp.FLOATING -> str(R.string.p_closes_the_apps_small_floating)
+        RuleHelp.PRIVATE -> str(R.string.p_turns_off_private_incognito)
+        RuleHelp.PICTURES -> str(R.string.p_closes_the_app_if_an_explicit)
+        RuleHelp.REMOVE -> str(R.string.p_back_to_no_rules)
     }
 }
 
 /** The full explanation, in paragraphs ([watchEverySeconds]: the screenshot rate picked). */
 internal fun ruleHelpText(help: RuleHelp, watchEverySeconds: Int = DEFAULT_WATCH_SECONDS): List<String> = when (help) {
     RuleHelp.ACCESS -> listOf(
-        "Open: can be used, within any daily limit or times you set.",
-        "With screenshots: ${supervisedDescription(watchEverySeconds)}",
-        "Not open: can't be opened at all. Its daily limit and times are kept for when you open it again.",
+        str(R.string.p_open_can_be_used_within_any_daily),
+        str(R.string.p_with_screenshots_x, supervisedDescription(watchEverySeconds)),
+        str(R.string.p_not_open_cant_be_opened_at_all_its),
     )
     RuleHelp.SCREENSHOTS -> listOf(
         supervisedDescription(watchEverySeconds),
-        "Screenshots are taken only while the app is on screen.",
+        str(R.string.p_screenshots_are_taken_only_while),
     )
     RuleHelp.LIMIT -> listOf(
-        "The most time the app can be used in a day. When it's used up, the app is off until the next day.",
-        "Pick \"No limit\" to take the limit away, or \"Custom…\" for any time from 5 minutes to 10 hours.",
+        str(R.string.p_the_most_time_the_app_can_be_used),
+        str(R.string.p_pick_no_limit_to_take_the_limit),
     )
     RuleHelp.TIMES -> listOf(
-        "Only allow during: usable only during these times. Leave empty to allow all day.",
-        "Block during: off during these times, usable the rest of the day.",
-        "Times can cross midnight, and apply every day.",
+        str(R.string.p_only_allow_during_usable_only),
+        str(R.string.p_block_during_off_during_these),
+        str(R.string.p_times_can_cross_midnight_and_apply),
     )
     RuleHelp.FLOATING -> listOf(
-        "Closes the small video window this app can leave over other apps. It still opens full screen.",
+        str(R.string.p_closes_the_small_video_window_this),
     )
     RuleHelp.PRIVATE -> listOf(
-        "Close when the screen is hidden.",
-        "Turns off private (incognito) browsing. A browser hides its screen for a private tab; with this " +
-            "on, Okiddo Kids closes the app when that happens and tells you.",
-        "Use it for browsers only. Video and banking apps hide their screens too, so with this on they would keep closing.",
+        str(R.string.p_close_when_the_screen_is_hidden),
+        str(R.string.p_turns_off_private_incognito_2),
+        str(R.string.p_use_it_for_browsers_only_video_and),
     )
     RuleHelp.PICTURES -> listOf(
-        "While this app is open, the phone itself checks the screen and closes the app when it sees an " +
-            "explicit picture. You get an alert; no picture leaves the phone.",
-        "It can miss things, and it can't see apps that hide their screen, such as Netflix or private tabs.",
+        str(R.string.p_while_this_app_is_open_the_phone),
+        str(R.string.p_it_can_miss_things_and_it_cant_see),
     ) + PictureCheck.LEVELS.map { (_, text) -> "${text.first}: ${text.second}" }
     RuleHelp.REMOVE -> listOf(
-        "Clears everything set for this app: its access, daily limit, times and the switches. " +
-            "A restriction added on the phone that shows here as part of the rule is removed with it.",
+        str(R.string.p_clears_everything_set_for_this_app),
     )
 }

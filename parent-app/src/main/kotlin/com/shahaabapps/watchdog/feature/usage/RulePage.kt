@@ -21,9 +21,11 @@ import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 
 /** What an app's rule page can do. */
@@ -227,9 +229,9 @@ private fun RuleBoxes(
             onDismiss = close,
         )
         RuleBoxKind.REMOVE -> ConfirmDialog(
-            title = "Remove rule?",
+            title = str(R.string.p_remove_rule_2),
             message = "This clears the limit and schedule for ${label.ifBlank { "this app" }}.",
-            confirmText = "Remove",
+            confirmText = str(R.string.p_remove),
             onConfirm = { close(); actions.onRemove(page) },
             onDismiss = close,
         )

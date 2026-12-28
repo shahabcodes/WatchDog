@@ -1,13 +1,15 @@
 package com.shahaabapps.watchdog.feature.installguard
 
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 
 /** The sort orders offered as pills above the app list. */
 internal enum class AppSort(val label: String) {
-    SELECTED_FIRST("Selected first"),
-    NAME_AZ("Name A–Z"),
-    NAME_ZA("Name Z–A"),
-    PACKAGE("Package"),
+    SELECTED_FIRST(str(R.string.p_selected_first)),
+    NAME_AZ(str(R.string.p_name_a_z)),
+    NAME_ZA(str(R.string.p_name_z_a)),
+    PACKAGE(str(R.string.p_t_package)),
 }
 
 /**

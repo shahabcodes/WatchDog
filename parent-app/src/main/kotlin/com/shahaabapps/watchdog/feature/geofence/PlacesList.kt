@@ -39,11 +39,13 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceEvent
 import com.shahaabapps.core.model.GeofenceTransition
 import com.shahaabapps.core.ui.components.ConfirmDialog
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 
 /** The places sheet: saved places and areas (focus, edit, delete) and recent arrivals / departures. */
 @Composable
@@ -58,18 +60,18 @@ internal fun PlacesList(
     var pendingDelete by remember { mutableStateOf<Geofence?>(null) }
     pendingDelete?.let { target ->
         ConfirmDialog(
-            title = "Delete \"${target.name}\"?",
-            message = "This place and its alerts will be removed for this child.",
-            confirmText = "Delete",
+            title = str(R.string.p_delete_x, target.name),
+            message = str(R.string.p_this_place_and_its_alerts_will_be),
+            confirmText = str(R.string.p_delete),
             onConfirm = { onDelete(target.id); pendingDelete = null },
             onDismiss = { pendingDelete = null },
         )
     }
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl)) {
-        Text("Places", style = OkType.sheetTitle, modifier = Modifier.padding(bottom = Spacing.md).semantics { heading() })
+        Text(str(R.string.p_places), style = OkType.sheetTitle, modifier = Modifier.padding(bottom = Spacing.md).semantics { heading() })
         if (geofences.isEmpty()) {
             Text(
-                if (loaded) "None yet. Tap + at the top of the map to add one." else "Loading your places…",
+                if (loaded) str(R.string.p_none_yet_tap_at_the_top_of_the_map) else str(R.string.p_loading_your_places),
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.tourTarget("places.list"),
             )
@@ -105,18 +107,20 @@ internal fun PlacesList(
                         var menuOpen by remember { mutableStateOf(false) }
                         Box {
                             IconButton(onClick = { menuOpen = true }) {
-                                Icon(Icons.Filled.MoreVert, contentDescription = "More", tint = AppTheme.colors.secondaryLabel)
+                                Icon(Icons.Filled.MoreVert, contentDescription = str(
+                                    R.string.p_more,
+                                ), tint = AppTheme.colors.secondaryLabel)
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 DropdownMenuItem(
-                                    text = { Text("Edit") },
+                                    text = { Text(str(R.string.p_edit)) },
                                     onClick = { menuOpen = false; onEdit(g) },
                                     leadingIcon = {
                                         Icon(Icons.Filled.Edit, contentDescription = null, tint = AppTheme.colors.accent)
                                     },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Delete", color = AppTheme.colors.destructive) },
+                                    text = { Text(str(R.string.p_delete), color = AppTheme.colors.destructive) },
                                     onClick = { menuOpen = false; pendingDelete = g },
                                     leadingIcon = {
                                         Icon(Icons.Filled.Delete, contentDescription = null, tint = AppTheme.colors.destructive)
@@ -131,7 +135,7 @@ internal fun PlacesList(
 
         if (events.isNotEmpty()) {
             Text(
-                "Lately",
+                str(R.string.p_lately),
                 style = OkType.label,
                 modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.sm).tourTarget("places.recent"),
             )

@@ -32,6 +32,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
 import androidx.glance.unit.ColorProvider as FixedColor
@@ -76,11 +77,11 @@ private fun AppsContent(snapshot: WidgetSnapshot, icons: Map<String, Bitmap?>) {
             narrow && short -> {
                 val first = snapshot.apps.firstOrNull()
                 if (first == null) {
-                    Empty(R.drawable.ic_widget_apps, "No new apps", null)
+                    Empty(R.drawable.ic_widget_apps, str(R.string.p_no_new_apps), null)
                 } else {
                     BigNumber(
                         if (toReview > 0) toReview else snapshot.apps.size,
-                        if (toReview > 0) "to review" else "new apps",
+                        if (toReview > 0) str(R.string.p_to_review) else str(R.string.p_new_apps_2),
                         "${first.label} · ${first.childName}",
                         rules(first),
                     )
@@ -88,12 +89,12 @@ private fun AppsContent(snapshot: WidgetSnapshot, icons: Map<String, Bitmap?>) {
             }
             snapshot.apps.isEmpty() -> {
                 // One message, not the same thing in the header and the body.
-                Header("New apps", null)
-                Empty(R.drawable.ic_widget_apps, "Nothing new", "No apps installed in the last 14 days")
+                Header(str(R.string.p_new_apps), null)
+                Empty(R.drawable.ic_widget_apps, str(R.string.p_nothing_new), str(R.string.p_no_apps_installed_in_the_last_14))
             }
             // 4 x 2: a row of tiles.
             short -> {
-                Header("New apps", null, badge = toReview)
+                Header(str(R.string.p_new_apps), null, badge = toReview)
                 Row(modifier = GlanceModifier.fillMaxWidth()) {
                     snapshot.apps.take(4).forEachIndexed { i, app ->
                         if (i > 0) Spacer(GlanceModifier.width(6.dp))
@@ -134,7 +135,7 @@ private fun AppsContent(snapshot: WidgetSnapshot, icons: Map<String, Bitmap?>) {
             // Tall: a list (narrow ones leave out the chips).
             else -> {
                 Header(
-                    "New apps",
+                    str(R.string.p_new_apps),
                     appsSubtitle(narrow, toReview),
                     badge = toReview,
                     refresh = !narrow,
@@ -173,8 +174,8 @@ private fun AppsContent(snapshot: WidgetSnapshot, icons: Map<String, Bitmap?>) {
                                 }
                                 if (!narrow) {
                                     when {
-                                        app.blocked -> Chip("Closed", R.drawable.widget_chip_blocked, Red)
-                                        app.pending -> Chip("Review", R.drawable.widget_chip_review, Gold)
+                                        app.blocked -> Chip(str(R.string.p_closed), R.drawable.widget_chip_blocked, Red)
+                                        app.pending -> Chip(str(R.string.p_review), R.drawable.widget_chip_review, Gold)
                                     }
                                 }
                             }

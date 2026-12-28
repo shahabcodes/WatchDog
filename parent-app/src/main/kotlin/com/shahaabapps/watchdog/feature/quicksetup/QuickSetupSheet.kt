@@ -36,9 +36,11 @@ import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.home.PickButton
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
@@ -69,15 +71,15 @@ fun QuickSetupSheet(
     var school by rememberSaveable { mutableStateOf(true) }
     val sibling = siblings.firstOrNull { it.id == sameAs }
 
-    OkSheet("Quick setup for $childName", onDismiss) {
+    OkSheet(str(R.string.p_quick_setup_for_x, childName), onDismiss) {
         Text(
-            "Four answers, already picked for the age. You can change anything later.",
+            str(R.string.p_four_answers_already_picked_for),
             style = OkType.body,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(bottom = 14.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Question(OkIcons.Users, "Start with") {
+            Question(OkIcons.Users, str(R.string.p_start_with)) {
                 Choices(AgeGroup.entries.map { it.label }, AgeGroup.entries.indexOf(age).takeIf { sibling == null }, perRow = 2) {
                     age = AgeGroup.entries[it]
                     sameAs = ""
@@ -90,46 +92,49 @@ fun QuickSetupSheet(
                 }
             }
             if (sibling == null) {
-                Question(OkIcons.Moon, "When is bedtime?") {
+                Question(OkIcons.Moon, str(R.string.p_when_is_bedtime)) {
                     val times = bedtimeChoices(age)
-                    val labels = times.map { clock(it) } + "No bedtime"
+                    val labels = times.map { clock(it) } + str(R.string.p_no_bedtime)
                     Choices(labels, if (bedtime == null) times.size else times.indexOf(bedtime), perRow = 2) {
                         bedtime = times.getOrNull(it)
                     }
                 }
-                Question(OkIcons.Clock, "How long a day for each video and game app?") {
+                Question(OkIcons.Clock, str(R.string.p_how_long_a_day_for_each_video_and)) {
                     val labels = LIMIT_CHOICES.map { if (it < HOUR) "$it min" else if (it == HOUR) "1 hour" else "${it / HOUR} hours" }
-                    Choices(labels + "No limit", if (limit == null) LIMIT_CHOICES.size else LIMIT_CHOICES.indexOf(limit), perRow = 2) {
+                    Choices(labels + str(
+                        R.string.p_no_limit,
+                    ), if (limit == null) LIMIT_CHOICES.size else LIMIT_CHOICES.indexOf(limit), perRow = 2) {
                         limit = LIMIT_CHOICES.getOrNull(it)
                     }
                     if (limit != null) Note(limitLine(state.playApps))
                 }
-                Question(OkIcons.Plus, "When $childName installs an app") {
-                    Choices(listOf("Ask me first", "Let it open"), if (ask) 0 else 1, perRow = 2) { ask = it == 0 }
+                Question(OkIcons.Plus, str(R.string.p_when_x_installs_an_app, childName)) {
+                    Choices(listOf(str(
+                        R.string.p_ask_me_first,
+                    ), str(R.string.p_let_it_open)), if (ask) 0 else 1, perRow = 2) { ask = it == 0 }
                     Note(
                         if (ask) {
-                            "It stays closed until you have looked at it."
+                            str(R.string.p_it_stays_closed_until_you_have)
                         } else {
-                            "It opens, with screenshots until you have looked at it."
+                            str(R.string.p_it_opens_with_screenshots_until)
                         },
                     )
                 }
-                Question(OkIcons.Sun, "Close apps during school?") {
+                Question(OkIcons.Sun, str(R.string.p_close_apps_during_school)) {
                     Choices(listOf("Yes", "No"), if (school) 0 else 1, perRow = 2) { school = it == 0 }
-                    if (school) Note("Weekdays, 8 AM to 3 PM. Change the hours on Rules.")
+                    if (school) Note(str(R.string.p_weekdays_8_am_to_3_pm_change_the))
                 }
             } else {
                 Note(
-                    "$childName gets ${sibling.name}'s app rules, bedtime and school time. " +
-                        "A rule $childName already has stays as it is.",
+                    str(R.string.p_x_gets_x_s_app_rules_bedtime_and, childName, sibling.name, childName),
                 )
             }
         }
         Spacer(Modifier.height(16.dp))
         if (sibling == null) {
-            OkButton("Use these answers", onClick = { onUse(QuickAnswers(bedtime, limit, ask, school)) })
+            OkButton(str(R.string.p_use_these_answers), onClick = { onUse(QuickAnswers(bedtime, limit, ask, school)) })
         } else {
-            OkButton("Use ${sibling.name}'s rules", onClick = { onCopy(sibling) })
+            OkButton(str(R.string.p_use_x_s_rules, sibling.name), onClick = { onCopy(sibling) })
         }
     }
 }
@@ -190,7 +195,7 @@ private fun SameAs(child: ChildChoice, chosen: Boolean, onClick: () -> Unit) {
     ) {
         Box { ChildFace(child.name, child.key, size = 36.dp) }
         Text(
-            "Same as ${child.name}",
+            str(R.string.p_same_as_x, child.name),
             style = OkType.label,
             color = if (chosen) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 10.dp),
@@ -219,9 +224,11 @@ fun QuickSetupCard(childName: String, onOpen: () -> Unit, modifier: Modifier = M
     ) {
         Icon(OkIcons.Tour, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(28.dp))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text("Quick setup", style = OkType.label, fontWeight = OkWeight.Title, color = MaterialTheme.colorScheme.onSurface)
+            Text(str(
+                R.string.p_quick_setup,
+            ), style = OkType.label, fontWeight = OkWeight.Title, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                "Four questions, one minute. First rules for $childName.",
+                str(R.string.p_four_questions_one_minute_first, childName),
                 style = OkType.small,
                 color = AppTheme.colors.secondaryLabel,
             )

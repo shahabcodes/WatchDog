@@ -2,6 +2,8 @@ package com.shahaabapps.watchdog.messaging
 
 import com.shahaabapps.core.model.BlockAttemptReason
 import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 
 /** Pure text for the pushes [WatchdogMessagingService] turns into notifications. */
 
@@ -13,14 +15,14 @@ internal fun validPackageOrNull(raw: String?): String? = raw?.trim()?.takeIf { P
 
 /** The notification's second line: why the app was blocked. */
 internal fun blockReasonText(reason: BlockAttemptReason): String = when (reason) {
-    BlockAttemptReason.BLOCKED -> "Closed by you"
-    BlockAttemptReason.LIMIT -> "Daily limit reached"
-    BlockAttemptReason.HOURS -> "Not allowed at this time"
-    BlockAttemptReason.BEDTIME -> "Bedtime"
-    BlockAttemptReason.SCHOOL -> "School"
-    BlockAttemptReason.REVIEW -> "Waiting for your review"
-    BlockAttemptReason.INSTALL_GUARD -> "Not installed from the Play Store"
-    BlockAttemptReason.MULTI_WINDOW -> "Pop-up, split-screen or floating view is off"
+    BlockAttemptReason.BLOCKED -> str(R.string.p_closed_by_you)
+    BlockAttemptReason.LIMIT -> str(R.string.p_daily_limit_reached)
+    BlockAttemptReason.HOURS -> str(R.string.p_not_allowed_at_this_time)
+    BlockAttemptReason.BEDTIME -> str(R.string.p_bedtime)
+    BlockAttemptReason.SCHOOL -> str(R.string.p_school)
+    BlockAttemptReason.REVIEW -> str(R.string.p_waiting_for_your_review)
+    BlockAttemptReason.INSTALL_GUARD -> str(R.string.p_not_installed_from_the_play_store)
+    BlockAttemptReason.MULTI_WINDOW -> str(R.string.p_pop_up_split_screen_or_floating)
     BlockAttemptReason.PICTURE -> PICTURE_CLOSED
     BlockAttemptReason.HIDDEN -> HIDDEN_CLOSED
     BlockAttemptReason.SIDELOAD_UPDATED -> WatchdogMessagingService.UPDATED_OUTSIDE
@@ -51,31 +53,31 @@ internal fun requestPushText(data: Map<String, String>, phone: String): Pair<Str
     // Built here from the ask's parts, app first ("YouTube · Leo" / "Asks to
     // unlock it"), so a long name can't hide which app it's about.
     val appLabel = data["appLabel"]?.let(::cleanPushLabel)?.takeIf { it != "an app" }.orEmpty()
-    val childName = data["childName"]?.let(::cleanPushLabel) ?: "Your child"
+    val childName = data["childName"]?.let(::cleanPushLabel) ?: str(R.string.p_your_child)
     val title = if (kind != null) AskText.notificationTitle(kind, appLabel, childName)
-    else data["title"]?.ifBlank { null } ?: "A new request"
+    else data["title"]?.ifBlank { null } ?: str(R.string.p_a_new_request)
     val text = if (kind != null) AskText.notificationText(kind, appLabel, data["minutes"]?.toIntOrNull() ?: 0)
-    else data["body"]?.ifBlank { null } ?: "Approve it or tap Not now."
-    val body = if (phone.isNotEmpty()) "$text · on $phone" else text
+    else data["body"]?.ifBlank { null } ?: str(R.string.p_approve_it_or_tap_not_now)
+    val body = if (phone.isNotEmpty()) str(R.string.p_x_on_x, text, phone) else text
     return title to body
 }
 
 /** Title and body for a place alert: "[childName] left [place]" / "arrived at". */
 internal fun geofencePushText(childName: String, left: Boolean, place: String): Pair<String, String> {
     val verb = if (left) "left" else "arrived at"
-    return "$childName $verb $place" to "$childName just $verb $place."
+    return "$childName $verb $place" to str(R.string.p_x_just_x_x, childName, verb, place)
 }
 
 /** Title and body for a blocked-app alert whose app [label] is known. */
 internal fun blockAttemptPushText(childName: String, label: String, reason: BlockAttemptReason, count: Int): Pair<String, String> {
-    val tries = if (count > 1 && reason != BlockAttemptReason.SIDELOAD_UPDATED) " · tried $count times" else ""
+    val tries = if (count > 1 && reason != BlockAttemptReason.SIDELOAD_UPDATED) str(R.string.p_tried_x_times_2, count) else ""
     // An update forced in from outside the Play Store happened; it wasn't just tried.
     val title = when (reason) {
         BlockAttemptReason.SIDELOAD_UPDATED -> "$childName updated $label"
         // The app was open and allowed: it wasn't a try.
-        BlockAttemptReason.PICTURE -> "$childName: explicit picture in $label"
-        BlockAttemptReason.HIDDEN -> "$childName: private screen in $label"
-        else -> "$childName tried to open $label"
+        BlockAttemptReason.PICTURE -> str(R.string.p_x_explicit_picture_in_x, childName, label)
+        BlockAttemptReason.HIDDEN -> str(R.string.p_x_private_screen_in_x, childName, label)
+        else -> str(R.string.p_x_tried_to_open_x, childName, label)
     }
     return title to blockReasonText(reason) + tries
 }

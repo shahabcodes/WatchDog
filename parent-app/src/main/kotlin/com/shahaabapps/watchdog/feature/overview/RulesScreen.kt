@@ -25,11 +25,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel
 import com.shahaabapps.watchdog.feature.focus.FocusCard
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
@@ -89,7 +91,7 @@ fun RulesScreen(
     ) {
         Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Text(
-                "Rules",
+                str(R.string.p_rules),
                 style = OkType.pageTitle,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics {
@@ -102,10 +104,10 @@ fun RulesScreen(
             if (quick?.fresh == true && quick?.childId == selectedChildId) {
                 QuickSetupCard(childName, onOpen = { showQuickSetup = true })
             }
-            DashSection("Focus times", modifier = Modifier.tourTarget("home.focusCard")) {
+            DashSection(str(R.string.p_focus_times), modifier = Modifier.tourTarget("home.focusCard")) {
                 FocusCard(settings = focus, onEdit = { showFocusSheet = true }, zones = focusZones, childName = childName)
             }
-            DashSection("Protection", modifier = Modifier.tourTarget("home.protection")) {
+            DashSection(str(R.string.p_protection), modifier = Modifier.tourTarget("home.protection")) {
                 ProtectionCard(
                     blocked = protection?.uninstallBlocked,
                     adminActive = state.permissions?.adminActive,
@@ -118,7 +120,7 @@ fun RulesScreen(
         val added = phoneLocks.orEmpty()
         if (added.isNotEmpty()) PhoneLocksSection(added, onOpenChildLocks)
         Text(
-            "Limits, hours and screenshots for one app are on Apps.",
+            str(R.string.p_limits_hours_and_screenshots_for),
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(horizontal = Spacing.lg),
@@ -140,7 +142,7 @@ fun RulesScreen(
     val quickState = quick
     if (showQuickSetup && quickState != null) {
         val done: (Boolean) -> Unit = { ok ->
-            val text = if (ok) "$childName's first rules are set" else "Some of it didn't go through. Check Rules and Apps."
+            val text = if (ok) str(R.string.p_x_s_first_rules_are_set, childName) else str(R.string.p_some_of_it_didnt_go_through_check)
             Toast.makeText(quickContext, text, Toast.LENGTH_LONG).show()
         }
         QuickSetupSheet(

@@ -35,9 +35,11 @@ import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import java.text.SimpleDateFormat
@@ -61,13 +63,12 @@ fun DiagnosticsScreen(
     LaunchedEffect(Unit) { viewModel.refresh() }
 
     Column(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
-        GuardianHeader(title = "Diagnostics", onBack = onBack) { ShowMeHowButton(FeatureGuides.DIAGNOSTICS) }
+        GuardianHeader(title = str(R.string.p_diagnostics), onBack = onBack) { ShowMeHowButton(FeatureGuides.DIAGNOSTICS) }
         Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             CupertinoCard(modifier = Modifier.tourTarget("diag.collect")) {
                 CupertinoListRow(
-                    title = "Collect diagnostics",
-                    subtitle = "Errors, warnings and actions from your family's phones, with date and time, to help fix problems. No " +
-                        "locations or content.",
+                    title = str(R.string.p_collect_diagnostics),
+                    subtitle = str(R.string.p_errors_warnings_and_actions_from),
                     showDivider = false,
                     trailing = { CupertinoSwitch(checked = state.enabled, onCheckedChange = viewModel::setEnabled) },
                 )
@@ -85,28 +86,30 @@ fun DiagnosticsScreen(
                     )
                 }
             }
-            if (state.loading) Text("Loading…", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
+            if (state.loading) Text(str(
+                R.string.p_loading,
+            ), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
             state.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.destructive) }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 CupertinoTextButton(
-                    text = "Refresh",
+                    text = str(R.string.p_refresh),
                     onClick = viewModel::refresh,
                     modifier = Modifier.weight(1f).tourTarget("diag.refresh"),
                 )
                 CupertinoTextButton(
-                    text = "Copy",
+                    text = str(R.string.p_copy),
                     onClick = { clipboard.setText(AnnotatedString(viewModel.exportText())) },
                     modifier = Modifier.weight(1f).tourTarget("diag.copy"),
                 )
                 // Sharing is how a parent sends a report, so it's the main action.
                 CupertinoPrimaryButton(
-                    text = "Share",
+                    text = str(R.string.p_share),
                     onClick = {
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, viewModel.exportText())
                         }
-                        context.startActivity(Intent.createChooser(send, "Share diagnostics"))
+                        context.startActivity(Intent.createChooser(send, str(R.string.p_share_diagnostics)))
                     },
                     modifier = Modifier.weight(1f).tourTarget("diag.share"),
                 )
@@ -120,7 +123,7 @@ fun DiagnosticsScreen(
             if (state.rows.isEmpty() && !state.loading) {
                 item {
                     Text(
-                        "No events yet. Reproduce the issue, then come back.",
+                        str(R.string.p_no_events_yet_reproduce_the_issue),
                         style = MaterialTheme.typography.bodyMedium,
                         color = AppTheme.colors.secondaryLabel,
                     )

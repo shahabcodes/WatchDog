@@ -49,10 +49,12 @@ import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
@@ -68,7 +70,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** Who's asking: the child's name, or "Your child" before it's known. */
-internal val LocalAsker = compositionLocalOf { "Your child" }
+internal val LocalAsker = compositionLocalOf { str(R.string.p_your_child) }
 
 @Composable
 fun AlertsScreen(
@@ -79,7 +81,7 @@ fun AlertsScreen(
     viewModel: AlertsViewModel = hiltViewModel(),
 ) {
     val name by viewModel.childName.collectAsStateWithLifecycle()
-    CompositionLocalProvider(LocalAsker provides name.ifBlank { "Your child" }) {
+    CompositionLocalProvider(LocalAsker provides name.ifBlank { str(R.string.p_your_child) }) {
         // Asks waiting for the other children too: a dot on their face, and counted in the title.
         val asksVm: PendingAsksViewModel = hiltViewModel()
         val ids = children.map { it.id }
@@ -123,7 +125,7 @@ private fun AlertsScreenContent(
             snackbar.currentSnackbarData?.dismiss()
             val result = snackbar.showSnackbar(
                 "Told ${name.ifBlank { "your child" }} not now",
-                actionLabel = "Undo",
+                actionLabel = str(R.string.p_undo),
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) viewModel.undoNotNow(req.id)
@@ -237,7 +239,7 @@ private fun AlertsScreenContent(
                     if (allHistory.isNotEmpty() && history.isEmpty()) {
                         item(key = "none") {
                             Text(
-                                "Nothing here. ${filter.label} land here when they happen.",
+                                str(R.string.p_nothing_here_x_land_here_when_they, filter.label),
                                 style = OkType.body,
                                 color = AppTheme.colors.secondaryLabel,
                                 modifier = Modifier.padding(vertical = Spacing.lg),
@@ -248,12 +250,12 @@ private fun AlertsScreenContent(
                     // sits on that group's label, away from the header's ? button.
                     val onClear = { confirmClear = true }
                     grouped[true]?.let { todayRows ->
-                        item { SectionLabel("Today", onClear) }
+                        item { SectionLabel(str(R.string.p_today), onClear) }
                         item { FeedCard(todayRows, icons, Modifier.tourTarget("alerts.history")) }
                     }
                     grouped[false]?.let { earlier ->
                         val first = grouped[true] == null
-                        item { SectionLabel("Earlier", if (first) onClear else null) }
+                        item { SectionLabel(str(R.string.p_earlier), if (first) onClear else null) }
                         item { FeedCard(earlier, icons, if (first) Modifier.tourTarget("alerts.history") else Modifier) }
                     }
                 }
@@ -282,14 +284,14 @@ private fun SectionLabel(text: String, onClear: (() -> Unit)? = null) {
         )
         if (onClear != null) {
             Text(
-                "Clear all",
+                str(R.string.p_clear_all),
                 color = AppTheme.colors.accent,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier
                     .tourTarget("alerts.clear")
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClickLabel = "Clear the history", onClick = onClear)
+                    .clickable(onClickLabel = str(R.string.p_clear_the_history), onClick = onClear)
                     .padding(horizontal = 8.dp, vertical = 12.dp),
             )
         }
@@ -301,10 +303,9 @@ private fun SectionLabel(text: String, onClear: (() -> Unit)? = null) {
 private fun ClearHistoryDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val whose = if (name.isBlank()) "your child's" else "$name's"
     ConfirmDialog(
-        title = "Clear $whose history?",
-        message = "Place alerts, answered asks and closed apps go from this list for every parent. " +
-            "This can't be undone. Asks still waiting stay.",
-        confirmText = "Clear",
+        title = str(R.string.p_clear_x_history, whose),
+        message = str(R.string.p_place_alerts_answered_asks_and),
+        confirmText = str(R.string.p_clear),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
     )
@@ -320,9 +321,8 @@ private fun EmptyAlerts(name: String) {
     ) {
         AnimatedEmpty(
             anim = Anim.CORGI_SLEEP,
-            title = "All quiet",
-            body = "Nothing for $who yet. You'll see here when $who arrives at or leaves a saved place, " +
-                "asks you for something, or tries to open a closed app.",
+            title = str(R.string.p_all_quiet),
+            body = str(R.string.p_nothing_for_x_yet_youll_see_here, who, who),
             modifier = Modifier.padding(20.dp),
         )
     }

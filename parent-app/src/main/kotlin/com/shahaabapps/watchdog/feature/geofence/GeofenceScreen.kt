@@ -39,12 +39,14 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.childCharacterOf
 import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.DeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.WhichChildRow
@@ -103,8 +105,8 @@ fun GeofenceScreen(
         val removed = draft.removePoint(index) ?: return
         scope.launch {
             val result = snackbarHostState.showSnackbar(
-                message = "Point removed",
-                actionLabel = "Undo",
+                message = str(R.string.p_point_removed),
+                actionLabel = str(R.string.p_undo),
                 withDismissAction = true,
             )
             if (result == SnackbarResult.ActionPerformed) draft.restorePoint(index, removed)
@@ -297,7 +299,7 @@ fun GeofenceScreen(
                 playing = playback.playing,
                 hasTrail = trail.isNotEmpty() && rangeMs > 0L,
                 timeLabel = {
-                    if (trail.isEmpty()) "No path this day"
+                    if (trail.isEmpty()) str(R.string.p_no_path_this_day)
                     else timeLabel(playbackTime(startMs, progress.value, rangeMs))
                 },
                 startMs = startMs,
@@ -338,11 +340,14 @@ fun GeofenceScreen(
                 }
             }
             // Places list FAB, named for TalkBack ("Places, 2 saved"), not just "Button".
-            val placesLabel = if (placesLoaded) placesButtonDescription(geofences.size) else "Places"
+            val placesLabel = if (placesLoaded) placesButtonDescription(geofences.size) else str(R.string.p_places)
             ExtendedFloatingActionButton(
                 onClick = { showList = true },
                 icon = { Icon(Icons.Filled.Place, contentDescription = null) },
-                text = { Text(if (placesLoaded) "Places (${geofences.size})" else "Places", style = OkType.label) },
+                text = { Text(if (placesLoaded) str(
+                    R.string.p_places_x,
+                    geofences.size,
+                ) else str(R.string.p_places), style = OkType.label) },
                 // White with the page's ink, like the map's other tools.
                 containerColor = AppTheme.colors.card,
                 contentColor = MaterialTheme.colorScheme.onSurface,
@@ -354,7 +359,7 @@ fun GeofenceScreen(
                     .clearAndSetSemantics {
                         contentDescription = placesLabel
                         role = Role.Button
-                        onClick(label = "Open places") { showList = true; true }
+                        onClick(label = str(R.string.p_open_places)) { showList = true; true }
                     },
             )
         }

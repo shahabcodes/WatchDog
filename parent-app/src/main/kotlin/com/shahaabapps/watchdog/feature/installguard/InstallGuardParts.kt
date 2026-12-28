@@ -35,8 +35,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.CupertinoSwitch
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 /**
  * A single row rendered on the themed card colour so consecutive lazy items read
@@ -115,12 +117,12 @@ internal fun SearchField(value: String, onValueChange: (String) -> Unit, modifie
         onValueChange = onValueChange,
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
-        placeholder = { Text("Search apps") },
+        placeholder = { Text(str(R.string.p_search_apps)) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = AppTheme.colors.secondaryLabel) },
         trailingIcon = {
             if (value.isNotEmpty()) {
                 IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Clear", tint = AppTheme.colors.secondaryLabel)
+                    Icon(Icons.Filled.Close, contentDescription = str(R.string.p_clear), tint = AppTheme.colors.secondaryLabel)
                 }
             }
         },
@@ -172,8 +174,8 @@ internal fun AppToggleRow(
 
 /** "Block apps from outside the Play Store on Leo's phone": plain words, and whose phone. */
 internal fun guardTitle(childName: String?): String =
-    "Block apps from outside the Play Store on " +
-        (childName?.trim()?.ifBlank { null }?.let { "$it's phone" } ?: "your child's phone")
+    str(R.string.p_block_apps_from_outside_the_play) +
+        (childName?.trim()?.ifBlank { null }?.let { str(R.string.p_x_s_phone, it) } ?: str(R.string.p_your_childs_phone))
 
 /**
  * A settings row that is one switch: tapping anywhere toggles it, and the title

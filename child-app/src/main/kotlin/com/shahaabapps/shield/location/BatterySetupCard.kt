@@ -20,8 +20,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.StatusChip
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.GrantPass
 import com.shahaabapps.shield.ui.SetupActionButton
 import com.shahaabapps.shield.ui.SetupRow
@@ -45,18 +47,17 @@ fun BatterySetupCard(modifier: Modifier = Modifier) {
     CupertinoCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             if (exempt) {
-                Text("Background", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
-                StatusChip(text = "Always running", color = AppTheme.colors.success)
+                Text(str(R.string.k_background), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
+                StatusChip(text = str(R.string.k_always_running), color = AppTheme.colors.success)
             } else {
-                Text("Keep Okiddo Kids running", style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.k_keep_okiddo_kids_running), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Let Okiddo Kids run in the background so location and app limits keep " +
-                        "working when the screen is off.",
+                    str(R.string.k_let_okiddo_kids_run_in_the),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )
                 ActionRow(
-                    title = "Run in the background",
+                    title = str(R.string.k_run_in_the_background),
                     granted = false,
                     onEnable = { requestBatteryExemption(context) },
                 )
@@ -65,9 +66,9 @@ fun BatterySetupCard(modifier: Modifier = Modifier) {
             // the shortcut so parents can enable it manually.
             SetupRow(
                 // Not a counted step (no API can check it), so say it's optional.
-                title = "Start when the phone turns on (optional)",
-                subtitle = "Some phones need this turned on in Okiddo Kids' app settings",
-                trailing = { SetupActionButton("Open", onClick = { openAppSettings(context) }) },
+                title = str(R.string.k_start_when_the_phone_turns_on),
+                subtitle = str(R.string.k_some_phones_need_this_turned_on_in),
+                trailing = { SetupActionButton(str(R.string.k_open), onClick = { openAppSettings(context) }) },
             )
         }
     }
@@ -79,9 +80,9 @@ private fun ActionRow(title: String, granted: Boolean, onEnable: () -> Unit) {
         title = title,
         trailing = {
             if (granted) {
-                StatusChip(text = "On", color = AppTheme.colors.success)
+                StatusChip(text = str(R.string.k_on), color = AppTheme.colors.success)
             } else {
-                SetupActionButton("Allow", onClick = onEnable)
+                SetupActionButton(str(R.string.k_allow), onClick = onEnable)
             }
         },
     )

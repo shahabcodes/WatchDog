@@ -43,7 +43,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.ProtectionStatusViewModel
 import com.shahaabapps.shield.enforcement.SetupChecks
 import com.shahaabapps.shield.feature.ask.AskViewModel
@@ -125,15 +127,18 @@ internal fun KidHome(
                     Box(Modifier.size(10.dp).clip(CircleShape).background(GOLD))
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("You asked ${kidAskSummary(waiting)}", color = NAVY, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(str(
+                            R.string.k_you_asked_x,
+                            kidAskSummary(waiting),
+                        ), color = NAVY, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "${askedAgo(waiting.createdAtMillis)} · waiting for your parent",
+                            str(R.string.k_x_waiting_for_your_parent, askedAgo(waiting.createdAtMillis)),
                             color = MUTED,
                             fontSize = 13.sp,
                         )
                     }
                     Text(
-                        "Cancel",
+                        str(R.string.k_cancel),
                         color = NAVY2,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
@@ -157,7 +162,7 @@ internal fun KidHome(
                 ) {
                     Icon(Icons.Filled.MoreTime, contentDescription = null, tint = ON_ACCENT, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Ask for more time", color = ON_ACCENT, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(str(R.string.k_ask_for_more_time), color = ON_ACCENT, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
 
@@ -191,7 +196,7 @@ internal fun KidHome(
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,
                         )
-                        Text("Ask a grown-up to help. Tap to see what's left.", color = MUTED, fontSize = 13.sp)
+                        Text(str(R.string.k_ask_a_grown_up_to_help_tap_to_see), color = MUTED, fontSize = 13.sp)
                     }
                 }
             } else {
@@ -202,10 +207,10 @@ internal fun KidHome(
                     ShieldMark(size = 48.dp)
                     Spacer(Modifier.width(14.dp))
                     Column {
-                        Text("You're protected", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text(str(R.string.k_youre_protected), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                         Text(
                             if (child.linkedParents.isEmpty()) {
-                                "Connected to your family · location shared"
+                                str(R.string.k_connected_to_your_family_location)
                             } else {
                                 val parents = child.linkedParents.size
                                 "Connected to $parents parent${if (parents == 1) "" else "s"} · location shared"

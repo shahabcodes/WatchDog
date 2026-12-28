@@ -33,8 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.shahaabapps.core.ui.components.ChildFace
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.MapStyle
 import com.shahaabapps.watchdog.util.OpenFreeMapSnapshot
 import kotlin.math.roundToInt
@@ -66,7 +68,7 @@ internal fun HomeMap(
             .fillMaxWidth()
             .height(height)
             .background(AppTheme.colors.soft)
-            .clickable(role = Role.Button, onClickLabel = "Open the live map", onClick = onOpenMap),
+            .clickable(role = Role.Button, onClickLabel = str(R.string.p_open_the_live_map), onClick = onOpenMap),
     ) {
         val density = LocalDensity.current
         val wPx = with(density) { maxWidth.roundToPx() }
@@ -122,7 +124,10 @@ internal fun HomeMap(
                         .offset { IntOffset((spot.x - width / 2f).roundToInt(), (spot.y - facePx - tipPx).roundToInt()) }
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = if (group.size == 1) "Open ${group[0].name}'s page" else "Open the live map",
+                            onClickLabel = if (group.size == 1) str(
+                                R.string.p_open_x_s_page,
+                                group[0].name,
+                            ) else str(R.string.p_open_the_live_map),
                         ) { if (group.size == 1) onOpenChild(group[0].key) else onOpenMap() }
                         .semantics { contentDescription = group.joinToString(", ") { it.name } },
                 ) {
@@ -169,7 +174,7 @@ internal fun HomeMap(
         }
         // OpenStreetMap asks for its credit wherever its map is shown.
         Text(
-            "© OpenMapTiles © OpenStreetMap contributors",
+            str(R.string.p_openmaptiles_openstreetmap),
             fontSize = 11.sp,
             lineHeight = 12.sp,
             color = CREDIT_INK,

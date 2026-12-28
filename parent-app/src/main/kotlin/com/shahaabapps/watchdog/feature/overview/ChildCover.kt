@@ -53,12 +53,14 @@ import com.shahaabapps.core.ui.components.OkActionTile
 import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.home.FocusKind
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.feature.home.duration
@@ -118,14 +120,14 @@ internal fun ChildCover(
                 .align(Alignment.BottomEnd)
                 .padding(end = if (photo) 22.dp else 6.dp, bottom = if (photo) COVER_OVERLAP + 14.dp else 0.dp)
                 .clip(if (photo) RoundedCornerShape(PHOTO_CORNER) else CircleShape)
-                .clickable(role = Role.Button, onClickLabel = "Change the picture", onClick = onPicture)
-                .semantics { contentDescription = "${state.name}'s picture" },
+                .clickable(role = Role.Button, onClickLabel = str(R.string.p_change_the_picture), onClick = onPicture)
+                .semantics { contentDescription = str(R.string.p_x_s_picture, state.name) },
         ) {
             ChildFigure(state.childKey, if (photo) PHOTO else FIGURE, fade = false)
         }
         Column(Modifier.statusBarsPadding().padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = COVER_BOTTOM)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CoverButton(OkIcons.Back, "Back to Home", onBack)
+                CoverButton(OkIcons.Back, str(R.string.p_back_to_home), onBack)
                 if (state.others.isNotEmpty()) {
                     Box {
                         SwitchPill(state.others, state.othersWaiting, onSwitch)
@@ -136,7 +138,10 @@ internal fun ChildCover(
                 }
                 Box(Modifier.weight(1f))
                 Box(Modifier.tourTarget("home.bell")) {
-                    CoverButton(OkIcons.Bell, if (state.waitingAsks > 0) "Inbox, ${state.waitingAsks} waiting" else "Inbox", onOpenAlerts)
+                    CoverButton(OkIcons.Bell, if (state.waitingAsks > 0) str(
+                        R.string.p_inbox_x_waiting,
+                        state.waitingAsks,
+                    ) else str(R.string.p_inbox), onOpenAlerts)
                     if (state.waitingAsks > 0) {
                         Box(Modifier.align(Alignment.TopEnd).size(12.dp).clip(CircleShape).background(BADGE))
                     }
@@ -186,7 +191,7 @@ private fun CoverButton(icon: ImageVector, description: String, onClick: () -> U
 @Composable
 private fun SwitchPill(others: List<Pair<String, String>>, waiting: Int, onSwitch: () -> Unit) {
     val one = others.singleOrNull()
-    val asks = if (waiting > 0) ", $waiting waiting" else ""
+    val asks = if (waiting > 0) str(R.string.p_x_waiting, waiting) else ""
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -195,7 +200,7 @@ private fun SwitchPill(others: List<Pair<String, String>>, waiting: Int, onSwitc
             .background(Color.White.copy(alpha = BUTTON_ALPHA))
             .clickable(
                 role = Role.Button,
-                onClickLabel = (if (one != null) "Go to ${one.second}" else "Choose another child") + asks,
+                onClickLabel = (if (one != null) str(R.string.p_go_to_x, one.second) else str(R.string.p_choose_another_child)) + asks,
                 onClick = onSwitch,
             )
             .padding(start = 6.dp, end = 14.dp)
@@ -207,7 +212,7 @@ private fun SwitchPill(others: List<Pair<String, String>>, waiting: Int, onSwitc
             }
         }
         Text(
-            one?.second ?: "Switch",
+            one?.second ?: str(R.string.p_t_switch),
             style = OkType.label.copy(fontSize = 15.sp, fontWeight = OkWeight.Title),
             color = Color.White,
             modifier = Modifier.padding(start = (8 + (others.size.coerceAtMost(MAX_FACES) - 1) * FACE_STEP).dp),
@@ -275,22 +280,24 @@ internal fun ChildSummarySheet(
             val violet = ChildColor.VIOLET
             val part = Modifier.weight(1f)
             val closed = summary?.focus?.kind == FocusKind.CLOSED
-            OkActionTile("Ring", OkIcons.Bell, coral.from(dark), coral.ink(dark), actions.ring, part.tourTarget("home.ring"))
+            OkActionTile(str(R.string.p_ring), OkIcons.Bell, coral.from(dark), coral.ink(dark), actions.ring, part.tourTarget("home.ring"))
             OkActionTile(
-                if (closed) "Open apps" else "Close apps",
+                if (closed) str(R.string.p_open_apps) else str(R.string.p_close_apps),
                 if (closed) OkIcons.Sun else OkIcons.Moon,
                 violet.from(dark), violet.ink(dark), actions.closeApps, part,
             )
-            OkActionTile("See screen", OkIcons.Screen, green.from(dark), green.ink(dark), actions.seeScreen, part)
-            OkActionTile("Phone", OkIcons.Phone, blue.from(dark), blue.ink(dark), actions.openPhone, part)
+            OkActionTile(str(R.string.p_see_screen), OkIcons.Screen, green.from(dark), green.ink(dark), actions.seeScreen, part)
+            OkActionTile(str(R.string.p_phone), OkIcons.Phone, blue.from(dark), blue.ink(dark), actions.openPhone, part)
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             val places = if (placesCount == 1) "1 saved" else "$placesCount saved"
             val tile = Modifier.weight(1f).fillMaxHeight()
             val week = weekMinutes?.let(::duration) ?: "…"
-            LinkTile("Places", places, OkIcons.Pin, ChildColor.CORAL, actions.openPlaces, tile.tourTarget("home.locate"))
-            LinkTile("Bedtime", bedtime ?: "…", OkIcons.Moon, ChildColor.VIOLET, actions.openBedtime, tile.tourTarget("home.focus"))
-            LinkTile("This week", week, OkIcons.Chart, ChildColor.BLUE, actions.openApps, tile)
+            LinkTile(str(R.string.p_places), places, OkIcons.Pin, ChildColor.CORAL, actions.openPlaces, tile.tourTarget("home.locate"))
+            LinkTile(str(
+                R.string.p_bedtime,
+            ), bedtime ?: "…", OkIcons.Moon, ChildColor.VIOLET, actions.openBedtime, tile.tourTarget("home.focus"))
+            LinkTile(str(R.string.p_this_week), week, OkIcons.Chart, ChildColor.BLUE, actions.openApps, tile)
         }
     }
 }
@@ -299,18 +306,18 @@ internal fun ChildSummarySheet(
 @Composable
 private fun TimeLeft(childKey: String, summary: ChildSummary?, onOpenApps: () -> Unit) {
     val focus = summary?.focus
-    val label = if (focus != null) "Right now" else "Time left today"
+    val label = if (focus != null) str(R.string.p_right_now) else str(R.string.p_time_left_today)
     val big = when {
         summary == null -> "…"
         focus != null -> when (focus.kind) {
-            FocusKind.BEDTIME -> "Bedtime"
-            FocusKind.SCHOOL -> "School time"
-            FocusKind.QUIET -> "Quiet time"
-            FocusKind.CLOSED -> "Apps closed"
+            FocusKind.BEDTIME -> str(R.string.p_bedtime)
+            FocusKind.SCHOOL -> str(R.string.p_school_time)
+            FocusKind.QUIET -> str(R.string.p_quiet_time)
+            FocusKind.CLOSED -> str(R.string.p_apps_closed)
         }
-        summary.apps.isEmpty() -> "No limits"
+        summary.apps.isEmpty() -> str(R.string.p_no_limits)
         summary.leftMinutes > 0 -> duration(summary.leftMinutes)
-        else -> "No time left"
+        else -> str(R.string.p_no_time_left)
     }
     Row(
         verticalAlignment = Alignment.Bottom,
@@ -319,7 +326,7 @@ private fun TimeLeft(childKey: String, summary: ChildSummary?, onOpenApps: () ->
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClickLabel = "Open Apps",
+                onClickLabel = str(R.string.p_open_apps_2),
                 onClick = onOpenApps,
             )
             .semantics(mergeDescendants = true) { }
@@ -357,18 +364,18 @@ private fun MoreTime(app: LimitedApp, onGive: (LimitedApp, Int) -> Unit) {
                         .height(52.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(AppTheme.colors.primary)
-                        .clickable(role = Role.Button, onClickLabel = "Give ${app.label} $minutes more minutes today") {
+                        .clickable(role = Role.Button, onClickLabel = str(R.string.p_give_x_x_more_minutes_today, app.label, minutes)) {
                             onGive(app, minutes)
                         },
                 ) {
-                    Text("+ $minutes min", style = OkType.label, color = Color.White)
+                    Text(str(R.string.p_x_min, minutes), style = OkType.label, color = Color.White)
                 }
             }
         }
         Text(
             // With several devices the minutes go to the one this page shows: each counts its own time.
             LocalDeviceSwitch.current?.let { sw -> sw.devices.firstOrNull { it.id == sw.selectedId }?.label }
-                ?.let { "For ${app.label} on the $it, only today" } ?: "For ${app.label}, only today",
+                ?.let { str(R.string.p_for_x_on_the_x_only_today, app.label, it) } ?: str(R.string.p_for_x_only_today, app.label),
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(top = 8.dp),
@@ -415,7 +422,7 @@ private fun AppTiles(apps: List<LimitedApp>, picked: String, onOpen: (String) ->
                     modifier = Modifier.padding(top = 6.dp),
                 )
                 Text(
-                    if (up) "Time is up" else "${duration(app.leftMinutes)} left",
+                    if (up) str(R.string.p_time_is_up) else "${duration(app.leftMinutes)} left",
                     style = OkType.small,
                     color = if (up) AppTheme.colors.blocked else AppTheme.colors.secondaryLabel,
                     textAlign = TextAlign.Center,

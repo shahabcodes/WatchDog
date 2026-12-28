@@ -7,6 +7,8 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.auth.BackupCodeStatus
 import com.shahaabapps.core.firebase.auth.SignInOutcome
 import com.shahaabapps.core.firebase.auth.TotpEnrollment
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.BACKUP_CODE_MAX_LENGTH
 import com.shahaabapps.watchdog.feature.auth.TOTP_CODE_LENGTH
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -112,10 +114,12 @@ class MfaViewModel @Inject constructor(
                     it.copy(
                         busy = false,
                         verificationSent = true,
-                        info = "Verification link sent to ${it.email}. Tap it, then press 'I've verified'.",
+                        info = str(R.string.p_verification_link_sent_to_x_tap_it, it.email),
                     )
                 }
-                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: "Couldn't send the email") }
+                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+                    R.string.p_couldnt_send_the_email,
+                )) }
             }
         }
     }
@@ -129,7 +133,7 @@ class MfaViewModel @Inject constructor(
             if (authRepository.isEmailVerified()) {
                 _uiState.update { it.copy(busy = false, step = MfaStep.REAUTH, password = "", info = null) }
             } else {
-                _uiState.update { it.copy(busy = false, error = "Still not verified. Open the link in your email, then try again.") }
+                _uiState.update { it.copy(busy = false, error = str(R.string.p_still_not_verified_open_the_link)) }
             }
         }
     }
@@ -146,7 +150,9 @@ class MfaViewModel @Inject constructor(
         _uiState.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             when (val r = authRepository.reauthenticate(s.password)) {
-                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: "Incorrect password") }
+                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+                    R.string.p_incorrect_password,
+                )) }
                 is AppResult.Success -> when (r.data) {
                     is SignInOutcome.Success -> proceed()
                     SignInOutcome.MfaRequired -> _uiState.update {
@@ -170,10 +176,12 @@ class MfaViewModel @Inject constructor(
                         it.copy(
                             busy = false, enrolled = false, step = MfaStep.OVERVIEW, password = "", backupCode = "",
                             useBackupCode = false, codeStatus = null,
-                            info = "Backup code accepted. Two-factor is off — turn it on again with your new authenticator.",
+                            info = str(R.string.p_backup_code_accepted_two_factor_is),
                         )
                     }
-                    is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: "Wrong backup code") }
+                    is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+                        R.string.p_wrong_backup_code,
+                    )) }
                 }
             }
         } else {
@@ -182,7 +190,9 @@ class MfaViewModel @Inject constructor(
             viewModelScope.launch {
                 when (val r = authRepository.resolveMfa(s.code)) {
                     is AppResult.Success -> proceed()
-                    is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: "Incorrect code") }
+                    is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+                        R.string.p_incorrect_code,
+                    )) }
                 }
             }
         }
@@ -202,7 +212,9 @@ class MfaViewModel @Inject constructor(
             is AppResult.Success -> _uiState.update {
                 it.copy(busy = false, step = MfaStep.ENROLL, enrollment = r.data, password = "", code = "")
             }
-            is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: "Couldn't start setup") }
+            is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+                R.string.p_couldnt_start_setup,
+            )) }
         }
     }
 
@@ -216,10 +228,12 @@ class MfaViewModel @Inject constructor(
                     password = "",
                     code = "",
                     codeStatus = null,
-                    info = "Two-factor authentication turned off.",
+                    info = str(R.string.p_two_factor_authentication_turned),
                 )
             }
-            is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: "Couldn't turn off 2FA") }
+            is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+                R.string.p_couldnt_turn_off_2fa,
+            )) }
         }
     }
 
@@ -232,7 +246,7 @@ class MfaViewModel @Inject constructor(
             is AppResult.Failure -> _uiState.update {
                 it.copy(
                     busy = false, step = MfaStep.OVERVIEW, password = "", code = "",
-                    info = if (afterEnroll) "Two-factor authentication is on." else null,
+                    info = if (afterEnroll) str(R.string.p_two_factor_authentication_is_on) else null,
                     error = "Couldn't create backup codes (${r.error.message ?: "network error"}). Tap \"Get new backup codes\" to try " +
                         "again.",
                 )
@@ -251,7 +265,9 @@ class MfaViewModel @Inject constructor(
                     _uiState.update { it.copy(enrolled = true, enrollment = null) }
                     issueCodes(afterEnroll = true)
                 }
-                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: "Incorrect code — try again") }
+                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+                    R.string.p_incorrect_code_try_again,
+                )) }
             }
         }
     }
@@ -259,7 +275,7 @@ class MfaViewModel @Inject constructor(
     /** The user saved the codes shown on the CODES step. */
     fun doneWithCodes() {
         _uiState.update {
-            it.copy(step = MfaStep.OVERVIEW, backupCodes = emptyList(), info = "Two-factor authentication is on, with backup codes saved.")
+            it.copy(step = MfaStep.OVERVIEW, backupCodes = emptyList(), info = str(R.string.p_two_factor_authentication_is_on_2))
         }
         refreshCodeStatus()
     }

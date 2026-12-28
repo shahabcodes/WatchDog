@@ -5,6 +5,8 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.TravelStop
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
 import com.shahaabapps.watchdog.util.METERS_PER_KM
@@ -31,15 +33,18 @@ internal fun agoLabel(ageMs: Long): String {
     val mins = ageMs / MINUTE_MS
     return when {
         mins < 1 -> "just now"
-        mins < MINUTES_PER_HOUR -> "$mins min ago"
-        mins < MINUTES_PER_DAY -> "${mins / MINUTES_PER_HOUR} h ago"
-        else -> "${mins / MINUTES_PER_DAY} d ago"
+        mins < MINUTES_PER_HOUR -> str(R.string.p_x_min_ago, mins)
+        mins < MINUTES_PER_DAY -> str(R.string.p_x_h_ago, mins / MINUTES_PER_HOUR)
+        else -> str(R.string.p_x_d_ago, mins / MINUTES_PER_DAY)
     }
 }
 
 /** The pill saying how fresh the live location is; an old one says it may be out of date. */
 internal fun freshnessLabel(ageMs: Long): String =
-    if (ageMs > OUTDATED_FIX_MS) "Updated ${agoLabel(ageMs)} · may be out of date" else "Updated ${agoLabel(ageMs)}"
+    if (ageMs > OUTDATED_FIX_MS) str(
+        R.string.p_updated_x_may_be_out_of_date,
+        agoLabel(ageMs),
+    ) else str(R.string.p_updated_x, agoLabel(ageMs))
 
 /** "2 min ago" for an event at [millis]; blank when unknown. */
 internal fun relativeTime(millis: Long, now: Long = System.currentTimeMillis()): String {
@@ -58,7 +63,7 @@ internal fun categoryLabel(key: String): String = when (key) {
 }
 
 internal fun placingHint(area: Boolean, selectedIcon: String): String =
-    if (area) "Tap points to outline an area (3 or more)" else "Tap the map to drop ${categoryLabel(selectedIcon)}"
+    if (area) str(R.string.p_tap_points_to_outline_an_area_3_or) else str(R.string.p_tap_the_map_to_drop_x, categoryLabel(selectedIcon))
 
 /** "3 points" while outlining an area. */
 internal fun pointsLabel(count: Int): String = "$count point${if (count == 1) "" else "s"}"
@@ -73,20 +78,20 @@ internal fun triggerFor(enter: Boolean, exit: Boolean): GeofenceTrigger = when {
 internal fun alertToggleTitle(childName: String?, arrive: Boolean): String {
     val who = childName?.ifBlank { null }
     return if (arrive) {
-        if (who != null) "Tell me when $who arrives" else "Tell me when they arrive"
+        if (who != null) str(R.string.p_tell_me_when_x_arrives, who) else str(R.string.p_tell_me_when_they_arrive)
     } else {
-        if (who != null) "Tell me when $who leaves" else "Tell me when they leave"
+        if (who != null) str(R.string.p_tell_me_when_x_leaves, who) else str(R.string.p_tell_me_when_they_leave)
     }
 }
 
-internal fun radiusLabel(radius: Float): String = "Size: ${radius.toInt()} m around the pin"
+internal fun radiusLabel(radius: Float): String = str(R.string.p_size_x_m_around_the_pin, radius.toInt())
 
 internal fun radiusDescription(radius: Float): String = "${radius.toInt()} metres"
 
 /** "Area · 5 points" or "150 m radius", under a place in the list. */
 internal fun placeDetail(geofence: Geofence): String =
-    if (geofence.shape == GeofenceShape.POLYGON) "Area · ${geofence.points.size} points"
-    else "${geofence.radiusMeters.toInt()} m radius"
+    if (geofence.shape == GeofenceShape.POLYGON) str(R.string.p_area_x_points, geofence.points.size)
+    else str(R.string.p_x_m_radius, geofence.radiusMeters.toInt())
 
 /** "Arrived at School" / "Left School", by the saved name, else the event's, else "a place". */
 internal fun placeEventTitle(entered: Boolean, savedName: String?, eventName: String): String =
@@ -100,14 +105,14 @@ internal fun daySummary(placesCount: Int, distanceKm: Double, dateLabel: String)
     val places = "$placesCount place${if (placesCount == 1) "" else "s"}"
     return when {
         placesCount == 0 && distanceKm < NO_TRIP_KM -> "No trips ${if (dateLabel == "Today") "yet today" else "this day"}"
-        distanceKm < SHOWN_KM -> "Stayed at $places"
+        distanceKm < SHOWN_KM -> str(R.string.p_stayed_at_x, places)
         else -> "$places · ${"%.1f".format(distanceKm)} km"
     }
 }
 
 /** What TalkBack says for the Places button: "Places, 2 saved". */
 internal fun placesButtonDescription(count: Int): String =
-    if (count == 0) "Places, none saved yet" else "Places, $count saved"
+    if (count == 0) str(R.string.p_places_none_saved_yet) else str(R.string.p_places_x_saved, count)
 
 /** Distances under this would read "0.0 km", so they aren't shown. */
 private const val SHOWN_KM = 0.1
@@ -139,12 +144,12 @@ internal fun dayDigest(stops: List<TravelStopItem>, time: (Long) -> String = { t
 
 /** A stop's name in the timeline. */
 internal fun stopTitle(item: TravelStopItem): String =
-    item.placeName ?: item.address ?: if (item.current) "Current location" else "Stop"
+    item.placeName ?: item.address ?: if (item.current) str(R.string.p_current_location) else str(R.string.p_stop)
 
 /** "2:10 PM – 3:05 PM · 55m", or "Here now" for where they are. */
 internal fun stopDetail(item: TravelStopItem, time: (Long) -> String = { timeLabel(it) }): String =
     if (item.current) {
-        "Here now"
+        str(R.string.p_here_now)
     } else {
         "${time(item.stop.arrivalMillis)} – ${time(item.stop.departureMillis)} · ${durationShort(item.stop.durationMinutes)}"
     }

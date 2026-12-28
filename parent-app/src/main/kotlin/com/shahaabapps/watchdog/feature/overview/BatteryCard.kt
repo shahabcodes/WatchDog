@@ -37,9 +37,11 @@ import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.BatterySample
 import com.shahaabapps.core.model.BatteryStats
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -130,11 +132,11 @@ internal fun BatteryCard(
     val low = percent in 1..15 && !charging
     val valueColor = if (low) AppTheme.colors.destructive else AppTheme.colors.accent
     val status = when {
-        charging && percent >= 100 -> "Charged"
-        charging -> "Charging"
+        charging && percent >= 100 -> str(R.string.p_charged)
+        charging -> str(R.string.p_charging)
         drainPerHour > 0.5 -> "Draining about ${drainPerHour.roundToInt()}%/hr"
-        percent > 0 -> "On battery"
-        else -> "No recent reading"
+        percent > 0 -> str(R.string.p_on_battery)
+        else -> str(R.string.p_no_recent_reading)
     }
     val clock = remember { SimpleDateFormat("h a", Locale.getDefault()) }
     val insights = remember(stats?.hourly) { batteryInsights(stats?.hourly.orEmpty(), clock) }
@@ -174,7 +176,7 @@ internal fun BatteryCard(
                 if (hasHourly) {
                     Icon(
                         if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                        contentDescription = if (expanded) "Collapse" else "Expand",
+                        contentDescription = if (expanded) str(R.string.p_collapse) else str(R.string.p_expand),
                         tint = AppTheme.colors.secondaryLabel,
                     )
                 }

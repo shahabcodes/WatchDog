@@ -12,6 +12,8 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -39,5 +41,5 @@ fun QrImage(content: String, modifier: Modifier = Modifier, sizePx: Int = 640) {
             }.getOrNull()
         }
     }
-    image?.let { Image(bitmap = it, contentDescription = "QR code", modifier = modifier) }
+    image?.let { Image(bitmap = it, contentDescription = str(R.string.p_qr_code), modifier = modifier) }
 }

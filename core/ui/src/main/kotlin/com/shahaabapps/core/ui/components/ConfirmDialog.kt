@@ -30,6 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.shahaabapps.core.ui.R
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 
 /**
@@ -43,7 +45,7 @@ fun ConfirmDialog(
     confirmText: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    cancelText: String = "Cancel",
+    cancelText: String = str(R.string.ui_cancel),
     destructive: Boolean = true,
 ) {
     val tint = if (destructive) AppTheme.colors.destructive else AppTheme.colors.accent

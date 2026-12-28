@@ -1,8 +1,11 @@
 package com.shahaabapps.shield
 
 import android.app.Application
+import android.content.Context
+import android.content.res.Configuration
 import com.shahaabapps.core.firebase.AppCheckSetup
 import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.shield.enforcement.ChildZone
 import com.shahaabapps.shield.enforcement.TrustedClock
 import com.shahaabapps.shield.location.LocationFlushWorker
@@ -13,6 +16,17 @@ import javax.inject.Inject
 @HiltAndroidApp
 class ChildApplication : Application() {
     @Inject lateinit var diagnostics: DiagnosticsLogger
+
+    // Okiddo Kids follows the phone's own language; it has no language choice of its own.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        AppText.install(this)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppText.refresh()
+    }
 
     override fun onCreate() {
         super.onCreate()

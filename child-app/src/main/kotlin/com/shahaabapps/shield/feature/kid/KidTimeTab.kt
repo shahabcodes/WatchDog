@@ -37,7 +37,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.shield.R
 import java.text.DateFormat
 import java.util.Date
 
@@ -61,13 +63,13 @@ internal fun KidTime(state: KidUiState) {
             .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 16.dp + LocalKidMenuInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("My time", color = NAVY, style = OkType.pageTitle)
+        Text(str(R.string.k_my_time), color = NAVY, style = OkType.pageTitle)
         Row(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(TRACK).padding(4.dp).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            KidSeg("Today", !week, Modifier.weight(1f)) { week = false }
-            KidSeg("This week", week, Modifier.weight(1f)) { week = true }
+            KidSeg(str(R.string.k_today), !week, Modifier.weight(1f)) { week = false }
+            KidSeg(str(R.string.k_this_week), week, Modifier.weight(1f)) { week = true }
         }
         if (!week) {
             Column {
@@ -78,11 +80,11 @@ internal fun KidTime(state: KidUiState) {
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-1).sp,
                 )
-                Text("on your apps today", color = MUTED, fontSize = 13.sp)
+                Text(str(R.string.k_on_your_apps_today), color = MUTED, fontSize = 13.sp)
             }
             if (state.loading) {
                 // Not loaded yet is not "nothing tracked".
-                KidLoadingCard("Loading your time…")
+                KidLoadingCard(str(R.string.k_loading_your_time))
             } else if (state.apps.isEmpty()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -99,8 +101,8 @@ internal fun KidTime(state: KidUiState) {
                     ) {
                         Icon(Icons.Filled.HourglassEmpty, contentDescription = null, tint = NAVY2, modifier = Modifier.size(28.dp))
                     }
-                    Text("Nothing tracked yet today", color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("Your apps show up here as you use them.", color = MUTED, fontSize = 13.sp)
+                    Text(str(R.string.k_nothing_tracked_yet_today), color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(str(R.string.k_your_apps_show_up_here_as_you_use), color = MUTED, fontSize = 13.sp)
                 }
             }
             state.apps.forEach { app ->
@@ -125,7 +127,7 @@ internal fun KidTime(state: KidUiState) {
                             when {
                                 app.allowedUntilMillis > 0L -> {
                                     val until = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(app.allowedUntilMillis))
-                                    "${formatDur(app.minutes)} · allowed until $until"
+                                    str(R.string.k_x_allowed_until_x, formatDur(app.minutes), until)
                                 }
                                 // The block screen's words ("YouTube is off for now"), not "blocked".
                                 app.blocked -> "${formatDur(app.minutes)} · $OFF_FOR_NOW"
@@ -138,11 +140,11 @@ internal fun KidTime(state: KidUiState) {
                 }
             }
         } else if (state.loading) {
-            Text("Last 7 days", color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            KidLoadingCard("Loading your week…")
+            Text(str(R.string.k_last_7_days), color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            KidLoadingCard(str(R.string.k_loading_your_week))
         } else {
             val maxM = (state.weekly.maxOfOrNull { it.minutes } ?: 1).coerceAtLeast(1)
-            Text("Last 7 days", color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(str(R.string.k_last_7_days), color = NAVY, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),

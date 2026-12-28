@@ -42,9 +42,11 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.SectionHeader
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.theme.ThemeMode
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.kid.kidColors
 import com.shahaabapps.shield.feature.pairing.QrCodeGenerator
 import com.shahaabapps.shield.ui.ThemeViewModel
@@ -67,31 +69,31 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        GuardianHeader(title = "Settings", onBack = onBack)
+        GuardianHeader(title = str(R.string.k_settings), onBack = onBack)
         // Every section uses the same header at the same inset (Appearance used to sit
         // further right than Security and About).
         Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
-            SectionHeader("Appearance")
+            SectionHeader(str(R.string.k_appearance))
             ThemeModeControl(mode = mode, onSelect = viewModel::setThemeMode)
-            SectionHeader("Security")
+            SectionHeader(str(R.string.k_security))
             CupertinoCard {
                 CupertinoListRow(
-                    title = "Show secure code",
-                    subtitle = "Let a parent scan this to verify the encrypted connection",
+                    title = str(R.string.k_show_secure_code),
+                    subtitle = str(R.string.k_let_a_parent_scan_this_to_verify),
                     leadingIcon = Icons.Filled.QrCode2,
                     showDivider = true,
                     onClick = { showCode = true },
                 )
                 CupertinoListRow(
-                    title = "Re-sync security",
-                    subtitle = if (resyncBusy) "Re-sharing your key with the parent…"
-                    else "Fixes a parent stuck on “can't see location”",
+                    title = str(R.string.k_re_sync_security),
+                    subtitle = if (resyncBusy) str(R.string.k_re_sharing_your_key_with_the)
+                    else str(R.string.k_fixes_a_parent_stuck_on_cant_see),
                     leadingIcon = Icons.Filled.Sync,
                     showDivider = false,
                     onClick = { if (!resyncBusy) secureCodeViewModel.resyncSecurity() },
                 )
             }
-            SectionHeader("About")
+            SectionHeader(str(R.string.k_about))
             ShieldAbout()
         }
     }
@@ -100,25 +102,25 @@ fun SettingsScreen(
         val content = qrContent
         AppDialog(
             onDismiss = { showCode = false },
-            title = "Secure code",
+            title = str(R.string.k_secure_code),
             icon = Icons.Filled.QrCode2,
-            dismissText = "Done",
+            dismissText = str(R.string.k_done),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "In Okiddo, tap \"Verify\" on this child, then scan this code.",
+                    str(R.string.k_in_okiddo_tap_verify_on_this_child),
                     color = AppTheme.colors.secondaryLabel,
                     textAlign = TextAlign.Center,
                 )
                 if (content != null) {
                     Image(
                         bitmap = QrCodeGenerator.generate(content, sizePx = 520),
-                        contentDescription = "Secure pairing code",
+                        contentDescription = str(R.string.k_secure_pairing_code),
                         modifier = Modifier.padding(top = Spacing.md).size(240.dp),
                     )
                 } else {
                     Text(
-                        "Preparing…",
+                        str(R.string.k_preparing),
                         modifier = Modifier.padding(top = Spacing.md),
                         color = AppTheme.colors.secondaryLabel,
                     )
@@ -175,14 +177,14 @@ private fun ShieldAbout() {
     val version = remember {
         runCatching {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
-            "Version ${info.versionName} (${androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)})"
-        }.getOrDefault("Version —")
+            str(R.string.k_version_x_x, info.versionName, androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info))
+        }.getOrDefault(str(R.string.k_version))
     }
     CupertinoCard {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Okiddo Kids", style = MaterialTheme.typography.titleLarge)
+            Text(str(R.string.k_okiddo_kids), style = MaterialTheme.typography.titleLarge)
             Text(
-                "Keeps this phone safe and connected to your family.",
+                str(R.string.k_keeps_this_phone_safe_and),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AppTheme.colors.secondaryLabel,
             )
@@ -193,7 +195,7 @@ private fun ShieldAbout() {
                 modifier = Modifier.padding(top = 4.dp),
             )
             Text(
-                "Maps © OpenFreeMap · OpenStreetMap contributors",
+                str(R.string.k_maps_openfreemap_openstreetmap),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.padding(top = 4.dp),

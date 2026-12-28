@@ -49,9 +49,11 @@ import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.model.TrackingMode
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 
 /** Parent selects how aggressively the child samples location. */
 @Composable
@@ -61,11 +63,11 @@ internal fun TrackingCard(
 ) {
     val desc = when (mode) {
         TrackingMode.SAVER ->
-            "Lowest battery use. The path is less precise, especially while travelling."
+            str(R.string.p_lowest_battery_use_the_path_is)
         TrackingMode.ADAPTIVE ->
-            "Recommended. Precise while moving (follows the road), light on battery when still."
+            str(R.string.p_recommended_precise_while_moving)
         TrackingMode.HIGH ->
-            "Most precise everywhere. Uses the most battery."
+            str(R.string.p_most_precise_everywhere_uses_the)
     }
     CupertinoCard {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -79,13 +81,13 @@ internal fun TrackingCard(
                     .selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                TrackSeg("Saver", mode == TrackingMode.SAVER, Modifier.weight(1f)) {
+                TrackSeg(str(R.string.p_saver), mode == TrackingMode.SAVER, Modifier.weight(1f)) {
                     onSelect(TrackingMode.SAVER)
                 }
-                TrackSeg("Balanced", mode == TrackingMode.ADAPTIVE, Modifier.weight(1f)) {
+                TrackSeg(str(R.string.p_balanced), mode == TrackingMode.ADAPTIVE, Modifier.weight(1f)) {
                     onSelect(TrackingMode.ADAPTIVE)
                 }
-                TrackSeg("High", mode == TrackingMode.HIGH, Modifier.weight(1f)) {
+                TrackSeg(str(R.string.p_high), mode == TrackingMode.HIGH, Modifier.weight(1f)) {
                     onSelect(TrackingMode.HIGH)
                 }
             }
@@ -125,9 +127,9 @@ internal fun PermissionsCard(
     onRequest: (String) -> Unit,
 ) {
     val locationLabel = when {
-        perms.locationAlways -> "Allowed all the time"
-        perms.location -> "While in use only"
-        else -> "Off"
+        perms.locationAlways -> str(R.string.p_allowed_all_the_time)
+        perms.location -> str(R.string.p_while_in_use_only)
+        else -> str(R.string.p_off)
     }
     // The walk-through points at the first "Request" (rows in display order).
     val firstMissing = listOf(
@@ -143,67 +145,67 @@ internal fun PermissionsCard(
     CompositionLocalProvider(LocalFirstMissingPerm provides firstMissing, LocalPhoneName provides phoneOf(childName)) {
         CupertinoCard {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                PermRow(Icons.Filled.LocationOn, "Location", perms.locationAlways, locationLabel, "location", onRequest)
+                PermRow(Icons.Filled.LocationOn, str(R.string.p_location), perms.locationAlways, locationLabel, "location", onRequest)
                 PermRow(
                     Icons.Filled.Lock,
-                    "Uninstall protection",
+                    str(R.string.p_uninstall_protection),
                     ok = perms.adminActive || !uninstallWanted,
                     // Off by choice isn't "granted": a grey mark, not a green tick.
                     neutral = !perms.adminActive && !uninstallWanted,
                     detail = when {
-                        perms.adminActive -> "On"
-                        !uninstallWanted -> "Not in use: turned off in Protection — Okiddo Kids can be uninstalled"
-                        else -> "Off — Okiddo Kids can be uninstalled"
+                        perms.adminActive -> str(R.string.p_on)
+                        !uninstallWanted -> str(R.string.p_not_in_use_turned_off_in)
+                        else -> str(R.string.p_off_okiddo_kids_can_be_uninstalled)
                     },
                     permKey = "admin",
                     onRequest = onRequest,
                 )
                 PermRow(
                     Icons.Filled.Accessibility,
-                    "Accessibility",
+                    str(R.string.p_accessibility),
                     perms.accessibility,
-                    if (perms.accessibility) "On" else "Off — blocking & screenshots won't work",
+                    if (perms.accessibility) str(R.string.p_on) else str(R.string.p_off_blocking_screenshots_wont_work),
                     "accessibility",
                     onRequest,
                 )
                 PermRow(
                     Icons.Filled.Schedule,
-                    "Usage access",
+                    str(R.string.p_usage_access),
                     perms.usageAccess,
-                    if (perms.usageAccess) "On" else "Off — screen time won't be tracked",
+                    if (perms.usageAccess) str(R.string.p_on) else str(R.string.p_off_screen_time_wont_be_tracked),
                     "usageAccess",
                     onRequest,
                 )
                 PermRow(
                     Icons.Filled.Notifications,
-                    "Notifications",
+                    str(R.string.p_notifications),
                     perms.notifications,
-                    if (perms.notifications) "On" else "Off",
+                    if (perms.notifications) str(R.string.p_on) else str(R.string.p_off),
                     "notifications",
                     onRequest,
                 )
                 PermRow(
                     Icons.Filled.BatteryStd,
-                    "Unrestricted battery",
+                    str(R.string.p_unrestricted_battery),
                     perms.batteryUnrestricted,
-                    if (perms.batteryUnrestricted) "On" else "Off — Okiddo Kids may be stopped when the screen is off",
+                    if (perms.batteryUnrestricted) str(R.string.p_on) else str(R.string.p_off_okiddo_kids_may_be_stopped),
                     "battery",
                     onRequest,
                 )
                 PermRow(
                     Icons.Filled.Alarm,
-                    "Full-screen alarm",
+                    str(R.string.p_full_screen_alarm),
                     perms.fullScreenAlarm,
-                    if (perms.fullScreenAlarm) "On" else "Off — Ring device won't show full-screen",
+                    if (perms.fullScreenAlarm) str(R.string.p_on) else str(R.string.p_off_ring_device_wont_show_full),
                     "fullScreenAlarm",
                     onRequest,
                 )
                 if (showStorage) {
                     PermRow(
                         Icons.Filled.Lock,
-                        "Install control (file access)",
+                        str(R.string.p_install_control_file_access),
                         perms.storageAccess,
-                        if (perms.storageAccess) "On" else "Off — app-install blocking won't work",
+                        if (perms.storageAccess) str(R.string.p_on) else str(R.string.p_off_app_install_blocking_wont_work),
                         "storage",
                         onRequest,
                     )
@@ -269,9 +271,9 @@ private fun PermRow(
                     else -> Icons.Filled.Error
                 },
                 contentDescription = when {
-                    neutral -> "Not in use"
-                    ok -> "Granted"
-                    else -> "Not granted"
+                    neutral -> str(R.string.p_not_in_use)
+                    ok -> str(R.string.p_granted)
+                    else -> str(R.string.p_not_granted)
                 },
                 tint = when {
                     neutral -> AppTheme.colors.secondaryLabel
@@ -284,7 +286,7 @@ private fun PermRow(
         if (requested) {
             // What happens next: "Requested" alone left the parent wondering.
             Text(
-                "Sent. ${LocalPhoneName.current.replaceFirstChar { it.uppercase() }} will get a notification to allow it.",
+                str(R.string.p_sent_x_will_get_a_notification_to, LocalPhoneName.current.replaceFirstChar { it.uppercase() }),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.padding(start = 20.dp + Spacing.md, top = 2.dp),
@@ -300,7 +302,7 @@ private fun PermRow(
 @Composable
 private fun RequestButton(title: String, requested: Boolean, spotlight: Boolean, onClick: () -> Unit) {
     Text(
-        if (requested) "Requested" else "Request",
+        if (requested) str(R.string.p_requested) else str(R.string.p_request),
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Bold,
         color = if (requested) AppTheme.colors.secondaryLabel else AppTheme.colors.accent,
@@ -309,7 +311,7 @@ private fun RequestButton(title: String, requested: Boolean, spotlight: Boolean,
             .then(if (spotlight) Modifier.tourTarget("home.permRequest") else Modifier)
             .clip(RoundedCornerShape(8.dp))
             .clickable(enabled = !requested, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = if (requested) "$title requested" else "Request ${title.lowercase()}" }
+            .semantics { contentDescription = if (requested) "$title requested" else str(R.string.p_request_x, title.lowercase()) }
             .heightIn(min = 48.dp)
             .wrapContentHeight()
             .padding(horizontal = 8.dp),

@@ -23,7 +23,9 @@ import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.device.DeviceRepository
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.MILLIS_PER_MINUTE
+import com.shahaabapps.shield.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -202,15 +204,18 @@ class RingController @Inject constructor(
         )
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("Your family is trying to reach you")
-            .setContentText(message.ifBlank { "Tap to open Okiddo Kids" })
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message.ifBlank { "Tap to open Okiddo Kids" }))
+            .setContentTitle(str(R.string.k_your_family_is_trying_to_reach_you))
+            .setContentText(message.ifBlank { str(R.string.k_tap_to_open_okiddo_kids) })
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message.ifBlank { str(R.string.k_tap_to_open_okiddo_kids) }))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true)
             .setAutoCancel(false)
             .setFullScreenIntent(fullScreen, true)
-            .addAction(0, "Snooze ${SNOOZE_MINUTES}m", servicePendingIntent(GeofenceSyncService.ACTION_RING_SNOOZE, REQUEST_SNOOZE))
+            .addAction(0, str(
+                R.string.k_snooze_x_m,
+                SNOOZE_MINUTES,
+            ), servicePendingIntent(GeofenceSyncService.ACTION_RING_SNOOZE, REQUEST_SNOOZE))
             .addAction(0, "Dismiss", servicePendingIntent(GeofenceSyncService.ACTION_RING_DISMISS, REQUEST_DISMISS))
         runCatching { notificationManager().notify(RING_NOTIFICATION_ID, builder.build()) }
     }
@@ -235,10 +240,10 @@ class RingController @Inject constructor(
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Ring device",
+                str(R.string.k_ring_device),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "Alerts when a parent rings this device"
+                description = str(R.string.k_alerts_when_a_parent_rings_this)
                 setSound(null, null) // sound handled by the alarm player
                 enableVibration(false)
             }

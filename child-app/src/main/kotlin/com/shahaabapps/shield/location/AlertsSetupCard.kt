@@ -19,8 +19,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.StatusChip
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.ui.SetupActionButton
 import com.shahaabapps.shield.ui.SetupRow
 
@@ -58,11 +60,11 @@ fun AlertsSetupCard(modifier: Modifier = Modifier) {
     if (notificationsGranted) {
         CupertinoCard(modifier = modifier) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Text("Alerts", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
-                StatusChip(text = "Ready", color = AppTheme.colors.success)
+                Text(str(R.string.k_alerts), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
+                StatusChip(text = str(R.string.k_ready), color = AppTheme.colors.success)
                 if (RingPermissions.fullScreenRequestable() && !fullScreenGranted) {
                     PermissionRow(
-                        title = "Full-screen ring alarm (optional)",
+                        title = str(R.string.k_full_screen_ring_alarm_optional),
                         granted = false,
                         onEnable = { context.startActivity(RingPermissions.fullScreenSettingsIntent(context)) },
                     )
@@ -74,15 +76,15 @@ fun AlertsSetupCard(modifier: Modifier = Modifier) {
 
     CupertinoCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Text("Enable alerts", style = MaterialTheme.typography.titleMedium)
+            Text(str(R.string.k_enable_alerts), style = MaterialTheme.typography.titleMedium)
             Text(
-                "So your family can reach you — show notifications and let the ring alarm appear full-screen.",
+                str(R.string.k_so_your_family_can_reach_you_show),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AppTheme.colors.secondaryLabel,
             )
             if (RingPermissions.notificationsRequestable()) {
                 PermissionRow(
-                    title = "Notifications",
+                    title = str(R.string.k_notifications),
                     granted = notificationsGranted,
                     onEnable = {
                         notificationLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -91,7 +93,7 @@ fun AlertsSetupCard(modifier: Modifier = Modifier) {
             }
             if (RingPermissions.fullScreenRequestable()) {
                 PermissionRow(
-                    title = "Full-screen ring alarm (optional)",
+                    title = str(R.string.k_full_screen_ring_alarm_optional),
                     granted = fullScreenGranted,
                     onEnable = {
                         context.startActivity(RingPermissions.fullScreenSettingsIntent(context))
@@ -108,9 +110,9 @@ private fun PermissionRow(title: String, granted: Boolean, onEnable: () -> Unit)
         title = title,
         trailing = {
             if (granted) {
-                StatusChip(text = "Granted", color = AppTheme.colors.success)
+                StatusChip(text = str(R.string.k_granted), color = AppTheme.colors.success)
             } else {
-                SetupActionButton("Turn on", onClick = onEnable)
+                SetupActionButton(str(R.string.k_turn_on), onClick = onEnable)
             }
         },
         leadingIcon = if (granted) Icons.Filled.CheckCircle else null,

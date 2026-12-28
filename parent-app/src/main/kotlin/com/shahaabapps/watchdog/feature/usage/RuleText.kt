@@ -2,6 +2,8 @@ package com.shahaabapps.watchdog.feature.usage
 
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 
 /**
@@ -17,7 +19,7 @@ data class ChildLabel(
 )
 
 fun ChildAccount.toChildLabel(): ChildLabel = ChildLabel(
-    name = kid?.name?.trim()?.ifBlank { null } ?: profile.name.trim().ifBlank { "Your child" },
+    name = kid?.name?.trim()?.ifBlank { null } ?: profile.name.trim().ifBlank { str(R.string.p_your_child) },
     kidKey = kidKey,
     photoUrl = profile.photoUrl,
     phones = kid?.phones?.size?.coerceAtLeast(1) ?: 1,
@@ -28,7 +30,7 @@ fun possessive(name: String): String = "$name's"
 
 /** "Emma's phone", or "Emma's phones" when the rules reach several. */
 fun phoneOf(child: ChildLabel?): String =
-    if (child == null) "your child's phone"
+    if (child == null) str(R.string.p_your_childs_phone)
     else "${possessive(child.name)} ${if (child.phones > 1) "phones" else "phone"}"
 
 /** "1h 30m" / "45m" / "2h". */
@@ -49,16 +51,18 @@ fun formatDuration(minutes: Int): String {
 fun ruleSavedMessage(appLabel: String, rule: AppRule, childName: String?): String {
     val app = appLabel.ifBlank { rule.packageName }
     val who = childName?.ifBlank { null } ?: "your child"
-    if (rule.blocked) return "$app closed for $who"
+    if (rule.blocked) return str(R.string.p_x_closed_for_x, app, who)
     val parts = buildList {
         if (rule.watchEverySeconds > 0) add("with screenshots")
-        rule.dailyLimitMinutes?.let { add("limited to ${formatDuration(it)} a day") }
-        if (rule.schedule.isNotEmpty()) add(if (rule.scheduleBlocks) "off at set times" else "allowed only at set times")
-        if (rule.noFloating) add("floating player off")
+        rule.dailyLimitMinutes?.let { add(str(R.string.p_limited_to_x_a_day, formatDuration(it))) }
+        if (rule.schedule.isNotEmpty()) add(if (rule.scheduleBlocks) str(R.string.p_off_at_set_times) else str(
+            R.string.p_allowed_only_at_set_times,
+        ))
+        if (rule.noFloating) add(str(R.string.p_floating_player_off))
         if (rule.checkPictures) add("pictures checked")
-        if (rule.closeWhenHidden) add("no private browsing")
+        if (rule.closeWhenHidden) add(str(R.string.p_no_private_browsing))
     }
-    return if (parts.isEmpty()) "$app allowed for $who" else "$app ${joinParts(parts)} for $who"
+    return if (parts.isEmpty()) str(R.string.p_x_allowed_for_x, app, who) else "$app ${joinParts(parts)} for $who"
 }
 
 private fun joinParts(parts: List<String>): String = when (parts.size) {

@@ -20,6 +20,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.rules.RulesScreen
 import com.shahaabapps.shield.feature.settings.SettingsScreen
 import com.shahaabapps.shield.feature.status.ProtectedViewModel
@@ -28,10 +30,10 @@ import com.shahaabapps.shield.feature.status.ProtectedViewModel
 private val BG: Color @Composable get() = kidColors.bg
 
 private enum class KidTab(val label: String, val line: String, val icon: ImageVector) {
-    HOME("Home", "Time and apps", OkIcons.Home),
-    TIME("My time", "Today and this week", OkIcons.Clock),
-    APPS("My apps", "Open and closed", OkIcons.Grid),
-    ME("Me", "My rules and setup", OkIcons.User),
+    HOME(str(R.string.k_home), str(R.string.k_time_and_apps), OkIcons.Home),
+    TIME(str(R.string.k_my_time), str(R.string.k_today_and_this_week), OkIcons.Clock),
+    APPS(str(R.string.k_my_apps), str(R.string.k_open_and_closed), OkIcons.Grid),
+    ME(str(R.string.k_me), str(R.string.k_my_rules_and_setup), OkIcons.User),
 }
 
 @Composable

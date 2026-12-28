@@ -13,8 +13,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
 import com.shahaabapps.watchdog.feature.kids.AnotherPhoneDialog
@@ -58,19 +60,32 @@ internal fun menuEntries(
 ): List<MenuEntry> {
     val screen = screenOfRoute(route)
     return listOf(
-        MenuEntry("Home", "Map and children", OkIcons.Home, ChildColor.BLUE, current = screen == HOME_ROUTE, open = goHome),
-        MenuEntry("Apps", "$childName's limits", OkIcons.Grid, ChildColor.VIOLET, current = screen == Tab.SCREENTIME.route) {
+        MenuEntry(str(R.string.p_home), str(
+            R.string.p_map_and_children,
+        ), OkIcons.Home, ChildColor.BLUE, current = screen == HOME_ROUTE, open = goHome),
+        MenuEntry(str(R.string.p_apps), str(
+            R.string.p_x_s_limits,
+            childName,
+        ), OkIcons.Grid, ChildColor.VIOLET, current = screen == Tab.SCREENTIME.route) {
             openTab(Tab.SCREENTIME)
         },
-        MenuEntry("Rules", "$childName's bedtime", OkIcons.Moon, ChildColor.VIOLET, current = screen == RULES_ROUTE) {
+        MenuEntry(str(R.string.p_rules), str(
+            R.string.p_x_s_bedtime,
+            childName,
+        ), OkIcons.Moon, ChildColor.VIOLET, current = screen == RULES_ROUTE) {
             openScreen(rules)
         },
-        MenuEntry("Inbox", "Asks and alerts", OkIcons.Bell, ChildColor.CORAL, badge = waiting) { openScreen(inbox) },
-        MenuEntry("Map", "Where $childName went", OkIcons.Route, ChildColor.BLUE, current = screen == Tab.MAP.route) {
+        MenuEntry(str(R.string.p_inbox), str(
+            R.string.p_asks_and_alerts,
+        ), OkIcons.Bell, ChildColor.CORAL, badge = waiting) { openScreen(inbox) },
+        MenuEntry(str(R.string.p_map), str(
+            R.string.p_where_x_went,
+            childName,
+        ), OkIcons.Route, ChildColor.BLUE, current = screen == Tab.MAP.route) {
             openTab(Tab.MAP)
         },
-        MenuEntry("Family", "Children and parents", OkIcons.Users, ChildColor.CORAL) { openScreen("manage") },
-        MenuEntry("Settings", "Account and help", OkIcons.Settings, color = null) { openScreen("settings") },
+        MenuEntry(str(R.string.p_family), str(R.string.p_children_and_parents), OkIcons.Users, ChildColor.CORAL) { openScreen("manage") },
+        MenuEntry(str(R.string.p_settings), str(R.string.p_account_and_help), OkIcons.Settings, color = null) { openScreen("settings") },
     )
 }
 

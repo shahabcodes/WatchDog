@@ -15,10 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 
@@ -54,7 +56,7 @@ fun PhoneScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             item(key = "battery") {
-                Box(Modifier.tourTarget("phone.battery")) { DashSection("Battery") {
+                Box(Modifier.tourTarget("phone.battery")) { DashSection(str(R.string.p_battery)) {
                     BatteryCard(
                         percentNow = state.batteryPercent,
                         charging = state.charging,
@@ -65,13 +67,13 @@ fun PhoneScreen(
             }
             if (state.temperatureTenthsC > 0 || state.batteryStats?.hourly?.any { it.tempTenthsC > 0 } == true) {
                 item(key = "temperature") {
-                    DashSection("Temperature") {
+                    DashSection(str(R.string.p_temperature)) {
                         TemperatureCard(currentTenthsC = state.temperatureTenthsC, stats = state.batteryStats)
                     }
                 }
             }
             item(key = "location") {
-                Box(Modifier.tourTarget("phone.location")) { DashSection("Location health") {
+                Box(Modifier.tourTarget("phone.location")) { DashSection(str(R.string.p_location_health)) {
                     LocationHealthCard(
                         online = state.online,
                         lastSeenMillis = state.lastSeenMillis,
@@ -83,13 +85,13 @@ fun PhoneScreen(
                 } }
             }
             item(key = "tracking") {
-                Box(Modifier.tourTarget("phone.tracking")) { DashSection("Location tracking") {
+                Box(Modifier.tourTarget("phone.tracking")) { DashSection(str(R.string.p_location_tracking)) {
                     TrackingCard(mode = trackingMode, onSelect = { viewModel.setTrackingMode(it) })
                 } }
             }
             state.permissions?.let { perms ->
                 item(key = "permissions") {
-                    Box(Modifier.tourTarget("phone.permissions")) { DashSection("Permissions") {
+                    Box(Modifier.tourTarget("phone.permissions")) { DashSection(str(R.string.p_permissions)) {
                         PermissionsCard(
                             perms,
                             // Shield no longer needs file access for the install guard.

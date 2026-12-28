@@ -27,6 +27,7 @@ import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.ui.components.ChildCharacter
 import com.shahaabapps.core.ui.components.LocalChildCharacters
 import com.shahaabapps.core.ui.components.LocalChildPhotos
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.LighthouseType
@@ -35,6 +36,7 @@ import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourController
 import com.shahaabapps.core.ui.tour.TourExit
 import com.shahaabapps.core.ui.tour.TourHost
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.childphoto.ChildPhotosViewModel
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
@@ -110,7 +112,7 @@ fun ParentShell(
 
     if (loading && children.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            PawLoading(label = "Loading your family…")
+            PawLoading(label = str(R.string.p_loading_your_family))
         }
         return
     }
@@ -223,7 +225,7 @@ fun ParentShell(
     }
     val startWalkthrough: () -> Unit = {
         if (!tour.active) {
-            tour.start(Walkthrough.steps, finalLink = "Read the full guide") { exit ->
+            tour.start(Walkthrough.steps, finalLink = str(R.string.p_read_the_full_guide)) { exit ->
                 guidePrefs.markWalkthroughSeen()
                 // The walk-through shows App installs, so the "new" note isn't needed.
                 guidePrefs.markFeatureTourSeen(InstallGuide.ID)
@@ -262,7 +264,7 @@ fun ParentShell(
         whatsNewShown = true
         tour.start(
             InstallGuide.whatsNew,
-            finalLink = "Show me how",
+            finalLink = str(R.string.p_show_me_how),
         ) { exit ->
             guidePrefs.markFeatureTourSeen(InstallGuide.ID)
             if (exit == TourExit.FinalLink) {

@@ -29,6 +29,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.R
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
@@ -66,7 +68,7 @@ fun OkField(
             } else {
                 {
                     Text(
-                        if (shown) "Hide" else "Show",
+                        if (shown) str(R.string.ui_hide) else str(R.string.ui_show),
                         style = OkType.small,
                         color = AppTheme.colors.accent,
                         modifier = Modifier

@@ -18,7 +18,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
@@ -70,12 +72,12 @@ internal fun relativeTime(millis: Long, now: Long = System.currentTimeMillis()):
     val mins = diff / MINUTE_MS
     return when {
         mins < 1 -> "just now"
-        mins < MINUTES_PER_HOUR -> "$mins min ago"
-        mins < MINUTES_PER_DAY -> "${mins / MINUTES_PER_HOUR} h ago"
-        else -> "${mins / MINUTES_PER_DAY} d ago"
+        mins < MINUTES_PER_HOUR -> str(R.string.p_x_min_ago, mins)
+        mins < MINUTES_PER_DAY -> str(R.string.p_x_h_ago, mins / MINUTES_PER_HOUR)
+        else -> str(R.string.p_x_d_ago, mins / MINUTES_PER_DAY)
     }
 }
 
 /** "Emma's phone", or "your child's phone" before the child has a name. */
 internal fun phoneOf(childName: String): String =
-    if (childName.isBlank()) "your child's phone" else "${childName.trim()}'s phone"
+    if (childName.isBlank()) str(R.string.p_your_childs_phone) else str(R.string.p_x_s_phone, childName.trim())

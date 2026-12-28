@@ -44,7 +44,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.EnforcementSetupCard
 import com.shahaabapps.shield.enforcement.PhoneChecksCard
 import com.shahaabapps.shield.enforcement.ProtectionSetupCard
@@ -72,7 +74,7 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
             .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 16.dp + LocalKidMenuInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Me", color = NAVY, style = OkType.pageTitle)
+        Text(str(R.string.k_me), color = NAVY, style = OkType.pageTitle)
         // Unfinished setup goes first, not below everything else.
         if (!setup.complete) SetupCards()
         Row(
@@ -84,29 +86,29 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
             Column {
                 Text(child.profile.name.ifBlank { "Me" }, color = NAVY, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text(
-                    if (child.linkedParents.isEmpty()) "Connected to your family"
+                    if (child.linkedParents.isEmpty()) str(R.string.k_connected_to_your_family)
                     else "Connected to ${child.linkedParents.size} parent${if (child.linkedParents.size == 1) "" else "s"}",
                     color = MUTED, fontSize = 13.sp,
                 )
             }
         }
         SupervisedByCard(linkedParentIds = child.linkedParents, cardColor = CARD, titleColor = NAVY, mutedColor = MUTED)
-        Text("WHAT YOUR PARENT CAN SEE", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text(str(R.string.k_what_your_parent_can_see), color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Column(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CARD).padding(horizontal = 14.dp),
         ) {
-            SeeRow(Icons.Filled.LocationOn, "Where this phone is", "Live location and today's places")
-            SeeRow(Icons.Filled.Apps, "Apps and screen time", "Which apps you use, and for how long")
-            SeeRow(Icons.Filled.Image, "Your screen, when asked", "A screenshot if your parent requests one")
+            SeeRow(Icons.Filled.LocationOn, str(R.string.k_where_this_phone_is), str(R.string.k_live_location_and_todays_places))
+            SeeRow(Icons.Filled.Apps, str(R.string.k_apps_and_screen_time), str(R.string.k_which_apps_you_use_and_for_how))
+            SeeRow(Icons.Filled.Image, str(R.string.k_your_screen_when_asked), str(R.string.k_a_screenshot_if_your_parent))
             SeeRow(
                 Icons.Filled.Visibility,
-                "Apps with screenshots",
-                "Screenshots of these apps while you use them. New apps can have screenshots too",
+                str(R.string.k_apps_with_screenshots),
+                str(R.string.k_screenshots_of_these_apps_while),
             )
-            SeeRow(Icons.Filled.BatteryStd, "Battery level", "So they know if your phone is low")
+            SeeRow(Icons.Filled.BatteryStd, str(R.string.k_battery_level), str(R.string.k_so_they_know_if_your_phone_is_low))
         }
         Text(
-            "They can't open your messages or photos, but screenshots show whatever is on the screen.",
+            str(R.string.k_they_cant_open_your_messages_or),
             color = MUTED,
             fontSize = 12.sp,
         )
@@ -118,8 +120,8 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
             Icon(Icons.Filled.Lock, contentDescription = null, tint = NAVY2)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text("Rules from your parent", color = NAVY, fontWeight = FontWeight.SemiBold)
-                Text("Everything they set for this phone", color = MUTED, fontSize = 12.sp)
+                Text(str(R.string.k_rules_from_your_parent), color = NAVY, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.k_everything_they_set_for_this_phone), color = MUTED, fontSize = 12.sp)
             }
         }
         Row(
@@ -133,7 +135,7 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
         ) {
             Icon(Icons.Filled.Settings, contentDescription = null, tint = NAVY2)
             Spacer(Modifier.width(12.dp))
-            Text("Settings", color = NAVY, fontWeight = FontWeight.SemiBold)
+            Text(str(R.string.k_settings), color = NAVY, fontWeight = FontWeight.SemiBold)
         }
         if (setup.complete) SetupCards()
     }
@@ -152,8 +154,8 @@ private fun SetupCards() {
     }
     val open = remember(resumes, uninstallWanted) { SetupChecks.openAreas(context, uninstallWanted) }
     // Same name Watch Dog uses when it tells the parent what to fix.
-    Text("PROTECTION SETUP", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-    Text("For grown-ups: these keep Okiddo Kids working on this phone.", color = MUTED, fontSize = 13.sp)
+    Text(str(R.string.k_protection_setup), color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+    Text(str(R.string.k_for_grown_ups_these_keep_okiddo), color = MUTED, fontSize = 13.sp)
     // Cards that still need something first, in order of importance; finished ones after.
     SetupArea.entries.sortedBy { it !in open }.forEach { area ->
         key(area) {

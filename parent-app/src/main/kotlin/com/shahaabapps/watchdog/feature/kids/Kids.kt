@@ -1,6 +1,8 @@
 package com.shahaabapps.watchdog.feature.kids
 
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 
 /** One child as Watch Dog shows it: a name over one or more phones. */
 data class KidView(
@@ -30,5 +32,5 @@ fun phoneLabel(phone: ChildAccount, siblings: List<ChildAccount>): String {
         val same = siblings.filter { it.device.model.trim() == model }
         return if (same.size > 1) "$model ${same.indexOf(phone) + 1}" else model
     }
-    return "Phone ${siblings.indexOf(phone) + 1}"
+    return str(R.string.p_phone_x, siblings.indexOf(phone) + 1)
 }

@@ -3,6 +3,8 @@ package com.shahaabapps.watchdog.feature.usage
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.model.TimeWindow
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 import java.text.DateFormat
@@ -18,7 +20,9 @@ import java.util.Locale
 internal val LIMIT_OPTIONS = listOf(null, 15, 30, 60, 120, 180)
 
 /** How often a supervised app is captured: seconds between shots, and its label. */
-internal val WATCH_OPTIONS = listOf(300 to "Every 5 min", 60 to "1 a minute", 30 to "2 a minute", 15 to "4 a minute")
+internal val WATCH_OPTIONS = listOf(300 to str(R.string.p_every_5_min), 60 to str(
+    R.string.p_t_1_a_minute,
+), 30 to str(R.string.p_t_2_a_minute), 15 to str(R.string.p_t_4_a_minute))
 internal const val DEFAULT_WATCH_SECONDS = 60
 
 /** The times a new "Add times" row starts with: 8:00 AM – 11:00 AM. */
@@ -35,10 +39,10 @@ internal enum class Access { ALLOWED, WATCHED, BLOCKED }
  * is on screen, so "about" is the honest word.
  */
 internal fun watchRate(watchEverySeconds: Int): String = when {
-    watchEverySeconds <= 0 || watchEverySeconds == SECONDS_PER_MINUTE -> "about once a minute"
-    watchEverySeconds > SECONDS_PER_MINUTE -> "about every ${watchEverySeconds / SECONDS_PER_MINUTE} minutes"
-    SECONDS_PER_MINUTE / watchEverySeconds == 2 -> "about twice a minute"
-    else -> "about ${SECONDS_PER_MINUTE / watchEverySeconds} times a minute"
+    watchEverySeconds <= 0 || watchEverySeconds == SECONDS_PER_MINUTE -> str(R.string.p_about_once_a_minute)
+    watchEverySeconds > SECONDS_PER_MINUTE -> str(R.string.p_about_every_x_minutes, watchEverySeconds / SECONDS_PER_MINUTE)
+    SECONDS_PER_MINUTE / watchEverySeconds == 2 -> str(R.string.p_about_twice_a_minute)
+    else -> str(R.string.p_about_x_times_a_minute, SECONDS_PER_MINUTE / watchEverySeconds)
 }
 
 /**
@@ -47,8 +51,7 @@ internal fun watchRate(watchEverySeconds: Int): String = when {
  * it's open. …" for the default rate.
  */
 internal fun supervisedDescription(watchEverySeconds: Int = DEFAULT_WATCH_SECONDS): String =
-    "Open, and you get a screenshot ${watchRate(watchEverySeconds)} while it's open. " +
-        "Your child sees a notice when it opens."
+    str(R.string.p_open_and_you_get_a_screenshot_x, watchRate(watchEverySeconds))
 
 private const val SECONDS_PER_MINUTE = 60
 
@@ -149,9 +152,9 @@ internal fun hoursText(windows: List<Pair<Int, Int>>): String =
 
 internal fun hoursAskBody(hours: String, blocks: Boolean, phone: String = ""): String =
     listOfNotNull(
-        if (hours.isNotBlank()) (if (blocks) "Closed $hours." else "Open only $hours.") else null,
-        if (phone.isNotBlank()) "Added on the phone: $phone." else null,
-    ).joinToString(" ") + " Removing them lets the app work at any time; its daily limit stays."
+        if (hours.isNotBlank()) (if (blocks) str(R.string.p_closed_x, hours) else str(R.string.p_open_only_x, hours)) else null,
+        if (phone.isNotBlank()) str(R.string.p_added_on_the_phone_x, phone) else null,
+    ).joinToString(" ") + str(R.string.p_removing_them_lets_the_app_work_at)
 
 /**
  * The set hours the child added to the app in Shield, or "" for none:
@@ -161,7 +164,7 @@ internal fun phoneHoursText(rule: AppRule?): String {
     fun text(windows: List<TimeWindow>) = hoursText(windows.map { it.startMinuteOfDay to it.endMinuteOfDay })
     return listOfNotNull(
         rule?.lockedHours?.takeIf { it.isNotEmpty() }?.let { "closed ${text(it)}" },
-        rule?.lockedAllowedHours?.takeIf { it.isNotEmpty() }?.let { "open only ${text(it)}" },
+        rule?.lockedAllowedHours?.takeIf { it.isNotEmpty() }?.let { str(R.string.p_open_only_x_2, text(it)) },
     ).joinToString("; ")
 }
 
@@ -178,17 +181,17 @@ internal fun formatMinutes(min: Int): String {
     return "%d:%02d %s".format(h12, m, ampm)
 }
 
-internal fun limitLabel(minutes: Int?): String = if (minutes == null) "No limit" else formatDuration(minutes)
+internal fun limitLabel(minutes: Int?): String = if (minutes == null) str(R.string.p_no_limit) else formatDuration(minutes)
 
 /** The row's usage figure: "4m of 15m" against a daily limit, else "4m"; "Not used" when idle. */
 internal fun usageLabel(minutes: Int, limit: Int?): String = when {
     limit != null -> "${formatDuration(minutes.coerceAtLeast(0))} of ${formatDuration(limit)}"
-    minutes <= 0 -> "Not used"
+    minutes <= 0 -> str(R.string.p_not_used)
     else -> formatDuration(minutes)
 }
 
 internal fun usedTodayLabel(minutesToday: Int): String =
-    if (minutesToday <= 0) "Not used today" else "Used ${formatDuration(minutesToday)} today"
+    if (minutesToday <= 0) str(R.string.p_not_used_today) else str(R.string.p_used_x_today, formatDuration(minutesToday))
 
 /** "12 apps" above the list (blank while the apps load). */
 internal fun appCountLabel(loading: Boolean, count: Int, rulesLoading: Boolean = false): String = when {
@@ -201,19 +204,19 @@ internal fun appCountLabel(loading: Boolean, count: Int, rulesLoading: Boolean =
 /** "2 apps · 14 screenshots today". */
 internal fun watchedSubtitle(apps: Int, shotsToday: Int): String =
     "${if (apps == 1) "1 app" else "$apps apps"} · " +
-        if (shotsToday == 1) "1 screenshot today" else "$shotsToday screenshots today"
+        if (shotsToday == 1) str(R.string.p_t_1_screenshot_today) else str(R.string.p_x_screenshots_today, shotsToday)
 
 /** Why a filtered or searched list is empty, and what to do (null with no filter or search). */
 internal fun emptyAppsMessage(filter: AppFilter, query: String): Pair<String, String>? = when {
-    query.isNotBlank() -> "No apps called “${query.trim()}”" to
-        "Check the spelling, or clear the search to see every app."
+    query.isNotBlank() -> str(R.string.p_no_apps_called_x, query.trim()) to
+        str(R.string.p_check_the_spelling_or_clear_the)
     filter == AppFilter.ALL -> null
-    filter == AppFilter.SUPERVISED -> "No apps with screenshots yet" to
-        "Tap any app and turn on With screenshots to get screenshots while it's in use."
-    filter == AppFilter.BLOCKED -> "No closed apps" to
-        "Tap any app and turn Open off to keep it closed."
-    else -> "No apps have limits yet" to
-        "Tap any app to set a daily limit or the times it can be used."
+    filter == AppFilter.SUPERVISED -> str(R.string.p_no_apps_with_screenshots_yet) to
+        str(R.string.p_tap_any_app_and_turn_on_with)
+    filter == AppFilter.BLOCKED -> str(R.string.p_no_closed_apps) to
+        str(R.string.p_tap_any_app_and_turn_open_off_to)
+    else -> str(R.string.p_no_apps_have_limits_yet) to
+        str(R.string.p_tap_any_app_to_set_a_daily_limit)
 }
 
 private fun shortClock(millis: Long): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(millis))
@@ -236,9 +239,9 @@ internal fun appRowLine(
     val allowed = allowedUntilMillis > 0L && (row.blocked || row.restricted)
     val limit = row.rule?.dailyLimitMinutes.takeIf { !row.blocked }
     val state = when {
-        row.reviewing -> if (row.blocked) "New, closed until you look" else "New, with screenshots until you look"
-        allowed -> "Allowed until ${clock(allowedUntilMillis)}"
-        row.blocked -> "Closed"
+        row.reviewing -> if (row.blocked) str(R.string.p_new_closed_until_you_look) else str(R.string.p_new_with_screenshots_until_you)
+        allowed -> str(R.string.p_allowed_until_x, clock(allowedUntilMillis))
+        row.blocked -> str(R.string.p_closed)
         else -> null
     }
     val installed = "installed ${dateLabel(row.app.installedAtMillis)}".takeIf { showInstalled && row.app.installedAtMillis > 0 }
@@ -250,12 +253,12 @@ private fun usedToday(row: AppRow, limit: Int?): List<String> {
     if (row.blocked) return emptyList()
     val used = when {
         !row.usageKnown -> null
-        row.minutes <= 0 -> "Not used today"
+        row.minutes <= 0 -> str(R.string.p_not_used_today)
         else -> "${formatDuration(row.minutes)} today"
     }
     val left = when {
         limit == null || !row.usageKnown -> null
-        row.minutes >= limit -> "time is up"
+        row.minutes >= limit -> str(R.string.p_time_is_up_2)
         else -> "${formatDuration(limit - row.minutes)} left"
     }
     val hours = "set hours".takeIf { row.rule?.schedule?.isNotEmpty() == true || row.rule?.hasPhoneHours == true }

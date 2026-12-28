@@ -27,9 +27,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 
 /** Screen-time card: big number, vs-yesterday delta, 7-day sparkline, stacked bar, app rows. */
@@ -39,7 +41,9 @@ internal fun ScreenTimeCard(totalMinutes: Int, yesterdayMinutes: Int?, weekMinut
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Screen time today", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
+                    Text(str(
+                        R.string.p_screen_time_today,
+                    ), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
                     Text(
                         formatDuration(totalMinutes),
                         fontFamily = AppFonts.display,
@@ -50,9 +54,9 @@ internal fun ScreenTimeCard(totalMinutes: Int, yesterdayMinutes: Int?, weekMinut
                     yesterdayMinutes?.let { y ->
                         val diff = totalMinutes - y
                         val label = when {
-                            diff == 0 -> "same as yesterday"
-                            diff < 0 -> "${formatDuration(-diff)} less than yesterday"
-                            else -> "${formatDuration(diff)} more than yesterday"
+                            diff == 0 -> str(R.string.p_same_as_yesterday)
+                            diff < 0 -> str(R.string.p_x_less_than_yesterday, formatDuration(-diff))
+                            else -> str(R.string.p_x_more_than_yesterday, formatDuration(diff))
                         }
                         Text(
                             label,
@@ -116,7 +120,7 @@ internal fun ScreenTimeCard(totalMinutes: Int, yesterdayMinutes: Int?, weekMinut
                 }
             } else {
                 Text(
-                    "No app usage recorded today yet.",
+                    str(R.string.p_no_app_usage_recorded_today_yet),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )

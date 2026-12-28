@@ -21,9 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import java.time.ZoneId
 
 /** Editor row: the home time zone schedules follow, with a picker. */
@@ -33,17 +35,16 @@ internal fun TimeZoneRow(zones: ChildZones, childName: String, onSetZone: (Strin
     val who = childName.ifBlank { "your child" }
     CupertinoCard(modifier = Modifier.tourTarget("focus.zone"), onClick = { picking = true }) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Text("Time zone", style = MaterialTheme.typography.bodyLarge)
+            Text(str(R.string.p_time_zone), style = MaterialTheme.typography.bodyLarge)
             Text(
-                if (zones.home.isBlank()) "Not set yet · tap to choose"
-                else "Times are $who's local time (${zoneCity(zones.home)}) · tap to change",
+                if (zones.home.isBlank()) str(R.string.p_not_set_yet_tap_to_choose)
+                else str(R.string.p_times_are_x_s_local_time_x_tap_to, who, zoneCity(zones.home)),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )
             if (zones.away) {
                 Text(
-                    "The phone is on ${zoneCity(zones.phone)} time. " +
-                        "Switch if $who is travelling.",
+                    str(R.string.p_the_phone_is_on_x_time_switch_if_x, zoneCity(zones.phone), who),
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.destructive,
                 )
@@ -67,13 +68,13 @@ private fun TimeZonePicker(phoneZone: String, onPick: (String) -> Unit, onDismis
     val shown = remember(query) { filterZones(all, query) }
     AppDialog(
         onDismiss = onDismiss,
-        title = "Child's time zone",
+        title = str(R.string.p_childs_time_zone),
         icon = Icons.Filled.Public,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             if (phoneZone.isNotBlank()) {
                 Text(
-                    "Use the phone's zone: ${zoneCity(phoneZone)} (${zoneOffsetLabel(phoneZone)})",
+                    str(R.string.p_use_the_phones_zone_x_x, zoneCity(phoneZone), zoneOffsetLabel(phoneZone)),
                     style = MaterialTheme.typography.bodyLarge,
                     color = AppTheme.colors.accent,
                     modifier = Modifier.fillMaxWidth().clickable { onPick(phoneZone) }.padding(vertical = Spacing.sm),
@@ -83,7 +84,7 @@ private fun TimeZonePicker(phoneZone: String, onPick: (String) -> Unit, onDismis
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
-                label = { Text("Search city") },
+                label = { Text(str(R.string.p_search_city)) },
                 modifier = Modifier.fillMaxWidth(),
             )
             LazyColumn(modifier = Modifier.height(320.dp)) {

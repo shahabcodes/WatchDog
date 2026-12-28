@@ -39,6 +39,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
 
@@ -68,22 +69,22 @@ private fun RequestsContent(snapshot: WidgetSnapshot) {
             narrow && short -> {
                 val first = snapshot.requests.firstOrNull()
                 if (first == null) {
-                    Empty(R.drawable.ic_widget_check_circle, "All caught up", null)
+                    Empty(R.drawable.ic_widget_check_circle, str(R.string.p_all_caught_up), null)
                 } else {
                     BigNumber(n, requestsNoun(n), "${first.childName} ${first.text}", view(first))
                 }
             }
             // One message, not the same thing in the header and the body.
             n == 0 -> {
-                Header("Asks", null)
-                Empty(R.drawable.ic_widget_check_circle, "All caught up", "No asks right now")
+                Header(str(R.string.p_asks), null)
+                Empty(R.drawable.ic_widget_check_circle, str(R.string.p_all_caught_up), str(R.string.p_no_asks_right_now))
             }
             // Short, or narrow: the newest ask whole, with its buttons; the rest
             // are counted (a second card would be cut off half-way).
             short || narrow -> {
                 val first = snapshot.requests.first()
                 val more = moreLabel(n)
-                Header("Asks", if (!narrow) more else null, badge = n, refresh = !narrow)
+                Header(str(R.string.p_asks), if (!narrow) more else null, badge = n, refresh = !narrow)
                 RequestCard(first, compactButtons = narrow, onOpen = view(first))
                 if (narrow && more != null) {
                     Text(
@@ -98,7 +99,7 @@ private fun RequestsContent(snapshot: WidgetSnapshot) {
                 }
             }
             else -> {
-                Header("Asks", requestsWaiting(n), badge = n)
+                Header(str(R.string.p_asks), requestsWaiting(n), badge = n)
                 LazyColumn {
                     items(snapshot.requests, itemId = { it.requestId.hashCode().toLong() }) { r ->
                         Column {
@@ -159,14 +160,16 @@ private fun RequestCard(r: WidgetRequest, compactButtons: Boolean, onOpen: Inten
         )
         Row(modifier = GlanceModifier.fillMaxWidth()) {
             ActionButton(
-                if (compactButtons) null else "Approve",
+                if (compactButtons) null else str(R.string.p_approve),
                 widgetApproveLabel(r.approveMinutes),
                 R.drawable.ic_widget_check,
                 primary = true,
                 approve,
             )
             Spacer(GlanceModifier.width(8.dp))
-            ActionButton(if (compactButtons) null else "Not now", "Not now", R.drawable.ic_widget_close, primary = false, notNow)
+            ActionButton(if (compactButtons) null else str(
+                R.string.p_not_now,
+            ), str(R.string.p_not_now), R.drawable.ic_widget_close, primary = false, notNow)
         }
     }
 }

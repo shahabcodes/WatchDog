@@ -1,5 +1,7 @@
 package com.shahaabapps.watchdog.widget
 
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
 import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
@@ -22,13 +24,13 @@ private const val LOW_BATTERY_PERCENT = 15
 
 /** "just now", "5m ago", "3h ago", "2d ago"; "a while ago" when unknown. */
 internal fun ago(millis: Long, now: Long = System.currentTimeMillis()): String {
-    if (millis <= 0L) return "a while ago"
+    if (millis <= 0L) return str(R.string.p_a_while_ago)
     val m = ((now - millis) / MINUTE_MS).coerceAtLeast(0)
     return when {
         m < 1 -> "just now"
-        m < MINUTES_PER_HOUR -> "${m}m ago"
-        m < MINUTES_PER_DAY -> "${m / MINUTES_PER_HOUR}h ago"
-        else -> "${m / MINUTES_PER_DAY}d ago"
+        m < MINUTES_PER_HOUR -> str(R.string.p_x_m_ago, m)
+        m < MINUTES_PER_DAY -> str(R.string.p_x_h_ago_2, m / MINUTES_PER_HOUR)
+        else -> str(R.string.p_x_d_ago_2, m / MINUTES_PER_DAY)
     }
 }
 
@@ -76,8 +78,8 @@ internal fun showChildPickers(narrow: Boolean, children: Int): Boolean = !narrow
  * "Seen" stays in the small widget too: a bare time didn't say what it was.
  */
 internal fun seenLine(child: WidgetChild, narrow: Boolean, clockText: (Long) -> String = { clock(it) }): String = when {
-    child.latitude == null -> if (narrow) "No location yet" else "Waiting for a location"
-    else -> "Seen ${clockText(child.locationAtMillis)}"
+    child.latitude == null -> if (narrow) str(R.string.p_no_location_yet) else str(R.string.p_waiting_for_a_location)
+    else -> str(R.string.p_seen_x, clockText(child.locationAtMillis))
 }
 
 /** A location older than this is called out (amber), as the app's map does. */
@@ -99,7 +101,7 @@ internal fun fitName(name: String, max: Int): String {
 internal fun isBatteryLow(child: WidgetChild): Boolean = child.batteryPercent <= LOW_BATTERY_PERCENT && !child.charging
 
 internal fun batteryDescription(child: WidgetChild): String =
-    "Battery ${child.batteryPercent}%" + if (child.charging) ", charging" else ""
+    "Battery ${child.batteryPercent}%" + if (child.charging) str(R.string.p_charging_2) else ""
 
 // ---------------------------------------------------------------- new apps
 
@@ -114,15 +116,15 @@ internal fun appTone(app: WidgetApp): AppTone = when {
 
 /** The line under a tile in the short (4 x 2) look: its state, else when it arrived. */
 internal fun appTileLine(app: WidgetApp, now: Long = System.currentTimeMillis()): String = when {
-    app.blocked -> "Closed"
-    app.pending -> "Review"
+    app.blocked -> str(R.string.p_closed)
+    app.pending -> str(R.string.p_review)
     else -> ago(app.installedAtMillis, now)
 }
 
 /** The line under an app in the list: narrow ones show its state or whose it is. */
 internal fun appListLine(app: WidgetApp, narrow: Boolean, now: Long = System.currentTimeMillis()): String = when {
-    narrow && app.blocked -> "Closed"
-    narrow && app.pending -> "To review"
+    narrow && app.blocked -> str(R.string.p_closed)
+    narrow && app.pending -> str(R.string.p_to_review_2)
     narrow -> app.childName
     else -> "${app.childName} · ${ago(app.installedAtMillis, now)}"
 }
@@ -132,17 +134,20 @@ internal fun appListTone(app: WidgetApp, narrow: Boolean): AppTone =
     if (narrow) appTone(app) else AppTone.MUTED
 
 internal fun appsSubtitle(narrow: Boolean, toReview: Int): String? =
-    if (narrow) null else if (toReview > 0) "$toReview waiting for your review" else "Installed in the last 14 days"
+    if (narrow) null else if (toReview > 0) str(
+        R.string.p_x_waiting_for_your_review,
+        toReview,
+    ) else str(R.string.p_installed_in_the_last_14_days)
 
 // ---------------------------------------------------------------- requests
 
 /** "+2 more" for the asks not shown beside the first; null when it's the only one. */
-internal fun moreLabel(total: Int): String? = if (total > 1) "+${total - 1} more" else null
+internal fun moreLabel(total: Int): String? = if (total > 1) str(R.string.p_x_more, total - 1) else null
 
-internal fun requestsWaiting(n: Int): String = if (n == 1) "1 ask waiting" else "$n asks waiting"
+internal fun requestsWaiting(n: Int): String = if (n == 1) str(R.string.p_t_1_ask_waiting) else str(R.string.p_x_asks_waiting, n)
 
 internal fun requestsNoun(n: Int): String = if (n == 1) "request" else "requests"
 
 /** What Approve says (and grants with one tap): "Approve for 30 min", or plain "Approve". */
 internal fun widgetApproveLabel(approveMinutes: Int): String =
-    if (approveMinutes > 0) "Approve for ${AskText.duration(approveMinutes)}" else "Approve"
+    if (approveMinutes > 0) str(R.string.p_approve_for_x, AskText.duration(approveMinutes)) else str(R.string.p_approve)

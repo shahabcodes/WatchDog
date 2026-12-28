@@ -8,6 +8,8 @@ import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.screenshot.ScreenshotRepository
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.DAY_MS
 import com.shahaabapps.watchdog.util.SECOND_MS
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -83,13 +85,14 @@ class ScreenshotViewModel @Inject constructor(
                 if (!waiting || status.atMillis <= statusAtRequest) return@collect
                 val s = status.status.lowercase()
                 _captureState.value = when {
-                    s.startsWith("capturing") -> { armTimeout(PROGRESS_TIMEOUT_MS); CaptureState.Working("Capturing the screen…") }
-                    s.startsWith("ok") -> { armTimeout(PROGRESS_TIMEOUT_MS); CaptureState.Working("Receiving…") }
-                    s.startsWith("hidden") -> fail("The app on screen hides its content from screenshots (for example banking or video " +
-                        "apps).")
-                    s.contains("upload failed") -> fail("Couldn't upload the screenshot. Check the child's connection.")
-                    s.contains("decode") -> fail("The device captured the screen but couldn't process it.")
-                    s.contains("takescreenshot") -> fail("The device couldn't capture the screen right now.")
+                    s.startsWith("capturing") -> { armTimeout(PROGRESS_TIMEOUT_MS); CaptureState.Working(str(
+                        R.string.p_capturing_the_screen,
+                    )) }
+                    s.startsWith("ok") -> { armTimeout(PROGRESS_TIMEOUT_MS); CaptureState.Working(str(R.string.p_receiving)) }
+                    s.startsWith("hidden") -> fail(str(R.string.p_the_app_on_screen_hides_its))
+                    s.contains("upload failed") -> fail(str(R.string.p_couldnt_upload_the_screenshot))
+                    s.contains("decode") -> fail(str(R.string.p_the_device_captured_the_screen_but))
+                    s.contains("takescreenshot") -> fail(str(R.string.p_the_device_couldnt_capture_the))
                     else -> _captureState.value
                 }
             }
@@ -133,8 +136,7 @@ class ScreenshotViewModel @Inject constructor(
                                 )
                                 if (waiting && millis > newestShotAtRequest) {
                                     fail(
-                                        "The screenshot arrived but this phone couldn't open it. On your child's phone, " +
-                                            "open Okiddo Kids → Me → Settings → Re-sync security, then try again.",
+                                        str(R.string.p_the_screenshot_arrived_but_this),
                                     )
                                 }
                             }
@@ -154,7 +156,7 @@ class ScreenshotViewModel @Inject constructor(
         statusAtRequest = lastStatusAt
         newestShotAtRequest = _shots.value.maxOfOrNull { it.capturedAtMillis } ?: 0L
         waiting = true
-        _captureState.value = CaptureState.Working("Waking the device…")
+        _captureState.value = CaptureState.Working(str(R.string.p_waking_the_device))
         viewModelScope.launch {
             // Requests within a few seconds of each other share one capture (so two
             // parents tapping at once wake the phone once). A second screenshot of
@@ -164,7 +166,7 @@ class ScreenshotViewModel @Inject constructor(
             if (wait > 0) delay(wait)
             lastSentAt = System.currentTimeMillis()
             when (val r = repository.requestCapture(childId)) {
-                is AppResult.Failure -> fail("Couldn't send the request. Check your connection.")
+                is AppResult.Failure -> fail(str(R.string.p_couldnt_send_the_request_check))
                 is AppResult.Success -> Unit
             }
         }
@@ -181,7 +183,7 @@ class ScreenshotViewModel @Inject constructor(
         timeoutJob = viewModelScope.launch {
             delay(ms)
             if (waiting && _captureState.value is CaptureState.Working) {
-                fail("Couldn't reach the device. Make sure it's online and Okiddo Kids is running.")
+                fail(str(R.string.p_couldnt_reach_the_device_make_sure))
             }
         }
     }

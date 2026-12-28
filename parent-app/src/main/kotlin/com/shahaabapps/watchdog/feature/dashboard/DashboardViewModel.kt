@@ -12,6 +12,8 @@ import com.shahaabapps.core.firebase.child.ParentInfo
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.PairingCodec
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.KidSync
 import com.shahaabapps.watchdog.feature.kids.MergePreview
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -140,7 +142,7 @@ class DashboardViewModel @Inject constructor(
                     }
                 }
                 is AppResult.Failure -> {
-                    val message = result.error.message ?: "Couldn't link this device."
+                    val message = result.error.message ?: str(R.string.p_couldnt_link_this_device)
                     // Unverified email: send the link so the parent can verify and retry.
                     if (message.startsWith("Verify your email")) runCatching { authRepository.sendEmailVerification() }
                     LinkState.Error(message)
@@ -312,7 +314,7 @@ class DashboardViewModel @Inject constructor(
             when (val r = childRepository.renameChild(childId, name.trim())) {
                 is AppResult.Success -> done(null)
                 // The raw error ("1 out of 2 underlying tasks failed") meant nothing to parents.
-                is AppResult.Failure -> done("Couldn't save the name. Check your connection and try again.")
+                is AppResult.Failure -> done(str(R.string.p_couldnt_save_the_name_check_your))
             }
         }
     }

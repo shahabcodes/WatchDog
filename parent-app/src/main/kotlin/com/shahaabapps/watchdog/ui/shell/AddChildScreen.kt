@@ -31,9 +31,11 @@ import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.OkSkyPage
 import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
 import com.shahaabapps.watchdog.feature.dashboard.QrImageDecoder
@@ -73,21 +75,21 @@ internal fun AddChildScreen(
     }
 
     OkSkyPage(
-        title = "Add a child",
-        subtitle = "On the child's phone, open Okiddo Kids and show its code. Point your camera at it.",
+        title = str(R.string.p_add_a_child),
+        subtitle = str(R.string.p_on_the_childs_phone_open_okiddo),
         onBack = onBack,
     ) {
         if (linkState is LinkState.AwaitingApproval) {
             // Code accepted; nothing is linked until the child's phone approves.
-            Text("Almost done", style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onSurface)
+            Text(str(R.string.p_almost_done), style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                "On your child's phone, Okiddo Kids asks whether you can look after it. Tap Yes, approve there.",
+                str(R.string.p_on_your_childs_phone_okiddo_kids),
                 style = OkType.body,
                 color = AppTheme.colors.secondaryLabel,
                 textAlign = TextAlign.Center,
             )
             AppLoader(size = 28.dp, color = AppTheme.colors.accent, strokeWidth = 3.dp)
-            OkSoftButton("Cancel", onClick = { viewModel.clearLinkState() })
+            OkSoftButton(str(R.string.p_cancel), onClick = { viewModel.clearLinkState() })
             return@OkSkyPage
         }
         if (linkState is LinkState.Error) {
@@ -99,15 +101,14 @@ internal fun AddChildScreen(
             onDecoded = { viewModel.onQrScanned(it) },
         )
         OkSoftButton(
-            "Pick a screenshot of the code",
+            str(R.string.p_pick_a_screenshot_of_the_code),
             onClick = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         )
         // Okiddo Kids also shows the code as text ("Or enter this code"): type it here.
         var typedCode by rememberSaveable { mutableStateOf("") }
         val cleanCode = typedCode.uppercase().filter { it.isLetterOrDigit() }
         Text(
-            "Can't scan? Type the 8-character code shown in Okiddo Kids. You'll be asked to scan it once later, " +
-                "to check the connection.",
+            str(R.string.p_cant_scan_type_the_8_character),
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
             textAlign = TextAlign.Center,
@@ -115,7 +116,7 @@ internal fun AddChildScreen(
         OutlinedTextField(
             value = typedCode,
             onValueChange = { typedCode = it.take(MAX_TYPED) },
-            placeholder = { Text("ABCD EFGH") },
+            placeholder = { Text(str(R.string.p_abcd_efgh)) },
             singleLine = true,
             shape = Shapes.field,
             keyboardOptions = KeyboardOptions(
@@ -129,7 +130,7 @@ internal fun AddChildScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         CupertinoPrimaryButton(
-            "Connect with the code",
+            str(R.string.p_connect_with_the_code),
             onClick = { viewModel.onManualCode(cleanCode) },
             enabled = cleanCode.length == CODE_LENGTH,
         )

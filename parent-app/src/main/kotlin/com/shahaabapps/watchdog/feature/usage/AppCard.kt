@@ -31,10 +31,12 @@ import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.OkSmallButton
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 /**
  * One app in the list: icon, name, what its rule is doing and today's use, a bar
@@ -89,13 +91,13 @@ internal fun AppCard(
             if (row.supervised) {
                 Icon(
                     OkIcons.Eye,
-                    contentDescription = "With screenshots",
+                    contentDescription = str(R.string.p_with_screenshots),
                     tint = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.padding(start = Spacing.sm).size(22.dp),
                 )
             }
             when {
-                row.reviewing -> OkSmallButton("Look", onClick, Modifier.padding(start = Spacing.sm))
+                row.reviewing -> OkSmallButton(str(R.string.p_look), onClick, Modifier.padding(start = Spacing.sm))
                 switchReady -> CupertinoSwitch(
                     checked = !row.blocked,
                     onCheckedChange = onSetOpen,
@@ -147,7 +149,7 @@ private fun LimitBar(fraction: Float) {
 internal fun WatchedCard(apps: Int, shotsToday: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     CupertinoCard(onClick = onClick, modifier = modifier) {
         CupertinoListRow(
-            title = "Apps with screenshots",
+            title = str(R.string.p_apps_with_screenshots),
             subtitle = watchedSubtitle(apps, shotsToday),
             leadingIcon = Icons.Filled.Visibility,
             showDivider = false,

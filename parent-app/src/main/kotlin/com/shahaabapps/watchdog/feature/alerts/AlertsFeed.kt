@@ -6,6 +6,8 @@ import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.BellLog
 import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
@@ -118,7 +120,7 @@ internal fun approvedText(
     nowMillis: Long,
     zone: ZoneId = ZoneId.systemDefault(),
 ): String {
-    val who = childName.ifBlank { "Your child" }
+    val who = childName.ifBlank { str(R.string.p_your_child) }
     val what = request.appLabel.ifBlank { null }
     val until = if (grantUntilMillis > 0) {
         val mins = ((grantUntilMillis - nowMillis + MINUTE_MS / 2) / MINUTE_MS).toInt()
@@ -128,9 +130,9 @@ internal fun approvedText(
     } else null
     return when {
         request.kind == RequestKind.EXTEND_BEDTIME ->
-            "Approved: $who can stay up" + (until?.let { " $it" } ?: " later")
-        what != null -> "Approved: $who can use $what" + (until?.let { " $it" } ?: "")
-        else -> "Approved for $who" + (until?.let { " $it" } ?: "")
+            str(R.string.p_approved_x_can_stay_up, who) + (until?.let { " $it" } ?: " later")
+        what != null -> str(R.string.p_approved_x_can_use_x, who, what) + (until?.let { " $it" } ?: "")
+        else -> str(R.string.p_approved_for_x, who) + (until?.let { " $it" } ?: "")
     }
 }
 

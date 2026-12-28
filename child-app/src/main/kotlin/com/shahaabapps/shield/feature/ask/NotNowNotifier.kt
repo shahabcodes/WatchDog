@@ -8,6 +8,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.MainActivity
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.SafeNotify
@@ -41,8 +42,8 @@ object NotNowNotifier {
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return
         if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
             mgr.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Answers to your asks", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "When your parent answers something you asked for." },
+                NotificationChannel(CHANNEL_ID, str(R.string.k_answers_to_your_asks), NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = str(R.string.k_when_your_parent_answers_something) },
             )
         }
         val tap = PendingIntent.getActivity(
@@ -53,11 +54,11 @@ object NotNowNotifier {
         )
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Not right now")
-            .setContentText("Your parent said not now when you asked ${kidAskSummary(r)}. You can ask again later.")
+            .setContentTitle(str(R.string.k_not_right_now))
+            .setContentText(str(R.string.k_your_parent_said_not_now_when_you, kidAskSummary(r)))
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText("Your parent said not now when you asked ${kidAskSummary(r)}. You can ask again later."),
+                    .bigText(str(R.string.k_your_parent_said_not_now_when_you, kidAskSummary(r))),
             )
             .setAutoCancel(true)
             .setContentIntent(tap)

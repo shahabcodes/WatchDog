@@ -6,6 +6,8 @@ import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.auth.PasswordRule
 import com.shahaabapps.core.firebase.auth.SignInOutcome
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -106,11 +108,11 @@ class AuthViewModel @Inject constructor(
                         is AppResult.Success -> _uiState.update {
                             it.copy(
                                 isSubmitting = false,
-                                infoMessage = "Reset link sent to ${current.email}",
+                                infoMessage = str(R.string.p_reset_link_sent_to_x, current.email),
                             )
                         }
                         is AppResult.Failure -> _uiState.update {
-                            it.copy(isSubmitting = false, errorMessage = result.error.message ?: "Couldn't send reset email")
+                            it.copy(isSubmitting = false, errorMessage = result.error.message ?: str(R.string.p_couldnt_send_reset_email))
                         }
                     }
                 }
@@ -174,7 +176,7 @@ class AuthViewModel @Inject constructor(
             when (val result = authRepository.resolveMfa(code)) {
                 is AppResult.Success -> _uiState.update { it.copy(isSubmitting = false, mfaRequired = false) }
                 is AppResult.Failure -> _uiState.update {
-                    it.copy(isSubmitting = false, errorMessage = result.error.message ?: "Incorrect code")
+                    it.copy(isSubmitting = false, errorMessage = result.error.message ?: str(R.string.p_incorrect_code))
                 }
             }
         }
@@ -194,7 +196,7 @@ class AuthViewModel @Inject constructor(
                     it.copy(isSubmitting = false, mfaRequired = false, useBackupCode = false, backupCode = "")
                 }
                 is AppResult.Failure -> _uiState.update {
-                    it.copy(isSubmitting = false, errorMessage = result.error.message ?: "Wrong backup code")
+                    it.copy(isSubmitting = false, errorMessage = result.error.message ?: str(R.string.p_wrong_backup_code))
                 }
             }
         }

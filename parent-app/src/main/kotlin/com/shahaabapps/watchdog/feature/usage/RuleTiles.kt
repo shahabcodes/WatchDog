@@ -45,9 +45,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.CupertinoSwitch
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 
 /** One tile: what it's called, its value in a word or two, and what a tap does. */
 private class TileSpec(
@@ -86,25 +88,35 @@ internal fun RuleTiles(
     val usable = draft.access != Access.BLOCKED
     val tiles = listOf(
         TileSpec(
-            "Times", timesTileValue(draft.windows, draft.scheduleBlocks), Icons.Filled.Bedtime, RuleHelp.TIMES,
+            str(R.string.p_times), timesTileValue(draft.windows, draft.scheduleBlocks), Icons.Filled.Bedtime, RuleHelp.TIMES,
             enabled = usable, tourId = "rule.hours", onClick = { onOpen(RuleBoxKind.TIMES) },
         ),
         TileSpec(
-            "Check pictures", picturesTileValue(draft.checkPictures, draft.pictureHold), Icons.Filled.Image, RuleHelp.PICTURES,
+            str(
+                R.string.p_check_pictures,
+            ), picturesTileValue(draft.checkPictures, draft.pictureHold), Icons.Filled.Image, RuleHelp.PICTURES,
             enabled = usable, onClick = { onOpen(RuleBoxKind.PICTURES) },
         ),
         TileSpec(
-            "No floating player", if (draft.noFloating) "On" else "Off", Icons.Filled.PictureInPictureAlt, RuleHelp.FLOATING,
+            str(R.string.p_no_floating_player),
+            if (draft.noFloating) str(R.string.p_on) else str(R.string.p_off),
+            Icons.Filled.PictureInPictureAlt,
+            RuleHelp.FLOATING,
             checked = draft.noFloating, enabled = usable, onClick = { onChange(draft.copy(noFloating = !draft.noFloating)) },
         ),
         TileSpec(
             // "On" would read as private browsing being on: say what the child can do.
-            "Private browsing", if (draft.closeWhenHidden) "Not allowed" else "Allowed", Icons.Filled.VisibilityOff, RuleHelp.PRIVATE,
+            str(R.string.p_private_browsing),
+            if (draft.closeWhenHidden) str(R.string.p_not_allowed) else str(R.string.p_allowed),
+            Icons.Filled.VisibilityOff,
+            RuleHelp.PRIVATE,
             checked = draft.closeWhenHidden, enabled = usable,
             onClick = { onChange(draft.copy(closeWhenHidden = !draft.closeWhenHidden)) },
         ),
         TileSpec(
-            "Remove rule", if (hasRule) "Back to no rules" else "No rule yet", Icons.Outlined.Delete, RuleHelp.REMOVE,
+            str(R.string.p_remove_rule), if (hasRule) str(
+                R.string.p_back_to_no_rules_2,
+            ) else str(R.string.p_no_rule_yet), Icons.Outlined.Delete, RuleHelp.REMOVE,
             enabled = hasRule, destructive = true, onClick = { onOpen(RuleBoxKind.REMOVE) },
         ),
     )
@@ -139,14 +151,14 @@ private fun RuleTile(tile: TileSpec, onHelp: () -> Unit, modifier: Modifier = Mo
             .combinedClickable(
                 enabled = tile.enabled,
                 role = if (tile.checked != null) Role.Switch else Role.Button,
-                onLongClickLabel = "What is this?",
+                onLongClickLabel = str(R.string.p_what_is_this),
                 onLongClick = onHelp,
                 onClick = tile.onClick,
             )
             .semantics {
                 tile.checked?.let {
                     toggleableState = ToggleableState(it)
-                    stateDescription = if (it) "On" else "Off"
+                    stateDescription = if (it) "On" else str(R.string.p_off)
                 }
             },
     ) {

@@ -31,9 +31,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.softShadow
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.watchdog.R
 
 /** A child a page can be about: the phone it opens, their key (colour, face) and name. */
 data class ChildChoice(val id: String, val key: String, val name: String)
@@ -62,7 +64,7 @@ fun WhichChildRow(
             .background(AppTheme.colors.soft)
             .padding(5.dp)
             .selectableGroup()
-            .semantics { contentDescription = "Which child" },
+            .semantics { contentDescription = str(R.string.p_which_child) },
     ) {
         rows.forEach { row ->
             // Beside the face while there is room; under it once the row is full or a name is long.

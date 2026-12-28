@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.R
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AccentPalette
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ThemeMode
@@ -43,7 +45,7 @@ fun ThemeSettingsSection(
     Column(modifier = modifier) {
         // The same header, at the same indent, as every other settings section:
         // SectionHeader brings its own padding, so callers add none.
-        SectionHeader(text = "Appearance")
+        SectionHeader(text = str(R.string.ui_appearance))
         // The choice sits in a white card like the other settings, with what "System" means under it.
         Column(
             Modifier
@@ -59,7 +61,7 @@ fun ThemeSettingsSection(
                 onSelect = onModeChange,
             )
             Text(
-                "System follows the phone's light or dark setting.",
+                str(R.string.ui_system_follows_the_phones_light_or),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.padding(top = 10.dp, start = 2.dp),

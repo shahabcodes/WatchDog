@@ -29,8 +29,10 @@ import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoTextButton
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,10 +41,10 @@ internal fun TimePickerSheet(initialMinutes: Int, onDismiss: () -> Unit, onConfi
     val state = rememberTimePickerState(initialHour = initialMinutes / 60, initialMinute = initialMinutes % 60, is24Hour = false)
     AppDialog(
         onDismiss = onDismiss,
-        title = "Pick a time",
+        title = str(R.string.p_pick_a_time),
         confirmText = "OK",
         onConfirm = { onConfirm(state.hour * 60 + state.minute) },
-        dismissText = "Cancel",
+        dismissText = str(R.string.p_cancel),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             TimePicker(state = state)
@@ -56,10 +58,10 @@ internal fun CustomLimitDialog(initialMinutes: Int, onDismiss: () -> Unit, onCon
     var minutes by remember { mutableFloatStateOf(initialMinutes.coerceIn(5, 600).toFloat()) }
     AppDialog(
         onDismiss = onDismiss,
-        title = "Daily limit",
-        confirmText = "Set",
+        title = str(R.string.p_daily_limit),
+        confirmText = str(R.string.p_set),
         onConfirm = { onConfirm(minutes.toInt()) },
-        dismissText = "Cancel",
+        dismissText = str(R.string.p_cancel),
     ) {
         Text(
             "${formatDuration(minutes.toInt())} a day",
@@ -86,14 +88,14 @@ internal fun PhoneHoursBanner(hours: String, onRemove: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Schedule, contentDescription = null, tint = AppTheme.colors.accent)
                 Spacer(Modifier.width(Spacing.sm))
-                Text("Hours added on the phone", style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.p_hours_added_on_the_phone), style = MaterialTheme.typography.titleMedium)
             }
             Text(
-                "${hours.replaceFirstChar { it.uppercase() }}. Added in Okiddo Kids; they apply as well as your own times.",
+                str(R.string.p_x_added_in_okiddo_kids_they_apply, hours.replaceFirstChar { it.uppercase() }),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )
-            CupertinoTextButton(text = "Remove these hours", onClick = onRemove)
+            CupertinoTextButton(text = str(R.string.p_remove_these_hours), onClick = onRemove)
         }
     }
 }
@@ -110,7 +112,7 @@ internal fun HoursAskBanner(hours: String, blocks: Boolean, onRemove: () -> Unit
                 Icon(Icons.Filled.Schedule, contentDescription = null, tint = AppTheme.colors.accent)
                 Spacer(Modifier.width(Spacing.sm))
                 Text(
-                    "Your child asked to remove the set hours",
+                    str(R.string.p_your_child_asked_to_remove_the_set),
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
@@ -120,9 +122,9 @@ internal fun HoursAskBanner(hours: String, blocks: Boolean, onRemove: () -> Unit
                 color = AppTheme.colors.secondaryLabel,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                CupertinoPrimaryButton(text = "Remove times", onClick = onRemove, modifier = Modifier.weight(1f))
+                CupertinoPrimaryButton(text = str(R.string.p_remove_times), onClick = onRemove, modifier = Modifier.weight(1f))
                 // Weighted too: a text button fills the row, which left Remove times no width.
-                CupertinoTextButton(text = "Not now", onClick = onKeep, modifier = Modifier.weight(0.6f))
+                CupertinoTextButton(text = str(R.string.p_not_now), onClick = onKeep, modifier = Modifier.weight(0.6f))
             }
         }
     }

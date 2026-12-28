@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.shahaabapps.core.ui.components.ConfirmDialog
+import com.shahaabapps.core.ui.text.str
 
 /**
  * What Shield collects through a sensitive permission and what it is used for,
@@ -18,22 +19,16 @@ object Disclosures {
 
     enum class Kind(val title: String, val body: String) {
         ACCESSIBILITY(
-            "Okiddo Kids and Accessibility",
-            "Okiddo Kids uses Android's Accessibility service to see which app or screen is in front. It uses this to " +
-                "close apps and settings a parent has blocked and, for apps a parent supervises or when they ask, " +
-                "to take a picture of the screen. Which blocked apps were opened, and those pictures, are sent " +
-                "encrypted to the parent's Okiddo app. Okiddo Kids never records what you type.",
+            str(R.string.k_okiddo_kids_and_accessibility),
+            str(R.string.k_okiddo_kids_uses_androids),
         ),
         USAGE(
-            "Okiddo Kids and app usage",
-            "Okiddo Kids reads which apps are used on this phone and for how long. It uses this to apply daily limits " +
-                "and set hours, and sends the screen time and the list of installed apps to the parent's Okiddo app.",
+            str(R.string.k_okiddo_kids_and_app_usage),
+            str(R.string.k_okiddo_kids_reads_which_apps_are),
         ),
         LOCATION(
-            "Okiddo Kids and location",
-            "Okiddo Kids collects this phone's location, even when the app is closed or not in use. It uses this to show " +
-                "the parent where the phone is, keep a history of places and travel, and alert them when it enters " +
-                "or leaves places they set. The location is sent to the parent's Okiddo app.",
+            str(R.string.k_okiddo_kids_and_location),
+            str(R.string.k_okiddo_kids_collects_this_phones),
         ),
     }
 
@@ -67,8 +62,8 @@ fun rememberDisclosureGate(): (Disclosures.Kind, () -> Unit) -> Unit {
         ConfirmDialog(
             title = kind.title,
             message = kind.body,
-            confirmText = "Agree",
-            cancelText = "Not now",
+            confirmText = str(R.string.k_agree),
+            cancelText = str(R.string.k_not_now),
             destructive = false,
             onConfirm = {
                 Disclosures.agree(context, kind)

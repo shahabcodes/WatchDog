@@ -39,8 +39,10 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import java.text.DateFormat
 import java.util.Date
 
@@ -57,7 +59,7 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
             .background(AppTheme.colors.groupedBackground)
             .navigationBarsPadding(),
     ) {
-        GuardianHeader(title = "Added on the phone", onBack = onBack)
+        GuardianHeader(title = str(R.string.p_added_on_the_phone), onBack = onBack)
         val list = locks
         if (list == null) {
             LoadingView()
@@ -68,15 +70,14 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             Text(
-                "Your child added these in Okiddo Kids. They apply on top of your rules (the stricter one counts), " +
-                    "and only a parent can remove them.",
+                str(R.string.p_your_child_added_these_in_okiddo),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
             )
             if (list.isEmpty()) {
                 Text(
-                    "Nothing has been added on the phone.",
+                    str(R.string.p_nothing_has_been_added_on_the),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.padding(horizontal = Spacing.md),
@@ -90,7 +91,7 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
                             title = title,
                             subtitle = buildString {
                                 append(detail)
-                                append("\nAdded $added")
+                                append(str(R.string.p_added_x, added))
                                 if (item.phone.isNotBlank()) append(" on ${item.phone}")
                             },
                             leadingIcon = iconFor(item.lock.kind),
@@ -99,7 +100,7 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
                             // squeezed the row's title and details out of sight.
                             trailing = {
                                 TextButton(onClick = { removing = item }) {
-                                    Text("Remove", color = AppTheme.colors.destructive)
+                                    Text(str(R.string.p_remove), color = AppTheme.colors.destructive)
                                 }
                             },
                         )
@@ -112,9 +113,9 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
     removing?.let { item ->
         val (title, _) = ChildLocks.describe(item.lock)
         ConfirmDialog(
-            title = "Remove \"$title\"?",
-            message = "It stops applying on the phone straight away. Your own rules aren't changed.",
-            confirmText = "Remove",
+            title = str(R.string.p_remove_x, title),
+            message = str(R.string.p_it_stops_applying_on_the_phone),
+            confirmText = str(R.string.p_remove),
             onDismiss = { removing = null },
             onConfirm = {
                 viewModel.remove(item)
@@ -125,7 +126,7 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
     error?.let { msg ->
         AppDialog(
             onDismiss = viewModel::clearError,
-            title = "Not removed",
+            title = str(R.string.p_not_removed),
             confirmText = "OK",
             onConfirm = viewModel::clearError,
             dismissText = null,

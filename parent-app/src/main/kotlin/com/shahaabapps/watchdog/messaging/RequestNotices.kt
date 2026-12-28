@@ -3,6 +3,8 @@ package com.shahaabapps.watchdog.messaging
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.widget.WidgetRefreshWorker
 import com.shahaabapps.watchdog.widget.WidgetRequest
 import com.shahaabapps.watchdog.widget.WidgetStore
@@ -52,7 +54,7 @@ object RequestNotices {
                     app,
                     WidgetRequest(
                         childId = childId,
-                        childName = data["childName"]?.ifBlank { null } ?: "Your child",
+                        childName = data["childName"]?.ifBlank { null } ?: str(R.string.p_your_child),
                         requestId = requestId,
                         text = AskText.asks(kind, appLabel, minutes),
                         createdAtMillis = System.currentTimeMillis(),

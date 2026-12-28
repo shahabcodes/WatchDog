@@ -21,8 +21,10 @@ import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.ReconnectState
 import com.shahaabapps.watchdog.widget.Widgets
 
@@ -32,26 +34,26 @@ internal fun ReconnectDialogs(state: ReconnectState, onClear: () -> Unit) {
     when (val rs = state) {
         is ReconnectState.Working -> AppDialog(
             onDismiss = { },
-            title = "Restoring…",
+            title = str(R.string.p_restoring),
             dismissText = null,
             dismissOnOutsideTouch = false,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppLoader(size = 22.dp)
-                Text("  Handing this child's data back to the phone.")
+                Text(str(R.string.p_handing_this_childs_data_back_to))
             }
         }
         is ReconnectState.Success -> AppDialog(
             onDismiss = onClear,
             title = restoreDoneTitle(rs.waitMinutes),
             icon = Icons.Filled.CheckCircle,
-            dismissText = "Done",
+            dismissText = str(R.string.p_done),
         ) {
             Text(restoreDoneMessage(rs.waitMinutes), textAlign = TextAlign.Center)
         }
         is ReconnectState.Error -> AppDialog(
             onDismiss = onClear,
-            title = "Couldn't restore",
+            title = str(R.string.p_couldnt_restore),
             dismissText = "OK",
         ) {
             Text(rs.message, textAlign = TextAlign.Center)
@@ -72,8 +74,8 @@ internal fun RenameChildDialog(
     val context = LocalContext.current
     AppDialog(
         onDismiss = onDismiss,
-        title = "Rename child",
-        confirmText = "Save",
+        title = str(R.string.p_rename_child),
+        confirmText = str(R.string.p_save),
         confirmEnabled = newName.isNotBlank(),
         onConfirm = {
             onSave(newName) { err ->
@@ -91,7 +93,7 @@ internal fun RenameChildDialog(
             value = newName,
             onValueChange = { newName = it.take(60) },
             singleLine = true,
-            placeholder = { Text("Name") },
+            placeholder = { Text(str(R.string.p_name)) },
             modifier = Modifier.fillMaxWidth(),
         )
         renameError?.let { Text(it, color = AppTheme.colors.destructive) }
@@ -108,17 +110,21 @@ internal fun PictureSheet(
     onDeletePhoto: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    OkSheet("$childName's picture", onDismiss) {
+    OkSheet(str(R.string.p_x_s_picture, childName), onDismiss) {
         Text(
-            "It shows on the map, on cards and in widgets.",
+            str(R.string.p_it_shows_on_the_map_on_cards_and),
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(bottom = 8.dp),
         )
-        FamilyRow(OkIcons.User, "Choose a character", "One of eight faces", onCharacter)
-        FamilyRow(OkIcons.Picture, if (hasPhoto) "Change the photo" else "Choose a photo", "Stored encrypted, for every parent", onPhoto)
+        FamilyRow(OkIcons.User, str(R.string.p_choose_a_character), str(R.string.p_one_of_eight_faces), onCharacter)
+        FamilyRow(OkIcons.Picture, if (hasPhoto) str(R.string.p_change_the_photo) else str(R.string.p_choose_a_photo), str(
+            R.string.p_stored_encrypted_for_every_parent,
+        ), onPhoto)
         if (hasPhoto) {
-            FamilyRow(OkIcons.Trash, "Delete the photo", "The character comes back", onDeletePhoto, danger = true)
+            FamilyRow(OkIcons.Trash, str(R.string.p_delete_the_photo), str(
+                R.string.p_the_character_comes_back,
+            ), onDeletePhoto, danger = true)
         }
     }
 }

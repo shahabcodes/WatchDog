@@ -1,5 +1,7 @@
 package com.shahaabapps.watchdog.feature.settings
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,11 +55,14 @@ import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.ThemeSettingsSection
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.AppText
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.ui.AnimationCredits
@@ -98,10 +104,10 @@ fun SettingsScreen(
             ) {
                 // A page reached from another page: a bare arrow and a small centred title.
                 IconButton(onClick = onBack) {
-                    Icon(OkIcons.Back, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
+                    Icon(OkIcons.Back, contentDescription = str(R.string.p_back), tint = MaterialTheme.colorScheme.onBackground)
                 }
                 Text(
-                    "Settings",
+                    str(R.string.p_settings),
                     style = OkType.label.copy(fontSize = 18.sp),
                     fontWeight = OkWeight.Title,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -119,58 +125,64 @@ fun SettingsScreen(
                 modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.appearance"),
             )
 
-            SettingsGroup("Map", Modifier.tourTarget("settings.mapStyle")) {
+            SettingsGroup(str(R.string.p_map), Modifier.tourTarget("settings.mapStyle")) {
                 MapStyleChips(selected = mapStyle, onSelect = viewModel::setMapStyle)
             }
 
-            SettingsGroup("Account") {
+            SettingsGroup(str(R.string.settings_language)) { LanguageChips() }
+
+            SettingsGroup(str(R.string.p_account)) {
                 if (viewModel.email != null) {
                     FamilyRow(
-                        OkIcons.Shield, "Two-factor authentication", "Protect sign-in with an authenticator app", onOpenSecurity,
+                        OkIcons.Shield, str(R.string.p_two_factor_authentication), str(R.string.p_protect_sign_in_with_an), onOpenSecurity,
                         Modifier.tourTarget("settings.twoFactor"),
                     )
                     FamilyRow(
-                        OkIcons.Key, "Change password", "You know your current one and want a new one", onOpenChangePassword,
+                        OkIcons.Key, str(R.string.p_change_password), str(
+                            R.string.p_you_know_your_current_one_and_want,
+                        ), onOpenChangePassword,
                         Modifier.tourTarget("settings.password"),
                     )
                     FamilyRow(
                         OkIcons.Mail,
-                        if (sendingReset) "Sending reset link…" else "Reset password",
-                        "Forgot it? We'll email a link to ${viewModel.email}",
+                        if (sendingReset) str(R.string.p_sending_reset_link) else str(R.string.p_reset_password),
+                        str(R.string.p_forgot_it_well_email_a_link_to_x, viewModel.email),
                         { if (!sendingReset) confirmReset = true },
                         Modifier.tourTarget("settings.reset"),
                     )
                     FamilyRow(
-                        OkIcons.Trash, "Delete account", "Remove your account and everything kept for it", onOpenDeleteAccount,
+                        OkIcons.Trash, str(R.string.p_delete_account), str(
+                            R.string.p_remove_your_account_and_everything,
+                        ), onOpenDeleteAccount,
                         danger = true,
                     )
                 }
                 // Asks first: one stray tap signed out straight away.
                 FamilyRow(
-                    OkIcons.Door, "Sign out", "This phone stops getting alerts", { confirmSignOut = true },
+                    OkIcons.Door, str(R.string.p_sign_out), str(R.string.p_this_phone_stops_getting_alerts), { confirmSignOut = true },
                     Modifier.tourTarget("settings.signout"),
                 )
             }
 
-            SettingsGroup("Help") {
+            SettingsGroup(str(R.string.p_help)) {
                 // The walk-through first; the chapter guide stays as the reference.
                 FamilyRow(
-                    OkIcons.Tour, "Show me how it works", "Every control on the real screens, one at a time", onOpenGuide,
+                    OkIcons.Tour, str(R.string.p_show_me_how_it_works), str(R.string.p_every_control_on_the_real_screens), onOpenGuide,
                     Modifier.tourTarget("settings.guide"),
                 )
                 FamilyRow(
-                    OkIcons.Book, "App guide", "Every screen, explained in short chapters", onReadGuide,
+                    OkIcons.Book, str(R.string.p_app_guide), str(R.string.p_every_screen_explained_in_short), onReadGuide,
                     Modifier.tourTarget("settings.readGuide"),
                 )
                 FamilyRow(
-                    OkIcons.Log, "Diagnostics", "Crash and bug reports to help fix issues", onOpenDiagnostics,
+                    OkIcons.Log, str(R.string.p_diagnostics), str(R.string.p_crash_and_bug_reports_to_help_fix), onOpenDiagnostics,
                     Modifier.tourTarget("settings.diagnostics"),
                 )
             }
 
             AboutSection(
-                appName = "Okiddo",
-                tagline = "Parental controls for your family.",
+                appName = str(R.string.p_okiddo),
+                tagline = str(R.string.p_parental_controls_for_your_family),
                 modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.about"),
                 credits = { AnimationCredits() },
             )
@@ -186,9 +198,9 @@ fun SettingsScreen(
 
     if (confirmSignOut) {
         ConfirmDialog(
-            title = "Sign out?",
-            message = "This phone stops getting alerts until you sign in again.",
-            confirmText = "Sign out",
+            title = str(R.string.p_sign_out_2),
+            message = str(R.string.p_this_phone_stops_getting_alerts_2),
+            confirmText = str(R.string.p_sign_out),
             onConfirm = { confirmSignOut = false; viewModel.signOut() },
             onDismiss = { confirmSignOut = false },
         )
@@ -196,9 +208,9 @@ fun SettingsScreen(
 
     if (confirmReset) {
         ConfirmDialog(
-            title = "Reset password?",
-            message = "We'll email a password reset link to ${viewModel.email}.",
-            confirmText = "Send link",
+            title = str(R.string.p_reset_password_2),
+            message = str(R.string.p_well_email_a_password_reset_link, viewModel.email),
+            confirmText = str(R.string.p_send_link),
             onConfirm = { confirmReset = false; viewModel.sendPasswordReset() },
             onDismiss = { confirmReset = false },
         )
@@ -207,7 +219,7 @@ fun SettingsScreen(
     resetMessage?.let { message ->
         AppDialog(
             onDismiss = viewModel::clearResetMessage,
-            title = "Password reset",
+            title = str(R.string.p_password_reset),
             icon = Icons.Filled.LockReset,
             dismissText = "OK",
         ) {
@@ -271,6 +283,55 @@ private fun MapStyleChips(selected: MapStyle, onSelect: (MapStyle) -> Unit) {
             modifier = Modifier.padding(top = 10.dp, start = 2.dp),
         )
     }
+}
+
+/** Auto (the phone's language), English or Arabic. Okiddo opens again so every page follows the choice. */
+@Composable
+private fun LanguageChips() {
+    val context = LocalContext.current
+    val current = remember { AppText.language(context) }
+    val choices = listOf(AppText.AUTO to str(R.string.settings_language_auto), AppText.ENGLISH to "English", AppText.ARABIC to "العربية")
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+        ) {
+            val chosenFill = if (AppTheme.colors.dark) Color.White else CHIP_NAVY
+            val chosenInk = if (AppTheme.colors.dark) CHIP_NAVY else Color.White
+            choices.forEach { (tag, label) ->
+                val on = tag == current
+                Text(
+                    label,
+                    style = OkType.small,
+                    fontWeight = OkWeight.Label,
+                    color = if (on) chosenInk else MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .clip(CHIP)
+                        .background(if (on) chosenFill else AppTheme.colors.card)
+                        .then(if (on) Modifier else Modifier.border(1.dp, AppTheme.colors.separator, CHIP))
+                        .selectable(selected = on, role = Role.RadioButton, onClick = { if (!on) changeLanguage(context, tag) })
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 16.dp)
+                        .wrapContentHeight(),
+                )
+            }
+        }
+        Text(
+            str(R.string.settings_language_note),
+            style = OkType.small,
+            color = AppTheme.colors.secondaryLabel,
+            modifier = Modifier.padding(top = 10.dp, start = 2.dp),
+        )
+    }
+}
+
+/** Saves the language and opens Okiddo again, so no page is left in the old one. */
+private fun changeLanguage(context: Context, tag: String) {
+    AppText.setLanguage(context, tag)
+    val restart = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+    restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    context.startActivity(restart)
+    Runtime.getRuntime().exit(0)
 }
 
 private val CHIP = RoundedCornerShape(16.dp)

@@ -48,6 +48,9 @@ class GuideLabelsTest {
             .filterNot { it.invariantSeparatorsPath.contains("/feature/guide/") }
             .joinToString("\n") { it.readText() }
             .replace("\\\"", "\"")
+            // strings.xml writes an apostrophe as \' and "&" as &amp;.
+            .replace("\\'", "'")
+            .replace("&amp;", "&")
     }
 
     @Test

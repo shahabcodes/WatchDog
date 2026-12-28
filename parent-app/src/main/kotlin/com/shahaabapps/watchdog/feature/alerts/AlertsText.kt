@@ -1,6 +1,8 @@
 package com.shahaabapps.watchdog.feature.alerts
 
 import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.HIDDEN_CLOSED
 import com.shahaabapps.watchdog.messaging.PICTURE_CLOSED
@@ -37,7 +39,9 @@ internal fun approveFlowFor(kind: RequestKind): ApproveFlow = when (kind) {
 }
 
 /** How often a supervised app is captured: seconds between shots, and its label. */
-internal val WATCH_EVERY_OPTIONS = listOf(300 to "Every 5 min", 60 to "1 a minute", 30 to "2 a minute", 15 to "4 a minute")
+internal val WATCH_EVERY_OPTIONS = listOf(300 to str(R.string.p_every_5_min), 60 to str(
+    R.string.p_t_1_a_minute,
+), 30 to str(R.string.p_t_2_a_minute), 15 to str(R.string.p_t_4_a_minute))
 internal const val DEFAULT_WATCH_EVERY_SECONDS = 60
 
 /** An ask to unlock a blocked (or new) app can also be allowed for good, or supervised. */
@@ -61,14 +65,14 @@ internal fun defaultGrant(kind: RequestKind, minutes: Int): Grant =
     Grant.For(AskText.quickApproveMinutes(kind, minutes))
 
 internal fun approveConfirmText(choice: Grant): String = when (choice) {
-    Grant.Always -> "Always allow"
-    Grant.Supervised -> "Allow with screenshots"
-    else -> "Approve"
+    Grant.Always -> str(R.string.p_always_allow)
+    Grant.Supervised -> str(R.string.p_allow_with_screenshots)
+    else -> str(R.string.p_approve)
 }
 
 /** The request card's main button: "Approve 30 min" when one tap grants time. */
 internal fun quickApproveLabel(quickMinutes: Int): String =
-    if (quickMinutes > 0) "Approve ${AskText.duration(quickMinutes)}" else "Approve"
+    if (quickMinutes > 0) str(R.string.p_approve_x, AskText.duration(quickMinutes)) else str(R.string.p_approve)
 
 internal fun liftHoursMessage(appLabel: String): String =
     "${appLabel.ifBlank { "The app" }} will work at any time. Its daily limit, if it has one, stays."
@@ -76,15 +80,15 @@ internal fun liftHoursMessage(appLabel: String): String =
 internal fun allowInstallMessage(appLabel: String, phone: String, appPackage: String): String =
     "${appLabel.ifBlank { "The app" }} can then be installed from outside the Play Store" +
         (if (phone.isNotBlank()) " on $phone" else "") +
-        ". Only allow apps you trust." +
+        str(R.string.p_only_allow_apps_you_trust) +
         (if (appPackage.isNotBlank()) "\n\n$appPackage" else "")
 
 /** "Arrived at Home" for a saved place; a clearly different phrase for an unknown one. */
 internal fun placeAlertTitle(entered: Boolean, known: Boolean, placeName: String?): String = when {
     known && placeName != null ->
-        if (entered) "Arrived at $placeName" else "Left $placeName"
+        if (entered) str(R.string.p_arrived_at_x, placeName) else str(R.string.p_left_x, placeName)
     else ->
-        if (entered) "Arrived at an unknown place" else "Left an unknown place"
+        if (entered) str(R.string.p_arrived_at_an_unknown_place) else str(R.string.p_left_an_unknown_place)
 }
 
 /**
@@ -93,11 +97,11 @@ internal fun placeAlertTitle(entered: Boolean, known: Boolean, placeName: String
  * longer grant, or "Approved".
  */
 internal fun answeredDecision(approved: Boolean, grantUntilMillis: Long, respondedAtMillis: Long = 0L): String = when {
-    !approved -> "Not now"
-    grantUntilMillis <= 0 -> "Approved"
+    !approved -> str(R.string.p_not_now)
+    grantUntilMillis <= 0 -> str(R.string.p_approved)
     isShortGrant(grantUntilMillis, respondedAtMillis) ->
-        "Approved for ${AskText.duration(grantMinutes(grantUntilMillis, respondedAtMillis))}"
-    else -> "Approved until ${timeLabel(grantUntilMillis)}"
+        str(R.string.p_approved_for_x, AskText.duration(grantMinutes(grantUntilMillis, respondedAtMillis)))
+    else -> str(R.string.p_approved_until_x, timeLabel(grantUntilMillis))
 }
 
 /**
@@ -139,18 +143,18 @@ internal fun blockedTitle(label: String, reason: String): String {
     val picture = reason == PICTURE_CLOSED
     val hidden = reason == HIDDEN_CLOSED
     return when {
-        hidden -> if (label.isBlank()) "Private screen in an app" else "$label — private screen"
-        label.isBlank() && picture -> "Explicit picture in an app"
-        label.isBlank() -> if (updated) "Updated a closed app" else "Tried to open a closed app"
-        picture -> "$label — explicit picture"
-        updated -> "$label — updated"
-        else -> "$label — tried to open"
+        hidden -> if (label.isBlank()) str(R.string.p_private_screen_in_an_app) else str(R.string.p_x_private_screen, label)
+        label.isBlank() && picture -> str(R.string.p_explicit_picture_in_an_app)
+        label.isBlank() -> if (updated) str(R.string.p_updated_a_closed_app) else str(R.string.p_tried_to_open_a_closed_app)
+        picture -> str(R.string.p_x_explicit_picture, label)
+        updated -> str(R.string.p_x_updated, label)
+        else -> str(R.string.p_x_tried_to_open, label)
     }
 }
 
 /** "tried 3 times" for a repeated attempt (blank otherwise). */
 internal fun attemptsLabel(count: Int, reason: String): String =
-    if (count > 1 && reason != WatchdogMessagingService.UPDATED_OUTSIDE) "tried $count times" else ""
+    if (count > 1 && reason != WatchdogMessagingService.UPDATED_OUTSIDE) str(R.string.p_tried_x_times, count) else ""
 
 /** History split into today's rows (true) and earlier ones (false), each in the given order. */
 internal fun <T> groupByToday(
@@ -211,26 +215,26 @@ internal fun agoLabel(millis: Long, now: Long): String {
     val m = ((now - millis) / MINUTE_MS).coerceAtLeast(0)
     return when {
         m < 1 -> "just now"
-        m < MINUTES_PER_HOUR -> "$m min ago"
-        m < AGO_HOURS * MINUTES_PER_HOUR -> "${m / MINUTES_PER_HOUR} h ago"
+        m < MINUTES_PER_HOUR -> str(R.string.p_x_min_ago, m)
+        m < AGO_HOURS * MINUTES_PER_HOUR -> str(R.string.p_x_h_ago, m / MINUTES_PER_HOUR)
         else -> timeLabel(millis)
     }
 }
 
 /** The Inbox's title: what waits for an answer. "Inbox" until the asks have arrived. */
 internal fun inboxTitle(waiting: Int, loaded: Boolean): String = when {
-    waiting == 1 -> "One thing needs you"
-    waiting > 1 -> "$waiting things need you"
-    loaded -> "All caught up"
-    else -> "Inbox"
+    waiting == 1 -> str(R.string.p_one_thing_needs_you)
+    waiting > 1 -> str(R.string.p_x_things_need_you, waiting)
+    loaded -> str(R.string.p_all_caught_up)
+    else -> str(R.string.p_inbox)
 }
 
 /** Which rows of the Inbox's history are shown. */
 internal enum class InboxFilter(val label: String) {
-    ALL("All"),
-    ASKS("Asks"),
-    BLOCKED("Closed apps"),
-    ARRIVALS("Arrivals"),
+    ALL(str(R.string.p_all)),
+    ASKS(str(R.string.p_asks)),
+    BLOCKED(str(R.string.p_closed_apps)),
+    ARRIVALS(str(R.string.p_arrivals)),
     ;
 
     fun shows(row: FeedRow): Boolean = when (this) {

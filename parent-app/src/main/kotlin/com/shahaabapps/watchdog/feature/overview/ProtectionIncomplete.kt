@@ -30,17 +30,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.DevicePermissions
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 /** One protection that's off on the child's phone, and what fixes it. */
 internal enum class ProtectionGap(val text: String, val requestKey: String? = null) {
-    UNINSTALL("Uninstall protection is off, so Okiddo Kids can be removed.", "admin"),
-    ACCESSIBILITY("App blocking (accessibility) is off.", "accessibility"),
-    USAGE_ACCESS("Screen-time tracking (usage access) is off.", "usageAccess"),
-    CLOCK("The date or time was changed by hand."),
-    FAKE_GPS("A fake-location app is being used."),
-    USB_DEBUGGING("USB debugging is on, so a computer can switch Okiddo Kids' protections off."),
+    UNINSTALL(str(R.string.p_uninstall_protection_is_off_so), "admin"),
+    ACCESSIBILITY(str(R.string.p_app_blocking_accessibility_is_off), "accessibility"),
+    USAGE_ACCESS(str(R.string.p_screen_time_tracking_usage_access), "usageAccess"),
+    CLOCK(str(R.string.p_the_date_or_time_was_changed_by)),
+    FAKE_GPS(str(R.string.p_a_fake_location_app_is_being_used)),
+    USB_DEBUGGING(str(R.string.p_usb_debugging_is_on_so_a_computer)),
 }
 
 /** Protections that are off on the child's phone, worst first. */
@@ -64,19 +66,17 @@ internal fun missingProtections(
 
 /** What the link under [gap] says (null: the fix is explained, not requested). */
 private fun askLabel(gap: ProtectionGap, phone: String): String? = when (gap) {
-    ProtectionGap.UNINSTALL -> "Ask $phone to turn on uninstall protection"
-    ProtectionGap.ACCESSIBILITY -> "Ask $phone to turn on app blocking"
-    ProtectionGap.USAGE_ACCESS -> "Ask $phone to turn on screen-time tracking"
+    ProtectionGap.UNINSTALL -> str(R.string.p_ask_x_to_turn_on_uninstall, phone)
+    ProtectionGap.ACCESSIBILITY -> str(R.string.p_ask_x_to_turn_on_app_blocking, phone)
+    ProtectionGap.USAGE_ACCESS -> str(R.string.p_ask_x_to_turn_on_screen_time, phone)
     else -> null
 }
 
 /** How to fix a gap that can't be requested from here. */
 private fun howToFix(gap: ProtectionGap): String? = when (gap) {
-    ProtectionGap.CLOCK -> "On their phone: Settings → System → Date & time, and turn on “Set time automatically”."
-    ProtectionGap.FAKE_GPS -> "On their phone: uninstall the fake-location app, and turn off “Select mock location app” in " +
-        "Settings → Developer options."
-    ProtectionGap.USB_DEBUGGING -> "On their phone: Settings → System → Developer options, and turn off “USB debugging” " +
-        "(or turn Developer options off altogether)."
+    ProtectionGap.CLOCK -> str(R.string.p_on_their_phone_settings_system)
+    ProtectionGap.FAKE_GPS -> str(R.string.p_on_their_phone_uninstall_the_fake)
+    ProtectionGap.USB_DEBUGGING -> str(R.string.p_on_their_phone_settings_system_2)
     else -> null
 }
 
@@ -106,7 +106,7 @@ internal fun ProtectionIncompleteCard(childName: String, gaps: List<ProtectionGa
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Error, contentDescription = null, tint = AppTheme.colors.destructive)
             Text(
-                "Protection incomplete",
+                str(R.string.p_protection_incomplete),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = AppTheme.colors.destructive,
@@ -115,7 +115,7 @@ internal fun ProtectionIncompleteCard(childName: String, gaps: List<ProtectionGa
         }
         gaps.forEach { gap -> GapItem(gap, phoneOf(childName), onRequest) }
         Text(
-            "Most fixes are in Okiddo Kids on ${phoneOf(childName)} → Me → Protection setup.",
+            str(R.string.p_most_fixes_are_in_okiddo_kids_on_x, phoneOf(childName)),
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
         )
@@ -131,7 +131,7 @@ private fun GapItem(gap: ProtectionGap, phone: String, onRequest: (String) -> Un
         if (ask != null && key != null) {
             var requested by rememberSaveable(gap) { mutableStateOf(false) }
             GapLink(
-                text = if (requested) "Asked. $phone will get a notification to allow it." else ask,
+                text = if (requested) str(R.string.p_asked_x_will_get_a_notification_to, phone) else ask,
                 enabled = !requested,
                 onClick = { requested = true; onRequest(key) },
             )
@@ -146,7 +146,7 @@ private fun GapItem(gap: ProtectionGap, phone: String, onRequest: (String) -> Un
                     modifier = Modifier.padding(start = 12.dp, top = 2.dp),
                 )
             } else {
-                GapLink(text = "Show how to fix this", enabled = true, onClick = { open = true })
+                GapLink(text = str(R.string.p_show_how_to_fix_this), enabled = true, onClick = { open = true })
             }
         }
     }

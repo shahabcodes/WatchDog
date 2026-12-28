@@ -40,12 +40,14 @@ import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.OkRoundButton
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.feature.kids.fullRows
@@ -87,14 +89,14 @@ internal fun FamilyList(cards: List<FamilyCard>, actions: FamilyActions) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Family",
+                str(R.string.p_family),
                 style = OkType.pageTitle,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             ShowMeHowButton(FeatureGuides.CHILDREN, from = "manage")
         }
-        FamilyHeading("Children")
+        FamilyHeading(str(R.string.p_children))
         // One card for each child, up to three to a row, with "Add a child" as the last one. Every row is full.
         val slots: List<FamilyCard?> = cards + null
         fullRows(slots, tilesPerRow(cards.map { it.name }, PER_ROW)).forEach { row ->
@@ -117,14 +119,13 @@ internal fun FamilyList(cards: List<FamilyCard>, actions: FamilyActions) {
             }
         }
         Text(
-            "Okiddo Kids reinstalled on a child's phone? Don't add it as a new child: open the child and tap " +
-                "\"Bring rules back\". Places, rules and history stay.",
+            str(R.string.p_okiddo_kids_reinstalled_on_a),
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
         )
         FamilyGroup {
-            FamilyRow(OkIcons.Tour, "Show me how it works", "A short tour on the real screens", actions.onTour)
-            FamilyRow(OkIcons.Settings, "Settings", "Appearance, map style, account", actions.onSettings)
+            FamilyRow(OkIcons.Tour, str(R.string.p_show_me_how_it_works), str(R.string.p_a_short_tour_on_the_real_screens), actions.onTour)
+            FamilyRow(OkIcons.Settings, str(R.string.p_settings), str(R.string.p_appearance_map_style_account), actions.onSettings)
         }
     }
 }
@@ -150,7 +151,7 @@ private fun ChildPhoneCard(card: FamilyCard, onClick: () -> Unit, modifier: Modi
             .softShadow(8.dp, Shapes.childCardSmall)
             .clip(Shapes.childCardSmall)
             .background(color.brush(dark))
-            .clickable(role = Role.Button, onClickLabel = "Open ${card.name}", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = str(R.string.p_open_x_2, card.name), onClick = onClick)
             .heightIn(min = 138.dp)
             .padding(horizontal = 8.dp, vertical = 12.dp),
     ) {
@@ -195,7 +196,7 @@ private fun AddChildCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             Icon(OkIcons.Plus, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
         }
         Text(
-            "Add a child",
+            str(R.string.p_add_a_child),
             style = OkType.label,
             fontWeight = OkWeight.Title,
             color = MaterialTheme.colorScheme.onBackground,
@@ -295,7 +296,7 @@ internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack:
             .padding(horizontal = 16.dp)
             .padding(top = 6.dp, bottom = LocalBottomBarInset.current + 16.dp),
     ) {
-        OkRoundButton(OkIcons.Back, "Back", onBack)
+        OkRoundButton(OkIcons.Back, str(R.string.p_back), onBack)
         Row(verticalAlignment = Alignment.CenterVertically) {
             ChildFace(state.name, state.key, size = 76.dp)
             Column(Modifier.padding(start = 14.dp)) {
@@ -309,42 +310,55 @@ internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack:
             }
         }
         FamilyGroup {
-            FamilyRow(OkIcons.Picture, "Picture", pictureLine(state.hasPhoto), actions.onPicture)
-            FamilyRow(OkIcons.Edit, "Rename", "Changes the name in both apps", actions.onRename, Modifier.tour("menu.rename"))
-            FamilyRow(OkIcons.Users, "Parents", "Who else looks after ${state.name}", actions.onParents, Modifier.tour("menu.parents"))
-            FamilyRow(OkIcons.Code, "Check the connection", "Make sure nobody is in between", actions.onVerify)
+            FamilyRow(OkIcons.Picture, str(R.string.p_picture), pictureLine(state.hasPhoto), actions.onPicture)
+            FamilyRow(OkIcons.Edit, str(R.string.p_rename), str(
+                R.string.p_changes_the_name_in_both_apps,
+            ), actions.onRename, Modifier.tour("menu.rename"))
+            FamilyRow(OkIcons.Users, str(R.string.p_parents), str(
+                R.string.p_who_else_looks_after_x,
+                state.name,
+            ), actions.onParents, Modifier.tour("menu.parents"))
+            FamilyRow(OkIcons.Code, str(R.string.p_check_the_connection), str(R.string.p_make_sure_nobody_is_in_between), actions.onVerify)
         }
-        FamilyHeading(if (state.mergedInto != null) state.device else "This phone")
+        FamilyHeading(if (state.mergedInto != null) state.device else str(R.string.p_this_phone))
         FamilyGroup {
             if (state.restoreWaiting) {
                 FamilyRow(
-                    OkIcons.Clock, "Restore waiting", "Tap to stop it", actions.onCancelRestore,
+                    OkIcons.Clock, str(R.string.p_restore_waiting), str(R.string.p_tap_to_stop_it), actions.onCancelRestore,
                     Modifier.tourTarget("manage.restoreWaiting"), danger = true,
                 )
             }
             FamilyRow(
-                OkIcons.Sync, "Bring rules back", "After a reset or a reinstall: scan the code", actions.onRestoreScan,
+                OkIcons.Sync, str(R.string.p_bring_rules_back), str(R.string.p_after_a_reset_or_a_reinstall_scan), actions.onRestoreScan,
                 Modifier.tour("menu.restoreScan"),
             )
             FamilyRow(
-                OkIcons.Picture, "Bring rules back from a screenshot", "Choose a photo of the code", actions.onRestoreGallery,
+                OkIcons.Picture, str(
+                    R.string.p_bring_rules_back_from_a_screenshot,
+                ), str(R.string.p_choose_a_photo_of_the_code), actions.onRestoreGallery,
                 Modifier.tour("menu.restoreGallery"),
             )
             if (state.mergedInto != null) {
-                FamilyRow(OkIcons.Phones, "Separate from ${state.mergedInto}", "Shows as its own child again", actions.onSeparate)
+                FamilyRow(OkIcons.Phones, str(
+                    R.string.p_separate_from_x,
+                    state.mergedInto,
+                ), str(R.string.p_shows_as_its_own_child_again), actions.onSeparate)
             } else if (state.canMerge) {
                 FamilyRow(
-                    OkIcons.Merge, "Join with another device", "One child, the same rules", actions.onMerge,
+                    OkIcons.Merge, str(R.string.p_join_with_another_device), str(R.string.p_one_child_the_same_rules), actions.onMerge,
                     Modifier.tourTarget("manage.merge"),
                 )
             }
             if (state.mergedInto == null) {
-                FamilyRow(OkIcons.Plus, "Add another device", "A second phone or a tablet for ${state.name}", actions.onAddDevice)
+                FamilyRow(OkIcons.Plus, str(R.string.p_add_another_device), str(
+                    R.string.p_a_second_phone_or_a_tablet_for_x,
+                    state.name,
+                ), actions.onAddDevice)
             }
         }
         FamilyGroup(Modifier.tour("menu.remove")) {
             FamilyRow(
-                OkIcons.Trash, "Remove ${state.name}", "Unlinks your account from this phone", onRemove,
+                OkIcons.Trash, str(R.string.p_remove_x_2, state.name), str(R.string.p_unlinks_your_account_from_this), onRemove,
                 danger = true,
             )
         }
@@ -371,7 +385,7 @@ internal fun KidPage(state: KidPageState, onBack: () -> Unit, onOpenDevice: (Str
             .padding(horizontal = 16.dp)
             .padding(top = 6.dp, bottom = LocalBottomBarInset.current + 16.dp),
     ) {
-        OkRoundButton(OkIcons.Back, "Back", onBack)
+        OkRoundButton(OkIcons.Back, str(R.string.p_back), onBack)
         Row(verticalAlignment = Alignment.CenterVertically) {
             ChildFace(state.name, state.key, size = 76.dp)
             Column(Modifier.padding(start = 14.dp)) {
@@ -384,19 +398,22 @@ internal fun KidPage(state: KidPageState, onBack: () -> Unit, onOpenDevice: (Str
                 Text("${state.devices.size} devices", style = OkType.small, color = AppTheme.colors.secondaryLabel)
             }
         }
-        FamilyHeading("Devices")
+        FamilyHeading(str(R.string.p_devices))
         FamilyGroup {
             state.devices.forEach { device ->
                 FamilyRow(OkIcons.Phone, device.label, device.line, { onOpenDevice(device.id) })
             }
-            FamilyRow(OkIcons.Plus, "Add another device", "A phone or a tablet for ${state.name}", onAddDevice)
+            FamilyRow(OkIcons.Plus, str(R.string.p_add_another_device), str(R.string.p_a_phone_or_a_tablet_for_x, state.name), onAddDevice)
         }
-        FamilyHeading("What they share")
+        FamilyHeading(str(R.string.p_what_they_share))
         FamilyGroup {
-            ShareRow(OkIcons.Grid, "The same rules on every device", "Change one, and the others follow")
-            ShareRow(OkIcons.Clock, "Each device counts its own time", "1 hour means 1 hour on each")
-            ShareRow(OkIcons.Moon, "Bedtime, school and Close apps", "They cover every device")
-            ShareRow(OkIcons.Route, "Each has its own place and battery", "Pick the device on ${state.name}'s page")
+            ShareRow(OkIcons.Grid, str(R.string.p_the_same_rules_on_every_device), str(R.string.p_change_one_and_the_others_follow))
+            ShareRow(OkIcons.Clock, str(R.string.p_each_device_counts_its_own_time), str(R.string.p_t_1_hour_means_1_hour_on_each))
+            ShareRow(OkIcons.Moon, str(R.string.p_bedtime_school_and_close_apps), str(R.string.p_they_cover_every_device))
+            ShareRow(OkIcons.Route, str(R.string.p_each_has_its_own_place_and_battery), str(
+                R.string.p_pick_the_device_on_x_s_page,
+                state.name,
+            ))
         }
     }
 }

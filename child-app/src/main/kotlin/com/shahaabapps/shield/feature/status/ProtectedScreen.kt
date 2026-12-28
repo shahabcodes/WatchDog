@@ -45,8 +45,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.EnforcementSetupCard
 import com.shahaabapps.shield.enforcement.ProtectionSetupCard
 import com.shahaabapps.shield.feature.ask.AskViewModel
@@ -90,7 +92,7 @@ fun ProtectedScreen(
             Row(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.weight(1f))
                 IconButton(onClick = { showSettings = true }) {
-                    Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White.copy(alpha = 0.9f))
+                    Icon(Icons.Filled.Settings, contentDescription = str(R.string.k_settings), tint = Color.White.copy(alpha = 0.9f))
                 }
             }
             ShieldMark(
@@ -98,7 +100,7 @@ fun ProtectedScreen(
                 size = 84.dp,
             )
             Text(
-                text = "You're protected",
+                text = str(R.string.k_youre_protected),
                 style = MaterialTheme.typography.headlineLarge,
                 color = Color.White,
                 textAlign = TextAlign.Center,
@@ -106,7 +108,7 @@ fun ProtectedScreen(
             )
             Text(
                 text = if (child.linkedParents.isEmpty()) {
-                    "Connected to your family"
+                    str(R.string.k_connected_to_your_family)
                 } else {
                     "Connected to ${child.linkedParents.size} parent${if (child.linkedParents.size == 1) "" else "s"}"
                 },
@@ -134,7 +136,7 @@ fun ProtectedScreen(
                 onCancel = { pendingAsk?.let { askVm.cancel(it.id) } },
             )
             Text(
-                text = "SET UP",
+                text = str(R.string.k_set_up),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.6.sp,
@@ -168,7 +170,7 @@ private fun AskCard(pending: TimeRequest?, onAsk: () -> Unit, onCancel: () -> Un
         ) {
             Icon(Icons.Filled.MoreTime, contentDescription = null, tint = LH_NAVY, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Ask for more time", color = LH_NAVY, fontWeight = FontWeight.Bold)
+            Text(str(R.string.k_ask_for_more_time), color = LH_NAVY, fontWeight = FontWeight.Bold)
         }
     } else {
         Row(
@@ -182,12 +184,12 @@ private fun AskCard(pending: TimeRequest?, onAsk: () -> Unit, onCancel: () -> Un
             Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(LH_GOLD))
             Spacer(Modifier.width(10.dp))
             Text(
-                pending.summary.let { if (it.startsWith("to ")) "Asked $it" else "Asked for $it" },
+                pending.summary.let { if (it.startsWith("to ")) str(R.string.k_asked_x, it) else str(R.string.k_asked_for_x, it) },
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "Cancel",
+                str(R.string.k_cancel),
                 color = LH_NAVY,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.bodyMedium,

@@ -44,9 +44,11 @@ import coil.compose.AsyncImage
 import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -92,7 +94,7 @@ fun ScreenshotSection(
                     val message = when (val s = captureState) {
                         is CaptureState.Working -> s.message
                         is CaptureState.Error -> s.message
-                        CaptureState.Idle -> "Capture what's on the screen now"
+                        CaptureState.Idle -> str(R.string.p_capture_whats_on_the_screen_now)
                     }
                     Text(
                         message,
@@ -101,7 +103,7 @@ fun ScreenshotSection(
                     )
                     if (error != null) {
                         Text(
-                            "Tap to try again",
+                            str(R.string.p_tap_to_try_again),
                             style = MaterialTheme.typography.labelSmall,
                             color = AppTheme.colors.accent,
                             modifier = Modifier
@@ -121,7 +123,7 @@ fun ScreenshotSection(
 
             if (shots.isEmpty()) {
                 Text(
-                    "No screenshots yet. Tap Capture to request one — it needs the child device online.",
+                    str(R.string.p_no_screenshots_yet_tap_capture_to),
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                 )
@@ -136,11 +138,11 @@ fun ScreenshotSection(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BulkAction(Icons.Filled.SaveAlt, "Save all", AppTheme.colors.accent) {
+                    BulkAction(Icons.Filled.SaveAlt, str(R.string.p_save_all), AppTheme.colors.accent) {
                         saveAllToGallery(context, shots)
                     }
                     Spacer(Modifier.width(Spacing.lg))
-                    BulkAction(Icons.Filled.Delete, "Delete all", AppTheme.colors.destructive) {
+                    BulkAction(Icons.Filled.Delete, str(R.string.p_delete_all), AppTheme.colors.destructive) {
                         confirmDeleteAll = true
                     }
                 }
@@ -159,10 +161,10 @@ fun ScreenshotSection(
 
     if (confirmDeleteAll) {
         ConfirmDialog(
-            title = "Delete all screenshots?",
+            title = str(R.string.p_delete_all_screenshots),
             message = "This removes all ${shots.size} screenshot${if (shots.size == 1) "" else "s"} from this device. This can't be " +
                 "undone.",
-            confirmText = "Delete all",
+            confirmText = str(R.string.p_delete_all),
             onConfirm = {
                 viewModel.deleteAll()
                 confirmDeleteAll = false
@@ -199,7 +201,7 @@ private fun CaptureButton(waiting: Boolean, onClick: () -> Unit) {
         if (waiting) {
             AppLoader(size = 18.dp, color = AppTheme.colors.onAccent, strokeWidth = 2.dp)
         } else {
-            Text("Capture", color = AppTheme.colors.onAccent, fontWeight = FontWeight.SemiBold)
+            Text(str(R.string.p_capture), color = AppTheme.colors.onAccent, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -216,7 +218,7 @@ internal fun shotCaption(millis: Long, nowMillis: Long = System.currentTimeMilli
         shot.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)
     val time = SimpleDateFormat("h:mm a", locale).format(Date(millis))
     return when {
-        sameDay -> "Today $time"
+        sameDay -> str(R.string.p_today_x, time)
         nowMillis - millis in 0 until WEEK_MS -> "${SimpleDateFormat("EEE", locale).format(Date(millis))} $time"
         else -> "${SimpleDateFormat("d MMM", locale).format(Date(millis))} $time"
     }
@@ -238,7 +240,7 @@ private fun Thumbnail(shot: LocalShot, onClick: () -> Unit) {
         ) {
             AsyncImage(
                 model = shot.file,
-                contentDescription = "Screenshot from $caption",
+                contentDescription = str(R.string.p_screenshot_from_x, caption),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )

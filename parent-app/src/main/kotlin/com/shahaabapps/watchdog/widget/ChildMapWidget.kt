@@ -37,6 +37,7 @@ import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
 import androidx.glance.unit.ColorProvider as FixedColor
@@ -87,7 +88,7 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
         if (map != null) {
             Image(
                 provider = ImageProvider(map),
-                contentDescription = child?.let { "Map of where ${it.name} was last seen" } ?: "Map",
+                contentDescription = child?.let { str(R.string.p_map_of_where_x_was_last_seen, it.name) } ?: str(R.string.p_map),
                 contentScale = ContentScale.Crop,
                 modifier = GlanceModifier.fillMaxSize(),
             )
@@ -103,7 +104,10 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
                             modifier = GlanceModifier
                                 .size(48.dp)
                                 .clickable(actionRunCallback<SelectChildAction>(actionParametersOf(SelectChildAction.CHILD to k.id)))
-                                .semantics { contentDescription = if (k.id == child?.id) "${k.name}, shown" else "Show ${k.name}" },
+                                .semantics { contentDescription = if (k.id == child?.id) str(
+                                    R.string.p_x_shown,
+                                    k.name,
+                                ) else str(R.string.p_show_x, k.name) },
                             contentAlignment = Alignment.Center,
                         ) {
                             Avatar(k.name, k.kidKey, 32, ring = k.id == child?.id, dim = k.id != child?.id)
@@ -116,7 +120,7 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
                     else -> {
                         Spacer(GlanceModifier.width(8.dp))
                         Text(
-                            "WATCH DOG",
+                            str(R.string.p_watch_dog),
                             modifier = GlanceModifier.background(ImageProvider(R.drawable.widget_glass_pill)).padding(
                                 horizontal = 10.dp,
                                 vertical = 5.dp,
@@ -129,7 +133,7 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
                 if (!narrow) {
                     IconButton(
                         R.drawable.ic_widget_refresh,
-                        "Refresh",
+                        str(R.string.p_refresh),
                         actionRunCallback<RefreshAction>(),
                         White,
                         R.drawable.widget_glass_circle,
@@ -138,7 +142,7 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
                 }
                 if (kids.size > 1 && !pickers) {
                     IconButton(
-                        R.drawable.ic_widget_chevron_right, "Show next child", actionRunCallback<NextChildAction>(),
+                        R.drawable.ic_widget_chevron_right, str(R.string.p_show_next_child), actionRunCallback<NextChildAction>(),
                         White, R.drawable.widget_glass_circle, if (narrow) 28 else 34,
                     )
                 }
@@ -158,12 +162,12 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
             ) {
                 when {
                     !snapshot.signedIn -> Text(
-                        "Open Okiddo to sign in",
+                        str(R.string.p_open_okiddo_to_sign_in),
                         style = TextStyle(color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold),
                         maxLines = 2,
                     )
                     child == null -> Text(
-                        "No children linked yet",
+                        str(R.string.p_no_children_linked_yet),
                         style = TextStyle(color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold),
                         maxLines = 2,
                     )
@@ -198,7 +202,9 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
                         }
                         if (!narrow && child.batteryPercent > 0) Battery(child)
                         if (!narrow) {
-                            IconButton(R.drawable.ic_widget_chevron_right, "Open map", openMap, White, R.drawable.widget_glass_circle, 30)
+                            IconButton(R.drawable.ic_widget_chevron_right, str(
+                                R.string.p_open_map,
+                            ), openMap, White, R.drawable.widget_glass_circle, 30)
                         }
                     }
                 }

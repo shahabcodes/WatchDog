@@ -22,9 +22,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.OkSkyPage
 import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.QrImageDecoder
 import com.shahaabapps.watchdog.feature.dashboard.VerifyState
@@ -75,8 +77,8 @@ internal fun VerifyConnectionScreen(
     DisposableEffect(Unit) { onDispose { viewModel.clearVerifyState() } }
 
     OkSkyPage(
-        title = "Check the connection",
-        subtitle = "On the child's phone, open Okiddo Kids, Me, Settings, Secure code. Then scan it here.",
+        title = str(R.string.p_check_the_connection),
+        subtitle = str(R.string.p_on_the_childs_phone_open_okiddo_2),
         onBack = onBack,
     ) {
         (verifyState as? VerifyState.Error)?.let {
@@ -88,7 +90,7 @@ internal fun VerifyConnectionScreen(
             onDecoded = { viewModel.verifyKeyFromQr(it, expectedChildId = childId) },
         )
         OkSoftButton(
-            "Pick a screenshot of the code",
+            str(R.string.p_pick_a_screenshot_of_the_code),
             onClick = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         )
 
@@ -97,20 +99,20 @@ internal fun VerifyConnectionScreen(
         // to share the key again, without a scan.
         val reconcileBusy by viewModel.reconcileBusy.collectAsStateWithLifecycle()
         Text(
-            "Place or history stuck on \u201cunknown\u201d?",
+            str(R.string.p_place_or_history_stuck_on_unknown),
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = Spacing.sm),
         )
         OkSoftButton(
-            if (reconcileBusy) "Reconnecting\u2026" else "Connect again",
+            if (reconcileBusy) str(R.string.p_reconnecting) else str(R.string.p_connect_again),
             onClick = { viewModel.reconcileSecureLink(childId) },
             enabled = !reconcileBusy,
         )
         if (reconcileBusy) {
             Text(
-                "Asked the child's phone to share its key again. If it is online, the place comes back in a moment.",
+                str(R.string.p_asked_the_childs_phone_to_share),
                 style = OkType.small,
                 color = AppTheme.colors.secondaryLabel,
                 textAlign = TextAlign.Center,

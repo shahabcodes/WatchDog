@@ -22,7 +22,15 @@ internal class Solid(path: String) : IconPart(path)
 
 /** Builds a 24 dp icon from [parts], drawn in black so `Icon(tint = …)` colours it. */
 internal fun okIcon(name: String, vararg parts: IconPart): ImageVector =
-    ImageVector.Builder(name, SIZE.dp, SIZE.dp, SIZE, SIZE).apply {
+    ImageVector.Builder(
+        name = name,
+        defaultWidth = SIZE.dp,
+        defaultHeight = SIZE.dp,
+        viewportWidth = SIZE,
+        viewportHeight = SIZE,
+        // Back and Next point the other way in a right-to-left language.
+        autoMirror = name in MIRRORED,
+    ).apply {
         parts.forEach { part ->
             addPath(
                 pathData = addPathNodes(part.path),
@@ -39,6 +47,7 @@ internal fun okIcon(name: String, vararg parts: IconPart): ImageVector =
         }
     }.build()
 
+private val MIRRORED = setOf("Back", "Next")
 private const val SIZE = 24f
 private const val STROKE = 2f
 private const val SOFT_FILL = 0.16f

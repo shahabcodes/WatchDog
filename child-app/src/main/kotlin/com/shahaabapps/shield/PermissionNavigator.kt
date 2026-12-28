@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.enforcement.DeviceAdmin
 
 /** Maps a requested permission to the exact settings screen that grants it. */
@@ -49,7 +50,7 @@ object PermissionNavigator {
         "notifications" -> "Notifications for Okiddo Kids"
         "battery" -> "Unrestricted battery for Okiddo Kids"
         "fullScreenAlarm" -> "Full-screen alarm for Okiddo Kids"
-        "storage" -> "File access for Okiddo Kids (to block app installs)"
-        else -> "the requested permission"
+        "storage" -> str(R.string.k_file_access_for_okiddo_kids_to)
+        else -> str(R.string.k_the_requested_permission)
     }
 }

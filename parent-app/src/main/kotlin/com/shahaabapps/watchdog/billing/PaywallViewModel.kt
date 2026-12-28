@@ -4,6 +4,8 @@ import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,8 +48,8 @@ class PaywallViewModel @Inject constructor(
                 _busy.value = false
                 _message.value = when (billing.status.value) {
                     SubStatus.ACTIVE -> null
-                    SubStatus.NONE -> "No subscription was found for the Google account on this phone."
-                    SubStatus.UNKNOWN -> "Couldn't reach Google Play. Check your connection and try again."
+                    SubStatus.NONE -> str(R.string.p_no_subscription_was_found_for_the)
+                    SubStatus.UNKNOWN -> str(R.string.p_couldnt_reach_google_play_check)
                 }
             }
         }
@@ -57,7 +59,7 @@ class PaywallViewModel @Inject constructor(
         viewModelScope.launch {
             _message.value = null
             if (!billing.subscribe(activity, authRepository.currentUserIdOrNull())) {
-                _message.value = "Couldn't open Google Play. Check your connection and try again."
+                _message.value = str(R.string.p_couldnt_open_google_play_check)
             }
         }
     }

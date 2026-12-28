@@ -16,6 +16,8 @@ import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.widget.WidgetRefreshWorker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -93,8 +95,8 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         val pkg = validPackageOrNull(data["package"]) ?: return
         WatchdogNotifications.showNewAppNotification(
             this, childId, pkg,
-            data["title"]?.ifBlank { null } ?: "New app on your child's phone",
-            data["body"]?.ifBlank { null } ?: "Tap to review it.",
+            data["title"]?.ifBlank { null } ?: str(R.string.p_new_app_on_your_childs_phone),
+            data["body"]?.ifBlank { null } ?: str(R.string.p_tap_to_review_it),
         )
         WidgetRefreshWorker.refreshNow(this)
     }
@@ -107,8 +109,8 @@ class WatchdogMessagingService : FirebaseMessagingService() {
 
     private fun handleChildLockPush(data: Map<String, String>) {
         val childId = data["childId"]?.ifBlank { null } ?: return
-        val title = data["title"]?.ifBlank { null } ?: "A restriction was added"
-        val body = data["body"]?.ifBlank { null } ?: "Tap to see it. Only you can remove it."
+        val title = data["title"]?.ifBlank { null } ?: str(R.string.p_a_restriction_was_added)
+        val body = data["body"]?.ifBlank { null } ?: str(R.string.p_tap_to_see_it_only_you_can_remove)
         WatchdogNotifications.showChildLockNotification(this, childId, title, body)
     }
 
@@ -117,7 +119,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         WidgetRefreshWorker.refreshNow(this)
         // Foreground messages (and other data-only messages) land here; post manually.
         val notif = message.notification
-        val title = notif?.title ?: message.data["title"] ?: "Okiddo"
+        val title = notif?.title ?: message.data["title"] ?: str(R.string.p_okiddo)
         val body = notif?.body ?: message.data["body"] ?: return
         WatchdogNotifications.showNotification(this, title, body)
     }
@@ -170,7 +172,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
     private fun handleGeofencePush(data: Map<String, String>) {
         val childId = data["childId"] ?: return
         val eventId = data["eventId"] ?: return
-        val childName = data["childName"]?.ifBlank { null } ?: "Your child"
+        val childName = data["childName"]?.ifBlank { null } ?: str(R.string.p_your_child)
         val left = data["transition"] == "EXIT"
         scope.launch {
             val event = runCatching { geofenceRepository.getEvent(childId, eventId) }.getOrNull()
@@ -189,7 +191,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                             .firstOrNull { it.id == id }?.name?.ifBlank { null }
                     }.getOrNull()
                 }
-                ?: "a saved place"
+                ?: str(R.string.p_a_saved_place)
             val (title, body) = geofencePushText(childName, left, place)
             WatchdogNotifications.showNotification(this@WatchdogMessagingService, title, body)
         }
@@ -198,7 +200,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
     private fun handleBlockAttemptPush(data: Map<String, String>) {
         val childId = data["childId"]?.ifBlank { null } ?: return
         val eventId = data["eventId"]?.ifBlank { null } ?: return
-        val childName = data["childName"]?.ifBlank { null } ?: "Your child"
+        val childName = data["childName"]?.ifBlank { null } ?: str(R.string.p_your_child)
         scope.launch {
             // getEvent warms the reader key first (a cold push process has none).
             val attempt = runCatching { blockAttemptRepository.getEvent(childId, eventId) }.getOrNull()
@@ -222,7 +224,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                 asked -> Unit
                 attempt == null || label == null -> WatchdogNotifications.showBlockAttemptNotification(
                     this@WatchdogMessagingService, childId, null, eventId,
-                    "$childName tried to open a closed app", "Tap to see their app rules.",
+                    str(R.string.p_x_tried_to_open_a_closed_app, childName), str(R.string.p_tap_to_see_their_app_rules),
                 )
                 else -> {
                     val (title, body) = blockAttemptPushText(childName, label, attempt.reason, attempt.count)

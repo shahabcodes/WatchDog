@@ -1,36 +1,38 @@
 package com.shahaabapps.watchdog.feature.overview
 
 import com.shahaabapps.core.model.TrackingMode
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 
 /** How many restriction names the "Added on the phone" row lists before "and more". */
 private const val LOCKS_LISTED = 2
 
 /** Title of the "Added on the phone" row, e.g. "2 restrictions added in Shield". */
 internal fun addedLocksTitle(count: Int): String =
-    if (count == 1) "1 restriction added in Okiddo Kids" else "$count restrictions added in Okiddo Kids"
+    if (count == 1) str(R.string.p_t_1_restriction_added_in_okiddo_kids) else str(R.string.p_x_restrictions_added_in_okiddo, count)
 
 /** Subtitle of the "Added on the phone" row: the first restriction names, then who can remove them. */
 internal fun addedLocksSubtitle(names: List<String>): String =
     names.take(LOCKS_LISTED).joinToString(", ") +
         (if (names.size > LOCKS_LISTED) " and more" else "") +
-        if (names.size == 1) ". Only you can remove it." else ". Only you can remove them."
+        if (names.size == 1) str(R.string.p_only_you_can_remove_it) else str(R.string.p_only_you_can_remove_them)
 
 /** One-line summary on the Dashboard's "Phone details" row: battery, tracking mode and permissions. */
 internal fun phoneDetailsSummary(batteryPercent: Int, charging: Boolean, trackingMode: TrackingMode, missingPerms: Int): String =
     buildList {
-        if (batteryPercent > 0) add("$batteryPercent% battery" + if (charging) ", charging" else "")
+        if (batteryPercent > 0) add("$batteryPercent% battery" + if (charging) str(R.string.p_charging_2) else "")
         add(trackingLabel(trackingMode) + " tracking")
         add(
             when (missingPerms) {
                 0 -> "permissions OK"
-                1 -> "1 permission missing"
-                else -> "$missingPerms permissions missing"
+                1 -> str(R.string.p_t_1_permission_missing)
+                else -> str(R.string.p_x_permissions_missing, missingPerms)
             },
         )
     }.joinToString(" · ")
 
 private fun trackingLabel(mode: TrackingMode): String = when (mode) {
-    TrackingMode.SAVER -> "Saver"
-    TrackingMode.ADAPTIVE -> "Balanced"
-    TrackingMode.HIGH -> "High"
+    TrackingMode.SAVER -> str(R.string.p_saver)
+    TrackingMode.ADAPTIVE -> str(R.string.p_balanced)
+    TrackingMode.HIGH -> str(R.string.p_high)
 }

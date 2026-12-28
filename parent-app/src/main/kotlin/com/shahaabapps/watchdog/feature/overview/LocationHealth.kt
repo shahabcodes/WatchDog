@@ -25,8 +25,10 @@ import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.model.LocationStatus
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 import com.shahaabapps.watchdog.util.MINUTE_MS
@@ -63,7 +65,7 @@ internal fun locationHealth(
     // Secondary heuristic hints from the reported device state (what to fix).
     val hints = buildList {
         if (!online && status == null) {
-            add("Device looks offline — last seen ${healthAgo(lastSeenMillis, now)}. It may be off or without internet.")
+            add(str(R.string.p_device_looks_offline_last_seen_x, healthAgo(lastSeenMillis, now)))
         }
         perms?.let { addAll(permissionHints(it, skipPermissionRows)) }
         // Fallback when there's no exact report yet (e.g. child on an older build).
@@ -78,31 +80,28 @@ internal fun locationHealth(
 /** The location service isn't running, or can't: why, from its own report. */
 private fun serviceCause(s: LocationStatus, now: Long): String? = when {
     s.state == "no_permission" ->
-        "Okiddo Kids doesn't have location permission on the device, so it can't get a fix."
+        str(R.string.p_okiddo_kids_doesnt_have_location)
     s.state == "stopped_app_removed" ->
-        "Okiddo Kids' location service was stopped ${healthAgo(s.updatedAtMillis, now)} because the app was swiped away from recent " +
-            "apps."
+        str(R.string.p_okiddo_kids_location_service_was, healthAgo(s.updatedAtMillis, now))
     s.state == "stopped" ->
-        "Okiddo Kids' location service stopped ${healthAgo(s.updatedAtMillis, now)}."
+        str(R.string.p_okiddo_kids_location_service, healthAgo(s.updatedAtMillis, now))
     now - s.updatedAtMillis > SERVICE_STALE_MS ->
-        "Okiddo Kids' location service stopped running ${healthAgo(s.updatedAtMillis, now)} — it was likely closed or killed by the " +
-            "system (battery optimization / task-killer)."
+        str(R.string.p_okiddo_kids_location_service_2, healthAgo(s.updatedAtMillis, now))
     else -> null
 }
 
 /** The service runs: what its last fix did (rejected, unsent, stale or fine). */
 private fun fixCause(s: LocationStatus, locationTimestampMillis: Long, now: Long): String? = when {
     s.lastOutcome == "rejected_mock" ->
-        "Okiddo Kids is ignoring fake locations: a mock-GPS app on the phone is feeding made-up positions."
+        str(R.string.p_okiddo_kids_is_ignoring_fake)
     s.lastOutcome == "write_failed" ->
-        "Okiddo Kids has a location fix but can't send it to you — a network or write error. Check the child's internet."
+        str(R.string.p_okiddo_kids_has_a_location_fix_but)
     s.lastOutcome == "rejected_low_accuracy" && (now - s.lastPublishMillis) > FIX_STALE_MS ->
-        "Okiddo Kids is getting locations but they're too rough to trust (last within about ${s.lastAccuracyMeters.toInt()} m) — " +
-            "usually weak signal indoors or power-saving GPS."
+        str(R.string.p_okiddo_kids_is_getting_locations, s.lastAccuracyMeters.toInt())
     s.lastFixMillis > 0 && (now - s.lastFixMillis) > FIX_STALE_MS ->
         staleFixCause(s.lastFixMillis, locationTimestampMillis, now)
     s.lastPublishMillis > 0 && (now - s.lastPublishMillis) <= FIX_STALE_MS ->
-        "Location is updating normally — last sent ${healthAgo(s.lastPublishMillis, now)}."
+        str(R.string.p_location_is_updating_normally_last, healthAgo(s.lastPublishMillis, now))
     else -> null
 }
 
@@ -112,13 +111,12 @@ private fun fixCause(s: LocationStatus, locationTimestampMillis: Long, now: Long
  * card don't read as a contradiction.
  */
 private fun staleFixCause(lastFixMillis: Long, locationTimestampMillis: Long, now: Long): String {
-    val precise = "Okiddo Kids is running, but the phone's last precise location was ${healthAgo(lastFixMillis, now)}"
+    val precise = str(R.string.p_okiddo_kids_is_running_but_the, healthAgo(lastFixMillis, now))
     val newerOnMap = locationTimestampMillis > lastFixMillis + MINUTE_MS
     return if (newerOnMap) {
-        "$precise; the map shows a rougher network location from ${healthAgo(locationTimestampMillis, now)}. Location (GPS) " +
-            "may be off, or the signal blocked."
+        str(R.string.p_x_the_map_shows_a_rougher_network, precise, healthAgo(locationTimestampMillis, now))
     } else {
-        "$precise. Location (GPS) may be off, or the signal blocked."
+        str(R.string.p_x_location_gps_may_be_off_or_the, precise)
     }
 }
 
@@ -126,7 +124,7 @@ private fun staleFixCause(lastFixMillis: Long, locationTimestampMillis: Long, no
 private fun staleFixHint(online: Boolean, locationTimestampMillis: Long, now: Long): String? {
     val fixAge = if (locationTimestampMillis > 0) now - locationTimestampMillis else -1L
     return if (online && fixAge > FIX_STALE_MS) {
-        "The phone is online, but location last updated ${healthAgo(locationTimestampMillis, now)}."
+        str(R.string.p_the_phone_is_online_but_location, healthAgo(locationTimestampMillis, now))
     } else {
         null
     }
@@ -138,11 +136,11 @@ private fun staleFixHint(online: Boolean, locationTimestampMillis: Long, now: Lo
  * Request button.
  */
 private fun permissionHints(p: DevicePermissions, skipPermissionRows: Boolean): List<String> = buildList {
-    if (p.locationServicesOff) add("Location (GPS) is turned off on the device.")
+    if (p.locationServicesOff) add(str(R.string.p_location_gps_is_turned_off_on_the))
     if (!p.locationAlways && !skipPermissionRows) add(LOCATION_ALWAYS_HINT)
-    if (p.powerSaveMode) add("Battery saver is on, so it can pause background location.")
+    if (p.powerSaveMode) add(str(R.string.p_battery_saver_is_on_so_it_can))
     if (!p.batteryUnrestricted && !skipPermissionRows) add(BATTERY_HINT)
-    if (p.backgroundRestricted) add("Background activity is restricted for Okiddo Kids.")
+    if (p.backgroundRestricted) add(str(R.string.p_background_activity_is_restricted))
 }
 
 private const val LOCATION_ALWAYS_HINT = "Location isn't allowed “all the time”, so it can't update in the background."
@@ -177,21 +175,19 @@ internal fun LocationHealthCard(
                 return@Column
             }
             when {
-                healthy -> HealthRow(ok = true, text = exact ?: "Location is updating normally.")
+                healthy -> HealthRow(ok = true, text = exact ?: str(R.string.p_location_is_updating_normally))
                 exact != null -> HealthRow(ok = false, text = exact)
-                hints.isEmpty() && status == null -> HealthRow(ok = true, text = "Waiting for the device to report its status…")
-                hints.isEmpty() -> HealthRow(ok = true, text = "Location is updating normally.")
+                hints.isEmpty() && status == null -> HealthRow(ok = true, text = str(R.string.p_waiting_for_the_device_to_report))
+                hints.isEmpty() -> HealthRow(ok = true, text = str(R.string.p_location_is_updating_normally))
                 else -> {} // only hints below
             }
             if (!healthy) hints.forEach { HealthRow(ok = false, text = it) }
             if (permissionRowsMissing) {
-                HealthRow(ok = false, text = "Some settings can stop location updates. Ask for them under Permissions below.")
+                HealthRow(ok = false, text = str(R.string.p_some_settings_can_stop_location))
             }
             if (!healthy && (exact != null || hints.isNotEmpty())) {
                 Text(
-                    "Fix on the child's phone: open Okiddo Kids, allow location “all the time”, turn off battery saver, and set Okiddo " +
-                        "Kids to " +
-                        "unrestricted battery.",
+                    str(R.string.p_fix_on_the_childs_phone_open),
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.padding(top = 2.dp),
@@ -208,14 +204,14 @@ private fun LocationHealthSummary(healthy: Boolean, exact: String?, hints: List<
     problems.firstOrNull()?.let { HealthRow(ok = false, text = it) }
     if (problems.size > 1) {
         Text(
-            if (problems.size == 2) "And 1 more problem" else "And ${problems.size - 1} more problems",
+            if (problems.size == 2) str(R.string.p_and_1_more_problem) else str(R.string.p_and_x_more_problems, problems.size - 1),
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(start = 20.dp + Spacing.md),
         )
     }
     Text(
-        "See what to fix",
+        str(R.string.p_see_what_to_fix),
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Bold,
         color = AppTheme.colors.accent,
@@ -250,14 +246,14 @@ private fun HealthRow(ok: Boolean, text: String) {
  * bare "50m" read as 50 metres on a card about location.
  */
 internal fun healthAgo(millis: Long, now: Long = System.currentTimeMillis()): String {
-    if (millis <= 0) return "a while ago"
+    if (millis <= 0) return str(R.string.p_a_while_ago)
     val diff = now - millis
     val mins = diff / MINUTE_MS
     return when {
         mins < 1 -> "just now"
-        mins < MINUTES_PER_HOUR -> "$mins min ago"
-        mins < MINUTES_PER_DAY -> "${mins / MINUTES_PER_HOUR} hr ago"
-        mins < 2 * MINUTES_PER_DAY -> "1 day ago"
-        else -> "${mins / MINUTES_PER_DAY} days ago"
+        mins < MINUTES_PER_HOUR -> str(R.string.p_x_min_ago, mins)
+        mins < MINUTES_PER_DAY -> str(R.string.p_x_hr_ago, mins / MINUTES_PER_HOUR)
+        mins < 2 * MINUTES_PER_DAY -> str(R.string.p_t_1_day_ago)
+        else -> str(R.string.p_x_days_ago, mins / MINUTES_PER_DAY)
     }
 }

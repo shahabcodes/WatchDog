@@ -44,7 +44,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.ask.askedAgo
 import com.shahaabapps.shield.ui.TextThenAction
 
@@ -56,9 +58,9 @@ private val CHIP: Color @Composable get() = kidColors.chip
 private val TRACK: Color @Composable get() = kidColors.track
 
 private enum class MyAppsList(val label: String, val empty: String, val icon: ImageVector) {
-    BLOCKED("Closed", "No apps are closed.", Icons.Filled.Block),
-    LIMITS("Has limits", "No apps have a time limit or set hours.", Icons.Filled.Schedule),
-    SUPERVISED("With screenshots", "No apps have screenshots on.", Icons.Filled.Visibility),
+    BLOCKED(str(R.string.k_closed), str(R.string.k_no_apps_are_closed), Icons.Filled.Block),
+    LIMITS(str(R.string.k_has_limits), str(R.string.k_no_apps_have_a_time_limit_or_set), Icons.Filled.Schedule),
+    SUPERVISED(str(R.string.k_with_screenshots), str(R.string.k_no_apps_have_screenshots_on), Icons.Filled.Visibility),
 }
 
 /** "My apps": which apps the parent blocked, gave limits to or supervises, and why. */
@@ -80,7 +82,7 @@ internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
             .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 16.dp + LocalKidMenuInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("My apps", color = NAVY, style = OkType.pageTitle)
+        Text(str(R.string.k_my_apps), color = NAVY, style = OkType.pageTitle)
         Row(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(TRACK).padding(4.dp).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -91,13 +93,13 @@ internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
         }
         if (list == MyAppsList.SUPERVISED && apps.isNotEmpty()) {
             Text(
-                "These apps work, but your parent can see screenshots of them, taken at random moments while you use them.",
+                str(R.string.k_these_apps_work_but_your_parent),
                 color = MUTED, fontSize = 13.sp,
             )
         }
         if (state.loading) {
             // Not loaded yet: say so, never "No apps are blocked." (the asks live on the real rows).
-            KidLoadingCard("Loading your apps…")
+            KidLoadingCard(str(R.string.k_loading_your_apps))
         } else if (apps.isEmpty()) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -142,7 +144,7 @@ internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
                             }
                         },
                         action = if (list == MyAppsList.LIMITS && askable && !waiting) {
-                            { AskChip("Ask for any time") { viewModel.askLiftHours(app) } }
+                            { AskChip(str(R.string.k_ask_for_any_time)) { viewModel.askLiftHours(app) } }
                         } else {
                             null
                         },
@@ -155,20 +157,20 @@ internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        AskChip("Ask to allow it") { viewModel.askAllow(app) }
-                        AskChip("Ask to use it with screenshots") { viewModel.askSupervised(app) }
+                        AskChip(str(R.string.k_ask_to_allow_it)) { viewModel.askAllow(app) }
+                        AskChip(str(R.string.k_ask_to_use_it_with_screenshots)) { viewModel.askSupervised(app) }
                     }
                 }
                 if (askable && waiting) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "${askedAgo(app.askedAtMillis)} · waiting for your parent",
+                            str(R.string.k_x_waiting_for_your_parent, askedAgo(app.askedAtMillis)),
                             color = MUTED,
                             fontSize = 12.sp,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            "Cancel",
+                            str(R.string.k_cancel),
                             color = NAVY2,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
@@ -179,19 +181,19 @@ internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
                         )
                     }
                 } else if (askable && app.notNow) {
-                    Text("Your parent said not now. You can ask again later.", color = MUTED, fontSize = 12.sp)
+                    Text(str(R.string.k_your_parent_said_not_now_you_can), color = MUTED, fontSize = 12.sp)
                 }
             }
         }
         if (list == MyAppsList.LIMITS && apps.any { it.hasHours }) {
             Text(
-                "\"Ask for any time\" asks your parent to let you use the app at any hour (any daily limit stays).",
+                str(R.string.k_ask_for_any_time_asks_your_parent),
                 color = MUTED, fontSize = 12.sp,
             )
         }
         if (list == MyAppsList.BLOCKED && apps.isNotEmpty()) {
             Text(
-                "\"Ask to use it with screenshots\" asks your parent to let you use the app while they see screenshots of it.",
+                str(R.string.k_ask_to_use_it_with_screenshots_2),
                 color = MUTED, fontSize = 12.sp,
             )
         }

@@ -21,8 +21,10 @@ import com.shahaabapps.core.firebase.child.ParentInfo
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.ConfirmDialog
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 
 /** Who supervises a child, with a way to ask its phone to remove another parent. */
@@ -37,18 +39,17 @@ internal fun ParentsDialog(
     confirm?.let { p ->
         ConfirmDialog(
             title = "Remove ${p.email.ifBlank { "this parent" }}?",
-            message = "${state.childName}'s phone will be asked to approve. Only then does this account stop " +
-                "seeing ${state.childName}'s location and activity. Every parent is told.",
-            confirmText = "Ask to remove",
+            message = str(R.string.p_x_s_phone_will_be_asked_to_approve, state.childName, state.childName),
+            confirmText = str(R.string.p_ask_to_remove),
             onConfirm = { onRemove(p.uid); confirm = null },
             onDismiss = { confirm = null },
         )
     }
     AppDialog(
         onDismiss = onDismiss,
-        title = "Parents of ${state.childName}",
+        title = str(R.string.p_parents_of_x, state.childName),
         icon = Icons.Filled.People,
-        dismissText = "Close",
+        dismissText = str(R.string.p_close),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             val parents = state.parents
@@ -59,13 +60,13 @@ internal fun ParentsDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                p.email.ifBlank { "A parent account" } + if (p.uid == myUid) " (you)" else "",
+                                p.email.ifBlank { str(R.string.p_a_parent_account) } + if (p.uid == myUid) " (you)" else "",
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             if (p.uid in state.pendingRemovals) {
                                 Text(
-                                    "Removal waiting for approval on ${state.childName}'s phone",
+                                    str(R.string.p_removal_waiting_for_approval_on_x, state.childName),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = AppTheme.colors.secondaryLabel,
                                 )
@@ -73,7 +74,7 @@ internal fun ParentsDialog(
                         }
                         if (p.uid != myUid && p.uid !in state.pendingRemovals) {
                             TextButton(enabled = !state.busy, onClick = { confirm = p }) {
-                                Text("Remove", color = AppTheme.colors.destructive)
+                                Text(str(R.string.p_remove), color = AppTheme.colors.destructive)
                             }
                         }
                     }

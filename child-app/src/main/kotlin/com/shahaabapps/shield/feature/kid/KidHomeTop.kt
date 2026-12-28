@@ -33,10 +33,12 @@ import com.shahaabapps.core.ui.components.LocalChildCharacters
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.OkRoundButton
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.ui.isAppDark
 import kotlin.math.absoluteValue
 
@@ -50,9 +52,9 @@ private const val EVENING = 17
 /** "Good morning", "Good afternoon" or "Good evening" for [hour], with the child's name when there is one. */
 internal fun kidGreeting(hour: Int, name: String): String {
     val part = when (hour) {
-        in MORNING until NOON -> "Good morning"
-        in NOON until EVENING -> "Good afternoon"
-        else -> "Good evening"
+        in MORNING until NOON -> str(R.string.k_good_morning)
+        in NOON until EVENING -> str(R.string.k_good_afternoon)
+        else -> str(R.string.k_good_evening)
     }
     return if (name.isBlank()) part else "$part, ${name.trim()}"
 }
@@ -75,11 +77,13 @@ internal fun playTime(state: KidUiState, activeFocus: String?): PlayTime {
     val limited = state.apps.filter { it.limitMinutes != null && !it.blocked }
     return when {
         activeFocus != null -> PlayTime(activeFocus, null, null)
-        state.loading -> PlayTime("You can play for", NOT_LOADED, null)
-        limited.isEmpty() -> PlayTime("Screen time today", formatDur(state.totalMinutes), "No daily limits on your apps")
+        state.loading -> PlayTime(str(R.string.k_you_can_play_for), NOT_LOADED, null)
+        limited.isEmpty() -> PlayTime(str(R.string.k_screen_time_today), formatDur(state.totalMinutes), str(
+            R.string.k_no_daily_limits_on_your_apps,
+        ))
         else -> {
             val left = limited.sumOf { ((it.limitMinutes ?: 0) - it.minutes).coerceAtLeast(0) }
-            PlayTime("You can play for", formatDur(left), "${formatDur(state.totalMinutes)} used today")
+            PlayTime(str(R.string.k_you_can_play_for), formatDur(left), str(R.string.k_x_used_today, formatDur(state.totalMinutes)))
         }
     }
 }
@@ -92,10 +96,10 @@ internal fun homeApps(apps: List<KidApp>): List<KidApp> =
 internal fun homeAppLine(app: KidApp, nowMillis: Long): String {
     val limit = app.limitMinutes
     return when {
-        app.allowedUntilMillis > nowMillis -> "Open for now"
-        app.blocked -> "Closed"
-        limit == null -> "Open"
-        app.minutes >= limit -> "Time is up"
+        app.allowedUntilMillis > nowMillis -> str(R.string.k_open_for_now)
+        app.blocked -> str(R.string.k_closed)
+        limit == null -> str(R.string.k_open)
+        app.minutes >= limit -> str(R.string.k_time_is_up)
         else -> "${formatDur(limit - app.minutes)} left"
     }
 }
@@ -134,13 +138,13 @@ internal fun KidHero(greeting: String, look: KidLook, onChangePicture: () -> Uni
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = SHEET_LIFT)
-                    .clickable(role = Role.Button, onClickLabel = "Change my picture", onClick = onChangePicture)
-                    .semantics { contentDescription = "My picture" },
+                    .clickable(role = Role.Button, onClickLabel = str(R.string.k_change_my_picture), onClick = onChangePicture)
+                    .semantics { contentDescription = str(R.string.k_my_picture) },
             )
         }
         OkRoundButton(
             OkIcons.Edit,
-            "Change my picture",
+            str(R.string.k_change_my_picture),
             onChangePicture,
             Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 14.dp, top = 6.dp),
         )
@@ -167,14 +171,14 @@ internal fun HomeApps(apps: List<KidApp>, nowMillis: Long, onAllApps: () -> Unit
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "My apps",
+                str(R.string.k_my_apps),
                 style = OkType.label,
                 fontWeight = OkWeight.Title,
                 color = kidColors.ink,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             Text(
-                "All my rules",
+                str(R.string.k_all_my_rules),
                 style = OkType.small,
                 fontWeight = OkWeight.Label,
                 color = kidColors.accent,
@@ -192,7 +196,7 @@ internal fun HomeApps(apps: List<KidApp>, nowMillis: Long, onAllApps: () -> Unit
                     modifier = Modifier
                         .weight(1f)
                         .clip(Shapes.tile)
-                        .clickable(role = Role.Button, onClickLabel = "See my apps", onClick = onAllApps)
+                        .clickable(role = Role.Button, onClickLabel = str(R.string.k_see_my_apps), onClick = onAllApps)
                         .padding(vertical = 6.dp),
                 ) {
                     AppIcon(base64 = app.iconBase64, label = app.label, size = 52.dp)

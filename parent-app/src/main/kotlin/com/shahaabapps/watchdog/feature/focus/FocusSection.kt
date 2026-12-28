@@ -33,9 +33,11 @@ import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.StatusChip
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 
 /** Compact summary card shown on the dashboard; tap to edit. */
 @Composable
@@ -47,13 +49,13 @@ fun FocusCard(settings: FocusSettings?, onEdit: () -> Unit, zones: ChildZones = 
             FocusSummaryRow(
                 icon = Icons.Filled.Bedtime,
                 tint = BEDTIME_TINT,
-                title = "Bedtime",
+                title = str(R.string.p_bedtime),
                 window = settings?.bedtime,
             )
             FocusSummaryRow(
                 icon = Icons.Filled.School,
                 tint = SCHOOL_TINT,
-                title = "School",
+                title = str(R.string.p_school),
                 window = settings?.school,
             )
         }
@@ -76,16 +78,16 @@ private fun FocusSummaryRow(icon: ImageVector, tint: Color, title: String, windo
             Text(title, style = OkType.label.copy(fontSize = 16.sp), color = MaterialTheme.colorScheme.onSurface)
             Text(
                 when {
-                    window == null -> "Checking…"
+                    window == null -> str(R.string.p_checking)
                     window.enabled -> "${clock(window.startMinute)} – ${clock(window.endMinute)} · ${daysSummary(window.days)}"
-                    else -> "Tap to set a schedule"
+                    else -> str(R.string.p_tap_to_set_a_schedule)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )
         }
         StatusChip(
-            text = when (window?.enabled) { null -> "…"; true -> "On"; false -> "Off" },
+            text = when (window?.enabled) { null -> "…"; true -> str(R.string.p_on); false -> str(R.string.p_off) },
             color = if (window?.enabled == true) AppTheme.colors.success else AppTheme.colors.secondaryLabel,
         )
     }
@@ -98,13 +100,13 @@ private fun ZoneNote(zones: ChildZones, childName: String) {
     val who = childName.ifBlank { "your child" }
     Column {
         Text(
-            "Times are $who's time (${zoneCity(zones.home)})",
+            str(R.string.p_times_are_x_s_time_x, who, zoneCity(zones.home)),
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
         )
         if (zones.away) {
             Text(
-                "$who's phone is on ${zoneCity(zones.phone)} time · tap to change",
+                str(R.string.p_x_s_phone_is_on_x_time_tap_to, who, zoneCity(zones.phone)),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.destructive,
             )

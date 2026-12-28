@@ -42,8 +42,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
 import kotlin.math.roundToInt
 
 /** How far the picture can be zoomed in. */
@@ -97,9 +99,9 @@ fun CropPictureDialog(picture: Bitmap?, onUse: (CropSquare) -> Unit, onCancel: (
         // As tall as its parts, so the buttons sit right under the picture on any screen.
         Column(modifier = Modifier.fillMaxWidth().background(Color.Black)) {
             Column(Modifier.padding(Spacing.lg)) {
-                Text("Move and zoom", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                Text(str(R.string.p_move_and_zoom), color = Color.White, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "Drag the picture and pinch to zoom. The circle is what shows.",
+                    str(R.string.p_drag_the_picture_and_pinch_to_zoom),
                     color = Color.White.copy(alpha = 0.72f),
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -108,7 +110,7 @@ fun CropPictureDialog(picture: Bitmap?, onUse: (CropSquare) -> Unit, onCancel: (
             var frame by remember { mutableFloatStateOf(0f) }
             Box(
                 modifier = Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds()
-                    .semantics { contentDescription = "Picture. Drag to move, pinch to zoom." }
+                    .semantics { contentDescription = str(R.string.p_picture_drag_to_move_pinch_to_zoom) }
                     .pointerInput(picture) {
                         detectTransformGestures { _, pan, zoom, _ ->
                             view = view?.let {
@@ -155,7 +157,7 @@ fun CropPictureDialog(picture: Bitmap?, onUse: (CropSquare) -> Unit, onCancel: (
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onCancel) { Text("Cancel", color = Color.White) }
+                TextButton(onClick = onCancel) { Text(str(R.string.p_cancel), color = Color.White) }
                 Button(
                     onClick = { view?.let { onUse(it.square()) } },
                     enabled = view != null,
@@ -163,7 +165,7 @@ fun CropPictureDialog(picture: Bitmap?, onUse: (CropSquare) -> Unit, onCancel: (
                         containerColor = AppTheme.colors.gold,
                         contentColor = AppTheme.colors.onGold,
                     ),
-                ) { Text("Use picture") }
+                ) { Text(str(R.string.p_use_picture)) }
             }
         }
     }

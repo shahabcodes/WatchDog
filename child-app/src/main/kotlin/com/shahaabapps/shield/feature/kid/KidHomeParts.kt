@@ -38,6 +38,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.FocusWindow
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.profile.ProfileViewModel
 import com.shahaabapps.shield.minuteOfDay
 import java.time.LocalDateTime
@@ -63,8 +65,8 @@ internal fun NotNowNote(what: String) {
         Icon(Icons.Filled.Schedule, contentDescription = null, tint = NAVY2, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Column {
-            Text("Not right now", color = NAVY, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text("Your parent said not now when you asked $what. You can ask again later.", color = MUTED, fontSize = 13.sp)
+            Text(str(R.string.k_not_right_now), color = NAVY, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(str(R.string.k_your_parent_said_not_now_when_you, what), color = MUTED, fontSize = 13.sp)
         }
     }
 }
@@ -118,11 +120,11 @@ internal fun activeFocusLabel(focus: FocusSettings): String? {
     val iso = now.dayOfWeek.value
     fun on(w: FocusWindow) = w.activeAt(minute, iso)
     return when {
-        focus.closedAt(System.currentTimeMillis()) -> "Your parent closed your apps for now"
-        on(focus.school) -> "School focus time is on right now"
-        on(focus.bedtime) -> "Bedtime is on — wind down"
-        focus.schoolTimes.any(::on) -> "School focus time is on right now"
-        focus.quietTimes.any(::on) -> "Your quiet time is on — wind down"
+        focus.closedAt(System.currentTimeMillis()) -> str(R.string.k_your_parent_closed_your_apps_for)
+        on(focus.school) -> str(R.string.k_school_focus_time_is_on_right_now)
+        on(focus.bedtime) -> str(R.string.k_bedtime_is_on_wind_down)
+        focus.schoolTimes.any(::on) -> str(R.string.k_school_focus_time_is_on_right_now)
+        focus.quietTimes.any(::on) -> str(R.string.k_your_quiet_time_is_on_wind_down)
         else -> null
     }
 }
@@ -135,12 +137,12 @@ internal fun NameCard(viewModel: ProfileViewModel = hiltViewModel()) {
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("What's your name?", color = NAVY, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        Text("So your parent sees who this phone belongs to.", color = MUTED, fontSize = 13.sp)
+        Text(str(R.string.k_whats_your_name), color = NAVY, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text(str(R.string.k_so_your_parent_sees_who_this_phone), color = MUTED, fontSize = 13.sp)
         OutlinedTextField(
             value = ui.name,
             onValueChange = viewModel::onNameChange,
-            placeholder = { Text("Your first name") },
+            placeholder = { Text(str(R.string.k_your_first_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -153,7 +155,7 @@ internal fun NameCard(viewModel: ProfileViewModel = hiltViewModel()) {
             contentAlignment = Alignment.Center,
         ) {
             // The page colour, not white: in dark mode the button is near-white.
-            Text(if (ui.isSaving) "Saving…" else "Save", color = kidColors.bg, fontWeight = FontWeight.Bold)
+            Text(if (ui.isSaving) str(R.string.k_saving) else str(R.string.k_save), color = kidColors.bg, fontWeight = FontWeight.Bold)
         }
     }
 }

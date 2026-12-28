@@ -38,12 +38,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.OkRoundButton
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
@@ -88,9 +90,9 @@ internal fun AppsList(
         AppsHeader(state, child, embedded, actions)
         AppsControls(state, child, actions)
         when {
-            state.loading -> PawLoading(label = "Loading apps…", modifier = Modifier.padding(top = Spacing.xl))
+            state.loading -> PawLoading(label = str(R.string.p_loading_apps), modifier = Modifier.padding(top = Spacing.xl))
             // "Blocked" (or another filter) before the rules are here: not "No blocked apps".
-            state.listLoading -> PawLoading(label = "Loading rules…", modifier = Modifier.padding(top = Spacing.xl))
+            state.listLoading -> PawLoading(label = str(R.string.p_loading_rules), modifier = Modifier.padding(top = Spacing.xl))
             state.rows.isEmpty() -> EmptyApps(
                 filter = state.filter,
                 query = state.query,
@@ -109,17 +111,17 @@ private fun AppsHeader(state: UsageUiState, child: ChildLabel?, embedded: Boolea
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (!embedded) {
-                OkRoundButton(OkIcons.Back, "Back", actions.onBack, Modifier.padding(end = Spacing.md))
+                OkRoundButton(OkIcons.Back, str(R.string.p_back), actions.onBack, Modifier.padding(end = Spacing.md))
             }
             // Rules are per child: the title says whose apps these are to a screen reader,
             // the row under it to the eye.
             Text(
-                "Apps",
+                str(R.string.p_apps),
                 style = OkType.pageTitle,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f).semantics {
                     heading()
-                    contentDescription = child?.let { "${possessive(it.name)} apps" } ?: "Apps"
+                    contentDescription = child?.let { "${possessive(it.name)} apps" } ?: str(R.string.p_apps)
                 },
             )
             ShowMeHowButton(FeatureGuides.APPS)
@@ -132,7 +134,7 @@ private fun AppsHeader(state: UsageUiState, child: ChildLabel?, embedded: Boolea
                 style = OkType.bigNumber.copy(fontSize = 34.sp, lineHeight = 40.sp),
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.tourTarget("activity.total").semantics {
-                    if (!state.usageLoading) contentDescription = "Screen time today, ${formatDuration(state.totalMinutes)}"
+                    if (!state.usageLoading) contentDescription = str(R.string.p_screen_time_today_x, formatDuration(state.totalMinutes))
                 },
             )
             Text(
@@ -169,7 +171,7 @@ private fun AppsControls(state: UsageUiState, child: ChildLabel?, actions: AppsL
         SearchField(
             value = state.query,
             onValueChange = actions.onQuery,
-            placeholder = child?.let { "Search ${possessive(it.name)} apps" } ?: "Search apps",
+            placeholder = child?.let { str(R.string.p_search_x_apps, possessive(it.name)) } ?: str(R.string.p_search_apps),
             modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("activity.search"),
         )
         // Scrolls edge to edge, padded inside (contentPadding), so the last
@@ -235,7 +237,7 @@ private fun AppRows(state: UsageUiState, allowedUntil: Map<String, Long>, listSt
         }
         item(key = "hint") {
             Text(
-                "Switch an app off to block it. Tap it for time, hours and more.",
+                str(R.string.p_switch_an_app_off_to_block_it_tap),
                 style = OkType.small,
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.padding(top = Spacing.sm),

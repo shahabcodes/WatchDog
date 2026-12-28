@@ -1,8 +1,11 @@
 package com.shahaabapps.watchdog
 
 import android.app.Application
+import android.content.Context
+import android.content.res.Configuration
 import com.shahaabapps.core.firebase.AppCheckSetup
 import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -10,6 +13,16 @@ import javax.inject.Inject
 @HiltAndroidApp
 class ParentApplication : Application() {
     @Inject lateinit var diagnostics: DiagnosticsLogger
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        AppText.install(this)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppText.refresh()
+    }
 
     override fun onCreate() {
         super.onCreate()

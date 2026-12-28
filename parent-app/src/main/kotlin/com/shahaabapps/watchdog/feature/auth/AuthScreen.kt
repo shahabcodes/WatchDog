@@ -55,8 +55,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.watchdog.R
 
 /**
  * Signed-out flow: the Welcome landing screen first, then the sign in / sign up
@@ -117,7 +119,7 @@ fun AuthScreen(
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = str(R.string.p_back),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp),
                     )
@@ -143,9 +145,9 @@ fun AuthScreen(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     when (state.mode) {
-                        AuthMode.SIGN_IN -> "Welcome back"
-                        AuthMode.SIGN_UP -> "Create an account"
-                        AuthMode.FORGOT -> "Reset password"
+                        AuthMode.SIGN_IN -> str(R.string.p_welcome_back)
+                        AuthMode.SIGN_UP -> str(R.string.p_create_an_account)
+                        AuthMode.FORGOT -> str(R.string.p_reset_password)
                     },
                     style = OkType.sheetTitle,
                     color = TITLE_INK,
@@ -153,9 +155,9 @@ fun AuthScreen(
                 )
                 Text(
                     when (state.mode) {
-                        AuthMode.SIGN_IN -> "Sign in to check in on your family."
-                        AuthMode.SIGN_UP -> "One account per parent. Your children don't need one."
-                        AuthMode.FORGOT -> "We'll email you a secure reset link."
+                        AuthMode.SIGN_IN -> str(R.string.p_sign_in_to_check_in_on_your_family)
+                        AuthMode.SIGN_UP -> str(R.string.p_one_account_per_parent_your)
+                        AuthMode.FORGOT -> str(R.string.p_well_email_you_a_secure_reset_link)
                     },
                     fontSize = 15.sp,
                     color = LABEL,
@@ -170,7 +172,7 @@ fun AuthScreen(
 
             val forgotSent = state.isForgot && state.infoMessage != null
             if (!forgotSent) {
-                FieldLabel("Email")
+                FieldLabel(str(R.string.p_email))
                 LhField(
                     value = state.email,
                     onValueChange = viewModel::onEmailChange,
@@ -178,29 +180,31 @@ fun AuthScreen(
                     keyboardType = KeyboardType.Email,
                 )
                 if (state.emailInvalid) {
-                    Text("Enter a valid email, like you@example.com", color = Color(0xFFC1362B), fontSize = 12.sp)
+                    Text(str(R.string.p_enter_a_valid_email_like_you), color = Color(0xFFC1362B), fontSize = 12.sp)
                 }
             }
 
             AnimatedVisibility(!state.isForgot, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FieldLabel("Password")
-                    LhPasswordField(value = state.password, onValueChange = viewModel::onPasswordChange, placeholder = "Your password")
+                    FieldLabel(str(R.string.p_password))
+                    LhPasswordField(value = state.password, onValueChange = viewModel::onPasswordChange, placeholder = str(
+                        R.string.p_your_password,
+                    ))
                     if (state.isSignUp) PasswordStrength(state.password)
                 }
             }
 
             AnimatedVisibility(state.isSignUp, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FieldLabel("Confirm password")
+                    FieldLabel(str(R.string.p_confirm_password))
                     LhPasswordField(
                         value = state.confirmPassword,
                         onValueChange = viewModel::onConfirmPasswordChange,
-                        placeholder = "Re-enter your password",
+                        placeholder = str(R.string.p_re_enter_your_password),
                         isError = state.passwordsMismatch,
                     )
                     if (state.passwordsMismatch) {
-                        Text("Passwords don't match", color = Color(0xFFC1362B), fontSize = 12.sp)
+                        Text(str(R.string.p_passwords_dont_match), color = Color(0xFFC1362B), fontSize = 12.sp)
                     }
                 }
             }
@@ -208,7 +212,7 @@ fun AuthScreen(
             // Forgot link on sign in.
             if (state.mode == AuthMode.SIGN_IN) {
                 Text(
-                    "Forgot password?",
+                    str(R.string.p_forgot_password),
                     color = NAVY,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
@@ -231,7 +235,7 @@ fun AuthScreen(
                         colors = CheckboxDefaults.colors(checkedColor = NAVY),
                     )
                     Text(
-                        "I'm the parent or guardian and agree to the Terms and Privacy Policy.",
+                        str(R.string.p_im_the_parent_or_guardian_and),
                         color = LABEL,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(start = 4.dp),
@@ -254,9 +258,9 @@ fun AuthScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Icon(Icons.Filled.Email, contentDescription = null, tint = NAVY, modifier = Modifier.size(56.dp))
-                    Text("Check your inbox", color = NAVY, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.p_check_your_inbox), color = NAVY, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        state.infoMessage ?: "If an account exists for that email, a reset link is on its way.",
+                        state.infoMessage ?: str(R.string.p_if_an_account_exists_for_that),
                         color = LABEL,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center,
@@ -280,9 +284,9 @@ fun AuthScreen(
                 val canSubmit = state.canSubmit && (!state.isSignUp || agreed)
                 AuthButton(
                     text = when (state.mode) {
-                        AuthMode.SIGN_IN -> "Sign in"
-                        AuthMode.SIGN_UP -> "Create account"
-                        AuthMode.FORGOT -> "Send reset link"
+                        AuthMode.SIGN_IN -> str(R.string.p_sign_in)
+                        AuthMode.SIGN_UP -> str(R.string.p_create_account)
+                        AuthMode.FORGOT -> str(R.string.p_send_reset_link)
                     },
                     enabled = canSubmit,
                     loading = state.isSubmitting,
@@ -294,13 +298,13 @@ fun AuthScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 when (state.mode) {
                     AuthMode.SIGN_IN -> {
-                        Text("New to Okiddo? ", color = LABEL, fontSize = 15.sp)
-                        Text("Create an account", color = NAVY, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                        Text(str(R.string.p_new_to_okiddo), color = LABEL, fontSize = 15.sp)
+                        Text(str(R.string.p_create_an_account), color = NAVY, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.clickable { viewModel.setMode(AuthMode.SIGN_UP) })
                     }
                     else -> {
-                        Text("Already have an account? ", color = LABEL, fontSize = 15.sp)
-                        Text("Sign in", color = NAVY, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                        Text(str(R.string.p_already_have_an_account), color = LABEL, fontSize = 15.sp)
+                        Text(str(R.string.p_sign_in), color = NAVY, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.clickable { viewModel.setMode(AuthMode.SIGN_IN) })
                     }
                 }

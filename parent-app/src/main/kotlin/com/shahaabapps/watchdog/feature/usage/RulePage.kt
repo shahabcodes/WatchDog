@@ -3,9 +3,10 @@ package com.shahaabapps.watchdog.feature.usage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -61,26 +62,30 @@ internal fun RulePage(
     notice: RuleNotice?,
     actions: RulePageActions,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.groupedBackground)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg)
-            .padding(top = Spacing.sm, bottom = Spacing.md + LocalBottomBarInset.current),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Column(Modifier.fillMaxSize().background(AppTheme.colors.card).verticalScroll(rememberScrollState())) {
         when (page) {
             is RulePageState.Loading -> {
                 RuleCover(RuleCoverState(page.app, childPhone, childKey), actions.onBack)
-                RuleLoading()
+                RuleSheet { RuleLoading() }
             }
             RulePageState.Missing -> LaunchedEffect(Unit) { actions.onBack() }
             // A page per app: nothing of one app's page carries over to the next.
             is RulePageState.Ready -> key(page.app.packageName) { RuleReady(page, childPhone to childKey, hoursAsk, notice, actions) }
         }
     }
+}
+
+/** The page under the cover: the white sheet whose rounded top the cover draws. */
+@Composable
+private fun RuleSheet(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.lg)
+            .padding(bottom = Spacing.md + LocalBottomBarInset.current),
+        content = content,
+    )
 }
 
 @Composable
@@ -113,50 +118,53 @@ private fun RuleReady(
             app = page.app,
             childPhone = child.first,
             childKey = child.second,
-            sentence = ruleSentence(label, draft, page.reviewing, phoneHours),
             usage = coverUsage(page.minutesToday, draft.limit.takeIf { draft.access != Access.BLOCKED }),
+            tone = coverTone(draft.access == Access.BLOCKED, page.minutesToday, draft.limit),
         ),
         actions.onBack,
     )
-    if (hoursAsk != null) {
-        HoursAskBanner(
-            hours = hoursText(draft.windows.filter { it.first != it.second }),
-            blocks = draft.scheduleBlocks,
-            onRemove = { actions.onLiftHours(hoursAsk) },
-            onKeep = { actions.onKeepHours(hoursAsk) },
-            phone = phoneHours,
+    RuleSheet {
+        if (hoursAsk != null) {
+            HoursAskBanner(
+                hours = hoursText(draft.windows.filter { it.first != it.second }),
+                blocks = draft.scheduleBlocks,
+                onRemove = { actions.onLiftHours(hoursAsk) },
+                onKeep = { actions.onKeepHours(hoursAsk) },
+                phone = phoneHours,
+            )
+        } else if (phoneHours.isNotBlank()) {
+            PhoneHoursBanner(hours = phoneHours, onRemove = { actions.onRemovePhoneHours(page) })
+        }
+        OpenCard(
+            access = draft.access,
+            sentence = ruleSentence(label, draft, page.reviewing, phoneHours),
+            onPick = { change(draft.copy(access = it)) },
+            onHelp = { help = RuleHelp.ACCESS },
+            modifier = Modifier.tourTarget("rule.block"),
         )
-    } else if (phoneHours.isNotBlank()) {
-        PhoneHoursBanner(hours = phoneHours, onRemove = { actions.onRemovePhoneHours(page) })
+        if (draft.access == Access.WATCHED) {
+            ScreenshotsRow(value = screenshotsValue(draft.watchEvery), onClick = { box = RuleBoxKind.SCREENSHOTS })
+        }
+        LimitChips(
+            limit = draft.limit,
+            enabled = draft.access != Access.BLOCKED,
+            onPick = { change(draft.copy(limit = it)) },
+            onCustom = { box = RuleBoxKind.CUSTOM_LIMIT },
+            onHelp = { help = RuleHelp.LIMIT },
+            modifier = Modifier.tourTarget("rule.limit"),
+        )
+        RuleTiles(
+            draft = draft,
+            hasRule = page.rule != null,
+            onOpen = { box = it },
+            onChange = change,
+            onHelp = { help = it },
+        )
+        if (page.reviewing) {
+            CupertinoPrimaryButton(text = keepReviewLabel(draft.access), onClick = { actions.onSave(page, draft) { draft = start } })
+        }
+        RuleFooter(notice = notice, onUndo = actions.onUndo, modifier = Modifier.tourTarget("rule.save"))
     }
-    OpenCard(
-        access = draft.access,
-        onPick = { change(draft.copy(access = it)) },
-        onHelp = { help = RuleHelp.ACCESS },
-        modifier = Modifier.tourTarget("rule.block"),
-    )
-    if (draft.access == Access.WATCHED) {
-        ScreenshotsRow(value = screenshotsValue(draft.watchEvery), onClick = { box = RuleBoxKind.SCREENSHOTS })
-    }
-    LimitChips(
-        limit = draft.limit,
-        enabled = draft.access != Access.BLOCKED,
-        onPick = { change(draft.copy(limit = it)) },
-        onCustom = { box = RuleBoxKind.CUSTOM_LIMIT },
-        onHelp = { help = RuleHelp.LIMIT },
-        modifier = Modifier.tourTarget("rule.limit"),
-    )
-    RuleTiles(
-        draft = draft,
-        hasRule = page.rule != null,
-        onOpen = { box = it },
-        onChange = change,
-        onHelp = { help = it },
-    )
-    if (page.reviewing) {
-        CupertinoPrimaryButton(text = keepReviewLabel(draft.access), onClick = { actions.onSave(page, draft) { draft = start } })
-    }
-    RuleFooter(notice = notice, onUndo = actions.onUndo, modifier = Modifier.tourTarget("rule.save"))
 
     RuleBoxes(
         box = box,

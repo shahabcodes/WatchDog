@@ -47,12 +47,19 @@ private const val CHIPS_IN_VIEW = 3
  * when it is opened again.
  */
 @Composable
-internal fun OpenCard(access: Access, onPick: (Access) -> Unit, onHelp: () -> Unit, modifier: Modifier = Modifier) {
+internal fun OpenCard(
+    access: Access,
+    /** What the whole rule does, in a sentence: "YouTube: 1 hour a day, not from 9 pm to 7 am." */
+    sentence: String,
+    onPick: (Access) -> Unit,
+    onHelp: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val open = access != Access.BLOCKED
-    Column(modifier.fillMaxWidth().clip(Shapes.tile).background(AppTheme.colors.card)) {
+    Column(modifier.fillMaxWidth().clip(Shapes.tile).background(AppTheme.colors.soft)) {
         SwitchRow(
             title = "Open",
-            line = if (open) "Can be used" else "Can't be opened at all",
+            line = sentence,
             checked = open,
             onChange = { onPick(if (it) Access.ALLOWED else Access.BLOCKED) },
             trailing = { HelpMark(onClick = onHelp, about = "Open") },
@@ -104,7 +111,8 @@ internal fun LimitChips(
     modifier: Modifier = Modifier,
 ) {
     val custom = isCustomLimit(limit)
-    // One row: the name, then the chips, which scroll sideways on a narrow phone.
+    // One row: the name, then the chips, which scroll sideways on a narrow phone
+    // (a line of its own for the name would push the page past one screen).
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.alpha(if (enabled) 1f else OFF_ALPHA)) {
         Text(
             "Time a day",

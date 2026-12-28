@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.usage
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -133,8 +132,7 @@ private fun RuleTile(tile: TileSpec, onHelp: () -> Unit, modifier: Modifier = Mo
     val tint = if (tile.destructive) AppTheme.colors.destructive else AppTheme.colors.accent
     Surface(
         shape = shape,
-        color = AppTheme.colors.card,
-        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
+        color = AppTheme.colors.soft,
         modifier = modifier
             .alpha(if (tile.enabled) 1f else if (AppTheme.colors.dark) DISABLED_ALPHA_DARK else DISABLED_ALPHA)
             .clip(shape)

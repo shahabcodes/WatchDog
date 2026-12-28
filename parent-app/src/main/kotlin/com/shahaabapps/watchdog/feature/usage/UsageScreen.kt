@@ -25,6 +25,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourScene
+import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.backEnter
 import com.shahaabapps.watchdog.util.backExit
@@ -48,6 +49,10 @@ fun UsageScreen(
     openApp: String? = null,
     /** Opens the watched-app screenshots, for one app or (null) all of them. */
     onOpenWatched: (packageName: String?) -> Unit = {},
+    /** The family and the child shown, for the row that picks whose apps these are. */
+    children: List<ChildChoice> = emptyList(),
+    selectedChildId: String = "",
+    onSelectChild: (String) -> Unit = {},
     viewModel: UsageViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -103,6 +108,10 @@ fun UsageScreen(
                             viewModel.openRule(packageName)
                         },
                         onOpenWatched = { onOpenWatched(null) },
+                        onSetOpen = viewModel::setOpen,
+                        children = children,
+                        selectedChildId = selectedChildId,
+                        onSelectChild = onSelectChild,
                     ),
                 )
             } else {

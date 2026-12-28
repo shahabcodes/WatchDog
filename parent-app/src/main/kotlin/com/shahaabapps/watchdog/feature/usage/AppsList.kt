@@ -2,11 +2,14 @@ package com.shahaabapps.watchdog.feature.usage
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,9 +17,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,24 +29,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.components.Avatar
-import com.shahaabapps.core.ui.components.Hero
-import com.shahaabapps.core.ui.components.HeroIconButton
-import com.shahaabapps.core.ui.theme.AppFonts
+import com.shahaabapps.core.ui.components.OkRoundButton
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.ChildColor
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
+import com.shahaabapps.watchdog.feature.kids.ChildChoice
+import com.shahaabapps.watchdog.feature.kids.WhichChildRow
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 
@@ -58,9 +60,15 @@ internal class AppsListActions(
     /** Opens that app's rule page. */
     val onOpenApp: (packageName: String) -> Unit,
     val onOpenWatched: () -> Unit,
+    /** The row's switch: open the app, or close it all day. */
+    val onSetOpen: (row: AppRow, open: Boolean) -> Unit = { _, _ -> },
+    /** The family, for the row that picks whose apps these are. */
+    val children: List<ChildChoice> = emptyList(),
+    val selectedChildId: String = "",
+    val onSelectChild: (String) -> Unit = {},
 )
 
-/** The child's apps: today's total, search / filter / sort, then a card per app. */
+/** The child's apps: whose they are, today's total, search / filter / sort, then a row per app. */
 @Composable
 internal fun AppsList(
     state: UsageUiState,
@@ -74,10 +82,10 @@ internal fun AppsList(
         modifier = Modifier
             .fillMaxSize()
             .background(AppTheme.colors.groupedBackground)
-            .then(if (embedded) Modifier.statusBarsPadding() else Modifier),
+            .statusBarsPadding(),
     ) {
-        AppsHeader(state, child, embedded, actions.onBack)
-        AppsControls(state, actions)
+        AppsHeader(state, child, embedded, actions)
+        AppsControls(state, child, actions)
         when {
             state.loading -> PawLoading(label = "Loading apps…", modifier = Modifier.padding(top = Spacing.xl))
             // "Blocked" (or another filter) before the rules are here: not "No blocked apps".
@@ -93,65 +101,73 @@ internal fun AppsList(
 }
 
 @Composable
-private fun AppsHeader(state: UsageUiState, child: ChildLabel?, embedded: Boolean, onBack: () -> Unit) {
-    if (embedded) {
-        Column(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md, bottom = Spacing.sm)) {
-            // Rules are per child: say whose apps these are.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                child?.let {
-                    Avatar(
-                        name = it.name,
-                        photoUrl = it.photoUrl,
-                        size = 36.dp,
-                        childId = it.kidKey,
-                        modifier = Modifier.padding(end = Spacing.sm),
-                    )
-                }
-                AppsTitle(child?.name, Modifier.weight(1f))
-                ShowMeHowButton(FeatureGuides.APPS)
+private fun AppsHeader(state: UsageUiState, child: ChildLabel?, embedded: Boolean, actions: AppsListActions) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.md),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!embedded) {
+                OkRoundButton(OkIcons.Back, "Back", actions.onBack, Modifier.padding(end = Spacing.md))
             }
+            // Rules are per child: the title says whose apps these are to a screen reader,
+            // the row under it to the eye.
             Text(
-                "Screen time today",
-                style = MaterialTheme.typography.bodySmall,
-                color = AppTheme.colors.secondaryLabel,
-                modifier = Modifier.padding(top = Spacing.sm),
+                "Apps",
+                style = OkType.pageTitle,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f).semantics {
+                    heading()
+                    contentDescription = child?.let { "${possessive(it.name)} apps" } ?: "Apps"
+                },
             )
-            Text(
-                if (state.usageLoading) "–" else formatDuration(state.totalMinutes),
-                modifier = Modifier.tourTarget("activity.total"),
-                fontFamily = AppFonts.display,
-                fontSize = 34.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-1).sp,
-                color = AppTheme.colors.accent,
-            )
+            ShowMeHowButton(FeatureGuides.APPS)
         }
-    } else {
-        Hero(
-            title = child?.let { "${possessive(it.name)} screen time" } ?: "Screen time",
-            subtitle = "Today",
-            actions = {
-                HeroIconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
-                }
-            },
-        ) {
+        WhichChildRow(actions.children, actions.selectedChildId, actions.onSelectChild)
+        Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 if (state.usageLoading) "–" else formatDuration(state.totalMinutes),
-                style = MaterialTheme.typography.displayLarge,
-                color = Color.White,
+                style = OkType.bigNumber.copy(fontSize = 40.sp, lineHeight = 44.sp),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.tourTarget("activity.total").semantics {
+                    if (!state.usageLoading) contentDescription = "Screen time today, ${formatDuration(state.totalMinutes)}"
+                },
             )
+            Text(
+                "today",
+                style = OkType.body.copy(fontWeight = OkWeight.Mid),
+                color = AppTheme.colors.secondaryLabel,
+                modifier = Modifier.padding(start = 8.dp, bottom = 7.dp).weight(1f),
+            )
+            SortMenu(sort = state.sort, onSort = actions.onSort, modifier = Modifier.tourTarget("activity.sort"))
+        }
+        // Whole list only: with a search or a filter on, the bar would be a part passed off as the day.
+        if (state.filter == AppFilter.ALL && state.query.isBlank()) UsageBar(state.rows.map { it.minutes })
+    }
+}
+
+/** Today's screen time as one bar, a slice for each app used, the most used first. */
+@Composable
+private fun UsageBar(minutes: List<Int>) {
+    val slices = usageSlices(minutes)
+    if (slices.isEmpty()) return
+    val dark = AppTheme.colors.dark
+    Row(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(8.dp)).clearAndSetSemantics { }) {
+        slices.forEachIndexed { i, share ->
+            val color = if (i == MAX_SLICES - 1 && slices.size == MAX_SLICES) AppTheme.colors.separator else ChildColor.at(i).ink(dark)
+            Box(Modifier.weight(share.toFloat()).fillMaxHeight().background(color))
         }
     }
 }
 
-/** Search, filter (which apps) and sort (what order). */
+/** Search, then the filter (which apps). */
 @Composable
-private fun AppsControls(state: UsageUiState, actions: AppsListActions) {
+private fun AppsControls(state: UsageUiState, child: ChildLabel?, actions: AppsListActions) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         SearchField(
             value = state.query,
             onValueChange = actions.onQuery,
+            placeholder = child?.let { "Search ${possessive(it.name)} apps" } ?: "Search apps",
             modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("activity.search"),
         )
         // Scrolls edge to edge, padded inside (contentPadding), so the last
@@ -165,18 +181,14 @@ private fun AppsControls(state: UsageUiState, actions: AppsListActions) {
                 RuleChip(selected = state.filter == f, onClick = { actions.onFilter(f) }, label = f.label)
             }
         }
-        // Sorting is a separate, labelled control so it doesn't read as another filter.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.sm),
-        ) {
+        val count = appCountLabel(state.listLoading, state.rows.size, state.rulesLoading)
+        if (count.isNotEmpty()) {
             Text(
-                appCountLabel(state.listLoading, state.rows.size, state.rulesLoading),
-                style = MaterialTheme.typography.bodySmall,
+                count,
+                style = OkType.small,
                 color = AppTheme.colors.secondaryLabel,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.padding(horizontal = Spacing.lg),
             )
-            SortMenu(sort = state.sort, onSort = actions.onSort, modifier = Modifier.tourTarget("activity.sort"))
         }
     }
 }
@@ -194,7 +206,6 @@ private fun AppRows(state: UsageUiState, allowedUntil: Map<String, Long>, listSt
         ),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        val maxMinutes = state.rows.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
         if (state.watchedApps > 0) {
             item(key = "watched") {
                 WatchedCard(apps = state.watchedApps, shotsToday = state.watchShotsToday, onClick = actions.onOpenWatched)
@@ -206,39 +217,19 @@ private fun AppRows(state: UsageUiState, allowedUntil: Map<String, Long>, listSt
                 row = row,
                 allowedUntilMillis = allowedUntil[row.app.packageName] ?: 0L,
                 showInstalled = state.sort == AppSort.INSTALLED,
-                fraction = (row.minutes.toFloat() / maxMinutes).coerceIn(0f, 1f),
+                // The rules are still on their way: a switch would show "open" for an app that may be blocked.
+                switchReady = !state.rulesLoading,
                 onClick = { actions.onOpenApp(row.app.packageName) },
+                onSetOpen = { open -> actions.onSetOpen(row, open) },
             )
         }
-    }
-}
-
-/**
- * "Leo's apps" on one line using the row's width; a long name is shortened, never
- * "apps" ("Leopold Maxi…'s apps").
- */
-@Composable
-private fun AppsTitle(name: String?, modifier: Modifier = Modifier) {
-    val style = TextStyle(
-        fontFamily = AppFonts.display,
-        fontSize = 30.sp,
-        lineHeight = 36.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = (-0.6).sp,
-        color = MaterialTheme.colorScheme.onBackground,
-    )
-    val full = name?.let { "${possessive(it)} apps" } ?: "Apps"
-    Row(
-        modifier = modifier.semantics(mergeDescendants = true) {
-            heading()
-            contentDescription = full
-        },
-    ) {
-        if (name == null) {
-            Text(full, style = style, maxLines = 1)
-        } else {
-            Text(name, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Text("'s apps", style = style, maxLines = 1, softWrap = false)
+        item(key = "hint") {
+            Text(
+                "Switch an app off to block it. Tap it for time, hours and more.",
+                style = OkType.small,
+                color = AppTheme.colors.secondaryLabel,
+                modifier = Modifier.padding(top = Spacing.sm),
+            )
         }
     }
 }

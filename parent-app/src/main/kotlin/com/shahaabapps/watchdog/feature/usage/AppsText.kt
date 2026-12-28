@@ -216,25 +216,59 @@ internal fun emptyAppsMessage(filter: AppFilter, query: String): Pair<String, St
         "Tap any app to set a daily limit or the times it can be used."
 }
 
-/** The colour family of an app's status chip. */
-internal enum class StatusTone { ALLOWED, BLOCKED, SUPERVISED, RESTRICTED }
-
-/** The status chip under an app in the list ("Blocked", "New · Supervised", …), or null for none. */
-internal fun appStatus(
-    row: AppRow,
-    allowedUntilMillis: Long,
-    clock: (Long) -> String = ::shortClock,
-): Pair<String, StatusTone>? = when {
-    allowedUntilMillis > 0L && (row.blocked || row.restricted) ->
-        "Allowed until ${clock(allowedUntilMillis)}" to StatusTone.ALLOWED
-    row.blocked -> (if (row.reviewing) "New · Blocked" else "Blocked") to StatusTone.BLOCKED
-    row.supervised -> (if (row.reviewing) "New · Supervised" else "Supervised") to StatusTone.SUPERVISED
-    row.restricted -> AppFilter.RESTRICTED.label to StatusTone.RESTRICTED
-    else -> null
-}
-
 private fun shortClock(millis: Long): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(millis))
 
 private val dateFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())
 internal fun dateLabel(millis: Long): String =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().format(dateFormatter)
+
+/**
+ * The line under an app's name in the list: what its rule is doing now, then
+ * today's use. "New, blocked until you look", "Blocked", "42m today, 18m left,
+ * set hours". [usage] off until today's use has arrived.
+ */
+internal fun appRowLine(
+    row: AppRow,
+    allowedUntilMillis: Long,
+    showInstalled: Boolean = false,
+    clock: (Long) -> String = ::shortClock,
+): String {
+    val allowed = allowedUntilMillis > 0L && (row.blocked || row.restricted)
+    val limit = row.rule?.dailyLimitMinutes.takeIf { !row.blocked }
+    val state = when {
+        row.reviewing -> if (row.blocked) "New, blocked until you look" else "New, supervised until you look"
+        allowed -> "Allowed until ${clock(allowedUntilMillis)}"
+        row.blocked -> "Blocked"
+        else -> null
+    }
+    val installed = "installed ${dateLabel(row.app.installedAtMillis)}".takeIf { showInstalled && row.app.installedAtMillis > 0 }
+    return (listOfNotNull(state) + usedToday(row, limit.takeIf { !allowed }) + listOfNotNull(installed)).joinToString(", ")
+}
+
+/** "42m today", "18m left", "set hours": today's use of an app that is not blocked, against its [limit]. */
+private fun usedToday(row: AppRow, limit: Int?): List<String> {
+    if (row.blocked) return emptyList()
+    val used = when {
+        !row.usageKnown -> null
+        row.minutes <= 0 -> "Not used today"
+        else -> "${formatDuration(row.minutes)} today"
+    }
+    val left = when {
+        limit == null || !row.usageKnown -> null
+        row.minutes >= limit -> "time is up"
+        else -> "${formatDuration(limit - row.minutes)} left"
+    }
+    val hours = "set hours".takeIf { row.rule?.schedule?.isNotEmpty() == true || row.rule?.hasPhoneHours == true }
+    return listOfNotNull(used, left, hours)
+}
+
+/**
+ * The slices of the day's usage bar: minutes of the apps used, most first. At
+ * most [MAX_SLICES]; the last then holds every app after the others.
+ */
+internal fun usageSlices(minutes: List<Int>): List<Int> {
+    val used = minutes.filter { it > 0 }.sortedDescending()
+    return if (used.size <= MAX_SLICES) used else used.take(MAX_SLICES - 1) + used.drop(MAX_SLICES - 1).sum()
+}
+
+internal const val MAX_SLICES = 7

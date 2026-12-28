@@ -327,6 +327,16 @@ class UsageViewModel @Inject constructor(
         }
     }
 
+    /**
+     * The list's switch: blocks the app all day, or opens it again. Its limit and
+     * hours are kept either way (Shield ignores them while it is blocked).
+     */
+    internal fun setOpen(row: AppRow, open: Boolean) {
+        if (open == !row.blocked) return
+        val draft = RuleDraft.of(row.rule, row.newApp, row.newAppsBlocked)
+        saveRule(row.app, draft.copy(access = if (open) Access.ALLOWED else Access.BLOCKED), clearReview = row.newApp)
+    }
+
     /** Undo: put back the rule that was there before (or none). */
     private fun restore(packageName: String, previous: AppRule?) {
         viewModelScope.launch {

@@ -70,12 +70,17 @@ internal fun EmptyApps(filter: AppFilter, query: String, onShowAll: () -> Unit) 
 
 /** The app search box, with a leading search icon and a clear button. */
 @Composable
-internal fun SearchField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "Search apps",
+) {
     TextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        placeholder = { Text("Search apps") },
+        placeholder = { Text(placeholder, maxLines = 1) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = if (value.isNotEmpty()) {
             {

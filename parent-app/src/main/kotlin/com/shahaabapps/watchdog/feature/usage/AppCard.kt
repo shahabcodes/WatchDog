@@ -1,118 +1,115 @@
 package com.shahaabapps.watchdog.feature.usage
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
-import com.shahaabapps.core.ui.components.StatusChip
+import com.shahaabapps.core.ui.components.OkSmallButton
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 
-/** One app in the list: icon, name, today's use against its limit, a usage bar and its status. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * One app in the list: icon, name, what its rule is doing and today's use, a bar
+ * against its daily limit, and a switch that opens or blocks it. A new app
+ * awaiting review has "Look" in place of the switch.
+ */
 @Composable
 internal fun AppCard(
     row: AppRow,
     /** An approved ask lets it through until then (0 = none). */
     allowedUntilMillis: Long,
     showInstalled: Boolean,
-    fraction: Float,
+    switchReady: Boolean,
     onClick: () -> Unit,
+    onSetOpen: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val name = row.app.label.ifBlank { row.app.packageName }
     CupertinoCard(modifier = modifier, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(base64 = row.app.icon, label = row.app.label, size = 40.dp, modifier = Modifier.padding(end = Spacing.md))
+            AppIcon(base64 = row.app.icon, label = row.app.label, size = 44.dp, modifier = Modifier.padding(end = Spacing.md))
             Column(modifier = Modifier.weight(1f)) {
-                // Name and a short usage figure share the top line, and the status
-                // chip sits under the bar, so nothing overlaps at large font sizes.
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = row.app.label.ifBlank { row.app.packageName },
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = if (row.usageKnown) usageLabel(row.minutes, row.rule?.dailyLimitMinutes.takeIf { !row.blocked }) else "–",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AppTheme.colors.secondaryLabel,
-                        maxLines = 1,
-                        modifier = Modifier.padding(start = Spacing.sm),
-                    )
-                }
-                // Relative usage bar (busiest app fills the track) — prototype style.
-                Box(
-                    modifier = Modifier
-                        .padding(top = 6.dp)
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(AppTheme.colors.separator),
-                ) {
-                    if (fraction > 0f) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(fraction)
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(AppTheme.colors.accent),
-                        )
-                    }
-                }
-                val status: Pair<String, Color>? = appStatus(row, allowedUntilMillis)?.let { (text, tone) ->
-                    text to when (tone) {
-                        StatusTone.ALLOWED -> AppTheme.colors.success
-                        StatusTone.BLOCKED -> AppTheme.colors.destructive
-                        StatusTone.SUPERVISED -> AppTheme.colors.gold
-                        StatusTone.RESTRICTED -> AppTheme.colors.accent
-                    }
-                }
-                val installed = showInstalled && row.app.installedAtMillis > 0
-                if (status != null || installed) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.padding(top = 6.dp),
-                    ) {
-                        status?.let { (text, color) -> StatusChip(text = text, color = color) }
-                        if (installed) {
-                            Text(
-                                text = "Installed ${dateLabel(row.app.installedAtMillis)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AppTheme.colors.secondaryLabel,
-                                modifier = Modifier.align(Alignment.CenterVertically),
-                            )
-                        }
-                    }
-                }
+                Text(
+                    text = name,
+                    style = OkType.label.copy(fontSize = 17.sp, fontWeight = OkWeight.Title),
+                    color = if (row.blocked) AppTheme.colors.secondaryLabel else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = appRowLine(row, allowedUntilMillis, showInstalled).ifEmpty { "–" },
+                    style = OkType.small,
+                    color = AppTheme.colors.secondaryLabel,
+                )
+                val limit = row.rule?.dailyLimitMinutes.takeIf { !row.blocked && row.usageKnown }
+                if (limit != null && limit > 0) LimitBar(row.minutes.toFloat() / limit)
             }
+            if (row.supervised) {
+                Icon(
+                    OkIcons.Eye,
+                    contentDescription = "Supervised",
+                    tint = AppTheme.colors.secondaryLabel,
+                    modifier = Modifier.padding(start = Spacing.sm).size(22.dp),
+                )
+            }
+            when {
+                row.reviewing -> OkSmallButton("Look", onClick, Modifier.padding(start = Spacing.sm))
+                switchReady -> Switch(
+                    checked = !row.blocked,
+                    onCheckedChange = onSetOpen,
+                    modifier = Modifier.padding(start = Spacing.sm).semantics { contentDescription = "$name open" },
+                )
+            }
+        }
+    }
+}
+
+/** How much of the daily limit is used; red once it is gone. */
+@Composable
+private fun LimitBar(fraction: Float) {
+    Box(
+        modifier = Modifier
+            .padding(top = 7.dp)
+            .fillMaxWidth()
+            .height(6.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(AppTheme.colors.separator),
+    ) {
+        if (fraction > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(if (fraction >= 1f) AppTheme.colors.destructive else AppTheme.colors.accent),
+            )
         }
     }
 }

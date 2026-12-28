@@ -140,18 +140,30 @@ class AppsTextTest {
     }
 
     @Test
-    fun `each app shows the status that matters most`() {
+    fun `a row says what its rule is doing and today's use`() {
         val clock = { _: Long -> "3:00 PM" }
-        assertNull(appStatus(row(), 0L, clock))
-        assertEquals("Blocked" to StatusTone.BLOCKED, appStatus(row(rule(blocked = true)), 0L, clock))
-        assertEquals("Allowed until 3:00 PM" to StatusTone.ALLOWED, appStatus(row(rule(blocked = true)), 5L, clock))
-        assertEquals("New · Blocked" to StatusTone.BLOCKED, appStatus(row(newApp = true, newAppsBlocked = true), 0L, clock))
-        assertEquals("New · Supervised" to StatusTone.SUPERVISED, appStatus(row(newApp = true), 0L, clock))
-        assertEquals("Supervised" to StatusTone.SUPERVISED, appStatus(row(rule(watch = 60)), 0L, clock))
-        assertEquals("Has limits" to StatusTone.RESTRICTED, appStatus(row(rule(limit = 30)), 0L, clock))
-        assertEquals("Allowed until 3:00 PM" to StatusTone.ALLOWED, appStatus(row(rule(hours = true)), 5L, clock))
+        assertEquals("10m today", appRowLine(row(), 0L, clock = clock))
+        assertEquals("Blocked", appRowLine(row(rule(blocked = true)), 0L, clock = clock))
+        assertEquals("Allowed until 3:00 PM", appRowLine(row(rule(blocked = true)), 5L, clock = clock))
+        assertEquals("New, blocked until you look", appRowLine(row(newApp = true, newAppsBlocked = true), 0L, clock = clock))
+        assertEquals("New, supervised until you look, 10m today", appRowLine(row(newApp = true), 0L, clock = clock))
+        assertEquals("10m today, 20m left", appRowLine(row(rule(limit = 30)), 0L, clock = clock))
+        assertEquals("10m today, time is up", appRowLine(row(rule(limit = 10)), 0L, clock = clock))
+        assertEquals("10m today, set hours", appRowLine(row(rule(hours = true)), 0L, clock = clock))
+        // Let through by an answered ask: no "time is up" beside "Allowed until".
+        assertEquals("Allowed until 3:00 PM, 10m today", appRowLine(row(rule(limit = 10)), 5L, clock = clock))
         // An allowance on an app with no limits changes nothing.
-        assertNull(appStatus(row(), 5L, clock))
+        assertEquals("10m today", appRowLine(row(), 5L, clock = clock))
+        // Today's use has not arrived: no made-up "Not used today".
+        assertEquals("", appRowLine(row().copy(usageKnown = false), 0L, clock = clock))
+        assertEquals("Not used today", appRowLine(row().copy(minutes = 0), 0L, clock = clock))
+    }
+
+    @Test
+    fun `the day's bar has a slice for each app used and folds a long tail into one`() {
+        assertEquals(emptyList<Int>(), usageSlices(listOf(0, 0)))
+        assertEquals(listOf(30, 10, 5), usageSlices(listOf(5, 0, 30, 10)))
+        assertEquals(listOf(9, 8, 7, 6, 5, 4, 6), usageSlices(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9)))
     }
 
     @Test

@@ -20,6 +20,7 @@ import com.shahaabapps.watchdog.feature.home.HomeActions
 import com.shahaabapps.watchdog.feature.home.HomeKid
 import com.shahaabapps.watchdog.feature.home.HomeScreen
 import com.shahaabapps.watchdog.feature.installguard.InstallGuardScreen
+import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.overview.OverviewScreen
 import com.shahaabapps.watchdog.feature.overview.PhoneScreen
@@ -38,7 +39,12 @@ internal class KidSelection(
     val currentChildId: String,
     /** The phone to open for a kid in the switcher. */
     val phoneToOpen: (KidView) -> String,
-)
+) {
+    /** The family as a page's "which child" row wants it: the child shown keeps the phone that is open. */
+    fun choices(): List<ChildChoice> = kids.map { kid ->
+        ChildChoice(id = if (kid == selectedKid) currentChildId else phoneToOpen(kid), key = kid.key, name = kid.name)
+    }
+}
 
 /** What the App guide can start or leave. */
 internal class GuideActions(
@@ -64,7 +70,7 @@ internal fun NavGraphBuilder.parentNavGraph(
 ) {
     homeRoute(navController, children, selection, switchTab, guide.startWalkthrough)
     overviewRoute(navController, children, selection, switchTab)
-    childRoutes(navController, viewModel, selection.currentChildId)
+    childRoutes(navController, viewModel, selection, switchTab)
     guideRoutes(navController, selection.selectedKid.name, guide)
     accountRoutes(navController, viewModel, children, linkState)
 }
@@ -146,7 +152,13 @@ private fun NavGraphBuilder.overviewRoute(
 }
 
 /** Screens about one child's phone (the Map and Apps tabs among them). */
-private fun NavGraphBuilder.childRoutes(navController: NavHostController, viewModel: DashboardViewModel, currentChildId: String) {
+private fun NavGraphBuilder.childRoutes(
+    navController: NavHostController,
+    viewModel: DashboardViewModel,
+    selection: KidSelection,
+    switchTab: (String) -> Unit,
+) {
+    val currentChildId = selection.currentChildId
     composable("childlocks/{childId}", childArg) {
         ChildLocksScreen(onBack = { navController.popBackStack() })
     }
@@ -182,21 +194,7 @@ private fun NavGraphBuilder.childRoutes(navController: NavHostController, viewMo
     ) {
         AlertsScreen(onBack = { navController.popBackStack() })
     }
-    composable(
-        "screentime/{childId}?app={app}",
-        childArg + navArgument("app") { type = NavType.StringType; nullable = true; defaultValue = null },
-    ) { entry ->
-        // ?app= comes from a blocked-app alert: open that app's rule sheet.
-        UsageScreen(
-            onBack = { },
-            embedded = true,
-            openApp = entry.arguments?.getString("app"),
-            onOpenWatched = { pkg ->
-                val app = pkg?.let { "?app=${Uri.encode(it)}" }.orEmpty()
-                navController.navigate("watched/$currentChildId$app") { launchSingleTop = true }
-            },
-        )
-    }
+    appsRoute(navController, selection, switchTab)
     composable(
         "watched/{childId}?app={app}",
         childArg + navArgument("app") { type = NavType.StringType; nullable = true; defaultValue = null },
@@ -278,5 +276,28 @@ private fun NavGraphBuilder.accountRoutes(
         LighthouseType {
             AddChildScreen(linkState = linkState(), viewModel = viewModel, onBack = { navController.popBackStack() })
         }
+    }
+}
+
+/** The Apps tab: the child's apps, and (tap one) that app's rule page. */
+private fun NavGraphBuilder.appsRoute(navController: NavHostController, selection: KidSelection, switchTab: (String) -> Unit) {
+    val currentChildId = selection.currentChildId
+    composable(
+        "screentime/{childId}?app={app}",
+        childArg + navArgument("app") { type = NavType.StringType; nullable = true; defaultValue = null },
+    ) { entry ->
+        // ?app= comes from a blocked-app alert: open that app's rule sheet.
+        UsageScreen(
+            onBack = { },
+            embedded = true,
+            openApp = entry.arguments?.getString("app"),
+            onOpenWatched = { pkg ->
+                val app = pkg?.let { "?app=${Uri.encode(it)}" }.orEmpty()
+                navController.navigate("watched/$currentChildId$app") { launchSingleTop = true }
+            },
+            children = selection.choices(),
+            selectedChildId = currentChildId,
+            onSelectChild = { id -> switchTab("${Tab.SCREENTIME.route}/$id") },
+        )
     }
 }

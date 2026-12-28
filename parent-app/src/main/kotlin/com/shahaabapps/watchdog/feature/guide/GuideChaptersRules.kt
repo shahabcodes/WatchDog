@@ -22,7 +22,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         id = "app_rules",
         title = "App rules and limits",
         icon = Icons.Filled.Timer,
-        tagline = "Block an app, supervise it, cap it, or set its hours.",
+        tagline = "Close an app, get screenshots of it, cap it, or set its hours.",
         whereToFind = "Apps → tap an app",
         steps = listOf(
             step("Open or not", "With \"Open\" on, the app follows the limit and hours below. Turn it off and the app can't be opened at " +
@@ -31,7 +31,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "minute while it's open (you can pick every 5 minutes, or 2 or 4 a minute, instead). Your child sees a short notice " +
                 "when such an app opens. Apps that hide their screen, such as banking apps, show \"This app hides its screen\" " +
                 "instead."),
-            step("See the screenshots", "Supervised apps are marked \"Supervised\". Tap \"Supervised apps\" at the top of Apps, or " +
+            step("See the screenshots", "These apps are marked with an eye. Tap \"Apps with screenshots\" at the top of Apps, or " +
                 "\"View screenshots\" in an app's rule, to see them by visit. They stay on the server for 3 days and on your phone for " +
                 "14."),
             step("Time a day", "Tap \"15m\", \"30m\", \"1h\", \"2h\" or \"3h\" as the most time per day, \"No limit\", or \"Other…\" " +
@@ -46,7 +46,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "explicit picture; you get an alert. No picture leaves the phone. It can miss things and can be wrong, and it " +
                 "can't see apps that hide their screen, such as Netflix or private browser tabs."),
             step("Close when the screen is hidden", "Turn this on for a browser to turn off private (incognito) browsing. A " +
-                "browser hides its screen for a private tab, so nothing there can be checked or supervised; with this on, Shield " +
+                "browser hides its screen for a private tab, so nothing there can be checked or captured; with this on, Shield " +
                 "closes the app when that happens and tells you. Leave it off for other apps: video and banking apps hide their " +
                 "screens too and would keep closing."),
             step("Save or remove", "Tap \"Save\" to send the rule to your child's phone. To clear a rule, tap \"Remove rule\", then " +
@@ -63,14 +63,14 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         whereToFind = "Menu → Inbox",
         steps = listOf(
             step("Your child asks", "Your child can ask for more time, to unlock an app, to stay up later, to use an app during school, " +
-                "or to use a blocked app supervised. Their requests show under \"REQUESTS\"."),
+                "or to use a closed app with screenshots. Their requests show under \"REQUESTS\"."),
             step("Approve", "One tap gives what your child asked for, or 30 minutes. \"Other options\" lists other lengths, \"Until a " +
-                "time\", and for a blocked app \"Always\" or \"Supervised\". Supervised makes the app Supervised until you change it in " +
+                "time\", and for a closed app \"Always\" or \"With screenshots\". That keeps screenshots on until you change it in " +
                 "Apps."),
             step("Not now", "\"Not now\" turns the request down; it doesn't snooze it. Tap \"Undo\" within a few seconds to take it " +
                 "back. Your child is told kindly and can ask again later."),
             step("From a notification", "\"Approve\" on the notification opens the options in Watch Dog. \"Not now\" answers straight " +
-                "away, with Undo. The bell keeps answered asks and blocked apps under \"Today\" and \"Earlier\"."),
+                "away, with Undo. The bell keeps answered asks and closed apps under \"Today\" and \"Earlier\"."),
             step("Place history", "\"TODAY\" and \"EARLIER\" list arrivals and departures. \"Clear all\" deletes this history straight " +
                 "away, for every parent."),
         ),
@@ -86,11 +86,11 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         steps = listOf(
             step("Time zone", "Schedules follow your child's home time zone. Tap the time zone row, then choose \"Use the phone's zone\" " +
                 "or search for a city. Your choice saves as soon as you pick it."),
-            step("Turn a mode on", "Switch on \"Bedtime\" or \"School\". Apps are blocked during these hours, but phone calls still work."),
+            step("Turn a mode on", "Switch on \"Bedtime\" or \"School\". Apps are closed during these hours, but phone calls still work."),
             step("Set times and days", "Tap \"Start\" or \"End\" to pick a time. A window can run past midnight. Tap the letters M T W T " +
                 "F S S to choose the days."),
             step("Allowed apps", "Tap \"Allowed apps\", tick the apps that stay usable, then tap \"Done\". \"None — everything is " +
-                "blocked\" means no apps are allowed."),
+                "closed\" means no apps are allowed."),
             step("Save", "Tap \"Save\" to send both modes to your child's phone. The child's page then shows a banner such as " +
                 "\"Bedtime at 9:00 PM\"."),
         ),
@@ -111,12 +111,12 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "to turn it on\"."),
             step("Lock Shield's settings", "This keeps your child out of the Settings pages that could switch Shield off. Your removal " +
                 "PIN unlocks them on the phone."),
-            step("New apps", "New apps your child installs are blocked, or work with a screenshot every minute, until you decide (choose " +
-                "which in Protection). They appear on the child's page under \"NEW APPS TO REVIEW\", where you tap \"Keep supervised\", " +
-                "\"Allow\" or \"Block\"."),
+            step("New apps", "New apps your child installs are closed, or work with a screenshot every minute, until you decide (choose " +
+                "which in Protection). They appear on the child's page under \"NEW APPS TO REVIEW\", where you tap " +
+                "\"Keep screenshots on\", \"Allow\" or \"Block\"."),
             step("Block pop-up and split-screen view", "Choose \"Allow pop-ups\", \"Block during Focus times\" or \"Always " +
                 "block\": when blocked, an app your child opens in a pop-up window, split screen or picture-in-picture is covered and " +
-                "closed, so blocked apps can't hide there."),
+                "closed, so closed apps can't hide there."),
             step("Choose your alerts", "Under \"Alerts\", turn \"Protection turned off\", \"Date or time changed\", \"Fake GPS\", " +
                 "\"Travelling\" and \"Not checking in\" on or off. \"Protection turned off\" also covers USB debugging being turned on " +
                 "and a parent's phone waiting for approval on your child's phone."),
@@ -158,7 +158,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "decrypted on your phone, so the server never sees it."),
             step("Requests and new apps", "Requests from your child come with \"Approve\" and \"Not now\" buttons. \"New app on " +
                 "{child}'s phone\" means Shield blocked an app that was just installed."),
-            step("Blocked apps", "\"{child} tried to open …\" says which blocked app and why, such as \"Bedtime\" or \"Daily limit " +
+            step("Closed apps", "\"{child} tried to open …\" says which closed app and why, such as \"Bedtime\" or \"Daily limit " +
                 "reached\". You get at most one per app every 10 minutes, with \"tried 4 times\" when your child kept trying. Tap it to " +
                 "see that app's rules. The app's name is decrypted on your phone, so the server never sees it."),
             step("Protection changes", "\"Shield protection changed on {child}'s phone\" means something was weakened, such as app " +
@@ -171,7 +171,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Family changes", "You're told when a parent is added or removed, and when a reinstalled phone is restored. These " +
                 "alerts can't be turned off."),
             step("Tune them", "Turn safety alerts on or off for each child in Rules → Protection → \"Alerts\". In Android settings, " +
-                "Watch Dog's notifications are grouped as \"Place alerts\", \"Child requests\" and \"Blocked apps\"."),
+                "Watch Dog's notifications are grouped as \"Place alerts\", \"Child requests\" and \"Closed apps\"."),
         ),
         tip = "Muting \"Place alerts\" in Android also mutes safety and family alerts. Signing out stops all alerts on this phone.",
     ),
@@ -264,16 +264,16 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         tagline = "Shield, from their side.",
         whereToFind = "Child's phone → Shield → Home · My time · My apps · Me",
         steps = listOf(
-            step("My apps", "Shield's \"My apps\" tab shows your child which apps are Blocked, Has limits (a limit or set hours) and " +
-                "Supervised, and why. From a blocked app, \"Ask to use it with screenshots\" asks you to let them use it while you get " +
-                "screenshots."),
+            step("My apps", "Shield's \"My apps\" tab shows your child which apps are Closed, Has limits (a limit or set hours) and " +
+                "With screenshots, and why. From a closed app, \"Ask to use it with screenshots\" asks you to let them use it while " +
+                "you get screenshots."),
             step("You're protected", "Shield's Home tab shows \"You're protected\", today's screen time and their Focus times."),
             step("Block screens", "When a limit, bedtime or school time starts, your child sees a block screen with a button to ask you. " +
                 "If you approve, the app opens again by itself."),
             step("Asking you", "\"Ask for more time\" sends you a request for 30 more minutes (shown when a limit, Bedtime or School " +
                 "applies; while waiting, your child can cancel the ask). Block screens offer asks such as \"Ask for 15 more minutes\", " +
-                "\"Ask to allow it\" or, for a blocked app, \"Ask to use it supervised\". Your child then sees \"Sent to your parent. " +
-                "Waiting…\"."),
+                "\"Ask to allow it\" or, for a closed app, \"Ask to use it with screenshots\". Your child then sees " +
+                "\"Sent to your parent. Waiting…\"."),
             step("What you can see", "Their Me tab shows \"WHAT YOUR PARENT CAN SEE\": location, apps and screen time, their screen when " +
                 "you ask, and battery. It also tells them you can't read their messages or see their photos."),
             step("Locked settings", "With \"Lock Shield's settings\" on, opening those pages sends them back to the home screen with " +

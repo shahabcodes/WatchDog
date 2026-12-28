@@ -118,7 +118,7 @@ class HomeTextTest {
     fun aSingleAttemptOnAnUnnamedAppStillReads() {
         val attempt = com.shahaabapps.watchdog.messaging.BellLog.Attempt("phone-1", "x", "", "Blocked", 1L, 1)
         val event = attemptEvent("Leo", "leo", attempt)
-        assertEquals("Leo: Tried to open a blocked app", event.title)
+        assertEquals("Leo: Tried to open a closed app", event.title)
         assertEquals("Blocked", event.detail)
     }
 }

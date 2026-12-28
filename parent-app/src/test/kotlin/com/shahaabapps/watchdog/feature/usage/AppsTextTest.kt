@@ -100,7 +100,7 @@ class AppsTextTest {
         assertEquals("1 app · 1 screenshot today", watchedSubtitle(1, 1))
         assertEquals("2 apps · 0 screenshots today", watchedSubtitle(2, 0))
         assertEquals(
-            "Blocked 8:00 AM – 11:00 AM. Removing them lets the app work at any time; its daily limit stays.",
+            "Closed 8:00 AM – 11:00 AM. Removing them lets the app work at any time; its daily limit stays.",
             hoursAskBody("8:00 AM – 11:00 AM", blocks = true),
         )
     }
@@ -124,7 +124,7 @@ class AppsTextTest {
             hoursAskBody("", blocks = false, phone = "closed 4:00 PM – 6:00 PM"),
         )
         assertEquals(
-            "Allowed only 8:00 AM – 11:00 AM. Added on the phone: closed 4:00 PM – 6:00 PM. " +
+            "Open only 8:00 AM – 11:00 AM. Added on the phone: closed 4:00 PM – 6:00 PM. " +
                 "Removing them lets the app work at any time; its daily limit stays.",
             hoursAskBody("8:00 AM – 11:00 AM", blocks = false, phone = "closed 4:00 PM – 6:00 PM"),
         )
@@ -134,8 +134,8 @@ class AppsTextTest {
     fun `an empty list says why`() {
         assertNull(emptyAppsMessage(AppFilter.ALL, " "))
         assertEquals("No apps called “tik”", emptyAppsMessage(AppFilter.BLOCKED, " tik ")?.first)
-        assertEquals("No supervised apps yet", emptyAppsMessage(AppFilter.SUPERVISED, "")?.first)
-        assertEquals("No blocked apps", emptyAppsMessage(AppFilter.BLOCKED, "")?.first)
+        assertEquals("No apps with screenshots yet", emptyAppsMessage(AppFilter.SUPERVISED, "")?.first)
+        assertEquals("No closed apps", emptyAppsMessage(AppFilter.BLOCKED, "")?.first)
         assertEquals("No apps have limits yet", emptyAppsMessage(AppFilter.RESTRICTED, "")?.first)
     }
 
@@ -143,10 +143,10 @@ class AppsTextTest {
     fun `a row says what its rule is doing and today's use`() {
         val clock = { _: Long -> "3:00 PM" }
         assertEquals("10m today", appRowLine(row(), 0L, clock = clock))
-        assertEquals("Blocked", appRowLine(row(rule(blocked = true)), 0L, clock = clock))
+        assertEquals("Closed", appRowLine(row(rule(blocked = true)), 0L, clock = clock))
         assertEquals("Allowed until 3:00 PM", appRowLine(row(rule(blocked = true)), 5L, clock = clock))
-        assertEquals("New, blocked until you look", appRowLine(row(newApp = true, newAppsBlocked = true), 0L, clock = clock))
-        assertEquals("New, supervised until you look, 10m today", appRowLine(row(newApp = true), 0L, clock = clock))
+        assertEquals("New, closed until you look", appRowLine(row(newApp = true, newAppsBlocked = true), 0L, clock = clock))
+        assertEquals("New, with screenshots until you look, 10m today", appRowLine(row(newApp = true), 0L, clock = clock))
         assertEquals("10m today, 20m left", appRowLine(row(rule(limit = 30)), 0L, clock = clock))
         assertEquals("10m today, time is up", appRowLine(row(rule(limit = 10)), 0L, clock = clock))
         assertEquals("10m today, set hours", appRowLine(row(rule(hours = true)), 0L, clock = clock))

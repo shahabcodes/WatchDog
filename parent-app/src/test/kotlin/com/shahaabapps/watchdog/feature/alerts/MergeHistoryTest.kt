@@ -13,7 +13,7 @@ class MergeHistoryTest {
     private fun place(at: Long) = AlertItem(GeofenceEvent(id = "e$at", timestampMillis = at), placeName = "Home", known = true)
     private fun answered(at: Long, status: RequestStatus = RequestStatus.APPROVED) =
         TimeRequest(id = "r$at", status = status, respondedAtMillis = at)
-    private fun blocked(at: Long) = BellLog.Attempt("c", "com.app", "App", "Blocked by you", at, 1)
+    private fun blocked(at: Long) = BellLog.Attempt("c", "com.app", "App", "Closed by you", at, 1)
 
     @Test fun mergesAllKindsNewestFirst() {
         val rows = mergeHistory(listOf(place(now - 300)), listOf(answered(now - 100)), listOf(blocked(now - 200)), 0, now)

@@ -62,7 +62,7 @@ internal fun defaultGrant(kind: RequestKind, minutes: Int): Grant =
 
 internal fun approveConfirmText(choice: Grant): String = when (choice) {
     Grant.Always -> "Always allow"
-    Grant.Supervised -> "Allow supervised"
+    Grant.Supervised -> "Allow with screenshots"
     else -> "Approve"
 }
 
@@ -134,7 +134,7 @@ internal fun blockedTitle(label: String, reason: String): String {
     return when {
         hidden -> if (label.isBlank()) "Private screen in an app" else "$label — private screen"
         label.isBlank() && picture -> "Explicit picture in an app"
-        label.isBlank() -> if (updated) "Updated a blocked app" else "Tried to open a blocked app"
+        label.isBlank() -> if (updated) "Updated a closed app" else "Tried to open a closed app"
         picture -> "$label — explicit picture"
         updated -> "$label — updated"
         else -> "$label — tried to open"
@@ -222,7 +222,7 @@ internal fun inboxTitle(waiting: Int, loaded: Boolean): String = when {
 internal enum class InboxFilter(val label: String) {
     ALL("All"),
     ASKS("Asks"),
-    BLOCKED("Blocked apps"),
+    BLOCKED("Closed apps"),
     ARRIVALS("Arrivals"),
     ;
 

@@ -74,7 +74,7 @@ internal fun AppCard(
             if (row.supervised) {
                 Icon(
                     OkIcons.Eye,
-                    contentDescription = "Supervised",
+                    contentDescription = "With screenshots",
                     tint = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.padding(start = Spacing.sm).size(22.dp),
                 )
@@ -119,7 +119,7 @@ private fun LimitBar(fraction: Float) {
 internal fun WatchedCard(apps: Int, shotsToday: Int, onClick: () -> Unit) {
     CupertinoCard(onClick = onClick) {
         CupertinoListRow(
-            title = "Supervised apps",
+            title = "Apps with screenshots",
             subtitle = watchedSubtitle(apps, shotsToday),
             leadingIcon = Icons.Filled.Visibility,
             showDivider = false,

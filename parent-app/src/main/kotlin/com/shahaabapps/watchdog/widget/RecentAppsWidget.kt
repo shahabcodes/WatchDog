@@ -173,7 +173,7 @@ private fun AppsContent(snapshot: WidgetSnapshot, icons: Map<String, Bitmap?>) {
                                 }
                                 if (!narrow) {
                                     when {
-                                        app.blocked -> Chip("Blocked", R.drawable.widget_chip_blocked, Red)
+                                        app.blocked -> Chip("Closed", R.drawable.widget_chip_blocked, Red)
                                         app.pending -> Chip("Review", R.drawable.widget_chip_review, Gold)
                                     }
                                 }

@@ -51,7 +51,7 @@ class AlertsTextTest {
     @Test
     fun `the confirm button names the choice`() {
         assertEquals("Always allow", approveConfirmText(Grant.Always))
-        assertEquals("Allow supervised", approveConfirmText(Grant.Supervised))
+        assertEquals("Allow with screenshots", approveConfirmText(Grant.Supervised))
         assertEquals("Approve", approveConfirmText(Grant.For(15)))
         assertEquals("Approve", approveConfirmText(Grant.Until))
         assertEquals("Approve 30 min", quickApproveLabel(30))
@@ -108,7 +108,7 @@ class AlertsTextTest {
     fun `blocked rows tell an update from outside the store apart`() {
         val outside = WatchdogMessagingService.UPDATED_OUTSIDE
         assertEquals("Chrome — tried to open", blockedTitle("Chrome", "Daily limit reached"))
-        assertEquals("Tried to open a blocked app", blockedTitle("", "Blocked"))
+        assertEquals("Tried to open a closed app", blockedTitle("", "Blocked"))
         assertEquals("Chrome — updated", blockedTitle("Chrome", outside))
         assertEquals("tried 3 times", attemptsLabel(3, "Blocked"))
         assertEquals("", attemptsLabel(1, "Blocked"))

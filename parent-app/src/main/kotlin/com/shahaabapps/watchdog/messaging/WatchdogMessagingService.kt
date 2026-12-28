@@ -222,7 +222,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                 asked -> Unit
                 attempt == null || label == null -> WatchdogNotifications.showBlockAttemptNotification(
                     this@WatchdogMessagingService, childId, null, eventId,
-                    "$childName tried to open a blocked app", "Tap to see their app rules.",
+                    "$childName tried to open a closed app", "Tap to see their app rules.",
                 )
                 else -> {
                     val (title, body) = blockAttemptPushText(childName, label, attempt.reason, attempt.count)

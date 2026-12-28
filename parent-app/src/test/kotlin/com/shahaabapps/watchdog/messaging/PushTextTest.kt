@@ -33,7 +33,7 @@ class PushTextTest {
     @Test fun everyReasonHasText() {
         BlockAttemptReason.entries.forEach { assertTrue(blockReasonText(it).isNotBlank()) }
         assertEquals(WatchdogMessagingService.UPDATED_OUTSIDE, blockReasonText(BlockAttemptReason.SIDELOAD_UPDATED))
-        assertEquals("Blocked by you", blockReasonText(BlockAttemptReason.BLOCKED))
+        assertEquals("Closed by you", blockReasonText(BlockAttemptReason.BLOCKED))
     }
 
     @Test fun blockAttemptCountsTries() {
@@ -41,7 +41,7 @@ class PushTextTest {
             "Leo tried to open Chrome" to "Daily limit reached · tried 3 times",
             blockAttemptPushText("Leo", "Chrome", BlockAttemptReason.LIMIT, 3),
         )
-        assertEquals("Leo tried to open Chrome" to "Blocked by you", blockAttemptPushText("Leo", "Chrome", BlockAttemptReason.BLOCKED, 1))
+        assertEquals("Leo tried to open Chrome" to "Closed by you", blockAttemptPushText("Leo", "Chrome", BlockAttemptReason.BLOCKED, 1))
     }
 
     @Test fun sideloadUpdateIsNotATry() {
@@ -57,12 +57,12 @@ class PushTextTest {
 
     @Test fun requestWithKindLeadsWithApp() {
         val data = mapOf("kind" to "SUPERVISED_ACCESS", "appLabel" to "YouTube", "childName" to "Leo")
-        assertEquals("YouTube · Leo" to "Asks to use it with supervision", requestPushText(data, ""))
+        assertEquals("YouTube · Leo" to "Asks to use it with screenshots", requestPushText(data, ""))
     }
 
     @Test fun requestNamesThePhone() {
         val data = mapOf("kind" to "SUPERVISED_ACCESS", "appLabel" to "YouTube", "childName" to "Leo")
-        assertEquals("Asks to use it with supervision · on Tablet", requestPushText(data, "Tablet").second)
+        assertEquals("Asks to use it with screenshots · on Tablet", requestPushText(data, "Tablet").second)
     }
 
     @Test fun requestWithoutKindFallsBack() {

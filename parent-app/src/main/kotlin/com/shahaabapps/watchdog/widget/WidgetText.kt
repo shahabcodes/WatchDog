@@ -114,14 +114,14 @@ internal fun appTone(app: WidgetApp): AppTone = when {
 
 /** The line under a tile in the short (4 x 2) look: its state, else when it arrived. */
 internal fun appTileLine(app: WidgetApp, now: Long = System.currentTimeMillis()): String = when {
-    app.blocked -> "Blocked"
+    app.blocked -> "Closed"
     app.pending -> "Review"
     else -> ago(app.installedAtMillis, now)
 }
 
 /** The line under an app in the list: narrow ones show its state or whose it is. */
 internal fun appListLine(app: WidgetApp, narrow: Boolean, now: Long = System.currentTimeMillis()): String = when {
-    narrow && app.blocked -> "Blocked"
+    narrow && app.blocked -> "Closed"
     narrow && app.pending -> "To review"
     narrow -> app.childName
     else -> "${app.childName} · ${ago(app.installedAtMillis, now)}"

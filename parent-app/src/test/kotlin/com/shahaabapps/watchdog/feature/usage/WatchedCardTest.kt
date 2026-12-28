@@ -24,9 +24,9 @@ class WatchedCardTest {
     fun countsAppsAndScreenshotsAndOpens() {
         var opened = 0
         compose.setContent { AppTheme { WatchedCard(apps = 1, shotsToday = 12, onClick = { opened++ }) } }
-        compose.onNodeWithText("Supervised apps").assertIsDisplayed()
+        compose.onNodeWithText("Apps with screenshots").assertIsDisplayed()
         compose.onNodeWithText("1 app · 12 screenshots today").assertIsDisplayed()
-        compose.onNodeWithText("Supervised apps").performClick()
+        compose.onNodeWithText("Apps with screenshots").performClick()
         assertEquals(1, opened)
     }
 

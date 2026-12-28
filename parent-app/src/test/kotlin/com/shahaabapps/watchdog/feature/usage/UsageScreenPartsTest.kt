@@ -30,7 +30,7 @@ class UsageScreenPartsTest {
             AppTheme { HoursAskBanner(hours = "9:00 PM – 7:00 AM", blocks = true, onRemove = { removed++ }, onKeep = { kept++ }) }
         }
         compose.onNodeWithText("Your child asked to remove the set hours").assertIsDisplayed()
-        compose.onNodeWithText("Blocked 9:00 PM – 7:00 AM.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Closed 9:00 PM – 7:00 AM.", substring = true).assertIsDisplayed()
         // Both buttons get room (Not now used to take the whole row).
         compose.onNodeWithText("Remove times").assertWidthIsAtLeast(80.dp).performClick()
         assertEquals(1 to 0, removed to kept)
@@ -67,7 +67,7 @@ class UsageScreenPartsTest {
         compose.setContent {
             AppTheme { EmptyApps(filter = AppFilter.BLOCKED, query = "", onShowAll = { shown++ }) }
         }
-        compose.onNodeWithText("No blocked apps").assertIsDisplayed()
+        compose.onNodeWithText("No closed apps").assertIsDisplayed()
         compose.onNodeWithText("Show all apps").performClick()
         assertEquals(1, shown)
     }

@@ -73,7 +73,7 @@ class KidHomeTopTest {
     fun anAppsLineSaysWhatIsLeftOrThatItIsBlocked() {
         assertEquals("${formatDur(20)} left", homeAppLine(app("A", 10, limit = 30), 0L))
         assertEquals("Time is up", homeAppLine(app("A", 30, limit = 30), 0L))
-        assertEquals("Blocked", homeAppLine(app("A", 0, blocked = true), 0L))
+        assertEquals("Closed", homeAppLine(app("A", 0, blocked = true), 0L))
         assertEquals("Open", homeAppLine(app("A", 5), 0L))
         assertEquals("Open for now", homeAppLine(app("A", 0, blocked = true, allowedUntil = 10L), 5L))
     }

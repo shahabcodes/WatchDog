@@ -114,7 +114,7 @@ class RulePageTest {
         show(ready(rule))
         toggle("Open").performClick()
         assertEquals(listOf(ready(rule).start.copy(access = Access.BLOCKED)), saved)
-        compose.onNodeWithText("YouTube is blocked. It can't be opened at all.").assertIsDisplayed()
+        compose.onNodeWithText("YouTube is closed. It can't be opened at all.").assertIsDisplayed()
         toggle("Open").assertIsOff()
         // Screenshots mean nothing for an app that can't be opened.
         compose.onNodeWithText("With screenshots").assertDoesNotExist()
@@ -202,7 +202,7 @@ class RulePageTest {
     @Test
     fun thereIsNoRuleToRemoveFromAnAppWithoutOne() {
         show(ready())
-        compose.onNodeWithText("YouTube is allowed all day, with no limit.").assertIsDisplayed()
+        compose.onNodeWithText("YouTube is open all day, with no limit.").assertIsDisplayed()
         compose.onNodeWithText("No rule yet").assertIsDisplayed()
         tile("Remove rule").assertIsNotEnabled()
     }
@@ -210,9 +210,9 @@ class RulePageTest {
     @Test
     fun aNewAppIsKeptAsItIsHeldWithOneTap() {
         show(ready(newApp = true))
-        compose.onNodeWithText("YouTube is new. It's supervised until you choose.").assertIsDisplayed()
+        compose.onNodeWithText("YouTube is new. It's open with screenshots until you choose.").assertIsDisplayed()
         toggle("With screenshots").assertIsOn()
-        compose.onNodeWithText("Keep it supervised").performClick()
+        compose.onNodeWithText("Keep screenshots on").performClick()
         assertEquals(Access.WATCHED, saved.single().access)
     }
 
@@ -220,7 +220,7 @@ class RulePageTest {
     fun aNewAppsChoiceSavesEvenWhenItIsTheOneShown() {
         show(ready(newApp = true, newAppsBlocked = true))
         toggle("Open").assertIsOff()
-        compose.onNodeWithText("Keep it blocked").performClick()
+        compose.onNodeWithText("Keep it closed").performClick()
         assertEquals(Access.BLOCKED, saved.single().access)
     }
 
@@ -237,8 +237,8 @@ class RulePageTest {
 
     @Test
     fun theLastChangeShowsUnderTheTilesWithUndo() {
-        show(ready(rule), notice = RuleNotice("YouTube blocked for Emma") {})
-        compose.onNodeWithText("YouTube blocked for Emma").assertIsDisplayed()
+        show(ready(rule), notice = RuleNotice("YouTube closed for Emma") {})
+        compose.onNodeWithText("YouTube closed for Emma").assertIsDisplayed()
         compose.onNodeWithText("Changes save as you tap.", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Undo").performClick()
         assertEquals(1, undone)

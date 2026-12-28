@@ -93,7 +93,7 @@ internal fun homeAppLine(app: KidApp, nowMillis: Long): String {
     val limit = app.limitMinutes
     return when {
         app.allowedUntilMillis > nowMillis -> "Open for now"
-        app.blocked -> "Blocked"
+        app.blocked -> "Closed"
         limit == null -> "Open"
         app.minutes >= limit -> "Time is up"
         else -> "${formatDur(limit - app.minutes)} left"

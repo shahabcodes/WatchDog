@@ -86,7 +86,7 @@ fun WatchShotsScreen(
         Hero(
             title = when {
                 selecting -> "${selected.size} selected"
-                else -> state.selectedApp?.let(::labelOf) ?: "Supervised apps"
+                else -> state.selectedApp?.let(::labelOf) ?: "Apps with screenshots"
             },
             subtitle = if (selecting) "Tap screenshots, or a visit's box, to select more" else "Screenshots at random moments",
             actions = { Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -129,7 +129,7 @@ fun WatchShotsScreen(
                 AnimatedEmpty(
                     anim = Anim.CAMERA,
                     title = "No screenshots yet",
-                    body = "They arrive while your child uses a supervised app and Shield is up to date. " +
+                    body = "They arrive while your child uses an app with screenshots on and Shield is up to date. " +
                         "Each one stays on the server for 3 days, so open Watch Dog at least that often.",
                 )
             }

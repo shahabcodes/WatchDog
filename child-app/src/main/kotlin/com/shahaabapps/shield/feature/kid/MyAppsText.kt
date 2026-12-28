@@ -12,7 +12,7 @@ private const val MINUTES_WORDING_FROM_SECONDS = 300
  * How Shield names a blocked app everywhere the child sees it: the block screen
  * ("YouTube is off for now"), My apps and My time.
  */
-internal const val OFF_FOR_NOW = "off for now"
+internal const val OFF_FOR_NOW = "closed for now"
 
 /** A daily limit as "1h", "1h 30m" or "45m". */
 internal fun formatLimit(min: Int): String = when {

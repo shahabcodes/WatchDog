@@ -56,9 +56,9 @@ private val CHIP: Color @Composable get() = kidColors.chip
 private val TRACK: Color @Composable get() = kidColors.track
 
 private enum class MyAppsList(val label: String, val empty: String, val icon: ImageVector) {
-    BLOCKED("Blocked", "No apps are blocked.", Icons.Filled.Block),
+    BLOCKED("Closed", "No apps are closed.", Icons.Filled.Block),
     LIMITS("Has limits", "No apps have a time limit or set hours.", Icons.Filled.Schedule),
-    SUPERVISED("Supervised", "No apps are supervised.", Icons.Filled.Visibility),
+    SUPERVISED("With screenshots", "No apps have screenshots on.", Icons.Filled.Visibility),
 }
 
 /** "My apps": which apps the parent blocked, gave limits to or supervises, and why. */

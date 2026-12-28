@@ -91,13 +91,13 @@ private fun ApproveSupervisedDialog(
     var every by remember { mutableIntStateOf(DEFAULT_WATCH_EVERY_SECONDS) }
     AppDialog(
         onDismiss = onDismiss,
-        title = "Allow it supervised?",
+        title = "Allow it with screenshots?",
         icon = Icons.Filled.CheckCircle,
-        confirmText = "Allow supervised",
+        confirmText = "Allow with screenshots",
         onConfirm = { onApprove(every) },
     ) {
         Text(
-            "${request.appLabel.ifBlank { "The app" }} will be unblocked and set to Supervised: you get " +
+            "${request.appLabel.ifBlank { "The app" }} will be opened with screenshots: you get " +
                 "screenshots of it while it's in use. You can change this in Apps any time.",
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
@@ -184,12 +184,12 @@ private fun ApproveRequestDialog(
             if (lasting) {
                 OptionRow(
                     label = "Always",
-                    detail = "Unblocked for good, no screenshots. Any limits or hours still apply.",
+                    detail = "Opened for good, no screenshots. Any limits or hours still apply.",
                     selected = choice == Grant.Always,
                 ) { choice = Grant.Always }
                 OptionRow(
-                    label = "Supervised",
-                    detail = "Unblocked, and you get screenshots while it's in use.",
+                    label = "With screenshots",
+                    detail = "Opened, and you get screenshots while it's in use.",
                     selected = choice == Grant.Supervised,
                 ) { choice = Grant.Supervised }
                 if (choice == Grant.Supervised) {

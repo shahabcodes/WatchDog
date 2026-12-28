@@ -35,9 +35,9 @@ class RuleSentenceTest {
     }
 
     @Test
-    fun `no rule reads as allowed all day`() {
-        assertEquals("Calculator is allowed all day, with no limit.", ruleSentence("Calculator", draft()))
-        assertEquals("This app is allowed all day, with no limit.", ruleSentence("", draft()))
+    fun `no rule reads as open all day`() {
+        assertEquals("Calculator is open all day, with no limit.", ruleSentence("Calculator", draft()))
+        assertEquals("This app is open all day, with no limit.", ruleSentence("", draft()))
     }
 
     @Test
@@ -64,39 +64,39 @@ class RuleSentenceTest {
     @Test
     fun `an empty time does not count`() {
         assertNull(spokenTimes(listOf(600 to 600), blocks = true))
-        assertEquals("YouTube is allowed all day, with no limit.", ruleSentence("YouTube", draft(windows = listOf(600 to 600))))
+        assertEquals("YouTube is open all day, with no limit.", ruleSentence("YouTube", draft(windows = listOf(600 to 600))))
         assertEquals("Any time", timesTileValue(listOf(600 to 600), blocks = false))
     }
 
     @Test
     fun `blocked says so and nothing else`() {
         val blocked = draft(access = Access.BLOCKED, limit = 60, windows = listOf(night), blocks = true).copy(noFloating = true)
-        assertEquals("TikTok is blocked. It can't be opened at all.", ruleSentence("TikTok", blocked))
+        assertEquals("TikTok is closed. It can't be opened at all.", ruleSentence("TikTok", blocked))
     }
 
     @Test
     fun `supervised and the switches are listed`() {
         val all = draft(access = Access.WATCHED).copy(noFloating = true, closeWhenHidden = true, checkPictures = true)
         assertEquals(
-            "Chrome: allowed all day, supervised, no floating player, no private browsing, pictures checked.",
+            "Chrome: open all day, with screenshots, no floating player, no private browsing, pictures checked.",
             ruleSentence("Chrome", all),
         )
-        assertEquals("Chrome: 2 hours a day, supervised.", ruleSentence("Chrome", draft(access = Access.WATCHED, limit = 120)))
-        assertEquals("Chrome: allowed all day, no floating player.", ruleSentence("Chrome", draft().copy(noFloating = true)))
+        assertEquals("Chrome: 2 hours a day, with screenshots.", ruleSentence("Chrome", draft(access = Access.WATCHED, limit = 120)))
+        assertEquals("Chrome: open all day, no floating player.", ruleSentence("Chrome", draft().copy(noFloating = true)))
     }
 
     @Test
     fun `a new app says what holds it until the parent chooses`() {
         assertEquals(
-            "Snapchat is new. It's supervised until you choose.",
+            "Snapchat is new. It's open with screenshots until you choose.",
             ruleSentence("Snapchat", draft(access = Access.WATCHED), reviewing = true),
         )
         assertEquals(
-            "Snapchat is new. It's blocked until you choose.",
+            "Snapchat is new. It's closed until you choose.",
             ruleSentence("Snapchat", draft(access = Access.BLOCKED), reviewing = true),
         )
-        assertEquals("Keep it supervised", keepReviewLabel(Access.WATCHED))
-        assertEquals("Keep it blocked", keepReviewLabel(Access.BLOCKED))
+        assertEquals("Keep screenshots on", keepReviewLabel(Access.WATCHED))
+        assertEquals("Keep it closed", keepReviewLabel(Access.BLOCKED))
         assertEquals("Allow it", keepReviewLabel(Access.ALLOWED))
     }
 
@@ -112,8 +112,8 @@ class RuleSentenceTest {
         assertEquals("Not 3 pm – 5 pm", timesTileValue(listOf(900 to 1020), blocks = true))
         assertEquals("Only 8 am – 11 am", timesTileValue(listOf(480 to 660), blocks = false))
         assertEquals("Only 9 pm – 7 am", timesTileValue(listOf(night), blocks = false))
-        assertEquals("2 blocked times", timesTileValue(listOf(night, 900 to 1020), blocks = true))
-        assertEquals("2 allowed times", timesTileValue(listOf(night, 900 to 1020), blocks = false))
+        assertEquals("2 closed times", timesTileValue(listOf(night, 900 to 1020), blocks = true))
+        assertEquals("2 open times", timesTileValue(listOf(night, 900 to 1020), blocks = false))
         assertEquals("Off", picturesTileValue(on = false, holdMinutes = 5))
         assertEquals("On · 5 min", picturesTileValue(on = true, holdMinutes = 5))
         assertEquals("On · 1 h", picturesTileValue(on = true, holdMinutes = 60))
@@ -125,12 +125,12 @@ class RuleSentenceTest {
     fun `hours added on the phone are part of the sentence`() {
         val phone = "closed 4:00 PM – 6:00 PM"
         assertEquals(
-            "Calendar is allowed all day, with no limit. On the phone: closed 4:00 PM – 6:00 PM.",
+            "Calendar is open all day, with no limit. On the phone: closed 4:00 PM – 6:00 PM.",
             ruleSentence("Calendar", draft(), phoneHours = phone),
         )
         // A blocked app is closed all day: the phone's hours add nothing.
         assertEquals(
-            "Calendar is blocked. It can't be opened at all.",
+            "Calendar is closed. It can't be opened at all.",
             ruleSentence("Calendar", draft(access = Access.BLOCKED), phoneHours = phone),
         )
     }

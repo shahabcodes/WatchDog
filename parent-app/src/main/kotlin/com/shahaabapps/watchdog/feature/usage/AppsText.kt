@@ -47,7 +47,7 @@ internal fun watchRate(watchEverySeconds: Int): String = when {
  * it's open. …" for the default rate.
  */
 internal fun supervisedDescription(watchEverySeconds: Int = DEFAULT_WATCH_SECONDS): String =
-    "Allowed, and you get a screenshot ${watchRate(watchEverySeconds)} while it's open. " +
+    "Open, and you get a screenshot ${watchRate(watchEverySeconds)} while it's open. " +
         "Your child sees a notice when it opens."
 
 private const val SECONDS_PER_MINUTE = 60
@@ -149,7 +149,7 @@ internal fun hoursText(windows: List<Pair<Int, Int>>): String =
 
 internal fun hoursAskBody(hours: String, blocks: Boolean, phone: String = ""): String =
     listOfNotNull(
-        if (hours.isNotBlank()) (if (blocks) "Blocked $hours." else "Allowed only $hours.") else null,
+        if (hours.isNotBlank()) (if (blocks) "Closed $hours." else "Open only $hours.") else null,
         if (phone.isNotBlank()) "Added on the phone: $phone." else null,
     ).joinToString(" ") + " Removing them lets the app work at any time; its daily limit stays."
 
@@ -208,10 +208,10 @@ internal fun emptyAppsMessage(filter: AppFilter, query: String): Pair<String, St
     query.isNotBlank() -> "No apps called “${query.trim()}”" to
         "Check the spelling, or clear the search to see every app."
     filter == AppFilter.ALL -> null
-    filter == AppFilter.SUPERVISED -> "No supervised apps yet" to
-        "Tap any app and choose Supervised to get screenshots while it's in use."
-    filter == AppFilter.BLOCKED -> "No blocked apps" to
-        "Tap any app and choose Blocked to keep it off-limits."
+    filter == AppFilter.SUPERVISED -> "No apps with screenshots yet" to
+        "Tap any app and turn on With screenshots to get screenshots while it's in use."
+    filter == AppFilter.BLOCKED -> "No closed apps" to
+        "Tap any app and turn Open off to keep it closed."
     else -> "No apps have limits yet" to
         "Tap any app to set a daily limit or the times it can be used."
 }
@@ -236,9 +236,9 @@ internal fun appRowLine(
     val allowed = allowedUntilMillis > 0L && (row.blocked || row.restricted)
     val limit = row.rule?.dailyLimitMinutes.takeIf { !row.blocked }
     val state = when {
-        row.reviewing -> if (row.blocked) "New, blocked until you look" else "New, supervised until you look"
+        row.reviewing -> if (row.blocked) "New, closed until you look" else "New, with screenshots until you look"
         allowed -> "Allowed until ${clock(allowedUntilMillis)}"
-        row.blocked -> "Blocked"
+        row.blocked -> "Closed"
         else -> null
     }
     val installed = "installed ${dateLabel(row.app.installedAtMillis)}".takeIf { showInstalled && row.app.installedAtMillis > 0 }

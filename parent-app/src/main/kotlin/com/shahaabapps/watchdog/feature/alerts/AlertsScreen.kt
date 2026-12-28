@@ -307,7 +307,7 @@ private fun ClearHistoryDialog(name: String, onConfirm: () -> Unit, onDismiss: (
     val whose = if (name.isBlank()) "your child's" else "$name's"
     ConfirmDialog(
         title = "Clear $whose history?",
-        message = "Place alerts, answered asks and blocked apps go from this list for every parent. " +
+        message = "Place alerts, answered asks and closed apps go from this list for every parent. " +
             "This can't be undone. Asks still waiting stay.",
         confirmText = "Clear",
         onConfirm = onConfirm,
@@ -328,7 +328,7 @@ private fun EmptyAlerts(name: String) {
             anim = Anim.CORGI_SLEEP,
             title = "All quiet",
             body = "Nothing for $who yet. You'll see here when $who arrives at or leaves a saved place, " +
-                "asks you for something, or tries to open a blocked app.",
+                "asks you for something, or tries to open a closed app.",
             modifier = Modifier.padding(20.dp),
         )
     }

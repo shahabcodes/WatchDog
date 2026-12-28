@@ -49,9 +49,9 @@ fun formatDuration(minutes: Int): String {
 fun ruleSavedMessage(appLabel: String, rule: AppRule, childName: String?): String {
     val app = appLabel.ifBlank { rule.packageName }
     val who = childName?.ifBlank { null } ?: "your child"
-    if (rule.blocked) return "$app blocked for $who"
+    if (rule.blocked) return "$app closed for $who"
     val parts = buildList {
-        if (rule.watchEverySeconds > 0) add("supervised")
+        if (rule.watchEverySeconds > 0) add("with screenshots")
         rule.dailyLimitMinutes?.let { add("limited to ${formatDuration(it)} a day") }
         if (rule.schedule.isNotEmpty()) add(if (rule.scheduleBlocks) "off at set times" else "allowed only at set times")
         if (rule.noFloating) add("floating player off")

@@ -248,11 +248,11 @@ private fun ProtectionEditor(
                 val newAppOptions = listOf(
                     Triple(
                         "Block until reviewed",
-                        "Newly installed apps stay blocked until you allow them",
+                        "Newly installed apps stay closed until you allow them",
                         { blockNewApps = true; newAppsBlocked = true },
                     ),
                     Triple(
-                        "Supervise until reviewed",
+                        "Screenshots until reviewed",
                         "They work straight away; you get a screenshot about once a minute while one is open, until you review it",
                         { blockNewApps = true; newAppsBlocked = false },
                     ),
@@ -316,7 +316,7 @@ private fun ProtectionEditor(
                 AlertRow("Not checking in", "No contact with the phone for 3 hours, and when it's back", alerts.noCheckIn) {
                     alerts = alerts.copy(noCheckIn = it)
                 }
-                AlertRow("Blocked app attempts", "When your child tries to open a blocked app", alerts.blockedApps, showDivider = false) {
+                AlertRow("Closed app attempts", "When your child tries to open a closed app", alerts.blockedApps, showDivider = false) {
                     alerts = alerts.copy(blockedApps = it)
                 }
             }

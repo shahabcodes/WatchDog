@@ -228,7 +228,8 @@ class AlertsViewModel @Inject constructor(
                 // A new app waiting for review is decided now, too.
                 runCatching { pendingAppsRepository.remove(childId, request.appPackage) }
                 if (answer(childId, request.id, true, 0L, request.appPackage)) {
-                    _messages.tryEmit("${request.appLabel.ifBlank { "The app" }} is Supervised: you'll get screenshots while it's in use")
+                    val app = request.appLabel.ifBlank { "The app" }
+                    _messages.tryEmit("$app is open with screenshots: you'll get them while it's in use")
                 }
             } else _messages.tryEmit(FAILED)
         }

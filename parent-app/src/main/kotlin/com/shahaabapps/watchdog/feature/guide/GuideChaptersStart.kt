@@ -249,7 +249,7 @@ internal val startChapters: List<GuideChapter> = listOf(
         steps = listOf(
             step("Today's total", "The top of the screen shows today's screen time for the child picked in the row above. It " +
                 "updates as Shield reports usage."),
-            step("Filter", "Show \"All apps\", or only \"Has limits\" (a daily limit or hours), \"Blocked\" or \"Supervised\" apps."),
+            step("Filter", "Show \"All apps\", or only \"Has limits\" (a daily limit or hours), \"Closed\" or \"With screenshots\" apps."),
             step("Find an app", "Type in \"Search apps\", or sort the list with \"Used time\", \"Name\" or \"Installed on\". \"Installed " +
                 "on\" also shows each app's install date."),
             step("Read the rows", "Each row shows today's time and what is left. The switch blocks an app or opens it again, and an eye " +

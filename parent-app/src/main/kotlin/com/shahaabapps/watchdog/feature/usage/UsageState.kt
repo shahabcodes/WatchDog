@@ -17,8 +17,8 @@ enum class AppFilter(val label: String) {
     ALL("All apps"),
     /** A daily limit or set times (not blocked outright). */
     RESTRICTED("Has limits"),
-    BLOCKED("Blocked"),
-    SUPERVISED("Supervised"),
+    BLOCKED("Closed"),
+    SUPERVISED("With screenshots"),
 }
 
 /**

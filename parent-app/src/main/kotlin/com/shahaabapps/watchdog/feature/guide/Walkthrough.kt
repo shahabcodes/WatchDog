@@ -35,7 +35,7 @@ object Walkthrough {
             "answer beside it."),
         step(FAMILY, "fam.actions", "Ring and See screen", "Ring a phone loudly, even on silent, or ask for a picture of a child's " +
             "screen. With several children you pick who."),
-        step(FAMILY, "fam.today", "Today", "The latest arrivals, answered asks and blocked apps across the family. \"See all\" opens " +
+        step(FAMILY, "fam.today", "Today", "The latest arrivals, answered asks and closed apps across the family. \"See all\" opens " +
             "the Inbox."),
         step(FAMILY, "nav.bar", "Getting around", "\"Menu\" opens Home, Apps, Rules, the Inbox, the Map, Family and Settings. Apps, " +
             "Rules, Inbox and Map each have a row at the top to pick the child."),
@@ -56,7 +56,7 @@ object Walkthrough {
             "search for a city; it saves straight away.", scene = "home.focus"),
         step(HOME, "focus.bedtime", "Bedtime", "Switch it on, tap \"Start\" or \"End\" to pick times, and tap M T W T F S S for the " +
             "days. \"Allowed apps\" stay usable.", scene = "home.focus"),
-        step(HOME, "focus.school", "School", "Works like Bedtime: apps are blocked during these hours, but phone calls still " +
+        step(HOME, "focus.school", "School", "Works like Bedtime: apps are closed during these hours, but phone calls still " +
             "work.", scene = "home.focus"),
         step(HOME, "focus.save", "Save", "Sends both to your child's phone.", scene = "home.focus"),
 
@@ -67,8 +67,8 @@ object Walkthrough {
             "blocking or a fake-location app. Most fixes are in Shield → Me → Protection setup."),
         step(HOME, "home.phone", "Their phone", "Battery, temperature, location health, tracking mode and Shield's permissions. Tap it " +
             "for the details; anything wrong with location also shows on the child's page."),
-        step(HOME, "home.pendingApps", "New apps to review", "New apps are blocked or supervised (your choice in Protection) until you " +
-            "decide. Tap \"Keep supervised\", \"Allow\" or \"Block\"."),
+        step(HOME, "home.pendingApps", "New apps to review", "New apps are closed or open with screenshots (your choice in " +
+            "Protection) until you decide. Tap \"Keep screenshots on\", \"Allow\" or \"Block\"."),
         step(HOME, "shot.capture", "See their screen", "Tap \"Capture\" for a snapshot of what's on their screen now. It needs the phone " +
             "online and Accessibility on for Shield."),
         step(HOME, "shot.gallery", "Your screenshots", "Tap one to open it full screen. \"Save all\" copies them to Pictures/WatchDog; " +
@@ -126,12 +126,12 @@ object Walkthrough {
             "Focus times.", scene = "activity.rule"),
 
         // ---- Inbox ----
-        step(ALERTS, "alerts.title", "Inbox", "Asks, blocked apps and place alerts for this child. Safety alerts arrive " +
+        step(ALERTS, "alerts.title", "Inbox", "Asks, closed apps and place alerts for this child. Safety alerts arrive " +
             "only as phone notifications."),
         step(ALERTS, "alerts.request", "An ask", "Your child's ask, with the app and when it came in. Approve or answer " +
             "\"Not now\" right here."),
         step(ALERTS, "alerts.history", "History", "\"Today\" and \"Earlier\" list answered asks with what you decided, " +
-            "blocked apps your child tried to open, and arrivals and departures."),
+            "closed apps your child tried to open, and arrivals and departures."),
         step(ALERTS, "alerts.clear", "Clear all", "Deletes this history for every parent, after asking you to confirm."),
 
         // ---- Your children sheet ----

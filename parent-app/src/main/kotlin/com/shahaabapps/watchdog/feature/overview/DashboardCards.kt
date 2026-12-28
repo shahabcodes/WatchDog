@@ -155,16 +155,16 @@ internal fun PendingAppsCard(
                             Text(app.label.ifBlank { app.packageName }, style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 if (newAppsBlocked) {
-                                    "Just installed · blocked until you decide"
+                                    "Just installed · closed until you decide"
                                 } else {
-                                    "Just installed · supervised for now, a screenshot a minute"
+                                    "Just installed · with screenshots for now, one a minute"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AppTheme.colors.secondaryLabel,
                             )
                         }
                     }
-                    CupertinoPrimaryButton(text = "Keep supervised", onClick = { onKeepSupervised(app.packageName) })
+                    CupertinoPrimaryButton(text = "Keep screenshots on", onClick = { onKeepSupervised(app.packageName) })
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         CupertinoTextButton(text = "Allow", onClick = { onAllow(app.packageName) }, modifier = Modifier.weight(1f))
                         CupertinoTextButton(

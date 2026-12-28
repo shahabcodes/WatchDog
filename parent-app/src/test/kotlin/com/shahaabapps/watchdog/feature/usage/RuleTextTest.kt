@@ -50,13 +50,13 @@ class RuleTextTest {
 
     @Test
     fun `blocked wins over everything else`() {
-        assertEquals("YouTube blocked for Leo", ruleSavedMessage("YouTube", rule(limit = 15, blocked = true), "Leo"))
+        assertEquals("YouTube closed for Leo", ruleSavedMessage("YouTube", rule(limit = 15, blocked = true), "Leo"))
     }
 
     @Test
     fun `several parts are joined in plain words`() {
         assertEquals(
-            "YouTube supervised, limited to 2h a day and off at set times for Emma",
+            "YouTube with screenshots, limited to 2h a day and off at set times for Emma",
             ruleSavedMessage("YouTube", rule(limit = 120, watch = 60, hours = true, blocks = true), "Emma"),
         )
     }

@@ -9,7 +9,7 @@ class AskTextTest {
     @Test
     fun `notification leads with the app, then the child`() {
         assertEquals("YouTube · Leo", AskText.notificationTitle(RequestKind.SUPERVISED_ACCESS, "YouTube", "Leo"))
-        assertEquals("Asks to use it with supervision", AskText.notificationText(RequestKind.SUPERVISED_ACCESS, "YouTube", 0))
+        assertEquals("Asks to use it with screenshots", AskText.notificationText(RequestKind.SUPERVISED_ACCESS, "YouTube", 0))
     }
 
     @Test
@@ -21,7 +21,7 @@ class AskTextTest {
 
     @Test
     fun `card title and widget line name the app`() {
-        assertEquals("YouTube — supervised", AskText.cardTitle(RequestKind.SUPERVISED_ACCESS, "YouTube", 0))
+        assertEquals("YouTube — with screenshots", AskText.cardTitle(RequestKind.SUPERVISED_ACCESS, "YouTube", 0))
         assertEquals("YouTube — 15 more min", AskText.cardTitle(RequestKind.MORE_TIME, "YouTube", 15))
         assertEquals("asks for 15 more minutes on YouTube", AskText.asks(RequestKind.MORE_TIME, "YouTube", 15))
     }

@@ -70,22 +70,22 @@ internal fun ruleSentence(appLabel: String, draft: RuleDraft, reviewing: Boolean
 private fun parentSentence(appLabel: String, draft: RuleDraft, reviewing: Boolean): String {
     val app = appLabel.ifBlank { "This app" }
     if (reviewing) {
-        val held = if (draft.access == Access.BLOCKED) "blocked" else "supervised"
+        val held = if (draft.access == Access.BLOCKED) "closed" else "open with screenshots"
         return "$app is new. It's $held until you choose."
     }
-    if (draft.access == Access.BLOCKED) return "$app is blocked. It can't be opened at all."
+    if (draft.access == Access.BLOCKED) return "$app is closed. It can't be opened at all."
     val times = spokenTimes(draft.windows, draft.scheduleBlocks)
     val parts = buildList {
         draft.limit?.let { add("${spokenDuration(it)} a day") }
         times?.let { add(it) }
-        if (isEmpty()) add("allowed all day")
-        if (draft.access == Access.WATCHED) add("supervised")
+        if (isEmpty()) add("open all day")
+        if (draft.access == Access.WATCHED) add("with screenshots")
         if (draft.noFloating) add("no floating player")
         if (draft.closeWhenHidden) add("no private browsing")
         if (draft.checkPictures) add("pictures checked")
     }
     return if (parts.size == 1 && draft.limit == null && times == null) {
-        "$app is allowed all day, with no limit."
+        "$app is open all day, with no limit."
     } else {
         "$app: ${parts.joinToString(", ")}."
     }
@@ -105,7 +105,7 @@ internal fun timesTileValue(windows: List<Pair<Int, Int>>, blocks: Boolean): Str
     val one = real.singleOrNull()
     return when {
         real.isEmpty() -> "Any time"
-        one == null -> "${real.size} ${if (blocks) "blocked" else "allowed"} times"
+        one == null -> "${real.size} ${if (blocks) "closed" else "open"} times"
         // Off overnight, back on in the morning: said the way parents say it.
         blocks && one.first > one.second && one.second <= NOON -> "Not after ${spokenTime(one.first)}"
         blocks -> "Not ${spokenTime(one.first)} – ${spokenTime(one.second)}"
@@ -122,7 +122,7 @@ internal fun screenshotsValue(watchEverySeconds: Int): String = watchRate(watchE
 
 /** The button that ends a new app's review as it stands. */
 internal fun keepReviewLabel(access: Access): String = when (access) {
-    Access.BLOCKED -> "Keep it blocked"
-    Access.WATCHED -> "Keep it supervised"
+    Access.BLOCKED -> "Keep it closed"
+    Access.WATCHED -> "Keep screenshots on"
     Access.ALLOWED -> "Allow it"
 }

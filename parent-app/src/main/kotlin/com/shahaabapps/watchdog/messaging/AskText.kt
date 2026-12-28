@@ -36,7 +36,7 @@ object AskText {
     private fun appAskText(kind: RequestKind, app: Boolean): String = when (kind) {
         RequestKind.UNLOCK_APP -> if (app) "Asks to unlock it" else "Asks to unlock an app"
         RequestKind.USE_IN_SCHOOL -> if (app) "Asks to use it during school" else "Asks to use an app during school"
-        RequestKind.SUPERVISED_ACCESS -> if (app) "Asks to use it with supervision" else "Asks to use an app with supervision"
+        RequestKind.SUPERVISED_ACCESS -> if (app) "Asks to use it with screenshots" else "Asks to use an app with screenshots"
         RequestKind.LIFT_HOURS -> if (app) "Asks to remove its set hours" else "Asks to remove an app's set hours"
         else -> if (app) "Asks to install it from outside the Play Store" else "Asks to install an app from outside the Play Store"
     }
@@ -53,7 +53,7 @@ object AskText {
             }
             RequestKind.UNLOCK_APP -> "$app — unlock"
             RequestKind.USE_IN_SCHOOL -> "$app — during school"
-            RequestKind.SUPERVISED_ACCESS -> "$app — supervised"
+            RequestKind.SUPERVISED_ACCESS -> "$app — with screenshots"
             RequestKind.LIFT_HOURS -> "$app — remove set hours"
             RequestKind.ALLOW_INSTALL -> "$app — install"
             RequestKind.EXTEND_BEDTIME -> if (minutes > 0) "Stay up $minutes more min" else "Stay up later"
@@ -71,7 +71,7 @@ object AskText {
             }
             RequestKind.UNLOCK_APP -> "asks to unlock $app"
             RequestKind.USE_IN_SCHOOL -> "asks to use $app during school"
-            RequestKind.SUPERVISED_ACCESS -> "asks to use $app with supervision"
+            RequestKind.SUPERVISED_ACCESS -> "asks to use $app with screenshots"
             RequestKind.LIFT_HOURS -> "asks to remove the set hours on $app"
             RequestKind.ALLOW_INSTALL -> "asks to install $app from outside the Play Store"
             RequestKind.EXTEND_BEDTIME -> if (minutes > 0) "asks to stay up $minutes more minutes" else "asks to stay up later"

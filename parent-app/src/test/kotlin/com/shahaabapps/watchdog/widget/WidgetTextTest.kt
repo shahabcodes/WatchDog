@@ -106,7 +106,7 @@ class WidgetTextTest {
         assertEquals(AppTone.BLOCKED, appTone(app(pending = true, blocked = true)))
         assertEquals(AppTone.REVIEW, appTone(app(pending = true)))
         assertEquals(AppTone.MUTED, appTone(app()))
-        assertEquals("Blocked", appTileLine(app(pending = true, blocked = true), now))
+        assertEquals("Closed", appTileLine(app(pending = true, blocked = true), now))
         assertEquals("Review", appTileLine(app(pending = true), now))
         assertEquals("10m ago", appTileLine(app(installedAt = now - 10 * min), now))
 

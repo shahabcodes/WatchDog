@@ -85,7 +85,7 @@ fun FocusEditor(
         ConfirmDialog(
             title = "Block apps for ${windowMinutes(window) / MINUTES_PER_HOUR} hours a day?",
             message = "$name runs from ${clock(window.startMinute)} to ${clock(window.endMinute)}, so " +
-                "${childName.ifBlank { "your child" }}'s apps would be blocked most of the day.",
+                "${childName.ifBlank { "your child" }}'s apps would be closed most of the day.",
             confirmText = "Save anyway",
             cancelText = "Change times",
             onConfirm = { confirmLong = false; save() },
@@ -106,7 +106,7 @@ fun FocusEditor(
             ShowMeHowButton(FeatureGuides.FOCUS)
         }
         Text(
-            "Apps are blocked on ${childName.ifBlank { "your child" }}'s phone during these hours. Phone calls still work, " +
+            "Apps are closed on ${childName.ifBlank { "your child" }}'s phone during these hours. Phone calls still work, " +
                 "plus any apps you allow for each one.",
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
@@ -229,7 +229,7 @@ private fun WindowEditor(
                         Text("Allowed apps", style = MaterialTheme.typography.bodyLarge)
                         Text(
                             when (window.allowedPackages.size) {
-                                0 -> "None — everything is blocked"
+                                0 -> "None — everything is closed"
                                 1 -> "1 app stays usable"
                                 else -> "${window.allowedPackages.size} apps stay usable"
                             },

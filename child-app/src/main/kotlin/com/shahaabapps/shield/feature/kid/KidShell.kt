@@ -30,7 +30,7 @@ private val BG: Color @Composable get() = kidColors.bg
 private enum class KidTab(val label: String, val line: String, val icon: ImageVector) {
     HOME("Home", "Time and apps", OkIcons.Home),
     TIME("My time", "Today and this week", OkIcons.Clock),
-    APPS("My apps", "Open and blocked", OkIcons.Grid),
+    APPS("My apps", "Open and closed", OkIcons.Grid),
     ME("Me", "My rules and setup", OkIcons.User),
 }
 

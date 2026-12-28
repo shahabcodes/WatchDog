@@ -53,12 +53,13 @@ object FeatureGuides {
             "Keep the PIN somewhere safe.", scene = "home.protection"),
         step(RULES, "prot.lock", "Lock Shield's settings", "Keeps your child out of the Settings pages that switch Shield off. Pages for " +
             "permissions you request from Watch Dog still open, until they're granted.", scene = "home.protection"),
-        step(RULES, "prot.newApps", "New apps", "Choose what happens to apps your child installs: blocked or supervised until you review " +
-            "them, or allowed. \"Apps from outside the Play Store\" blocks sideloaded installs and updates.", scene = "home.protection"),
+        step(RULES, "prot.newApps", "New apps", "Choose what happens to apps your child installs: closed or open with " +
+            "screenshots until you review them, or allowed. \"Apps from outside the Play Store\" blocks sideloaded installs and " +
+            "updates.", scene = "home.protection"),
         step(RULES, "prot.popups", "Pop-ups and split screen", "\"Allow pop-ups\", \"Block during Focus times\" or \"Always block\". " +
-            "Blocked windows are covered and closed.", scene = "home.protection"),
+            "Windows that aren't allowed are covered and closed.", scene = "home.protection"),
         step(RULES, "prot.alerts", "Alerts", "Pick which warnings reach you: protection turned off, clock changed, fake GPS, travelling, " +
-            "not checking in, blocked app attempts.", scene = "home.protection"),
+            "not checking in, closed app attempts.", scene = "home.protection"),
         step(RULES, "prot.save", "Save", "Nothing changes until you tap Save. Closing the sheet with changes asks before discarding " +
             "them.", scene = "home.protection"),
         // Phone screen
@@ -72,7 +73,7 @@ object FeatureGuides {
             "missing one: your child gets a notification that opens the right setting."),
         // Bell: the ask card's controls (one card, three steps)
         step(ALERTS, "alerts.request", id = "alerts.approve", title = "Approve", text = "One tap gives what your child asked for, or 30 " +
-            "minutes. \"Other options\" lists other lengths, \"Until a time\", and for a blocked app \"Always\" or \"Supervised\"."),
+            "minutes. \"Other options\" lists other lengths, \"Until a time\", and for a closed app \"Always\" or \"With screenshots\"."),
         step(ALERTS, "alerts.request", id = "alerts.notNow", title = "Not now", text = "Turns the ask down straight away; tap \"Undo\" " +
             "within a few seconds to take it back. Your child is told kindly and can ask again later."),
         // Manage children

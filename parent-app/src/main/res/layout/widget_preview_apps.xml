@@ -58,7 +58,7 @@
         </LinearLayout>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:background="@drawable/widget_chip_blocked" android:paddingStart="9dp" android:paddingTop="4dp"
-            android:paddingEnd="9dp" android:paddingBottom="4dp" android:text="Blocked"
+            android:paddingEnd="9dp" android:paddingBottom="4dp" android:text="Closed"
             android:textColor="#FFD64045" android:textSize="11sp" android:textStyle="bold" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"

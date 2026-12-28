@@ -100,8 +100,8 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
             SeeRow(Icons.Filled.Image, "Your screen, when asked", "A screenshot if your parent requests one")
             SeeRow(
                 Icons.Filled.Visibility,
-                "Supervised apps",
-                "Screenshots of these apps while you use them. New apps can be supervised too",
+                "Apps with screenshots",
+                "Screenshots of these apps while you use them. New apps can have screenshots too",
             )
             SeeRow(Icons.Filled.BatteryStd, "Battery level", "So they know if your phone is low")
         }

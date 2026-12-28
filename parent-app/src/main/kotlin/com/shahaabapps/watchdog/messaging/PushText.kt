@@ -13,7 +13,7 @@ internal fun validPackageOrNull(raw: String?): String? = raw?.trim()?.takeIf { P
 
 /** The notification's second line: why the app was blocked. */
 internal fun blockReasonText(reason: BlockAttemptReason): String = when (reason) {
-    BlockAttemptReason.BLOCKED -> "Blocked by you"
+    BlockAttemptReason.BLOCKED -> "Closed by you"
     BlockAttemptReason.LIMIT -> "Daily limit reached"
     BlockAttemptReason.HOURS -> "Not allowed at this time"
     BlockAttemptReason.BEDTIME -> "Bedtime"

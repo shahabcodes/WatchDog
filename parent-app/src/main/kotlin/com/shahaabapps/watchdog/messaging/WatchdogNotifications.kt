@@ -41,9 +41,9 @@ internal object WatchdogNotifications {
             manager.createNotificationChannel(
                 NotificationChannel(
                     BLOCKED_CHANNEL_ID,
-                    "Blocked apps",
+                    "Closed apps",
                     NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply { description = "When your child tries to open a blocked app." },
+                ).apply { description = "When your child tries to open a closed app." },
             )
         }
     }

@@ -150,9 +150,9 @@ class FirebaseAuthRepository @Inject constructor(
             val session = user.multiFactor.session.await()
             val secret = TotpMultiFactorGenerator.generateSecret(session).await()
             pendingTotpSecret = secret
-            val email = user.email ?: "Watch Dog"
+            val email = user.email ?: "Okiddo"
             TotpEnrollment(
-                otpauthUrl = secret.generateQrCodeUrl(email, "Watch Dog"),
+                otpauthUrl = secret.generateQrCodeUrl(email, "Okiddo"),
                 sharedKey = secret.sharedSecretKey,
             )
         }

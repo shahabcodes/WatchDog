@@ -75,7 +75,7 @@ private fun RequestsContent(snapshot: WidgetSnapshot) {
             }
             // One message, not the same thing in the header and the body.
             n == 0 -> {
-                Header("Requests", null)
+                Header("Asks", null)
                 Empty(R.drawable.ic_widget_check_circle, "All caught up", "No asks right now")
             }
             // Short, or narrow: the newest ask whole, with its buttons; the rest
@@ -83,7 +83,7 @@ private fun RequestsContent(snapshot: WidgetSnapshot) {
             short || narrow -> {
                 val first = snapshot.requests.first()
                 val more = moreLabel(n)
-                Header("Requests", if (!narrow) more else null, badge = n, refresh = !narrow)
+                Header("Asks", if (!narrow) more else null, badge = n, refresh = !narrow)
                 RequestCard(first, compactButtons = narrow, onOpen = view(first))
                 if (narrow && more != null) {
                     Text(
@@ -98,7 +98,7 @@ private fun RequestsContent(snapshot: WidgetSnapshot) {
                 }
             }
             else -> {
-                Header("Requests", requestsWaiting(n), badge = n)
+                Header("Asks", requestsWaiting(n), badge = n)
                 LazyColumn {
                     items(snapshot.requests, itemId = { it.requestId.hashCode().toLong() }) { r ->
                         Column {

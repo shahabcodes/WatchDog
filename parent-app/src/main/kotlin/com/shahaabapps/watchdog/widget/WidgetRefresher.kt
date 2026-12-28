@@ -134,6 +134,7 @@ object WidgetRefresher {
             apps += recentApps(d, id, name, now) ?: old.apps.filter { it.childId == id }
             requests += pendingRequests(d, child, name) ?: old.requests.filter { it.childId == id }
         }
+        WidgetFaces.redrawDone(app)
         WidgetStore.save(
             app,
             WidgetSnapshot(
@@ -176,6 +177,8 @@ object WidgetRefresher {
             previous.name.substringBefore(" · ") != name ||
             previous.latitude != location.latitude ||
             previous.longitude != location.longitude ||
+            // The pin shows their character and colour: redraw after either changes.
+            WidgetFaces.redrawPending(app) ||
             WidgetStore.loadMap(app, id) == null
 
     /** Apps [id] installed lately (or still waiting for review), for the Recent apps widget; null without an answer. */
@@ -290,7 +293,10 @@ object WidgetRefresher {
         p.color = DOT_SHADOW_COLOR
         c.drawCircle(cx, cy + DOT_SHADOW_DROP, DOT_SHADOW_RADIUS + PIN_EXTRA_RADIUS, p)
         val size = ((DOT_RING_RADIUS + PIN_EXTRA_RADIUS) * 2).toInt()
-        val pin = avatarBitmap(name, kidKey, size, ring = true, dim = false, photo = WidgetStore.loadPhoto(context, kidKey))
+        val pin = avatarBitmap(
+            name, kidKey, size, ring = true, dim = false,
+            photo = WidgetStore.loadPhoto(context, kidKey), face = WidgetFaces.of(context, kidKey),
+        )
         c.drawBitmap(pin, cx - size / 2f, cy - size / 2f, null)
     }
 }

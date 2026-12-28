@@ -54,6 +54,8 @@ import com.shahaabapps.watchdog.util.forwardEnter
 import com.shahaabapps.watchdog.util.forwardExit
 import com.shahaabapps.watchdog.util.tabEnter
 import com.shahaabapps.watchdog.util.tabExit
+import com.shahaabapps.watchdog.widget.WidgetFaces
+import com.shahaabapps.watchdog.widget.WidgetRefreshWorker
 import kotlinx.coroutines.delay
 
 /** The pages about one child ("<route>/<childId>"), opened over Home. */
@@ -302,6 +304,10 @@ fun ParentShell(
     val pickedCharacters by hiltViewModel<ChildCharacterViewModel>().picked.collectAsStateWithLifecycle()
     val childCharacters = remember(kids, pickedCharacters) {
         kids.mapIndexed { i, kid -> kid.key to (pickedCharacters[kid.key] ?: ChildCharacter.at(i)) }.toMap()
+    }
+    // The widgets draw the same faces: tell them when a colour or character changes.
+    LaunchedEffect(childColors, childCharacters) {
+        if (WidgetFaces.save(shellContext, childColors, childCharacters)) WidgetRefreshWorker.refreshNow(shellContext.applicationContext)
     }
     // Asks waiting across the family, for the dot on the Menu pill.
     val asksVm: PendingAsksViewModel = hiltViewModel()

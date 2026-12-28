@@ -60,13 +60,13 @@ import androidx.glance.unit.ColorProvider as FixedColor
 
 internal val Ink = ColorProvider(day = Color(0xFF0B1630), night = Color(0xFFFFFFFF))
 internal val Muted = ColorProvider(day = Color(0xFF6B7488), night = Color(0xFF9AA4BD))
-internal val Accent = ColorProvider(day = Color(0xFF00133F), night = Color(0xFFF5B83D))
-internal val OnPrimary = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF00133F))
+internal val Accent = ColorProvider(day = Color(0xFF2563EB), night = Color(0xFF8AB4FF))
+internal val OnPrimary = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFFFFFFFF))
 internal val White = FixedColor(Color.White)
 internal val WhiteSoft = FixedColor(Color(0xD9FFFFFF))
 internal val Gold = FixedColor(Color(0xFFB7791F))
 internal val Red = FixedColor(Color(0xFFD64045))
-private val Navy = FixedColor(Color(0xFF00133F))
+private val Navy = FixedColor(Color.White)
 
 /** Opens Watch Dog at a child's map, request or app rule (MainActivity's deep links). */
 internal fun openApp(context: Context, childId: String?, action: String?, requestId: String? = null, appPackage: String? = null): Intent =
@@ -232,7 +232,12 @@ internal fun Avatar(name: String, kidKey: String, sizeDp: Int, ring: Boolean = f
     val density = LocalContext.current.resources.displayMetrics.density.coerceAtMost(2f)
     val px = (sizeDp * density).toInt().coerceAtLeast(16)
     Image(
-        provider = ImageProvider(avatarBitmap(name, kidKey, px, ring, dim, WidgetStore.loadPhoto(LocalContext.current, kidKey))),
+        provider = ImageProvider(
+            avatarBitmap(
+                name, kidKey, px, ring, dim,
+                WidgetStore.loadPhoto(LocalContext.current, kidKey), WidgetFaces.of(LocalContext.current, kidKey),
+            ),
+        ),
         contentDescription = null,
         modifier = GlanceModifier.size(sizeDp.dp),
     )
@@ -247,8 +252,16 @@ private const val DIM_DISC_ALPHA = 140
 private const val DIM_TEXT_ALPHA = 170
 
 @Suppress("LongParameterList")
-internal fun avatarBitmap(name: String, kidKey: String, px: Int, ring: Boolean, dim: Boolean, photo: Bitmap? = null): Bitmap {
-    val colors = Brand.avatarColors(kidKey).map { it.toArgb() }
+internal fun avatarBitmap(
+    name: String,
+    kidKey: String,
+    px: Int,
+    ring: Boolean,
+    dim: Boolean,
+    photo: Bitmap? = null,
+    face: WidgetFace? = null,
+): Bitmap {
+    val colors = face?.colors ?: Brand.avatarColors(kidKey).map { it.toArgb() }
     val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -274,6 +287,12 @@ internal fun avatarBitmap(name: String, kidKey: String, px: Int, ring: Boolean, 
         paint.style = Paint.Style.FILL
     }
     if (photo != null) return bitmap
+    val character = face?.picture
+    if (character != null) {
+        val inside = r - inset - (if (ring) px * AVATAR_RING_WIDTH else 0f)
+        drawCharacter(canvas, character, r, inside, if (dim) DIM_DISC_ALPHA else OPAQUE)
+        return bitmap
+    }
     paint.color = AndroidColor.WHITE
     if (dim) paint.alpha = DIM_TEXT_ALPHA
     paint.textSize = (px - 2 * inset) * AVATAR_TEXT_SCALE
@@ -282,6 +301,19 @@ internal fun avatarBitmap(name: String, kidKey: String, px: Int, ring: Boolean, 
     val initial = avatarInitial(name)
     canvas.drawText(initial, r, r - (paint.descent() + paint.ascent()) / 2f, paint)
     return bitmap
+}
+
+private const val OPAQUE = 255
+
+/** Their character, head and shoulders inside the disc of radius [inside] centred at [r], in place of the initial. */
+private fun drawCharacter(canvas: Canvas, character: Bitmap, r: Float, inside: Float, alpha: Int) {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    val scale = inside * 2 / character.width
+    paint.shader = BitmapShader(character, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+        setLocalMatrix(Matrix().apply { setScale(scale, scale); postTranslate(r - inside, r - inside) })
+    }
+    paint.alpha = alpha
+    canvas.drawCircle(r, r, inside, paint)
 }
 
 @Composable

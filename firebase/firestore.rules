@@ -292,6 +292,18 @@ service cloud.firestore {
           && request.resource.data.status in ['APPROVED', 'DENIED'];
       }
 
+      // Messages home: the child sends one of six fixed kinds ("I'm here", ...,
+      // "I need help"), with no free text. A parent reads and clears them. They
+      // are never edited, and nothing on the child's phone acts on them.
+      match /messages/{messageId} {
+        allow read: if canRead();
+        allow delete: if isParent();
+        allow create: if isChild()
+          && request.resource.data.keys().hasOnly(['kind', 'createdAtMillis'])
+          && request.resource.data.kind in ['HERE', 'ON_MY_WAY', 'CALL_ME', 'PICK_ME_UP', 'HOMEWORK_DONE', 'HELP']
+          && request.resource.data.createdAtMillis is int;
+      }
+
       // Geofence events: the child reports them; a parent reads/clears.
       match /geofenceEvents/{eventId} {
         allow read: if canRead();

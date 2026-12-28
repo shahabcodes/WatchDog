@@ -409,6 +409,24 @@ describe("legitimate app writes still work", () => {
     await assertSucceeds(getDocs(collection(parent(), `children/${CHILD}/blockAttempts`)));
     await assertSucceeds(deleteDoc(doc(parent(), `children/${CHILD}/blockAttempts/b1`)));
   });
+  it("messages home: the child sends a fixed kind, a parent reads and clears it, nobody edits it", async () => {
+    const path = `children/${CHILD}/messages/m1`;
+    await assertSucceeds(setDoc(doc(child(), path), { kind: "ON_MY_WAY", createdAtMillis: 1 }));
+    await assertSucceeds(setDoc(doc(child(), `children/${CHILD}/messages/m2`), { kind: "HELP", createdAtMillis: 2 }));
+    // No free text, no other kind, no extra field.
+    await assertFails(setDoc(doc(child(), `children/${CHILD}/messages/m3`), { kind: "ANYTHING", createdAtMillis: 3 }));
+    await assertFails(setDoc(doc(child(), `children/${CHILD}/messages/m4`), { kind: "HERE", createdAtMillis: 4, text: "hi" }));
+    await assertFails(setDoc(doc(child(), `children/${CHILD}/messages/m5`), { kind: "HERE", createdAtMillis: "now" }));
+    // Only this child sends; a parent or a stranger cannot write one.
+    await assertFails(setDoc(doc(parent(), `children/${CHILD}/messages/m6`), { kind: "HERE", createdAtMillis: 6 }));
+    await assertFails(setDoc(doc(stranger(), `children/${CHILD}/messages/m7`), { kind: "HERE", createdAtMillis: 7 }));
+    await assertFails(getDoc(doc(stranger(), path)));
+    await assertFails(updateDoc(doc(child(), path), { kind: "HELP" }));
+    await assertFails(updateDoc(doc(parent(), path), { kind: "HELP" }));
+    await assertFails(deleteDoc(doc(child(), path)));
+    await assertSucceeds(getDocs(collection(parent(), `children/${CHILD}/messages`)));
+    await assertSucceeds(deleteDoc(doc(parent(), path)));
+  });
   it("childLocks: the phone adds a sealed lock, a parent reads and removes it", async () => {
     const path = `children/${CHILD}/childLocks/l3`;
     await assertSucceeds(setDoc(doc(child(), path), { kind: "QUIET_TIME", enc: true, e: "sealed", createdAtMillis: 1 }));

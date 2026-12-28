@@ -390,7 +390,7 @@ private fun SheetLabel(text: String) {
 
 /** One of a few answers side by side: white with an edge, filled blue when chosen. */
 @Composable
-private fun PickButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PickButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(16.dp)
     Box(
         contentAlignment = Alignment.Center,

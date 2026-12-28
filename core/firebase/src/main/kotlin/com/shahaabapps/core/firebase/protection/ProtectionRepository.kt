@@ -52,6 +52,14 @@ interface ProtectionRepository {
         newAppsBlocked: Boolean = false,
     ): AppResult<Unit>
 
+    /**
+     * Parent: new apps stay closed until the parent has looked at them, on every
+     * phone of the child. Only these two switches are written (both on); every
+     * other protection setting and the PIN are left exactly as they are, so this
+     * can only make the phone stricter.
+     */
+    suspend fun askBeforeNewApps(childId: String): AppResult<Unit>
+
     /** Parent: moves an old readable PIN hash to the server-only store. */
     suspend fun migratePin(childId: String): AppResult<Unit>
 
@@ -160,6 +168,16 @@ class FirebaseProtectionRepository @Inject constructor(
             }
             Unit
         }
+
+    override suspend fun askBeforeNewApps(childId: String): AppResult<Unit> = runCatchingResult {
+        Diag.action("protection.askBeforeNewApps", "childId=$childId")
+        (listOf(childId) + kids.siblingsOf(childId)).distinct().forEach { phone ->
+            doc(phone).set(
+                mapOf("blockNewApps" to true, "newAppsBlocked" to true, "updatedAtMillis" to System.currentTimeMillis()),
+                SetOptions.merge(),
+            ).await()
+        }
+    }
 
     override suspend fun migratePin(childId: String): AppResult<Unit> = runCatchingResult {
         Diag.action("protection.migratePin", "childId=$childId")

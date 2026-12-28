@@ -259,7 +259,7 @@ fun AnotherPhoneDialog(
         Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            ChoiceRow("A new child", "It shows as its own child", picked == null, leading = { PlusMark() }) { picked = null }
+            ChoiceRow("A new child", "Quick setup is on their Rules page", picked == null, leading = { PlusMark() }) { picked = null }
             kids.forEach { kid ->
                 ChoiceRow(
                     "Another device for ${kid.name}",

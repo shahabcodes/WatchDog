@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.overview
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,11 +12,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +36,9 @@ import com.shahaabapps.watchdog.feature.focus.FocusViewModel
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.WhichChildRow
 import com.shahaabapps.watchdog.feature.protection.ProtectionViewModel
+import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupCard
+import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupSheet
+import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupViewModel
 import com.shahaabapps.watchdog.feature.usage.possessive
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 
@@ -60,6 +67,11 @@ fun RulesScreen(
     val protection by protectionVm.settings.collectAsStateWithLifecycle()
     val protectionAlerts by protectionVm.alerts.collectAsStateWithLifecycle()
     var showFocusSheet by remember { mutableStateOf(false) }
+    val quickVm: QuickSetupViewModel = hiltViewModel()
+    LaunchedEffect(selectedChildId) { quickVm.show(selectedChildId) }
+    val quick by quickVm.state.collectAsStateWithLifecycle()
+    var showQuickSetup by rememberSaveable { mutableStateOf(false) }
+    val quickContext = LocalContext.current
     var showProtectionSheet by remember { mutableStateOf(false) }
     // The guides open the protection sheet for its steps.
     TourScene("home.protection") { showProtectionSheet = it }
@@ -86,6 +98,10 @@ fun RulesScreen(
                 },
             )
             WhichChildRow(children, selectedChildId, onSelectChild)
+            // First rules in one go, offered only while this child has none.
+            if (quick?.fresh == true && quick?.childId == selectedChildId) {
+                QuickSetupCard(childName, onOpen = { showQuickSetup = true })
+            }
             DashSection("Focus times", modifier = Modifier.tourTarget("home.focusCard")) {
                 FocusCard(settings = focus, onEdit = { showFocusSheet = true }, zones = focusZones, childName = childName)
             }
@@ -119,6 +135,21 @@ fun RulesScreen(
                 protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked)
                 showProtectionSheet = false
             },
+        )
+    }
+    val quickState = quick
+    if (showQuickSetup && quickState != null) {
+        val done: (Boolean) -> Unit = { ok ->
+            val text = if (ok) "$childName's first rules are set" else "Some of it didn't go through. Check Rules and Apps."
+            Toast.makeText(quickContext, text, Toast.LENGTH_LONG).show()
+        }
+        QuickSetupSheet(
+            childName = childName,
+            state = quickState,
+            siblings = children.filter { it.id != selectedChildId },
+            onUse = { answers -> showQuickSetup = false; quickVm.use(answers, done) },
+            onCopy = { other -> showQuickSetup = false; quickVm.copyFrom(other.id, done) },
+            onDismiss = { showQuickSetup = false },
         )
     }
     if (showFocusSheet) {

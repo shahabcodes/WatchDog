@@ -1,0 +1,220 @@
+package com.shahaabapps.shield.feature.kid
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.core.ui.components.ChildCharacter
+import com.shahaabapps.core.ui.components.ChildFigure
+import com.shahaabapps.core.ui.components.LocalChildCharacters
+import com.shahaabapps.core.ui.components.LocalChildPhotos
+import com.shahaabapps.core.ui.components.OkRoundButton
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.theme.ChildColor
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.shield.ui.isAppDark
+import kotlin.math.absoluteValue
+
+// The top of the child's Home: their character on their colour, then how long they can play.
+
+private const val HOME_APPS = 4
+private const val MORNING = 5
+private const val NOON = 12
+private const val EVENING = 17
+
+/** "Good morning", "Good afternoon" or "Good evening" for [hour], with the child's name when there is one. */
+internal fun kidGreeting(hour: Int, name: String): String {
+    val part = when (hour) {
+        in MORNING until NOON -> "Good morning"
+        in NOON until EVENING -> "Good afternoon"
+        else -> "Good evening"
+    }
+    return if (name.isBlank()) part else "$part, ${name.trim()}"
+}
+
+/** The colour and character a child gets on this phone: always the same for the same child. */
+internal fun kidColorOf(childId: String): ChildColor = ChildColor.at(childId.hashCode().absoluteValue % ChildColor.entries.size)
+
+internal fun kidCharacterOf(childId: String): ChildCharacter =
+    ChildCharacter.entries[childId.hashCode().absoluteValue % ChildCharacter.entries.size]
+
+/** What the big line on Home says. [big] is null when there is no number to show. */
+internal data class PlayTime(val headline: String, val big: String?, val sub: String?)
+
+/**
+ * How long the child can still play today: what is left across the apps with a
+ * daily limit. During a focus time it says that instead, with no number; before
+ * today's numbers load it shows a dash, never a made-up time.
+ */
+internal fun playTime(state: KidUiState, activeFocus: String?): PlayTime {
+    val limited = state.apps.filter { it.limitMinutes != null && !it.blocked }
+    return when {
+        activeFocus != null -> PlayTime(activeFocus, null, null)
+        state.loading -> PlayTime("You can play for", NOT_LOADED, null)
+        limited.isEmpty() -> PlayTime("Screen time today", formatDur(state.totalMinutes), "No daily limits on your apps")
+        else -> {
+            val left = limited.sumOf { ((it.limitMinutes ?: 0) - it.minutes).coerceAtLeast(0) }
+            PlayTime("You can play for", formatDur(left), "${formatDur(state.totalMinutes)} used today")
+        }
+    }
+}
+
+/** The apps shown on Home: those with a limit first, then the most used. */
+internal fun homeApps(apps: List<KidApp>): List<KidApp> =
+    apps.sortedWith(compareByDescending<KidApp> { it.limitMinutes != null }.thenByDescending { it.minutes }).take(HOME_APPS)
+
+/** The line under an app on Home. */
+internal fun homeAppLine(app: KidApp, nowMillis: Long): String {
+    val limit = app.limitMinutes
+    return when {
+        app.allowedUntilMillis > nowMillis -> "Open for now"
+        app.blocked -> "Blocked"
+        limit == null -> "Open"
+        app.minutes >= limit -> "Time is up"
+        else -> "${formatDur(limit - app.minutes)} left"
+    }
+}
+
+/** Who the top of Home shows: the photo a parent chose, else the character the child picked. */
+internal class KidLook(val childId: String, val character: ChildCharacter, val photo: ImageBitmap?)
+
+/** The child's character (or the photo a parent chose) on their colour, under a greeting. Tapping it changes the character. */
+@Composable
+internal fun KidHero(greeting: String, look: KidLook, onChangePicture: () -> Unit, modifier: Modifier = Modifier) {
+    val childId = look.childId
+    val photo = look.photo
+    val color = kidColorOf(childId)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(HERO_HEIGHT)
+            .background(color.brush(isAppDark)),
+    ) {
+        Text(
+            greeting,
+            style = OkType.sheetTitle,
+            color = color.ink(isAppDark),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.statusBarsPadding().padding(start = 20.dp, end = 74.dp, top = 14.dp).semantics { heading() },
+        )
+        CompositionLocalProvider(
+            LocalChildPhotos provides (photo?.let { mapOf(childId to it) } ?: emptyMap()),
+            LocalChildCharacters provides mapOf(childId to look.character),
+        ) {
+            ChildFigure(
+                childKey = childId,
+                width = FIGURE_WIDTH,
+                fade = false,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = SHEET_LIFT)
+                    .clickable(role = Role.Button, onClickLabel = "Change my picture", onClick = onChangePicture)
+                    .semantics { contentDescription = "My picture" },
+            )
+        }
+        OkRoundButton(
+            OkIcons.Edit,
+            "Change my picture",
+            onChangePicture,
+            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 14.dp, top = 6.dp),
+        )
+    }
+}
+
+internal val HERO_HEIGHT = 330.dp
+internal val SHEET_LIFT = 26.dp
+private val FIGURE_WIDTH = 230.dp
+
+/** "You can play for" and the time left, centred. */
+@Composable
+internal fun PlayTimeBlock(time: PlayTime, modifier: Modifier = Modifier) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxWidth()) {
+        Text(time.headline, style = OkType.body, color = kidColors.muted, textAlign = TextAlign.Center)
+        time.big?.let { Text(it, style = OkType.bigNumber, color = kidColors.ink) }
+        time.sub?.let { Text(it, style = OkType.small, color = kidColors.muted, textAlign = TextAlign.Center) }
+    }
+}
+
+/** "My apps" with a link to every rule, then up to four apps and what is left of each. */
+@Composable
+internal fun HomeApps(apps: List<KidApp>, nowMillis: Long, onAllApps: () -> Unit, onRules: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "My apps",
+                style = OkType.label,
+                fontWeight = OkWeight.Title,
+                color = kidColors.ink,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            Text(
+                "All my rules",
+                style = OkType.small,
+                fontWeight = OkWeight.Label,
+                color = kidColors.accent,
+                modifier = Modifier
+                    .clip(Shapes.card)
+                    .clickable(role = Role.Button, onClick = onRules)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 8.dp, vertical = 14.dp),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            apps.forEach { app ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(Shapes.tile)
+                        .clickable(role = Role.Button, onClickLabel = "See my apps", onClick = onAllApps)
+                        .padding(vertical = 6.dp),
+                ) {
+                    AppIcon(base64 = app.iconBase64, label = app.label, size = 52.dp)
+                    Text(
+                        app.label,
+                        style = OkType.small,
+                        fontWeight = OkWeight.Label,
+                        color = kidColors.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    Text(
+                        homeAppLine(app, nowMillis),
+                        style = OkType.small,
+                        color = kidColors.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            repeat(HOME_APPS - apps.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}

@@ -204,13 +204,13 @@ fun OkActionTile(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(60.dp).clip(RoundedCornerShape(21.dp)).background(fill),
+            modifier = Modifier.size(54.dp).clip(RoundedCornerShape(19.dp)).background(fill),
         ) {
-            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(31.dp))
+            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(28.dp))
         }
         Text(
             label,
-            style = OkType.small.copy(fontSize = 15.sp, fontWeight = OkWeight.Label),
+            style = OkType.small.copy(fontSize = 14.sp, fontWeight = OkWeight.Label),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,

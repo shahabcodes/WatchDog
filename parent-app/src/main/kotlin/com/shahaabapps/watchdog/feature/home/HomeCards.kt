@@ -150,7 +150,7 @@ private fun WideCard(card: ChildCardText, onOpen: (String) -> Unit, modifier: Mo
 private fun TallCard(card: ChildCardText, slim: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val figure = if (slim) SLIM_FIGURE else TALL_FIGURE
     val above = if (slim) SLIM_ABOVE else TALL_ABOVE
-    Box(modifier.padding(top = FIGURE_ROOM - above)) {
+    Box(modifier.padding(top = FIGURE_GAP)) {
         Box(
             contentAlignment = Alignment.BottomCenter,
             modifier = Modifier
@@ -243,7 +243,10 @@ private fun AskMark(modifier: Modifier = Modifier) {
 internal fun figureRoom(children: Int): Dp = if (children > SLIM_FROM) 0.dp else FIGURE_ROOM
 
 private val CARD_HEIGHT = 164.dp
-private val FIGURE_ROOM = 34.dp
+private val FIGURE_ROOM = 0.dp
+
+/** Between the sheet's handle and the top of a figure standing out of its card. */
+private val FIGURE_GAP = 14.dp
 private val FIGURE_ABOVE = 4.dp
 private val TALL_FIGURE = 150.dp
 private val TALL_ABOVE = 28.dp

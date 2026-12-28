@@ -9,7 +9,7 @@ import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 
 internal val BEDTIME_TINT = Color(0xFF7C6FF0)
-internal val SCHOOL_TINT = Color(0xFFF59E0B)
+internal val SCHOOL_TINT = Color(0xFF2468EE)
 internal val DAY_LABELS = listOf("M", "T", "W", "T", "F", "S", "S")
 private val DAY_SHORT = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 internal val DAY_NAMES = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")

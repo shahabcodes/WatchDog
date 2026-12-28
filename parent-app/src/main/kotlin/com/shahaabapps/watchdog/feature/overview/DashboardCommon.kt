@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
@@ -50,12 +49,12 @@ internal fun DashSection(
     Column(modifier = modifier.dashReveal(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = title.uppercase(),
+                text = title,
                 style = MaterialTheme.typography.labelMedium,
-                color = AppTheme.colors.accent,
-                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 18.sp,
+                lineHeight = 23.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp,
                 modifier = Modifier.padding(start = Spacing.xs).weight(1f),
             )
             // A section's own live guide (its "?"), where it has one.

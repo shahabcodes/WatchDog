@@ -8,12 +8,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 
 /**
- * An iOS grouped-list section header: small, uppercase, letter-spaced gray text,
- * matching the Browse Safe design system.
+ * A section's heading: a short bold line in the page's own ink, written as a sentence.
  */
 @Composable
 fun SectionHeader(
@@ -21,12 +19,12 @@ fun SectionHeader(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = text.uppercase(),
+        text = text,
         style = MaterialTheme.typography.labelMedium,
-        color = AppTheme.colors.accent,
-        fontSize = 12.sp,
+        color = MaterialTheme.colorScheme.onBackground,
+        fontSize = 18.sp,
+        lineHeight = 23.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = 0.5.sp,
         modifier = modifier.padding(start = Spacing.xs, top = 18.dp, bottom = Spacing.sm),
     )
 }

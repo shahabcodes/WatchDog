@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -39,9 +40,10 @@ fun CupertinoListSection(
     Column(modifier = modifier.fillMaxWidth()) {
         if (header != null) {
             Text(
-                text = header.uppercase(),
-                style = MaterialTheme.typography.bodySmall,
-                color = AppTheme.colors.secondaryLabel,
+                text = header,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(
                     start = Spacing.listHorizontal,
                     end = Spacing.listHorizontal,

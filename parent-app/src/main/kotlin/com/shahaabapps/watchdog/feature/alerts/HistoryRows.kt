@@ -49,7 +49,8 @@ internal fun FeedCard(rows: List<FeedRow>, icons: Map<String, String>, modifier:
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = AppTheme.colors.card,
-        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
+        border = if (AppTheme.colors.dark) BorderStroke(1.dp, AppTheme.colors.cardBorder) else null,
+        shadowElevation = if (AppTheme.colors.dark) 0.dp else 2.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {

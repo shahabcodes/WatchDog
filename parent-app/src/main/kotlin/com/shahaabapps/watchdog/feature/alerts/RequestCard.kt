@@ -51,9 +51,9 @@ internal fun RequestCard(
     val asker = LocalAsker.current
     val aboutApp = AskText.isAboutApp(request.kind, request.appLabel)
     Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = AppTheme.colors.card,
-        border = BorderStroke(1.dp, AppTheme.colors.accent.copy(alpha = 0.5f)),
+        // An ask stands out from the history by its pale blue, not by an outline.
+        shape = RoundedCornerShape(24.dp),
+        color = AppTheme.colors.selected,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

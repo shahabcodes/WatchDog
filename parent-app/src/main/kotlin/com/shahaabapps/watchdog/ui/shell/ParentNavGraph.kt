@@ -200,7 +200,6 @@ private fun NavGraphBuilder.childRoutes(
         ),
     ) {
         AlertsScreen(
-            onBack = { navController.popBackStack() },
             children = selection.choices(),
             selectedChildId = currentChildId,
             onSelectChild = { id -> switchTab("alerts/$id") },

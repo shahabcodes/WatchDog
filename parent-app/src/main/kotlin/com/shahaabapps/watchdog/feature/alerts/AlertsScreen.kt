@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.alerts
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,8 +49,6 @@ import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.LoadingView
-import com.shahaabapps.core.ui.components.OkRoundButton
-import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
@@ -75,7 +72,6 @@ internal val LocalAsker = compositionLocalOf { "Your child" }
 
 @Composable
 fun AlertsScreen(
-    onBack: () -> Unit,
     /** The family and the child shown, for the row that picks whose Inbox this is. */
     children: List<ChildChoice> = emptyList(),
     selectedChildId: String = "",
@@ -89,7 +85,7 @@ fun AlertsScreen(
         val ids = children.map { it.id }
         val waiting by remember(ids) { asksVm.counts(ids) }.collectAsStateWithLifecycle(emptyMap())
         val elsewhere = waiting.filterKeys { it != selectedChildId }
-        AlertsScreenContent(onBack, viewModel, name, elsewhere.values.sum()) {
+        AlertsScreenContent(viewModel, name, elsewhere.values.sum()) {
             WhichChildRow(children, selectedChildId, onSelectChild, waiting = elsewhere)
         }
     }
@@ -97,7 +93,6 @@ fun AlertsScreen(
 
 @Composable
 private fun AlertsScreenContent(
-    onBack: () -> Unit,
     viewModel: AlertsViewModel,
     name: String,
     /** Asks waiting for the other children. */
@@ -185,18 +180,18 @@ private fun AlertsScreenContent(
                 .statusBarsPadding()
                 .padding(horizontal = Spacing.lg),
         ) {
-            // Header: Back, what waits for the parent, then whose Inbox this is.
+            // Header: what waits for the parent, then whose Inbox this is. The Menu and
+            // the phone's Back lead away, as on the other pages the Menu opens.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm, bottom = Spacing.md),
             ) {
-                OkRoundButton(OkIcons.Back, "Back", onBack)
                 Text(
                     inboxTitle(requests.size + waitingElsewhere, loaded),
-                    style = OkType.pageTitle.copy(fontSize = 27.sp, lineHeight = 32.sp),
+                    style = OkType.pageTitle,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 2,
-                    modifier = Modifier.weight(1f).padding(horizontal = 14.dp).tourTarget("alerts.title").semantics { heading() },
+                    modifier = Modifier.weight(1f).padding(end = 14.dp).tourTarget("alerts.title").semantics { heading() },
                 )
                 ShowMeHowButton(FeatureGuides.BELL)
             }
@@ -319,9 +314,8 @@ private fun ClearHistoryDialog(name: String, onConfirm: () -> Unit, onDismiss: (
 private fun EmptyAlerts(name: String) {
     val who = name.ifBlank { "your child" }
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(26.dp),
         color = AppTheme.colors.card,
-        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
         modifier = Modifier.fillMaxWidth(),
     ) {
         AnimatedEmpty(

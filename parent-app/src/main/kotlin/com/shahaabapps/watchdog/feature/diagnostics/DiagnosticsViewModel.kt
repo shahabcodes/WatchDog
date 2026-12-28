@@ -131,7 +131,7 @@ class DiagnosticsViewModel @Inject constructor(
         val label = s.sources.firstOrNull { it.key == s.selected }?.label ?: "This phone"
         val clock = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US)
         return buildString {
-            appendLine("Watch Dog diagnostics: $label")
+            appendLine("Okiddo diagnostics: $label")
             appendLine("exported ${clock.format(Date())}, ${s.rows.size} events (newest first)")
             appendLine("----")
             s.rows.forEach { appendLine("${clock.format(Date(it.atMillis))}  ${it.level}  ${it.where}  [${it.tag}] ${it.message}") }

@@ -55,7 +55,7 @@ fun PaywallScreen(viewModel: PaywallViewModel) {
             .padding(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        Text("Subscribe to Watch Dog", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("Subscribe to Okiddo", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(
             "A subscription lets you see your child's phone, change rules, answer requests and get alerts, " +
                 "on all your phones and for every child.",

@@ -22,18 +22,18 @@ object Disclosures {
             "Shield uses Android's Accessibility service to see which app or screen is in front. It uses this to " +
                 "close apps and settings a parent has blocked and, for apps a parent supervises or when they ask, " +
                 "to take a picture of the screen. Which blocked apps were opened, and those pictures, are sent " +
-                "encrypted to the parent's Watch Dog app. Shield never records what you type.",
+                "encrypted to the parent's Okiddo app. Shield never records what you type.",
         ),
         USAGE(
             "Shield and app usage",
             "Shield reads which apps are used on this phone and for how long. It uses this to apply daily limits " +
-                "and set hours, and sends the screen time and the list of installed apps to the parent's Watch Dog app.",
+                "and set hours, and sends the screen time and the list of installed apps to the parent's Okiddo app.",
         ),
         LOCATION(
             "Shield and location",
             "Shield collects this phone's location, even when the app is closed or not in use. It uses this to show " +
                 "the parent where the phone is, keep a history of places and travel, and alert them when it enters " +
-                "or leaves places they set. The location is sent to the parent's Watch Dog app.",
+                "or leaves places they set. The location is sent to the parent's Okiddo app.",
         ),
     }
 

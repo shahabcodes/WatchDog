@@ -43,7 +43,7 @@ internal fun WelcomeScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
                 .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Watch Dog", style = OkType.pageTitle, color = NAVY, modifier = Modifier.semantics { heading() })
+            Text("Okiddo", style = OkType.pageTitle, color = NAVY, modifier = Modifier.semantics { heading() })
             Text(
                 "Time, apps and places for your children, in one calm place.",
                 color = LABEL,

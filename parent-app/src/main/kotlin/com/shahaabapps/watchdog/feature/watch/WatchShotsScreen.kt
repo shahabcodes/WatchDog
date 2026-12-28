@@ -130,7 +130,7 @@ fun WatchShotsScreen(
                     anim = Anim.CAMERA,
                     title = "No screenshots yet",
                     body = "They arrive while your child uses an app with screenshots on and Shield is up to date. " +
-                        "Each one stays on the server for 3 days, so open Watch Dog at least that often.",
+                        "Each one stays on the server for 3 days, so open Okiddo at least that often.",
                 )
             }
         } else {

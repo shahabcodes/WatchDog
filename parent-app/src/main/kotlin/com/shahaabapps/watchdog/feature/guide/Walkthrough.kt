@@ -162,7 +162,7 @@ object Walkthrough {
 
         // ---- Settings ----
         step(SETTINGS, "settings.appearance", "Appearance", "Pick \"System\", \"Light\" or \"Dark\". It applies right away."),
-        step(SETTINGS, "settings.mapStyle", "Map style", "Every map in Watch Dog uses your choice. \"Auto\" turns dark " +
+        step(SETTINGS, "settings.mapStyle", "Map style", "Every map in Okiddo uses your choice. \"Auto\" turns dark " +
             "at night, and every map is dark while the app is."),
         step(SETTINGS, "settings.twoFactor", "Two-factor", "A second lock on your account, with an authenticator app and backup codes."),
         step(SETTINGS, "settings.password", "Change password", "Enter your current password and the new one twice, plus a code if " +

@@ -52,7 +52,7 @@ object FeatureGuides {
         step(RULES, "prot.uninstall", "Prevent uninstall", "Switch it on and set a removal PIN: Shield then can't be removed without it. " +
             "Keep the PIN somewhere safe.", scene = "home.protection"),
         step(RULES, "prot.lock", "Lock Shield's settings", "Keeps your child out of the Settings pages that switch Shield off. Pages for " +
-            "permissions you request from Watch Dog still open, until they're granted.", scene = "home.protection"),
+            "permissions you request from Okiddo still open, until they're granted.", scene = "home.protection"),
         step(RULES, "prot.newApps", "New apps", "Choose what happens to apps your child installs: closed or open with " +
             "screenshots until you review them, or allowed. \"Apps from outside the Play Store\" blocks sideloaded installs and " +
             "updates.", scene = "home.protection"),

@@ -319,5 +319,5 @@ private fun drawCharacter(canvas: Canvas, character: Bitmap, r: Float, inside: F
 @Composable
 internal fun SignedOut() {
     val context = LocalContext.current
-    Empty(R.drawable.ic_widget_lock, "Open Watch Dog", "Sign in to see your family here", openApp(context, null, null))
+    Empty(R.drawable.ic_widget_lock, "Open Okiddo", "Sign in to see your family here", openApp(context, null, null))
 }

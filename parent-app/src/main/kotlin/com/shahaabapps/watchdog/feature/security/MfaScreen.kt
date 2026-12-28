@@ -251,8 +251,8 @@ fun MfaScreen(
                         TextLink("Share / save") {
                             val send = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "Watch Dog backup codes")
-                                putExtra(Intent.EXTRA_TEXT, "Watch Dog two-factor backup codes (each works once):\n\n$allCodes")
+                                putExtra(Intent.EXTRA_SUBJECT, "Okiddo backup codes")
+                                putExtra(Intent.EXTRA_TEXT, "Okiddo two-factor backup codes (each works once):\n\n$allCodes")
                             }
                             context.startActivity(Intent.createChooser(send, "Save backup codes"))
                         }

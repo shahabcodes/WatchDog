@@ -167,7 +167,7 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
             title = { Text("Approve a parent's phone?") },
             text = {
                 Text(
-                    "$who signed in to Watch Dog on a new phone (or reinstalled it). Until you approve, " +
+                    "$who signed in to Okiddo on a new phone (or reinstalled it). Until you approve, " +
                         "that phone can't see this phone's location and activity.\n\n" +
                         "Only approve if you know your parent is using that phone.",
                 )

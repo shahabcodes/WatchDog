@@ -113,7 +113,7 @@ fun AppGuideChapterScreen(
         LighthouseType {
             GuideHeroPage(
                 eyebrow = "YOU'RE ALL SET",
-                headline = "You know Watch Dog inside out.",
+                headline = "You know Okiddo inside out.",
                 subtitle = "Open this guide again any time from Settings → App guide.",
                 primaryText = "Done",
                 onPrimary = onExit,

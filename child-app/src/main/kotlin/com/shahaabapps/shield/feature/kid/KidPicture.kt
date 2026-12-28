@@ -84,7 +84,7 @@ internal fun KidPictureSheet(
         }
         Text(
             if (hasPhoto) "Your parent chose a photo of you, so it shows instead."
-            else "A parent can set a real photo of you in Watch Dog. It shows here too.",
+            else "A parent can set a real photo of you in Okiddo. It shows here too.",
             style = OkType.small,
             color = kidColors.muted,
             modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),

@@ -69,7 +69,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "Apps."),
             step("Not now", "\"Not now\" turns the request down; it doesn't snooze it. Tap \"Undo\" within a few seconds to take it " +
                 "back. Your child is told kindly and can ask again later."),
-            step("From a notification", "\"Approve\" on the notification opens the options in Watch Dog. \"Not now\" answers straight " +
+            step("From a notification", "\"Approve\" on the notification opens the options in Okiddo. \"Not now\" answers straight " +
                 "away, with Undo. The bell keeps answered asks and closed apps under \"Today\" and \"Earlier\"."),
             step("Place history", "\"TODAY\" and \"EARLIER\" list arrivals and departures. \"Clear all\" deletes this history straight " +
                 "away, for every parent."),
@@ -105,7 +105,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         whereToFind = "Menu → Rules → Protection",
         steps = listOf(
             step("Prevent uninstall", "Turn on \"Prevent uninstall\", type a \"New removal PIN (15–20 digits)\", and tap \"Save\". Write " +
-                "the PIN down: Watch Dog can never show it again, only reset it."),
+                "the PIN down: Okiddo can never show it again, only reset it."),
             step("Finish on their phone", "On your child's phone, open Shield → Me → \"Uninstall protection\", tap \"Turn on\", then " +
                 "\"Activate this device admin app\". Until then, the \"Protection incomplete\" card on Home offers \"Ask {child}'s phone " +
                 "to turn it on\"."),
@@ -150,9 +150,9 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         title = "Alerts you'll get",
         icon = Icons.Filled.NotificationsActive,
         tagline = "What pings your phone, and why.",
-        whereToFind = "Android notification shade → Watch Dog",
+        whereToFind = "Android notification shade → Okiddo",
         steps = listOf(
-            step("Allow notifications", "When Watch Dog first opens, it asks to send notifications. Tap \"Allow\", or alerts can't reach " +
+            step("Allow notifications", "When Okiddo first opens, it asks to send notifications. Tap \"Allow\", or alerts can't reach " +
                 "you."),
             step("Places", "You get \"{child} arrived at …\" and \"{child} left …\" for places that have alerts on. The place name is " +
                 "decrypted on your phone, so the server never sees it."),
@@ -164,14 +164,14 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Protection changes", "\"Shield protection changed on {child}'s phone\" means something was weakened, such as app " +
                 "blocking, the clock, fake GPS or USB debugging. It also comes when a parent's phone (yours or someone else's) is " +
                 "waiting for \"Approve a parent's phone?\" on your child's phone; tapping \"Approve\" in Shield clears it. If that " +
-                "wasn't you, someone may have your Watch Dog login. While something stays off, \"{child}'s phone isn't fully protected\" " +
+                "wasn't you, someone may have your Okiddo login. While something stays off, \"{child}'s phone isn't fully protected\" " +
                 "reminds you once a day."),
             step("Check-ins and travel", "\"No contact with {child}'s phone\" means Shield hasn't checked in for 3 hours, and " +
                 "\"{child}'s phone is back\" follows when it does. A time-zone alert suggests switching Focus when your child travels."),
             step("Family changes", "You're told when a parent is added or removed, and when a reinstalled phone is restored. These " +
                 "alerts can't be turned off."),
             step("Tune them", "Turn safety alerts on or off for each child in Rules → Protection → \"Alerts\". In Android settings, " +
-                "Watch Dog's notifications are grouped as \"Place alerts\", \"Child requests\" and \"Closed apps\"."),
+                "Okiddo's notifications are grouped as \"Place alerts\", \"Child requests\" and \"Closed apps\"."),
         ),
         tip = "Muting \"Place alerts\" in Android also mutes safety and family alerts. Signing out stops all alerts on this phone.",
     ),
@@ -189,7 +189,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "on your child's phone, and every parent is told."),
             step("Reinstalled Shield?", "Don't add the phone as a new child. On that phone, open Shield and tap \"Reconnecting this " +
                 "child's device? Skip setup\" to show its QR code."),
-            step("Restore it", "In Watch Dog, open Family, tap the child, then \"Bring rules back\" (or \"Bring rules back from a " +
+            step("Restore it", "In Okiddo, open Family, tap the child, then \"Bring rules back\" (or \"Bring rules back from a " +
                 "screenshot\") and scan that code. Your child keeps their places, rules and history, and Shield restarts once."),
             step("Restore waiting", "If another parent also looks after this child, the restore waits 30 minutes. During that time, any " +
                 "parent can open the child in Family and tap \"Restore waiting\" to stop it."),
@@ -208,7 +208,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         steps = listOf(
             step("Appearance", "Pick \"System\", \"Light\" or \"Dark\". The change applies right away."),
             step("Map style", "Pick \"3D\", \"Standard\", \"Bright\", \"Muted\", \"Dark\" or \"Auto\" (dark at night). Every map in " +
-                "Watch Dog uses your choice."),
+                "Okiddo uses your choice."),
             step("Reset password", "Tap \"Reset password\", then \"Send link\", to email yourself a link for setting a new password."),
             step("Sign out", "Under ACCOUNT, \"Sign out\" asks first, then signs you out. This phone stops getting alerts, and your " +
                 "children's phones stop sharing data with it. Signing back in on the same phone doesn't need a new approval on your " +
@@ -292,10 +292,10 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         steps = listOf(
             step("Location unknown", "Check \"LOCATION HEALTH\" on the child's page and fix what it says on your child's phone. Then " +
                 "swipe down on Home."),
-            step("Location or history stuck", "This often happens after reinstalling Watch Dog. On your child's phone, open Shield → Me " +
+            step("Location or history stuck", "This often happens after reinstalling Okiddo. On your child's phone, open Shield → Me " +
                 "→ Settings → \"Re-sync security\". If the Verify banner shows on Home, \"Reconcile secure link\" on its screen does the " +
                 "same from your phone."),
-            step("A new phone for you", "If you signed in on a new phone, or reinstalled Watch Dog (or cleared its data), open Shield on " +
+            step("A new phone for you", "If you signed in on a new phone, or reinstalled Okiddo (or cleared its data), open Shield on " +
                 "your child's phone and tap \"Approve\" on \"Approve a parent's phone?\". Until then, your new phone can't see their " +
                 "data. Signing out and back in on the same phone doesn't need a new approval. If Shield asks anyway, update both phones " +
                 "to the latest version."),
@@ -303,7 +303,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "\"Syncing…\" and \"Synced\" once you're back online."),
             step("Pairing won't work", "Scan the newest code from Shield. If the camera doesn't react, use \"Scan QR from gallery\", or " +
                 "leave the screen and open it again."),
-            step("No alerts arriving", "Allow notifications for Watch Dog in Android settings. Then check Diagnostics → \"My account\" " +
+            step("No alerts arriving", "Allow notifications for Okiddo in Android settings. Then check Diagnostics → \"My account\" " +
                 "to see whether each alert was sent."),
         ),
         tip = "If Shield was reinstalled on your child's phone, restore it from Family rather than adding a new child.",

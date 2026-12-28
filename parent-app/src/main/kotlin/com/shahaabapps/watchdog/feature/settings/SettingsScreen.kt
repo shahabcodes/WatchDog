@@ -160,7 +160,7 @@ fun SettingsScreen(
             }
 
             AboutSection(
-                appName = "Watch Dog",
+                appName = "Okiddo",
                 tagline = "Parental controls for your family.",
                 modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.about"),
                 credits = { AnimationCredits() },

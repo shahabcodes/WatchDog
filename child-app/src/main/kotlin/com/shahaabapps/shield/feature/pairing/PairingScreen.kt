@@ -88,7 +88,7 @@ fun PairingScreen(
             modifier = Modifier.padding(top = Spacing.sm),
         )
         Text(
-            text = "This device isn't supervised yet. Ask a parent to open Watch Dog and scan this code to connect.",
+            text = "This device isn't supervised yet. Ask a parent to open Okiddo and scan this code to connect.",
             color = MUTED,
             fontSize = 14.sp,
             textAlign = TextAlign.Center,

@@ -294,7 +294,7 @@ fun AuthScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 when (state.mode) {
                     AuthMode.SIGN_IN -> {
-                        Text("New to Watch Dog? ", color = LABEL, fontSize = 15.sp)
+                        Text("New to Okiddo? ", color = LABEL, fontSize = 15.sp)
                         Text("Create an account", color = NAVY, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.clickable { viewModel.setMode(AuthMode.SIGN_UP) })
                     }

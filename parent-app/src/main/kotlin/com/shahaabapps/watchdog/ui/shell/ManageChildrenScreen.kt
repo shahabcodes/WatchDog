@@ -139,7 +139,7 @@ internal fun ManageChildrenScreen(
     deletingPicture?.let { child ->
         ConfirmDialog(
             title = "Delete ${child.profile.name.ifBlank { "this child" }}'s picture?",
-            message = "The picture is deleted from Watch Dog and from the server, for every parent. Their initial shows again.",
+            message = "The picture is deleted from Okiddo and from the server, for every parent. Their initial shows again.",
             confirmText = "Delete",
             onConfirm = { photos.remove(child.childId); deletingPicture = null },
             onDismiss = { deletingPicture = null },

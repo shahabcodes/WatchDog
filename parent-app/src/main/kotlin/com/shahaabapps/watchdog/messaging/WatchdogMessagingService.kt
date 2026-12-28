@@ -117,7 +117,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         WidgetRefreshWorker.refreshNow(this)
         // Foreground messages (and other data-only messages) land here; post manually.
         val notif = message.notification
-        val title = notif?.title ?: message.data["title"] ?: "Watch Dog"
+        val title = notif?.title ?: message.data["title"] ?: "Okiddo"
         val body = notif?.body ?: message.data["body"] ?: return
         WatchdogNotifications.showNotification(this, title, body)
     }

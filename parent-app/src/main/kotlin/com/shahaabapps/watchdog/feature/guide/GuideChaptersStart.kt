@@ -19,17 +19,17 @@ private fun step(title: String, body: String) = GuideStep(title, body)
 internal val startChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "welcome",
-        title = "Welcome to Watch Dog",
+        title = "Welcome to Okiddo",
         icon = Icons.Filled.FamilyRestroom,
         tagline = "A guiding light for your family.",
         whereToFind = "Menu → Home · Apps · Rules · Inbox · Map · Family",
         steps = listOf(
-            step("Two apps, one family", "Watch Dog is your app. Your child's phone runs a separate app called Shield. Shield reports " +
+            step("Two apps, one family", "Okiddo is your app. Your child's phone runs a separate app called Shield. Shield reports " +
                 "location and screen time, and applies the rules you set here."),
             step("Private by design", "Place names and locations, routes, app lists, rules and focus schedules are end-to-end encrypted. " +
-                "Only Watch Dog and Shield on your family's phones can read them, not the server."),
+                "Only Okiddo and Shield on your family's phones can read them, not the server."),
             step("Their phone has the final say", "Nothing links until someone holding your child's phone taps \"Approve\" in Shield. " +
-                "The same applies when a parent is added or removed, or when you sign in on a new phone or reinstall Watch Dog. Signing " +
+                "The same applies when a parent is added or removed, or when you sign in on a new phone or reinstall Okiddo. Signing " +
                 "out and back in on the same phone doesn't need a new approval."),
             step("Getting around", "Tap \"Menu\" at the bottom. \"Home\" shows the whole family, \"Apps\" screen time and app rules, " +
                 "\"Rules\" bedtime and protection, \"Inbox\" asks and alerts, and \"Map\" places and live location. A row at " +
@@ -38,7 +38,7 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "will reach {child}'s phone when you're back online\", then \"Waiting to sync\". Back online, it shows \"Syncing…\" and " +
                 "then \"Synced\"."),
         ),
-        tip = "Your child doesn't need an account. Only parents sign in to Watch Dog.",
+        tip = "Your child doesn't need an account. Only parents sign in to Okiddo.",
     ),
     GuideChapter(
         id = "account",
@@ -60,7 +60,7 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Forgot your password?", "On Sign in, tap \"Forgot password?\", then \"Send reset link\". A \"Check your inbox\" card " +
                 "confirms the email was sent."),
         ),
-        tip = "No verification email is sent at sign-up. The first time you pair a child, Watch Dog asks you to verify your email and " +
+        tip = "No verification email is sent at sign-up. The first time you pair a child, Okiddo asks you to verify your email and " +
             "sends the link then. Tap it, then scan the code again.",
     ),
     GuideChapter(
@@ -83,8 +83,8 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("If it fails", "Red text explains what went wrong, for example an expired code or \"Verify your email first\". Each " +
                 "code lasts 10 minutes and works once, so scan the newest one."),
         ),
-        tip = "You can't type the code in Watch Dog. Scan the QR code, or pick a screenshot of it from your gallery. Until a child is " +
-            "linked, this pairing screen is all Watch Dog shows.",
+        tip = "You can't type the code in Okiddo. Scan the QR code, or pick a screenshot of it from your gallery. Until a child is " +
+            "linked, this pairing screen is all Okiddo shows.",
     ),
     GuideChapter(
         id = "child_phone",
@@ -99,7 +99,7 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Keep Shield running", "Tap \"Allow\" for \"Unrestricted battery\". On some phones, also tap \"Open\" for \"Start when " +
                 "the phone turns on\"."),
             step("Enable alerts", "Allow notifications. Turn on the optional \"Full-screen ring alarm\" too, so a ring fills the screen."),
-            step("Uninstall protection", "After you turn on Prevent uninstall in Watch Dog, tap \"Turn on\" under " +
+            step("Uninstall protection", "After you turn on Prevent uninstall in Okiddo, tap \"Turn on\" under " +
                 "\"Uninstall protection\", then \"Activate this device admin app\"."),
             step("Answer approval requests", "\"Connect a parent?\", \"Approve a parent's phone?\" and \"Remove a parent?\" only appear " +
                 "while Shield is open. Nothing changes until someone taps there."),
@@ -147,7 +147,7 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "second, and the new location may arrive a little later."),
             step("Focus times", "Tap \"Focus times\" to edit the Bedtime and School schedules."),
         ),
-        tip = "Ring and Refresh only work while your child's phone is online and Shield is running. Watch Dog doesn't show whether a " +
+        tip = "Ring and Refresh only work while your child's phone is online and Shield is running. Okiddo doesn't show whether a " +
             "ring was delivered. For a full-screen ring, \"Full-screen alarm\" must be on under Permissions.",
     ),
     GuideChapter(
@@ -188,7 +188,7 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "double-tap to zoom, and swipe to move between pictures."),
             step("Save, share or delete", "In the full-screen view, use the download, share or bin icon. Under the thumbnails, \"Save " +
                 "all\" copies every picture to Pictures/WatchDog, and \"Delete all\" removes them all after you confirm."),
-            step("Where they're kept", "Screenshots are kept only on this phone and are deleted after 14 days. Uninstalling Watch Dog or " +
+            step("Where they're kept", "Screenshots are kept only on this phone and are deleted after 14 days. Uninstalling Okiddo or " +
                 "clearing its data loses them. Copies you saved to the Gallery stay there."),
         ),
         tip = "Capture only works when Accessibility is on for Shield and your child's phone runs Android 11 or newer. Your child isn't " +

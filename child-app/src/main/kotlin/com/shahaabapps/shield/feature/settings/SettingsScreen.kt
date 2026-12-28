@@ -106,7 +106,7 @@ fun SettingsScreen(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "In Watch Dog, tap \"Verify\" on this child, then scan this code.",
+                    "In Okiddo, tap \"Verify\" on this child, then scan this code.",
                     color = AppTheme.colors.secondaryLabel,
                     textAlign = TextAlign.Center,
                 )

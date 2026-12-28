@@ -27,7 +27,7 @@ object InstallGuide {
             screen = "overview",
             target = "home.protection",
             title = "New: block updates from outside the Play Store",
-            text = "Watch Dog can now stop an app you block from being updated from outside the Play Store, " +
+            text = "Okiddo can now stop an app you block from being updated from outside the Play Store, " +
                 "whichever folder or app the update comes from. Find it in Protection, under New apps.",
         ),
     )

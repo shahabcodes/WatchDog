@@ -158,7 +158,7 @@ private fun MapContent(snapshot: WidgetSnapshot, child: WidgetChild?, map: Bitma
             ) {
                 when {
                     !snapshot.signedIn -> Text(
-                        "Open Watch Dog to sign in",
+                        "Open Okiddo to sign in",
                         style = TextStyle(color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold),
                         maxLines = 2,
                     )

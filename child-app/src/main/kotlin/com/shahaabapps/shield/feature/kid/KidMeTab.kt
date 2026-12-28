@@ -44,6 +44,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.shield.enforcement.EnforcementSetupCard
 import com.shahaabapps.shield.enforcement.PhoneChecksCard
 import com.shahaabapps.shield.enforcement.ProtectionSetupCard
@@ -71,7 +72,7 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
             .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 16.dp + LocalKidMenuInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Me & my family", color = NAVY, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)
+        Text("Me", color = NAVY, style = OkType.pageTitle)
         // Unfinished setup goes first, not below everything else.
         if (!setup.complete) SetupCards()
         Row(

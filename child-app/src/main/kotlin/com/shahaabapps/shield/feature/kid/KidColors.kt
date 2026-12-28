@@ -25,28 +25,28 @@ internal data class KidColors(
 )
 
 internal val LightKidColors = KidColors(
-    bg = Color(0xFFF4F6FB),
+    bg = Color(0xFFF3F6FC),
     card = Color(0xFFFFFFFF),
     ink = Color(0xFF00133F),
-    accent = Color(0xFF012169),
+    accent = Color(0xFF1D4ED8),
     muted = Color(0xFF4A5878),
-    chip = Color(0xFFDCE6FF),
+    chip = Color(0xFFE0EAFF),
     track = Color(0xFFDDE3EF),
     segment = Color(0xFFFFFFFF),
-    hero = Color(0xFF00133F),
-    heroSub = Color(0xFFC7D3F0),
+    hero = Color(0xFF1D4ED8),
+    heroSub = Color(0xFFE0EAFF),
 )
 
 internal val DarkKidColors = KidColors(
     bg = Color(0xFF0B0D12),
     card = Color(0xFF1A1F29),
     ink = Color(0xFFF1F3F8),
-    accent = Color(0xFF7EA6FF),
+    accent = Color(0xFF8AB4FF),
     muted = Color(0xFF9AA3B5),
     chip = Color(0xFF1E2C52),
     track = Color(0xFF303848),
     segment = Color(0xFF39414F),
-    hero = Color(0xFF12265E),
+    hero = Color(0xFF1E3A8A),
     heroSub = Color(0xFFC7D3F0),
 )
 

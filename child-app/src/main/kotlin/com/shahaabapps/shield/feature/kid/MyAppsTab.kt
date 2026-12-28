@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.shield.feature.ask.askedAgo
 import com.shahaabapps.shield.ui.TextThenAction
 
@@ -79,7 +80,7 @@ internal fun KidMyApps(viewModel: MyAppsViewModel = hiltViewModel()) {
             .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 16.dp + LocalKidMenuInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("My apps", color = NAVY, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)
+        Text("My apps", color = NAVY, style = OkType.pageTitle)
         Row(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(TRACK).padding(4.dp).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),

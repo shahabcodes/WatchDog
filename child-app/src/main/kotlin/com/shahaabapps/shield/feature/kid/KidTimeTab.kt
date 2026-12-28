@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.core.ui.theme.OkType
 import java.text.DateFormat
 import java.util.Date
 
@@ -60,7 +61,7 @@ internal fun KidTime(state: KidUiState) {
             .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 16.dp + LocalKidMenuInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("My time", color = NAVY, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)
+        Text("My time", color = NAVY, style = OkType.pageTitle)
         Row(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(TRACK).padding(4.dp).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),

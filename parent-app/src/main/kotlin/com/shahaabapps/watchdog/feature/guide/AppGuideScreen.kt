@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -55,11 +56,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoTextField
-import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.OkRoundButton
 import com.shahaabapps.core.ui.components.dashReveal
+import com.shahaabapps.core.ui.components.softShadow
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseColors
 import com.shahaabapps.core.ui.theme.LighthouseType
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 
@@ -114,7 +120,18 @@ fun AppGuideIndexScreen(
             .fillMaxSize()
             .background(AppTheme.colors.groupedBackground),
     ) {
-        GuardianHeader(title = "App guide", onBack = onBack)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
+        ) {
+            OkRoundButton(OkIcons.Back, "Back", onBack)
+            Text(
+                "App guide",
+                style = OkType.pageTitle,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(start = 12.dp).semantics { heading() },
+            )
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -147,6 +164,7 @@ fun AppGuideIndexScreen(
                             opened = opened,
                             onOpen = onOpenChapter,
                             modifier = Modifier.dashReveal(delayMillis = (si + 1) * 40),
+                            tiles = true,
                         )
                     }
                 }
@@ -223,10 +241,21 @@ private fun GuideSectionBlock(
     opened: Set<String>,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** Two tiles to a row (the index) rather than a list (search results, which show the matching line). */
+    tiles: Boolean = false,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         GuideSectionLabel(label)
-        CupertinoCard {
+        if (tiles) {
+            rows.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { (chapter, _) ->
+                        GuideChapterTile(chapter, chapter.id in opened, { onOpen(chapter.id) }, Modifier.weight(1f))
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        } else CupertinoCard {
             rows.forEachIndexed { i, (chapter, subtitle) ->
                 GuideChapterRow(
                     chapter = chapter,
@@ -237,6 +266,43 @@ private fun GuideSectionBlock(
                 )
             }
         }
+    }
+}
+
+/** One chapter as a tile: its icon, title, how many steps, and a tick once read. */
+@Composable
+private fun GuideChapterTile(chapter: GuideChapter, opened: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .softShadow(8.dp, Shapes.tile)
+            .clip(Shapes.tile)
+            .background(AppTheme.colors.card)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 112.dp)
+            .padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(chapter.icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.weight(1f))
+            if (opened) {
+                Icon(
+                    Icons.Filled.CheckCircle,
+                    contentDescription = "Read",
+                    tint = AppTheme.colors.success,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        Text(
+            chapter.title,
+            style = OkType.label,
+            fontWeight = OkWeight.Label,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text("${chapter.steps.size} steps", style = OkType.small, color = AppTheme.colors.secondaryLabel)
     }
 }
 

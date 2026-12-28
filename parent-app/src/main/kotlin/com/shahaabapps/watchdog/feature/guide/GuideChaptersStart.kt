@@ -22,7 +22,7 @@ internal val startChapters: List<GuideChapter> = listOf(
         title = "Welcome to Watch Dog",
         icon = Icons.Filled.FamilyRestroom,
         tagline = "A guiding light for your family.",
-        whereToFind = "Bottom bar → Dashboard · Map · Apps",
+        whereToFind = "Menu → Home · Apps · Rules · Inbox · Map · Family",
         steps = listOf(
             step("Two apps, one family", "Watch Dog is your app. Your child's phone runs a separate app called Shield. Shield reports " +
                 "location and screen time, and applies the rules you set here."),
@@ -31,8 +31,9 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Their phone has the final say", "Nothing links until someone holding your child's phone taps \"Approve\" in Shield. " +
                 "The same applies when a parent is added or removed, or when you sign in on a new phone or reinstall Watch Dog. Signing " +
                 "out and back in on the same phone doesn't need a new approval."),
-            step("Getting around", "Use the floating bar at the bottom. \"Dashboard\" is your child's overview, \"Map\" shows places and " +
-                "live location, and \"Apps\" shows screen time and app rules. All three show the child you picked on the Dashboard."),
+            step("Getting around", "Tap \"Menu\" at the bottom. \"Home\" shows the whole family, \"Apps\" screen time and app rules, " +
+                "\"Rules\" bedtime and protection, \"Inbox\" asks and alerts, and \"Map\" places and live location. A row at " +
+                "the top of each picks the child."),
             step("Works offline too", "Changes you make without internet are saved on your phone. A pill at the bottom says \"Saved – " +
                 "will reach {child}'s phone when you're back online\", then \"Waiting to sync\". Back online, it shows \"Syncing…\" and " +
                 "then \"Synced\"."),
@@ -67,7 +68,7 @@ internal val startChapters: List<GuideChapter> = listOf(
         title = "Add your child",
         icon = Icons.Filled.QrCodeScanner,
         tagline = "Scan Shield's code, then approve on their phone.",
-        whereToFind = "Dashboard → name pill → Add child",
+        whereToFind = "Menu → Family → Add a child",
         steps = listOf(
             step("Start on your child's phone", "Install Shield on your child's phone and open it. On \"Set Up Profile\", enter their " +
                 "name and tap \"Continue\". Shield then shows a pairing QR code."),
@@ -107,18 +108,18 @@ internal val startChapters: List<GuideChapter> = listOf(
     ),
     GuideChapter(
         id = "home",
-        title = "Your dashboard",
+        title = "Home and each child",
         icon = Icons.Filled.GridView,
-        tagline = "One dashboard for each child.",
-        whereToFind = "Bottom bar → Dashboard",
+        tagline = "The family at a glance, and a page for each child.",
+        whereToFind = "Menu → Home, then tap a child",
         steps = listOf(
-            step("The live map", "The map at the top shows \"Online\" or \"Offline\", where your child is (for example " +
-                "\"At Home\", or the street or place they are near), their battery level and when it last updated. " +
-                "Tap the map to open the Map tab."),
-            step("Switch children", "Tap the name pill at the top left to open \"Your children\". Tap a child to switch the whole app to " +
-                "them. This sheet also has \"Add child\", \"Manage children\", \"App guide\", \"Settings\" and \"Log out\"."),
-            step("Notifications", "Tap the bell at the top right to open this child's requests and place alerts."),
-            step("Pull to refresh", "Swipe down from the top of the Dashboard to ask your child's phone for a fresh location."),
+            step("The live map", "Home shows every child's face on the map and a card for each: where they are (for example " +
+                "\"At Home\", or the street or place they are near) and the time they have left today. " +
+                "Tap a card to open that child's page."),
+            step("Switch children", "On a child's page, the pill beside Back goes to your other child, or lists them when you have " +
+                "more. Adding and removing children is in \"Family\"."),
+            step("Inbox", "Tap the bell at the top right of a child's page to open their asks and place alerts."),
+            step("Pull to refresh", "Swipe down from the top of Home to ask your children's phones for a fresh location."),
             step("Finish securing this connection", "If you see this banner, tap \"Verify\". On your child's phone, open Shield → Me → " +
                 "Settings → \"Show secure code\", then scan that code. The banner goes away once the connection is verified."),
             step("Protection incomplete", "This red card appears when something is wrong on your child's phone, such as app blocking " +
@@ -127,22 +128,22 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "Settings: set the " +
                 "date and time to automatic, uninstall the fake-location app, or turn off Developer options → USB debugging."),
         ),
-        tip = "Scroll down for more cards; the next chapters cover them. The orange dot on the bell is always there, so it doesn't mean " +
-            "you have unread alerts.",
+        tip = "Scroll down a child's page for more cards; the next chapters cover them. A dot on the bell means an ask is waiting " +
+            "for you.",
     ),
     GuideChapter(
         id = "quick_actions",
         title = "Quick actions",
         icon = Icons.Filled.TouchApp,
         tagline = "Ring, Locate, Refresh and Focus times.",
-        whereToFind = "Dashboard → tiles under the map",
+        whereToFind = "Home, or a child's page → Ring",
         steps = listOf(
             step("Ring", "Tap \"Ring\", type a message if you like, then tap \"Ring now\". Their phone plays a loud alarm, even on " +
                 "silent, and shows your message."),
             step("What they see", "Your child sees \"Your family is looking for you\" with \"I'm okay, stop ringing\" and \"Snooze 5 " +
                 "minutes\". The volume or power button also stops it."),
-            step("Locate", "Tap \"Locate\" to jump to the Map tab. It doesn't ask the phone for a new location."),
-            step("Refresh", "Tap \"Refresh\" to ask your child's phone for a fresh, precise location. The spinner stops after about a " +
+            step("Places", "On a child's page, tap \"Places\" to open the Map for them. It doesn't ask the phone for a new location."),
+            step("Refresh", "Swipe down on Home to ask for a fresh, precise location. The spinner stops after about a " +
                 "second, and the new location may arrive a little later."),
             step("Focus times", "Tap \"Focus times\" to edit the Bedtime and School schedules."),
         ),
@@ -154,10 +155,11 @@ internal val startChapters: List<GuideChapter> = listOf(
         title = "Phone health and permissions",
         icon = Icons.Filled.BatteryStd,
         tagline = "See why location is fresh or stale.",
-        whereToFind = "Dashboard → Phone details",
+        whereToFind = "A child's page → Phone",
         steps = listOf(
-            step("Location health", "A green tick means location is updating normally. A problem also shows on the dashboard. An orange " +
-                "icon explains the problem, such as missing location permission or battery saver, and how to fix it on your child's " +
+            step("Location health", "A green tick means location is updating normally. A problem also shows on the child's page. " +
+                "An orange icon " +
+                "explains the problem, such as missing location permission or battery saver, and how to fix it on your child's " +
                 "phone."),
             step("Battery", "Shows the current level, a status such as \"Charging\" or \"Draining about N%/hr\", when the phone was last " +
                 "charged, and a chart of recent hours. Tap the header to see an hour-by-hour list."),
@@ -168,7 +170,7 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Permissions on their phone", "Each row shows what Shield is allowed to do, with a green tick or an orange warning. Tap " +
                 "\"Request\" on a missing permission. Your child gets an \"Action needed\" notification that opens the right setting."),
         ),
-        tip = "\"Online\" means the phone checked in within the last 5 minutes; otherwise the dashboard says when it was last seen. " +
+        tip = "\"Online\" means the phone checked in within the last 5 minutes; otherwise the child's page says when it was last seen. " +
             "Shield checks in about every 2 minutes.",
     ),
     GuideChapter(
@@ -176,7 +178,7 @@ internal val startChapters: List<GuideChapter> = listOf(
         title = "See their screen",
         icon = Icons.Filled.Screenshot,
         tagline = "A snapshot of what's on screen right now.",
-        whereToFind = "Dashboard → SCREEN",
+        whereToFind = "Home, or a child's page → See screen",
         steps = listOf(
             step("Capture", "Tap \"Capture\". You'll see \"Waking the device…\", then \"Capturing the screen…\" and \"Receiving…\", and " +
                 "then the new picture appears."),
@@ -197,7 +199,7 @@ internal val startChapters: List<GuideChapter> = listOf(
         title = "Map and places",
         icon = Icons.Filled.Map,
         tagline = "Live location, saved places and arrival alerts.",
-        whereToFind = "Bottom bar → Map",
+        whereToFind = "Menu → Map",
         steps = listOf(
             step("Live view", "The map centres on your child every time you open it. A pill shows how fresh the location is, for example " +
                 "\"Updated 3 min ago\", and the dot dims once it's over 5 minutes old. Tap the round location button to fly back to your " +
@@ -243,16 +245,16 @@ internal val startChapters: List<GuideChapter> = listOf(
         title = "Apps and screen time",
         icon = Icons.Filled.BarChart,
         tagline = "How long they used each app today.",
-        whereToFind = "Bottom bar → Apps",
+        whereToFind = "Menu → Apps",
         steps = listOf(
-            step("Today's total", "The top of the screen shows \"Screen time today\" for the child you picked on the Dashboard. It " +
+            step("Today's total", "The top of the screen shows today's screen time for the child picked in the row above. It " +
                 "updates as Shield reports usage."),
             step("Filter", "Show \"All apps\", or only \"Has limits\" (a daily limit or hours), \"Blocked\" or \"Supervised\" apps."),
             step("Find an app", "Type in \"Search apps\", or sort the list with \"Used time\", \"Name\" or \"Installed on\". \"Installed " +
                 "on\" also shows each app's install date."),
-            step("Read the cards", "Each card shows today's time with a bar. \"Blocked\" means the app is blocked, \"Supervised\" that " +
-                "it sends you screenshots, and \"Has limits\" that it has a daily limit, or allowed or blocked hours."),
-            step("On the Dashboard too", "The Dashboard compares \"Screen time today\" with yesterday and lists the top 5 apps. \"THIS " +
+            step("Read the rows", "Each row shows today's time and what is left. The switch blocks an app or opens it again, and an eye " +
+                "marks an app that sends you screenshots. Tap a row for its limit, hours and more."),
+            step("On the child's page too", "A child's page shows \"Time left today\" and the apps with a limit. \"THIS " +
                 "WEEK\" shows a 7-day chart with the daily average."),
             step("Empty list?", "If you see \"Waiting for app list\", open Shield on your child's phone so it sends its list of apps."),
         ),

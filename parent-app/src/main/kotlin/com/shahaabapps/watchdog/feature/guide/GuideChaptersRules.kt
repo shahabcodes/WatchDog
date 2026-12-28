@@ -58,7 +58,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         title = "Requests and notifications",
         icon = Icons.Filled.QuestionAnswer,
         tagline = "Answer your child's asks.",
-        whereToFind = "Dashboard → bell",
+        whereToFind = "Menu → Inbox",
         steps = listOf(
             step("Your child asks", "Your child can ask for more time, to unlock an app, to stay up later, to use an app during school, " +
                 "or to use a blocked app supervised. Their requests show under \"REQUESTS\"."),
@@ -80,7 +80,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         title = "Bedtime and School",
         icon = Icons.Filled.Bedtime,
         tagline = "Set the hours when apps pause.",
-        whereToFind = "Dashboard → Focus times",
+        whereToFind = "Menu → Rules → Focus times",
         steps = listOf(
             step("Time zone", "Schedules follow your child's home time zone. Tap the time zone row, then choose \"Use the phone's zone\" " +
                 "or search for a city. Your choice saves as soon as you pick it."),
@@ -89,8 +89,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "F S S to choose the days."),
             step("Allowed apps", "Tap \"Allowed apps\", tick the apps that stay usable, then tap \"Done\". \"None — everything is " +
                 "blocked\" means no apps are allowed."),
-            step("Save", "Tap \"Save\" to send both modes to your child's phone. The Dashboard then shows a banner such as \"Bedtime at " +
-                "9:00 PM\"."),
+            step("Save", "Tap \"Save\" to send both modes to your child's phone. The child's page then shows a banner such as " +
+                "\"Bedtime at 9:00 PM\"."),
         ),
         tip = "If you swipe the sheet away without tapping Save, changes to times, days and apps are lost. If your child's phone stays " +
             "on another time zone for 2 hours, you get a \"Travelling\" alert.",
@@ -100,7 +100,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         title = "Protection",
         icon = Icons.Filled.Lock,
         tagline = "Keep Shield on, and new apps in check.",
-        whereToFind = "Dashboard → PROTECTION → Prevent uninstall",
+        whereToFind = "Menu → Rules → Protection",
         steps = listOf(
             step("Prevent uninstall", "Turn on \"Prevent uninstall\", type a \"New removal PIN (15–20 digits)\", and tap \"Save\". Write " +
                 "the PIN down: Watch Dog can never show it again, only reset it."),
@@ -110,7 +110,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Lock Shield's settings", "This keeps your child out of the Settings pages that could switch Shield off. Your removal " +
                 "PIN unlocks them on the phone."),
             step("New apps", "New apps your child installs are blocked, or work with a screenshot every minute, until you decide (choose " +
-                "which in Protection). They appear on the Dashboard under \"NEW APPS TO REVIEW\", where you tap \"Keep supervised\", " +
+                "which in Protection). They appear on the child's page under \"NEW APPS TO REVIEW\", where you tap \"Keep supervised\", " +
                 "\"Allow\" or \"Block\"."),
             step("Block pop-up and split-screen view", "Choose \"Allow pop-ups\", \"Block during Focus times\" or \"Always " +
                 "block\": when blocked, an app your child opens in a pop-up window, split screen or picture-in-picture is covered and " +
@@ -127,7 +127,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         title = "App installs",
         icon = Icons.Filled.GetApp,
         tagline = "Control apps from outside the Play Store.",
-        whereToFind = "Dashboard → Protection → New apps → Apps from outside the Play Store",
+        whereToFind = "Menu → Rules → Protection → New apps → Apps from outside the Play Store",
         steps = listOf(
             step("Switch it on", "Turn on \"Block apps from outside the Play Store\": installs and updates from anywhere " +
                 "else are blocked."),
@@ -168,7 +168,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "\"{child}'s phone is back\" follows when it does. A time-zone alert suggests switching Focus when your child travels."),
             step("Family changes", "You're told when a parent is added or removed, and when a reinstalled phone is restored. These " +
                 "alerts can't be turned off."),
-            step("Tune them", "Turn safety alerts on or off for each child in Dashboard → Protection → \"Alerts\". In Android settings, " +
+            step("Tune them", "Turn safety alerts on or off for each child in Rules → Protection → \"Alerts\". In Android settings, " +
                 "Watch Dog's notifications are grouped as \"Place alerts\", \"Child requests\" and \"Blocked apps\"."),
         ),
         tip = "Muting \"Place alerts\" in Android also mutes safety and family alerts. Signing out stops all alerts on this phone.",
@@ -202,7 +202,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         title = "Settings",
         icon = Icons.Filled.Settings,
         tagline = "Appearance, maps and your account.",
-        whereToFind = "Dashboard → name pill → Settings",
+        whereToFind = "Menu → Settings",
         steps = listOf(
             step("Appearance", "Pick \"System\", \"Light\" or \"Dark\". The change applies right away."),
             step("Map style", "Pick \"3D\", \"Standard\", \"Bright\", \"Muted\", \"Dark\" or \"Auto\" (dark at night). Every map in " +
@@ -211,19 +211,18 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Sign out", "Under ACCOUNT, \"Sign out\" asks first, then signs you out. This phone stops getting alerts, and your " +
                 "children's phones stop sharing data with it. Signing back in on the same phone doesn't need a new approval on your " +
                 "child's phone."),
-            step("Help", "\"Walk-through\" shows every control on the real screens, \"App guide\" opens these chapters, and " +
+            step("Help", "\"Show me how it works\" shows every control on the real screens, \"App guide\" opens these chapters, and " +
                 "\"Diagnostics\" keeps a log that helps fix problems."),
             step("About", "Scroll down to see your version number and \"What's new\"."),
         ),
-        tip = "Appearance and map style are saved on this phone only. \"Log out\" in the Your children sheet does the same as \"Sign " +
-            "out\".",
+        tip = "Appearance and map style are saved on this phone only.",
     ),
     GuideChapter(
         id = "security",
         title = "Two-factor and password",
         icon = Icons.Filled.VerifiedUser,
         tagline = "A second lock on your account.",
-        whereToFind = "Dashboard → name pill → Settings → Two-factor authentication",
+        whereToFind = "Menu → Settings → Two-factor authentication",
         steps = listOf(
             step("Turn on", "Tap \"Turn on\". If asked, tap \"Send verification email\", tap the link in the email, then \"I've verified " +
                 "— continue\". Re-enter your password and tap \"Continue\"."),
@@ -245,7 +244,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         title = "Diagnostics",
         icon = Icons.Filled.BugReport,
         tagline = "A log to help fix problems.",
-        whereToFind = "Dashboard → name pill → Settings → Diagnostics",
+        whereToFind = "Menu → Settings → Diagnostics",
         steps = listOf(
             step("Collect diagnostics", "This is on by default. It records errors, warnings and actions with their date and time. It " +
                 "never records locations or content."),
@@ -287,10 +286,10 @@ internal val rulesChapters: List<GuideChapter> = listOf(
         title = "Troubleshooting",
         icon = Icons.Filled.Build,
         tagline = "Quick fixes for common problems.",
-        whereToFind = "Dashboard → Phone details → Location health",
+        whereToFind = "A child's page → Phone → Location health",
         steps = listOf(
-            step("Location unknown", "Check \"LOCATION HEALTH\" on the Dashboard and fix what it says on your child's phone. Then tap " +
-                "\"Refresh\"."),
+            step("Location unknown", "Check \"LOCATION HEALTH\" on the child's page and fix what it says on your child's phone. Then " +
+                "swipe down on Home."),
             step("Location or history stuck", "This often happens after reinstalling Watch Dog. On your child's phone, open Shield → Me " +
                 "→ Settings → \"Re-sync security\". If the Verify banner shows on Home, \"Reconcile secure link\" on its screen does the " +
                 "same from your phone."),

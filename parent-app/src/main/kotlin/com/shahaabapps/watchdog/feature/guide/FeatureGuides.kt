@@ -65,7 +65,7 @@ object FeatureGuides {
         step(PHONE_SCREEN, "phone.battery", "Battery", "The level, whether it's charging or how fast it drains, and recent hours. Tap " +
             "the arrow for an hour-by-hour list."),
         step(PHONE_SCREEN, "phone.location", "Location health", "A green tick means location is updating normally. An orange icon " +
-            "explains the problem and how to fix it on their phone; problems also show on the dashboard."),
+            "explains the problem and how to fix it on their phone; problems also show on the child's page."),
         step(PHONE_SCREEN, "phone.tracking", "Location tracking", "\"Saver\", \"Balanced\" or \"High\". \"Balanced\" is recommended: " +
             "precise while moving, light on battery when still."),
         step(PHONE_SCREEN, "phone.permissions", "Permissions", "What Shield is allowed to do on their phone. Tap \"Request\" on a " +

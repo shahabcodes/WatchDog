@@ -170,7 +170,7 @@ object Walkthrough {
         step(SETTINGS, "settings.reset", "Reset password", "Emails you a link for setting a new password."),
         step(SETTINGS, "settings.signout", "Sign out", "Asks first, then signs you out. This phone stops getting alerts until you sign " +
             "in again."),
-        step(SETTINGS, "settings.guide", "Walk-through", "Starts this walk-through again."),
+        step(SETTINGS, "settings.guide", "Show me how it works", "Starts this walk-through again."),
         step(SETTINGS, "settings.readGuide", "App guide", "Every screen explained in short chapters, with tips."),
         step(SETTINGS, "settings.diagnostics", "Diagnostics", "A log of errors and actions to help fix problems."),
         step(SETTINGS, "settings.about", "About", "Your version number and what's new."),

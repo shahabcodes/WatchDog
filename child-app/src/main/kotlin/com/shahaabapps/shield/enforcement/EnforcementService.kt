@@ -236,6 +236,8 @@ class EnforcementService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        // Closed screens ask this for "Still open for you".
+        StillOpen.source = { decider.stillOpen(it) }
         Diag.info("service", "enforcement (accessibility) connected")
         // Watchdog: the accessibility service is the component the OS keeps alive
         // most reliably, so use it to keep location flowing — (re)schedule the
@@ -371,7 +373,10 @@ class EnforcementService : AccessibilityService() {
         runCatching { windowGuard.clear() }
         runCatching { settingsGuard.clear() }
         super.onDestroy()
-        if (instance === this) instance = null
+        if (instance === this) {
+            instance = null
+            StillOpen.source = null
+        }
         newAppWatcher.unregister()
         runCatching { grabber.shutdown() }
         serviceScope.cancel()

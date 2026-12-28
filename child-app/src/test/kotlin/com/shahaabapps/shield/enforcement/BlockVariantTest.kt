@@ -58,4 +58,23 @@ class BlockVariantTest {
         )
         assertEquals("Ask to use this app", askLabelFor(BlockVariant.CLOSED_NOW))
     }
+
+    @Test
+    fun `still open shows the apps used most today first, four at most`() {
+        fun app(name: String, line: String = "Open") = OpenApp("pkg.$name", name, line)
+        val open = listOf(
+            app("Zed") to 0, app("Clock") to 0, app("Roblox", StillOpen.line(31)) to 29,
+            app("Chrome") to 12, app("Maps") to 3, app("Notes") to 0,
+        )
+        assertEquals(listOf("Roblox", "Chrome", "Maps", "Clock"), StillOpen.pick(open).map { it.label })
+        assertEquals("31m left", StillOpen.pick(open).first().line)
+    }
+
+    @Test
+    fun `an app with no limit, or kept open by a parent after its time ran out, just says Open`() {
+        assertEquals("Open", StillOpen.line(null))
+        assertEquals("Open", StillOpen.line(0))
+        assertEquals("Open", StillOpen.line(-5))
+        assertEquals("12m left", StillOpen.line(12))
+    }
 }

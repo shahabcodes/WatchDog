@@ -1,0 +1,106 @@
+package com.shahaabapps.shield.enforcement
+
+import android.graphics.drawable.Drawable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
+
+/** An app the child can open right now, for a closed screen: its name and "Open" or "31m left". */
+internal data class OpenApp(val packageName: String, val label: String, val line: String)
+
+/**
+ * "Still open for you" on a closed screen. The list is Shield's own block
+ * decision asked for every app, so nothing is shown as open that Shield would
+ * close. Only words and pictures: it opens nothing and changes no rule.
+ */
+internal object StillOpen {
+    /** How many apps the card shows. */
+    const val MAX = 4
+
+    /** Set by the enforcement service while it runs; null when it isn't running (the card then stays away). */
+    @Volatile var source: ((except: String) -> List<OpenApp>)? = null
+
+    /** Under an app's name: what is left of its time today, or "Open" when it has no limit. */
+    fun line(leftMinutes: Int?): String = if (leftMinutes != null && leftMinutes > 0) "${leftMinutes}m left" else "Open"
+
+    /** The apps to show: the ones used most today first (those are the child's own), then by name. */
+    fun pick(open: List<Pair<OpenApp, Int>>): List<OpenApp> =
+        open.sortedWith(compareByDescending<Pair<OpenApp, Int>> { it.second }.thenBy { it.first.label.lowercase() })
+            .take(MAX)
+            .map { it.first }
+}
+
+/** The card: a title and up to [StillOpen.MAX] apps side by side, each with its picture, name and line. */
+@Composable
+internal fun StillOpenCard(apps: List<OpenApp>, night: Boolean, modifier: Modifier = Modifier) {
+    val fg = if (night) Color.White else Color(0xFF00133F)
+    val sub = if (night) Color(0xFFC7D3F0) else Color(0xFF4A5878)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (night) Color(0xFF12224A) else Color.White)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Text("Still open for you", color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            apps.take(StillOpen.MAX).forEach { app ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    AppPicture(app.packageName)
+                    Text(
+                        app.label,
+                        color = fg,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Text(app.line, color = sub, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
+                }
+            }
+            // Fewer than four: the ones there keep their size instead of stretching.
+            repeat(StillOpen.MAX - apps.size.coerceAtMost(StillOpen.MAX)) { Box(Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun AppPicture(packageName: String) {
+    val context = LocalContext.current
+    val picture = remember(packageName) {
+        runCatching<Drawable> { context.packageManager.getApplicationIcon(packageName) }
+            .mapCatching { it.toBitmap(ICON_PX, ICON_PX).asImageBitmap() }
+            .getOrNull()
+    }
+    if (picture != null) {
+        Image(picture, contentDescription = null, modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
+    } else {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE0EAFF)))
+    }
+}
+
+private const val ICON_PX = 132

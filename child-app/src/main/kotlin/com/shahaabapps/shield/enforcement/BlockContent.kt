@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +72,8 @@ internal fun BlockContent(
     onDismiss: () -> Unit,
     /** The child's picture, drawn over the title; null shows the plain icon instead. */
     face: (@Composable () -> Unit)? = null,
+    /** Apps the child can open instead ("Still open for you"); the card stays away when empty. */
+    stillOpen: List<OpenApp> = emptyList(),
 ) {
     val navy = Color(0xFF00133F)
     val gold = Color(0xFFF5B83D)
@@ -233,6 +236,11 @@ internal fun BlockContent(
                 }
             }
         }
+        // Only where there is room for it: on a short screen the title and the ask come first.
+        if (stillOpen.isNotEmpty() && LocalConfiguration.current.screenHeightDp >= ROOMY_HEIGHT_DP) {
+            Spacer(Modifier.height(12.dp))
+            StillOpenCard(stillOpen, night)
+        }
         Spacer(Modifier.height(10.dp))
         Box(
             modifier = Modifier
@@ -248,3 +256,6 @@ internal fun BlockContent(
         Spacer(Modifier.height(8.dp))
     }
 }
+
+/** Screens at least this tall have room for "Still open for you" under the ask buttons. */
+private const val ROOMY_HEIGHT_DP = 700

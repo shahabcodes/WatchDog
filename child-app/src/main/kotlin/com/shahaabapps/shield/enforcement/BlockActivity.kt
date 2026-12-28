@@ -23,8 +23,10 @@ import com.shahaabapps.shield.feature.kid.KidPicture
 import com.shahaabapps.shield.ui.SystemBarIcons
 import com.shahaabapps.shield.ui.isAppDark
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** Full-screen block overlay shown when a ruled app is opened and must be blocked. */
@@ -40,6 +42,9 @@ class BlockActivity : ComponentActivity() {
 
     /** The ask for this screen that is waiting for the parent, if any (so it can be cancelled). */
     private var waitingId by mutableStateOf<String?>(null)
+
+    /** Apps the child can open instead; empty until read, and when there are none. */
+    private var stillOpen by mutableStateOf<List<OpenApp>>(emptyList())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,6 +83,7 @@ class BlockActivity : ComponentActivity() {
                         onCancel = waitingId?.let { id -> { cancel(id) } },
                         second = second,
                         onDismiss = ::goHome,
+                        stillOpen = stillOpen,
                         face = if (childKey != null && character != null) {
                             { KidFace(childKey, character) }
                         } else {
@@ -89,6 +95,10 @@ class BlockActivity : ComponentActivity() {
         }
 
         watchAnswers(pkg, variant == BlockVariant.BEDTIME, intent.getLongExtra(EXTRA_RULE_UPDATED_AT, 0L))
+        // Read off the main thread, after the screen is up: the closed screen never waits for it.
+        lifecycleScope.launch {
+            stillOpen = withContext(Dispatchers.Default) { runCatching { StillOpen.source?.invoke(pkg) }.getOrNull().orEmpty() }
+        }
     }
 
     /**

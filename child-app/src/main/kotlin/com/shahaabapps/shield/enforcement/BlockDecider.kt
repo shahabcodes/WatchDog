@@ -1,6 +1,7 @@
 package com.shahaabapps.shield.enforcement
 
 import android.content.Context
+import android.content.Intent
 import android.os.SystemClock
 import com.shahaabapps.core.model.BlockAttemptReason
 import com.shahaabapps.core.model.MultiWindowBlock
@@ -59,6 +60,26 @@ internal class BlockDecider(
         return focusBlock(packageName, lifted)
             ?: installGuardBlock(packageName)
             ?: ruleBlock(packageName, appAllowed)
+    }
+
+    /**
+     * The apps the child can open right now, for a closed screen's "Still open
+     * for you": every app with an icon on the home screen that [decide] would let
+     * through, except [except] (the one just closed). Reads only; changes nothing.
+     */
+    fun stillOpen(except: String): List<OpenApp> {
+        if (!inputs.supervised) return emptyList()
+        val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val used = usageTracker.todayUsageByPackage()
+        val open = packageManager.queryIntentActivities(launch, 0)
+            .mapNotNull { it.activityInfo?.packageName }
+            .distinct()
+            .filter { it != except && it != context.packageName && it !in TRANSIENT_PACKAGES && decide(it) == null }
+            .map { pkg ->
+                val left = inputs.rulesByPackage[pkg]?.dailyLimitMinutes?.let { it - (used[pkg] ?: 0) }
+                OpenApp(pkg, appLabelFor(pkg), StillOpen.line(left)) to (used[pkg] ?: 0)
+            }
+        return StillOpen.pick(open)
     }
 
     /** "Check pictures" closed the app a moment ago: it stays closed for a short while. */

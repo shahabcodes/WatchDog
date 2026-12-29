@@ -4,6 +4,7 @@ import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
 
@@ -58,7 +59,7 @@ internal fun blockTitle(variant: BlockVariant, label: String): String = when (va
  */
 internal fun blockMessage(variant: BlockVariant, label: String, reason: String): String = when {
     reason == HIDDEN_REASON -> str(R.string.kw_block_hidden_screen, label)
-    isPictureBlock(reason) -> str(R.string.kw_block_picture, label) + reason.removePrefix(PICTURE_REASON)
+    isPictureBlock(reason) -> str(R.string.kw_block_picture, label) + pictureTail(reason)
     isInstallBlock(reason) -> str(R.string.kw_block_not_from_play_store, label)
     reason.startsWith("This new app") -> str(R.string.kw_block_new_app, label)
     reason.startsWith("Blocked at this time") -> str(R.string.kw_block_at_this_time, label)
@@ -94,6 +95,23 @@ internal fun pictureReason(leftMs: Long): String {
     val minutes = ((leftMs + MS_PER_MINUTE - 1) / MS_PER_MINUTE).toInt().coerceAtLeast(1)
     return "$PICTURE_REASON You can open it again in ${ChildLocks.minutesLabel(minutes)}."
 }
+
+/**
+ * The end of a picture block's message, " You can open it again in 5 min.", in the app's
+ * language. The reason itself stays English because it is also written to diagnostics, so
+ * the minutes are read back out of it; a reason that can't be read is shown as it is.
+ */
+private fun pictureTail(reason: String): String {
+    val tail = reason.removePrefix(PICTURE_REASON)
+    val hours = HOURS_IN_REASON.find(tail)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+    val mins = MINUTES_IN_REASON.find(tail)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+    val total = hours * MINUTES_PER_HOUR + mins
+    return if (total > 0) " " + str(R.string.kw_open_again_in_x, LockWords.minutes(total)) else tail
+}
+
+private val HOURS_IN_REASON = Regex("""(\d+) h""")
+private val MINUTES_IN_REASON = Regex("""(\d+) min""")
+private const val MINUTES_PER_HOUR = 60
 
 /** Why "Close when the screen is hidden" closed an app. */
 internal const val HIDDEN_REASON = "This app's screen is hidden from Okiddo Kids."

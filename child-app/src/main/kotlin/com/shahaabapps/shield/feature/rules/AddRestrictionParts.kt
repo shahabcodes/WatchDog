@@ -63,6 +63,7 @@ import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.SectionHeader
+import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -178,7 +179,7 @@ internal fun LimitDetails(app: InstalledApp?, onDone: (Int) -> Unit) {
         SectionHeader(text = str(R.string.kx_time_a_day), modifier = Modifier.padding(start = Spacing.md))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             listOf(15, 30, 45, 60, 90, 120, 180).forEach { m ->
-                Chip(ChildLocks.minutesLabel(m), selected = m == minutes) { minutes = m }
+                Chip(LockWords.minutes(m), selected = m == minutes) { minutes = m }
             }
         }
         Text(
@@ -225,13 +226,13 @@ internal fun HoursDetails(kind: ChildLockKind, app: InstalledApp?, onDone: (Time
         CupertinoCard {
             CupertinoListRow(
                 title = str(R.string.kx_from),
-                trailing = { Text(ChildLocks.clock(start), color = AppTheme.colors.accent) },
+                trailing = { Text(LockWords.clock(start), color = AppTheme.colors.accent) },
                 onClick = { picking = true },
             )
             CupertinoListRow(
                 title = str(R.string.kx_until),
                 showDivider = false,
-                trailing = { Text(ChildLocks.clock(end), color = AppTheme.colors.accent) },
+                trailing = { Text(LockWords.clock(end), color = AppTheme.colors.accent) },
                 onClick = { picking = false },
             )
         }
@@ -274,7 +275,7 @@ internal fun ProtectionDetails(p: ProtectionSettings, locks: List<ChildLock>, on
         SectionHeader(text = str(R.string.k_turn_on), modifier = Modifier.padding(start = Spacing.md))
         CupertinoCard {
             choices.forEachIndexed { i, c ->
-                val (title, detail) = ChildLocks.describe(ChildLock(kind = ChildLockKind.PROTECTION, protection = c))
+                val (title, detail) = LockWords.describe(ChildLock(kind = ChildLockKind.PROTECTION, protection = c))
                 CupertinoListRow(title = title, subtitle = detail, showDivider = i < choices.lastIndex, onClick = { onPick(c) })
             }
         }
@@ -293,7 +294,7 @@ internal fun SuperviseDetails(app: InstalledApp?, onDone: (Int) -> Unit) {
         CupertinoCard {
             ChildLocks.WATCH_OPTIONS.forEachIndexed { i, s ->
                 CupertinoListRow(
-                    title = ChildLocks.watchLabel(s).replaceFirstChar { it.uppercase() },
+                    title = LockWords.watch(s).replaceFirstChar { it.uppercase() },
                     showDivider = i < ChildLocks.WATCH_OPTIONS.lastIndex,
                     onClick = { seconds = s },
                     trailing = {
@@ -326,10 +327,10 @@ internal fun PictureDetails(app: InstalledApp?, onDone: (level: Int, holdMinutes
         AppHeader(app)
         SectionHeader(text = str(R.string.kx_close_the_app_on), modifier = Modifier.padding(start = Spacing.md))
         CupertinoCard {
-            PictureCheck.LEVELS.forEachIndexed { i, (value, text) ->
+            PictureCheck.LEVELS.forEachIndexed { i, (value, _) ->
                 CupertinoListRow(
-                    title = text.first,
-                    subtitle = text.second,
+                    title = LockWords.level(value).first,
+                    subtitle = LockWords.level(value).second,
                     showDivider = i < PictureCheck.LEVELS.lastIndex,
                     onClick = { level = value },
                     trailing = {
@@ -343,7 +344,7 @@ internal fun PictureDetails(app: InstalledApp?, onDone: (level: Int, holdMinutes
         SectionHeader(text = str(R.string.kx_keep_it_closed_for), modifier = Modifier.padding(start = Spacing.md))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             PictureCheck.HOLD_OPTIONS.forEach { m ->
-                Chip(text = ChildLocks.minutesLabel(m), selected = m == minutes, onClick = { minutes = m })
+                Chip(text = LockWords.minutes(m), selected = m == minutes, onClick = { minutes = m })
             }
         }
         Text(

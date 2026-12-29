@@ -32,6 +32,7 @@ import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.InlineSpinner
 import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.components.SectionHeader
+import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -47,7 +48,7 @@ fun AddedOnPhoneSection(state: PhoneLocksState, onAdd: () -> Unit) {
     CupertinoCard {
         ChildLocks.rows(state.locks).forEach { row ->
             val lock = row.lock
-            val (title, detail) = ChildLocks.describe(lock)
+            val (title, detail) = LockWords.describe(lock)
             CupertinoListRow(
                 title = title,
                 subtitle = detail,
@@ -185,7 +186,7 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
     }
 
     pending?.takeIf { ChildLocks.covered(it, state.locks) }?.let { lock ->
-        val (title, _) = ChildLocks.describe(lock)
+        val (title, _) = LockWords.describe(lock)
         val close = { pending = null }
         AppDialog(
             onDismiss = close,
@@ -201,7 +202,7 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
         }
     }
     pending?.takeIf { !ChildLocks.covered(it, state.locks) }?.let { lock ->
-        val (title, detail) = ChildLocks.describe(lock)
+        val (title, detail) = LockWords.describe(lock)
         ConfirmDialog(
             title = str(R.string.kx_x_question, title),
             message = str(R.string.kx_x_period, detail) + "\n\n" + str(R.string.kx_you_cant_undo_this),

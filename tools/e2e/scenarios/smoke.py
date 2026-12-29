@@ -67,17 +67,17 @@ def child_tabs(ctx: Context) -> None:
     """My time, My apps, Me, the Setup page, the Rules screen and Add a restriction all open."""
     dev = open_shield(ctx)
     child_tab(ctx, "My time")
-    dev.wait_for(Sel(text="This week"))  # S/feature/kid/KidTimeTab.kt
+    dev.wait_for(Sel(text="Last 7 days"))  # S/feature/kid/KidTimeTab.kt
     child_tab(ctx, "My apps")
-    dev.wait_for(Sel(text="Has limits"))  # S/feature/kid/MyAppsTab.kt
+    dev.wait_for(Sel(text="Everything they set"))  # S/feature/kid/MyAppsTab.kt ("All my rules" leaf; "Has limits" is gone)
     child_tab(ctx, "Me")
     dev.wait_for(Sel(text="Me"))  # S/feature/kid/KidMeTab.kt (the title was "Me & my family")
-    dev.scroll_to(Sel(text="Rules from your parent"))
+    dev.scroll_to(Sel(text="All my rules"))
     open_child_setup(ctx)  # Me -> "Setup" (S/feature/kid/KidSetupPage.kt)
     dev.tap(Sel(desc="Back"))
     open_child_rules(ctx)
     # SectionHeader shows its text as written, no longer in capitals (core/ui SectionHeader.kt).
     dev.scroll_to(Sel(text="Added on this phone"))  # S/feature/rules/AddRestrictionScreen.kt
     open_add_restriction(ctx)
-    dev.wait_for(Sel(text="Add a focus time"))  # S/feature/rules/AddRestrictionLogic.kt
+    dev.scroll_to(Sel(text="Add a focus time"))  # S/feature/rules/AddRestrictionLogic.kt (under "Focus times", below the app rows)
     dev.tap(Sel(desc="Back"))

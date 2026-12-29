@@ -209,7 +209,7 @@ CHILD_MENU: dict[str, str] = {
     "Home": "Time and apps",
     "My time": "Today and this week",
     "My apps": "Open and closed",
-    "Me": "My rules and setup",
+    "Me": "My picture and rules",
 }
 CHILD_TABS = tuple(CHILD_MENU)
 # S/feature/kid/KidMenu.kt - the pill reads "Menu", and "Close" while its card is open.
@@ -290,10 +290,10 @@ def child_tab(ctx: Context, tab: str) -> Device:
 
 
 def open_child_rules(ctx: Context) -> Device:
-    """Me -> "Rules from your parent" (S/feature/kid/KidMeTab.kt) -> Rules screen."""
+    """Me -> "All my rules" (S/feature/kid/KidMeTab.kt) -> Rules screen."""
     dev = open_shield(ctx)
     child_tab(ctx, "Me")
-    dev.tap(dev.scroll_to(Sel(text="Rules from your parent")))
+    dev.tap(dev.scroll_to(Sel(text="All my rules")))
     dev.wait_for(Sel(text="Rules"))
     return dev
 

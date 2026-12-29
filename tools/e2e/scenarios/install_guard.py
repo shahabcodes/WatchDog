@@ -52,7 +52,7 @@ def new_sideload(ctx: Context) -> None:
     wait_until(lambda: dev.has_notification(CHILD_PACKAGE, "Install blocked"), ctx.t(20), 1.0,
                "Shield's 'Install blocked' notification")
     if dev.launcher_activity(pkg):
-        expect_blocked(ctx, pkg, Sel(text_contains="didn't come from the Play Store"))
+        expect_blocked(ctx, pkg, Sel(text="It was installed from outside the Play Store. Ask a parent to allow it."))
 
 
 @test("install_guard_only_listed_closes_new_sideloads", needs=("child",))
@@ -70,7 +70,7 @@ def only_listed(ctx: Context) -> None:
     _install(ctx, apk, pkg)
     if not dev.launcher_activity(pkg):
         ctx.skip(f"{pkg} has no launcher activity to open")
-    expect_blocked(ctx, pkg, Sel(text_contains="didn't come from the Play Store"))
+    expect_blocked(ctx, pkg, Sel(text="It was installed from outside the Play Store. Ask a parent to allow it."))
 
 
 @test("install_guard_blocks_sideloaded_app", needs=("child",))
@@ -86,7 +86,8 @@ def sideloaded_open(ctx: Context) -> None:
         ctx.skip(f"{pkg} has no launcher activity to open")
     seed_install_guard(ctx, [pkg])
     # S/enforcement/BlockText.kt blockMessage (install guard)
-    expect_blocked(ctx, pkg, Sel(text_contains="didn't come from the Play Store"))
+    expect_blocked(ctx, pkg, Sel(text="It was installed from outside the Play Store. Ask a parent to allow it."))
+    dev.wait_for(Sel(text_regex=r"^.+ stays closed$"))  # S/enforcement/BlockText.kt closedTitle
     dev.wait_for(Sel(text="Ask to open it"))
 
 

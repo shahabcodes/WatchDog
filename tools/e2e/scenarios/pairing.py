@@ -31,12 +31,12 @@ def verify_flow(ctx: Context) -> None:
 
 @test("child_secure_code_shows_qr", needs=("child",))
 def secure_code(ctx: Context) -> None:
-    """Shield: Me -> Settings -> Show secure code shows the QR."""
+    """Shield: Me -> Settings -> Secure code shows the QR."""
     dev = open_shield(ctx)
     child_tab(ctx, "Me")
     dev.tap(dev.scroll_to(Sel(text="Settings")))
-    dev.tap(dev.scroll_to(Sel(text="Show secure code")))
-    dev.wait_for(Sel(text="Secure code"))
+    dev.tap(dev.scroll_to(Sel(text="Secure code")))  # S/feature/settings/SettingsScreen.kt (the row, then its own page)
+    dev.wait_for(Sel(text="Let a parent scan this"))
     dev.wait_for(Sel(desc="Secure pairing code"), timeout=30)
     dev.tap(Sel(text="Done"))
 

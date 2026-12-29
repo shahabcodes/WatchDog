@@ -25,7 +25,7 @@ def block_rule(ctx: Context) -> None:
     pkg, label = target_app(ctx)
     seed_rule(ctx, pkg, label, blocked=True)
     expect_blocked(ctx, pkg, Sel(text=f"{label} is closed"))
-    ctx.child.wait_for(Sel(text=f"Your parent closed {label}. You can ask them for it below."))
+    ctx.child.wait_for(Sel(text="A grown-up chose this. You can ask about it."))
     ctx.child.wait_for(Sel(text="Ask to open it"))
     ctx.child.tap(Sel(text="Go to home screen"))
     wait_until(lambda: not ctx.child.top_component()[1].endswith("BlockActivity"), 10, 0.5, "block screen to close")
@@ -69,7 +69,7 @@ def daily_limit(ctx: Context) -> None:
     pkg, label = target_app(ctx)
     seed_rule(ctx, pkg, label, daily_limit=0)
     expect_blocked(ctx, pkg, Sel(text=f"That's all your {label} for today"))
-    ctx.child.wait_for(Sel(text_contains=f"You've used all of today's time for {label}"))
+    ctx.child.wait_for(Sel(text_regex=r"^You used your .+\. It starts again tomorrow\.$"))
     ctx.child.wait_for(Sel(text="Ask for 15 more minutes"))
 
 
@@ -207,7 +207,7 @@ def check_pictures(ctx: Context) -> None:
         # No UI dumps while waiting: uiautomator suspends accessibility services
         # (Shield's checker with them) each time it reads the screen.
         wait_until(lambda: dev.top_component()[1].endswith(BLOCK_ACTIVITY), ctx.t(30), 1.0, "the app to be closed")
-        dev.wait_for(Sel(text_contains="because of a picture on screen"))
+        dev.wait_for(Sel(text_contains="A picture on screen isn't allowed."))
         assert not dev.find_all(Sel(text="Ask to open it")), "a picture block offers nothing to ask for"
         dev.tap(Sel(text="Go to home screen"))
     finally:
@@ -217,7 +217,7 @@ def check_pictures(ctx: Context) -> None:
     dev.launch(pkg)
     # Again without UI dumps: a paused service notices the app late and can't show its block screen.
     wait_until(lambda: dev.top_component()[1].endswith(BLOCK_ACTIVITY), ctx.t(15), 1.0, "the app to stay closed")
-    dev.wait_for(Sel(text_contains="because of a picture on screen"))
+    dev.wait_for(Sel(text_contains="A picture on screen isn't allowed."))
     dev.home()
     expect_opens(ctx, pkg, hold=6, timeout=120)
 
@@ -250,7 +250,7 @@ def check_pictures_supplied(ctx: Context) -> None:
         dev.launch(FLOATER)
         # No UI dumps while waiting (see check_pictures above).
         wait_until(lambda: dev.top_component()[1].endswith(BLOCK_ACTIVITY), ctx.t(45), 1.0, "the app to be closed")
-        dev.wait_for(Sel(text_contains="You can open it again in 2 min."))
+        dev.wait_for(Sel(text_contains="It opens again in 2 min."))
         # Other tests use this app: let the two minutes run out.
         time.sleep(125)
     finally:

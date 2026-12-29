@@ -69,6 +69,13 @@ class GiveTimeTest {
     }
 
     @Test
+    fun theOpenButtonSaysWho() {
+        assertEquals("Open Leo's apps", openLabel("Leo", one = true))
+        assertEquals("Open the apps for both", openLabel("both", one = false))
+        assertEquals("Open the apps for everyone", openLabel("everyone", one = false))
+    }
+
+    @Test
     fun closedAppsShowOnTheCardUntilTheyOpenAgain() {
         val now = ZonedDateTime.of(2026, 3, 2, 20, 15, 0, 0, ZoneId.of("UTC"))
         val until = now.plusMinutes(45).toInstant().toEpochMilli()

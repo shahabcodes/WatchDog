@@ -111,7 +111,8 @@ def outside_hours(ctx: Context) -> None:
     pkg, label = target_app(ctx)
     keep_app_made_docs_out(ctx)
     seed_rule(ctx, pkg, label, schedule=[window(ONLY_MIDNIGHT)], schedule_blocks=False)
-    expect_blocked(ctx, pkg, Sel(text=f"Your parent lets you use {label} only at set hours."))
+    # The page says when it opens: "Open 12 AM to 12:01 AM."
+    expect_blocked(ctx, pkg, Sel(text_regex=r"^Open .+ to .+\.$"))
     shot(ctx, CLOSED_1, "r0c3")
     leave(ctx)
 

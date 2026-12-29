@@ -1,5 +1,7 @@
 package com.shahaabapps.shield.feature.pairing
 
+import android.view.Gravity
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -20,11 +22,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -33,6 +37,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -252,8 +258,15 @@ private fun SkyAsk(
 ) {
     Dialog(
         onDismissRequest = { },
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+            // The blue runs under the status bar and the bottom bar; the page keeps clear of them itself.
+            decorFitsSystemWindows = false,
+        ),
     ) {
+        SkyWindow()
         BoxWithConstraints(Modifier.fillMaxSize().background(StartSky).systemBarsPadding()) {
             // As tall as the page at least, so the question sits at the bottom; taller, it scrolls.
             Column(
@@ -315,6 +328,27 @@ private fun SkyAsk(
                 PageButton(no, PageButtonKind.Ghost, enabled = enabled, onClick = onNo)
             }
         }
+    }
+}
+
+/** The blue page's window: it fills the screen to the top, and the status-bar icons are white on the blue. */
+@Composable
+private fun SkyWindow() {
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        // Nothing of the page under it: where the window ends a hair short of the screen's edge it is dark, like the edge.
+        window.setDimAmount(1f)
+        // The whole screen, the strip beside the camera included: a dialog is otherwise kept out of the
+        // status bar, and the page under it shows there.
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
+        window.setGravity(Gravity.TOP)
+        val bars = WindowCompat.getInsetsController(window, view)
+        bars.isAppearanceLightStatusBars = false
+        bars.isAppearanceLightNavigationBars = false
     }
 }
 

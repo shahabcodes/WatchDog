@@ -92,7 +92,8 @@ private fun KidPages(child: ChildAccount, viewModel: ProtectedViewModel) {
     val kidVm: KidViewModel = hiltViewModel()
     val state by kidVm.uiState.collectAsStateWithLifecycle()
     val onTabs = !(showSettings || showSetup || showRules || showOwnRule || showPicture)
-    val nightHome = onTabs && tab == KidTab.HOME && restNow(state.focus)?.kind == RestKind.BEDTIME
+    val rest = restNow(state.focus, liftedUntilMillis = state.restLiftedUntilMillis)
+    val nightHome = onTabs && tab == KidTab.HOME && rest?.kind == RestKind.BEDTIME
     DisposableEffect(nightHome) {
         KidBars.nightHome = nightHome
         onDispose { KidBars.nightHome = false }

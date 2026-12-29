@@ -1725,6 +1725,7 @@
     <string name="py_you_see_what_is_on_the_x">You see what is on the %1$s right now. %2$s knows you can do this.</string>
     <string name="py_close_x_apps">Close %1$s apps</string>
     <string name="py_close_the_apps_for_x">Close the apps for %1$s</string>
+    <string name="py_open_the_apps_for_x">Open the apps for %1$s</string>
     <string name="py_open_the_apps_again">Open the apps again</string>
     <string name="py_they_are_closed_until_x">They are closed until %1$s.</string>
     <string name="py_on_both_devices">On both devices.</string>

@@ -80,8 +80,8 @@ def set_hours_block(ctx: Context) -> None:
     seed_rule(ctx, pkg, label, schedule=[window(ALMOST_ALL_DAY)], schedule_blocks=True)
     expect_blocked(ctx, pkg, Sel(text=f"Your parent closes {label} at this time of day."))
     # A plain block, not "That's all your ... for today" (an hours block once got the daily-limit screen).
-    ctx.child.wait_for(Sel(text=f"{label} is closed"))
-    ctx.child.wait_for(Sel(text="Ask to open it"))
+    ctx.child.wait_for(Sel(text=f"{label} is closed right now"))
+    ctx.child.wait_for(Sel(text="Ask to open it now"))
     ctx.child.wait_for(Sel(text="Ask to remove the set hours"))
 
 
@@ -90,7 +90,8 @@ def allowed_hours_outside(ctx: Context) -> None:
     """'Allow only at set hours' (00:00-00:01) blocks the app the rest of the day."""
     pkg, label = target_app(ctx)
     seed_rule(ctx, pkg, label, schedule=[window(ONLY_MIDNIGHT)], schedule_blocks=False)
-    expect_blocked(ctx, pkg, Sel(text=f"Your parent lets you use {label} only at set hours."))
+    # The page says when it opens: "Open 12 AM to 12:01 AM."
+    expect_blocked(ctx, pkg, Sel(text_regex=r"^Open .+ to .+\.$"))
 
 
 @test("set_hours_allow_only_inside", needs=("child",))

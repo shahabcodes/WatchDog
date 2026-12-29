@@ -201,15 +201,31 @@ fun RulesScreen(
         )
     }
     // Bedtime or School switched on Rules, saved at once as its page would save it. A window that
-    // would close the phone most of the day is asked about first, as on the page.
+    // would close the phone most of the day is asked about first, as on the page; so is switching one off.
     var askLong by remember { mutableStateOf<Pair<FocusKind, FocusSettings>?>(null) }
+    var askWindowOff by remember { mutableStateOf<Pair<FocusKind, FocusSettings>?>(null) }
     val switchWindow: (FocusKind, Boolean) -> Unit = { kind, on ->
         val saved = focus
         // Null while unread, and when the times can't be opened on this phone: no switch is drawn then, and nothing is saved.
         if (saved != null && !focusSealed) {
             val next = withWindowSwitched(saved, kind, on)
-            if (isLongWindow(windowOf(next, kind))) askLong = kind to next else focusVm.save(next)
+            when {
+                !on -> askWindowOff = kind to next
+                isLongWindow(windowOf(next, kind)) -> askLong = kind to next
+                else -> focusVm.save(next)
+            }
         }
+    }
+    askWindowOff?.let { (kind, next) ->
+        ConfirmDialog(
+            title = str(R.string.pr5_turn_x_off, str(if (kind == FocusKind.Bedtime) R.string.p_bedtime else R.string.p_school)),
+            message = str(R.string.pr5_apps_stay_open_for_x, childName.ifBlank { str(R.string.pb_your_child) }),
+            confirmText = str(R.string.py_rules_turn_it_off),
+            cancelText = str(R.string.py_rules_keep_it_on),
+            // Saved only here.
+            onConfirm = { askWindowOff = null; focusVm.save(next) },
+            onDismiss = { askWindowOff = null },
+        )
     }
     askLong?.let { (kind, next) ->
         LongWindowDialog(

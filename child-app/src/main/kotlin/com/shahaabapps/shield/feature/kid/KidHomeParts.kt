@@ -121,16 +121,21 @@ internal fun ScreenTimeRing(usedMinutes: Int?, capMinutes: Int) {
 }
 
 /** The kinds of rest time Home can be in. [OWN_SCHOOL] and [QUIET] are ones the child added. */
-internal enum class RestKind { CLOSED, BEDTIME, SCHOOL, OWN_SCHOOL, QUIET }
+enum class RestKind { CLOSED, BEDTIME, SCHOOL, OWN_SCHOOL, QUIET }
 
 /** A rest time that is on right now, and the minute of the day it ends. */
 internal class KidRest(val kind: RestKind, val untilMinute: Int)
 
-/** The rest time that is on at [now], if any: a parent's "Close apps" first, then School, Bedtime and the child's own. */
+/**
+ * The rest time that is on at [now], if any: a parent's "Close apps" first, then School, Bedtime and the child's own.
+ * None while a parent has opened the apps until [liftedUntilMillis] (one more hour at bedtime, a "stay up" said yes to):
+ * the apps are open then, so Home is the day's. "Close apps" is not lifted by it, as on the phone itself.
+ */
 internal fun restNow(
     focus: FocusSettings,
     now: LocalDateTime = LocalDateTime.now(),
     nowMillis: Long = System.currentTimeMillis(),
+    liftedUntilMillis: Long = 0L,
 ): KidRest? {
     val minute = minuteOfDay(now.hour, now.minute)
     val iso = now.dayOfWeek.value
@@ -141,10 +146,31 @@ internal fun restNow(
             val until = Instant.ofEpochMilli(focus.closedUntilMillis).atZone(ZoneId.systemDefault())
             KidRest(RestKind.CLOSED, minuteOfDay(until.hour, until.minute))
         }
+        liftedUntilMillis > nowMillis -> null
         on(focus.school) -> rest(RestKind.SCHOOL, focus.school)
         on(focus.bedtime) -> rest(RestKind.BEDTIME, focus.bedtime)
         else -> focus.schoolTimes.firstOrNull(::on)?.let { rest(RestKind.OWN_SCHOOL, it) }
             ?: focus.quietTimes.firstOrNull(::on)?.let { rest(RestKind.QUIET, it) }
+    }
+}
+
+/**
+ * Whether the rest time [kind] that is on closes [packageName], as the phone decides it: not the apps in
+ * [keptOpen] (the home screen, the phone, keyboards), not one a parent let through ([letThrough]), and not
+ * the apps a parent keeps open at Bedtime or School. "Close apps" keeps none of those open.
+ */
+internal fun restCloses(
+    kind: RestKind,
+    focus: FocusSettings,
+    packageName: String,
+    keptOpen: Set<String>,
+    letThrough: Boolean,
+): Boolean {
+    if (letThrough || packageName in keptOpen) return false
+    return when (kind) {
+        RestKind.BEDTIME -> packageName !in focus.bedtime.allowedPackages
+        RestKind.SCHOOL -> packageName !in focus.school.allowedPackages
+        RestKind.CLOSED, RestKind.OWN_SCHOOL, RestKind.QUIET -> true
     }
 }
 

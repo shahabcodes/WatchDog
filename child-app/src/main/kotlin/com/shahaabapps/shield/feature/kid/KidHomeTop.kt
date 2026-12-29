@@ -127,6 +127,8 @@ internal fun homeApps(apps: List<KidApp>): List<KidApp> =
 internal fun homeAppLine(app: KidApp, nowMillis: Long): String {
     val limit = app.limitMinutes
     return when {
+        // A rest time closes it whatever its own rule says: the tile says which.
+        app.closedByRest != null -> restWord(app.closedByRest)
         app.allowedUntilMillis > nowMillis -> str(R.string.k_open_for_now)
         app.blocked -> str(R.string.k_closed)
         app.closedByHours -> str(R.string.kv_closed_now)
@@ -134,6 +136,14 @@ internal fun homeAppLine(app: KidApp, nowMillis: Long): String {
         app.minutes >= limit -> str(R.string.k_time_is_up)
         else -> str(R.string.kc_x_left, formatDur(limit - app.minutes))
     }
+}
+
+/** The one word for a rest time under an app it closes. */
+private fun restWord(kind: RestKind): String = when (kind) {
+    RestKind.CLOSED -> str(R.string.k_closed)
+    RestKind.BEDTIME -> str(R.string.k_bedtime)
+    RestKind.SCHOOL, RestKind.OWN_SCHOOL -> str(R.string.k_school)
+    RestKind.QUIET -> str(R.string.kv_quiet_time)
 }
 
 /** Who the top of Home shows: the photo a parent chose, else the character the child picked. */
@@ -252,12 +262,14 @@ private const val LATIN_END = 0x250
 /** Whether [app]'s time for today is used up (and no parent has let it through for now). */
 internal fun homeAppTimeUp(app: KidApp, nowMillis: Long): Boolean {
     val limit = app.limitMinutes ?: return false
-    return !app.blocked && !app.closedByHours && app.minutes >= limit && app.allowedUntilMillis <= nowMillis
+    return app.closedByRest == null && !app.blocked && !app.closedByHours && app.minutes >= limit &&
+        app.allowedUntilMillis <= nowMillis
 }
 
-/** Whether [app] is closed right now: closed by a parent or out of time, and not let through for now. */
+/** Whether [app] is closed right now: by a rest time, or closed by a parent or out of time and not let through for now. */
 internal fun homeAppClosed(app: KidApp, nowMillis: Long): Boolean =
-    app.allowedUntilMillis <= nowMillis && (app.blocked || app.closedByHours || homeAppTimeUp(app, nowMillis))
+    app.closedByRest != null ||
+        (app.allowedUntilMillis <= nowMillis && (app.blocked || app.closedByHours || homeAppTimeUp(app, nowMillis)))
 
 /** "My apps" with a link to every rule, then up to eight apps and what is left of each. */
 @Composable

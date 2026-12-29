@@ -106,6 +106,8 @@ internal fun RulesAllPage(
     // true for the PIN, false for the lock.
     var askOff by remember { mutableStateOf<Boolean?>(null) }
     var askLong by remember { mutableStateOf<LongAsk?>(null) }
+    // Bedtime or School switched off for every child: asked about first, as on one child's Rules.
+    var askWindowOff by remember { mutableStateOf<FocusKind?>(null) }
     val count = children.size
     val who = allChildrenWords(count)
 
@@ -122,6 +124,17 @@ internal fun RulesAllPage(
             // Saved only here, and only the one switch that was asked about, for each child.
             onConfirm = { askOff = null; if (pin) vm.setNeedsPin(false) else vm.setLock(false) },
             onDismiss = { askOff = null },
+        )
+    }
+    askWindowOff?.let { kind ->
+        ConfirmDialog(
+            title = str(R.string.pr5_turn_x_off, str(if (kind == FocusKind.Bedtime) R.string.p_bedtime else R.string.p_school)),
+            message = str(R.string.pr5_apps_stay_open_for_x, joinNames(children.map { it.name })),
+            confirmText = str(R.string.py_rules_turn_it_off),
+            cancelText = str(R.string.py_rules_keep_it_on),
+            // Saved only here.
+            onConfirm = { askWindowOff = null; vm.switchWindow(kind, false) },
+            onDismiss = { askWindowOff = null },
         )
     }
     askLong?.let { ask ->
@@ -190,10 +203,10 @@ internal fun RulesAllPage(
                     onSwitch = { kind, on ->
                         // A window that would close the phone most of the day is asked about first, as on one child's Rules.
                         val long = longAfterSwitch(kids, kind, on)
-                        if (long.isEmpty()) {
-                            vm.switchWindow(kind, on)
-                        } else {
-                            askLong = LongAsk(kind, on, long.map { it.first }, long.first().second)
+                        when {
+                            !on -> askWindowOff = kind
+                            long.isEmpty() -> vm.switchWindow(kind, on)
+                            else -> askLong = LongAsk(kind, on, long.map { it.first }, long.first().second)
                         }
                     },
                 )

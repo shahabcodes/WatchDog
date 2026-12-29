@@ -1723,6 +1723,7 @@
     <string name="py_you_see_what_is_on_the_x">ترى ما يظهر على %1$s الآن. يعرف %2$s أن بإمكانك ذلك.</string>
     <string name="py_close_x_apps">إغلاق تطبيقات %1$s</string>
     <string name="py_close_the_apps_for_x">إغلاق التطبيقات لـ %1$s</string>
+    <string name="py_open_the_apps_for_x">فتح التطبيقات لـ %1$s</string>
     <string name="py_open_the_apps_again">فتح التطبيقات من جديد</string>
     <string name="py_they_are_closed_until_x">مغلقة حتى %1$s.</string>
     <string name="py_on_both_devices">على الجهازين معاً.</string>

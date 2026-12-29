@@ -64,6 +64,59 @@ class KidHomeTopTest {
     }
 
     @Test
+    fun homeIsNotAtBedtimeWhileAParentHasOpenedTheApps() {
+        val focus = com.shahaabapps.core.model.FocusSettings(
+            bedtime = com.shahaabapps.core.model.FocusWindow(enabled = true, startMinute = 21 * 60, endMinute = 7 * 60),
+        )
+        // Wednesday 7 January 2026, 11 PM.
+        val night = java.time.LocalDateTime.of(2026, 1, 7, 23, 0)
+        val now = 1_000_000L
+        assertEquals(RestKind.BEDTIME, restNow(focus, night, now)?.kind)
+        // One more hour given: the apps are open, so Home is the day's.
+        assertNull(restNow(focus, night, now, liftedUntilMillis = now + 60_000L))
+        // It ran out: bedtime again.
+        assertEquals(RestKind.BEDTIME, restNow(focus, night, now, liftedUntilMillis = now)?.kind)
+    }
+
+    @Test
+    fun closeAppsStaysOnHomeWhateverWasGivenAtBedtime() {
+        val now = 1_000_000L
+        val focus = com.shahaabapps.core.model.FocusSettings(closedUntilMillis = now + 60_000L)
+        val night = java.time.LocalDateTime.of(2026, 1, 7, 23, 0)
+        assertEquals(RestKind.CLOSED, restNow(focus, night, now, liftedUntilMillis = now + 3_600_000L)?.kind)
+    }
+
+    @Test
+    fun atARestTimeAnAppSaysWhichOneClosesIt() {
+        val open = app("A", 5)
+        assertEquals("Bedtime", homeAppLine(open.copy(closedByRest = RestKind.BEDTIME), 0L))
+        assertEquals("School", homeAppLine(open.copy(closedByRest = RestKind.SCHOOL), 0L))
+        assertEquals("Quiet time", homeAppLine(open.copy(closedByRest = RestKind.QUIET), 0L))
+        assertEquals("Closed", homeAppLine(open.copy(closedByRest = RestKind.CLOSED), 0L))
+        assertEquals(true, homeAppClosed(open.copy(closedByRest = RestKind.BEDTIME), 0L))
+        assertEquals(false, homeAppClosed(open, 0L))
+        // Its time being up is not what closes it then.
+        assertEquals(false, homeAppTimeUp(app("A", 30, limit = 30).copy(closedByRest = RestKind.BEDTIME), 0L))
+    }
+
+    @Test
+    fun aRestTimeLeavesOpenWhatThePhoneLeavesOpen() {
+        val focus = com.shahaabapps.core.model.FocusSettings(
+            bedtime = com.shahaabapps.core.model.FocusWindow(
+                enabled = true, startMinute = 21 * 60, endMinute = 7 * 60, allowedPackages = setOf("pkg.books"),
+            ),
+        )
+        val kept = setOf("pkg.dialer")
+        assertEquals(true, restCloses(RestKind.BEDTIME, focus, "pkg.game", kept, letThrough = false))
+        assertEquals(false, restCloses(RestKind.BEDTIME, focus, "pkg.books", kept, letThrough = false))
+        assertEquals(false, restCloses(RestKind.BEDTIME, focus, "pkg.dialer", kept, letThrough = false))
+        assertEquals(false, restCloses(RestKind.BEDTIME, focus, "pkg.game", kept, letThrough = true))
+        // "Close apps" closes the ones Bedtime keeps open too.
+        assertEquals(true, restCloses(RestKind.CLOSED, focus, "pkg.books", kept, letThrough = false))
+        assertEquals(false, restCloses(RestKind.CLOSED, focus, "pkg.dialer", kept, letThrough = false))
+    }
+
+    @Test
     fun underTheTimeLeftItSaysWhenBedtimeStarts() {
         val state = KidUiState(apps = listOf(app("A", 10, limit = 60)), loading = false)
         assertEquals("Bedtime is at 9 PM", playTime(state, null, bedtimeAt = 21 * 60).sub)

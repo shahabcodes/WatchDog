@@ -7,6 +7,10 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Okiddo Kids: a home-screen card "This phone is supervised", "What's new" in Settings, and the asking parent's face on approval prompts. The small-window cover offers "Open full screen" and "Go to home screen"; a set-hours page says "Ask to open it now".
+- Okiddo Kids Home shows the day Home during an hour a parent gave, and at a rest time each app says why it is closed.
+- A tablet is called a tablet everywhere; Bedtime and School save as you touch and ask before turning off; "Close apps" for both children can open both again; a date of birth can be cleared.
+
 - Okiddo Kids: a quiet time you set has its own page; after "Not now" you can ask again in an hour; closed pages say the hours an app is open and the time you used.
 - A child's character and colour are the same in both apps (after the next server update), and a parent can set a child's date of birth.
 - At bedtime a parent can open the apps for one more hour; "- 15 min" takes time back from an app that was given extra (after the next server update).

@@ -218,6 +218,10 @@ internal fun closeUntil(choice: CloseFor, now: ZonedDateTime): Long {
 internal fun closeLabel(who: String, one: Boolean): String =
     if (one) str(R.string.py_close_x_apps, whose(who)) else str(R.string.py_close_the_apps_for_x, who)
 
+/** What the button that opens them again says: "Open Leo's apps", "Open the apps for both". */
+internal fun openLabel(who: String, one: Boolean): String =
+    if (one) str(R.string.p_open_x_apps, whose(who)) else str(R.string.py_open_the_apps_for_x, who)
+
 /** The device of a child whose apps are closed now, if any: every device is looked at, not only the one shown. */
 internal fun closedDevice(live: HomeLive?): FocusNow? =
     (live?.devices?.mapNotNull { it.focus } ?: listOfNotNull(live?.focus)).firstOrNull { it.kind == FocusKind.CLOSED }
@@ -228,7 +232,8 @@ internal fun closedDevice(live: HomeLive?): FocusNow? =
  * It always covers every device of a child. While a child's apps are closed on
  * any device the sheet offers to open them again instead. While a child is in
  * bedtime it offers one more hour ([onOpenAtBedtime]), with closing one tap
- * under it; once that hour is given it offers closing again.
+ * under it; once that hour is given it offers closing again. With several
+ * children chosen it opens when every one of them is closed or in bedtime.
  */
 @Composable
 internal fun CloseAppsSheet(
@@ -244,14 +249,16 @@ internal fun CloseAppsSheet(
     var howLong by rememberSaveable { mutableStateOf(CloseFor.HOUR) }
     val name = whoLabel(chosen, kids)
     val kid = only(chosen, kids)
-    val closed = kid?.let { closedDevice(live[it.key]) }
+    val picked = kids.filter { it.key in chosen }
+    // Those whose apps a parent closed, and those in bedtime with no hour given yet.
+    val shut = picked.filter { closedDevice(live[it.key]) != null }
+    val inBed = picked.filter { it !in shut && onOpenAtBedtime != null && asleepPhones(live[it.key]).isNotEmpty() }
     // Closing stays within reach at bedtime: one tap under the button brings the choices back.
     var closing by rememberSaveable { mutableStateOf(false) }
-    // Bedtime, with no "Close apps" on and no hour given yet: the sheet opens them for one more hour.
-    val inBed = closed == null && onOpenAtBedtime != null && kid != null && asleepPhones(live[kid.key]).isNotEmpty()
-    val asleep = inBed && !closing
-    val devices = kids.filter { it.key in chosen }.maxOfOrNull { it.phones.size } ?: 1
-    OkSheet(str(if (closed != null || asleep) R.string.py_open_the_apps_again else R.string.p_close_all_apps), onDismiss) {
+    // Every chosen child is closed one way or the other: the sheet opens their apps instead.
+    val opening = picked.isNotEmpty() && shut.size + inBed.size == picked.size && (shut.isNotEmpty() || !closing)
+    val devices = picked.maxOfOrNull { it.phones.size } ?: 1
+    OkSheet(str(if (opening) R.string.py_open_the_apps_again else R.string.p_close_all_apps), onDismiss) {
         val gap = sheetGap(kids.size)
         if (kids.size > 1) {
             // "Everyone" chooses them all at once, so it also ends choosing one by one.
@@ -259,14 +266,25 @@ internal fun CloseAppsSheet(
             SeveralLink(kids, several) { several = true }
             Spacer(Modifier.height(if (kids.size >= SEVERAL_FROM && !several) 3.dp else gap))
         }
-        if (closed != null) {
-            SheetNote(str(R.string.py_they_are_closed_until_x, clock(closed.untilMinute)), gap)
-            OkButton(str(R.string.p_open_x_apps, whose(name)), icon = OkIcons.Sun, onClick = { onClose(chosen, 0L) })
-        } else if (asleep) {
-            SheetNote(str(R.string.ph2_it_is_bedtime_they_open_for_one_more_hour), gap)
-            OkButton(str(R.string.p_open_x_apps, whose(name)), icon = OkIcons.Sun, onClick = { onOpenAtBedtime?.invoke(chosen) })
-            Spacer(Modifier.height(9.dp))
-            OkSmallButton(str(R.string.p_close_all_apps), onClick = { closing = true }, modifier = Modifier.fillMaxWidth())
+        if (opening) {
+            val until = shut.mapNotNull { closedDevice(live[it.key])?.untilMinute }.distinct()
+            when {
+                // Said only when it is true of all of them.
+                inBed.isEmpty() && until.size == 1 -> SheetNote(str(R.string.py_they_are_closed_until_x, clock(until.single())), gap)
+                shut.isEmpty() -> SheetNote(str(R.string.ph2_it_is_bedtime_they_open_for_one_more_hour), gap)
+            }
+            OkButton(
+                openLabel(name, one = kid != null),
+                icon = OkIcons.Sun,
+                onClick = {
+                    if (shut.isNotEmpty()) onClose(shut.map { it.key }.toSet(), 0L)
+                    if (inBed.isNotEmpty()) onOpenAtBedtime?.invoke(inBed.map { it.key }.toSet())
+                },
+            )
+            if (shut.isEmpty()) {
+                Spacer(Modifier.height(9.dp))
+                OkSmallButton(str(R.string.p_close_all_apps), onClick = { closing = true }, modifier = Modifier.fillMaxWidth())
+            }
         } else {
             SheetLabel(str(R.string.p_for_how_long), kids.size)
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {

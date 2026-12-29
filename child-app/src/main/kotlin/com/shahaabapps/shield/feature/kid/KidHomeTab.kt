@@ -68,7 +68,7 @@ internal fun KidHome(
     val askVm: AskViewModel = hiltViewModel()
     val pendingAsk by askVm.pending.collectAsStateWithLifecycle()
     val answeredNo by askVm.recentNo.collectAsStateWithLifecycle()
-    val rest = restNow(state.focus)
+    val rest = restNow(state.focus, liftedUntilMillis = state.restLiftedUntilMillis)
     val context = LocalContext.current
     val protectionVm: ProtectionStatusViewModel = hiltViewModel()
     val protection by protectionVm.settings.collectAsStateWithLifecycle()

@@ -273,3 +273,42 @@ Waiting for a decision or approval:
 - Which ask buttons each closed screen offers: what a yes to "with screenshots" opens for a used-up limit or set hours has to be decided first.
 - "Ask for 15 more minutes" during a parent's Close apps: it changes which ask is sent.
 - Okiddo Kids "What's new" (needs notes for children), the parent's face on pairing and ringing (no parent picture is stored), the launcher card (manifest), notices "Leo picked a new colour" (functions).
+
+### Round three, phase 2: third batch
+
+Built:
+
+- Small-window and floating-video covers say the prototype's words and have two buttons: "Open <App> full screen" (the app is checked again first; a closed app does not open) and "Go to home screen". A new app that waits for a parent has one ask, not two. Supervised folder `child-app/.../shield/enforcement`.
+- The home-screen card "This phone is supervised" for Okiddo Kids. Supervised file: the manifest (one receiver, not exported).
+- Okiddo Kids: Settings has "What's new".
+- The asking parent's character shows on the approval prompt in Okiddo Kids.
+- Tablet words everywhere a device is named ("Ring the tablet", Family's device row, Home's device icons).
+- The cards no longer say "Bedtime" during an hour a parent gave.
+- A child's date of birth can be cleared.
+- A Bedtime or School page saves each touch and closes with "Done"; turning Bedtime or School off asks first, on the page and on the Rules list (one child and "Both").
+- Okiddo Kids Home during an hour a parent gave shows the day Home; at a rest time each app tile says "Bedtime", "School", "Closed" or "Quiet time".
+- "Close apps" with "Both" chosen offers "Open the apps for both" when both are closed.
+- The approval prompt fills the screen under the status bar.
+- A set-hours closed page's button says "Ask to open it now"; the covers use the app's typeface. Supervised folder, words and looks only.
+
+Seen on the test phones (light; some in dark and Arabic): bedtime hour, "- 15 min", Open / Close apps, Bedtime and School pages, picture page both ways, date of birth, "Starting with the phone", device chips, Family, Quick setup, Inbox, What's new, the home-screen card, every closed page, Quiet time, after "Not now", the small-window cover, the approval prompt.
+
+Not seen: the Parents sheet (its server call hangs on the local emulator), "... ago" on the sent card, the "Both" Rules switch confirmation, the covers' typeface.
+
+Held back, waiting for the supervisor's approval through the release approval:
+
+- "Enter the PIN" on the locked-settings cover.
+- The chip over an app with screenshots (it would sit inside every screenshot the parent gets). Written, then taken out.
+
+Decided against, because they change what is enforced or who decides:
+
+- "Ask for 15 more minutes" during a parent's Close apps; "with screenshots" asks on a used-up limit or set hours.
+- Quick setup choosing rules from the stored date of birth (the child's phone can set it). The parent picks the age group.
+- Skipping the small-window cover while Recents is open: the cover flashes full screen for a moment when Recents opens, and stays that way.
+
+Not built:
+
+- The ringing parent's face (a ring carries no sender); "picked a new colour" notices (server functions); the ask hold on the small-window cover; Inbox ask rows saying "on the tablet"; Home's Bedtime sheet still has Save; the family footer naming parents; plan and renewal details (no data); a minus on the day's allowance.
+- Small: "Supervised by" on Me stays on "Checking…" when the call fails with nothing cached; both apps say "Good evening" between 12 and 1 AM; the remove row on a child's own rules page is cramped.
+
+Server changes written and tested locally, not deployed: the two `firebase/firestore.rules` changes (a parent's approved stay-up of at most 60 minutes; a parent setting a child's character, colour and date of birth). Until they are deployed, "Open the apps for one more hour" and a parent's choice of picture or birth date fail on the live server.

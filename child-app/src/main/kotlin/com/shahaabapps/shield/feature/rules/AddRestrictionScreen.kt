@@ -32,8 +32,10 @@ import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.InlineSpinner
 import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.components.SectionHeader
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 
 /**
  * "Added on this phone", for the top of the Rules screen: what was added here,
@@ -41,7 +43,7 @@ import com.shahaabapps.core.ui.theme.Spacing
  */
 @Composable
 fun AddedOnPhoneSection(state: PhoneLocksState, onAdd: () -> Unit) {
-    SectionHeader(text = "Added on this phone", modifier = Modifier.padding(start = Spacing.md))
+    SectionHeader(text = str(R.string.kx_added_on_this_phone), modifier = Modifier.padding(start = Spacing.md))
     CupertinoCard {
         ChildLocks.rows(state.locks).forEach { row ->
             val lock = row.lock
@@ -51,14 +53,18 @@ fun AddedOnPhoneSection(state: PhoneLocksState, onAdd: () -> Unit) {
                 subtitle = detail,
                 leadingIcon = iconFor(lock.kind),
                 trailing = {
-                    Icon(Icons.Filled.Lock, contentDescription = "Only your parent can remove it", tint = AppTheme.colors.secondaryLabel)
+                    Icon(
+                        Icons.Filled.Lock,
+                        contentDescription = str(R.string.kx_only_your_parent_can_remove_it),
+                        tint = AppTheme.colors.secondaryLabel,
+                    )
                 },
             )
         }
         // Null = not known yet (see PhoneLocksState.supervised): a spinner, never "Link a parent first".
         val linked = state.supervised
         CupertinoListRow(
-            title = "Add a restriction",
+            title = str(R.string.kx_add_a_restriction),
             subtitle = addRestrictionHint(linked),
             leadingIcon = Icons.Filled.Add,
             showDivider = false,
@@ -71,7 +77,7 @@ fun AddedOnPhoneSection(state: PhoneLocksState, onAdd: () -> Unit) {
         )
     }
     Text(
-        "You can add limits to this phone yourself. They can't be undone here: only your parent can remove them, in Okiddo.",
+        str(R.string.kx_you_can_add_limits_yourself),
         style = MaterialTheme.typography.bodySmall,
         color = AppTheme.colors.secondaryLabel,
         modifier = Modifier.padding(horizontal = Spacing.md),
@@ -126,13 +132,13 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
             .background(AppTheme.colors.groupedBackground)
             .navigationBarsPadding(),
     ) {
-        GuardianHeader(title = "Add a restriction", onBack = back)
+        GuardianHeader(title = str(R.string.kx_add_a_restriction), onBack = back)
         when (step) {
             // Which choices are left depends on the protection in force: wait for it.
-            Step.KIND -> Loaded(state.protection, placeholder = { LoadingView(label = "Loading…") }) {
+            Step.KIND -> Loaded(state.protection, placeholder = { LoadingView(label = str(R.string.k_loading)) }) {
                 KindList(it, state.locks, ::choose)
             }
-            Step.APP -> Loaded(state.apps, placeholder = { LoadingView(label = "Loading your apps…") }) {
+            Step.APP -> Loaded(state.apps, placeholder = { LoadingView(label = str(R.string.k_loading_your_apps)) }) {
                 AppPicker(it, ::pickApp)
             }
             Step.DETAILS -> when (val k = kind) {
@@ -170,7 +176,7 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
                         holdMinutes = minutes,
                     )
                 }
-                ChildLockKind.PROTECTION -> Loaded(state.protection, placeholder = { LoadingView(label = "Loading…") }) {
+                ChildLockKind.PROTECTION -> Loaded(state.protection, placeholder = { LoadingView(label = str(R.string.k_loading)) }) {
                     ProtectionDetails(it, state.locks) { p -> pending = ChildLock(kind = k, protection = p) }
                 }
                 else -> Unit
@@ -181,9 +187,15 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
     pending?.takeIf { ChildLocks.covered(it, state.locks) }?.let { lock ->
         val (title, _) = ChildLocks.describe(lock)
         val close = { pending = null }
-        AppDialog(onDismiss = close, title = "Already on", confirmText = "OK", onConfirm = close, dismissText = null) {
+        AppDialog(
+            onDismiss = close,
+            title = str(R.string.kx_already_on),
+            confirmText = str(R.string.kx_ok),
+            onConfirm = close,
+            dismissText = null,
+        ) {
             Text(
-                "\"$title\" is already on this phone, the same or stricter. Only your parent can remove it, in Okiddo.",
+                str(R.string.kx_x_is_already_on_this_phone, title),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -191,9 +203,9 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
     pending?.takeIf { !ChildLocks.covered(it, state.locks) }?.let { lock ->
         val (title, detail) = ChildLocks.describe(lock)
         ConfirmDialog(
-            title = "$title?",
-            message = "$detail.\n\nYou can't undo this on this phone. Only your parent can remove it, in Okiddo.",
-            confirmText = if (saving) "Adding…" else "Add it",
+            title = str(R.string.kx_x_question, title),
+            message = str(R.string.kx_x_period, detail) + "\n\n" + str(R.string.kx_you_cant_undo_this),
+            confirmText = if (saving) str(R.string.kx_adding) else str(R.string.kx_add_it),
             destructive = false,
             onDismiss = { if (!saving) pending = null },
             onConfirm = {
@@ -205,7 +217,13 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
         )
     }
     error?.let { msg ->
-        AppDialog(onDismiss = { error = null }, title = "Not added", confirmText = "OK", onConfirm = { error = null }, dismissText = null) {
+        AppDialog(
+            onDismiss = { error = null },
+            title = str(R.string.kx_not_added),
+            confirmText = str(R.string.kx_ok),
+            onConfirm = { error = null },
+            dismissText = null,
+        ) {
             Text(msg, style = MaterialTheme.typography.bodyMedium)
         }
     }

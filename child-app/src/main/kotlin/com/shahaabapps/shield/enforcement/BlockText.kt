@@ -4,6 +4,8 @@ import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 
 /** Minutes the block screen asks for (more time, or staying up past bedtime). */
 private const val ASK_MINUTES = 15
@@ -42,11 +44,11 @@ internal fun variantFor(reason: String): BlockVariant {
 }
 
 internal fun blockTitle(variant: BlockVariant, label: String): String = when (variant) {
-    BlockVariant.TIMESUP -> "That's all your $label for today"
-    BlockVariant.BEDTIME -> "Bedtime"
-    BlockVariant.SCHOOL -> "School time"
-    BlockVariant.BLOCKED -> "$label is closed"
-    BlockVariant.CLOSED_NOW -> "Apps are closed for now"
+    BlockVariant.TIMESUP -> str(R.string.kw_thats_all_your_x_for_today, label)
+    BlockVariant.BEDTIME -> str(R.string.k_bedtime)
+    BlockVariant.SCHOOL -> str(R.string.kw_school_time)
+    BlockVariant.BLOCKED -> str(R.string.kw_x_is_closed, label)
+    BlockVariant.CLOSED_NOW -> str(R.string.kw_apps_are_closed_for_now)
 }
 
 /**
@@ -55,28 +57,26 @@ internal fun blockTitle(variant: BlockVariant, label: String): String = when (va
  * shown as-is).
  */
 internal fun blockMessage(variant: BlockVariant, label: String, reason: String): String = when {
-    reason == HIDDEN_REASON ->
-        "$label hid its screen from Okiddo Kids, as a private tab does, so Okiddo Kids closed it. Open it again and leave the private tab."
-    isPictureBlock(reason) -> "Okiddo Kids closed $label because of a picture on screen.${reason.removePrefix(PICTURE_REASON)}"
-    isInstallBlock(reason) ->
-        "$label didn't come from the Play Store, so it's closed for now. You can ask your parent for it below."
-    reason.startsWith("This new app") -> "$label is new, so it waits for your parent to say yes. You can ask them below."
-    reason.startsWith("Blocked at this time") -> "Your parent closes $label at this time of day."
-    reason.startsWith("Outside allowed hours") -> "Your parent lets you use $label only at set hours."
-    variant == BlockVariant.TIMESUP -> "You've used all of today's time for $label. It starts again tomorrow."
-    variant == BlockVariant.BEDTIME -> "$label opens again when Bedtime is over."
-    variant == BlockVariant.SCHOOL -> "$label opens again when School time is over."
+    reason == HIDDEN_REASON -> str(R.string.kw_block_hidden_screen, label)
+    isPictureBlock(reason) -> str(R.string.kw_block_picture, label) + reason.removePrefix(PICTURE_REASON)
+    isInstallBlock(reason) -> str(R.string.kw_block_not_from_play_store, label)
+    reason.startsWith("This new app") -> str(R.string.kw_block_new_app, label)
+    reason.startsWith("Blocked at this time") -> str(R.string.kw_block_at_this_time, label)
+    reason.startsWith("Outside allowed hours") -> str(R.string.kw_block_set_hours, label)
+    variant == BlockVariant.TIMESUP -> str(R.string.kw_block_time_used, label)
+    variant == BlockVariant.BEDTIME -> str(R.string.kw_block_bedtime, label)
+    variant == BlockVariant.SCHOOL -> str(R.string.kw_block_school, label)
     variant == BlockVariant.CLOSED_NOW ->
-        "Your parent closed your apps until ${reason.removePrefix(CLOSED_NOW_REASON)}. You can ask them for $label below."
-    else -> "Your parent closed $label. You can ask them for it below."
+        str(R.string.kw_block_closed_until, reason.removePrefix(CLOSED_NOW_REASON), label)
+    else -> str(R.string.kw_block_closed, label)
 }
 
 internal fun askLabelFor(variant: BlockVariant): String = when (variant) {
-    BlockVariant.TIMESUP -> "Ask for 15 more minutes"
-    BlockVariant.BEDTIME -> "Ask to stay up 15 minutes"
-    BlockVariant.SCHOOL -> "Ask to use this app"
-    BlockVariant.BLOCKED -> "Ask to allow it"
-    BlockVariant.CLOSED_NOW -> "Ask to use this app"
+    BlockVariant.TIMESUP -> str(R.string.kw_ask_for_x_more_minutes, ASK_MINUTES)
+    BlockVariant.BEDTIME -> str(R.string.kw_ask_to_stay_up_x_minutes, ASK_MINUTES)
+    BlockVariant.SCHOOL -> str(R.string.kw_ask_to_use_this_app)
+    BlockVariant.BLOCKED -> str(R.string.k_ask_to_allow_it)
+    BlockVariant.CLOSED_NOW -> str(R.string.kw_ask_to_use_this_app)
 }
 
 /** Why the install guard stops a sideloaded app (EnforcementService's block reason). */
@@ -124,11 +124,15 @@ internal data class SecondAskSpec(val title: String, val subtitle: String, val k
 internal fun secondAskFor(variant: BlockVariant, pkg: String, reason: String): SecondAskSpec? = when {
     pkg.isBlank() || isInstallBlock(reason) || isPictureBlock(reason) -> null
     isHoursBlock(reason) ->
-        SecondAskSpec("Ask to remove the set hours", "So you can use it at any time", RequestKind.LIFT_HOURS)
+        SecondAskSpec(
+            str(R.string.kw_ask_to_remove_the_set_hours),
+            str(R.string.kw_so_you_can_use_it_at_any_time),
+            RequestKind.LIFT_HOURS,
+        )
     variant == BlockVariant.BLOCKED ->
         SecondAskSpec(
-            "Ask to use it with screenshots",
-            "Your parent would see screenshots while you use it",
+            str(R.string.k_ask_to_use_it_with_screenshots),
+            str(R.string.kw_parent_would_see_screenshots),
             RequestKind.SUPERVISED_ACCESS,
         )
     else -> null

@@ -1,5 +1,6 @@
 package com.shahaabapps.shield.enforcement
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -35,8 +36,11 @@ import com.shahaabapps.core.model.PIN_MIN_LEN
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.components.CupertinoTextField
+import com.shahaabapps.core.ui.text.AppText
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.ui.SystemBarIcons
 import com.shahaabapps.shield.ui.isAppDark
 import dagger.hilt.android.AndroidEntryPoint
@@ -45,6 +49,11 @@ import kotlinx.coroutines.launch
 /** Asks for the parent's removal PIN; on success, allows Shield removal for a short window. */
 @AndroidEntryPoint
 class PinUnlockActivity : ComponentActivity() {
+    // The language chosen in Settings, and its reading direction; nothing else about the screen changes.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppText.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -78,9 +87,9 @@ private fun PinUnlockScreen(
         verticalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterVertically),
     ) {
         Icon(Icons.Filled.Lock, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(48.dp))
-        Text("Enter parent PIN", style = MaterialTheme.typography.headlineMedium)
+        Text(str(R.string.kw_enter_parent_pin), style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Enter the removal PIN to let Okiddo Kids be uninstalled for a couple of minutes.",
+            str(R.string.kw_enter_the_removal_pin),
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
             textAlign = TextAlign.Center,
@@ -88,7 +97,7 @@ private fun PinUnlockScreen(
         CupertinoTextField(
             value = pin,
             onValueChange = { if (it.length <= PIN_MAX_LEN && it.all { c -> c.isDigit() }) { pin = it; error = null } },
-            placeholder = "$PIN_MIN_LEN–$PIN_MAX_LEN digit PIN",
+            placeholder = str(R.string.kw_x_to_y_digit_pin, PIN_MIN_LEN, PIN_MAX_LEN),
             keyboardType = KeyboardType.NumberPassword,
             isPassword = true,
             modifier = Modifier.fillMaxWidth(),
@@ -97,7 +106,7 @@ private fun PinUnlockScreen(
             Text(it, color = AppTheme.colors.destructive, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
         }
         CupertinoPrimaryButton(
-            text = "Allow removal",
+            text = str(R.string.ks_allow_removal),
             enabled = pin.length in PIN_MIN_LEN..PIN_MAX_LEN && !checking,
             onClick = {
                 // Checked on the server (the hash is out of this phone's reach),
@@ -118,6 +127,6 @@ private fun PinUnlockScreen(
             },
             modifier = Modifier.fillMaxWidth(),
         )
-        CupertinoTextButton(text = "Cancel", onClick = onDone)
+        CupertinoTextButton(text = str(R.string.k_cancel), onClick = onDone)
     }
 }

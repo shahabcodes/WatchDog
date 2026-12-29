@@ -1,6 +1,7 @@
 package com.shahaabapps.shield.enforcement
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,9 +16,12 @@ import com.shahaabapps.core.common.datastore.ThemePreferences
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.AppText
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.core.ui.theme.ThemeMode
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.kid.KidFace
 import com.shahaabapps.shield.feature.kid.KidPicture
 import com.shahaabapps.shield.ui.SystemBarIcons
@@ -32,6 +36,10 @@ import javax.inject.Inject
 /** Full-screen block overlay shown when a ruled app is opened and must be blocked. */
 @AndroidEntryPoint
 class BlockActivity : ComponentActivity() {
+    // The language chosen in Settings, and its reading direction; nothing else about the screen changes.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppText.wrap(newBase))
+    }
 
     @Inject lateinit var requestRepository: RequestRepository
     @Inject lateinit var authRepository: AuthRepository
@@ -48,7 +56,7 @@ class BlockActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val label = intent.getStringExtra(EXTRA_APP_LABEL) ?: "This app"
+        val label = intent.getStringExtra(EXTRA_APP_LABEL) ?: str(R.string.kw_this_app)
         val pkg = intent.getStringExtra(EXTRA_APP_PACKAGE) ?: ""
         val reason = intent.getStringExtra(EXTRA_REASON) ?: "It's off-limits right now."
         val variant = variantFor(reason)

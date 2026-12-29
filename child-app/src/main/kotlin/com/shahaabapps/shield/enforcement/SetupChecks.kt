@@ -8,27 +8,17 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.location.MockLocationGuard
 import com.shahaabapps.shield.location.RingPermissions
-import com.shahaabapps.shield.ui.SetupActionButton
-import com.shahaabapps.shield.ui.SetupRow
 
 /**
  * The same health checks Watch Dog's "Protection incomplete" card reads (see
@@ -118,45 +108,36 @@ enum class PhoneProblem(@StringRes val title: Int, @StringRes val subtitle: Int,
     ),
 }
 
-/** Lists [SetupChecks.phoneProblems]; shows nothing when the phone is fine. */
+/** Lists [SetupChecks.phoneProblems] as rows of the setup list; nothing when the phone is fine. */
 @Composable
-fun PhoneChecksCard(modifier: Modifier = Modifier) {
+fun rememberPhoneProblemItems(): List<SetupItem> {
     val context = LocalContext.current
     var problems by remember { mutableStateOf(SetupChecks.phoneProblems(context)) }
     LifecycleResumeEffect(Unit) {
         problems = SetupChecks.phoneProblems(context)
         onPauseOrDispose { }
     }
-    if (problems.isEmpty()) return
-    CupertinoCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Text(str(R.string.ks_phone_settings_to_fix), style = MaterialTheme.typography.titleMedium)
-            Text(
-                str(R.string.ks_parent_sees_these),
-                style = MaterialTheme.typography.bodyMedium,
-                color = AppTheme.colors.secondaryLabel,
-            )
-            problems.forEach { p ->
-                SetupRow(
-                    title = str(p.title),
-                    subtitle = str(p.subtitle),
-                    trailing = if (p.action != null && p.intent != null) {
-                        {
-                            SetupActionButton(str(p.action), onClick = {
-                                runCatching {
-                                    context.startActivity(Intent(p.intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                }.onFailure {
-                                    runCatching {
-                                        context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                    }
-                                }
-                            })
-                        }
-                    } else {
-                        null
-                    },
-                )
-            }
+    return problems.map { p ->
+        SetupItem(
+            title = str(p.title),
+            reason = str(p.subtitle),
+            on = false,
+            action = if (p.action != null && p.intent != null) {
+                SetupAction(str(p.action)) { openPhoneSetting(context, p.intent) }
+            } else {
+                null
+            },
+        )
+    }
+}
+
+/** Opens the settings page that fixes a problem, or plain Settings where the phone has no such page. */
+private fun openPhoneSetting(context: Context, action: String) {
+    runCatching {
+        context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure {
+        runCatching {
+            context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
 }

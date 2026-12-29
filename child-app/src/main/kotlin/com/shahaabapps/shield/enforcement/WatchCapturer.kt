@@ -8,6 +8,8 @@ import android.widget.Toast
 import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.firebase.watch.WatchShotRepository
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -113,7 +115,7 @@ internal class WatchCapturer(
         runCatching {
             Toast.makeText(
                 context,
-                "Your parent can see screenshots of ${labelFor(pkg)}",
+                str(R.string.kw_parent_can_see_screenshots_of_x, labelFor(pkg)),
                 Toast.LENGTH_LONG,
             ).show()
         }

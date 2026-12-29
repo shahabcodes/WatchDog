@@ -11,6 +11,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.OverlayStyle.buttonBackground
 import com.shahaabapps.shield.enforcement.OverlayStyle.px
@@ -99,7 +100,7 @@ internal class CoverViews(
         background = context.buttonBackground(if (cover.dark) OverlayStyle.GOLD else OverlayStyle.BUTTON_ON_LIGHT)
         setOnClickListener {
             isEnabled = false
-            setText(R.string.cover_ask_sent)
+            text = str(R.string.kw_cover_ask_sent)
             onAsk(cover)
         }
     }

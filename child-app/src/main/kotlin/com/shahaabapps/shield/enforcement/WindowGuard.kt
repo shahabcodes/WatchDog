@@ -13,6 +13,8 @@ import android.view.accessibility.AccessibilityWindowInfo
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.model.BlockAttemptReason
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 
 /**
  * Finds apps open in a pop-up (Samsung "pop-up view" / freeform), split screen or
@@ -124,7 +126,7 @@ internal class WindowGuard(
     private fun coverPinned(appWindows: List<AccessibilityWindowInfo>) {
         val pinned = appWindows.mapNotNull { w -> packageOf(w)?.let { AppWindow(w, it, Rect().also(w::getBoundsInScreen), Mode.PINNED) } }
         partialPackages = pinned.map { it.pkg }.toSet()
-        coverBlocked(pinned) { app, cover -> show(app, cover.copy(message = cover.message + "\n\n" + UNPIN_HINT)) }
+        coverBlocked(pinned) { app, cover -> show(app, cover.copy(message = cover.message + "\n\n" + str(R.string.kw_unpin_hint))) }
     }
 
     /** Calls [onBlocked] for each of [apps] that must be covered now, and drops every other cover. */
@@ -273,9 +275,6 @@ internal class WindowGuard(
         const val MAX_CLOSE_ATTEMPTS = 2
         /** How far around a window its system caption / close controls may sit. */
         const val CAPTION_SLOP_DP = 48
-        /** Shown on a pinned app's cover: Samsung's unpin gestures (buttons and gestures). */
-        const val UNPIN_HINT = "This app is pinned. To leave it, touch and hold Back and Recents together " +
-            "(with gesture navigation, swipe up and hold)."
         const val CLOSE_RETRY_MS = 4_000L
         /** After pressing Home, how long before a window still showing is logged. */
         const val HOME_SETTLE_MS = 3_000L

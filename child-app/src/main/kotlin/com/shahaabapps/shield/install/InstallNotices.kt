@@ -10,6 +10,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
 
 /**
@@ -30,14 +31,14 @@ internal object InstallNotices {
                 .putExtra(InstallAskReceiver.EXTRA_LABEL, label),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val text = "$label was installed from outside the Play Store, so it stays closed. Ask your parent to allow it."
+        val text = str(R.string.kx_x_was_installed_from_outside, label)
         post(
             context, pkg,
             builder(context)
-                .setContentTitle("Install blocked")
+                .setContentTitle(str(R.string.kx_install_blocked))
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .addAction(0, "Ask to allow it", ask),
+                .addAction(0, str(R.string.k_ask_to_allow_it), ask),
         )
     }
 
@@ -64,8 +65,8 @@ internal object InstallNotices {
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return
         if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
             mgr.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Install guard", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Tells you when a blocked app install is stopped." },
+                NotificationChannel(CHANNEL_ID, str(R.string.kx_install_guard), NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = str(R.string.kx_tells_you_when_a_blocked_install) },
             )
         }
     }

@@ -42,8 +42,10 @@ import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.InlineSpinner
 import com.shahaabapps.core.ui.components.SectionHeader
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.kid.MyApp
 
 @Composable
@@ -74,7 +76,7 @@ internal fun SectionLoading() {
         ) {
             InlineSpinner()
             Spacer(Modifier.width(Spacing.md))
-            Text("Loading…", style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
+            Text(str(R.string.k_loading), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
         }
     }
 }
@@ -96,7 +98,9 @@ internal fun Locked(title: String, subtitle: String, on: Boolean, divider: Boole
         title = title,
         subtitle = subtitle,
         showDivider = divider,
-        modifier = Modifier.semantics { contentDescription = "$title: ${if (on) "on" else "off"}, set by your parent" },
+        modifier = Modifier.semantics {
+            contentDescription = str(if (on) R.string.kx_x_on_set_by_your_parent else R.string.kx_x_off_set_by_your_parent, title)
+        },
         trailing = { LockedSwitch(on) },
     )
 }
@@ -129,7 +133,9 @@ internal fun Choice(title: String, subtitle: String, selected: Boolean, divider:
         subtitle = subtitle,
         showDivider = divider,
         trailing = {
-            if (selected) Icon(Icons.Filled.Check, contentDescription = "Chosen by your parent", tint = AppTheme.colors.accent)
+            if (selected) {
+                Icon(Icons.Filled.Check, contentDescription = str(R.string.kx_chosen_by_your_parent), tint = AppTheme.colors.accent)
+            }
         },
     )
 }
@@ -142,7 +148,7 @@ internal fun FocusRow(name: String, icon: ImageVector, w: FocusWindow, label: (S
         subtitle = subtitle,
         leadingIcon = icon,
         showDivider = divider,
-        modifier = Modifier.semantics { contentDescription = "$name: $subtitle" },
+        modifier = Modifier.semantics { contentDescription = str(R.string.kx_x_colon_x, name, subtitle) },
         trailing = { LockedSwitch(w.enabled) },
     )
 }

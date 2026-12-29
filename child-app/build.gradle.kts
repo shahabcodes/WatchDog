@@ -10,6 +10,9 @@ plugins {
 android {
     namespace = "com.shahaabapps.shield"
 
+    // Every language ships in every install, so the language picked in Settings is always there.
+    bundle { language { enableSplit = false } }
+
     defaultConfig {
         applicationId = "com.shahaabapps.shield"
         // The picture model's runtime is about 18 MB per processor type. The APKs CI

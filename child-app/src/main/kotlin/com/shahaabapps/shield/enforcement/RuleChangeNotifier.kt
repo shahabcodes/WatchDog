@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.ChildLock
 import com.shahaabapps.core.model.FocusSettings
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.MainActivity
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.SafeNotify
@@ -66,7 +67,7 @@ internal class RuleChangeNotifier(
         val now = RuleChanges.focusMark(focus)
         val before = prefs.getString(key, null)
         prefs.edit().putString(key, now).apply()
-        if (before != null && before != now) show(FOCUS_ID, listOf("Your parent changed your focus times."))
+        if (before != null && before != now) show(FOCUS_ID, listOf(str(R.string.kw_parent_changed_focus_times)))
     }
 
     /** Only a parent can remove what the child added, so one that's gone was removed by them. */
@@ -83,7 +84,11 @@ internal class RuleChangeNotifier(
             // The parent's rule for the app replaced it, and that was just told.
             if (pkg.isNotBlank() && at - (justTold[pkg] ?: 0L) < SAME_CHANGE_MS) return@mapNotNull null
             val app = gone.optString("l").ifBlank { if (pkg.isBlank()) "" else appLabel(pkg) }
-            if (app.isBlank()) "Your parent removed a restriction you added." else "Your parent removed a restriction you added on $app."
+            if (app.isBlank()) {
+                str(R.string.kw_parent_removed_a_restriction)
+            } else {
+                str(R.string.kw_parent_removed_a_restriction_on_x, app)
+            }
         }.distinct().toList()
         if (lines.isNotEmpty()) show(LOCKS_ID, lines)
     }
@@ -92,12 +97,12 @@ internal class RuleChangeNotifier(
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return
         if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
             mgr.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Rule changes", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "When your parent sets, changes or removes a rule on this phone." },
+                NotificationChannel(CHANNEL_ID, str(R.string.kw_rule_changes), NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = str(R.string.kw_rule_changes_about) },
             )
         }
         val text = if (lines.size > MAX_LINES) {
-            "Your parent changed ${lines.size} rules. Open Okiddo Kids to see them."
+            str(R.string.kw_parent_changed_x_rules, lines.size)
         } else {
             lines.joinToString("\n")
         }
@@ -109,7 +114,7 @@ internal class RuleChangeNotifier(
         )
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle("Your rules changed")
+            .setContentTitle(str(R.string.kw_your_rules_changed))
             .setContentText(text.substringBefore('\n'))
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)

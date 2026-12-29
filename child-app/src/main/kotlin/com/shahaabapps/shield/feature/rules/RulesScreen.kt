@@ -33,8 +33,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.kid.MyAppsState
 import com.shahaabapps.shield.feature.kid.MyAppsViewModel
 
@@ -79,7 +81,7 @@ fun RulesContent(
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding(),
     ) {
-        GuardianHeader(title = "Rules", onBack = onBack)
+        GuardianHeader(title = str(R.string.kx_rules), onBack = onBack)
         Column(
             modifier = Modifier.padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -91,15 +93,15 @@ fun RulesContent(
                 Icon(Icons.Filled.Lock, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(Spacing.sm))
                 Text(
-                    "These are the rules on this phone. Only your parent can change them or remove any, in Okiddo.",
+                    str(R.string.kx_these_are_the_rules),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )
             }
             if (s.phones > 1) {
                 Note(
-                    if (s.phones == 2) "They're shared with your other phone. Time limits count on each phone."
-                    else "They're shared with your other ${s.phones - 1} phones. Time limits count on each phone.",
+                    if (s.phones == 2) str(R.string.kx_shared_with_your_other_phone)
+                    else str(R.string.kx_shared_with_your_other_x_phones, s.phones - 1),
                 )
             }
 
@@ -107,55 +109,55 @@ fun RulesContent(
             AddedOnPhoneSection(locks, onAdd)
 
             // ---- Focus times ------------------------------------------------------
-            Section("Focus times")
+            Section(str(R.string.kx_focus_times))
             Loaded(s.focus) { focus ->
                 CupertinoCard {
-                    FocusRow("Bedtime", Icons.Filled.Bedtime, focus.bedtime, ::label, divider = true)
-                    FocusRow("School", Icons.Filled.School, focus.school, ::label, divider = false)
+                    FocusRow(str(R.string.k_bedtime), Icons.Filled.Bedtime, focus.bedtime, ::label, divider = true)
+                    FocusRow(str(R.string.k_school), Icons.Filled.School, focus.school, ::label, divider = false)
                 }
             }
             s.timeZone?.takeIf { it.isNotBlank() }?.let { zone ->
-                Note("Times follow ${zone.replace('_', ' ')}.")
+                Note(str(R.string.kx_times_follow_x, zone.replace('_', ' ')))
             }
 
             // ---- Apps ------------------------------------------------------------
-            Section("Blocked apps")
+            Section(str(R.string.kx_blocked_apps))
             // Not loaded yet is not "none": an empty note only once the lists are in.
-            AppList(apps.blocked.takeUnless { apps.loading }, "No apps are blocked.")
-            Section("Has limits")
-            AppList(apps.restricted.takeUnless { apps.loading }, "No apps have a time limit or set hours.")
-            Section("Supervised apps")
-            AppList(apps.supervised.takeUnless { apps.loading }, "No apps are supervised.")
+            AppList(apps.blocked.takeUnless { apps.loading }, str(R.string.kx_no_apps_are_blocked))
+            Section(str(R.string.k_has_limits))
+            AppList(apps.restricted.takeUnless { apps.loading }, str(R.string.k_no_apps_have_a_time_limit_or_set))
+            Section(str(R.string.kx_supervised_apps))
+            AppList(apps.supervised.takeUnless { apps.loading }, str(R.string.kx_no_apps_are_supervised))
             if (apps.supervised.isNotEmpty()) {
-                Note("These work, but your parent sees screenshots of them, taken at random moments while you use them.")
+                Note(str(R.string.kx_these_work_but_your_parent_sees))
             }
 
             // ---- New apps ----------------------------------------------------------
-            Section("New apps")
+            Section(str(R.string.kx_new_apps))
             Loaded(s.protection) { NewAppsCard(it) }
 
             // ---- Pop-up and split screen ------------------------------------------
-            Section("Pop-up and split-screen view")
+            Section(str(R.string.kx_popup_and_split_screen_view))
             Loaded(s.protection) { MultiWindowCard(it.multiWindowBlock) }
 
             // ---- Protection ----------------------------------------------------------
-            Section("Protection")
+            Section(str(R.string.kx_protection))
             Loaded(s.protection) { ProtectionCard(it) }
 
             // ---- App installs ----------------------------------------------------------
-            Section("App installs")
+            Section(str(R.string.kx_app_installs))
             Loaded(s.installGuard) { InstallGuardSections(it, s) }
 
             // ---- Places ----------------------------------------------------------------
-            Section("Places")
+            Section(str(R.string.kx_places))
             Loaded(s.places) { PlacesList(it) }
 
             // ---- Location ----------------------------------------------------------------
-            Section("Location accuracy")
+            Section(str(R.string.kx_location_accuracy))
             Loaded(s.tracking) { TrackingCard(it) }
 
             // ---- Alerts ------------------------------------------------------------------
-            Section("Alerts your parent gets")
+            Section(str(R.string.kx_alerts_your_parent_gets))
             Loaded(s.alerts) { AlertsCard(it) }
         }
     }

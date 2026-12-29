@@ -5,6 +5,8 @@ import android.content.Intent
 import android.os.SystemClock
 import com.shahaabapps.core.model.BlockAttemptReason
 import com.shahaabapps.core.model.MultiWindowBlock
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.minuteOfDay
 import java.util.Calendar
 import java.util.TimeZone
@@ -185,8 +187,8 @@ internal class BlockDecider(
         if (pkg in inputs.focusExempt || pkg in CALL_PACKAGES || packageManager.getLaunchIntentForPackage(pkg) == null) return null
         return WindowGuard.Cover(
             pkg = pkg,
-            title = "${appLabelFor(pkg)} can't open here",
-            message = MULTI_WINDOW_REASON,
+            title = str(R.string.kw_x_cant_open_here, appLabelFor(pkg)),
+            message = str(R.string.kw_popup_and_split_screen_off),
             reason = "multi-window off",
             label = appLabelFor(pkg),
             kind = BlockAttemptReason.MULTI_WINDOW,
@@ -201,8 +203,8 @@ internal class BlockDecider(
         if (!inputs.supervised || inputs.rulesByPackage[pkg]?.noFloating != true || pkg in CALL_PACKAGES) return null
         return WindowGuard.Cover(
             pkg = pkg,
-            title = "Floating player is off",
-            message = "${appLabelFor(pkg)} still opens full screen.",
+            title = str(R.string.kw_floating_player_is_off),
+            message = str(R.string.kw_x_still_opens_full_screen, appLabelFor(pkg)),
             reason = "floating player off",
             label = appLabelFor(pkg),
             kind = BlockAttemptReason.MULTI_WINDOW,
@@ -274,8 +276,6 @@ internal class BlockDecider(
             "com.samsung.android.honeyboard",
             "com.touchtype.swiftkey",
         )
-
-        private const val MULTI_WINDOW_REASON = "Pop-up and split-screen view are turned off by your parent."
 
         /** Phone, dialer and emergency apps are never blocked for being in a pop-up. */
         private val CALL_PACKAGES = setOf(

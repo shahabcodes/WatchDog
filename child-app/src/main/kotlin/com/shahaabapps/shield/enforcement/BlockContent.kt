@@ -42,12 +42,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 
 /** The body once the ask is sent (it used to keep saying "You can ask them below"). */
-internal const val WAITING_MESSAGE = "Waiting for your parent. They can say yes or not now."
+private fun waitingMessage(): String = str(R.string.kw_waiting_for_your_parent)
 
 /** After "Not now". The ask buttons are live again, so it doesn't say "later". */
-internal const val NOT_NOW_MESSAGE = "Your parent said not now. You can ask again if you need to."
+private fun notNowMessage(): String = str(R.string.kw_your_parent_said_not_now)
 
 /** A second, optional ask on the block screen (supervised use, or removing set hours). */
 internal class SecondAsk(val title: String, val subtitle: String, val onClick: () -> Unit)
@@ -149,7 +151,7 @@ internal fun BlockContent(
             Spacer(Modifier.height(10.dp))
             Text(
                 // "You can ask … below" is stale once the ask is sent.
-                if (asked) WAITING_MESSAGE else blockMessage(variant, label, reason),
+                if (asked) waitingMessage() else blockMessage(variant, label, reason),
                 color = sub,
                 fontSize = 15.sp,
                 textAlign = TextAlign.Center,
@@ -158,7 +160,7 @@ internal fun BlockContent(
             if (notNowAt > 0L && !asked) {
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    NOT_NOW_MESSAGE,
+                    notNowMessage(),
                     color = fg,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -175,7 +177,7 @@ internal fun BlockContent(
             ) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(gold))
                 Spacer(Modifier.width(10.dp))
-                Text("Sent to your parent", color = fg, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text(str(R.string.kw_sent_to_your_parent), color = fg, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             }
             if (onCancel != null) {
                 Box(
@@ -189,7 +191,7 @@ internal fun BlockContent(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Cancel ask", color = link, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(str(R.string.kw_cancel_ask), color = link, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
         } else if (canAsk) {
@@ -251,7 +253,7 @@ internal fun BlockContent(
                 .clickable(onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Go to home screen", color = fg, fontWeight = FontWeight.SemiBold)
+            Text(str(R.string.kw_go_to_home_screen), color = fg, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(8.dp))
     }

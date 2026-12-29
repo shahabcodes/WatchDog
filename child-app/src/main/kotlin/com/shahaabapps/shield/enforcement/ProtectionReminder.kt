@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.MainActivity
 import com.shahaabapps.shield.PermissionNavigator
 import com.shahaabapps.shield.R
@@ -35,8 +36,8 @@ object ProtectionReminder {
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return
         if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
             mgr.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Protection setup", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Shows while Okiddo Kids' uninstall protection is off." },
+                NotificationChannel(CHANNEL_ID, str(R.string.kw_protection_setup), NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = str(R.string.kw_protection_setup_about) },
             )
         }
         val tap = PendingIntent.getActivity(
@@ -47,10 +48,10 @@ object ProtectionReminder {
                 .putExtra(PermissionNavigator.EXTRA_PERMISSION, "admin"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val text = "Uninstall protection is off. Tap to turn it on."
+        val text = str(R.string.kw_uninstall_protection_is_off)
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle("Finish Okiddo Kids setup")
+            .setContentTitle(str(R.string.kw_finish_okiddo_kids_setup))
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

@@ -8,6 +8,8 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,10 +49,10 @@ class InstallAskReceiver : BroadcastReceiver() {
                 InstallNotices.post(
                     context, pkg,
                     InstallNotices.builder(context)
-                        .setContentTitle(if (sent) "Asked your parent" else "Couldn't ask your parent")
+                        .setContentTitle(if (sent) str(R.string.kx_asked_your_parent) else str(R.string.kx_couldnt_ask_your_parent))
                         .setContentText(
-                            if (sent) "You'll get a notification here if they allow $label."
-                            else "Check your connection and try again.",
+                            if (sent) str(R.string.kx_youll_get_a_notification_if_they_allow_x, label)
+                            else str(R.string.kx_check_your_connection_and_try_again),
                         ),
                 )
             } finally {

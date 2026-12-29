@@ -9,6 +9,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.OverlayStyle.buttonBackground
 import com.shahaabapps.shield.enforcement.OverlayStyle.px
@@ -52,7 +53,7 @@ internal object SettingsCover {
         }
         root.addView(
             TextView(service).apply {
-                text = service.getString(R.string.settings_locked_title, label)
+                text = str(R.string.kw_settings_locked_title, label)
                 setTextColor(OverlayStyle.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP)
                 typeface = Typeface.DEFAULT_BOLD
@@ -61,7 +62,7 @@ internal object SettingsCover {
         )
         root.addView(
             TextView(service).apply {
-                setText(R.string.settings_locked_message)
+                text = str(R.string.kw_settings_locked_message)
                 setTextColor(OverlayStyle.MUTED_ON_DARK)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_SP)
                 gravity = Gravity.CENTER
@@ -79,7 +80,7 @@ internal object SettingsCover {
     }
 
     private fun homeButton(service: AccessibilityService) = TextView(service).apply {
-        setText(R.string.settings_locked_home)
+        text = str(R.string.kw_settings_locked_home)
         setTextColor(OverlayStyle.NAVY)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_SP)
         typeface = Typeface.DEFAULT_BOLD

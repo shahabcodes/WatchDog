@@ -11,6 +11,8 @@ import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.ChildLock
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.ProtectionSettings
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.PhoneLocks
 import com.shahaabapps.shield.feature.loaded
 import com.shahaabapps.shield.feature.retrying
@@ -108,13 +110,13 @@ class PhoneLocksViewModel @Inject constructor(
 
     /** Adds [lock]; [done] gets null when it's saved, else what went wrong. */
     fun add(lock: ChildLock, done: (String?) -> Unit) {
-        val id = childId ?: return done("Okiddo Kids isn't signed in.")
+        val id = childId ?: return done(str(R.string.kx_okiddo_kids_isnt_signed_in))
         if (_saving.value) return
         _saving.value = true
         viewModelScope.launch {
             val r = repository.add(id, lock.copy(createdAtMillis = System.currentTimeMillis()))
             _saving.value = false
-            done(if (r is AppResult.Success) null else "Couldn't add it. Check the internet connection and try again.")
+            done(if (r is AppResult.Success) null else str(R.string.kx_couldnt_add_it))
         }
     }
 

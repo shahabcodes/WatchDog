@@ -63,8 +63,10 @@ import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.SectionHeader
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 
 internal fun iconFor(kind: ChildLockKind): ImageVector = when (kind) {
     ChildLockKind.APP_BLOCK -> Icons.Filled.Block
@@ -108,12 +110,17 @@ internal fun AppPicker(apps: List<InstalledApp>, onPick: (InstalledApp) -> Unit)
     var query by remember { mutableStateOf("") }
     val shown = matchingApps(apps, query)
     Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
-        CupertinoTextField(value = query, onValueChange = { query = it }, placeholder = "Search apps", modifier = Modifier.fillMaxWidth())
+        CupertinoTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = str(R.string.kx_search_apps),
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.size(Spacing.sm))
         Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = Spacing.xl)) {
             if (shown.isEmpty()) {
                 Text(
-                    if (apps.isEmpty()) "No apps to pick from yet." else "No app matches.",
+                    if (apps.isEmpty()) str(R.string.kx_no_apps_to_pick_from_yet) else str(R.string.kx_no_app_matches),
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.padding(Spacing.md),
@@ -168,18 +175,18 @@ internal fun LimitDetails(app: InstalledApp?, onDone: (Int) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         AppHeader(app)
-        SectionHeader(text = "Time a day", modifier = Modifier.padding(start = Spacing.md))
+        SectionHeader(text = str(R.string.kx_time_a_day), modifier = Modifier.padding(start = Spacing.md))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             listOf(15, 30, 45, 60, 90, 120, 180).forEach { m ->
                 Chip(ChildLocks.minutesLabel(m), selected = m == minutes) { minutes = m }
             }
         }
         Text(
-            "If your parent set a shorter limit, theirs still counts.",
+            str(R.string.kx_if_your_parent_set_a_shorter_limit),
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
         )
-        CupertinoPrimaryButton(text = "Continue", onClick = { onDone(minutes) }, modifier = Modifier.fillMaxWidth())
+        CupertinoPrimaryButton(text = str(R.string.k_t_continue), onClick = { onDone(minutes) }, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -198,52 +205,52 @@ internal fun HoursDetails(kind: ChildLockKind, app: InstalledApp?, onDone: (Time
     ) {
         AppHeader(app)
         if (quiet) {
-            SectionHeader(text = "Show it as", modifier = Modifier.padding(start = Spacing.md))
+            SectionHeader(text = str(R.string.kx_show_it_as), modifier = Modifier.padding(start = Spacing.md))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 listOf(
-                    FocusName.BEDTIME to "Bedtime",
-                    FocusName.SCHOOL to "School",
-                    FocusName.QUIET to "Quiet time",
+                    FocusName.BEDTIME to str(R.string.k_bedtime),
+                    FocusName.SCHOOL to str(R.string.k_school),
+                    FocusName.QUIET to str(R.string.kx_quiet_time),
                 ).forEach { (n, label) -> Chip(label, selected = n == name) { name = n } }
             }
         }
         SectionHeader(
             text = when (kind) {
-                ChildLockKind.QUIET_TIME -> "Apps pause"
-                ChildLockKind.APP_ALLOWED_HOURS -> "Open only"
-                else -> "Blocked"
+                ChildLockKind.QUIET_TIME -> str(R.string.kx_apps_pause)
+                ChildLockKind.APP_ALLOWED_HOURS -> str(R.string.kx_open_only)
+                else -> str(R.string.kx_blocked)
             },
             modifier = Modifier.padding(start = Spacing.md),
         )
         CupertinoCard {
             CupertinoListRow(
-                title = "From",
+                title = str(R.string.kx_from),
                 trailing = { Text(ChildLocks.clock(start), color = AppTheme.colors.accent) },
                 onClick = { picking = true },
             )
             CupertinoListRow(
-                title = "Until",
+                title = str(R.string.kx_until),
                 showDivider = false,
                 trailing = { Text(ChildLocks.clock(end), color = AppTheme.colors.accent) },
                 onClick = { picking = false },
             )
         }
-        SectionHeader(text = "Days", modifier = Modifier.padding(start = Spacing.md))
+        SectionHeader(text = str(R.string.kx_days), modifier = Modifier.padding(start = Spacing.md))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEachIndexed { i, name ->
+            DAY_SHORT_NAMES.drop(1).forEachIndexed { i, name ->
                 val d = i + 1
                 Chip(name, selected = d in days) { days = if (d in days) days - d else days + d }
             }
         }
         if (quiet) {
             Text(
-                "Calls and the phone's essentials keep working. Your parent's Bedtime and School still apply too.",
+                str(R.string.kx_calls_and_essentials_keep_working),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )
         }
         CupertinoPrimaryButton(
-            text = "Continue",
+            text = str(R.string.k_t_continue),
             enabled = days.isNotEmpty() && start != end,
             onClick = { onDone(hoursWindow(start, end, days), name) },
             modifier = Modifier.fillMaxWidth(),
@@ -264,7 +271,7 @@ internal fun ProtectionDetails(p: ProtectionSettings, locks: List<ChildLock>, on
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        SectionHeader(text = "Turn on", modifier = Modifier.padding(start = Spacing.md))
+        SectionHeader(text = str(R.string.k_turn_on), modifier = Modifier.padding(start = Spacing.md))
         CupertinoCard {
             choices.forEachIndexed { i, c ->
                 val (title, detail) = ChildLocks.describe(ChildLock(kind = ChildLockKind.PROTECTION, protection = c))
@@ -282,24 +289,27 @@ internal fun SuperviseDetails(app: InstalledApp?, onDone: (Int) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         AppHeader(app)
-        SectionHeader(text = "Screenshots while it's used", modifier = Modifier.padding(start = Spacing.md))
+        SectionHeader(text = str(R.string.kx_screenshots_while_its_used), modifier = Modifier.padding(start = Spacing.md))
         CupertinoCard {
             ChildLocks.WATCH_OPTIONS.forEachIndexed { i, s ->
                 CupertinoListRow(
                     title = ChildLocks.watchLabel(s).replaceFirstChar { it.uppercase() },
                     showDivider = i < ChildLocks.WATCH_OPTIONS.lastIndex,
                     onClick = { seconds = s },
-                    trailing = { if (s == seconds) Icon(Icons.Filled.Check, contentDescription = "Chosen", tint = AppTheme.colors.accent) },
+                    trailing = {
+                        if (s == seconds) {
+                            Icon(Icons.Filled.Check, contentDescription = str(R.string.kx_chosen), tint = AppTheme.colors.accent)
+                        }
+                    },
                 )
             }
         }
         Text(
-            "Your parent sees a screenshot taken at a random moment in each interval. " +
-                "If they already supervise it more often, theirs counts.",
+            str(R.string.kx_your_parent_sees_a_screenshot_random),
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
         )
-        CupertinoPrimaryButton(text = "Continue", onClick = { onDone(seconds) }, modifier = Modifier.fillMaxWidth())
+        CupertinoPrimaryButton(text = str(R.string.k_t_continue), onClick = { onDone(seconds) }, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -314,7 +324,7 @@ internal fun PictureDetails(app: InstalledApp?, onDone: (level: Int, holdMinutes
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         AppHeader(app)
-        SectionHeader(text = "Close the app on", modifier = Modifier.padding(start = Spacing.md))
+        SectionHeader(text = str(R.string.kx_close_the_app_on), modifier = Modifier.padding(start = Spacing.md))
         CupertinoCard {
             PictureCheck.LEVELS.forEachIndexed { i, (value, text) ->
                 CupertinoListRow(
@@ -323,23 +333,25 @@ internal fun PictureDetails(app: InstalledApp?, onDone: (level: Int, holdMinutes
                     showDivider = i < PictureCheck.LEVELS.lastIndex,
                     onClick = { level = value },
                     trailing = {
-                        if (value == level) Icon(Icons.Filled.Check, contentDescription = "Chosen", tint = AppTheme.colors.accent)
+                        if (value == level) {
+                            Icon(Icons.Filled.Check, contentDescription = str(R.string.kx_chosen), tint = AppTheme.colors.accent)
+                        }
                     },
                 )
             }
         }
-        SectionHeader(text = "Keep it closed for", modifier = Modifier.padding(start = Spacing.md))
+        SectionHeader(text = str(R.string.kx_keep_it_closed_for), modifier = Modifier.padding(start = Spacing.md))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             PictureCheck.HOLD_OPTIONS.forEach { m ->
                 Chip(text = ChildLocks.minutesLabel(m), selected = m == minutes, onClick = { minutes = m })
             }
         }
         Text(
-            "Okiddo Kids checks the screen on this phone while the app is open. No picture leaves the phone.",
+            str(R.string.kx_okiddo_kids_checks_the_screen),
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
         )
-        CupertinoPrimaryButton(text = "Continue", onClick = { onDone(level, minutes) }, modifier = Modifier.fillMaxWidth())
+        CupertinoPrimaryButton(text = str(R.string.k_t_continue), onClick = { onDone(level, minutes) }, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -372,10 +384,10 @@ internal fun TimeDialog(initialMinute: Int, onDismiss: () -> Unit, onConfirm: (I
     val state = rememberTimePickerState(initialHour = (initialMinute / 60) % 24, initialMinute = initialMinute % 60, is24Hour = false)
     AppDialog(
         onDismiss = onDismiss,
-        title = "Pick a time",
-        confirmText = "OK",
+        title = str(R.string.kx_pick_a_time),
+        confirmText = str(R.string.kx_ok),
         onConfirm = { onConfirm(state.hour * 60 + state.minute) },
-        dismissText = "Cancel",
+        dismissText = str(R.string.k_cancel),
     ) {
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state = state) }
     }

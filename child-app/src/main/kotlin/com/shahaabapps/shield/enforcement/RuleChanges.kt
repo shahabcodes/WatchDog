@@ -2,6 +2,8 @@ package com.shahaabapps.shield.enforcement
 
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.FocusSettings
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 
 /**
  * What changed between two reads of the parent's rules, in the child's words, so
@@ -36,25 +38,27 @@ internal object RuleChanges {
 
     private fun change(before: Mark?, after: Mark?, app: String): String? = when {
         before == after -> null
-        after == null -> if (before?.blocked == true) "Your parent unblocked $app." else "Your parent removed the rule on $app."
+        after == null ->
+            if (before?.blocked == true) str(R.string.kw_parent_unblocked_x, app) else str(R.string.kw_parent_removed_the_rule_on_x, app)
         before == null -> when {
-            after.blocked -> "Your parent blocked $app."
+            after.blocked -> str(R.string.kw_parent_blocked_x, app)
             after.limitMinutes != null && after.rest == NO_REST ->
-                "Your parent set a limit of ${duration(after.limitMinutes)} a day on $app."
-            else -> "Your parent set a rule on $app."
+                str(R.string.kw_parent_set_a_limit_on_x, duration(after.limitMinutes), app)
+            else -> str(R.string.kw_parent_set_a_rule_on_x, app)
         }
-        before.blocked != after.blocked -> if (after.blocked) "Your parent blocked $app." else "Your parent unblocked $app."
+        before.blocked != after.blocked ->
+            if (after.blocked) str(R.string.kw_parent_blocked_x, app) else str(R.string.kw_parent_unblocked_x, app)
         before.limitMinutes != after.limitMinutes ->
-            if (after.limitMinutes == null) "Your parent removed the daily limit on $app."
-            else "Your parent set a limit of ${duration(after.limitMinutes)} a day on $app."
-        else -> "Your parent changed the rule on $app."
+            if (after.limitMinutes == null) str(R.string.kw_parent_removed_the_daily_limit_on_x, app)
+            else str(R.string.kw_parent_set_a_limit_on_x, duration(after.limitMinutes), app)
+        else -> str(R.string.kw_parent_changed_the_rule_on_x, app)
     }
 
     private const val HOUR = 60
 
     internal fun duration(minutes: Int): String = when {
-        minutes < HOUR -> "$minutes min"
-        minutes % HOUR == 0 -> "${minutes / HOUR} hr"
-        else -> "${minutes / HOUR} hr ${minutes % HOUR} min"
+        minutes < HOUR -> str(R.string.kc_x_min, minutes)
+        minutes % HOUR == 0 -> str(R.string.kw_x_hr, minutes / HOUR)
+        else -> str(R.string.kw_x_hr_y_min, minutes / HOUR, minutes % HOUR)
     }
 }

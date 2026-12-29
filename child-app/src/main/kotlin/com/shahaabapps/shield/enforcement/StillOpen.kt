@@ -26,6 +26,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.shield.R
 
 /** An app the child can open right now, for a closed screen: its name and "Open" or "31m left". */
 internal data class OpenApp(val packageName: String, val label: String, val line: String)
@@ -43,7 +45,8 @@ internal object StillOpen {
     @Volatile var source: ((except: String) -> List<OpenApp>)? = null
 
     /** Under an app's name: what is left of its time today, or "Open" when it has no limit. */
-    fun line(leftMinutes: Int?): String = if (leftMinutes != null && leftMinutes > 0) "${leftMinutes}m left" else "Open"
+    fun line(leftMinutes: Int?): String =
+        if (leftMinutes != null && leftMinutes > 0) str(R.string.kw_x_m_left, leftMinutes) else str(R.string.k_open)
 
     /** The apps to show: the ones used most today first (those are the child's own), then by name. */
     fun pick(open: List<Pair<OpenApp, Int>>): List<OpenApp> =
@@ -64,7 +67,7 @@ internal fun StillOpenCard(apps: List<OpenApp>, night: Boolean, modifier: Modifi
             .background(if (night) Color(0xFF12224A) else Color.White)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        Text("Still open for you", color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(str(R.string.kw_still_open_for_you), color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             apps.take(StillOpen.MAX).forEach { app ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {

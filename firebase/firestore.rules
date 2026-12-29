@@ -140,7 +140,38 @@ service cloud.firestore {
       function childDocFieldsOk() {
         return (!('role' in request.resource.data) || request.resource.data.role == 'CHILD')
           && (!('profile' in request.resource.data) || !('name' in request.resource.data.profile)
-              || (request.resource.data.profile.name is string && request.resource.data.profile.name.size() <= 60));
+              || (request.resource.data.profile.name is string && request.resource.data.profile.name.size() <= 60))
+          && profileLookOk();
+      }
+      // The child's picture in both apps (profile.character, profile.colour): a
+      // character's name and one of the six colours, or absent. Only drawn, never
+      // read by a rule or a restriction.
+      function profileLookOk() {
+        return !('profile' in request.resource.data) || (
+          lookNameOk(request.resource.data.profile.get('character', null))
+          && (request.resource.data.profile.get('colour', null) == null
+              || request.resource.data.profile.colour in ['BLUE', 'CORAL', 'GREEN', 'VIOLET', 'YELLOW', 'PINK']));
+      }
+      function lookNameOk(name) {
+        return name == null || (name is string && name.matches('^[A-Z0-9_]{1,32}$'));
+      }
+      // The only profile keys a linked parent may change: the child's picture
+      // (character, colour) and a corrected date of birth. Never the name (a
+      // function renames) and nothing outside the profile.
+      function parentProfileKeysOnly() {
+        return request.resource.data.profile.diff(resource.data.get('profile', {})).affectedKeys()
+          .hasOnly(['character', 'colour', 'dateOfBirthMillis']);
+      }
+      // A date of birth a parent sets: none, or a day from the last 121 years
+      // (a day ahead allowed, for a phone east of the server's clock). A date
+      // the parent leaves as it was is not judged.
+      function parentBirthDateOk() {
+        return request.resource.data.profile.get('dateOfBirthMillis', null)
+              == resource.data.get('profile', {}).get('dateOfBirthMillis', null)
+          || request.resource.data.profile.get('dateOfBirthMillis', null) == null
+          || (request.resource.data.profile.dateOfBirthMillis is int
+              && request.resource.data.profile.dateOfBirthMillis <= request.time.toMillis() + 86400000
+              && request.resource.data.profile.dateOfBirthMillis >= request.time.toMillis() - 121 * 366 * 86400000);
       }
       // --------------------------------------------------------------------
 
@@ -161,7 +192,14 @@ service cloud.firestore {
       allow update: if isChild()
                     && changedOnly(['profile', 'role', 'device', 'encActive'])
                     && childDocFieldsOk();
-      // No client deletes and no parent writes here: linking, unlinking and
+      // A linked parent may set the child's picture and correct the date of birth,
+      // and nothing else on this document.
+      allow update: if isParent()
+                    && changedOnly(['profile'])
+                    && parentProfileKeysOnly()
+                    && profileLookOk()
+                    && parentBirthDateOk();
+      // No client deletes and no other parent writes here: linking, unlinking and
       // reconnecting go through Cloud Functions (pairing.js / reconnectChild).
 
       // Parent requests awaiting approval on the child's phone (written by the

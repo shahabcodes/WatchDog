@@ -241,6 +241,44 @@ describe("attacks are refused", () => {
     await assertFails(updateDoc(doc(child(), `children/${CHILD}`), { "profile.name": "x".repeat(61) }));
     await assertFails(updateDoc(doc(child(), `children/${CHILD}`), { role: "PARENT" }));
   });
+  it("a parent can change only the picture and the date of birth on a child's doc", async () => {
+    const ref = doc(parent(), `children/${CHILD}`);
+    // Nothing but the three profile keys, alone or beside an allowed one.
+    await assertFails(updateDoc(ref, { "profile.name": "Em" }));
+    await assertFails(updateDoc(ref, { "profile.character": "LEO", "profile.name": "Em" }));
+    await assertFails(updateDoc(ref, { "profile.photoUrl": "https://example.com/a.png" }));
+    await assertFails(updateDoc(ref, { "profile.character": "LEO", "profile.note": "x" }));
+    await assertFails(updateDoc(ref, { "profile.character": "LEO", role: "PARENT" }));
+    await assertFails(updateDoc(ref, { "profile.character": "LEO", encActive: true }));
+    await assertFails(updateDoc(ref, { "profile.character": "LEO", "device.online": false }));
+    await assertFails(updateDoc(ref, { "profile.character": "LEO", linkedParents: [PARENT, STRANGER] }));
+    await assertFails(updateDoc(ref, { "profile.character": "LEO", pairingActive: true }));
+    await assertFails(updateDoc(ref, { profile: { character: "LEO" } })); // drops the name
+    await assertFails(setDoc(ref, { profile: { character: "LEO" }, role: "CHILD", linkedParents: [PARENT] }));
+    await assertFails(deleteDoc(ref));
+    // Only a character's name, one of the six colours, and a real day.
+    await assertFails(updateDoc(ref, { "profile.character": "x".repeat(33) }));
+    await assertFails(updateDoc(ref, { "profile.character": "Hello there" }));
+    await assertFails(updateDoc(ref, { "profile.character": 3 }));
+    await assertFails(updateDoc(ref, { "profile.colour": "BLACK" }));
+    await assertFails(updateDoc(ref, { "profile.colour": 2 }));
+    await assertFails(updateDoc(ref, { "profile.dateOfBirthMillis": "2014-03-09" }));
+    await assertFails(updateDoc(ref, { "profile.dateOfBirthMillis": Date.now() + 3 * 86400000 }));
+    await assertFails(updateDoc(ref, { "profile.dateOfBirthMillis": Date.now() - 130 * 366 * 86400000 }));
+    // Someone who is not this child's parent, signed in or not.
+    await assertFails(updateDoc(doc(stranger(), `children/${CHILD}`), { "profile.character": "LEO" }));
+    await assertFails(updateDoc(doc(as("parent2"), `children/${CHILD}`), { "profile.dateOfBirthMillis": 1 }));
+    await assertFails(updateDoc(doc(env.unauthenticatedContext().firestore(), `children/${CHILD}`), { "profile.colour": "PINK" }));
+  });
+  it("child cannot store anything but a character's name and one of the six colours as its picture", async () => {
+    const ref = doc(child(), `children/${CHILD}`);
+    await assertFails(updateDoc(ref, { "profile.character": "x".repeat(33) }));
+    await assertFails(updateDoc(ref, { "profile.character": "free text for a parent to read" }));
+    await assertFails(updateDoc(ref, { "profile.colour": "BLACK" }));
+    await assertFails(updateDoc(ref, { "profile.colour": ["BLUE"] }));
+    // And not on another child's document.
+    await assertFails(updateDoc(doc(as("child2", "anonymous"), `children/${CHILD}`), { "profile.character": "LEO" }));
+  });
   it("blockAttempts stay sealed, unedited and private to the family", async () => {
     const path = `children/${CHILD}/blockAttempts/b1`;
     // Which app was blocked must never reach the server in plaintext.
@@ -319,6 +357,31 @@ describe("legitimate app writes still work", () => {
     const db = as("child2", "anonymous");
     await assertSucceeds(setDoc(doc(db, "children/child2"), { profile: { name: "Sam" }, role: "CHILD" }, { merge: true }));
     await assertSucceeds(setDoc(doc(db, "children/child2"), { profile: { name: "Sammy" }, role: "CHILD" }, { merge: true }));
+  });
+  it("the child's picture and date of birth: a parent sets them, the child sets its own, old docs keep working", async () => {
+    const ref = doc(parent(), `children/${CHILD}`);
+    const born = Date.UTC(2014, 2, 9);
+    // The seeded doc has neither field, as every doc written before this had.
+    await assertSucceeds(updateDoc(ref, { "profile.character": "OMAR_SWEEP" }));
+    await assertSucceeds(updateDoc(ref, { "profile.colour": "VIOLET" }));
+    await assertSucceeds(updateDoc(ref, { "profile.character": "MIA", "profile.colour": "PINK" }));
+    await assertSucceeds(updateDoc(ref, { "profile.dateOfBirthMillis": born }));
+    await assertSucceeds(updateDoc(ref, { "profile.dateOfBirthMillis": Date.UTC(1960, 0, 1) })); // before 1970
+    await assertSucceeds(updateDoc(ref, { "profile.dateOfBirthMillis": null }));
+    // The child chooses its own, and everything it wrote before still goes through.
+    const own = doc(child(), `children/${CHILD}`);
+    await assertSucceeds(updateDoc(own, { "profile.character": "LEO" }));
+    await assertSucceeds(updateDoc(own, { "profile.colour": "GREEN" }));
+    await assertSucceeds(setDoc(own, { profile: { name: "Emma", photoUrl: null, dateOfBirthMillis: born }, role: "CHILD" }, { merge: true }));
+    await assertSucceeds(setDoc(own, { device: { online: true, lastSeenMillis: 3 } }, { merge: true }));
+    const after = (await getDoc(own)).data().profile;
+    if (after.name !== "Emma" || after.character !== "LEO" || after.colour !== "GREEN") throw new Error("profile changed");
+    // A date the child's phone typed long ago, outside what a parent may type, does not stop the parent's picture.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), `children/${CHILD}`), { "profile.dateOfBirthMillis": Date.now() + 30 * 86400000 });
+    });
+    await assertSucceeds(updateDoc(ref, { "profile.character": "NOAH" }));
+    await assertSucceeds(updateDoc(ref, { "profile.dateOfBirthMillis": born }));
   });
   it("child heartbeat, permissions and guard flags", async () => {
     await assertSucceeds(setDoc(doc(child(), `children/${CHILD}`), {

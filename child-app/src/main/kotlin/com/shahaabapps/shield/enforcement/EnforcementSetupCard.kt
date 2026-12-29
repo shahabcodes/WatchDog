@@ -16,9 +16,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.StatusChip
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.Disclosures
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.rememberDisclosureGate
 import com.shahaabapps.shield.ui.SetupActionButton
 import com.shahaabapps.shield.ui.SetupRow
@@ -45,28 +47,28 @@ fun EnforcementSetupCard(modifier: Modifier = Modifier) {
     CupertinoCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             if (usageGranted && accessibilityGranted) {
-                Text("App blocking and screen time", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
-                StatusChip(text = "Active", color = AppTheme.colors.success)
+                Text(str(R.string.ks_blocking_and_time), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
+                StatusChip(text = str(R.string.ks_active), color = AppTheme.colors.success)
             } else {
                 Text(
-                    text = "Finish setup",
+                    text = str(R.string.ks_finish_setup),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    text = "Turn these on so your parent's rules can work on this phone.",
+                    text = str(R.string.ks_turn_these_on),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )
 
                 PermissionRow(
-                    title = "Usage access",
+                    title = str(R.string.ks_usage_access),
                     granted = usageGranted,
                     onEnable = {
                         ask(Disclosures.Kind.USAGE) { context.startActivity(EnforcementPermissions.usageAccessIntent()) }
                     },
                 )
                 PermissionRow(
-                    title = "Accessibility (Okiddo Kids)",
+                    title = str(R.string.ks_accessibility),
                     granted = accessibilityGranted,
                     onEnable = {
                         ask(Disclosures.Kind.ACCESSIBILITY) {
@@ -85,9 +87,9 @@ private fun PermissionRow(title: String, granted: Boolean, onEnable: () -> Unit)
         title = title,
         trailing = {
             if (granted) {
-                StatusChip(text = "Granted", color = AppTheme.colors.success)
+                StatusChip(text = str(R.string.ks_granted), color = AppTheme.colors.success)
             } else {
-                SetupActionButton("Turn on", onClick = onEnable)
+                SetupActionButton(str(R.string.ks_turn_on), onClick = onEnable)
             }
         },
         leadingIcon = if (granted) Icons.Filled.CheckCircle else null,

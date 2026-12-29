@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -20,8 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.location.MockLocationGuard
 import com.shahaabapps.shield.location.RingPermissions
 import com.shahaabapps.shield.ui.SetupActionButton
@@ -93,22 +96,23 @@ object SetupChecks {
 /** The Protection setup cards on Me, most important first (uninstall protection leads, as Watch Dog flags it in red). */
 enum class SetupArea { UNINSTALL, PHONE, BLOCKING, LOCATION, ALERTS, BATTERY }
 
-enum class PhoneProblem(val title: String, val subtitle: String, val action: String?, val intent: String?) {
+/** The words are resource ids, read when shown, so they follow the phone's language. */
+enum class PhoneProblem(@StringRes val title: Int, @StringRes val subtitle: Int, @StringRes val action: Int?, val intent: String?) {
     USB_DEBUGGING(
-        "USB debugging is on. Turn it off",
-        "A computer could switch Okiddo Kids off. Developer options → USB debugging",
-        "Open",
+        R.string.ks_usb_title,
+        R.string.ks_usb_line,
+        R.string.ks_open,
         Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
     ),
     CLOCK_CHANGED(
-        "The date or time was set by hand",
-        "Turn on automatic date and time",
-        "Open",
+        R.string.ks_clock_title,
+        R.string.ks_clock_line,
+        R.string.ks_open,
         Settings.ACTION_DATE_SETTINGS,
     ),
     FAKE_GPS(
-        "A fake-location app is being used",
-        "Uninstall it so your family sees where you really are",
+        R.string.ks_fake_gps_title,
+        R.string.ks_fake_gps_line,
         null,
         null,
     ),
@@ -126,19 +130,19 @@ fun PhoneChecksCard(modifier: Modifier = Modifier) {
     if (problems.isEmpty()) return
     CupertinoCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Text("Phone settings to fix", style = MaterialTheme.typography.titleMedium)
+            Text(str(R.string.ks_phone_settings_to_fix), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Your parent sees these too.",
+                str(R.string.ks_parent_sees_these),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AppTheme.colors.secondaryLabel,
             )
             problems.forEach { p ->
                 SetupRow(
-                    title = p.title,
-                    subtitle = p.subtitle,
+                    title = str(p.title),
+                    subtitle = str(p.subtitle),
                     trailing = if (p.action != null && p.intent != null) {
                         {
-                            SetupActionButton(p.action, onClick = {
+                            SetupActionButton(str(p.action), onClick = {
                                 runCatching {
                                     context.startActivity(Intent(p.intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                                 }.onFailure {

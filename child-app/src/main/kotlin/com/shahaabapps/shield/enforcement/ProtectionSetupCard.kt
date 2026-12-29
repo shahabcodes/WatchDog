@@ -19,8 +19,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.StatusChip
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.ui.SetupActionButton
 import com.shahaabapps.shield.ui.SetupRow
 
@@ -46,30 +48,36 @@ fun ProtectionSetupCard(
     CupertinoCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             if (adminActive) {
-                Text("Uninstall protection", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
-                StatusChip(text = "Active", color = AppTheme.colors.success)
+                Text(
+                    str(R.string.ks_uninstall_protection),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppTheme.colors.secondaryLabel,
+                )
+                StatusChip(text = str(R.string.ks_active), color = AppTheme.colors.success)
                 SetupRow(
-                    title = "Allow removal",
-                    subtitle = "Parent PIN required",
+                    title = str(R.string.ks_allow_removal),
+                    subtitle = str(R.string.ks_parent_pin_required),
                     trailing = {
-                        SetupActionButton("Enter PIN", onClick = {
+                        SetupActionButton(str(R.string.ks_enter_pin), onClick = {
                             context.startActivity(Intent(context, PinUnlockActivity::class.java))
                         })
                     },
                 )
             } else {
                 // Watch Dog's name for it ("Uninstall protection is off"); device admin is how.
-                Text("Uninstall protection", style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.ks_uninstall_protection), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Your parent turned this on. Turn on device admin so Okiddo Kids can't be removed.",
+                    str(R.string.ks_parent_turned_this_on),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )
                 SetupRow(
-                    title = "Turn on uninstall protection",
-                    subtitle = "Device admin",
+                    title = str(R.string.ks_turn_on_uninstall),
+                    subtitle = str(R.string.ks_device_admin),
                     leadingIcon = Icons.Filled.Lock,
-                    trailing = { SetupActionButton("Turn on", onClick = { context.startActivity(DeviceAdmin.addIntent(context)) }) },
+                    trailing = {
+                        SetupActionButton(str(R.string.ks_turn_on), onClick = { context.startActivity(DeviceAdmin.addIntent(context)) })
+                    },
                 )
             }
         }

@@ -1,27 +1,34 @@
 package com.shahaabapps.shield.enforcement
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -40,9 +48,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.shield.R
 
 /** The body once the ask is sent (it used to keep saying "You can ask them below"). */
@@ -54,12 +64,38 @@ private fun notNowMessage(): String = str(R.string.kw_your_parent_said_not_now)
 /** A second, optional ask on the block screen (supervised use, or removing set hours). */
 internal class SecondAsk(val title: String, val subtitle: String, val onClick: () -> Unit)
 
+// The closed screen's own colours: light paper whatever the app's appearance, night-blue only at bedtime.
+private val INK = Color(0xFF14213D)
+private val SECOND_INK = Color(0xFF5B6780)
+private val NIGHT_SECOND_INK = Color(0xFFC3D6FF)
+private val MAIN_BLUE = Color(0xFF2468EE)
+private val LINK_BLUE = Color(0xFF1B5BE0)
+private val PALE_BLUE = Color(0xFFE3EEFF)
+private val SOFT_BUTTON = Color(0xFFE9EFF8)
+private val NOT_NOW_PAPER = Color(0xFFFFE9E3)
+private val WAITING_DOT = Color(0xFFF9A01F)
+private val HEART = Color(0xFFE8513B)
+private val NIGHT_BADGE = Color(0xFF322F66)
+private val NIGHT_BADGE_INK = Color(0xFFB9ACFF)
+
+private val NIGHT_PAPER = listOf(Color(0xFF101B38), Color(0xFF1C2C5C), Color(0xFF2C4488))
+private val BLUE_PAPER = listOf(Color(0xFFDCEBFF), Color(0xFFF1F7FF), Color.White)
+private val CORAL_PAPER = listOf(Color(0xFFFFE9E3), Color(0xFFFFF6F3), Color.White)
+private val MINT_PAPER = listOf(Color(0xFFDDF7EF), Color(0xFFF3FCF9), Color.White)
+
+/** The page's colour only: night at bedtime, coral for a picture or a downloaded file, mint for a new app, blue otherwise. */
+private fun paperFor(variant: BlockVariant, reason: String): List<Color> = when {
+    variant == BlockVariant.BEDTIME -> NIGHT_PAPER
+    isPictureBlock(reason) || isInstallBlock(reason) -> CORAL_PAPER
+    reason.startsWith("This new app") -> MINT_PAPER
+    else -> BLUE_PAPER
+}
+
 @Composable
 internal fun BlockContent(
     variant: BlockVariant,
     label: String,
     reason: String,
-    dark: Boolean,
     /** When the parent last answered "Not now" (0 = not yet); resets the ask buttons. */
     notNowAt: Long,
     onAsk: () -> Unit,
@@ -76,32 +112,21 @@ internal fun BlockContent(
     face: (@Composable () -> Unit)? = null,
     /** Apps the child can open instead ("Still open for you"); the card stays away when empty. */
     stillOpen: List<OpenApp> = emptyList(),
+    /** The closed app, for its own picture beside the child's; blank (or not found) shows the plain icon. */
+    appPackage: String = "",
 ) {
-    val navy = Color(0xFF00133F)
-    val gold = Color(0xFFF5B83D)
+    // Bedtime is always night-blue; every other closed screen is light paper.
     val bedtime = variant == BlockVariant.BEDTIME
-    // Bedtime is always night-blue; the others follow Shield's light/dark setting.
-    val night = bedtime || dark
-    val bg = when {
-        bedtime -> navy
-        dark -> Color(0xFF080B14)
-        else -> Color(0xFFF3F6FC)
-    }
-    val fg = if (night) Color.White else navy
-    val sub = if (night) Color(0xFFC7D3F0) else Color(0xFF4A5878)
-    val halo = if (night) Color(0xFF0A2E80) else Color(0xFFE0EAFF)
-    val iconTint = if (night) gold else Color(0xFF1D4ED8)
-    // The main button and the Cancel link: blue on every screen, lighter at night so it reads on dark.
-    val button = if (night) Color(0xFF2563EB) else Color(0xFF1D4ED8)
-    val link = if (night) Color(0xFF8AB4FF) else Color(0xFF1D4ED8)
-    val secondBg = if (dark && !bedtime) Color(0xFF1E2C52) else Color(0xFFE0EAFF)
-    val secondFg = if (dark && !bedtime) Color.White else navy
+    val fg = if (bedtime) Color.White else INK
+    val sub = if (bedtime) NIGHT_SECOND_INK else SECOND_INK
     val icon: ImageVector = when (variant) {
         BlockVariant.TIMESUP -> Icons.Filled.Schedule
-        BlockVariant.BEDTIME -> Icons.Filled.Bedtime
-        BlockVariant.SCHOOL -> Icons.Filled.School
+        BlockVariant.BEDTIME -> Icons.Outlined.Bedtime
+        BlockVariant.SCHOOL -> Icons.Outlined.School
         BlockVariant.BLOCKED, BlockVariant.CLOSED_NOW -> Icons.Filled.Block
     }
+    // Bedtime and school show their own sign; an app that is closed shows the app.
+    val badgePackage = if (bedtime || variant == BlockVariant.SCHOOL) "" else appPackage
     val title = blockTitle(variant, label)
     val askLabel = askLabelFor(variant)
     var tapped by remember { mutableStateOf(false) }
@@ -113,151 +138,242 @@ internal fun BlockContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(bg)
-            .padding(24.dp),
+            .background(Brush.verticalGradient(paperFor(variant, reason)))
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize().weight(1f),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            if (face != null) {
-                // The child's own character, with what closed the app as a small badge.
-                Box(modifier = Modifier.size(136.dp)) {
-                    face()
+        // Everything but the way home, from the top down. On a short screen the picture gives way first.
+        Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
+                BlockHero(face, icon, badgePackage, bedtime, Modifier.weight(1f, fill = false))
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    title,
+                    color = fg,
+                    fontSize = 30.sp,
+                    fontWeight = OkWeight.PageTitle,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 34.sp,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+                Spacer(Modifier.height(9.dp))
+                Text(
+                    // "You can ask … below" is stale once the ask is sent.
+                    if (asked) waitingMessage() else blockMessage(variant, label, reason),
+                    color = sub,
+                    fontSize = 17.sp,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 24.sp,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+                Spacer(Modifier.height(20.dp))
+            }
+            if (notNowAt > 0L && !asked) {
+                NotNowCard()
+                Spacer(Modifier.height(9.dp))
+            }
+            if (asked) {
+                // A status, not a button: a dot and words, with Cancel as the only action.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(PALE_BLUE)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics(mergeDescendants = true) {},
+                    ) {
+                        Box(Modifier.padding(horizontal = 9.dp).size(13.dp).clip(CircleShape).background(WAITING_DOT))
+                        Spacer(Modifier.width(12.dp))
+                        Text(str(R.string.kw_sent_to_your_parent), color = INK, fontWeight = OkWeight.Title, fontSize = 16.sp)
+                    }
+                    if (onCancel != null) {
+                        Spacer(Modifier.width(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color.White)
+                                .clickable(role = Role.Button) {
+                                    tapped = false
+                                    onCancel()
+                                }
+                                .padding(horizontal = 15.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(str(R.string.kw_cancel_ask), color = INK, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        }
+                    }
+                }
+            } else if (canAsk) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 60.dp)
+                        .clip(RoundedCornerShape(21.dp))
+                        .background(MAIN_BLUE)
+                        .clickable { tapped = true; onAsk() }
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        askLabel,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                if (second != null) {
+                    Spacer(Modifier.height(9.dp))
+                    // Two lines: grows with the font instead of cutting the subtitle in half.
                     Box(
                         modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (night) Color(0xFF0A2E80) else Color.White)
-                            .border(2.dp, halo, RoundedCornerShape(16.dp)),
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(if (bedtime) Color.White.copy(alpha = 0.16f) else SOFT_BUTTON)
+                            .clickable { tapped = true; second.onClick() }
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(26.dp))
-                    }
-                }
-            } else {
-                Box(
-                    modifier = Modifier.size(128.dp).clip(CircleShape).background(halo),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(60.dp))
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-            Text(title, color = fg, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 30.sp)
-            Spacer(Modifier.height(10.dp))
-            Text(
-                // "You can ask … below" is stale once the ask is sent.
-                if (asked) waitingMessage() else blockMessage(variant, label, reason),
-                color = sub,
-                fontSize = 15.sp,
-                textAlign = TextAlign.Center,
-                lineHeight = 22.sp,
-            )
-            if (notNowAt > 0L && !asked) {
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    notNowMessage(),
-                    color = fg,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-        if (asked) {
-            // A status, not a button: a dot and words, with Cancel as the only action.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics(mergeDescendants = true) {},
-            ) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(gold))
-                Spacer(Modifier.width(10.dp))
-                Text(str(R.string.kw_sent_to_your_parent), color = fg, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            }
-            if (onCancel != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable(role = Role.Button) {
-                            tapped = false
-                            onCancel()
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(str(R.string.kw_cancel_ask), color = link, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                }
-            }
-        } else if (canAsk) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(button)
-                    .clickable { tapped = true; onAsk() }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    askLabel,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            if (second != null) {
-                Spacer(Modifier.height(10.dp))
-                // Two lines: grows with the font instead of cutting the subtitle in half.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(secondBg)
-                        .clickable { tapped = true; second.onClick() }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(second.title, color = secondFg, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
-                        Text(
-                            second.subtitle,
-                            color = if (dark && !bedtime) Color(0xFFC7D3F0) else Color(0xFF4A5878),
-                            fontSize = 12.sp,
-                            textAlign = TextAlign.Center,
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(second.title, color = fg, fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = TextAlign.Center)
+                            Text(second.subtitle, color = sub, fontSize = 13.sp, textAlign = TextAlign.Center)
+                        }
                     }
                 }
             }
+            // Only where there is room for it: on a short screen the title and the ask come first.
+            if (stillOpen.isNotEmpty() && LocalConfiguration.current.screenHeightDp >= ROOMY_HEIGHT_DP) {
+                Spacer(Modifier.height(18.dp))
+                StillOpenCard(stillOpen)
+            }
         }
-        // Only where there is room for it: on a short screen the title and the ask come first.
-        if (stillOpen.isNotEmpty() && LocalConfiguration.current.screenHeightDp >= ROOMY_HEIGHT_DP) {
-            Spacer(Modifier.height(12.dp))
-            StillOpenCard(stillOpen, night)
-        }
-        Spacer(Modifier.height(10.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .heightIn(min = 46.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .border(1.5.dp, if (night) Color(0xFF3A5AA8) else Color(0xFFD4DDF0), RoundedCornerShape(18.dp))
                 .clickable(onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) {
-            Text(str(R.string.kw_go_to_home_screen), color = fg, fontWeight = FontWeight.SemiBold)
+            Text(
+                str(R.string.kw_go_to_home_screen),
+                color = if (bedtime) Color.White else LINK_BLUE,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+            )
         }
-        Spacer(Modifier.height(8.dp))
     }
 }
+
+/**
+ * The child's picture in a white ring, with what is closed as a badge on its lower corner: the app's own picture,
+ * or the sign for bedtime and school. It is as big as the room it is given, up to [HERO_SIZE].
+ */
+@Composable
+private fun BlockHero(
+    face: (@Composable () -> Unit)?,
+    icon: ImageVector,
+    badgePackage: String,
+    night: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier.sizeIn(maxWidth = HERO_SIZE, maxHeight = HERO_SIZE).aspectRatio(1f)) {
+        val side = maxWidth
+        val scale = side / HERO_SIZE
+        // With too little room for a picture there is none: the title and the ask matter more.
+        if (side >= HERO_MIN_SIZE && face != null) {
+            Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.White.copy(alpha = 0.75f)).padding(6.dp * scale)) {
+                face()
+            }
+            HeroBadge(
+                icon = icon,
+                badgePackage = badgePackage,
+                night = night,
+                size = 82.dp * scale,
+                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 15.dp * scale, y = 7.dp * scale),
+            )
+        } else if (side >= HERO_MIN_SIZE) {
+            HeroBadge(icon, badgePackage, night, size = side * 0.6f, modifier = Modifier.align(Alignment.Center))
+        }
+    }
+}
+
+/** A rounded square with a white edge: the closed app's picture, or [icon] on pale blue. */
+@Composable
+private fun HeroBadge(icon: ImageVector, badgePackage: String, night: Boolean, size: Dp, modifier: Modifier = Modifier) {
+    val picture = rememberAppPicture(badgePackage)
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.33f))
+            .background(Color.White)
+            .padding(size * 0.06f),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (picture != null) {
+            Image(picture, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(size * 0.27f)))
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(size * 0.29f))
+                    .background(if (night) NIGHT_BADGE else PALE_BLUE),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = if (night) NIGHT_BADGE_INK else MAIN_BLUE,
+                    modifier = Modifier.fillMaxSize(0.56f),
+                )
+            }
+        }
+    }
+}
+
+/** The parent answered "Not now": a quiet pink note above the ask buttons, which work again. */
+@Composable
+private fun NotNowCard() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(NOT_NOW_PAPER)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(PALE_BLUE),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.Favorite, contentDescription = null, tint = HEART, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            notNowMessage(),
+            color = INK,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** The picture on a closed screen is this big where there is room for it. */
+private val HERO_SIZE = 180.dp
+
+/** Below this the picture is left out. */
+private val HERO_MIN_SIZE = 72.dp
 
 /** Screens at least this tall have room for "Still open for you" under the ask buttons. */
 private const val ROOMY_HEIGHT_DP = 700

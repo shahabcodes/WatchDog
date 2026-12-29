@@ -8,19 +8,27 @@ import com.shahaabapps.core.ui.text.AppText
 
 /**
  * Colours and sizes of the plain views drawn over blocked windows ([CoverViews],
- * [SettingsCover]); they match BlockActivity's Compose screen.
+ * [SettingsCover]); they match BlockActivity's Compose screen (BlockContent's colours).
  */
 internal object OverlayStyle {
-    val NAVY = 0xFF00133F.toInt()
-    val GOLD = 0xFFF5B83D.toInt()
+    /** Words on light paper. */
+    val INK = 0xFF14213D.toInt()
     val WHITE = 0xFFFFFFFF.toInt()
-    val LIGHT_BACKGROUND = 0xFFF3F6FC.toInt()
-    val MUTED_ON_DARK = 0xFFC7D3F0.toInt()
-    val MUTED_ON_LIGHT = 0xFF4A5878.toInt()
-    val BUTTON_ON_LIGHT = 0xFF1D4ED8.toInt()
+    val MUTED_ON_DARK = 0xFFC3D6FF.toInt()
+    val MUTED_ON_LIGHT = 0xFF5B6780.toInt()
 
-    /** Corner radius of the gold / blue button, in dp. */
+    /** The main button: the same blue with white words on light paper and at night. */
+    val BUTTON = 0xFF2468EE.toInt()
+
+    private val LIGHT_PAPER = intArrayOf(0xFFDCEBFF.toInt(), 0xFFF1F7FF.toInt(), WHITE)
+    private val NIGHT_PAPER = intArrayOf(0xFF101B38.toInt(), 0xFF1C2C5C.toInt(), 0xFF2C4488.toInt())
+
+    /** Corner radius of the blue button, in dp. */
     const val BUTTON_RADIUS_DP = 18
+
+    /** The page behind a cover, as on the block screen: pale blue fading to white, or night-blue at bedtime. Opaque. */
+    fun paper(night: Boolean) =
+        GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, if (night) NIGHT_PAPER else LIGHT_PAPER)
 
     /** [dp] density-independent pixels in pixels on this screen. */
     fun Context.px(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()

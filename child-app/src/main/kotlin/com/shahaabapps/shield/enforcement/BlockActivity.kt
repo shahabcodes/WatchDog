@@ -25,7 +25,6 @@ import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.kid.KidFace
 import com.shahaabapps.shield.feature.kid.KidPicture
 import com.shahaabapps.shield.ui.SystemBarIcons
-import com.shahaabapps.shield.ui.isAppDark
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -75,14 +74,13 @@ class BlockActivity : ComponentActivity() {
             val themeMode = runCatching { ThemeMode.valueOf(themeName) }.getOrDefault(ThemeMode.SYSTEM)
             AppTheme(themeMode = themeMode) {
                 LighthouseType {
-                    val dark = isAppDark
+                    // The closed screen is light paper in either appearance; only bedtime is night-blue.
                     val bedtime = variant == BlockVariant.BEDTIME
-                    SystemBarIcons(lightBackground = !dark && !bedtime)
+                    SystemBarIcons(lightBackground = !bedtime)
                     BlockContent(
                         variant = variant,
                         label = label,
                         reason = reason,
-                        dark = dark,
                         notNowAt = notNowAt,
                         // Nothing to ask for after a picture: the app opens again by itself.
                         canAsk = !isPictureBlock(reason),
@@ -92,6 +90,7 @@ class BlockActivity : ComponentActivity() {
                         second = second,
                         onDismiss = ::goHome,
                         stillOpen = stillOpen,
+                        appPackage = pkg,
                         face = if (childKey != null && character != null) {
                             { KidFace(childKey, character) }
                         } else {

@@ -50,7 +50,7 @@ internal class CoverViews(
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(if (cover.dark) OverlayStyle.NAVY else OverlayStyle.LIGHT_BACKGROUND)
+            background = OverlayStyle.paper(cover.dark)
             setPadding(dp(PADDING_H_DP), dp(PADDING_V_DP), dp(PADDING_H_DP), dp(PADDING_V_DP))
             // Swallow every touch so the app underneath can't be used.
             isClickable = true
@@ -74,7 +74,7 @@ internal class CoverViews(
 
     private fun titleView(cover: Cover, compact: Boolean) = TextView(context).apply {
         text = cover.title
-        setTextColor(if (cover.dark) OverlayStyle.WHITE else OverlayStyle.NAVY)
+        setTextColor(if (cover.dark) OverlayStyle.WHITE else OverlayStyle.INK)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) COMPACT_TITLE_SP else TITLE_SP)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
@@ -94,12 +94,12 @@ internal class CoverViews(
 
     private fun askButton(cover: Cover, askLabel: String) = TextView(context).apply {
         text = askLabel
-        setTextColor(if (cover.dark) OverlayStyle.NAVY else OverlayStyle.WHITE)
+        setTextColor(OverlayStyle.WHITE)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, BUTTON_SP)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
         setPadding(dp(BUTTON_PADDING_H_DP), dp(BUTTON_PADDING_V_DP), dp(BUTTON_PADDING_H_DP), dp(BUTTON_PADDING_V_DP))
-        background = context.buttonBackground(if (cover.dark) OverlayStyle.GOLD else OverlayStyle.BUTTON_ON_LIGHT)
+        background = context.buttonBackground(OverlayStyle.BUTTON)
         setOnClickListener {
             isEnabled = false
             text = str(R.string.kw_cover_ask_sent)

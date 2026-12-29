@@ -19,12 +19,12 @@ import com.shahaabapps.shield.enforcement.OverlayStyle.px
 internal object SettingsCover {
 
     private const val PADDING_DP = 24
-    private const val MESSAGE_TOP_PADDING_DP = 8
+    private const val MESSAGE_TOP_PADDING_DP = 9
     private const val BUTTON_TOP_MARGIN_DP = 20
     private const val BUTTON_PADDING_H_DP = 20
     private const val BUTTON_PADDING_V_DP = 12
-    private const val TITLE_SP = 20f
-    private const val BODY_SP = 14f
+    private const val TITLE_SP = 30f
+    private const val BODY_SP = 17f
 
     fun params() = WindowManager.LayoutParams(
         WindowManager.LayoutParams.MATCH_PARENT,
@@ -47,7 +47,7 @@ internal object SettingsCover {
         val root = LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(OverlayStyle.NAVY)
+            background = OverlayStyle.paper(night = false)
             val padding = service.px(PADDING_DP)
             setPadding(padding, padding, padding, padding)
             isClickable = true
@@ -56,7 +56,7 @@ internal object SettingsCover {
         root.addView(
             TextView(service).apply {
                 text = str(R.string.kw_settings_locked_title, label)
-                setTextColor(OverlayStyle.WHITE)
+                setTextColor(OverlayStyle.INK)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
@@ -65,7 +65,7 @@ internal object SettingsCover {
         root.addView(
             TextView(service).apply {
                 text = str(R.string.kw_settings_locked_message)
-                setTextColor(OverlayStyle.MUTED_ON_DARK)
+                setTextColor(OverlayStyle.MUTED_ON_LIGHT)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_SP)
                 gravity = Gravity.CENTER
                 setPadding(0, service.px(MESSAGE_TOP_PADDING_DP), 0, 0)
@@ -83,14 +83,14 @@ internal object SettingsCover {
 
     private fun homeButton(service: AccessibilityService) = TextView(service).apply {
         text = str(R.string.kw_settings_locked_home)
-        setTextColor(OverlayStyle.NAVY)
+        setTextColor(OverlayStyle.WHITE)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_SP)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
         val h = service.px(BUTTON_PADDING_H_DP)
         val v = service.px(BUTTON_PADDING_V_DP)
         setPadding(h, v, h, v)
-        background = service.buttonBackground(OverlayStyle.GOLD)
+        background = service.buttonBackground(OverlayStyle.BUTTON)
         setOnClickListener { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) }
     }
 }

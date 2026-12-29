@@ -21,6 +21,9 @@ internal sealed interface FindTarget {
 
     /** The Map on the child's day, ready to be replayed. */
     data object Replay : FindTarget
+
+    /** Quick setup itself, for the child chosen on the search page. */
+    data object QuickSetup : FindTarget
 }
 
 /** What "Do it now" can do without leaving the search page: the four things Home's quick actions do. */
@@ -175,6 +178,11 @@ internal fun findItems(name: String, closed: Boolean = false): List<FindItem> {
             OkIcons.Trash, str(R.string.find_delete_account), settings,
             FindTarget.Page("deleteAccount"), "remove erase close delete account",
         ),
+        // Last, so it never stands before a page found by the same word.
+        FindItem(
+            OkIcons.Tour, str(R.string.p_quick_setup), str(R.string.py_ready_made_rules_in_one_minute),
+            FindTarget.QuickSetup, "quick setup four answers age",
+        ),
     )
 }
 
@@ -183,14 +191,14 @@ internal class FindNow(val icon: ImageVector, val title: String, val target: Fin
 
 /**
  * What is done most, for the child called [name]. Time, closing, ringing and the screen open
- * Home's own sheet for that; the rest open their page. While that child's apps are [closed],
- * the second tile opens them again.
+ * Home's own sheet for that; the rest open their page, and Quick setup opens Quick setup itself.
+ * While that child's apps are [closed], the second tile opens them again.
  */
 internal fun findNow(name: String, closed: Boolean = false): List<FindNow> =
     findActions(name, closed).filter { it.target is FindTarget.Do }.map { FindNow(it.icon, it.title, it.target) } + listOf(
         FindNow(OkIcons.Pin, str(R.string.py_where_is_x, name), FindTarget.ChildTab("map")),
         FindNow(OkIcons.Route, str(R.string.py_replay_the_day), FindTarget.Replay),
-        FindNow(OkIcons.Tour, str(R.string.p_quick_setup), FindTarget.ChildTab("overview")),
+        FindNow(OkIcons.Tour, str(R.string.p_quick_setup), FindTarget.QuickSetup),
     )
 
 private val ARABIC_MARKS = Regex("[\u064B-\u0652\u0640]")

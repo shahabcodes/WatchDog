@@ -99,4 +99,17 @@ class KidHomeTopTest {
         assertNull(KidPicture.characterNamed("NOBODY"))
         assertNull(KidPicture.characterNamed(null))
     }
+
+    @Test
+    fun aStoredColourIsReadBackAndAnUnknownOneIsIgnored() {
+        assertEquals(com.shahaabapps.core.ui.theme.ChildColor.GREEN, KidPicture.colourNamed("GREEN"))
+        assertNull(KidPicture.colourNamed("NO_SUCH_COLOUR"))
+        assertNull(KidPicture.colourNamed(null))
+    }
+
+    @Test
+    fun everyColourHasItsOwnSwatch() {
+        val colours = com.shahaabapps.core.ui.theme.ChildColor.entries
+        assertEquals(colours.size, colours.map { swatchStrong(it) }.toSet().size)
+    }
 }

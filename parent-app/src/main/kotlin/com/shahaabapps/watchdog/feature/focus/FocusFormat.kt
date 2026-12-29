@@ -61,6 +61,35 @@ internal fun switchedOn(window: FocusWindow, defaults: FocusWindow): FocusWindow
     }
 }
 
+/** A window made longer than this by one move of an end is taken as that end passing the other. */
+internal const val PUSH_MINUTES = 18 * MINUTES_PER_HOUR
+
+/** An end moved by no more than this is a small step: it may lengthen an already long window. */
+private const val SMALL_MOVE_MINUTES = 3 * MINUTES_PER_HOUR
+
+/** The gap left when one end pushes the other along. */
+private const val PUSHED_GAP_MINUTES = 30
+
+/**
+ * A window's two ends after one of them is set to [minute] in "Custom". Moving
+ * an end onto or past the other pushes the other along, half an hour away, so
+ * the two are never the same time and a window never turns into nearly the
+ * whole day by one move. Returns the start and the end.
+ */
+internal fun pushedEnds(start: Int, end: Int, startMoved: Boolean, minute: Int): Pair<Int, Int> {
+    val next = if (startMoved) minute to end else start to minute
+    val length = Math.floorMod(next.second - next.first, MINUTES_PER_DAY)
+    val was = Math.floorMod(end - start, MINUTES_PER_DAY)
+    val half = MINUTES_PER_DAY / 2
+    val moved = kotlin.math.abs(Math.floorMod(minute - (if (startMoved) start else end) + half, MINUTES_PER_DAY) - half)
+    val past = length == 0 || (length > PUSH_MINUTES && !(was > PUSH_MINUTES && moved <= SMALL_MOVE_MINUTES))
+    return when {
+        !past -> next
+        startMoved -> minute to Math.floorMod(minute + PUSHED_GAP_MINUTES, MINUTES_PER_DAY)
+        else -> Math.floorMod(minute - PUSHED_GAP_MINUTES, MINUTES_PER_DAY) to minute
+    }
+}
+
 /** [weekend] is the two days chosen in Settings (1 = Monday). */
 internal fun daysSummary(days: Set<Int>, weekend: Set<Int> = AppLook.weekendDays()): String = when {
     days.size == DAYS_PER_WEEK -> str(R.string.p_every_day)

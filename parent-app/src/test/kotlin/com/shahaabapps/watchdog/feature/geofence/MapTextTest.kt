@@ -151,6 +151,13 @@ class MapTextTest {
         assertEquals("At Main St", momentHeadline(stops, 65 * min))
         assertEquals("Stop", momentHeadline(stops, 92 * min))
         assertEquals("At School", momentHeadline(stops, 130 * min))
+        // Looking back, a way that ended at a saved place names it; one that ended anywhere else does not.
+        assertEquals("On the way to School", momentHeadline(stops, 100 * min))
+        assertEquals("On the way", momentHeadline(stops, 80 * min))
+        val back = listOf(item(0, 30 * min, place = "School"), item(60 * min, 90 * min, place = "Home"))
+        assertEquals("On the way home", momentHeadline(back, 45 * min))
+        // After the last stop nothing says where the way leads.
+        assertEquals("On the way", momentHeadline(back, 100 * min))
     }
 
     @Test

@@ -44,7 +44,8 @@ import kotlin.math.roundToInt
 private class RibbonInk(val track: Color, val way: Color, val stay: Color, val ink: Color, val edge: Color)
 
 /**
- * The day as one strip (prototype "Replay the day"): a block for every stay, a
+ * The day as one strip (prototype "Replay the day"): a block for every stay, in
+ * the colour of its saved place ([placeTone]) with that place's picture on it, a
  * thin line for the way between two stays, and a handle at the playback moment:
  * the child's face ([faceKey]), or a plain knob until the child is known.
  * Tap or drag it to go to that moment. Time always runs left to right, also in
@@ -104,7 +105,7 @@ private fun StayIcons(spans: List<StopSpan>, width: Dp) {
         Icon(
             PlaceIcons.forKey(span.icon),
             contentDescription = null,
-            tint = AppTheme.colors.onAccent,
+            tint = Color.White,
             modifier = Modifier
                 .offset(x = width * ((span.from + span.to) / 2f) - StayIcon / 2, y = HandleRoom + (TrackHeight - StayIcon) / 2)
                 .size(StayIcon),
@@ -162,7 +163,8 @@ private fun DrawScope.drawTrack(spans: List<StopSpan>, ink: RibbonInk) {
         val width = ((span.to - span.from) * size.width).coerceAtLeast(least)
         val left = (span.from * size.width).coerceAtMost(size.width - width)
         drawRoundRect(
-            color = if (span.saved) ink.stay else ink.stay.copy(alpha = UNSAVED_ALPHA),
+            // Each saved place in its own colour; a stay anywhere else in the strip's quiet grey-blue.
+            color = span.tone?.let(::toneColor) ?: UNSAVED_STAY,
             topLeft = Offset(left, top + inset),
             size = Size(width, height - inset * 2f),
             cornerRadius = CornerRadius(StayRadius.toPx()),
@@ -211,5 +213,19 @@ private val KnobRing = 3.dp
 private val FaceSize = 44.dp
 private val FaceRing = 3.dp
 
-/** A stay somewhere that isn't a saved place is drawn fainter. */
-private const val UNSAVED_ALPHA = 0.45f
+/** A stay somewhere that isn't a saved place (prototype `#A9BBD6`). */
+private val UNSAVED_STAY = Color(0xFFA9BBD6)
+
+/** The design's colour for each tone a saved place can have. */
+private val TONE_COLORS = mapOf(
+    PlaceTone.BLUE to Color(0xFF2F7BFF),
+    PlaceTone.AMBER to Color(0xFFFFB01F),
+    PlaceTone.GREEN to Color(0xFF19B98A),
+    PlaceTone.CORAL to Color(0xFFFF6B57),
+    PlaceTone.VIOLET to Color(0xFF7560EC),
+    PlaceTone.PINK to Color(0xFFDC3F7E),
+    PlaceTone.TEAL to Color(0xFF0FA3B1),
+    PlaceTone.ORANGE to Color(0xFFF08A24),
+)
+
+private fun toneColor(tone: PlaceTone): Color = TONE_COLORS.getValue(tone)

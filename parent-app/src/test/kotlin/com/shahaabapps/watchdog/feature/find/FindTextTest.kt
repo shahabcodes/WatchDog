@@ -84,6 +84,9 @@ class FindTextTest {
             tiles.mapNotNull { (it.target as? FindTarget.Do)?.action },
         )
         assertEquals(FindTarget.Replay, tiles.first { it.title == "Replay the day" }.target)
+        // Quick setup opens Quick setup itself, from the tile and by its name.
+        assertEquals(FindTarget.QuickSetup, tiles.last().target)
+        assertEquals(FindTarget.QuickSetup, hunt("quick setup", items).first().target)
     }
 
     @Test

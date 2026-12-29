@@ -24,5 +24,12 @@ class InboxTextTest {
         assertTrue(InboxFilter.ASKS.shows(answered))
         assertFalse(InboxFilter.BLOCKED.shows(answered))
         assertFalse(InboxFilter.ARRIVALS.shows(answered))
+        // "Alerts" is what needs a look now: no row of the history, and no ask, shows under it.
+        assertFalse(InboxFilter.ALERTS.shows(answered))
+        assertTrue(InboxFilter.ALERTS.showsNotices)
+        assertTrue(InboxFilter.ALL.showsNotices)
+        assertFalse(InboxFilter.ASKS.showsNotices)
+        assertFalse(InboxFilter.ALERTS.showsAsks)
+        assertTrue(InboxFilter.ASKS.showsAsks)
     }
 }

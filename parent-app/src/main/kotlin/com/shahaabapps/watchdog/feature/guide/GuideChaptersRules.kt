@@ -36,10 +36,11 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "phone for 14."),
             step("Time a day", "Tap \"15m\", \"30m\", \"1h\", \"2h\" or \"3h\" as the most time per day, \"No limit\", or \"Other…\" " +
                 "for any other time."),
-            step("Times", "Tap \"Times\" and choose \"Only allow during\" or \"Block during\", then tap " +
-                "\"Add times\" to add a window, which starts as 8:00 AM – 11:00 AM. Tap a time to change " +
-                "it, or X to remove the window, then tap \"Done\". With \"Only allow during\" the app " +
-                "works only inside these windows; with \"Block during\" it's off inside them."),
+            step("Hours", "Tap \"Hours\". Under \"Half hours\" the day is a row of bars: slide over them to open " +
+                "hours, and over open hours to close them, or tap a ready-made time such as \"All day\". Under " +
+                "\"Custom\" tap \"Add a time\" for exact minutes and days: tap \"From\" or \"To\" to turn its " +
+                "wheels, pick its days, or X to remove it. The app works only in the open hours. Each change is " +
+                "saved at once."),
             step("No floating player", "Turn this on to stop the app playing in a small window over other apps " +
                 "(picture-in-picture). Okiddo Kids closes that window; the app itself still opens full screen."),
             step("Check pictures", "Turn this on for apps where your child can come across pictures, such as a browser. " +

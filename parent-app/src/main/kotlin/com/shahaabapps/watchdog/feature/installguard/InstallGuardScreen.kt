@@ -86,6 +86,8 @@ fun InstallGuardContent(
     onEnabled: (Boolean) -> Unit,
     onAllowlist: (Boolean) -> Unit,
     onToggle: (String, Boolean) -> Unit,
+    /** Said under the lead when the page is for every child at once: who it is for, and when their lists differ. */
+    note: String? = null,
 ) {
     var query by remember { mutableStateOf("") }
     // The picked apps come first, as the design lists them.
@@ -151,6 +153,16 @@ fun InstallGuardContent(
                     color = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
+            }
+            if (note != null) {
+                item(key = "who") {
+                    Text(
+                        note,
+                        style = OkType.body,
+                        color = AppTheme.colors.secondaryLabel,
+                        modifier = Modifier.padding(horizontal = Spacing.lg).padding(top = Spacing.sm),
+                    )
+                }
             }
             if (!loaded) {
                 // Not read yet: no switch is drawn, so none is shown off before its time.

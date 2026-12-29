@@ -90,7 +90,7 @@ class RulePageTest {
         compose.onNodeWithText("YouTube: 1 hour a day, not from 9 pm to 7 am, no floating video.").assertIsDisplayed()
         toggle("Open").assertIsOn()
         compose.onNodeWithText("1 h").assertIsSelected()
-        compose.onNodeWithText("Not after 9 pm").assertIsDisplayed()
+        compose.onNodeWithText("Closed 9 PM to 7 AM").assertIsDisplayed()
         compose.onNodeWithText("No floating video").assertIsDisplayed()
         // The four switches are folded away until their row is opened.
         compose.onNodeWithText("No private tabs").assertDoesNotExist()
@@ -189,17 +189,17 @@ class RulePageTest {
     }
 
     @Test
-    fun timesSaveOnlyOnDone() {
+    fun aTimeAddedUnderCustomSavesAtOnceAsOpenHoursOnEveryDay() {
         show(ready())
         compose.onNodeWithText("Open all day").assertIsDisplayed()
         tile("Hours").performClick()
-        compose.onNodeWithText("Block during").performScrollTo().performClick()
-        compose.onNodeWithText("Add times").performScrollTo().performClick()
-        assertTrue(saved.isEmpty())
-        compose.onNodeWithText("Done").performScrollTo().performClick()
-        assertEquals(listOf(NEW_WINDOW), saved.single().windows)
-        assertEquals(true, saved.single().scheduleBlocks)
-        compose.onNodeWithText("Not 8 am – 11 am").assertIsDisplayed()
+        compose.onNodeWithText("Custom").performScrollTo().performClick()
+        compose.onNodeWithText("Add a time").performScrollTo().performClick()
+        // The first time is 3 PM to 8 PM, every day, saved as open hours.
+        assertEquals(listOf(15 * 60 to 20 * 60), saved.single().windows)
+        assertEquals(false, saved.single().scheduleBlocks)
+        assertTrue(saved.single().everyDay)
+        compose.onNodeWithText("Add another time").performScrollTo().assertIsDisplayed()
     }
 
     @Test

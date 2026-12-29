@@ -122,7 +122,25 @@ class PlaybackTest {
             placeName = "Home",
             placeIcon = "home",
         )
-        assertEquals(listOf(StopSpan(0f, 0.5f, saved = true, icon = "home")), stopSpans(listOf(home), 0, 1_000))
+        assertEquals(
+            listOf(StopSpan(0f, 0.5f, saved = true, icon = "home", tone = PlaceTone.BLUE)),
+            stopSpans(listOf(home), 0, 1_000),
+        )
+        // A stay at no saved place has no colour of its own.
+        val street = home.copy(placeName = null, placeIcon = null, address = "Main St")
+        assertEquals(listOf(StopSpan(0f, 0.5f, saved = false)), stopSpans(listOf(street), 0, 1_000))
+    }
+
+    @Test
+    fun `each saved place keeps one colour on the strip`() {
+        assertEquals(PlaceTone.BLUE, placeTone("Our house", "home"))
+        assertEquals(PlaceTone.BLUE, placeTone(" Home ", "place"))
+        assertEquals(PlaceTone.AMBER, placeTone("Oak Primary", "school"))
+        assertEquals(PlaceTone.GREEN, placeTone("Football", "park"))
+        // Any other place: one of the remaining colours, the same whenever it is drawn and however it is typed.
+        val other = placeTone("Grandma's", "friends")
+        assertEquals(other, placeTone(" grandma's ", "place"))
+        assertFalse(other in setOf(PlaceTone.BLUE, PlaceTone.AMBER, PlaceTone.GREEN))
     }
 
     @Test

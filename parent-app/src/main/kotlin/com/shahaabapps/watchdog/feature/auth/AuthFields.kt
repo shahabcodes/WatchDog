@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -205,6 +206,22 @@ internal fun BrandMark(size: Dp, modifier: Modifier = Modifier, eyesClosed: Bool
         }
     }
 }
+
+/**
+ * The mark, small, on the strip of sky that is left while the keyboard is up, clear of the sheet
+ * that rides [sheetOverlap] over it: there too it shuts its eyes while a hidden password is typed.
+ */
+@Composable
+internal fun BoxScope.TypingMark(eyesClosed: Boolean, sheetOverlap: Dp) {
+    BrandMark(
+        size = TYPING_MARK,
+        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = sheetOverlap + TYPING_MARK_GAP),
+        eyesClosed = eyesClosed,
+    )
+}
+
+private val TYPING_MARK = 56.dp
+private val TYPING_MARK_GAP = 4.dp
 
 /** The title at the top of a sheet: 29 sp. */
 @Composable

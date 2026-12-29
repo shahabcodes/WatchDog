@@ -63,6 +63,10 @@ fun UsageScreen(
     val child by viewModel.child.collectAsStateWithLifecycle()
     val hoursAsks by viewModel.hoursAsks.collectAsStateWithLifecycle()
     val shotsByApp by viewModel.shotsTodayByApp.collectAsStateWithLifecycle()
+    // Bedtime and school time, for the ready-made hours on an app's page.
+    val restModel: HoursRestViewModel = hiltViewModel()
+    LaunchedEffect(selectedChildId) { restModel.show(selectedChildId) }
+    val rest by restModel.rest.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val pageNotice = ruleNotices(viewModel, snackbarHostState)
 
@@ -128,6 +132,7 @@ fun UsageScreen(
                         name = child?.name ?: str(R.string.p_your_child),
                         key = child?.kidKey,
                         shotsToday = shotsByApp?.let { counts -> packageName?.let { counts[it] ?: 0 } },
+                        rest = rest,
                     ),
                     hoursAsk = (current as? RulePageState.Ready)?.let { ready ->
                         hoursAsks[packageName]?.takeIf { ready.rule?.schedule?.isNotEmpty() == true || ready.rule?.hasPhoneHours == true }

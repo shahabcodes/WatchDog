@@ -139,7 +139,14 @@ internal fun ManageChildrenScreen(
     }
 
     parentsDialog?.let { pd ->
-        ParentsDialog(pd, myUid = viewModel.myUid, onRemove = viewModel::requestRemoval, onDismiss = viewModel::closeParents)
+        val family by viewModel.familyParents.state.collectAsStateWithLifecycle()
+        ParentsDialog(
+            state = pd,
+            myUid = viewModel.myUid,
+            familyUids = family.orEmpty().map { it.uid },
+            onRemove = viewModel::requestRemoval,
+            onDismiss = viewModel::closeParents,
+        )
     }
 
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -237,6 +244,11 @@ internal fun ManageChildrenScreen(
                 first = open.childId == children.first().childId,
                 device = device,
                 deviceLine = deviceStateLine(online, open.device.batteryPercent, open.device.lastSeenMillis, now),
+                // The date of birth typed when Okiddo Kids was set up; a child's second device may be the one that has it.
+                age = ageInYears(
+                    open.profile.dateOfBirthMillis ?: kid?.phones?.firstNotNullOfOrNull { it.profile.dateOfBirthMillis },
+                    now,
+                ),
             ),
             onBack = { openId = null },
             actions = ChildPageActions(

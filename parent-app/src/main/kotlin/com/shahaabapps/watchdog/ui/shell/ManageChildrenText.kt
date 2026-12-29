@@ -1,10 +1,15 @@
 package com.shahaabapps.watchdog.ui.shell
 
+import com.shahaabapps.core.ui.components.GrownUpCharacter
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.FamilyParent
 import com.shahaabapps.watchdog.feature.overview.relativeTime
 import com.shahaabapps.watchdog.util.MINUTE_MS
+import java.time.Instant
+import java.time.Period
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 /** Plain text and checks for the Children screen. */
 
@@ -58,14 +63,51 @@ internal fun parentLines(
     open: (String) -> Unit,
     openMe: (() -> Unit)? = null,
 ): List<ParentLine> =
-    parents.map { p ->
+    parents.zip(parentCharacters(parents.map { it.uid })) { p, character ->
         val names = p.phones.mapNotNull(nameOf).distinct()
         val whose = if (names.isEmpty()) "" else str(R.string.family_parent_of, joinNames(names))
         when {
-            p.me -> ParentLine(str(R.string.family_you), p.email, openMe)
-            else -> ParentLine(p.email.ifBlank { str(R.string.p_a_parent_account) }, whose) { open(p.phones.first()) }
+            p.me -> ParentLine(str(R.string.family_you), p.email, openMe, character)
+            else -> ParentLine(p.email.ifBlank { str(R.string.p_a_parent_account) }, whose, { open(p.phones.first()) }, character)
         }
     }
+
+/**
+ * The grown-up each parent is drawn as, in the order of [uids] (you first). No parent chooses one and
+ * none is stored: it follows from the account, so a parent keeps theirs every time the page opens.
+ * Two parents whose accounts lead to the same one are told apart: the later one takes the next that
+ * is free. With more parents than characters some are shared.
+ */
+internal fun parentCharacters(uids: List<String>): List<GrownUpCharacter> {
+    val all = GrownUpCharacter.entries
+    val taken = mutableSetOf<GrownUpCharacter>()
+    return uids.map { uid ->
+        val own = uid.hashCode().mod(all.size)
+        val pick = all.indices.map { all[(own + it) % all.size] }.firstOrNull { it !in taken } ?: all[own]
+        taken += pick
+        pick
+    }
+}
+
+/** The oldest age a date of birth is read as; anything past it is a mistyped year. */
+private const val OLDEST_AGE = 120
+
+/**
+ * Whole years from a date of birth to today, or null when there is none or it is not a real age
+ * (in the future, or longer ago than anyone lives). [bornMillis] is the start of that day in UTC, as
+ * the date picker on the child's phone stores it; today is the day it is in [zone].
+ */
+internal fun ageInYears(bornMillis: Long?, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Int? {
+    if (bornMillis == null) return null
+    val born = Instant.ofEpochMilli(bornMillis).atZone(ZoneOffset.UTC).toLocalDate()
+    val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+    if (born.isAfter(today)) return null
+    return Period.between(born, today).years.takeIf { it <= OLDEST_AGE }
+}
+
+/** The name at the top of a child's page: "Leo, 12" once their age is known, else the name alone. */
+internal fun childHeadTitle(name: String, age: Int?): String =
+    if (age == null) name else str(R.string.pf_x_comma_age_x, name, age)
 
 /** "Emma", "Emma and Leo", "Emma, Leo and Max". */
 internal fun joinNames(names: List<String>): String = when (names.size) {

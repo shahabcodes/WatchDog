@@ -138,7 +138,14 @@ fun AuthScreen(
         ) {
             SignUpStep(state, viewModel, step, agreed, onAgreed = { agreed = it }, onStep = { step = it })
         }
-        else -> AuthStage(SKY, back, modifier, sky = { StageMark(eyesClosed = hiding) }) {
+        else -> AuthStage(
+            SKY,
+            back,
+            modifier,
+            // With the keyboard up the sky is a strip: the mark stays on it, small, so its closed eyes are still seen.
+            typingSky = { TypingMark(eyesClosed = hiding, sheetOverlap = SHEET_OVERLAP) },
+            sky = { StageMark(eyesClosed = hiding) },
+        ) {
             SignInForm(state, viewModel, onHiding = { hiding = it })
         }
     }
@@ -147,7 +154,7 @@ fun AuthScreen(
 /**
  * A signed-out page: the sky with a round back button and whatever sits on it,
  * and the sheet that rides up over its bottom edge. The sky folds away while
- * the keyboard is up so the form has room.
+ * the keyboard is up so the form has room; [typingSky] is what stays on the strip that is left.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -156,6 +163,7 @@ private fun AuthStage(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     centered: Boolean = false,
+    typingSky: (@Composable BoxScope.() -> Unit)? = null,
     sky: @Composable BoxScope.() -> Unit,
     sheet: @Composable ColumnScope.() -> Unit,
 ) {
@@ -164,7 +172,7 @@ private fun AuthStage(
     val tall by animateDpAsState(if (typing) statusBar + SKY_TYPING else skyHeight, label = "authSky")
     Box(modifier.fillMaxSize().background(AUTH_PAGE).imePadding()) {
         Box(Modifier.fillMaxWidth().height(tall).authSky(AppTheme.colors.dark)) {
-            if (!typing) sky()
+            if (!typing) sky() else typingSky?.invoke(this)
             OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
         }
         Column(

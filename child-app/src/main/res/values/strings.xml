@@ -561,4 +561,11 @@
     <string name="kv_text_normal">Normal</string>
     <string name="kv_text_large">Large</string>
     <string name="kv_language_note">Auto follows the phone.</string>
+    <string name="kf_my_colour">My colour</string>
+    <string name="kf_colour_x">Colour %1$s</string>
+    <string name="kf_x_evenings_in_a_row_ready_for_bed">%1$s evenings in a row, ready for bed on time</string>
+    <string name="kf_one_evening_ready_for_bed_on_time">1 evening, ready for bed on time</string>
+    <string name="kf_no_evenings_in_a_row_yet">No evenings in a row yet</string>
+    <string name="kf_one_star_for_each">One star for each.</string>
+    <string name="kf_one_star_for_each_evening">One star for each evening you are ready for bed on time.</string>
 </resources>

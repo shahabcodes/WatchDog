@@ -199,18 +199,30 @@ private fun Whereabouts.atNoSavedPlace(): Boolean = known && place == null && !h
 
 /**
  * The replay's headline (prototype "On the way to football" / "Home"): the stop
- * the moment [tMs] falls in, or that they were on the way between two.
+ * the moment [tMs] falls in, or that they were on the way between two. Looking
+ * back, the way's end is known: it is the next stop of that day, and when that
+ * is a saved place the headline names it ("On the way to School", "On the way
+ * home"). A way with no stop after it yet, or one that ends at no saved place,
+ * stays "On the way": where a child is heading is not known before they arrive.
  */
 internal fun momentHeadline(stops: List<TravelStopItem>, tMs: Long): String {
     val at = stops.firstOrNull { !it.current && tMs in it.stop.arrivalMillis..it.stop.departureMillis }
         ?: stops.firstOrNull { it.current && tMs >= it.stop.arrivalMillis }
     val place = at?.placeName ?: at?.address
     return when {
-        at == null -> str(R.string.py_on_the_way)
+        at == null -> wayHeadline(stops, tMs)
         place == null -> str(R.string.p_stop)
         isHomePlace(place, at.placeIcon.orEmpty()) -> str(R.string.p_home)
         else -> str(R.string.p_at_x, place)
     }
+}
+
+/** "On the way to School" for a way that ended at a saved place; "On the way" for any other. */
+private fun wayHeadline(stops: List<TravelStopItem>, tMs: Long): String {
+    val next = stops.filter { it.stop.arrivalMillis > tMs }.minByOrNull { it.stop.arrivalMillis }
+    val saved = next?.placeName?.ifBlank { null } ?: return str(R.string.py_on_the_way)
+    val home = isHomePlace(saved, next?.placeIcon.orEmpty())
+    return if (home) str(R.string.ph_on_the_way_home) else str(R.string.ph_on_the_way_to_x, saved)
 }
 
 /**

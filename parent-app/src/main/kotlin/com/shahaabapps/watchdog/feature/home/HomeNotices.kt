@@ -96,14 +96,19 @@ internal data class DeviceGap(val kidName: String, val phoneId: String, val phon
  * which one to pick up.
  */
 internal fun firstGap(kids: List<HomeKid>, live: Map<String, HomeLive>): DeviceGap? =
-    kids.firstNotNullOfOrNull { kid ->
-        kid.phones.sortedByDescending { it.id == kid.phoneId }.firstNotNullOfOrNull { phone ->
-            val perms = kid.permissions[phone.id] ?: return@firstNotNullOfOrNull null
-            val l = live[kid.key]
-            // Until the parent's own setting has loaded, uninstall protection is not called missing.
-            val wanted = (l?.device(phone.id)?.uninstallWanted ?: l?.uninstallWanted.takeIf { phone.id == kid.phoneId }) == true
-            protectionGaps(perms, wanted).firstOrNull()?.let { DeviceGap(kid.name, phone.id, phone.label.takeIf { kid.merged }, it) }
-        }
+    kids.firstNotNullOfOrNull { kid -> gapsOf(kid, live[kid.key]).firstOrNull() }
+
+/**
+ * Every protection that is off on the devices of [kid], the shown device first and
+ * the worst first on each: what Home's warning card shows the first of, and the
+ * Inbox lists in full. A device that has not reported what it allows has none.
+ */
+internal fun gapsOf(kid: HomeKid, live: HomeLive?): List<DeviceGap> =
+    kid.phones.sortedByDescending { it.id == kid.phoneId }.flatMap { phone ->
+        val perms = kid.permissions[phone.id] ?: return@flatMap emptyList()
+        // Until the parent's own setting has loaded, uninstall protection is not called missing.
+        val wanted = (live?.device(phone.id)?.uninstallWanted ?: live?.uninstallWanted.takeIf { phone.id == kid.phoneId }) == true
+        protectionGaps(perms, wanted).map { DeviceGap(kid.name, phone.id, phone.label.takeIf { kid.merged }, it) }
     }
 
 /** Whose device a gap is on: "Leo's phone", or "Leo's Pixel 7a" when Leo has several. */

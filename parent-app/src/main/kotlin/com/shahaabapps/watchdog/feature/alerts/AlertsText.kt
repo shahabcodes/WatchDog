@@ -252,6 +252,9 @@ internal enum class InboxFilter(val label: String) {
     ASKS(str(R.string.p_asks)),
     BLOCKED(str(R.string.p_closed_apps)),
     ARRIVALS(str(R.string.p_arrivals)),
+
+    /** What needs a look on the child's devices now. Nothing of the history is an alert, so no row shows under it. */
+    ALERTS(str(R.string.ph_alerts)),
     ;
 
     fun shows(row: FeedRow): Boolean = when (this) {
@@ -259,5 +262,12 @@ internal enum class InboxFilter(val label: String) {
         ASKS -> row is FeedRow.Answered || row is FeedRow.Message
         BLOCKED -> row is FeedRow.Blocked
         ARRIVALS -> row is FeedRow.Place
+        ALERTS -> false
     }
+
+    /** Whether the asks waiting for an answer show under this chip. */
+    val showsAsks: Boolean get() = this == ALL || this == ASKS
+
+    /** Whether what needs a look on the devices shows under this chip. */
+    val showsNotices: Boolean get() = this == ALL || this == ALERTS
 }

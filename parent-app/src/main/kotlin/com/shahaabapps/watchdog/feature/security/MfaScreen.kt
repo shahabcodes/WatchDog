@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +51,8 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.auth.FieldLabel
+import com.shahaabapps.watchdog.feature.auth.LhPasswordField
 import com.shahaabapps.watchdog.util.SecureScreen
 import com.shahaabapps.watchdog.util.copySensitive
 
@@ -157,7 +160,14 @@ private fun VerifyEmailPage(state: MfaUiState, viewModel: MfaViewModel, onBack: 
 /** The password again, before anything about two-step sign-in changes. */
 @Composable
 private fun PasswordPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit) {
-    MfaStage(skyHeight = SKY_PASSWORD, onBack = onBack, sky = { MarkArt() }) {
+    // The mark does not look while a hidden password is typed, as on Sign in.
+    var hiding by remember { mutableStateOf(false) }
+    MfaStage(
+        skyHeight = SKY_PASSWORD,
+        onBack = onBack,
+        typingSky = { TypingMarkArt(eyesClosed = hiding) },
+        sky = { MarkArt(eyesClosed = hiding) },
+    ) {
         StepTitle(str(R.string.p_confirm_your_password))
         Lead(
             str(
@@ -168,7 +178,15 @@ private fun PasswordPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () 
                 },
             ),
         )
-        OkField(str(R.string.p_password), state.password, viewModel::onPassword, password = true, isError = state.error != null)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FieldLabel(str(R.string.p_password))
+            LhPasswordField(
+                value = state.password,
+                onValueChange = viewModel::onPassword,
+                isError = state.error != null,
+                onHiding = { hiding = it },
+            )
+        }
         state.error?.let { ErrorText(it) }
         CupertinoPrimaryButton(
             text = str(R.string.p_t_continue),

@@ -85,13 +85,6 @@ class AppsTextTest {
     }
 
     @Test
-    fun `editing a window moves only its chosen edge`() {
-        val windows = listOf(480 to 660, 780 to 870)
-        assertEquals(listOf(480 to 660, 800 to 870), withWindowEdge(windows, 1, isStart = true, minutes = 800))
-        assertEquals(listOf(480 to 700, 780 to 870), withWindowEdge(windows, 0, isStart = false, minutes = 700))
-    }
-
-    @Test
     fun `list labels count apps and screenshots`() {
         assertEquals("", appCountLabel(loading = true, count = 3))
         assertEquals("1 app", appCountLabel(loading = false, count = 1))

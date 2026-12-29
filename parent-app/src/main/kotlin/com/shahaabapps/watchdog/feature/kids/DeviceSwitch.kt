@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -113,14 +114,23 @@ fun DeviceSwitch(modifier: Modifier = Modifier) {
                     modifier = Modifier.size(26.dp),
                 )
                 Column(Modifier.padding(start = 10.dp)) {
+                    // One line, as drawn: a long model name is cut short, it does not make the pill taller.
                     Text(
                         device.label,
                         style = OkType.label.copy(fontSize = 16.5.sp),
                         color = if (selected) MaterialTheme.colorScheme.onSurface else AppTheme.colors.secondaryLabel,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (device.line.isNotEmpty()) {
                         val line = OkType.small.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Normal)
-                        Text(device.line, style = line, color = AppTheme.colors.secondaryLabel, maxLines = 1)
+                        Text(
+                            device.line,
+                            style = line,
+                            color = AppTheme.colors.secondaryLabel,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }

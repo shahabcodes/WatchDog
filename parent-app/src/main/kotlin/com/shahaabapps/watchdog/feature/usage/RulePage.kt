@@ -2,11 +2,15 @@ package com.shahaabapps.watchdog.feature.usage
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -17,7 +21,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.icons.OkIcons
@@ -28,6 +34,7 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.ui.shell.Hue
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
+import java.time.LocalDate
 
 /** What an app's rule page can do. */
 internal class RulePageActions(
@@ -56,6 +63,8 @@ internal class RulePageChild(
     val key: String? = null,
     /** Today's screenshots of this app kept on this phone; null until they have been counted. */
     val shotsToday: Int? = null,
+    /** The child's bedtime and school time, for the ready-made hours; null until they have been read. */
+    val rest: FocusSettings? = null,
 )
 
 /**
@@ -76,18 +85,41 @@ internal fun RulePage(
     notice: RuleNotice?,
     actions: RulePageActions,
 ) {
-    Column(Modifier.fillMaxSize().background(AppTheme.colors.card).verticalScroll(rememberScrollState())) {
-        when (page) {
-            is RulePageState.Loading -> {
-                RuleCover(RuleCoverState(page.app, child.name, child.key), actions.onBack)
-                RuleSheet { RuleLoading() }
+    val scroll = rememberScrollState()
+    Box(Modifier.fillMaxSize().background(AppTheme.colors.card)) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+            when (page) {
+                is RulePageState.Loading -> {
+                    RuleCover(RuleCoverState(page.app, child.name, child.key), actions.onBack)
+                    RuleSheet { RuleLoading() }
+                }
+                RulePageState.Missing -> LaunchedEffect(Unit) { actions.onBack() }
+                // A page per app: nothing of one app's page carries over to the next.
+                is RulePageState.Ready -> key(page.app.packageName) { RuleReady(page, child, hoursAsk, notice, actions) }
             }
-            RulePageState.Missing -> LaunchedEffect(Unit) { actions.onBack() }
-            // A page per app: nothing of one app's page carries over to the next.
-            is RulePageState.Ready -> key(page.app.packageName) { RuleReady(page, child, hoursAsk, notice, actions) }
         }
+        StatusBarStrip(scroll.value)
     }
 }
+
+/** Once the cover has scrolled away, the page's own colour sits behind the clock so words don't run under it. */
+@Composable
+private fun StatusBarStrip(scrolledPx: Int) {
+    val density = LocalDensity.current
+    val from = with(density) { STRIP_FROM.toPx() }
+    val over = with(density) { STRIP_OVER.toPx() }
+    val shown = ((scrolledPx - from) / over).coerceIn(0f, 1f)
+    if (shown <= 0f) return
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsTopHeight(WindowInsets.statusBars)
+            .background(AppTheme.colors.card.copy(alpha = shown)),
+    )
+}
+
+private val STRIP_FROM = 110.dp
+private val STRIP_OVER = 50.dp
 
 /** The page under the cover: the white sheet whose rounded top the cover draws. */
 @Composable
@@ -127,6 +159,9 @@ private fun RuleReady(
     }
     val label = page.app.label.ifBlank { page.app.packageName }
     val usable = draft.access != Access.BLOCKED
+    // An empty time (from and until the same) is never saved, so it is not shown as hours either.
+    val setHours = draft.spans.filter { it.minutes > 0 }
+    val today = remember { LocalDate.now().dayOfWeek.value }
 
     val phoneHours = phoneHoursText(page.rule)
     RuleCover(
@@ -177,7 +212,7 @@ private fun RuleReady(
             icon = OkIcons.Sun,
             hue = Hue.YELLOW,
             title = str(R.string.py_hours),
-            value = hoursValue(draft.windows, draft.scheduleBlocks),
+            value = hoursToday(setHours, draft.scheduleBlocks, today),
             open = hoursOpen && usable,
             enabled = usable,
             onClick = { hoursOpen = !hoursOpen },
@@ -185,14 +220,12 @@ private fun RuleReady(
             modifier = Modifier.tourTarget("rule.hours"),
         )
         if (hoursOpen && usable) {
-            TimesBox(
-                appLabel = page.app.label,
-                windows = draft.windows,
+            // Each slide, chip and time saves at once, like the rest of the page; the row stays open.
+            HoursBox(
+                spans = setHours,
                 blocks = draft.scheduleBlocks,
-                onDone = { windows, blocks ->
-                    change(draft.copy(windows = windows, scheduleBlocks = blocks))
-                    hoursOpen = false
-                },
+                rest = child.rest,
+                onChange = { hours -> change(draft.withHours(hours)) },
                 onHelp = { help = RuleHelp.TIMES },
             )
         }

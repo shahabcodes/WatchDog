@@ -43,6 +43,7 @@ import com.shahaabapps.core.ui.components.LocalChildCharacters
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.status.rememberSetupStepsLeft
 import com.shahaabapps.shield.ui.isAppDark
@@ -65,6 +66,7 @@ internal fun KidMe(
     val unfinished = !setup.complete || (stepsLeft ?: 0) > 0
     val context = LocalContext.current
     val character = remember { KidPicture.character(context, child.childId) }
+    val colour = remember { KidPicture.colour(context, child.childId) }
     val photo by hiltViewModel<KidPhotoViewModel>().photo.collectAsStateWithLifecycle()
     Column(
         modifier = Modifier
@@ -79,6 +81,7 @@ internal fun KidMe(
         MeCard(
             name = child.profile.name.ifBlank { str(R.string.k_me) },
             look = KidLook(child.childId, character, photo),
+            colour = colour,
             onPicture = onPicture,
         )
         SupervisedByCard(linkedParentIds = child.linkedParents)
@@ -128,7 +131,7 @@ internal fun KidMe(
 
 /** The child on their own colour: tapping it changes the picture. */
 @Composable
-private fun MeCard(name: String, look: KidLook, onPicture: () -> Unit) {
+private fun MeCard(name: String, look: KidLook, colour: ChildColor, onPicture: () -> Unit) {
     val dark = isAppDark
     Box(
         modifier = Modifier
@@ -136,7 +139,7 @@ private fun MeCard(name: String, look: KidLook, onPicture: () -> Unit) {
             .fillMaxWidth()
             .height(138.dp)
             .clip(RoundedCornerShape(26.dp))
-            .background(kidColorOf(look.childId).brush(dark))
+            .background(colour.brush(dark))
             .clickable(role = Role.Button, onClickLabel = str(R.string.k_change_my_picture), onClick = onPicture),
     ) {
         CompositionLocalProvider(

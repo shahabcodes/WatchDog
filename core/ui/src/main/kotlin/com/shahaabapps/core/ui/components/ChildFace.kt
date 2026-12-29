@@ -38,7 +38,8 @@ import com.shahaabapps.core.ui.theme.childColorOf
 
 /**
  * The 3D characters a child can be shown as when their parent has set no photo.
- * The first six wear the six child colours, in the same order.
+ * The first six wear the six child colours, in the same order. The first eight are
+ * the ones a child starts as ([starters]); the last two can only be picked.
  */
 enum class ChildCharacter(@DrawableRes val picture: Int) {
     LEO(R.drawable.ok_char_leo),
@@ -49,28 +50,47 @@ enum class ChildCharacter(@DrawableRes val picture: Int) {
     LINA(R.drawable.ok_char_lina),
     ZAYD(R.drawable.ok_char_zayd),
     MIA(R.drawable.ok_char_mia),
+    OMAR_NOGLASS(R.drawable.ok_char_omar_noglass),
+    OMAR_SWEEP(R.drawable.ok_char_omar_sweep),
     ;
 
     companion object {
+        /**
+         * The characters a child who has picked none is given. It stays these eight, in this order,
+         * so adding a character to pick never changes who a child already looks like.
+         */
+        val starters: List<ChildCharacter> = listOf(LEO, EMMA, OMAR, SARA, NOAH, LINA, ZAYD, MIA)
+
+        /** All of them in the order the design lays them out to choose from. */
+        val inPickerOrder: List<ChildCharacter> = listOf(LEO, EMMA, NOAH, MIA, OMAR, OMAR_NOGLASS, OMAR_SWEEP, LINA, ZAYD, SARA)
+
         /** The character for the child at [index] in the family, going round again after the last. */
-        fun at(index: Int): ChildCharacter = entries[index.mod(entries.size)]
+        fun at(index: Int): ChildCharacter = starters[index.mod(starters.size)]
     }
 }
 
-/** The grown-up 3D characters: the parent beside the child on the first screens of Okiddo Kids. */
+/** The grown-up 3D characters: the parent beside the child on the first screens of Okiddo Kids, and the parents on Family. */
 enum class GrownUpCharacter(@DrawableRes val picture: Int) {
     NADIA(R.drawable.ok_grownup_nadia),
     DAD(R.drawable.ok_grownup_dad),
     GRANDPA(R.drawable.ok_grownup_grandpa),
 }
 
-/** A grown-up standing, [width] wide and as tall: drawn like a child's [ChildFigure], without the fade. */
+/**
+ * A grown-up standing, [width] wide and as tall: drawn like a child's [ChildFigure]. With [fade] it
+ * fades out at the bottom the same way, so a card's words read over it.
+ */
 @Composable
-fun GrownUpFigure(width: Dp, modifier: Modifier = Modifier, character: GrownUpCharacter = GrownUpCharacter.NADIA) {
+fun GrownUpFigure(
+    width: Dp,
+    modifier: Modifier = Modifier,
+    character: GrownUpCharacter = GrownUpCharacter.NADIA,
+    fade: Boolean = false,
+) {
     Image(
         painter = painterResource(character.picture),
         contentDescription = null,
-        modifier = modifier.width(width).aspectRatio(1f),
+        modifier = modifier.width(width).aspectRatio(1f).then(if (fade) Modifier.fadeOutAtFoot() else Modifier),
     )
 }
 
@@ -151,19 +171,20 @@ fun ChildFigure(childKey: String, width: Dp, modifier: Modifier = Modifier, fade
         modifier = modifier
             .width(width)
             .aspectRatio(1f)
-            .then(
-                if (!fade) Modifier else Modifier
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        drawRect(
-                            Brush.verticalGradient(FADE_FROM to Color.Black, FADE_TO to Color.Transparent),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    },
-            ),
+            .then(if (fade) Modifier.fadeOutAtFoot() else Modifier),
     )
 }
+
+/** The design's mask on a standing figure: whole to 62% of its height, gone by 88%. */
+private fun Modifier.fadeOutAtFoot(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            Brush.verticalGradient(FADE_FROM to Color.Black, FADE_TO to Color.Transparent),
+            blendMode = BlendMode.DstIn,
+        )
+    }
 
 /** The design's bedtime look: saturate(.75) brightness(.92). */
 private fun dimmed(): ColorMatrix {

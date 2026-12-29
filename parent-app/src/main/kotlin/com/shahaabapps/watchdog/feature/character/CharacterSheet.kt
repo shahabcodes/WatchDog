@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,10 +55,11 @@ fun CharacterSheet(
     OkSheet(str(R.string.p_x_s_picture, childName), onDismiss) {
         CharacterStage(current, childColorOf(childKey))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp).selectableGroup()) {
-            ChildCharacter.entries.chunked(CHARACTERS_PER_ROW).forEach { row ->
+            // All ten, in the design's order; a row that is not full keeps its tiles the same size.
+            ChildCharacter.inPickerOrder.chunked(CHARACTERS_PER_ROW).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { character ->
-                        val label = str(R.string.p_character_x, character.ordinal + 1)
+                        val label = str(R.string.p_character_x, ChildCharacter.inPickerOrder.indexOf(character) + 1)
                         CharacterTile(
                             character,
                             selected = character == current,
@@ -65,6 +67,7 @@ fun CharacterSheet(
                             modifier = Modifier.weight(1f).semantics { contentDescription = label },
                         )
                     }
+                    repeat(CHARACTERS_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

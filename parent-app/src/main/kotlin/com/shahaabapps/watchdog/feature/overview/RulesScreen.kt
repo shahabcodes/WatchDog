@@ -51,6 +51,7 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
@@ -77,7 +78,6 @@ import com.shahaabapps.watchdog.feature.focus.withWindowSwitched
 import com.shahaabapps.watchdog.feature.focus.zoneCity
 import com.shahaabapps.watchdog.feature.installguard.InstallGuardViewModel
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
-import com.shahaabapps.watchdog.feature.kids.WhichChildRow
 import com.shahaabapps.watchdog.feature.protection.ProtectionViewModel
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupAsk
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupCard
@@ -119,6 +119,10 @@ fun RulesScreen(
     // An inner page drawn in place of Rules: Bedtime, School or Tell me when.
     // "Find anything" may have asked for one of them: Rules then opens on it, once.
     var page by rememberSaveable { mutableStateOf(RulesPageAsk.take(selectedChildId)) }
+    // "Both" / "Everyone": the rules of every child at once, in place of this child's. A guide walks through one
+    // child's Rules, so it is not shown while one runs.
+    var all by rememberSaveable { mutableStateOf(false) }
+    val showAll = all && children.size >= BOTH && LocalTour.current?.active != true
     val openPlaces = onPlaces ?: LocalShellNav.current.openPlaces
     var showZoneSheet by remember { mutableStateOf(false) }
     val quickVm: QuickSetupViewModel = hiltViewModel()
@@ -216,6 +220,19 @@ fun RulesScreen(
             onDismiss = { askLong = null },
         )
     }
+    if (showAll && page == null) {
+        RulesAllPage(
+            children = children,
+            // Counted only once the child's data is in; "0 saved" before that would not be true.
+            lead = AllLead(selectedChildId, childName, state.placesCount.takeIf { !state.loading }),
+            onPick = { id ->
+                all = false
+                if (id != selectedChildId) onSelectChild(id)
+            },
+            openPlaces = openPlaces,
+        )
+        return
+    }
     val scroll = rememberScrollState()
     when (page) {
         PAGE_BEDTIME -> FocusWindowPage(FocusKind.Bedtime, focusVm, focus, childName, onDismiss = { page = null })
@@ -241,16 +258,7 @@ fun RulesScreen(
             .padding(top = Spacing.sm, bottom = Spacing.lg + LocalBottomBarInset.current),
     ) {
         Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Text(
-                str(R.string.p_rules),
-                style = OkType.pageTitle,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics {
-                    heading()
-                    if (childName.isNotBlank()) contentDescription = str(R.string.pa_x_s_rules, childName)
-                },
-            )
-            WhichChildRow(children, selectedChildId, onSelectChild)
+            RulesTop(childName, children, selectedChildId, all = false, onAll = { all = true }, onSelect = onSelectChild)
             // First rules in one go, offered only while this child has none.
             if (quick?.fresh == true && quick?.childId == selectedChildId) {
                 QuickSetupCard(childName, onOpen = { showQuickSetup = true })
@@ -339,6 +347,31 @@ fun RulesScreen(
     }
 }
 
+/**
+ * The top of Rules: its name, then who the rules are for ("Both" or "Everyone" first, then each child).
+ * With [all] the rules shown are every child's, and the page is not named after one child.
+ */
+@Composable
+internal fun RulesTop(
+    childName: String,
+    children: List<ChildChoice>,
+    selectedChildId: String,
+    all: Boolean,
+    onAll: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    Text(
+        str(R.string.p_rules),
+        style = OkType.pageTitle,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.semantics {
+            heading()
+            if (!all && childName.isNotBlank()) contentDescription = str(R.string.pa_x_s_rules, childName)
+        },
+    )
+    RulesWhoRow(children, selectedChildId, all, onAll, onSelect)
+}
+
 private const val PAGE_BEDTIME = "bedtime"
 private const val PAGE_SCHOOL = "school"
 private const val PAGE_ALERTS = "alerts"
@@ -373,7 +406,7 @@ private const val LOADING_LINE_2 = 0.82f
 
 /** Rules while its settings are being read: two card-sized blocks and a list of four rows, all grey, as the design has them. */
 @Composable
-private fun RulesLoading() {
+internal fun RulesLoading() {
     OkSkeletonCard()
     OkSkeletonCard()
     ListCard(Modifier.clearAndSetSemantics { }) {
@@ -396,7 +429,7 @@ private fun RulesLoading() {
 
 /** A section's name on Rules: "Keep the app on their phone". */
 @Composable
-private fun RulesHeading(text: String) {
+internal fun RulesHeading(text: String) {
     Text(
         text,
         style = OkType.childName.copy(fontSize = 20.sp, lineHeight = 25.sp),
@@ -546,7 +579,7 @@ private fun AppsAndAlertsCard(
 }
 
 /** What the downloaded-files guard does now, in a few words. */
-private fun installsWords(guard: InstallGuard): String = when {
+internal fun installsWords(guard: InstallGuard): String = when {
     !guard.enabled -> str(R.string.px_anything_goes)
     guard.allowlist -> str(R.string.px_only_x_picked, guard.packages.size)
     else -> str(R.string.px_all_but_the_ones_you_pick)

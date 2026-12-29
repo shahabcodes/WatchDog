@@ -51,9 +51,9 @@ internal fun ruleHelpText(help: RuleHelp, watchEverySeconds: Int = DEFAULT_WATCH
         str(R.string.p_pick_no_limit_to_take_the_limit),
     )
     RuleHelp.TIMES -> listOf(
-        str(R.string.p_only_allow_during_usable_only),
-        str(R.string.p_block_during_off_during_these),
-        str(R.string.p_times_can_cross_midnight_and_apply),
+        str(R.string.ph_hours_help_bars),
+        str(R.string.ph_hours_help_custom),
+        str(R.string.ph_hours_help_midnight),
     )
     RuleHelp.FLOATING -> listOf(
         str(R.string.p_closes_the_small_video_window_this),

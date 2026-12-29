@@ -83,6 +83,19 @@ class DevicesTest {
     }
 
     @Test
+    fun theInboxListsEveryGapOfTheChildTheShownDeviceFirst() {
+        val ok = DevicePermissions(accessibility = true, usageAccess = true, adminActive = true)
+        val two = kid(2).copy(permissions = mapOf("p1" to ok.copy(adbOff = false), "p2" to ok.copy(accessibility = false, clockOk = false)))
+        val gaps = gapsOf(two, live(device(1, 10), device(2, 10)))
+        assertEquals(
+            listOf("p1" to ProtectionGap.USB_DEBUGGING, "p2" to ProtectionGap.ACCESSIBILITY, "p2" to ProtectionGap.CLOCK),
+            gaps.map { it.phoneId to it.gap },
+        )
+        // A device that has reported nothing has no gap, and nothing is listed before the family's live state has come.
+        assertEquals(emptyList<DeviceGap>(), gapsOf(kid(2), null))
+    }
+
+    @Test
     fun giveTimeGoesToEveryDeviceOrOnlyTheChosenOne() {
         val yt = app("youtube", 0)
         val later = yt.copy(leftMinutes = 30)

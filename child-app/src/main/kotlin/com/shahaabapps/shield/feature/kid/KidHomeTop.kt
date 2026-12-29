@@ -67,8 +67,9 @@ internal fun kidGreeting(hour: Int, name: String): String {
 /** The colour and character a child gets on this phone: always the same for the same child. */
 internal fun kidColorOf(childId: String): ChildColor = ChildColor.at(childId.hashCode().absoluteValue % ChildColor.entries.size)
 
+// From the eight a child has always started with, so a new character to pick never changes who they look like.
 internal fun kidCharacterOf(childId: String): ChildCharacter =
-    ChildCharacter.entries[childId.hashCode().absoluteValue % ChildCharacter.entries.size]
+    ChildCharacter.starters[childId.hashCode().absoluteValue % ChildCharacter.starters.size]
 
 /** What the big line on Home says. [big] is null when there is no number to show; [wide] draws it smaller, for words. */
 internal data class PlayTime(val headline: String, val big: String?, val sub: String?, val wide: Boolean = false)

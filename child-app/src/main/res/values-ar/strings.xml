@@ -558,4 +558,11 @@
     <string name="kv_text_normal">عادي</string>
     <string name="kv_text_large">كبير</string>
     <string name="kv_language_note">التلقائي يتبع لغة الهاتف.</string>
+    <string name="kf_my_colour">لوني</string>
+    <string name="kf_colour_x">اللون %1$s</string>
+    <string name="kf_x_evenings_in_a_row_ready_for_bed">%1$s ليالٍ متتالية، الاستعداد للنوم في الوقت</string>
+    <string name="kf_one_evening_ready_for_bed_on_time">ليلة واحدة، الاستعداد للنوم في الوقت</string>
+    <string name="kf_no_evenings_in_a_row_yet">لا ليالٍ متتالية بعد</string>
+    <string name="kf_one_star_for_each">نجمة لكل ليلة.</string>
+    <string name="kf_one_star_for_each_evening">نجمة لكل ليلة تستعد فيها للنوم في الوقت.</string>
 </resources>

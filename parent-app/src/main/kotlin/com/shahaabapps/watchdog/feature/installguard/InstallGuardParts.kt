@@ -110,7 +110,8 @@ internal fun AppToggleRow(
                 label,
                 style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                // A long name takes a second line, as the design lets it, before it is cut.
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (sub != null) {
@@ -118,7 +119,8 @@ internal fun AppToggleRow(
                     sub,
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
-                    maxLines = 1,
+                    // A package name wraps; it is the only way to tell two apps of one name apart.
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

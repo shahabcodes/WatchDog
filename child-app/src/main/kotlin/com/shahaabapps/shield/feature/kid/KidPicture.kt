@@ -16,12 +16,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -33,8 +35,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +56,7 @@ import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.ui.isAppDark
@@ -73,6 +79,22 @@ object KidPicture {
         prefs(context).edit().putString(childId, character.name).apply()
 
     fun characterNamed(name: String?): ChildCharacter? = ChildCharacter.entries.firstOrNull { it.name == name }
+
+    /**
+     * The colour the child chose for themselves on this phone, or the one this child always
+     * starts with. Like the character it is only a look kept here: it is not sent anywhere and
+     * changes nothing a parent set.
+     */
+    fun colour(context: Context, childId: String): ChildColor =
+        colourNamed(prefs(context).getString(COLOUR_KEY + childId, null)) ?: kidColorOf(childId)
+
+    fun pickColour(context: Context, childId: String, colour: ChildColor) =
+        prefs(context).edit().putString(COLOUR_KEY + childId, colour.name).apply()
+
+    fun colourNamed(name: String?): ChildColor? = ChildColor.entries.firstOrNull { it.name == name }
+
+    /** Kept beside the character, which is stored under the child's id alone. */
+    private const val COLOUR_KEY = "colour:"
 }
 
 private const val PER_ROW = 4
@@ -86,6 +108,7 @@ internal fun KidPicturePage(childId: String, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     var character by remember { mutableStateOf(KidPicture.character(context, childId)) }
+    var colour by remember { mutableStateOf(KidPicture.colour(context, childId)) }
     val photo by hiltViewModel<KidPhotoViewModel>().photo.collectAsStateWithLifecycle()
     Column(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         GuardianHeader(title = str(R.string.k_my_picture), onBack = onBack)
@@ -96,11 +119,11 @@ internal fun KidPicturePage(childId: String, onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp),
         ) {
-            PictureStage(KidLook(childId, character, photo))
+            PictureStage(KidLook(childId, character, photo), colour)
             if (photo == null) {
                 KidLabel(str(R.string.k_who_looks_like_you))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
-                    ChildCharacter.entries.chunked(PER_ROW).forEach { row ->
+                    ChildCharacter.inPickerOrder.chunked(PER_ROW).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { choice ->
                                 CharacterChoice(choice, selected = choice == character, modifier = Modifier.weight(1f)) {
@@ -112,6 +135,11 @@ internal fun KidPicturePage(childId: String, onBack: () -> Unit) {
                         }
                     }
                 }
+            }
+            KidLabel(str(R.string.kf_my_colour))
+            ColourChoices(colour) {
+                KidPicture.pickColour(context, childId, it)
+                colour = it
             }
             KidNote(
                 OkIcons.Picture,
@@ -129,14 +157,15 @@ internal fun KidPicturePage(childId: String, onBack: () -> Unit) {
 
 /** The child, large, on their own colour with two pale rings behind. */
 @Composable
-private fun PictureStage(look: KidLook) {
+private fun PictureStage(look: KidLook, colour: ChildColor) {
     val ring = Color.White
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(STAGE_HEIGHT)
             .clip(RoundedCornerShape(32.dp))
-            .background(kidColorOf(look.childId).brush(isAppDark))
+            // The strong colour of the child, the same in light and dark: the character stands in front of it.
+            .background(Brush.linearGradient(listOf(colour.ink(false), colour.to(false))))
             .drawBehind {
                 val centre = Offset(size.width / 2, RING_TOP.toPx() + RING_1.toPx())
                 drawCircle(ring.copy(alpha = RING_1_ALPHA), RING_1.toPx(), centre)
@@ -175,6 +204,65 @@ private fun CharacterChoice(character: ChildCharacter, selected: Boolean, modifi
     }
 }
 
+/** "My colour": the six colours as round swatches across the page; the chosen one has a ring and a tick. */
+@Composable
+private fun ColourChoices(chosen: ChildColor, onPick: (ChildColor) -> Unit) {
+    val ring = kidColors.ink
+    val side = with(LocalDensity.current) { SWATCH.toPx() }
+    Row(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+    ) {
+        ChildColor.entries.forEach { choice ->
+            val selected = choice == chosen
+            val name = str(R.string.kf_colour_x, (choice.ordinal + 1).toString())
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(SWATCH)
+                    .drawBehind {
+                        // The ring sits outside the swatch, a small gap away.
+                        val radius = size.minDimension / 2 + RING_GAP.toPx() + RING_WIDTH.toPx() / 2
+                        if (selected) drawCircle(ring, radius = radius, style = Stroke(RING_WIDTH.toPx()))
+                    }
+                    .clip(CircleShape)
+                    .background(swatchBrush(choice, side))
+                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onPick(choice) })
+                    .semantics { contentDescription = name },
+            ) {
+                if (selected) Icon(OkIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+            }
+        }
+    }
+}
+
+/** A swatch runs from the colour's pale end to its strong one, down and a little to the side (the design's 150 degrees). */
+private fun swatchBrush(colour: ChildColor, side: Float): Brush = Brush.linearGradient(
+    0f to colour.from(false),
+    SWATCH_STRONG_AT to swatchStrong(colour),
+    1f to swatchStrong(colour),
+    start = Offset(side * SWATCH_SLANT, 0f),
+    end = Offset(side * (1f - SWATCH_SLANT), side),
+)
+
+/** The strong tone of each colour, as the design's swatches have it. */
+internal fun swatchStrong(colour: ChildColor): Color = SWATCH_STRONG.getValue(colour)
+
+private val SWATCH_STRONG = mapOf(
+    ChildColor.BLUE to Color(0xFF2F7BFF),
+    ChildColor.CORAL to Color(0xFFFF6B57),
+    ChildColor.GREEN to Color(0xFF19B98A),
+    ChildColor.VIOLET to Color(0xFF7F69F2),
+    ChildColor.YELLOW to Color(0xFFE09A12),
+    ChildColor.PINK to Color(0xFFF0568F),
+)
+
+private val SWATCH = 48.dp
+private val RING_GAP = 3.dp
+private val RING_WIDTH = 3.dp
+private const val SWATCH_STRONG_AT = 0.6f
+private const val SWATCH_SLANT = 0.2f
+
 private val STAGE_HEIGHT = 236.dp
 private val RING_TOP = 6.dp
 private val RING_1 = 180.dp
@@ -187,9 +275,11 @@ private val CHOSEN = Color(0xFF2468EE)
 /** The child's character in a circle of their colour, filling the space it is given. */
 @Composable
 fun KidFace(childId: String, character: ChildCharacter, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val colour = remember(childId) { KidPicture.colour(context, childId) }
     Image(
         painter = painterResource(character.picture),
         contentDescription = null,
-        modifier = modifier.fillMaxSize().clip(CircleShape).background(kidColorOf(childId).brush(isAppDark)),
+        modifier = modifier.fillMaxSize().clip(CircleShape).background(colour.brush(isAppDark)),
     )
 }

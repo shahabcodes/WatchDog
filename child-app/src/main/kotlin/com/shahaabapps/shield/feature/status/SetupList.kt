@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -57,6 +58,7 @@ import com.shahaabapps.shield.location.rememberLocationSetupItems
 import com.shahaabapps.shield.ui.TextThenAction
 
 private val LIGHT = 13.dp
+private val TITLE_TRACKING = (-0.012).em
 private val ROW_GAP = 14.dp
 private val ROW_SIDE = 16.dp
 private val SEGMENT_HEIGHT = 10.dp
@@ -89,12 +91,12 @@ fun SetupList(modifier: Modifier = Modifier, onDone: (() -> Unit)? = null) {
         )
         Text(str(R.string.kq_for_grown_ups_together), fontSize = 16.sp, lineHeight = 22.sp, color = AppTheme.colors.secondaryLabel)
         SetupSegments(counted.map { it.on == true })
-        Column(modifier = Modifier.fillMaxWidth().clip(Shapes.listCard).background(AppTheme.colors.card)) {
+        Column(modifier = Modifier.fillMaxWidth().clip(Shapes.listCard).background(AppTheme.colors.card).padding(vertical = 6.dp)) {
             items.forEachIndexed { index, item ->
                 if (index > 0) {
                     HorizontalDivider(
                         color = kidColors.line,
-                        modifier = Modifier.padding(start = ROW_SIDE + LIGHT_SIDE + LIGHT + LIGHT_SIDE + ROW_GAP),
+                        modifier = Modifier.padding(start = ROW_SIDE + LIGHT_SIDE + LIGHT + LIGHT_SIDE + ROW_GAP, end = ROW_SIDE),
                     )
                 }
                 SetupItemRow(item, onWhy = { why = item.why })
@@ -186,7 +188,7 @@ private fun SetupItemRow(item: SetupItem, onWhy: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ROW_GAP),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(horizontal = ROW_SIDE, vertical = 11.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(horizontal = ROW_SIDE, vertical = 10.dp),
     ) {
         SetupLight(item)
         TextThenAction(
@@ -199,6 +201,7 @@ private fun SetupItemRow(item: SetupItem, onWhy: () -> Unit) {
                         item.title,
                         fontSize = 16.5.sp,
                         lineHeight = 21.sp,
+                        letterSpacing = TITLE_TRACKING,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )

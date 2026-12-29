@@ -85,4 +85,31 @@ class FocusFormatTest {
         assertEquals(listOf("Asia/Dubai", "Asia/Kolkata"), filterZones(all, "ASIA"))
         assertEquals(emptyList<String>(), filterZones(all, "Paris"))
     }
+
+    @Test
+    fun anEndMovedInsideTheWindowLeavesTheOtherAlone() {
+        // Bedtime 9 PM to 7 AM: an earlier bedtime, a later morning.
+        assertEquals(20 * 60 to 7 * 60, pushedEnds(21 * 60, 7 * 60, startMoved = true, minute = 20 * 60))
+        assertEquals(21 * 60 to 8 * 60 + 15, pushedEnds(21 * 60, 7 * 60, startMoved = false, minute = 8 * 60 + 15))
+        // Four in the afternoon to seven is fifteen hours: long, but nothing was passed.
+        assertEquals(16 * 60 to 7 * 60, pushedEnds(21 * 60, 7 * 60, startMoved = true, minute = 16 * 60))
+    }
+
+    @Test
+    fun anEndMovedOntoOrPastTheOtherPushesItHalfAnHourAway() {
+        // The start set to the end's own time: the end moves on.
+        assertEquals(7 * 60 to 7 * 60 + 30, pushedEnds(21 * 60, 7 * 60, startMoved = true, minute = 7 * 60))
+        // The start set past the end (8 AM, for a window that ended at 7): not 23 hours, the end is pushed.
+        assertEquals(8 * 60 to 8 * 60 + 30, pushedEnds(21 * 60, 7 * 60, startMoved = true, minute = 8 * 60))
+        // The end set before the start: the start is pushed back, over midnight too.
+        assertEquals(19 * 60 + 30 to 20 * 60, pushedEnds(21 * 60, 7 * 60, startMoved = false, minute = 20 * 60))
+        assertEquals(23 * 60 + 35 to 5, pushedEnds(10, 6 * 60, startMoved = false, minute = 5))
+    }
+
+    @Test
+    fun aWindowAlreadyVeryLongMayBeNudgedButNotJumped() {
+        // 19 hours saved earlier: a step of an hour keeps it, a jump of five does not.
+        assertEquals(11 * 60 to 7 * 60, pushedEnds(12 * 60, 7 * 60, startMoved = true, minute = 11 * 60))
+        assertEquals(7 * 60 + 30 to 8 * 60, pushedEnds(12 * 60, 7 * 60, startMoved = true, minute = 7 * 60 + 30))
+    }
 }

@@ -105,7 +105,8 @@ internal fun FindScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "field") { FindField(query) { query = it } }
-            if (children.size > 1) item(key = "who") { WhoChips(children, child.key) { chosenKey = it } }
+            // The design shows whose page this is for a family of one child too: their one pill, picked.
+            item(key = "who") { WhoChips(children, child.key) { chosenKey = it } }
             if (query.isBlank()) {
                 item(key = "now-title") { Heading(str(R.string.py_do_it_now)) }
                 item(key = "now") { NowTiles(remember(child.name, closed) { findNow(child.name, closed) }, open) }

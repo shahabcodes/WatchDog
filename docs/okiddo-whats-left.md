@@ -223,3 +223,29 @@ Still open:
 - Bedtime and School: "Show me how" plays a finger over the hour bars; nothing is changed.
 - What's new shows older entries under the current names; the guide's pictures are drawn from the current controls; battery and temperature times follow the app's language; "Tell me when" is found under Rules; Back from "Draw an area" goes back one step.
 
+
+### Round three, phase 1 (no supervised file changed)
+
+Built and seen on the test phones:
+
+- Family: ten characters and "Match a photo" (worked out on the phone, nothing uploaded), parents drawn as characters, the child's age beside their name when the child gave a birth date, the eyes-closed mark on password pages.
+- Rules: "Both" / "Everyone" beside the children. A setting that differs says "Not the same for both"; a change is saved child by child with the existing saves, and turning a protection off asks once, naming every phone.
+- One app's page: the prototype's Hours control (half-hour bars in four rows, "Half hours" / "Custom" with wheels under From and To). Words no longer run under the clock when the page is scrolled.
+- A child's page: device chips, one colour per saved place in Today's places.
+- Find's Quick setup tile opens Quick setup; replay says "On the way to ..."; the Inbox has alert rows with "How to fix" and an "Alerts" chip.
+- Okiddo Kids: ten characters, "My colour", evenings in a row (shown when Bedtime is on), a back arrow on "Welcome back" before pairing, the child's own face on the ring page once they say they are okay.
+
+Not seen on a phone: the Parents sheet's characters (the list does not load against the local server), the eyes-closed mark (secure window), place colours and Inbox alert rows with real data, a successful "Match a photo", the evenings strip.
+
+Left as they are: Setup's "Why" buttons and order (they do something). "Supervised by" on Me stays at "Checking..." on the test phone.
+
+### Round three, phase 2 (each needs a supervised file; one commit each)
+
+- "- 15 min"; "Open the apps for one more hour" / "Open apps" at bedtime: server rules and the request call.
+- "Starting with the phone" and phone / tablet kind: a new field reported by the child's phone.
+- A parent choosing the child's character or editing the birth date; the picture shared between the two apps.
+- The asking parent's face on pairing and ringing: no parent picture is stored.
+- Okiddo Kids "What's new": needs notes written for children.
+- The launcher card: the manifest.
+- Closed-screen items in the enforcement folder, one by one, only those that weaken nothing.
+- Not built until the supervisor approves it through the release approval: "Enter the PIN" on the locked-settings cover.

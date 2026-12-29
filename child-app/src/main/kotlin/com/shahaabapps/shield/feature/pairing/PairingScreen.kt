@@ -1,12 +1,15 @@
 package com.shahaabapps.shield.feature.pairing
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -28,10 +32,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +56,8 @@ import com.shahaabapps.core.model.PairingData
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.ChildFigure
+import com.shahaabapps.core.ui.components.GrownUpFigure
+import com.shahaabapps.core.ui.icons.BackArrow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -66,6 +74,8 @@ fun PairingScreen(
     child: ChildAccount,
     modifier: Modifier = Modifier,
     keysViewModel: PairingKeysViewModel = hiltViewModel(),
+    /** Leaves "Welcome back" for "Who is this phone for?". Null: no way back is offered. */
+    onBack: (() -> Unit)? = null,
 ) {
     val publicKey by keysViewModel.publicKeyB64.collectAsStateWithLifecycle()
     val code by keysViewModel.code.collectAsStateWithLifecycle()
@@ -95,7 +105,7 @@ fun PairingScreen(
 
     // No name yet means "This phone was here before": the parent brings the rules back.
     if (child.profile.name.isBlank()) {
-        WelcomeBack(qrBitmap, code, codeError, modifier)
+        WelcomeBack(qrBitmap, code, codeError, modifier, onBack)
     } else {
         FirstPairing(child.childId, qrBitmap, code, codeError, modifier)
     }
@@ -109,11 +119,14 @@ fun PairingScreen(
 @Composable
 private fun FirstPairing(childId: String, qr: ImageBitmap?, code: String?, codeError: String?, modifier: Modifier) {
     Column(modifier.fillMaxSize().background(StartSky)) {
+        // A parent and the child stand side by side on the sky, as drawn: the parent to the left of
+        // the middle and a little higher, the child to the right. Only a picture.
         Box(
             contentAlignment = Alignment.BottomCenter,
-            modifier = Modifier.fillMaxWidth().weight(1f).statusBarsPadding(),
+            modifier = Modifier.fillMaxWidth().weight(1f).statusBarsPadding().clipToBounds(),
         ) {
-            ChildFigure(childId, width = 206.dp, modifier = Modifier.padding(bottom = 14.dp), fade = false)
+            GrownUpFigure(width = 240.dp, modifier = Modifier.absoluteOffset(x = PARENT_ACROSS, y = -PARENT_UP))
+            ChildFigure(childId, width = 206.dp, modifier = Modifier.absoluteOffset(x = CHILD_ACROSS, y = -CHILD_UP), fade = false)
         }
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -155,8 +168,10 @@ private fun FirstPairing(childId: String, qr: ImageBitmap?, code: String?, codeE
  * title, the words and the code for the parent's "Bring rules back" in its card.
  */
 @Composable
-private fun WelcomeBack(qr: ImageBitmap?, code: String?, codeError: String?, modifier: Modifier) {
+private fun WelcomeBack(qr: ImageBitmap?, code: String?, codeError: String?, modifier: Modifier, onBack: (() -> Unit)?) {
     val wash = AppTheme.colors.wash
+    // The phone's own Back does the same as the arrow.
+    BackHandler(enabled = onBack != null) { onBack?.invoke() }
     Column(modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         Box(
             contentAlignment = Alignment.Center,
@@ -168,6 +183,24 @@ private fun WelcomeBack(qr: ImageBitmap?, code: String?, codeError: String?, mod
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics { heading() },
             )
+            if (onBack != null) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 10.dp)
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onBack),
+                ) {
+                    Icon(
+                        OkIcons.BackArrow,
+                        contentDescription = str(com.shahaabapps.core.ui.R.string.ui_back),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -296,6 +329,12 @@ private val QR_INK = Color(0xFF14213D)
 private val WASH_FADE = 160.dp
 private const val HALF_CODE = 4
 private const val TITLE_TRACKING = -0.028
+
+/** Where the two figures stand on the first page's sky: from the middle, and up from the card's top edge. */
+private val PARENT_ACROSS = (-76).dp
+private val PARENT_UP = 34.dp
+private val CHILD_ACROSS = 79.dp
+private val CHILD_UP = 14.dp
 
 /** Between the code's cells, across and down. */
 private val CODE_GAP = 3.dp

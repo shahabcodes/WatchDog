@@ -7,6 +7,11 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Rules can be set for every child at once: pick "Both" or "Everyone"; a setting that differs between children says so.
+- Ten characters to choose from, and "Match a photo" picks the closest one on the phone. Parents are drawn as characters; a child's age shows beside their name.
+- An app's Hours are set on half-hour bars or with From and To wheels.
+- A child with two devices has a chip for each; today's places have a colour per place; the Inbox shows alerts with "How to fix".
+- Okiddo Kids: "My colour", evenings in a row at bedtime, and the child's own face after a ring.
 - Find anything can do things: "Give 15 more minutes", "Close all apps now", "Ring the phone" and "See the screen now" open for the child you pick.
 - A child's page shows today's places with "Replay".
 - Quick setup lists what a child gets when copying a sibling's rules; "Show me how" on Bedtime and School plays a finger over the hours.

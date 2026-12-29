@@ -13,6 +13,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -95,10 +98,18 @@ private fun ChildAppRoot(
     viewModel: ChildAppViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // "Welcome back" has a way back to "Who is this phone for?": the same form, shown again.
+    var whoAgain by rememberSaveable { mutableStateOf(false) }
+    val pairing = state as? ChildAppState.Pairing
+    // A phone that was here before has no name yet.
+    val welcomeBack = pairing != null && pairing.child.profile.name.isBlank()
 
-    // The pairing screen is always cream; everything else follows Shield's theme.
-    // Home's night sky at Bedtime is dark even in the light theme.
-    SystemBarIcons(lightBackground = state is ChildAppState.Pairing || (!isAppDark && !KidBars.nightHome))
+    // The first pairing page is blue sky at the top (white icons) over a card in the page's colour;
+    // "Welcome back" and the form follow the theme, as everything else does. Home's night sky at
+    // Bedtime is dark even in the light theme.
+    val onSky = pairing != null && !welcomeBack
+    val lightPage = !isAppDark && !KidBars.nightHome
+    SystemBarIcons(lightBackground = lightPage && !onSky, lightNavigation = lightPage)
 
     when (val current = state) {
         // "Setting up Shield…" only before this phone was ever set up; after that a
@@ -106,7 +117,11 @@ private fun ChildAppRoot(
         ChildAppState.Loading -> LoadingScreen(firstRun = !ShieldLaunches.wasSetUp(LocalContext.current))
         is ChildAppState.Error -> ErrorScreen(message = current.message, onRetry = viewModel::retry)
         is ChildAppState.NeedsProfile -> ProfileSetupScreen(onSaved = { /* state reacts automatically */ })
-        is ChildAppState.Pairing -> LighthouseType { PairingScreen(child = current.child) }
+        is ChildAppState.Pairing -> when {
+            // Saving a name there goes on to the first pairing page; "This phone was here before" comes back here.
+            welcomeBack && whoAgain -> ProfileSetupScreen(onSaved = { whoAgain = false })
+            else -> LighthouseType { PairingScreen(child = current.child, onBack = { whoAgain = true }) }
+        }
         is ChildAppState.Protected -> {
             val context = LocalContext.current
             LaunchedEffect(Unit) { ShieldLaunches.markSetUp(context) }

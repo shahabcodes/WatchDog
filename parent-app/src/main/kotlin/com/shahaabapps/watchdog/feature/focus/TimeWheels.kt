@@ -108,8 +108,10 @@ internal fun EndsCard(look: WindowLook, window: FocusWindow, onChange: (FocusWin
     var typing by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(26.dp)
     val minute = if (open == 1) window.endMinute else window.startMinute
+    // An end moved onto or past the other pushes the other along, so the two are never the same time.
     val set: (Int) -> Unit = { next ->
-        onChange(if (open == 1) window.copy(endMinute = next) else window.copy(startMinute = next))
+        val (from, until) = pushedEnds(window.startMinute, window.endMinute, startMoved = open != 1, minute = next)
+        onChange(window.copy(startMinute = from, endMinute = until))
     }
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -177,10 +179,11 @@ private fun EndButton(name: String, time: String, on: Boolean, modifier: Modifie
 
 /** ":00 :15 :30 :45" for the open end's minutes, and "Type it" for the time picker. */
 @Composable
-private fun QuickMinutes(onMinute: (Int) -> Unit, onType: () -> Unit) {
+internal fun QuickMinutes(onMinute: (Int) -> Unit, onType: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         QUICK_MINUTES.forEach { minute ->
-            val words = ":%02d".format(Locale.US, minute)
+            // Read as on a clock in every language: the mark keeps the colon in front right-to-left.
+            val words = "$LTR_MARK:%02d".format(Locale.US, minute)
             QuickBox(words, Modifier.weight(1f).semantics { contentDescription = str(R.string.py_rules_x_minutes_past, minute) }) {
                 onMinute(minute)
             }
@@ -188,6 +191,9 @@ private fun QuickMinutes(onMinute: (Int) -> Unit, onType: () -> Unit) {
         QuickBox(str(R.string.py_rules_type_it), Modifier.weight(TYPE_IT_SHARE), onType)
     }
 }
+
+/** Left-to-right mark: what follows keeps its order in a right-to-left line. */
+private const val LTR_MARK = "\u200E"
 
 /** "Type it" is this much wider than a minute's box. */
 private const val TYPE_IT_SHARE = 1.45f
@@ -219,7 +225,7 @@ private fun QuickBox(words: String, modifier: Modifier = Modifier, onClick: () -
  * Read left to right in every language, as a clock is.
  */
 @Composable
-private fun TimeWheel(minute: Int, name: String, onChange: (Int) -> Unit) {
+internal fun TimeWheel(minute: Int, name: String, onChange: (Int) -> Unit) {
     val hour = minute / MINUTES_PER_HOUR % HOURS_PER_DAY
     val past = minute % MINUTES_PER_HOUR
     val shape = RoundedCornerShape(18.dp)

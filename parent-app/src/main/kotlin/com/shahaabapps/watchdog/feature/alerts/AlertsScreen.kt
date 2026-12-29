@@ -76,6 +76,8 @@ fun AlertsScreen(
     children: List<ChildChoice> = emptyList(),
     selectedChildId: String = "",
     onSelectChild: (String) -> Unit = {},
+    /** What needs a look on this child's devices now (the notices Home shows), each with the way to its fix. */
+    notices: List<InboxNotice> = emptyList(),
     viewModel: AlertsViewModel = hiltViewModel(),
 ) {
     val name by viewModel.childName.collectAsStateWithLifecycle()
@@ -85,7 +87,7 @@ fun AlertsScreen(
         val ids = children.map { it.id }
         val waiting by remember(ids) { asksVm.counts(ids) }.collectAsStateWithLifecycle(emptyMap())
         val elsewhere = waiting.filterKeys { it != selectedChildId }
-        AlertsScreenContent(viewModel, name, elsewhere.values.sum()) {
+        AlertsScreenContent(viewModel, name, elsewhere.values.sum(), notices) {
             WhichChildRow(children, selectedChildId, onSelectChild, waiting = elsewhere)
         }
     }
@@ -97,6 +99,7 @@ private fun AlertsScreenContent(
     name: String,
     /** Asks waiting for the other children. */
     waitingElsewhere: Int,
+    notices: List<InboxNotice>,
     whichChild: @Composable () -> Unit,
 ) {
     val allHistory by viewModel.history.collectAsStateWithLifecycle()
@@ -182,7 +185,7 @@ private fun AlertsScreenContent(
             // Header: what waits for the parent, then whose Inbox this is. The Menu and
             // the phone's Back lead away, as on the other pages the Menu opens.
             Text(
-                inboxTitle(requests.size + waitingElsewhere, loaded),
+                inboxTitle(requests.size + waitingElsewhere + notices.size, loaded),
                 style = OkType.pageTitle,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 2,
@@ -195,7 +198,8 @@ private fun AlertsScreenContent(
             )
             Box(side.padding(bottom = Spacing.md)) { whichChild() }
 
-            if (allHistory.isEmpty() && requests.isEmpty() && !loaded) {
+            val nothingYet = allHistory.isEmpty() && requests.isEmpty() && notices.isEmpty()
+            if (nothingYet && !loaded) {
                 LoadingView()
             } else {
                 val grouped = groupByToday(history, LocalDate.now()) { it.atMillis }
@@ -206,7 +210,7 @@ private fun AlertsScreenContent(
                     contentPadding = PaddingValues(bottom = Spacing.xl + LocalBottomBarInset.current),
                 ) {
                     // Asks show under "All" and "Asks", as the prototype's do.
-                    if (filter == InboxFilter.ALL || filter == InboxFilter.ASKS) {
+                    if (filter.showsAsks) {
                         items(requests, key = { it.childId + "/" + it.id }) { req ->
                             val quick = AskText.quickApproveMinutes(req.kind, req.minutes)
                             RequestCard(
@@ -221,6 +225,8 @@ private fun AlertsScreenContent(
                             )
                         }
                     }
+                    // What needs a look on the child's devices, under "All" and "Alerts".
+                    if (notices.isNotEmpty() && filter.showsNotices) item(key = "notices") { NoticeCard(notices, side) }
                     // "Earlier", then the chips that pick what the history shows; they run to both edges.
                     item(key = "earlier") { EarlierHeading(side) }
                     item(key = "filters") {
@@ -233,9 +239,11 @@ private fun AlertsScreenContent(
                             }
                         }
                     }
-                    if (history.isEmpty()) {
+                    // "Alerts" with alerts on the card above is not empty, though nothing of the history is one.
+                    val alertsShown = filter == InboxFilter.ALERTS && notices.isNotEmpty()
+                    if (history.isEmpty() && !alertsShown) {
                         item(key = "none") {
-                            EmptyCard(str(R.string.px_nothing_here), str(R.string.px_asks_closed_apps_arrivals_land_here), side)
+                            EmptyCard(str(R.string.px_nothing_here), str(R.string.ph_inbox_empty), side)
                         }
                     }
                     // Today is split by time of day, newest part first. The walk-through

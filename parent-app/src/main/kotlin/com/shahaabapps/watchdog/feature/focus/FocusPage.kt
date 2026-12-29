@@ -74,6 +74,28 @@ private const val SAVE_STEP = "focus.save"
  */
 @Composable
 fun FocusWindowPage(kind: FocusKind, focusVm: FocusViewModel, focus: FocusSettings?, childName: String, onDismiss: () -> Unit) {
+    val apps by focusVm.installedApps.collectAsStateWithLifecycle()
+    val sealed by focusVm.sealed.collectAsStateWithLifecycle()
+    FocusWindowPage(kind, WindowSource(focus, sealed, apps, childName, save = focusVm::save), onDismiss)
+}
+
+/**
+ * Where a window's page gets its times and its apps, and where Save sends them:
+ * one child's, or (Rules for every child at once) all of them. [who] is who the
+ * page is for ("Leo", "both children"); [note] is a line said under it.
+ */
+internal class WindowSource(
+    val focus: FocusSettings?,
+    val sealed: Boolean,
+    val apps: List<InstalledApp>,
+    val who: String,
+    val note: String? = null,
+    val save: (FocusSettings) -> Unit,
+)
+
+/** The page itself, from any [source]. */
+@Composable
+internal fun FocusWindowPage(kind: FocusKind, source: WindowSource, onDismiss: () -> Unit) {
     var dirty by remember { mutableStateOf(false) }
     var askDiscard by remember { mutableStateOf(false) }
     val look = if (kind == FocusKind.Bedtime) bedtimeLook() else schoolLook()
@@ -97,7 +119,7 @@ fun FocusWindowPage(kind: FocusKind, focusVm: FocusViewModel, focus: FocusSettin
         }
     }
     Box(endOnTouch) {
-        WindowPageBody(kind, look, focusVm, focus, childName, DemoState(demo) { demo = it }, onDirtyChange = { dirty = it }, onDismiss) {
+        WindowPageBody(kind, look, source, DemoState(demo) { demo = it }, onDirtyChange = { dirty = it }, onDismiss) {
             if (dirty) askDiscard = true else onDismiss()
         }
     }
@@ -111,32 +133,28 @@ private class DemoState(val playing: Boolean, val set: (Boolean) -> Unit)
 private fun WindowPageBody(
     kind: FocusKind,
     look: WindowLook,
-    focusVm: FocusViewModel,
-    focus: FocusSettings?,
-    childName: String,
+    source: WindowSource,
     demo: DemoState,
     onDirtyChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onBack: () -> Unit,
 ) {
     RulesSubPage(title = look.title, onBack = onBack) {
-        val apps by focusVm.installedApps.collectAsStateWithLifecycle()
-        val sealed by focusVm.sealed.collectAsStateWithLifecycle()
+        val focus = source.focus
         when {
             // Shown in place of the editor: saving its defaults would replace the real times.
-            sealed -> Text(str(R.string.pz_focus_times_cant_be_opened), style = MaterialTheme.typography.bodyLarge)
+            source.sealed -> Text(str(R.string.pz_focus_times_cant_be_opened), style = MaterialTheme.typography.bodyLarge)
             // Not read yet: the editor starts from what it is first given, so it waits for the real times.
             focus == null -> LoadingView(label = str(R.string.p_loading_the_focus_times))
             else -> WindowPageEditor(
                 kind = kind,
                 look = look,
                 initial = focus,
-                installedApps = apps,
-                childName = childName,
+                source = source,
                 demo = demo,
                 onDirtyChange = onDirtyChange,
                 onSave = { settings ->
-                    focusVm.save(settings)
+                    source.save(settings)
                     onDismiss()
                 },
             )
@@ -150,8 +168,7 @@ private fun WindowPageEditor(
     kind: FocusKind,
     look: WindowLook,
     initial: FocusSettings,
-    installedApps: List<InstalledApp>,
-    childName: String,
+    source: WindowSource,
     demo: DemoState,
     onDirtyChange: (Boolean) -> Unit,
     onSave: (FocusSettings) -> Unit,
@@ -168,7 +185,7 @@ private fun WindowPageEditor(
     val change: (FocusWindow) -> Unit = { next -> window = if (bedtime) next else followWeekend(window, next, AppLook.schoolDays()) }
     val save = { onSave(if (bedtime) initial.copy(bedtime = window) else initial.copy(school = window)) }
     if (confirmLong) {
-        LongWindowDialog(look.title, window, childName, onConfirm = { confirmLong = false; save() }, onDismiss = { confirmLong = false })
+        LongWindowDialog(look.title, window, source.who, onConfirm = { confirmLong = false; save() }, onDismiss = { confirmLong = false })
     }
     val tour = LocalTour.current
     val target = if (bedtime) "focus.bedtime" else "focus.school"
@@ -178,12 +195,22 @@ private fun WindowPageEditor(
     LaunchedEffect(custom, window.enabled) { if (custom || !window.enabled) demo.set(false) }
 
     Text(
-        str(R.string.px_for_x, childName.ifBlank { str(R.string.pb_your_child) }),
+        str(R.string.px_for_x, source.who.ifBlank { str(R.string.pb_your_child) }),
         style = OkType.body,
         color = AppTheme.colors.secondaryLabel,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
     )
+    // For every child at once: whose times these are, when the children's are not the same.
+    source.note?.let { note ->
+        Text(
+            note,
+            style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp),
+            color = AppTheme.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     if (window.enabled) {
         if (bedtime) QuickBedtimes(window.startMinute) { change(window.copy(startMinute = it)) }
         CupertinoCard(modifier = Modifier.tourTarget(target)) {
@@ -207,7 +234,7 @@ private fun WindowPageEditor(
         change(next)
     }
     // Days and apps stand on the page whether the window is on or off, as the design has them.
-    DaysAndApps(look, window, installedApps, change, onCard = false)
+    DaysAndApps(look, window, source.apps, change, onCard = false)
     CupertinoPrimaryButton(
         // The button says what saving will do, in words.
         text = pageSaveWords(bedtime, window),

@@ -86,6 +86,8 @@ internal fun HistorySheet(
                 enabled = hasTrail,
                 faceKey = faceKey,
                 onScrub = onScrub,
+                // Each saved place's picture on its stay, as on the child's page.
+                icons = true,
                 // 28 dp above the strip, less the room its handle takes.
                 modifier = Modifier.padding(top = 7.dp, bottom = 14.dp),
             )

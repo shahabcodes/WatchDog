@@ -55,12 +55,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.feature.kid.KidFace
+import com.shahaabapps.shield.feature.kid.KidPicture
 import com.shahaabapps.shield.ui.SystemBarIcons
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -95,6 +98,8 @@ class RingActivity : ComponentActivity() {
 
     @Inject lateinit var ringController: RingController
 
+    @Inject lateinit var authRepository: AuthRepository
+
     private var message by mutableStateOf("")
     /** Changes with every ring, so a new ring never shows the last one's "okay" screen. */
     private var ringId by mutableIntStateOf(0)
@@ -113,12 +118,21 @@ class RingActivity : ComponentActivity() {
 
         registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
 
+        // Only a picture: the character the child chose on this phone. Anything wrong with it shows the tick.
+        val childKey = authRepository.currentUserIdOrNull()
+        val character = childKey?.let { runCatching { KidPicture.character(this, it) }.getOrNull() }
+
         setContent {
             LighthouseType {
                 SystemBarIcons(lightBackground = true)
                 key(ringId) {
                     RingScreen(
                         message = message,
+                        face = if (childKey != null && character != null) {
+                            { KidFace(childKey, character) }
+                        } else {
+                            null
+                        },
                         onStopRinging = { stopRinging() },
                         onSnooze = { snooze() },
                         onDone = { finish() },
@@ -184,6 +198,8 @@ class RingActivity : ComponentActivity() {
 @Composable
 private fun RingScreen(
     message: String,
+    /** The child's own face, shown in the ring once they have said they are okay. */
+    face: (@Composable () -> Unit)?,
     onStopRinging: () -> Unit,
     onSnooze: () -> Unit,
     onDone: () -> Unit,
@@ -201,7 +217,7 @@ private fun RingScreen(
         // The picture sits high; the words and the buttons sit at the bottom, within reach.
         Spacer(Modifier.height(96.dp))
         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            Beacon(ringing = !acknowledged)
+            Beacon(ringing = !acknowledged, face = face)
         }
 
         Text(
@@ -238,7 +254,7 @@ private fun RingScreen(
 }
 
 @Composable
-private fun Beacon(ringing: Boolean) {
+private fun Beacon(ringing: Boolean, face: (@Composable () -> Unit)?) {
     // Reads the system animation setting on every Android version.
     val reduceMotion = rememberReducedMotion()
     val progress = if (ringing && !reduceMotion) {
@@ -284,12 +300,16 @@ private fun Beacon(ringing: Boolean) {
                 .background(Color.White),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                if (ringing) Icons.Filled.NotificationsActive else Icons.Filled.Check,
-                contentDescription = null,
-                tint = if (ringing) INK else OKAY_GREEN,
-                modifier = Modifier.size(72.dp * scale),
-            )
+            if (!ringing && face != null) {
+                face()
+            } else {
+                Icon(
+                    if (ringing) Icons.Filled.NotificationsActive else Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = if (ringing) INK else OKAY_GREEN,
+                    modifier = Modifier.size(72.dp * scale),
+                )
+            }
         }
     }
 }

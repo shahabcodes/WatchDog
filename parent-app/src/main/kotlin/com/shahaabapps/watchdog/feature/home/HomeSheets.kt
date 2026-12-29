@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -336,7 +337,7 @@ internal fun GiveTimeSheet(
     var several by rememberSaveable { mutableStateOf(false) }
     var device by rememberSaveable { mutableStateOf(ALL_DEVICES) }
     var picked by rememberSaveable { mutableStateOf("") }
-    var minutes by rememberSaveable { mutableStateOf(GIVE_MINUTES.first()) }
+    var minutes by rememberSaveable { mutableIntStateOf(GIVE_MINUTES.first()) }
     val name = whoLabel(chosen, kids)
     val kid = only(chosen, kids)
     val phone = kid?.phones?.firstOrNull { it.id == device }

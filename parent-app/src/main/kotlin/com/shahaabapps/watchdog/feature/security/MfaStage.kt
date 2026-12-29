@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -58,6 +60,7 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.BrandMark
+import com.shahaabapps.watchdog.feature.auth.TypingMark
 import com.shahaabapps.watchdog.feature.auth.authSky
 
 // The two-step pages in Settings: the blue sky with its picture, and the sheet that rides up over its bottom edge.
@@ -65,11 +68,15 @@ import com.shahaabapps.watchdog.feature.auth.authSky
 /** How far the sheet rides up over the sky, and how tall the sky is while the keyboard is up. */
 private val SHEET_OVERLAP = 24.dp
 private val SKY_TYPING = 96.dp
+
+/** The sky under the status bar while the keyboard is up, on a page that keeps the small mark there. */
+private val SKY_TYPING_MARK = 88.dp
 private val SHEET = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
 
 /**
  * One two-step page: [sky] is the picture on the blue, [sheet] the words and buttons under it.
- * The sky folds away while the keyboard is up, so the field and its button stay in view.
+ * The sky folds away while the keyboard is up, so the field and its button stay in view; [typingSky]
+ * is what stays on the strip that is left.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -77,14 +84,17 @@ internal fun MfaStage(
     skyHeight: Dp,
     onBack: () -> Unit,
     centered: Boolean = false,
+    typingSky: (@Composable BoxScope.() -> Unit)? = null,
     sky: @Composable BoxScope.() -> Unit,
     sheet: @Composable ColumnScope.() -> Unit,
 ) {
     val typing = WindowInsets.isImeVisible
-    val tall by animateDpAsState(if (typing) SKY_TYPING else skyHeight, label = "mfaSky")
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val folded = if (typingSky != null) statusBar + SKY_TYPING_MARK else SKY_TYPING
+    val tall by animateDpAsState(if (typing) folded else skyHeight, label = "mfaSky")
     Box(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground).imePadding()) {
         Box(Modifier.fillMaxWidth().height(tall).authSky(AppTheme.colors.dark)) {
-            if (!typing) sky()
+            if (!typing) sky() else typingSky?.invoke(this)
             OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
         }
         Column(
@@ -103,10 +113,16 @@ internal fun MfaStage(
     }
 }
 
-/** The mark alone on the sky, clear of the sheet's top edge. */
+/** The mark alone on the sky, clear of the sheet's top edge. Its eyes shut while a hidden password is typed. */
 @Composable
-internal fun BoxScope.MarkArt() {
-    BrandMark(size = 112.dp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp))
+internal fun BoxScope.MarkArt(eyesClosed: Boolean = false) {
+    BrandMark(size = 112.dp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp), eyesClosed = eyesClosed)
+}
+
+/** The same mark, small, for the strip of sky left while the keyboard is up. */
+@Composable
+internal fun BoxScope.TypingMarkArt(eyesClosed: Boolean) {
+    TypingMark(eyesClosed = eyesClosed, sheetOverlap = SHEET_OVERLAP)
 }
 
 /** "Password" and "Code": the first key in its place, the second place still empty, and the mark between them. */

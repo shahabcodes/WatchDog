@@ -169,10 +169,6 @@ internal fun safetyValue(draft: RuleDraft): String {
     return if (on.isEmpty()) str(R.string.py_nothing_on) else on.commaJoined().replaceFirstChar { it.uppercase() }
 }
 
-/** The Hours row: "Open all day" with no hours set, else what they are ("Not after 9 pm"). */
-internal fun hoursValue(windows: List<Pair<Int, Int>>, blocks: Boolean): String =
-    if (windows.none { it.first != it.second }) str(R.string.py_open_all_day) else timesTileValue(windows, blocks)
-
 /** One of the four tiles: what it's called, what it says off and on, and what a tap does. */
 private class TileSpec(
     val icon: ImageVector,

@@ -114,9 +114,11 @@ private class BarPaint(val front: Color, val side: Color, val roof: Color)
 
 /** The colours of the bar of [slot], taken at the middle of its half hour. */
 private fun paintOf(slot: Int): BarPaint {
-    val tint = dayTint(slot * SLOT_MINUTES + SLOT_MINUTES / 2)
-    return BarPaint(front = tint, side = mix(tint, Color.White, SIDE_LIGHT), roof = mix(tint, Color.White, ROOF_LIGHT))
+    return paintOf(dayTint(slot * SLOT_MINUTES + SLOT_MINUTES / 2))
 }
+
+private fun paintOf(tint: Color): BarPaint =
+    BarPaint(front = tint, side = mix(tint, Color.White, SIDE_LIGHT), roof = mix(tint, Color.White, ROOF_LIGHT))
 
 /** The bars of [row] for the window [start] to [end]. Each open half hour stands in the colour of its time of day. */
 @Composable
@@ -145,10 +147,20 @@ private fun DrawScope.drawBar(column: Int, part: BarPart?, paint: BarPaint, idle
     if (part == null) return
     // The part runs along the day, so right-to-left it is counted from the bar's right side.
     val inset = if (rtl) 1f - part.to else part.from
-    val box = BarBox(Rect(Offset(left + inset * bar, ground - BAR_HEIGHT.toPx()), Size((part.to - part.from) * bar, BAR_HEIGHT.toPx())))
+    drawStandingBar(left + inset * bar, (part.to - part.from) * bar, ground, paint)
+}
+
+/** A standing bar [width] wide from [left] on [ground]: its front, its lit side and its slanted roof. */
+private fun DrawScope.drawStandingBar(left: Float, width: Float, ground: Float, paint: BarPaint) {
+    val box = BarBox(Rect(Offset(left, ground - BAR_HEIGHT.toPx()), Size(width, BAR_HEIGHT.toPx())))
     drawPath(frontPath(box), paint.front)
     drawPath(sidePath(box), paint.side)
     drawPath(roofPath(box), paint.roof)
+}
+
+/** The same bar in the colour [tint], for a page that draws its own set of open half hours. */
+internal fun DrawScope.drawStandingBar(left: Float, width: Float, ground: Float, tint: Color) {
+    drawStandingBar(left, width, ground, paintOf(tint))
 }
 
 /** The grip in the first or the last open bar: the ends a parent pulls. */

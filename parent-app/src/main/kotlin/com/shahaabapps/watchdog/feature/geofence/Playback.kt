@@ -98,8 +98,32 @@ internal fun playbackDurationMs(rangeMs: Long, remaining: Float, speed: Float): 
     return (base1x * remaining / speed).toInt().coerceAtLeast(1)
 }
 
-/** One stay on the day strip: where it starts and ends (0..1), whether it is a saved place, and that place's [icon]. */
-internal data class StopSpan(val from: Float, val to: Float, val saved: Boolean, val icon: String? = null)
+/**
+ * One stay on the day strip: where it starts and ends (0..1), whether it is a saved place, that
+ * place's [icon], and the colour it is drawn in ([tone]; null for a stay at no saved place).
+ */
+internal data class StopSpan(val from: Float, val to: Float, val saved: Boolean, val icon: String? = null, val tone: PlaceTone? = null)
+
+/** The colours a saved place's stays are drawn in on the day strip. */
+internal enum class PlaceTone { BLUE, AMBER, GREEN, CORAL, VIOLET, PINK, TEAL, ORANGE }
+
+/** The colours a place that is not home, a school or a park takes one of, by its name. */
+private val OTHER_TONES = listOf(PlaceTone.CORAL, PlaceTone.VIOLET, PlaceTone.PINK, PlaceTone.TEAL, PlaceTone.ORANGE)
+
+/**
+ * The colour of a saved place on the day strip, the same every day: home is blue, a school amber
+ * and a park green, as in the design; any other place keeps one of the remaining colours, picked
+ * by its name. A place has no colour of its own in what is saved, so it is worked out here.
+ */
+internal fun placeTone(name: String, icon: String?): PlaceTone {
+    val plain = name.trim().lowercase()
+    return when {
+        icon == "home" || plain == "home" -> PlaceTone.BLUE
+        icon == "school" -> PlaceTone.AMBER
+        icon == "park" -> PlaceTone.GREEN
+        else -> OTHER_TONES[Math.floorMod(plain.hashCode(), OTHER_TONES.size)]
+    }
+}
 
 /** The day's recorded stays as spans along the strip, earliest first. */
 internal fun stopSpans(stops: List<TravelStopItem>, startMs: Long, rangeMs: Long): List<StopSpan> =
@@ -109,7 +133,7 @@ internal fun stopSpans(stops: List<TravelStopItem>, startMs: Long, rangeMs: Long
         .map {
             val from = ((it.stop.arrivalMillis - startMs).toFloat() / rangeMs).coerceIn(0f, 1f)
             val to = ((it.stop.departureMillis - startMs).toFloat() / rangeMs).coerceIn(from, 1f)
-            StopSpan(from, to, it.placeName != null, it.placeIcon)
+            StopSpan(from, to, it.placeName != null, it.placeIcon, it.placeName?.let { name -> placeTone(name, it.placeIcon) })
         }
 
 /** The strip on a child's page shows the day from 6 AM to 11 PM. */

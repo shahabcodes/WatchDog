@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.ChildFigure
+import com.shahaabapps.core.ui.components.GrownUpCharacter
+import com.shahaabapps.core.ui.components.GrownUpFigure
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.OkDangerButton
@@ -86,8 +88,16 @@ internal data class FamilyCard(
 /** One of a child's devices on their Family page: its own name, and whether it is reachable with its battery. */
 internal data class DeviceLine(val id: String, val label: String, val line: String, val online: Boolean)
 
-/** A parent on the Family page: "You", or their email, and whose parent they are. */
-internal data class ParentLine(val title: String, val line: String, val open: (() -> Unit)?)
+/**
+ * A parent on the Family page: "You", or their email, and whose parent they are. [character] is the
+ * grown-up they are drawn as: nobody chooses it, it follows from their account (see [parentCharacters]).
+ */
+internal data class ParentLine(
+    val title: String,
+    val line: String,
+    val open: (() -> Unit)?,
+    val character: GrownUpCharacter = GrownUpCharacter.NADIA,
+)
 
 internal class FamilyActions(
     val onOpen: (String) -> Unit,
@@ -155,7 +165,7 @@ internal fun FamilyList(cards: List<FamilyCard>, parents: List<ParentLine>, acti
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 fullRows(parents.withIndex().toList(), perRow).forEach { row ->
                     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        row.forEach { (index, parent) -> ParentCard(parent, index, Modifier.weight(1f).fillMaxHeight()) }
+                        row.forEach { (_, parent) -> ParentCard(parent, Modifier.weight(1f).fillMaxHeight()) }
                     }
                 }
             }
@@ -257,7 +267,9 @@ private fun ChildPhoneCard(card: FamilyCard, onClick: () -> Unit, modifier: Modi
             width = FIGURE_WIDTH,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .wrapContentSize(unbounded = true)
+                // A set height, so the row is not sized by the artwork's own pixels; the figure may be wider than its card.
+                .height(FIGURE_WIDTH)
+                .wrapContentSize(Alignment.TopCenter, unbounded = true)
                 // A character stands a little above the card; a photo sits inside it.
                 .offset(y = if (photo) PHOTO_DROP else -FIGURE_ABOVE),
         )
@@ -318,50 +330,60 @@ private fun AddChildCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** A parent on Family: a card in one of the three parent colours. One that can be opened is a button. */
+/**
+ * A parent on Family: their grown-up character standing on a card in that character's colour, as a
+ * child stands on theirs. One that can be opened is a button.
+ */
 @Composable
-private fun ParentCard(parent: ParentLine, index: Int, modifier: Modifier = Modifier) {
+private fun ParentCard(parent: ParentLine, modifier: Modifier = Modifier) {
     val dark = AppTheme.colors.dark
-    val tint = PARENT_TINTS[index % PARENT_TINTS.size]
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Bottom,
+    val tint = PARENT_TINTS[parent.character.ordinal % PARENT_TINTS.size]
+    Box(
         modifier = modifier
-            .clip(Shapes.listCard)
-            .background(Brush.verticalGradient(if (dark) listOf(tint.fromDark, tint.toDark) else listOf(tint.from, tint.to)))
+            .padding(top = FIGURE_ABOVE)
             .then(if (parent.open != null) Modifier.clickable(role = Role.Button, onClick = parent.open) else Modifier)
-            .heightIn(min = CARD_HEIGHT)
-            .padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 12.dp),
+            .heightIn(min = CARD_HEIGHT),
     ) {
         Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(60.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = if (dark) PARENT_DISC_DARK else PARENT_DISC)),
-        ) {
-            Icon(OkIcons.User, contentDescription = null, tint = if (dark) Color.White else tint.ink, modifier = Modifier.size(30.dp))
-        }
-        // An email is long for a card: it is set smaller and may break onto a second line.
-        val email = '@' in parent.title
-        Text(
-            parent.title,
-            style = if (email) CARD_LINE.copy(fontWeight = OkWeight.Title) else CARD_NAME,
-            color = if (dark) Color.White else CARD_INK,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 8.dp),
+            Modifier
+                .matchParentSize()
+                .clip(Shapes.listCard)
+                .background(Brush.verticalGradient(if (dark) listOf(tint.fromDark, tint.toDark) else listOf(tint.from, tint.to))),
         )
-        if (parent.line.isNotBlank()) {
+        GrownUpFigure(
+            width = FIGURE_WIDTH,
+            character = parent.character,
+            fade = true,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .height(FIGURE_WIDTH)
+                .wrapContentSize(Alignment.TopCenter, unbounded = true)
+                .offset(y = -FIGURE_ABOVE),
+        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 12.dp),
+        ) {
+            // An email is long for a card: it is set smaller and may break onto a second line.
+            val email = '@' in parent.title
             Text(
-                parent.line,
-                style = CARD_LINE,
-                color = if (dark) CARD_SECOND_DARK else CARD_SECOND,
+                parent.title,
+                style = if (email) CARD_LINE.copy(fontWeight = OkWeight.Title) else CARD_NAME,
+                color = if (dark) Color.White else CARD_INK,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (parent.line.isNotBlank()) {
+                Text(
+                    parent.line,
+                    style = CARD_LINE,
+                    color = if (dark) CARD_SECOND_DARK else CARD_SECOND,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -515,6 +537,8 @@ internal data class ChildPageState(
     /** This device by its own name ("Pixel 7a"), and how it is doing ("Online, 62% battery"). */
     val device: String,
     val deviceLine: String,
+    /** Their age in whole years, from the date of birth typed on their phone; null when none was given. */
+    val age: Int? = null,
 )
 
 internal class ChildPageActions(
@@ -548,7 +572,7 @@ internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack:
                 .navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
         ) {
-            ChildHead(state.name, state.key, state.line, actions.onPicture)
+            ChildHead(state.name, state.key, childHeadTitle(state.name, state.age), state.line, actions.onPicture)
             FamilyGroup {
                 FamilyRow(OkIcons.Picture, str(R.string.p_picture), pictureLine(state.hasPhoto), actions.onPicture)
                 FamilyRow(
@@ -603,9 +627,12 @@ internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack:
     }
 }
 
-/** The top of a child's page: their face with a "+" that opens their picture, their name and one line about the phone. */
+/**
+ * The top of a child's page: their face with a "+" that opens their picture, [title] ("Leo, 12", or
+ * the name alone) and one line about the phone.
+ */
 @Composable
-private fun ChildHead(name: String, key: String, line: String, onPicture: () -> Unit) {
+private fun ChildHead(name: String, key: String, title: String, line: String, onPicture: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         val label = str(R.string.p_x_s_picture, name)
         Box(
@@ -629,7 +656,7 @@ private fun ChildHead(name: String, key: String, line: String, onPicture: () -> 
         }
         Column {
             Text(
-                name,
+                title,
                 style = OkType.headline.copy(fontSize = 28.sp, lineHeight = 31.sp),
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics { heading() },
@@ -738,16 +765,15 @@ internal fun FamilyFactRow(icon: ImageVector, title: String, line: String) {
     RowWords(icon, title, line, Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(vertical = 10.dp).wrapContentHeight())
 }
 
-/** A parent's colour on Family: the card from top to bottom, and the icon on it. */
-private class ParentTint(val from: Color, val to: Color, val ink: Color, val fromDark: Color, val toDark: Color)
+/** A grown-up character's colour on Family: the card from top to bottom, in light and in dark. */
+internal class ParentTint(val from: Color, val to: Color, val fromDark: Color, val toDark: Color)
 
-private val PARENT_TINTS = listOf(
-    ParentTint(Color(0xFFDDF7F1), Color(0xFFB0E9DB), Color(0xFF0A7F6F), Color(0xFF10585B), Color(0xFF133E4D)),
-    ParentTint(Color(0xFFE3E8FF), Color(0xFFC2CDFF), Color(0xFF2F47B8), Color(0xFF253885), Color(0xFF1E2D63)),
-    ParentTint(Color(0xFFEFE9FF), Color(0xFFD9CDFF), Color(0xFF6F50CC), Color(0xFF4A3D91), Color(0xFF313069)),
+/** In the order of [GrownUpCharacter]: the design gives each of the three its own colour. */
+internal val PARENT_TINTS = listOf(
+    ParentTint(Color(0xFFDDF7F1), Color(0xFFB0E9DB), Color(0xFF10585B), Color(0xFF133E4D)),
+    ParentTint(Color(0xFFE3E8FF), Color(0xFFC2CDFF), Color(0xFF253885), Color(0xFF1E2D63)),
+    ParentTint(Color(0xFFEFE9FF), Color(0xFFD9CDFF), Color(0xFF4A3D91), Color(0xFF313069)),
 )
-private const val PARENT_DISC = 0.7f
-private const val PARENT_DISC_DARK = 0.16f
 
 private val CARD_HEIGHT = 138.dp
 private val FIGURE_WIDTH = 118.dp

@@ -130,8 +130,8 @@ object Walkthrough {
             "screenshots at random moments while it's open. Switch Open off and the app can't be opened.", scene = "activity.rule"),
         step(ACTIVITY, "rule.limit", "Time a day", "The most time per day, from \"15m\" to \"3h\", or \"No limit\".",
             scene = "activity.rule"),
-        step(ACTIVITY, "rule.hours", "Times", "\"Only allow during\" or \"Block during\", then \"Add times\" for each window. " +
-            "Times can cross midnight.", scene = "activity.rule"),
+        step(ACTIVITY, "rule.hours", "Hours", "Slide over the bars under \"Half hours\" to open or close hours, " +
+            "or tap \"Custom\" then \"Add a time\" for exact minutes and days.", scene = "activity.rule"),
         step(ACTIVITY, "rule.save", "Saved as you tap", "Each change goes to your child's phone at once, " +
             "with Undo. Limits and hours follow your child's time zone, set in Rules.", scene = "activity.rule"),
 

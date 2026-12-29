@@ -26,9 +26,6 @@ internal val WATCH_OPTIONS = listOf(300 to str(R.string.p_every_5_min), 60 to st
 ), 30 to str(R.string.p_t_2_a_minute), 15 to str(R.string.p_t_4_a_minute))
 internal const val DEFAULT_WATCH_SECONDS = 60
 
-/** The times a new "Add times" row starts with: 8:00 AM – 11:00 AM. */
-internal val NEW_WINDOW = 8 * 60 to 11 * 60
-
 /** Every day of the week, as stored on a [TimeWindow]. */
 private val EVERY_DAY = setOf(1, 2, 3, 4, 5, 6, 7)
 
@@ -78,7 +75,22 @@ internal data class RuleDraft(
     val pictureLevel: Int = PictureCheck.EXPLICIT,
     val pictureHold: Int = PictureCheck.DEFAULT_HOLD,
     val closeWhenHidden: Boolean = false,
+    /** The days of each of [windows], in the same order (1 = Monday). A window with none here is on every day. */
+    val windowDays: List<Set<Int>> = emptyList(),
 ) {
+    /** The set hours with their days, as the "Hours" control shows and changes them. */
+    val spans: List<HourSpan>
+        get() = windows.mapIndexed { index, window -> HourSpan(window.first, window.second, daysOf(index)) }
+
+    /** Whether every set time is on all seven days. */
+    val everyDay: Boolean get() = windows.indices.all { daysOf(it).size == EVERY_DAY.size }
+
+    private fun daysOf(index: Int): Set<Int> = windowDays.getOrNull(index)?.takeIf { it.isNotEmpty() } ?: EVERY_DAY
+
+    /** This rule with [hours] as its set hours. They are open hours: what the control shows is what is stored. */
+    fun withHours(hours: List<HourSpan>): RuleDraft =
+        copy(windows = hours.map { it.from to it.to }, windowDays = hours.map { it.days }, scheduleBlocks = false)
+
     /** The picture settings as they'd be saved: the level and time only count with "Check pictures". */
     private val pictures get() = if (checkPictures) Triple(true, pictureLevel, pictureHold) else null
 
@@ -90,7 +102,7 @@ internal data class RuleDraft(
         access != start.access ||
             (access == Access.WATCHED && watchEvery != start.watchEvery) ||
             limit != start.limit ||
-            windows != start.windows ||
+            spans != start.spans ||
             (windows.isNotEmpty() && scheduleBlocks != start.scheduleBlocks) ||
             (access != Access.BLOCKED && screen != start.screen)
 
@@ -104,7 +116,7 @@ internal data class RuleDraft(
         appLabel = appLabel,
         dailyLimitMinutes = limit,
         blocked = access == Access.BLOCKED,
-        schedule = scheduleOf(windows),
+        schedule = scheduleOf(windows, windowDays),
         watchEverySeconds = if (access == Access.WATCHED) watchEvery else 0,
         scheduleBlocks = scheduleBlocks,
         noFloating = noFloating,
@@ -121,6 +133,8 @@ internal data class RuleDraft(
             watchEvery = initialWatchEvery(rule),
             limit = rule?.dailyLimitMinutes,
             windows = rule?.schedule?.map { it.startMinuteOfDay to it.endMinuteOfDay }.orEmpty(),
+            // Hours that are on every day carry no days, as a rule first made on the page does.
+            windowDays = rule?.schedule?.map { it.daysOfWeek }?.takeIf { days -> days.any { it.size != EVERY_DAY.size } }.orEmpty(),
             scheduleBlocks = rule?.scheduleBlocks == true,
             noFloating = rule?.noFloating == true,
             checkPictures = rule?.checkPictures == true,
@@ -134,17 +148,11 @@ internal data class RuleDraft(
 /** A limit that isn't one of the preset chips. */
 internal fun isCustomLimit(limit: Int?): Boolean = limit != null && limit !in LIMIT_OPTIONS
 
-/** The schedule to save: every non-empty window, on every day. */
-internal fun scheduleOf(windows: List<Pair<Int, Int>>): List<TimeWindow> =
-    windows.filter { it.first != it.second }
-        .map { TimeWindow(it.first, it.second, EVERY_DAY) }
-
-/** [windows] with the start (or end) of the one at [index] moved to [minutes]. */
-internal fun withWindowEdge(windows: List<Pair<Int, Int>>, index: Int, isStart: Boolean, minutes: Int): List<Pair<Int, Int>> =
-    windows.mapIndexed { idx, w ->
-        if (idx != index) w
-        else if (isStart) minutes to w.second
-        else w.first to minutes
+/** The schedule to save: every non-empty window, on its [days] (every day for a window that has none). */
+internal fun scheduleOf(windows: List<Pair<Int, Int>>, days: List<Set<Int>> = emptyList()): List<TimeWindow> =
+    windows.mapIndexedNotNull { index, window ->
+        if (window.first == window.second) null
+        else TimeWindow(window.first, window.second, days.getOrNull(index)?.takeIf { it.isNotEmpty() } ?: EVERY_DAY)
     }
 
 /** "8:00 AM – 11:00 AM, 3:00 PM – 5:00 PM". */

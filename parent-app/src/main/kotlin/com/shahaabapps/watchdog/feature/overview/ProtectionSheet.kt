@@ -103,6 +103,8 @@ internal fun ProtectionEditorSheet(
     onOpenInstallGuard: () -> Unit,
     onSave: ProtectionSave,
     part: ProtectionPart? = null,
+    /** Said under the sheet's name when it is for every child at once ("For both children. One PIN for each phone."). */
+    whose: String? = null,
 ) {
     // Unsaved changes: dragging down, tapping outside or Back asks before
     // closing (dragging past the top used to drop a typed PIN silently).
@@ -152,6 +154,7 @@ internal fun ProtectionEditorSheet(
                 part = part,
                 initialAlerts = initialAlerts,
                 initial = initial,
+                whose = whose,
                 onDirtyChange = { protectionDirty = it },
                 onOpenInstallGuard = {
                     // Leaving for another screen drops unsaved changes, as closing does.
@@ -175,6 +178,8 @@ internal fun ProtectionAlertsPage(
     childName: String,
     onClose: () -> Unit,
     onSave: ProtectionSave,
+    /** Said under "For …" when the page is for every child at once and their alerts are not the same. */
+    note: String? = null,
 ) {
     RulesSubPage(title = str(R.string.find_tell_me_when), onBack = onClose) {
         // Not read yet: no switch is drawn, so none is shown off before its time.
@@ -187,6 +192,7 @@ internal fun ProtectionAlertsPage(
             style = OkType.body,
             color = AppTheme.colors.secondaryLabel,
         )
+        if (note != null) Text(note, style = OkType.small, color = AppTheme.colors.secondaryLabel)
         ProtectionEditor(part = ProtectionPart.Alerts, initialAlerts = initialAlerts, initial = initial, onSave = onSave)
     }
 }
@@ -230,6 +236,7 @@ private fun ColumnScope.ProtectionEditor(
     onDirtyChange: (Boolean) -> Unit = {},
     /** Installs from outside the Play Store (its own screen), offered with the new-apps choice. */
     onOpenInstallGuard: (() -> Unit)? = null,
+    whose: String? = null,
 ) {
     // The PIN sheet is for a PIN that will be needed: it opens with the switch on,
     // from "Change the PIN" and from turning the switch on with no PIN set yet.
@@ -269,7 +276,7 @@ private fun ColumnScope.ProtectionEditor(
     // The PIN is typed in its own sheet, or under the switch that needs it.
     val showPin = part == ProtectionPart.Pin || (all && blocked && resetting)
 
-    PartHeading(part)
+    PartHeading(part, whose)
     if (all) {
         KeepRows(blocked, lockSettings, onBlocked = { blocked = it }, onLock = { lockSettings = it }) {
             if (blocked && !resetting) {
@@ -357,7 +364,7 @@ private fun ColumnScope.ProtectionEditor(
 
 /** The name at the top of a sheet, and for the PIN sheet what to know about the PIN. A page has its name in its header. */
 @Composable
-private fun PartHeading(part: ProtectionPart?) {
+private fun PartHeading(part: ProtectionPart?, whose: String? = null) {
     val title = when (part) {
         null -> str(R.string.p_protection)
         ProtectionPart.Pin -> str(R.string.px_set_a_grown_up_pin)
@@ -374,6 +381,7 @@ private fun PartHeading(part: ProtectionPart?) {
         )
         if (part == null) ShowMeHowButton(FeatureGuides.PROTECTION)
     }
+    if (whose != null) Text(whose, style = OkType.body, color = AppTheme.colors.secondaryLabel)
     if (part == ProtectionPart.Pin) {
         Text(
             str(R.string.px_x_to_x_digits_write_it_down, PIN_MIN_LEN, PIN_MAX_LEN),

@@ -17,10 +17,12 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.watchdog.BuildConfig
 import com.shahaabapps.watchdog.billing.Subscription
 import com.shahaabapps.watchdog.feature.alerts.AlertsScreen
+import com.shahaabapps.watchdog.feature.alerts.InboxNotice
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksScreen
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
@@ -44,14 +46,19 @@ import com.shahaabapps.watchdog.feature.home.HomeScreen
 import com.shahaabapps.watchdog.feature.home.HomeSheet
 import com.shahaabapps.watchdog.feature.home.HomeViewModel
 import com.shahaabapps.watchdog.feature.home.closedDevice
+import com.shahaabapps.watchdog.feature.home.gapTitle
+import com.shahaabapps.watchdog.feature.home.gapWhose
+import com.shahaabapps.watchdog.feature.home.gapsOf
 import com.shahaabapps.watchdog.feature.installguard.InstallGuardScreen
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.kids.phoneLabel
 import com.shahaabapps.watchdog.feature.overview.OverviewScreen
 import com.shahaabapps.watchdog.feature.overview.PhoneScreen
+import com.shahaabapps.watchdog.feature.overview.ProtectionGap
 import com.shahaabapps.watchdog.feature.overview.RulesPageAsk
 import com.shahaabapps.watchdog.feature.overview.RulesScreen
+import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupPage
 import com.shahaabapps.watchdog.feature.security.ChangePasswordScreen
 import com.shahaabapps.watchdog.feature.security.DeleteAccountScreen
 import com.shahaabapps.watchdog.feature.security.MfaScreen
@@ -99,8 +106,10 @@ internal fun NavGraphBuilder.parentNavGraph(
     homeRoute(navController, children, selection, switchTab, guide.startWalkthrough)
     overviewRoute(navController, children, selection, switchTab)
     childRoutes(navController, viewModel, selection, switchTab)
+    inboxRoute(navController, children, selection, switchTab)
     guideRoutes(navController, selection.selectedKid.name, guide)
     findRoute(navController, children, selection, switchTab, guide.startWalkthrough)
+    quickSetupRoute(navController, selection)
     accountRoutes(navController, viewModel, children, linkState, guide.startWalkthrough)
 }
 
@@ -169,6 +178,7 @@ private fun NavGraphBuilder.findRoute(
                         MapDayAsk.ask(child)
                         switchTab("${Tab.MAP.route}/$child")
                     }
+                    FindTarget.QuickSetup -> navController.navigate("$QUICK_SETUP_ROUTE/$child") { launchSingleTop = true }
                 }
             },
         )
@@ -181,6 +191,24 @@ private fun NavGraphBuilder.findRoute(
             openApps = { phone -> switchTab("${Tab.SCREENTIME.route}/$phone") },
             openChild = { phone -> switchTab("${Tab.OVERVIEW.route}/$phone") },
             first = sheetFor,
+        )
+    }
+}
+
+/** Quick setup as a page of its own ("quicksetup/<childId>"), for the child picked on "Find anything". */
+private const val QUICK_SETUP_ROUTE = "quicksetup"
+
+/** Quick setup, opened by itself: the child of the route, and the other children whose rules can be copied. */
+private fun NavGraphBuilder.quickSetupRoute(navController: NavHostController, selection: KidSelection) {
+    composable("$QUICK_SETUP_ROUTE/{childId}", childArg) { entry ->
+        val childId = entry.arguments?.getString("childId").orEmpty()
+        val choices = selection.choices()
+        val kid = selection.kids.firstOrNull { k -> k.phoneIds.contains(childId) } ?: selection.selectedKid
+        QuickSetupPage(
+            childId = childId,
+            childName = kid.name,
+            siblings = choices.filter { it.key != kid.key },
+            onDone = { navController.popBackStack() },
         )
     }
 }
@@ -309,20 +337,6 @@ private fun NavGraphBuilder.childRoutes(
     composable("phone/{childId}", childArg) {
         PhoneScreen(onBack = { navController.popBackStack() })
     }
-    composable(
-        "alerts/{childId}?requestId={requestId}&action={action}",
-        listOf(
-            navArgument("childId") { type = NavType.StringType },
-            navArgument("requestId") { type = NavType.StringType; defaultValue = "" },
-            navArgument("action") { type = NavType.StringType; defaultValue = "VIEW" },
-        ),
-    ) {
-        AlertsScreen(
-            children = selection.choices(),
-            selectedChildId = currentChildId,
-            onSelectChild = { id -> switchTab("alerts/$id") },
-        )
-    }
     appsRoute(navController, selection, switchTab)
     rulesRoute(navController, selection, switchTab)
     composable(
@@ -330,6 +344,50 @@ private fun NavGraphBuilder.childRoutes(
         childArg + navArgument("app") { type = NavType.StringType; nullable = true; defaultValue = null },
     ) {
         WatchShotsScreen(onBack = { navController.popBackStack() }, childName = selection.selectedKid.name)
+    }
+}
+
+/**
+ * The Inbox of one child: their asks and history, and what needs a look on their devices now.
+ * Those notices are the ones Home shows (a protection that is off, USB debugging on), read from
+ * Home's own view model, and "How to fix" leads where Home's does: that device's page.
+ */
+private fun NavGraphBuilder.inboxRoute(
+    navController: NavHostController,
+    children: () -> List<ChildAccount>,
+    selection: KidSelection,
+    switchTab: (String) -> Unit,
+) {
+    composable(
+        "alerts/{childId}?requestId={requestId}&action={action}",
+        listOf(
+            navArgument("childId") { type = NavType.StringType },
+            navArgument("requestId") { type = NavType.StringType; defaultValue = "" },
+            navArgument("action") { type = NavType.StringType; defaultValue = "VIEW" },
+        ),
+    ) { entry ->
+        // Home is under every page, so its view model is the one already holding the family's live state.
+        val owner = remember(entry) { runCatching { navController.getBackStackEntry(HOME_ROUTE) }.getOrNull() ?: entry }
+        val home: HomeViewModel = hiltViewModel(owner)
+        val kids = homeKids(children(), selection)
+        val ids = remember(kids) { kids.map { HomeKidIds(it.key, it.name, it.phoneId, it.phones) } }
+        LaunchedEffect(ids) { home.show(ids) }
+        val live by home.live.collectAsStateWithLifecycle()
+        val shown = kids.firstOrNull { it.key == selection.selectedKid.key }
+        val notices = shown?.let { gapsOf(it, live[it.key]) }.orEmpty().map { gap ->
+            InboxNotice(
+                icon = if (gap.gap == ProtectionGap.USB_DEBUGGING) OkIcons.Usb else OkIcons.Alert,
+                title = gapTitle(gap.gap),
+                whose = gapWhose(gap),
+                onFix = { switchTab("${Tab.OVERVIEW.route}/${gap.phoneId}") },
+            )
+        }
+        AlertsScreen(
+            children = selection.choices(),
+            selectedChildId = selection.currentChildId,
+            onSelectChild = { id -> switchTab("alerts/$id") },
+            notices = notices,
+        )
     }
 }
 

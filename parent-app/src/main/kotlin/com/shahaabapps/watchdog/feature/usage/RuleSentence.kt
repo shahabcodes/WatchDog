@@ -79,21 +79,25 @@ private fun parentSentence(appLabel: String, draft: RuleDraft, reviewing: Boolea
         return str(R.string.p_x_is_new_its_x_until_you_choose, app, held)
     }
     if (draft.access == Access.BLOCKED) return str(R.string.p_x_is_closed_it_cant_be_opened_at, app)
-    val times = spokenTimes(draft.windows, draft.scheduleBlocks)
-    val parts = buildList {
-        draft.limit?.let { add(str(R.string.pa_x_a_day, spokenDuration(it))) }
-        times?.let { add(it) }
-        if (isEmpty()) add(str(R.string.p_open_all_day))
-        if (draft.access == Access.WATCHED) add(str(R.string.pa_with_screenshots))
-        if (draft.noFloating) add(str(R.string.py_no_floating_video_lc))
-        if (draft.closeWhenHidden) add(str(R.string.py_no_private_tabs_lc))
-        if (draft.checkPictures) add(str(R.string.pa_pictures_checked))
-    }
+    // Times that are not the same every day are not read out as if they were.
+    val times = if (draft.everyDay) spokenTimes(draft.windows, draft.scheduleBlocks) else str(R.string.ph_hours_that_change_by_day)
+    val parts = sentenceParts(draft, times)
     return if (parts.size == 1 && draft.limit == null && times == null) {
         str(R.string.p_x_is_open_all_day_with_no_limit, app)
     } else {
         str(R.string.pa_x_colon_x, app, parts.commaJoined())
     }
+}
+
+/** What an open app's sentence lists after its name: the limit, the hours, then each extra that is on. */
+private fun sentenceParts(draft: RuleDraft, times: String?): List<String> = buildList {
+    draft.limit?.let { add(str(R.string.pa_x_a_day, spokenDuration(it))) }
+    times?.let { add(it) }
+    if (isEmpty()) add(str(R.string.p_open_all_day))
+    if (draft.access == Access.WATCHED) add(str(R.string.pa_with_screenshots))
+    if (draft.noFloating) add(str(R.string.py_no_floating_video_lc))
+    if (draft.closeWhenHidden) add(str(R.string.py_no_private_tabs_lc))
+    if (draft.checkPictures) add(str(R.string.pa_pictures_checked))
 }
 
 /** The Daily limit tile: "No limit", "15 min", "1 hour", "1h 30m". */

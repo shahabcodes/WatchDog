@@ -162,6 +162,10 @@ internal fun KidHome(
                     line = if (bad) str(R.string.kz_ask_a_grown_up) else str(R.string.kz_connected_location_shared),
                     onClick = onFinishSetup,
                 )
+
+                // The evenings in a row the child was ready for bed on time, counted on this phone.
+                // Not before the rules have loaded: Bedtime "off" then is not an answer yet.
+                if (!state.loading) KidEveningsStrip(state.focus.bedtime)
             }
         }
     }

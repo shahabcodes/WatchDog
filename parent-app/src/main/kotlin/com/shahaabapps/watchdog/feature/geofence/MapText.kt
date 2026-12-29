@@ -97,6 +97,18 @@ internal fun placeDetail(geofence: Geofence): String =
     if (geofence.shape == GeofenceShape.POLYGON) str(R.string.p_area_x_points, geofence.points.size)
     else str(R.string.p_x_m_radius, geofence.radiusMeters.toInt())
 
+/** Under a place in the list: which messages it sends ("Tells you when a child arrives or leaves"), or "No messages". */
+internal fun placeMessagesLine(geofence: Geofence): String {
+    val arrives = geofence.active && geofence.trigger != GeofenceTrigger.EXIT
+    val leaves = geofence.active && geofence.trigger != GeofenceTrigger.ENTER
+    return when {
+        arrives && leaves -> str(R.string.px_tells_you_when_a_child_arrives_or_leaves)
+        arrives -> str(R.string.px_tells_you_when_a_child_arrives)
+        leaves -> str(R.string.px_tells_you_when_a_child_leaves)
+        else -> str(R.string.px_no_messages)
+    }
+}
+
 /** "Arrived at School" / "Left School", by the saved name, else the event's, else "a place". */
 internal fun placeEventTitle(entered: Boolean, savedName: String?, eventName: String): String {
     val place = savedName ?: eventName.ifBlank { str(R.string.pb_a_place) }

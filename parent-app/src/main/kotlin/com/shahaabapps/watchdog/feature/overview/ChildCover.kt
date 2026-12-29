@@ -33,14 +33,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,12 +54,11 @@ import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.OkActionTile
+import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.pressBounce
-import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.childColorOf
@@ -97,35 +100,43 @@ internal fun ChildCover(
     onPicture: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val color = childColorOf(state.childKey)
-    val ink = color.ink(false)
+    val cover = COVERS[childColorOf(state.childKey).ordinal % COVERS.size]
     Box(
         modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(ink, lerp(ink, color.to(false), COVER_END)))),
+            .clipToBounds()
+            .drawBehind { drawRect(coverBrush(cover, size)) },
     ) {
-        // A soft disc of light behind the child.
+        // Two soft discs of light behind the child.
         Box(
             Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = 40.dp, y = 30.dp)
-                .size(300.dp)
+                .align(Alignment.TopEnd)
+                .offset(x = 60.dp, y = 46.dp)
+                .size(330.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = DISC_ALPHA)),
+        )
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 10.dp, y = 96.dp)
+                .size(230.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = DISC_ALPHA_NEAR)),
         )
         // A character stands behind the sheet's top edge; a photo sits whole above it.
         val photo = LocalChildPhotos.current[state.childKey] != null
         Box(
             Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = if (photo) 22.dp else 6.dp, bottom = if (photo) COVER_OVERLAP + 14.dp else 0.dp)
+                .padding(end = if (photo) 22.dp else 2.dp, bottom = if (photo) COVER_OVERLAP + 14.dp else 0.dp)
                 .clip(if (photo) RoundedCornerShape(PHOTO_CORNER) else CircleShape)
                 .clickable(role = Role.Button, onClickLabel = str(R.string.p_change_the_picture), onClick = onPicture)
                 .semantics { contentDescription = str(R.string.p_x_s_picture, state.name) },
         ) {
             ChildFigure(state.childKey, if (photo) PHOTO else FIGURE, fade = false)
         }
-        Column(Modifier.statusBarsPadding().padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = COVER_BOTTOM)) {
+        Column(Modifier.statusBarsPadding().padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = COVER_BOTTOM)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CoverButton(OkIcons.Back, str(R.string.p_back_to_home), onBack)
                 if (state.others.isNotEmpty()) {
@@ -149,24 +160,24 @@ internal fun ChildCover(
             }
             Text(
                 state.name,
-                style = OkType.pageTitle,
+                style = OkType.pageTitle.copy(fontSize = 40.sp, lineHeight = 41.sp),
                 color = Color.White,
-                modifier = Modifier.padding(top = 14.dp, end = NAME_ROOM).semantics { heading() },
+                modifier = Modifier.padding(start = NAME_START, top = 12.dp, end = NAME_ROOM).semantics { heading() },
             )
             Text(
                 state.place,
-                style = OkType.body.copy(fontWeight = OkWeight.Mid),
+                style = COVER_LINE,
                 color = Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 6.dp, end = NAME_ROOM).tourTarget("home.status"),
+                modifier = Modifier.padding(start = NAME_START, top = 7.dp, end = NAME_ROOM).tourTarget("home.status"),
             )
             if (state.status.isNotBlank()) {
                 Text(
                     state.status,
-                    style = OkType.body.copy(fontWeight = OkWeight.Mid),
-                    color = Color.White.copy(alpha = STATUS_ALPHA),
-                    modifier = Modifier.padding(end = NAME_ROOM),
+                    style = COVER_LINE,
+                    color = Color.White,
+                    modifier = Modifier.padding(start = NAME_START, end = NAME_ROOM),
                 )
             }
         }
@@ -183,7 +194,7 @@ private fun CoverButton(icon: ImageVector, description: String, onClick: () -> U
             .background(Color.White.copy(alpha = BUTTON_ALPHA))
             .clickable(role = Role.Button, onClick = onClick),
     ) {
-        Icon(icon, contentDescription = description, tint = Color.White, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = description, tint = Color.White, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -203,7 +214,7 @@ private fun SwitchPill(others: List<Pair<String, String>>, waiting: Int, onSwitc
                 onClickLabel = (if (one != null) str(R.string.p_go_to_x, one.second) else str(R.string.p_choose_another_child)) + asks,
                 onClick = onSwitch,
             )
-            .padding(start = 6.dp, end = 14.dp)
+            .padding(start = 5.dp, end = 15.dp)
             .tourTarget("home.switcher"),
     ) {
         Box {
@@ -213,7 +224,7 @@ private fun SwitchPill(others: List<Pair<String, String>>, waiting: Int, onSwitc
         }
         Text(
             one?.second ?: str(R.string.p_t_switch),
-            style = OkType.label.copy(fontSize = 15.sp, fontWeight = OkWeight.Title),
+            style = OkType.label.copy(fontSize = 15.sp),
             color = Color.White,
             modifier = Modifier.padding(start = (8 + (others.size.coerceAtMost(MAX_FACES) - 1) * FACE_STEP).dp),
         )
@@ -243,7 +254,7 @@ internal class SummaryActions(
 @Suppress("LongParameterList")
 @Composable
 internal fun ChildSummarySheet(
-    childKey: String,
+    childName: String,
     summary: ChildSummary?,
     placesCount: Int,
     bedtime: String?,
@@ -255,7 +266,6 @@ internal fun ChildSummarySheet(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = modifier
             .fillMaxWidth()
-            .softShadow(14.dp, SHEET)
             .clip(SHEET)
             .background(AppTheme.colors.card)
             .padding(start = 20.dp, end = 20.dp, top = 9.dp, bottom = 18.dp),
@@ -263,8 +273,12 @@ internal fun ChildSummarySheet(
         Box(Modifier.align(Alignment.CenterHorizontally).size(width = 42.dp, height = 5.dp).clip(CircleShape).background(GRAB))
         // The page below is this device's: its place, battery, time used and time left.
         DeviceSwitch()
-        TimeLeft(childKey, summary, actions.openApps)
-        if (summary != null && summary.apps.isNotEmpty()) {
+        TimeLeft(summary, actions.openApps)
+        val closed = summary?.focus?.kind == FocusKind.CLOSED
+        // While the apps are closed the design offers one thing: opening them again.
+        if (closed) OkButton(str(R.string.px_open_x_s_apps, childName), actions.closeApps)
+        // Bedtime, school or closed: the day's minutes are not what is in the way, so the tiles stay out.
+        if (summary != null && summary.focus == null && summary.apps.isNotEmpty()) {
             val shown = summary.apps.take(MAX_APPS)
             var picked by rememberSaveable { mutableStateOf("") }
             val app = shown.firstOrNull { it.packageName == picked } ?: shown.first()
@@ -274,37 +288,36 @@ internal fun ChildSummarySheet(
         }
         val dark = AppTheme.colors.dark
         Row(Modifier.fillMaxWidth()) {
-            val coral = ChildColor.CORAL
-            val green = ChildColor.GREEN
-            val blue = ChildColor.BLUE
-            val violet = ChildColor.VIOLET
+            val coral = Hue.CORAL
+            val green = Hue.GREEN
+            val blue = Hue.BLUE
+            val violet = Hue.VIOLET
+            val yellow = Hue.YELLOW
             val part = Modifier.weight(1f)
-            val closed = summary?.focus?.kind == FocusKind.CLOSED
-            OkActionTile(str(R.string.p_ring), OkIcons.Bell, coral.from(dark), coral.ink(dark), actions.ring, part.tourTarget("home.ring"))
+            OkActionTile(str(R.string.p_ring), OkIcons.Bell, coral.fill(dark), coral.ink(dark), actions.ring, part.tourTarget("home.ring"))
             OkActionTile(
                 if (closed) str(R.string.p_open_apps) else str(R.string.p_close_apps),
                 if (closed) OkIcons.Sun else OkIcons.Moon,
-                violet.from(dark), violet.ink(dark), actions.closeApps, part,
+                (if (closed) yellow else violet).fill(dark), (if (closed) yellow else violet).ink(dark), actions.closeApps, part,
             )
-            OkActionTile(str(R.string.p_see_screen), OkIcons.Screen, green.from(dark), green.ink(dark), actions.seeScreen, part)
-            OkActionTile(str(R.string.p_phone), OkIcons.Phone, blue.from(dark), blue.ink(dark), actions.openPhone, part)
+            OkActionTile(str(R.string.p_see_screen), OkIcons.Screen, green.fill(dark), green.ink(dark), actions.seeScreen, part)
+            OkActionTile(str(R.string.p_phone), OkIcons.Phone, blue.fill(dark), blue.ink(dark), actions.openPhone, part)
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             val places = if (placesCount == 1) str(R.string.pa_t_1_saved) else str(R.string.pa_x_saved, placesCount)
             val tile = Modifier.weight(1f).fillMaxHeight()
             val week = weekMinutes?.let(::duration) ?: "…"
-            LinkTile(str(R.string.p_places), places, OkIcons.Pin, ChildColor.CORAL, actions.openPlaces, tile.tourTarget("home.locate"))
-            LinkTile(str(
-                R.string.p_bedtime,
-            ), bedtime ?: "…", OkIcons.Moon, ChildColor.VIOLET, actions.openBedtime, tile.tourTarget("home.focus"))
-            LinkTile(str(R.string.p_this_week), week, OkIcons.Chart, ChildColor.BLUE, actions.openApps, tile)
+            LinkTile(str(R.string.p_places), places, OkIcons.Pin, Hue.CORAL, actions.openPlaces, tile.tourTarget("home.locate"))
+            val bed = tile.tourTarget("home.focus")
+            LinkTile(str(R.string.p_bedtime), bedtime ?: "…", OkIcons.Moon, Hue.VIOLET, actions.openBedtime, bed)
+            LinkTile(str(R.string.p_this_week), week, OkIcons.Chart, Hue.BLUE, actions.openApps, tile)
         }
     }
 }
 
 /** "Time left today 1h 45m", or what closes the apps right now. */
 @Composable
-private fun TimeLeft(childKey: String, summary: ChildSummary?, onOpenApps: () -> Unit) {
+private fun TimeLeft(summary: ChildSummary?, onOpenApps: () -> Unit) {
     val focus = summary?.focus
     val label = if (focus != null) str(R.string.p_right_now) else str(R.string.p_time_left_today)
     val big = when {
@@ -313,7 +326,7 @@ private fun TimeLeft(childKey: String, summary: ChildSummary?, onOpenApps: () ->
             FocusKind.BEDTIME -> str(R.string.p_bedtime)
             FocusKind.SCHOOL -> str(R.string.p_school_time)
             FocusKind.QUIET -> str(R.string.p_quiet_time)
-            FocusKind.CLOSED -> str(R.string.p_apps_closed)
+            FocusKind.CLOSED -> str(R.string.p_apps_are_closed)
         }
         summary.apps.isEmpty() -> str(R.string.p_no_limits)
         summary.leftMinutes > 0 -> duration(summary.leftMinutes)
@@ -333,19 +346,22 @@ private fun TimeLeft(childKey: String, summary: ChildSummary?, onOpenApps: () ->
             .tourTarget("home.screentime"),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = OkType.body.copy(fontSize = 15.sp, fontWeight = OkWeight.Mid), color = AppTheme.colors.secondaryLabel)
-            Text(big, style = OkType.bigNumber.copy(fontSize = 40.sp, lineHeight = 46.sp), color = MaterialTheme.colorScheme.onSurface)
+            Text(label, style = OkType.body.copy(fontWeight = OkWeight.Mid), color = AppTheme.colors.secondaryLabel)
+            // The number is 47; "Apps are closed" is a sentence and is set smaller.
+            val number = if (focus?.kind == FocusKind.CLOSED) BIG_WORDS else BIG_NUMBER
+            Text(big, style = number, color = MaterialTheme.colorScheme.onSurface)
         }
         if (focus != null) {
             Text(
                 str(R.string.pa_until_x, clock(focus.untilMinute)),
-                style = OkType.label.copy(fontSize = 15.sp),
-                color = childColorOf(childKey).ink(AppTheme.colors.dark),
+                style = OkType.label.copy(fontSize = 15.5.sp),
+                color = Hue.BLUE.chip(AppTheme.colors.dark),
+                maxLines = 1,
                 modifier = Modifier
-                    .padding(bottom = 8.dp)
+                    .padding(start = 10.dp, bottom = 5.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(AppTheme.colors.selected)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .background(Hue.BLUE.fill(AppTheme.colors.dark))
+                    .padding(horizontal = 13.dp, vertical = 10.dp),
             )
         }
     }
@@ -355,20 +371,20 @@ private fun TimeLeft(childKey: String, summary: ChildSummary?, onOpenApps: () ->
 @Composable
 private fun MoreTime(app: LimitedApp, onGive: (LimitedApp, Int) -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             MORE_MINUTES.forEach { minutes ->
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .heightIn(min = 56.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .background(AppTheme.colors.primary)
                         .clickable(role = Role.Button, onClickLabel = str(R.string.p_give_x_x_more_minutes_today, app.label, minutes)) {
                             onGive(app, minutes)
                         },
                 ) {
-                    Text(str(R.string.p_x_min, minutes), style = OkType.label, color = Color.White)
+                    Text(str(R.string.p_x_min, minutes), style = OkType.label.copy(fontSize = 16.5.sp), color = Color.White)
                 }
             }
         }
@@ -376,8 +392,9 @@ private fun MoreTime(app: LimitedApp, onGive: (LimitedApp, Int) -> Unit) {
             // With several devices the minutes go to the one this page shows: each counts its own time.
             LocalDeviceSwitch.current?.let { sw -> sw.devices.firstOrNull { it.id == sw.selectedId }?.label }
                 ?.let { str(R.string.p_for_x_on_the_x_only_today, app.label, it) } ?: str(R.string.p_for_x_only_today, app.label),
-            style = OkType.small,
+            style = OkType.small.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Normal),
             color = AppTheme.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
         )
     }
@@ -388,9 +405,9 @@ private val MORE_MINUTES = listOf(15, 30)
 /** Up to four apps with a daily limit, the one closest to its limit first; the [picked] one is outlined. */
 @Composable
 private fun AppTiles(apps: List<LimitedApp>, picked: String, onOpen: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         apps.forEach { app ->
-            val shape = RoundedCornerShape(18.dp)
+            val shape = RoundedCornerShape(20.dp)
             val interaction = remember { MutableInteractionSource() }
             val up = app.leftMinutes <= 0
             Column(
@@ -401,7 +418,7 @@ private fun AppTiles(apps: List<LimitedApp>, picked: String, onOpen: (String) ->
                     .pressBounce(interaction)
                     .clip(shape)
                     .background(if (app.packageName == picked) AppTheme.colors.selected else AppTheme.colors.soft)
-                    .then(if (app.packageName == picked) Modifier.border(2.dp, AppTheme.colors.primary, shape) else Modifier)
+                    .then(if (app.packageName == picked) Modifier.border(3.dp, AppTheme.colors.primary, shape) else Modifier)
                     .selectable(
                         selected = app.packageName == picked,
                         interactionSource = interaction,
@@ -409,29 +426,29 @@ private fun AppTiles(apps: List<LimitedApp>, picked: String, onOpen: (String) ->
                         role = Role.RadioButton,
                     ) { onOpen(app.packageName) }
                     .semantics(mergeDescendants = true) { }
-                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                    .padding(start = 2.dp, end = 2.dp, top = 10.dp, bottom = 9.dp),
             ) {
-                AppIcon(app.icon, app.label, size = 36.dp)
+                AppIcon(app.icon, app.label, size = 42.dp)
                 Text(
                     app.label,
-                    style = OkType.small.copy(fontWeight = OkWeight.Label),
+                    style = TILE_NAME,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier.padding(top = 7.dp),
                 )
+                // The minutes alone ("31m"): the heading above already says they are what is left.
                 Text(
-                    if (up) str(R.string.p_time_is_up) else str(R.string.pa_x_left, duration(app.leftMinutes)),
-                    style = OkType.small,
+                    if (up) str(R.string.p_time_is_up) else duration(app.leftMinutes),
+                    style = if (up) TILE_LEFT.copy(fontWeight = OkWeight.Label) else TILE_LEFT,
                     color = if (up) AppTheme.colors.blocked else AppTheme.colors.secondaryLabel,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }
-        // Tiles keep a quarter of the row each, so one app is a tile and not a banner.
-        repeat(MAX_APPS - apps.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
@@ -440,7 +457,7 @@ private fun LinkTile(
     title: String,
     detail: String,
     icon: ImageVector,
-    color: ChildColor,
+    color: Hue,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -448,28 +465,31 @@ private fun LinkTile(
     val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
+            .heightIn(min = 106.dp)
             .pressBounce(interaction)
-            .clip(RoundedCornerShape(22.dp))
-            .background(color.from(dark))
+            .clip(RoundedCornerShape(24.dp))
+            .background(color.fill(dark))
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { }
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 13.dp, bottom = 12.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = color.ink(dark), modifier = Modifier.size(26.dp))
+        Icon(icon, contentDescription = null, tint = color.ink(dark), modifier = Modifier.size(29.dp))
+        // The icon stays at the top and the words at the foot, however tall the row makes the tile.
+        Spacer(Modifier.weight(1f))
         Text(
             title,
-            style = OkType.label.copy(fontSize = 15.5.sp, fontWeight = OkWeight.Title),
+            style = OkType.label.copy(fontWeight = OkWeight.Title, lineHeight = 19.sp),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(top = 10.dp),
         )
-        Text(detail, style = OkType.small, color = if (dark) AppTheme.colors.secondaryLabel else TILE_SECOND)
+        Text(detail, style = TILE_DETAIL, color = if (dark) AppTheme.colors.secondaryLabel else TILE_SECOND)
     }
 }
 
 /** How far the summary sheet rises over the bottom of the cover. */
-internal val COVER_OVERLAP = 34.dp
-private val COVER_BOTTOM = COVER_OVERLAP + 26.dp
-private val FIGURE = 200.dp
+internal val COVER_OVERLAP = 38.dp
+private val COVER_BOTTOM = COVER_OVERLAP + 31.dp
+private val FIGURE = 210.dp
 private val PHOTO = 118.dp
 private val PHOTO_CORNER = 38.dp
 private val NAME_ROOM = 170.dp
@@ -477,10 +497,78 @@ private val SHEET = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
 private val GRAB = Color(0xFFD5DCE8)
 private val BADGE = Color(0xFFFFC53D)
 private val TILE_SECOND = Color(0xFF46526B)
-private const val COVER_END = 0.55f
-private const val DISC_ALPHA = 0.12f
+private const val DISC_ALPHA = 0.15f
+private const val DISC_ALPHA_NEAR = 0.17f
 private const val BUTTON_ALPHA = 0.22f
-private const val STATUS_ALPHA = 0.85f
+
+/** Where the name and the lines under it start: further in than the round buttons above them. */
+private val NAME_START = 10.dp
+
+/** The lines under the name: where the child is, and whether the phone answers. */
+private val COVER_LINE = OkType.body.copy(fontSize = 16.5.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold)
+
+/** "1h 45m" at the top of the sheet. */
+private val BIG_NUMBER = OkType.bigNumber.copy(fontSize = 47.sp, lineHeight = 50.sp, fontWeight = FontWeight(790))
+private val BIG_WORDS = OkType.bigNumber.copy(fontSize = 31.sp, lineHeight = 37.sp, fontWeight = FontWeight(790))
+private val TILE_NAME = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
+private val TILE_LEFT = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal)
+private val TILE_DETAIL = OkType.small.copy(fontSize = 15.sp, lineHeight = 19.5.sp, fontWeight = FontWeight.Normal)
+
+/**
+ * The design's tints for tiles and the squares behind icons: a pale fill and the
+ * colour of the icon on it, for light and for dark. [chip] is the darker blue of
+ * words on the fill.
+ */
+internal class Hue(
+    private val fillLight: Color,
+    private val inkLight: Color,
+    private val fillDark: Color,
+    private val inkDark: Color,
+) {
+    fun fill(dark: Boolean): Color = if (dark) fillDark else fillLight
+    fun ink(dark: Boolean): Color = if (dark) inkDark else inkLight
+    fun chip(dark: Boolean): Color = if (dark) CHIP_INK_DARK else CHIP_INK
+
+    companion object {
+        val BLUE = Hue(Color(0xFFE3EEFF), Color(0xFF2468EE), Color(0xFF1D3566), Color(0xFF86B4FF))
+        val CORAL = Hue(Color(0xFFFFE9E3), Color(0xFFE8513B), Color(0xFF4A2A33), Color(0xFFFF9A8A))
+        val VIOLET = Hue(Color(0xFFECE8FF), Color(0xFF6A54E8), Color(0xFF322F66), Color(0xFFB9ACFF))
+        val GREEN = Hue(Color(0xFFDBF6EC), Color(0xFF0C8F72), Color(0xFF17443F), Color(0xFF5FD9B6))
+        val YELLOW = Hue(Color(0xFFFFF0CC), Color(0xFFC77700), Color(0xFF463A1E), Color(0xFFFFC75A))
+        val GREY = Hue(Color(0xFFEAEFF6), Color(0xFF5B6780), Color(0xFF27365F), Color(0xFFA9B6D2))
+    }
+}
+
+private val CHIP_INK = Color(0xFF1B5BE0)
+private val CHIP_INK_DARK = Color(0xFF9CC1FF)
+
+/** The cover's three colours for each child colour, in the order of the child colours. */
+private val COVERS = listOf(
+    listOf(Color(0xFF1F5FE6), Color(0xFF3B82F6), Color(0xFF7CC6FF)),
+    listOf(Color(0xFFCF4534), Color(0xFFEE6D58), Color(0xFFFFA593)),
+    listOf(Color(0xFF0A7560), Color(0xFF12957A), Color(0xFF5FD3B0)),
+    listOf(Color(0xFF5440CF), Color(0xFF7560EC), Color(0xFFB3A4FF)),
+    listOf(Color(0xFF8A5A00), Color(0xFFB97A06), Color(0xFFFFC23D)),
+    listOf(Color(0xFFB72465), Color(0xFFDC3F7E), Color(0xFFF98CB6)),
+)
+
+/** The gradient runs down and a little across (155 degrees), its middle colour at 62 %. */
+private const val COVER_DX = 0.4226f
+private const val COVER_DY = 0.9063f
+private const val COVER_MID = 0.62f
+
+internal fun coverBrush(colors: List<Color>, size: Size): Brush {
+    val half = (size.width * COVER_DX + size.height * COVER_DY) / 2f
+    val centre = Offset(size.width / 2f, size.height / 2f)
+    val reach = Offset(COVER_DX * half, COVER_DY * half)
+    return Brush.linearGradient(
+        0f to colors[0],
+        COVER_MID to colors[1],
+        1f to colors[2],
+        start = centre - reach,
+        end = centre + reach,
+    )
+}
 private const val MAX_FACES = 3
 private const val FACE_STEP = 22
 private const val MAX_APPS = 4

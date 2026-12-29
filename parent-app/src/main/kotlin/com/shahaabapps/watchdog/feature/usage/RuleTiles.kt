@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.CupertinoSwitch
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -69,7 +69,7 @@ private val FOLDS = setOf(RuleBoxKind.TIMES, RuleBoxKind.PICTURES)
 private const val DISABLED_ALPHA = 0.58f
 private const val DISABLED_ALPHA_DARK = 0.62f
 
-private val TILE_SHAPE = RoundedCornerShape(18.dp)
+private val TILE_SHAPE = RoundedCornerShape(22.dp)
 
 /** Every row is this tall when shut, so the page keeps to one screen. */
 private val ROW_HEIGHT = 48.dp
@@ -207,15 +207,15 @@ private fun RuleTile(tile: TileSpec, enabled: Boolean, open: Boolean, onHelp: ()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT).padding(horizontal = 12.dp, vertical = 5.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT).padding(horizontal = 14.dp, vertical = 5.dp),
         ) {
             TileWords(tile, Modifier.weight(1f))
             if (tile.fold != null) {
                 Icon(
                     if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                     contentDescription = null,
-                    tint = AppTheme.colors.secondaryLabel,
-                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
@@ -230,7 +230,7 @@ private fun TileWords(tile: TileSpec, modifier: Modifier = Modifier) {
         Text(
             tile.title,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
             // A row that folds keeps to one line, so its arrow never pushes the page longer.
             maxLines = if (tile.fold != null) 1 else 2,
@@ -288,13 +288,13 @@ private fun RemoveTile(hasRule: Boolean, onClick: () -> Unit, onHelp: () -> Unit
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            modifier = Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT).padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT).padding(horizontal = 14.dp, vertical = 6.dp),
         ) {
-            Icon(Icons.Outlined.Delete, contentDescription = null, tint = AppTheme.colors.destructive, modifier = Modifier.size(22.dp))
+            Icon(OkIcons.Trash, contentDescription = null, tint = AppTheme.colors.destructive, modifier = Modifier.size(22.dp))
             Text(
                 str(R.string.p_remove_rule),
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = AppTheme.colors.destructive,
             )
             Text(

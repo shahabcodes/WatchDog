@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -56,15 +55,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoTextField
-import com.shahaabapps.core.ui.components.OkRoundButton
+import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.dashReveal
-import com.shahaabapps.core.ui.components.softShadow
-import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseColors
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
@@ -120,18 +117,7 @@ fun AppGuideIndexScreen(
             .fillMaxSize()
             .background(AppTheme.colors.groupedBackground),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
-        ) {
-            OkRoundButton(OkIcons.Back, GuideWords.of("Back"), onBack)
-            Text(
-                GuideWords.of("App guide"),
-                style = OkType.pageTitle,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(start = 12.dp).semantics { heading() },
-            )
-        }
+        GuardianHeader(title = str(R.string.px_guide), onBack = onBack)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -143,7 +129,7 @@ fun AppGuideIndexScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             item(key = "search") {
-                CupertinoTextField(value = query, onValueChange = { query = it }, placeholder = GuideWords.of("Search the guide"))
+                CupertinoTextField(value = query, onValueChange = { query = it }, placeholder = str(R.string.px_what_do_you_need))
             }
             if (query.isBlank()) {
                 item(key = "tour") {
@@ -282,15 +268,14 @@ private fun GuideChapterTile(chapter: GuideChapter, opened: Boolean, onClick: ()
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier
-            .softShadow(8.dp, Shapes.tile)
-            .clip(Shapes.tile)
+            .clip(Shapes.listCard)
             .background(AppTheme.colors.card)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 112.dp)
-            .padding(14.dp),
+            .heightIn(min = 118.dp)
+            .padding(15.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(chapter.icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(26.dp))
+            Icon(chapter.icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(28.dp))
             Spacer(Modifier.weight(1f))
             if (opened) {
                 Icon(
@@ -303,13 +288,16 @@ private fun GuideChapterTile(chapter: GuideChapter, opened: Boolean, onClick: ()
         }
         Text(
             chapter.title,
-            style = OkType.label,
-            fontWeight = OkWeight.Label,
+            style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 20.sp),
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(GuideWords.fill("{1} steps", chapter.steps.size), style = OkType.small, color = AppTheme.colors.secondaryLabel)
+        Text(
+            GuideWords.fill("{1} steps", chapter.steps.size),
+            style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 19.sp),
+            color = AppTheme.colors.secondaryLabel,
+        )
     }
 }
 

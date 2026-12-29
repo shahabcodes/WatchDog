@@ -23,21 +23,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shahaabapps.core.ui.components.AppDialog
-import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.shield.DisclosureButton
+import com.shahaabapps.shield.DisclosureSheet
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.ProtectionStatusViewModel
 import com.shahaabapps.shield.enforcement.SetupArea
@@ -47,17 +49,21 @@ import com.shahaabapps.shield.enforcement.SetupWhy
 import com.shahaabapps.shield.enforcement.rememberBlockingSetupItems
 import com.shahaabapps.shield.enforcement.rememberPhoneProblemItems
 import com.shahaabapps.shield.enforcement.rememberUninstallSetupItems
+import com.shahaabapps.shield.feature.kid.KidMiniButton
+import com.shahaabapps.shield.feature.kid.kidColors
 import com.shahaabapps.shield.location.rememberAlertsSetupItems
 import com.shahaabapps.shield.location.rememberBatterySetupItems
 import com.shahaabapps.shield.location.rememberLocationSetupItems
-import com.shahaabapps.shield.ui.SetupActionButton
 import com.shahaabapps.shield.ui.TextThenAction
 
 private val LIGHT = 13.dp
 private val ROW_GAP = 14.dp
 private val ROW_SIDE = 16.dp
 private val SEGMENT_HEIGHT = 10.dp
-private const val NEUTRAL_ALPHA = 0.4f
+private val LIGHT_SIDE = 1.dp
+private val STEP_DONE = Color(0xFF2F7BFF)
+private val LIGHT_ON = Color(0xFF1FAF73)
+private val LIGHT_OFF = Color(0xFFE8513B)
 
 /**
  * Protection setup as one list: how many steps are left, a strip with one piece
@@ -75,24 +81,26 @@ fun SetupList(modifier: Modifier = Modifier, onDone: (() -> Unit)? = null) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             leftTitle(left),
-            style = OkType.headline,
+            fontSize = 28.sp,
+            lineHeight = 32.sp,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
         )
-        Text(str(R.string.kq_for_grown_ups_together), style = OkType.body, color = AppTheme.colors.secondaryLabel)
+        Text(str(R.string.kq_for_grown_ups_together), fontSize = 16.sp, lineHeight = 22.sp, color = AppTheme.colors.secondaryLabel)
         SetupSegments(counted.map { it.on == true })
         Column(modifier = Modifier.fillMaxWidth().clip(Shapes.listCard).background(AppTheme.colors.card)) {
             items.forEachIndexed { index, item ->
                 if (index > 0) {
                     HorizontalDivider(
-                        color = AppTheme.colors.separator,
-                        modifier = Modifier.padding(start = ROW_SIDE + LIGHT + ROW_GAP),
+                        color = kidColors.line,
+                        modifier = Modifier.padding(start = ROW_SIDE + LIGHT_SIDE + LIGHT + LIGHT_SIDE + ROW_GAP),
                     )
                 }
                 SetupItemRow(item, onWhy = { why = item.why })
             }
         }
-        if (onDone != null) CupertinoPrimaryButton(text = str(R.string.k_done), onClick = onDone)
+        if (onDone != null) OkButton(str(R.string.k_done), onClick = onDone)
     }
 }
 
@@ -161,7 +169,7 @@ private fun SetupSegments(done: List<Boolean>) {
                     .weight(1f)
                     .height(SEGMENT_HEIGHT)
                     .clip(CircleShape)
-                    .background(if (on) AppTheme.colors.primary else AppTheme.colors.separator),
+                    .background(if (on) STEP_DONE else kidColors.line2),
             )
         }
     }
@@ -187,8 +195,14 @@ private fun SetupItemRow(item: SetupItem, onWhy: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                     modifier = if (state != null) Modifier.semantics { stateDescription = state } else Modifier,
                 ) {
-                    Text(item.title, style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
-                    item.reason?.let { Text(it, style = OkType.small, color = AppTheme.colors.secondaryLabel) }
+                    Text(
+                        item.title,
+                        fontSize = 16.5.sp,
+                        lineHeight = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    item.reason?.let { Text(it, fontSize = 15.sp, lineHeight = 20.sp, color = AppTheme.colors.secondaryLabel) }
                 }
             },
             action = if (hasButton(item)) {
@@ -209,9 +223,9 @@ private fun hasButton(item: SetupItem): Boolean = item.action != null || (item.o
 private fun RowButton(item: SetupItem, onWhy: () -> Unit) {
     val action = item.action
     if (action != null) {
-        SetupActionButton(action.label, onClick = action.run)
+        KidMiniButton(action.label, onClick = action.run)
     } else {
-        SetupActionButton(str(R.string.kq_why), onClick = onWhy)
+        KidMiniButton(str(R.string.kq_why), onClick = onWhy)
     }
 }
 
@@ -219,23 +233,17 @@ private fun RowButton(item: SetupItem, onWhy: () -> Unit) {
 @Composable
 private fun SetupLight(item: SetupItem) {
     val color = when {
-        item.on == true -> AppTheme.colors.success
-        item.on == false && item.counted -> AppTheme.colors.destructive
-        else -> AppTheme.colors.secondaryLabel.copy(alpha = NEUTRAL_ALPHA)
+        item.on == true -> LIGHT_ON
+        item.on == false && item.counted -> LIGHT_OFF
+        else -> kidColors.line2
     }
-    Box(Modifier.size(LIGHT).clip(CircleShape).background(color))
+    Box(Modifier.padding(horizontal = LIGHT_SIDE).size(LIGHT).clip(CircleShape).background(color))
 }
 
 /** Reading only: closing it agrees to nothing and opens nothing. */
 @Composable
 private fun WhyDialog(why: SetupWhy, onClose: () -> Unit) {
-    AppDialog(onDismiss = onClose, title = why.title, dismissText = str(R.string.k_close)) {
-        Text(
-            why.body,
-            style = OkType.body,
-            color = AppTheme.colors.secondaryLabel,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+    DisclosureSheet(why.title, why.body, onDismiss = onClose) {
+        DisclosureButton(str(R.string.k_close), filled = false, onClick = onClose)
     }
 }

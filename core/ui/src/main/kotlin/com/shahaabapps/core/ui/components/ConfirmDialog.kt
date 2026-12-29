@@ -53,7 +53,7 @@ fun ConfirmDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(26.dp),
             color = AppTheme.colors.card,
             tonalElevation = 0.dp,
             shadowElevation = 12.dp,

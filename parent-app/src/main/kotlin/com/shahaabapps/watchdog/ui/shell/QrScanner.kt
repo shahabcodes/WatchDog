@@ -1,10 +1,11 @@
 package com.shahaabapps.watchdog.ui.shell
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,8 +40,8 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.R
 
 /**
- * Live QR scanner inside a dark rounded window with a blue frame. The camera preview runs in-screen via an embedded barcode view, paused
- * and resumed with the composition lifecycle. Falls back to an "Enable camera"
+ * Live QR scanner inside a dark rounded window, with an amber line across the middle. The camera preview runs in-screen
+ * via an embedded barcode view, paused and resumed with the composition lifecycle. Falls back to an "Enable camera"
  * prompt until the CAMERA permission is granted.
  */
 @Composable
@@ -52,8 +53,8 @@ internal fun QrScanner(
 ) {
     Box(
         modifier = modifier
-            .size(260.dp)
-            .clip(RoundedCornerShape(28.dp))
+            .size(226.dp)
+            .clip(RoundedCornerShape(34.dp))
             .background(Color(0xFF14213D)),
         contentAlignment = Alignment.Center,
     ) {
@@ -62,7 +63,7 @@ internal fun QrScanner(
             val decoded = remember { mutableStateOf(false) }
             val currentOnDecoded by rememberUpdatedState(onDecoded)
             AndroidView(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().padding(22.dp).clip(RoundedCornerShape(19.dp)),
                 factory = { ctx ->
                     CompoundBarcodeView(ctx).apply {
                         setStatusText("")
@@ -97,26 +98,14 @@ internal fun QrScanner(
                     barcodeView.value?.pause()
                 }
             }
-            // Teal scan frame over the preview.
-            Box(
-                modifier = Modifier
-                    .size(172.dp)
-                    .border(4.dp, AppTheme.colors.accent, RoundedCornerShape(16.dp)),
-            )
+            ScanLine()
         } else {
-            Box(
-                modifier = Modifier
-                    .size(172.dp)
-                    .border(4.dp, AppTheme.colors.accent, RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Filled.QrCodeScanner,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.size(56.dp),
-                )
-            }
+            Icon(
+                Icons.Filled.QrCodeScanner,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.size(56.dp),
+            )
             Text(
                 str(R.string.p_enable_camera),
                 color = Color.White,
@@ -131,4 +120,10 @@ internal fun QrScanner(
             )
         }
     }
+}
+
+/** The amber line across the middle of the scanner. */
+@Composable
+private fun ScanLine() {
+    Box(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(4.dp).background(Color(0xFFFFB01F)))
 }

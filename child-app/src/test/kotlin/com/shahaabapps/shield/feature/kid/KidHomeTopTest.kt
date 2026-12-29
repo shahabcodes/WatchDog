@@ -66,7 +66,7 @@ class KidHomeTopTest {
     @Test
     fun homeShowsLimitedAppsFirstThenTheMostUsed() {
         val apps = listOf(app("A", 100), app("B", 5, limit = 30), app("C", 50), app("D", 1), app("E", 70))
-        assertEquals(listOf("B", "A", "E", "C"), homeApps(apps).map { it.label })
+        assertEquals(listOf("B", "A", "E", "C", "D"), homeApps(apps).map { it.label })
     }
 
     @Test

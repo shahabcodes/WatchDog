@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,40 +32,68 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.OkWeight
-import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.ui.isAppDark
 
 /** Room the floating Menu pill takes at the bottom of each page, so the last card clears it. */
 internal val LocalKidMenuInset = compositionLocalOf { 0.dp }
 
-internal val KID_MENU_INSET = 96.dp
+internal val KID_MENU_INSET = 112.dp
 
 /** One place the Menu goes to. */
-internal data class KidMenuEntry(val label: String, val line: String, val icon: ImageVector, val selected: Boolean, val onClick: () -> Unit)
+internal data class KidMenuEntry(
+    val label: String,
+    val line: String,
+    val icon: ImageVector,
+    val selected: Boolean,
+    val hue: KidHue = KidHues.Blue,
+    val onClick: () -> Unit,
+)
 
 private val PILL = Color(0xFF14213D)
-private val SCRIM = Color(0x66000B24)
+private val SCRIM = Color(0x6B0E1730)
+private val CARD_SHAPE = RoundedCornerShape(32.dp)
+private val ENTRY_SHAPE = RoundedCornerShape(24.dp)
+private val CHOSEN = Color(0xFF2468EE)
+private val ENTRY_DARK = Color(0xFF22305A)
+private val ENTRY_LINE = Color(0xFF46526B)
 private const val PER_ROW = 2
+private const val FADE_FULL = 0.62f
 
 /**
  * The floating "Menu" pill at the bottom of Shield, and the card of pages it
  * opens. Tapping outside the card, or the pill again, closes it.
  */
 @Composable
-internal fun KidMenu(open: Boolean, entries: List<KidMenuEntry>, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+internal fun KidMenu(
+    open: Boolean,
+    entries: List<KidMenuEntry>,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    fade: Color = kidColors.bg,
+) {
     Box(modifier.fillMaxSize()) {
+        // The page fades out under the pill, so words never run into it.
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(KID_MENU_INSET)
+                .background(Brush.verticalGradient(0f to fade.copy(alpha = 0f), FADE_FULL to fade)),
+        )
         AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
             Box(
                 Modifier
@@ -78,45 +109,51 @@ internal fun KidMenu(open: Boolean, entries: List<KidMenuEntry>, onToggle: () ->
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
         ) {
             AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .softShadow(16.dp, Shapes.tile)
-                        .clip(Shapes.tile)
+                        .softShadow(16.dp, CARD_SHAPE)
+                        .clip(CARD_SHAPE)
                         .background(kidColors.card)
-                        .padding(10.dp)
+                        .padding(14.dp)
                         .selectableGroup(),
                 ) {
                     entries.chunked(PER_ROW).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                             row.forEach { MenuEntry(it, Modifier.weight(1f)) }
                             repeat(PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
             }
+            // Navy with white words; in dark it turns over to white with navy words.
+            val pillFill = if (isAppDark) Color.White else PILL
+            val pillInk = if (isAppDark) PILL else Color.White
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .softShadow(12.dp, CircleShape)
                     .clip(CircleShape)
-                    .background(PILL)
+                    .background(pillFill)
                     .clickable(role = Role.Button, onClick = onToggle)
                     .semantics { stateDescription = if (open) str(R.string.k_open) else str(R.string.k_closed) }
-                    .heightIn(min = 52.dp)
-                    .padding(horizontal = 22.dp),
+                    .heightIn(min = 56.dp)
+                    .padding(start = 21.dp, end = 26.dp),
             ) {
                 val icon = if (open) OkIcons.Close else OkIcons.Menu
-                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(if (open) str(
-                    R.string.k_close,
-                ) else str(R.string.k_menu), style = OkType.label, fontWeight = OkWeight.Title, color = Color.White)
+                Icon(icon, contentDescription = null, tint = pillInk, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    if (open) str(R.string.k_close) else str(R.string.k_menu),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = pillInk,
+                )
             }
         }
     }
@@ -124,22 +161,30 @@ internal fun KidMenu(open: Boolean, entries: List<KidMenuEntry>, onToggle: () ->
 
 @Composable
 private fun MenuEntry(entry: KidMenuEntry, modifier: Modifier = Modifier) {
-    val ink = if (entry.selected) kidColors.accent else kidColors.ink
+    val dark = isAppDark
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
         modifier = modifier
-            .clip(Shapes.card)
-            .background(if (entry.selected) kidColors.chip else kidColors.bg)
+            .clip(ENTRY_SHAPE)
+            .background(if (dark) ENTRY_DARK else entry.hue.bg)
+            .then(if (entry.selected) Modifier.border(2.5.dp, CHOSEN, ENTRY_SHAPE) else Modifier)
             // A tab, so TalkBack says which one is selected.
             .selectable(selected = entry.selected, role = Role.Tab, onClick = entry.onClick)
             .semantics { contentDescription = "${entry.label}, ${entry.line}" }
-            .heightIn(min = 64.dp)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .heightIn(min = 78.dp)
+            .padding(horizontal = 13.dp, vertical = 8.dp),
     ) {
-        Icon(entry.icon, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
-        Column(Modifier.padding(start = 10.dp)) {
-            Text(entry.label, style = OkType.label, fontWeight = OkWeight.Label, color = ink)
-            Text(entry.line, style = OkType.small, color = kidColors.muted)
+        Icon(entry.icon, contentDescription = null, tint = entry.hue.ink, modifier = Modifier.size(31.dp))
+        Column {
+            Text(entry.label, fontSize = 17.sp, lineHeight = 19.5.sp, fontWeight = FontWeight.Bold, color = kidColors.ink)
+            Text(
+                entry.line,
+                fontSize = 14.5.sp,
+                lineHeight = 17.5.sp,
+                color = if (dark) kidColors.muted else ENTRY_LINE,
+                modifier = Modifier.padding(top = 3.dp),
+            )
         }
     }
 }

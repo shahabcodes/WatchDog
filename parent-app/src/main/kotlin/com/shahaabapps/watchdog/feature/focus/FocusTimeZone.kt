@@ -5,12 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,11 +16,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.components.CupertinoTextField
+import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
@@ -51,49 +52,42 @@ internal fun TimeZoneRow(zones: ChildZones, childName: String, onSetZone: (Strin
             }
         }
     }
-    if (picking) {
-        TimeZonePicker(
-            phoneZone = zones.phone,
-            onPick = { onSetZone(it); picking = false },
-            onDismiss = { picking = false },
-        )
-    }
+    if (picking) HomeZoneSheet(zones = zones, onPick = { onSetZone(it); picking = false }, onDismiss = { picking = false })
 }
 
-/** Searchable list of time zones, with the phone's current zone offered first. */
+/**
+ * "Home time zone": every zone to search and choose from, the one in use picked
+ * out, and the phone's own zone offered first. A tap chooses and closes.
+ */
 @Composable
-private fun TimeZonePicker(phoneZone: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun HomeZoneSheet(zones: ChildZones, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
     val all = remember { pickableZones(ZoneId.getAvailableZoneIds()) }
     val shown = remember(query) { filterZones(all, query) }
-    AppDialog(
-        onDismiss = onDismiss,
-        title = str(R.string.p_childs_time_zone),
-        icon = Icons.Filled.Public,
-    ) {
+    OkSheet(title = str(R.string.px_home_time_zone), onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            if (phoneZone.isNotBlank()) {
+            Text(str(R.string.px_bedtime_school_and_limits_follow_it), style = OkType.body, color = AppTheme.colors.secondaryLabel)
+            if (zones.phone.isNotBlank()) {
                 Text(
-                    str(R.string.p_use_the_phones_zone_x_x, zoneCity(phoneZone), zoneOffsetLabel(phoneZone)),
-                    style = MaterialTheme.typography.bodyLarge,
+                    str(R.string.p_use_the_phones_zone_x_x, zoneCity(zones.phone), zoneOffsetLabel(zones.phone)),
+                    style = OkType.label,
                     color = AppTheme.colors.accent,
-                    modifier = Modifier.fillMaxWidth().clickable { onPick(phoneZone) }.padding(vertical = Spacing.sm),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) { onPick(zones.phone) }
+                        .heightIn(min = 48.dp)
+                        .padding(vertical = Spacing.sm),
                 )
             }
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                singleLine = true,
-                label = { Text(str(R.string.p_search_city)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            CupertinoTextField(value = query, onValueChange = { query = it }, placeholder = str(R.string.p_search_city))
             LazyColumn(modifier = Modifier.height(320.dp)) {
                 items(shown.size) { i ->
                     val id = shown[i]
-                    Text(
-                        "${zoneCity(id)} · ${id.substringBefore('/')} (${zoneOffsetLabel(id)})",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.fillMaxWidth().clickable { onPick(id) }.padding(vertical = Spacing.sm),
+                    PickRow(
+                        title = zoneCity(id),
+                        subtitle = "${zoneOffsetLabel(id)} · ${id.substringBefore('/')}",
+                        selected = id == zones.home,
+                        onClick = { onPick(id) },
                     )
                 }
             }

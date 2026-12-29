@@ -2,7 +2,6 @@ package com.shahaabapps.watchdog.feature.geofence
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -215,18 +214,48 @@ fun GeofenceScreen(
         // Until the map's style and tiles are in: a "Loading map…" cover instead of a
         // blank beige screen, and a note when it can't load (offline).
         MapLoadingCover(controller, Modifier.fillMaxSize())
-        // Keeps the status-bar icons readable over map labels.
-        StatusBarScrim(Modifier.align(Alignment.TopCenter))
-
         WaitingForFixCard(
             show = !historyMode && childLocation == null,
             modifier = Modifier.align(Alignment.Center).padding(horizontal = Spacing.xl),
         )
 
+        val who = child?.name?.ifBlank { null } ?: str(R.string.p_your_child)
+        val day = dateLabel(travelState.date)
         MapTopControls(
+            // Live: how to use the map, over whose it is. Today: the child and day, over the day in a line.
+            title = if (historyMode) {
+                MapTitle(str(R.string.px_x_comma_x, who, day), daySummary(travelState.stops.size, dayDistanceKm, day))
+            } else {
+                MapTitle(str(R.string.px_move_turn_and_zoom), who)
+            },
             whichChild = {
                 WhichChildRow(children, selectedChildId, onSelectChild)
                 DeviceSwitch(Modifier.padding(top = 6.dp))
+            },
+            rail = {
+                MapRail(
+                    historyMode = historyMode,
+                    tools = MapRailTools(
+                        placesLabel = if (placesLoaded) placesButtonDescription(geofences.size) else str(R.string.p_places),
+                        // Fit shows the whole day in Today; live, it goes back to the child.
+                        fitDescription = if (historyMode) str(R.string.p_fit_the_whole_day) else str(R.string.map_find_x, who),
+                        onStyle = { showStyle = true },
+                        onPlaces = { showList = true },
+                        onAdd = { draft.showCategorySheet = true },
+                        onFit = {
+                            if (historyMode) {
+                                runCatching { controller.fitBounds(fitPoints) }
+                            } else {
+                                childLocation?.let { runCatching { controller.animateTo(it.latitude, it.longitude, 17.5) } }
+                            }
+                        },
+                        onRecenter = {
+                            val target = childLocation?.let { it.latitude to it.longitude }
+                                ?: trail.lastOrNull()?.let { it.latitude to it.longitude }
+                            target?.let { runCatching { controller.animateTo(it.first, it.second, 17.0) } }
+                        },
+                    ),
+                )
             },
             showBack = showBack,
             onBack = onBack,
@@ -234,8 +263,11 @@ fun GeofenceScreen(
             onLive = { historyMode = false },
             onHistory = { historyMode = true },
             mode = draft.mode,
-            selectedIcon = draft.selectedIcon,
-            onAdd = { draft.showCategorySheet = true },
+            area = AreaDraft(
+                points = draft.area.size,
+                onUndo = { removePoint(draft.area.lastIndex) },
+                onFinish = { draft.showAreaSheet = true },
+            ),
             date = travelState.date,
             fromMinute = travelState.fromMinute,
             toMinute = travelState.toMinute,
@@ -257,24 +289,6 @@ fun GeofenceScreen(
                 runCatching { showAboveSheet(controller, p.first, p.second) }
             }
         }
-
-        // Fit-day + recenter controls (history mode), else "go to current location".
-        MapSideButtons(
-            historyMode = historyMode,
-            bottomLane = bottomLane(),
-            onFitDay = { runCatching { controller.fitBounds(fitPoints) } },
-            onRecenterDay = {
-                val target = childLocation?.let { it.latitude to it.longitude }
-                    ?: trail.lastOrNull()?.let { it.latitude to it.longitude }
-                target?.let { runCatching { controller.animateTo(it.first, it.second, 17.0) } }
-            },
-            live = MapLiveTools(
-                above = if (childLocation != null) WHERE_CARD_SPACE else 0.dp,
-                placesLabel = if (placesLoaded) placesButtonDescription(geofences.size) else str(R.string.p_places),
-                onStyle = { showStyle = true },
-                onPlaces = { showList = true },
-            ),
-        )
 
         // History playback bar + timeline (bottom)
         if (historyMode) {
@@ -307,28 +321,18 @@ fun GeofenceScreen(
                     draft.saveStopAsPlace(la, ln, address)
                     historyMode = false
                 },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomBarInset.current),
-            )
-        } else if (draft.mode == DrawMode.AREA && draft.area.isNotEmpty()) {
-            AreaDraftBar(
-                points = draft.area.size,
-                onUndo = { removePoint(draft.area.lastIndex) },
-                onClear = { draft.area = emptyList() },
-                onSave = { draft.showAreaSheet = true },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = Spacing.md, end = Spacing.md, bottom = bottomLane())
-                    .fillMaxWidth(),
+                // The sheet runs down behind the Menu, as the panel under the live map does.
+                modifier = Modifier.align(Alignment.BottomCenter),
             )
         } else {
-            // Under the live map: whose place this is, the exact position and "Find".
+            // Under the live map: the exact position and "Find".
             childLocation?.let { loc ->
-                MapWhereCard(
-                    name = child?.name?.ifBlank { null } ?: str(R.string.p_your_child),
+                MapLivePanel(
+                    name = who,
                     lat = loc.latitude,
                     lng = loc.longitude,
                     onFind = { runCatching { controller.animateTo(loc.latitude, loc.longitude, 17.5) } },
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(start = Spacing.md, end = Spacing.md, bottom = bottomLane()),
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
         }
@@ -366,7 +370,9 @@ fun GeofenceScreen(
             geofences = geofences,
             loaded = placesLoaded,
             events = events,
+            faceKey = child?.kidKey,
             onDismiss = { showList = false },
+            onAdd = { showList = false; draft.showCategorySheet = true },
             onDelete = { showList = false; viewModel.deleteGeofence(it) },
             onEdit = { showList = false; editingGeofence = it },
             onFocus = { g ->
@@ -403,9 +409,6 @@ fun GeofenceScreen(
         onPickRange = { from, to -> travelVm.setTimeRange(from, to) },
     )
 }
-
-/** Room the card under the live map takes, with the gap above it. */
-private val WHERE_CARD_SPACE = 84.dp
 
 /** The size of another child's pin beside the pin of the child shown. */
 private const val OTHER_PIN_SCALE = 0.8f

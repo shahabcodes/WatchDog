@@ -9,9 +9,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -40,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -186,7 +185,7 @@ private fun AlertsScreenContent(
             // the phone's Back lead away, as on the other pages the Menu opens.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm, bottom = Spacing.md),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(top = Spacing.sm, bottom = Spacing.md),
             ) {
                 Text(
                     inboxTitle(requests.size + waitingElsewhere, loaded),
@@ -214,7 +213,6 @@ private fun AlertsScreenContent(
                             RequestCard(
                                 modifier = if (req === requests.first()) Modifier.tourTarget("alerts.request") else Modifier,
                                 request = req,
-                                icon = icons[req.appPackage],
                                 childKey = childKey,
                                 now = now,
                                 approveLabel = quickApproveLabel(quick),
@@ -225,11 +223,10 @@ private fun AlertsScreenContent(
                         }
                     }
                     if (allHistory.isNotEmpty()) {
+                        // "Earlier", then the chips that pick what the history shows.
+                        item(key = "earlier") { EarlierHeading() }
                         item(key = "filters") {
-                            LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                                modifier = Modifier.padding(top = Spacing.sm),
-                            ) {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 items(InboxFilter.entries, key = { it.name }) { f ->
                                     RuleChip(selected = filter == f, onClick = { filter = f }, label = f.label)
                                 }
@@ -238,30 +235,25 @@ private fun AlertsScreenContent(
                     }
                     if (allHistory.isNotEmpty() && history.isEmpty()) {
                         item(key = "none") {
-                            Text(
-                                str(R.string.p_nothing_here_x_land_here_when_they, filter.label),
-                                style = OkType.body,
-                                color = AppTheme.colors.secondaryLabel,
-                                modifier = Modifier.padding(vertical = Spacing.lg),
-                            )
+                            EmptyCard(str(R.string.px_nothing_here), str(R.string.px_asks_closed_apps_arrivals_land_here))
                         }
                     }
-                    // The walk-through points at the newest group of history. "Clear all"
-                    // sits on that group's label, away from the header's ? button.
-                    val onClear = { confirmClear = true }
-                    // Today is split by time of day, newest part first.
+                    // Today is split by time of day, newest part first. The walk-through
+                    // points at the newest group of history.
                     val parts = grouped[true]?.let { groupByDayPart(it) { row -> row.atMillis } }.orEmpty()
                     parts.forEachIndexed { i, (part, rows) ->
-                        item(key = "part-${part.name}") { SectionLabel(part.label, if (i == 0) onClear else null) }
+                        item(key = "part-${part.name}") { PartLabel(part.label) }
                         item(key = "rows-${part.name}") {
-                            FeedCard(rows, icons, if (i == 0) Modifier.tourTarget("alerts.history") else Modifier)
+                            FeedCard(rows, icons, childKey, if (i == 0) Modifier.tourTarget("alerts.history") else Modifier)
                         }
                     }
                     grouped[false]?.let { earlier ->
                         val first = grouped[true] == null
-                        item { SectionLabel(str(R.string.p_earlier), if (first) onClear else null) }
-                        item { FeedCard(earlier, icons, if (first) Modifier.tourTarget("alerts.history") else Modifier) }
+                        item { PartLabel(str(R.string.px_before_today)) }
+                        item { FeedCard(earlier, icons, childKey, if (first) Modifier.tourTarget("alerts.history") else Modifier) }
                     }
+                    // "Clear the list" closes the history, as in the prototype.
+                    if (history.isNotEmpty()) item(key = "clear") { ClearTheList { confirmClear = true } }
                 }
             }
         }
@@ -276,29 +268,41 @@ private fun AlertsScreenContent(
     }
 }
 
-/** A section's label; the first history section also carries "Clear all" ([onClear]). */
+/** "Earlier": the heading over the history and its chips. */
 @Composable
-private fun SectionLabel(text: String, onClear: (() -> Unit)? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text,
-            style = OkType.sheetTitle.copy(fontSize = 20.sp, lineHeight = 26.sp),
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.weight(1f).padding(top = Spacing.sm, bottom = Spacing.xs).semantics { heading() },
-        )
-        if (onClear != null) {
-            Text(
-                str(R.string.p_clear_all),
-                color = AppTheme.colors.accent,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier
-                    .tourTarget("alerts.clear")
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClickLabel = str(R.string.p_clear_the_history), onClick = onClear)
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-            )
-        }
+private fun EarlierHeading() {
+    Text(
+        str(R.string.p_earlier),
+        style = OkType.sheetTitle.copy(fontSize = 20.sp, lineHeight = 25.sp),
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(top = Spacing.sm).semantics { heading() },
+    )
+}
+
+/** "Afternoon", "Morning": the small grey name over one part of the history. */
+@Composable
+private fun PartLabel(text: String) {
+    Text(
+        text,
+        style = OkType.label.copy(fontSize = 15.5.sp),
+        color = AppTheme.colors.secondaryLabel,
+        modifier = Modifier.padding(top = Spacing.sm).semantics { heading() },
+    )
+}
+
+/** "Clear the list", in grey words under the last card; it asks first. */
+@Composable
+private fun ClearTheList(onClear: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .tourTarget("alerts.clear")
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClickLabel = str(R.string.p_clear_the_history), onClick = onClear),
+    ) {
+        Text(str(R.string.px_clear_the_list), style = OkType.label.copy(fontSize = 17.sp), color = AppTheme.colors.secondaryLabel)
     }
 }
 
@@ -317,16 +321,14 @@ private fun ClearHistoryDialog(name: String, onConfirm: () -> Unit, onDismiss: (
 @Composable
 private fun EmptyAlerts(name: String) {
     val who = name.ifBlank { str(R.string.p_your_child) }
-    Surface(
-        shape = RoundedCornerShape(26.dp),
-        color = AppTheme.colors.card,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        IconEmpty(
-            icon = OkIcons.Stars,
-            title = str(R.string.p_all_quiet),
-            body = str(R.string.p_nothing_for_x_yet_youll_see_here, who, who),
-            modifier = Modifier.padding(20.dp),
-        )
+    // The child's own words stay: this Inbox is one child's, the prototype's is the family's.
+    EmptyCard(str(R.string.px_nothing_here), str(R.string.p_nothing_for_x_yet_youll_see_here, who, who))
+}
+
+/** The empty state on a card: stars, a title and a line under it. */
+@Composable
+private fun EmptyCard(title: String, body: String) {
+    Surface(shape = RoundedCornerShape(26.dp), color = AppTheme.colors.card, modifier = Modifier.fillMaxWidth()) {
+        IconEmpty(icon = OkIcons.Stars, title = title, body = body, modifier = Modifier.padding(20.dp))
     }
 }

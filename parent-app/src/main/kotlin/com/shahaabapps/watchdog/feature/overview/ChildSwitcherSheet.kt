@@ -2,24 +2,26 @@ package com.shahaabapps.watchdog.feature.overview
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -30,17 +32,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.components.Avatar
+import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 
@@ -65,55 +79,27 @@ internal fun ChildSwitcherSheet(
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         Text(
-            str(R.string.p_your_children),
-            fontFamily = AppFonts.display,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
+            str(R.string.px_which_child_q),
+            style = OkType.sheetTitle.copy(letterSpacing = (-0.03).em),
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = Spacing.xs),
+            modifier = Modifier.padding(bottom = Spacing.sm).semantics { heading() },
         )
-        childNames.forEachIndexed { index, (id, name) ->
-            val selected = id == selectedId
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = if (selected) AppTheme.colors.accent.copy(alpha = 0.10f) else AppTheme.colors.card,
-                border = BorderStroke(
-                    1.dp,
-                    if (selected) AppTheme.colors.accent else AppTheme.colors.separator,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (index == 0) Modifier.tourTarget("sheet.child") else Modifier)
-                    .clickable { onSelectChild(id) },
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                ) {
-                    Avatar(name = name.ifBlank { str(R.string.p_child) }, photoUrl = null, size = 40.dp, childId = kidKeyOf(id))
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        name.ifBlank { str(R.string.p_child) },
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+        // Two to a row; with an odd number the last child takes the whole row.
+        childNames.withIndex().chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                row.forEach { (index, child) ->
+                    val (id, name) = child
+                    ChildTile(
+                        name = name.ifBlank { str(R.string.p_child) },
+                        childKey = kidKeyOf(id),
+                        asks = pendingCounts[id] ?: 0,
+                        selected = id == selectedId,
+                        onClick = { onSelectChild(id) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .then(if (index == 0) Modifier.tourTarget("sheet.child") else Modifier),
                     )
-                    val asks = pendingCounts[id] ?: 0
-                    if (asks > 0) {
-                        Text(
-                            if (asks == 1) str(R.string.pa_t_1_ask) else str(R.string.pa_x_asks, asks),
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(end = 8.dp).clip(RoundedCornerShape(50))
-                                .background(AppTheme.colors.destructive).padding(horizontal = 8.dp, vertical = 2.dp),
-                        )
-                    }
-                    if (selected) {
-                        Icon(Icons.Filled.Check, contentDescription = str(R.string.p_current), tint = AppTheme.colors.accent)
-                    }
                 }
             }
         }
@@ -185,3 +171,69 @@ internal fun ChildSwitcherSheet(
         // Sign out lives in Settings: it sat a thumb away from the child list here.
     }
 }
+
+/** One child to switch to: their face and name on their own colour, with a blue ring round the one shown now. */
+@Composable
+private fun ChildTile(
+    name: String,
+    childKey: String,
+    asks: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dark = AppTheme.colors.dark
+    val color = childColorOf(childKey)
+    val from = color.from(dark)
+    val ring = AppTheme.colors.primary
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        modifier = modifier
+            .heightIn(min = 76.dp)
+            .drawBehind {
+                if (selected) {
+                    // The ring stands off the tile, with the sheet's own colour between them.
+                    val out = RING_OUT.toPx()
+                    drawRoundRect(
+                        color = ring,
+                        topLeft = Offset(-out, -out),
+                        size = Size(size.width + 2 * out, size.height + 2 * out),
+                        cornerRadius = CornerRadius(24.dp.toPx() + out),
+                        style = Stroke(3.dp.toPx()),
+                    )
+                }
+            }
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(from, lerp(from, color.to(dark), GRADIENT_END))))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(9.dp),
+    ) {
+        ChildFace(name, childKey, size = 50.dp)
+        Text(
+            name,
+            style = OkType.sheetTitle.copy(fontSize = 17.5.sp, lineHeight = 21.sp, letterSpacing = (-0.02).em),
+            color = if (dark) Color.White else TILE_INK,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (asks > 0) {
+            Text(
+                if (asks == 1) str(R.string.pa_t_1_ask) else str(R.string.pa_x_asks, asks),
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(AppTheme.colors.destructive)
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+    }
+}
+
+private val RING_OUT = 4.5.dp
+private val TILE_INK = Color(0xFF14213D)
+private const val GRADIENT_END = 0.6f

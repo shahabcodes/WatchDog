@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,12 +39,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
@@ -63,6 +66,11 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+/** The pale blue that fades down from the top of a plain page, and how far it reaches. */
+private val TOP_TINT = Color(0xFFE6F0FF)
+private val TOP_TINT_DARK = Color(0xFF1B2A52)
+private val TOP_TINT_REACH = 216.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,71 +97,81 @@ fun ProfileSetupScreen(
         }
     }
 
+    val tint = if (AppTheme.colors.dark) TOP_TINT_DARK else TOP_TINT
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(AppTheme.colors.groupedBackground)
-            .systemBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            .drawBehind { drawRect(Brush.verticalGradient(listOf(tint, tint.copy(alpha = 0f)), endY = TOP_TINT_REACH.toPx())) }
+            .systemBarsPadding(),
     ) {
-        Text(
-            str(R.string.p_your_profile),
-            style = OkType.pageTitle,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.semantics { heading() },
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(Shapes.tile)
-                .clickable(role = Role.Button) {
-                    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }
-                .padding(vertical = Spacing.xs),
-        ) {
-            Box(
-                modifier = Modifier.size(84.dp).clip(CircleShape).background(AppTheme.colors.selected),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (state.photoUrl != null) {
-                    AsyncImage(
-                        model = state.photoUrl,
-                        contentDescription = str(R.string.p_profile_photo),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = null,
-                        tint = AppTheme.colors.accent,
-                        modifier = Modifier.size(48.dp),
-                    )
-                }
-            }
+        // The page's name, centred in a 56 dp bar. There is nowhere to go back to, so no back button.
+        Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
             Text(
-                text = if (state.isUploadingPhoto) str(R.string.p_uploading) else str(R.string.p_tap_to_add_a_photo),
-                style = OkType.label,
+                str(R.string.p_your_profile),
+                style = OkType.childName.copy(fontSize = 19.sp, lineHeight = 23.sp),
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(start = Spacing.md),
+                modifier = Modifier.semantics { heading() },
             )
         }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = Spacing.lg, end = Spacing.lg, top = 6.dp, bottom = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(Shapes.tile)
+                    .clickable(role = Role.Button) {
+                        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                    .padding(vertical = Spacing.xs),
+            ) {
+                Box(
+                    modifier = Modifier.size(92.dp).clip(CircleShape).background(AppTheme.colors.selected),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (state.photoUrl != null) {
+                        AsyncImage(
+                            model = state.photoUrl,
+                            contentDescription = str(R.string.p_profile_photo),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = AppTheme.colors.accent,
+                            modifier = Modifier.size(52.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = if (state.isUploadingPhoto) str(R.string.p_uploading) else str(R.string.p_tap_to_add_a_photo),
+                    style = OkType.label,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(start = Spacing.md),
+                )
+            }
 
-        OkField(str(R.string.p_name), state.name, viewModel::onNameChange)
-        DateRow(dateOfBirthMillis = state.dateOfBirthMillis, onClick = { showDatePicker = true })
+            OkField(str(R.string.p_name), state.name, viewModel::onNameChange)
+            DateRow(dateOfBirthMillis = state.dateOfBirthMillis, onClick = { showDatePicker = true })
 
-        if (state.errorMessage != null) {
-            Text(text = state.errorMessage!!, color = AppTheme.colors.destructive, style = OkType.small)
+            if (state.errorMessage != null) {
+                Text(text = state.errorMessage!!, color = AppTheme.colors.destructive, style = OkType.small)
+            }
         }
-
-        Spacer(Modifier.height(Spacing.sm))
         CupertinoPrimaryButton(
             text = if (state.isSaving) str(R.string.p_saving) else str(R.string.p_t_continue),
             onClick = { viewModel.save(onSaved) },
             enabled = state.canSave,
+            modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = 24.dp),
         )
     }
 

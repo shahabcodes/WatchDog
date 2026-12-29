@@ -7,6 +7,8 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.MaterialTheme
@@ -14,11 +16,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.AppLoader
+import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.components.OkDangerButton
+import com.shahaabapps.core.ui.components.OkSheet
+import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 
 /** Asks for notification permission on first launch (Android 13+). */
@@ -69,5 +77,29 @@ internal fun MfaOffNotice(onDismiss: () -> Unit, onSetUp: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
         )
+    }
+}
+
+/**
+ * A question asked in a sheet: what will happen, the button that does it (red when
+ * [danger]) and a soft one, [keepText], that leaves things as they are. Closing the
+ * sheet any other way is the same as [keepText].
+ */
+@Composable
+internal fun ConfirmSheet(
+    title: String,
+    message: String,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    keepText: String = str(R.string.px_keep),
+    danger: Boolean = true,
+) {
+    OkSheet(title, onDismiss) {
+        Text(message, style = OkType.body, color = AppTheme.colors.secondaryLabel)
+        Spacer(Modifier.height(16.dp))
+        if (danger) OkDangerButton(confirmText, onConfirm) else CupertinoPrimaryButton(confirmText, onConfirm)
+        Spacer(Modifier.height(16.dp))
+        OkSoftButton(keepText, onDismiss)
     }
 }

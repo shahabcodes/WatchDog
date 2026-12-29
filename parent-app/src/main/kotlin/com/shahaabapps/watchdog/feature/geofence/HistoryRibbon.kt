@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.ChildFace
+import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import kotlin.math.roundToInt
@@ -65,7 +66,7 @@ internal fun DayRibbon(
     val scrub by rememberUpdatedState(onScrub)
     val ink = RibbonInk(
         track = AppTheme.colors.card,
-        way = AppTheme.colors.separator,
+        way = AppTheme.colors.strongLine,
         stay = accent,
         ink = MaterialTheme.colorScheme.onSurface,
         edge = AppTheme.colors.card,
@@ -74,7 +75,7 @@ internal fun DayRibbon(
         BoxWithConstraints(
             modifier = modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(67.dp)
                 .then(if (enabled) Modifier.scrubFraction { scrub(it) } else Modifier),
         ) {
             val face = faceKey.takeIf { enabled }
@@ -82,17 +83,17 @@ internal fun DayRibbon(
                 drawTrack(spans, ink)
                 if (enabled) drawHandle(progress().coerceIn(0f, 1f), ink, knob = face == null)
             }
-            if (face != null) HandleFace(face, accent, constraints.maxWidth, progress)
+            if (face != null) HandleFace(face, constraints.maxWidth, progress)
         }
     }
 }
 
 /**
- * The child's face on the handle, in an accent ring. It only moves when [progress]
+ * The child's face on the handle, in a ring of the card's colour. It only moves when [progress]
  * does, and takes no touches: the strip under it is what is dragged.
  */
 @Composable
-private fun HandleFace(childKey: String, accent: Color, widthPx: Int, progress: () -> Float) {
+private fun HandleFace(childKey: String, widthPx: Int, progress: () -> Float) {
     Box(
         Modifier
             .offset {
@@ -101,8 +102,9 @@ private fun HandleFace(childKey: String, accent: Color, widthPx: Int, progress: 
                 IntOffset((x - half).roundToInt(), 0)
             }
             .size(FaceSize)
+            .softShadow(4.dp, CircleShape)
             .clip(CircleShape)
-            .background(accent)
+            .background(AppTheme.colors.card)
             .padding(FaceRing),
     ) {
         ChildFace(name = "", childKey = childKey, size = FaceSize - FaceRing * 2)
@@ -150,7 +152,7 @@ private fun DrawScope.drawHandle(at: Float, ink: RibbonInk, knob: Boolean) {
     val ring = KnobRing.toPx()
     // The stem stays under the middle of whatever tops it.
     val x = handleX(at, size.width, if (knob) radius + ring else FaceSize.toPx() / 2f)
-    drawLine(ink.ink, start = Offset(x, radius), end = Offset(x, size.height), strokeWidth = ring, cap = StrokeCap.Round)
+    drawLine(ink.ink, start = Offset(x, radius), end = Offset(x, size.height), strokeWidth = ring)
     if (knob) {
         drawCircle(ink.edge, radius = radius + ring, center = Offset(x, radius + ring))
         drawCircle(ink.stay, radius = radius, center = Offset(x, radius + ring))
@@ -168,17 +170,17 @@ private fun Modifier.scrubFraction(onFraction: (Float) -> Unit): Modifier =
     }
 
 /** Room above the track for the handle's knob. */
-private val HandleRoom = 18.dp
+private val HandleRoom = 21.dp
 private val TrackRadius = 14.dp
-private val WayWidth = 4.dp
+private val WayWidth = 6.dp
 private val StayInset = 6.dp
 private val StayRadius = 5.dp
 private val KnobRadius = 9.dp
 private val KnobRing = 3.dp
 
-/** The child's face on the handle, with its accent ring. */
-private val FaceSize = 30.dp
-private val FaceRing = 2.dp
+/** The child's face on the handle (38 dp), with its ring. */
+private val FaceSize = 44.dp
+private val FaceRing = 3.dp
 
 /** A stay somewhere that isn't a saved place is drawn fainter. */
 private const val UNSAVED_ALPHA = 0.45f

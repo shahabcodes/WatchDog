@@ -4,20 +4,16 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -25,11 +21,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LockReset
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,14 +29,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,15 +42,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.IsoDays
 import com.shahaabapps.core.ui.components.AboutSection
 import com.shahaabapps.core.ui.components.AppDialog
-import com.shahaabapps.core.ui.components.ConfirmDialog
-import com.shahaabapps.core.ui.components.ThemeSettingsSection
+import com.shahaabapps.core.ui.components.CupertinoSegmentedControl
+import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.OkWeight
-import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.core.ui.theme.ThemeMode
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
@@ -69,8 +59,10 @@ import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.ui.AnimationCredits
 import com.shahaabapps.watchdog.ui.AppLook
 import com.shahaabapps.watchdog.ui.WeekendChoice
+import com.shahaabapps.watchdog.ui.shell.ConfirmSheet
 import com.shahaabapps.watchdog.ui.shell.FamilyGroup
 import com.shahaabapps.watchdog.ui.shell.FamilyRow
+import com.shahaabapps.watchdog.ui.shell.GroupTitle
 import com.shahaabapps.watchdog.util.MapStyle
 
 @Composable
@@ -85,141 +77,136 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val mode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val palette by viewModel.accentPalette.collectAsStateWithLifecycle()
     val mapStyle by viewModel.mapStyle.collectAsStateWithLifecycle()
     val resetMessage by viewModel.resetMessage.collectAsStateWithLifecycle()
     val sendingReset by viewModel.sendingReset.collectAsStateWithLifecycle()
     var confirmReset by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+    Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+        GuardianHeader(title = str(R.string.p_settings), onBack = onBack) { ShowMeHowButton(FeatureGuides.SETTINGS) }
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 48.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp),
-            ) {
-                // A page reached from another page: a bare arrow and a small centred title.
-                IconButton(onClick = onBack) {
-                    Icon(OkIcons.Back, contentDescription = str(R.string.p_back), tint = MaterialTheme.colorScheme.onBackground)
+            SettingsCard {
+                Column(Modifier.tourTarget("settings.appearance"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GroupTitle(str(R.string.px_look))
+                    val modes = ThemeMode.entries
+                    val names = listOf(
+                        str(R.string.settings_language_auto),
+                        str(com.shahaabapps.core.ui.R.string.ui_theme_light),
+                        str(com.shahaabapps.core.ui.R.string.ui_theme_dark),
+                    )
+                    CupertinoSegmentedControl(
+                        options = modes.map { names[it.ordinal] },
+                        selectedIndex = modes.indexOf(mode),
+                        onSelect = { viewModel.setThemeMode(modes[it]) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    CardNote(str(R.string.px_auto_follows_the_phones_light_or))
                 }
-                Text(
-                    str(R.string.p_settings),
-                    style = OkType.label.copy(fontSize = 18.sp),
-                    fontWeight = OkWeight.Title,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                ShowMeHowButton(FeatureGuides.SETTINGS)
+                Column(Modifier.tourTarget("settings.mapStyle"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GroupTitle(str(R.string.p_map))
+                    MapStyleChips(selected = mapStyle, onSelect = viewModel::setMapStyle)
+                }
             }
 
-            ThemeSettingsSection(
-                mode = mode,
-                palette = palette,
-                onModeChange = viewModel::setThemeMode,
-                onPaletteChange = viewModel::setAccentPalette,
-                modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.appearance"),
-            )
-
-            SettingsGroup(str(R.string.p_map), Modifier.tourTarget("settings.mapStyle")) {
-                MapStyleChips(selected = mapStyle, onSelect = viewModel::setMapStyle)
+            SettingsCard {
+                GroupTitle(str(R.string.settings_language))
+                LanguagePicker()
+                GroupTitle(str(R.string.settings_text_size))
+                TextSizePicker()
+                GroupTitle(str(R.string.settings_weekend))
+                WeekendPicker(viewModel::weekendChanged)
             }
 
-            SettingsGroup(str(R.string.settings_language)) { LanguageChips() }
-
-            SettingsGroup(str(R.string.settings_text_size)) { TextSizeChips() }
-
-            SettingsGroup(str(R.string.settings_weekend)) { WeekendChips(viewModel::weekendChanged) }
-
-            SettingsGroup(str(R.string.p_account)) {
-                if (viewModel.email != null) {
+            if (viewModel.email != null) {
+                FamilyGroup(title = str(R.string.p_account)) {
                     FamilyRow(
-                        OkIcons.Shield, str(R.string.p_two_factor_authentication), str(R.string.p_protect_sign_in_with_an), onOpenSecurity,
+                        OkIcons.Key, str(R.string.px_two_step_sign_in), str(R.string.p_protect_sign_in_with_an), onOpenSecurity,
                         Modifier.tourTarget("settings.twoFactor"),
                     )
                     FamilyRow(
-                        OkIcons.Key, str(R.string.p_change_password), str(
-                            R.string.p_you_know_your_current_one_and_want,
-                        ), onOpenChangePassword,
+                        OkIcons.Lock, str(R.string.p_change_password), "", onOpenChangePassword,
                         Modifier.tourTarget("settings.password"),
                     )
                     FamilyRow(
                         OkIcons.Mail,
-                        if (sendingReset) str(R.string.p_sending_reset_link) else str(R.string.p_reset_password),
-                        str(R.string.p_forgot_it_well_email_a_link_to_x, viewModel.email),
+                        if (sendingReset) str(R.string.p_sending_reset_link) else str(R.string.px_reset_password_by_email),
+                        viewModel.email.orEmpty(),
                         { if (!sendingReset) confirmReset = true },
                         Modifier.tourTarget("settings.reset"),
                     )
-                    FamilyRow(
-                        OkIcons.Trash, str(R.string.p_delete_account), str(
-                            R.string.p_remove_your_account_and_everything,
-                        ), onOpenDeleteAccount,
-                        danger = true,
-                    )
                 }
-                // Asks first: one stray tap signed out straight away.
-                FamilyRow(
-                    OkIcons.Door, str(R.string.p_sign_out), str(R.string.p_this_phone_stops_getting_alerts), { confirmSignOut = true },
-                    Modifier.tourTarget("settings.signout"),
-                )
             }
 
-            SettingsGroup(str(R.string.p_help)) {
+            FamilyGroup(title = str(R.string.p_help)) {
                 // The walk-through first; the chapter guide stays as the reference.
                 FamilyRow(
-                    OkIcons.Tour, str(R.string.p_show_me_how_it_works), str(R.string.p_every_control_on_the_real_screens), onOpenGuide,
+                    OkIcons.Tour, str(R.string.p_show_me_how_it_works), str(R.string.p_a_short_tour_on_the_real_screens), onOpenGuide,
                     Modifier.tourTarget("settings.guide"),
                 )
                 FamilyRow(
-                    OkIcons.Book, str(R.string.p_app_guide), str(R.string.p_every_screen_explained_in_short), onReadGuide,
+                    OkIcons.Book, str(R.string.px_guide), str(R.string.px_every_screen_in_short_chapters), onReadGuide,
                     Modifier.tourTarget("settings.readGuide"),
                 )
                 FamilyRow(
-                    OkIcons.Log, str(R.string.p_diagnostics), str(R.string.p_crash_and_bug_reports_to_help_fix), onOpenDiagnostics,
+                    OkIcons.Log, str(R.string.px_help_report), str(R.string.px_a_log_for_fixing_problems), onOpenDiagnostics,
                     Modifier.tourTarget("settings.diagnostics"),
+                )
+            }
+
+            // Asks first: one stray tap signed out straight away.
+            OkSoftButton(str(R.string.p_sign_out), { confirmSignOut = true }, Modifier.tourTarget("settings.signout"))
+            if (viewModel.email != null) {
+                Text(
+                    str(R.string.p_delete_account),
+                    style = OkType.button.copy(fontSize = 17.sp),
+                    color = AppTheme.colors.secondaryLabel,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(Shapes.secondButton)
+                        .clickable(role = Role.Button, onClick = onOpenDeleteAccount)
+                        .heightIn(min = 48.dp)
+                        .wrapContentHeight(),
                 )
             }
 
             AboutSection(
                 appName = str(R.string.p_okiddo),
                 tagline = str(R.string.p_parental_controls_for_your_family),
-                modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("settings.about"),
+                modifier = Modifier.tourTarget("settings.about"),
                 credits = { AnimationCredits() },
             )
         }
-        // A solid strip behind the clock and icons, so rows don't scroll under them.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .windowInsetsTopHeight(WindowInsets.statusBars)
-                .background(AppTheme.colors.groupedBackground),
-        )
     }
 
     if (confirmSignOut) {
-        ConfirmDialog(
+        ConfirmSheet(
             title = str(R.string.p_sign_out_2),
             message = str(R.string.p_this_phone_stops_getting_alerts_2),
             confirmText = str(R.string.p_sign_out),
             onConfirm = { confirmSignOut = false; viewModel.signOut() },
             onDismiss = { confirmSignOut = false },
+            keepText = str(R.string.px_stay_signed_in),
         )
     }
 
     if (confirmReset) {
-        ConfirmDialog(
+        ConfirmSheet(
             title = str(R.string.p_reset_password_2),
             message = str(R.string.p_well_email_a_password_reset_link, viewModel.email),
             confirmText = str(R.string.p_send_link),
             onConfirm = { confirmReset = false; viewModel.sendPasswordReset() },
             onDismiss = { confirmReset = false },
+            keepText = str(R.string.p_cancel),
+            danger = false,
         )
     }
 
@@ -241,43 +228,41 @@ fun SettingsScreen(
     }
 }
 
-/** One settings section: a heading over a white card, at the screen's margins. */
+/** A white card holding one or more named choices, one under the other. */
 @Composable
-private fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(modifier = Modifier.padding(horizontal = Spacing.lg).then(modifier)) {
-        Text(
-            title,
-            style = OkType.label,
-            fontWeight = OkWeight.Title,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 8.dp).semantics { heading() },
-        )
-        FamilyGroup { content() }
+private fun SettingsCard(content: @Composable () -> Unit) {
+    FamilyGroup(divided = false) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)) { content() }
     }
+}
+
+/** What a choice does, in second text under it. */
+@Composable
+private fun CardNote(text: String) {
+    Text(text, style = OkType.body, color = AppTheme.colors.secondaryLabel)
 }
 
 /** The map styles as chips in one row that scrolls, with what the chosen one does under it. */
 @Composable
 private fun MapStyleChips(selected: MapStyle, onSelect: (MapStyle) -> Unit) {
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
         ) {
             // Chosen is navy with white words (the other way round on dark), like every other chip.
-            val chosenFill = if (AppTheme.colors.dark) Color.White else CHIP_NAVY
-            val chosenInk = if (AppTheme.colors.dark) CHIP_NAVY else Color.White
+            val chosenFill = MaterialTheme.colorScheme.onBackground
+            val chosenInk = AppTheme.colors.groupedBackground
             MapStyle.entries.forEach { style ->
                 val on = style == selected
                 Text(
                     style.label,
-                    style = OkType.small,
-                    fontWeight = OkWeight.Label,
+                    style = CHIP_TEXT,
                     color = if (on) chosenInk else MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier
                         .clip(CHIP)
                         .background(if (on) chosenFill else AppTheme.colors.card)
-                        .then(if (on) Modifier else Modifier.border(1.dp, AppTheme.colors.separator, CHIP))
+                        .then(if (on) Modifier else Modifier.border(1.5.dp, AppTheme.colors.strongLine, CHIP))
                         .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(style) })
                         .heightIn(min = 48.dp)
                         .padding(horizontal = 16.dp)
@@ -285,35 +270,31 @@ private fun MapStyleChips(selected: MapStyle, onSelect: (MapStyle) -> Unit) {
                 )
             }
         }
-        Text(
-            selected.description,
-            style = OkType.small,
-            color = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.padding(top = 10.dp, start = 2.dp),
-        )
+        CardNote(selected.description)
     }
 }
 
 /** Auto (the phone's language), English or Arabic. Okiddo opens again so every page follows the choice. */
 @Composable
-private fun LanguageChips() {
+private fun LanguagePicker() {
     val context = LocalContext.current
     val current = remember { AppText.language(context) }
-    val choices = listOf(AppText.AUTO to str(R.string.settings_language_auto), AppText.ENGLISH to "English", AppText.ARABIC to "العربية")
-    ChoiceChips(choices, current, str(R.string.settings_language_note)) { changeLanguage(context, it) }
+    val auto = str(R.string.settings_language_auto)
+    val choices = listOf(AppText.AUTO to auto, AppText.ENGLISH to "English", AppText.ARABIC to "العربية")
+    ChoiceSegments(choices, current, str(R.string.settings_language_note)) { changeLanguage(context, it) }
 }
 
 /** Normal or Large, for every text in Okiddo. */
 @Composable
-private fun TextSizeChips() {
+private fun TextSizePicker() {
     val context = LocalContext.current
     val choices = listOf(false to str(R.string.settings_text_normal), true to str(R.string.settings_text_large))
-    ChoiceChips(choices, AppLook.largeText, str(R.string.settings_text_note)) { AppLook.chooseLargeText(context, it) }
+    ChoiceSegments(choices, AppLook.largeText, note = null) { AppLook.chooseLargeText(context, it) }
 }
 
 /** Which two days are the weekend: school days are the others. [onChanged] hears the days before and after a choice. */
 @Composable
-private fun WeekendChips(onChanged: (oldWeekend: Set<Int>, newWeekend: Set<Int>) -> Unit) {
+private fun WeekendPicker(onChanged: (oldWeekend: Set<Int>, newWeekend: Set<Int>) -> Unit) {
     val context = LocalContext.current
     val choices = listOf(
         WeekendChoice.AUTO to str(R.string.settings_language_auto),
@@ -327,7 +308,7 @@ private fun WeekendChips(onChanged: (oldWeekend: Set<Int>, newWeekend: Set<Int>)
     } else {
         str(R.string.settings_weekend_note)
     }
-    ChoiceChips(choices, AppLook.weekend, note) { choice ->
+    ChoiceSegments(choices, AppLook.weekend, note) { choice ->
         val before = AppLook.weekendDays()
         AppLook.chooseWeekend(context, choice)
         // School times already saved keep their days: the parent is asked whether they should follow.
@@ -335,36 +316,16 @@ private fun WeekendChips(onChanged: (oldWeekend: Set<Int>, newWeekend: Set<Int>)
     }
 }
 
-/** One row of chips where exactly one is chosen, with a line under it saying what the choice does. */
+/** Two or three choices side by side where exactly one is chosen, with a line under them saying what the choice does. */
 @Composable
-private fun <T> ChoiceChips(choices: List<Pair<T, String>>, current: T, note: String, onPick: (T) -> Unit) {
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
-        ) {
-            val chosenFill = if (AppTheme.colors.dark) Color.White else CHIP_NAVY
-            val chosenInk = if (AppTheme.colors.dark) CHIP_NAVY else Color.White
-            choices.forEach { (tag, label) ->
-                val on = tag == current
-                Text(
-                    label,
-                    style = OkType.small,
-                    fontWeight = OkWeight.Label,
-                    color = if (on) chosenInk else MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier
-                        .clip(CHIP)
-                        .background(if (on) chosenFill else AppTheme.colors.card)
-                        .then(if (on) Modifier else Modifier.border(1.dp, AppTheme.colors.separator, CHIP))
-                        .selectable(selected = on, role = Role.RadioButton, onClick = { if (!on) onPick(tag) })
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = 16.dp)
-                        .wrapContentHeight(),
-                )
-            }
-        }
-        Text(note, style = OkType.small, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = 10.dp, start = 2.dp))
-    }
+private fun <T> ChoiceSegments(choices: List<Pair<T, String>>, current: T, note: String?, onPick: (T) -> Unit) {
+    CupertinoSegmentedControl(
+        options = choices.map { it.second },
+        selectedIndex = choices.indexOfFirst { it.first == current }.coerceAtLeast(0),
+        onSelect = { index -> choices[index].first.let { if (it != current) onPick(it) } },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (note != null) CardNote(note)
 }
 
 /** Saves the language and opens Okiddo again, so no page is left in the old one. */
@@ -377,4 +338,4 @@ private fun changeLanguage(context: Context, tag: String) {
 }
 
 private val CHIP = RoundedCornerShape(16.dp)
-private val CHIP_NAVY = Color(0xFF14213D)
+private val CHIP_TEXT = OkType.small.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)

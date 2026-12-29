@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -50,12 +51,10 @@ import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.OkWeight
-import com.shahaabapps.core.ui.theme.Shapes
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
+import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 
 /**
  * The sheet under the map in Day view (prototype "Replay the day"): the moment
@@ -91,20 +90,9 @@ internal fun HistorySheet(
 ) {
     // Closed at first so the map stays in view; the places button opens the stops.
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Surface(
-        shape = Shapes.sheet,
-        color = AppTheme.colors.groupedBackground,
-        shadowElevation = 10.dp,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = Spacing.md)) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(width = 40.dp, height = 5.dp)
-                    .clip(CircleShape)
-                    .background(AppTheme.colors.separator),
-            )
+    Column(modifier = modifier.fillMaxWidth()) {
+        MapCredit()
+        DaySheetBody {
             MomentLine(stops, progress, playing, hasTrail, timeLabel, startMs, rangeMs)
             DayRibbon(
                 stops = stops,
@@ -115,7 +103,8 @@ internal fun HistorySheet(
                 enabled = hasTrail,
                 faceKey = faceKey,
                 onScrub = onScrub,
-                modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
+                // 28 dp above the strip, less the room its handle takes.
+                modifier = Modifier.padding(top = 7.dp, bottom = 14.dp),
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -143,6 +132,17 @@ internal fun HistorySheet(
     }
 }
 
+/** The sheet itself: the page colour with rounded top corners, running down behind the Menu. */
+@Composable
+private fun DaySheetBody(content: @Composable ColumnScope.() -> Unit) {
+    Surface(shape = PANEL_SHAPE, color = AppTheme.colors.groupedBackground, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 26.dp, bottom = LocalBottomBarInset.current + 14.dp),
+            content = content,
+        )
+    }
+}
+
 /** "3:02 PM" in large, and beside it what the strip is doing or which place is near. */
 @Composable
 private fun MomentLine(
@@ -162,12 +162,12 @@ private fun MomentLine(
         else -> str(R.string.pv_drag_the_strip_to_go_back)
     }
     Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
             timeLabel(),
-            style = OkType.sheetTitle,
+            style = OkType.sheetTitle.copy(fontSize = 30.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             modifier = Modifier.alignByBaseline(),
@@ -175,7 +175,7 @@ private fun MomentLine(
         if (hint != null) {
             Text(
                 hint,
-                style = OkType.small,
+                style = OkType.small.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Normal),
                 color = AppTheme.colors.secondaryLabel,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -280,9 +280,9 @@ internal fun MapMiniButton(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Text(text, style = OkType.label.copy(fontSize = 15.sp), fontWeight = OkWeight.Label, color = ink, maxLines = 1)
+        Text(text, style = OkType.label.copy(fontSize = 15.sp), color = ink, maxLines = 1)
         trailing?.invoke()
     }
 }

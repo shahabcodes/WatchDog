@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.OkSmallButton
@@ -48,7 +49,7 @@ internal fun AskCard(
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fillMaxWidth().padding(top = if (more > 0) 8.dp else 0.dp)) {
+    Box(modifier.fillMaxWidth()) {
         Notice(AppTheme.colors.notice, NOTICE_SECOND, icon = null, iconTint = Color.Unspecified, askTitle(ask), askDetail(ask, childName)) {
             OkSmallButton(str(R.string.p_no), onClick = { onAnswer(false) })
             OkSmallButton(str(R.string.p_allow), onClick = { onAnswer(true) }, filled = true)
@@ -58,7 +59,8 @@ internal fun AskCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = (-16).dp, y = (-26).dp)
+                    // The pill stands 17 dp over the notice's top edge, inside its 48 dp of touch.
+                    .offset(x = (-16).dp, y = (-27).dp)
                     // 48 dp to touch around a smaller pill.
                     .defaultMinSize(minHeight = 48.dp)
                     .clickable(role = Role.Button, onClickLabel = str(R.string.p_open_the_inbox), onClick = onMore),
@@ -113,8 +115,9 @@ internal fun GapCard(gap: ProtectionGap, whose: String, onFix: () -> Unit, modif
     Notice(
         AppTheme.colors.blockedBackground,
         WARN_SECOND,
-        OkIcons.Alert,
-        AppTheme.colors.blocked,
+        // USB debugging has its own mark; every warning is drawn in amber on the pale red card.
+        if (gap == ProtectionGap.USB_DEBUGGING) OkIcons.Usb else OkIcons.Alert,
+        if (AppTheme.colors.dark) WARN_MARK_DARK else WARN_MARK,
         gapTitle(gap),
         whose,
         modifier,
@@ -128,7 +131,7 @@ internal fun TipCard(onShow: () -> Unit, modifier: Modifier = Modifier) {
         AppTheme.colors.selected,
         TIP_SECOND,
         OkIcons.Tour,
-        AppTheme.colors.accent,
+        if (AppTheme.colors.dark) WARN_MARK_DARK else WARN_MARK,
         str(R.string.p_new_here),
         str(R.string.p_see_how_it_works_in_one_minute),
         modifier,
@@ -157,16 +160,16 @@ private fun Notice(
             .background(fill)
             .padding(start = 15.dp, end = 9.dp, top = 7.dp, bottom = 7.dp),
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.padding(end = 5.dp).size(28.dp))
+        if (icon != null) Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.padding(end = 5.dp).size(30.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 20.sp, fontWeight = OkWeight.Title),
+                style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 20.sp, fontWeight = OkWeight.Title, letterSpacing = (-0.018).em),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 detail,
-                style = OkType.small.copy(fontSize = 15.sp),
+                style = OkType.body.copy(fontSize = 15.sp, lineHeight = 19.5.sp),
                 color = if (AppTheme.colors.dark) AppTheme.colors.secondaryLabel else secondLight,
                 modifier = Modifier.padding(top = 2.dp),
             )
@@ -179,3 +182,5 @@ private val FontWeightBold = androidx.compose.ui.text.font.FontWeight.Bold
 private val NOTICE_SECOND = Color(0xFF6B5A2B)
 private val WARN_SECOND = Color(0xFF7A4A40)
 private val TIP_SECOND = Color(0xFF46526B)
+private val WARN_MARK = Color(0xFFC77700)
+private val WARN_MARK_DARK = Color(0xFFFFC75A)

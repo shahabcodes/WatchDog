@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.OkRoundButton
@@ -131,7 +132,7 @@ private fun AppsHeader(state: UsageUiState, child: ChildLabel?, embedded: Boolea
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (state.usageLoading) "–" else formatDuration(state.totalMinutes),
-                style = OkType.bigNumber.copy(fontSize = 34.sp, lineHeight = 40.sp),
+                style = OkType.bigNumber.copy(fontSize = 38.sp, lineHeight = 40.sp, fontWeight = OkWeight.Title),
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.tourTarget("activity.total").semantics {
                     if (!state.usageLoading) contentDescription = str(R.string.p_screen_time_today_x, formatDuration(state.totalMinutes))
@@ -139,9 +140,9 @@ private fun AppsHeader(state: UsageUiState, child: ChildLabel?, embedded: Boolea
             )
             Text(
                 "today",
-                style = OkType.body.copy(fontWeight = OkWeight.Mid),
+                style = OkType.body.copy(fontSize = 15.sp),
                 color = AppTheme.colors.secondaryLabel,
-                modifier = Modifier.padding(start = 8.dp, bottom = 6.dp).weight(1f),
+                modifier = Modifier.padding(start = 9.dp, top = 12.dp).weight(1f),
             )
             SortMenu(sort = state.sort, onSort = actions.onSort, modifier = Modifier.tourTarget("activity.sort"))
         }
@@ -156,7 +157,7 @@ private fun UsageBar(minutes: List<Int>) {
     val slices = usageSlices(minutes)
     if (slices.isEmpty()) return
     val dark = AppTheme.colors.dark
-    Row(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(8.dp)).clearAndSetSemantics { }) {
+    Row(Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(8.dp)).clearAndSetSemantics { }) {
         slices.forEachIndexed { i, share ->
             val color = if (i == MAX_SLICES - 1 && slices.size == MAX_SLICES) AppTheme.colors.separator else ChildColor.at(i).ink(dark)
             Box(Modifier.weight(share.toFloat()).fillMaxHeight().background(color))
@@ -167,7 +168,7 @@ private fun UsageBar(minutes: List<Int>) {
 /** Search, then the filter (which apps). */
 @Composable
 private fun AppsControls(state: UsageUiState, child: ChildLabel?, actions: AppsListActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SearchField(
             value = state.query,
             onValueChange = actions.onQuery,
@@ -178,7 +179,7 @@ private fun AppsControls(state: UsageUiState, child: ChildLabel?, actions: AppsL
         // chip keeps the margin at the end instead of touching the screen edge.
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = Spacing.lg),
+            contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             items(AppFilter.entries, key = { it.name }) { f ->
@@ -206,7 +207,7 @@ private fun AppRows(state: UsageUiState, allowedUntil: Map<String, Long>, listSt
         contentPadding = PaddingValues(
             start = Spacing.lg,
             end = Spacing.lg,
-            top = Spacing.sm,
+            top = Spacing.md,
             bottom = Spacing.lg + LocalBottomBarInset.current,
         ),
     ) {
@@ -237,10 +238,10 @@ private fun AppRows(state: UsageUiState, allowedUntil: Map<String, Long>, listSt
         }
         item(key = "hint") {
             Text(
-                str(R.string.p_switch_an_app_off_to_block_it_tap),
-                style = OkType.small,
+                str(R.string.px_switch_an_app_off_to_close_it),
+                style = OkType.small.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Normal),
                 color = AppTheme.colors.secondaryLabel,
-                modifier = Modifier.padding(top = Spacing.sm),
+                modifier = Modifier.padding(top = Spacing.md),
             )
         }
     }

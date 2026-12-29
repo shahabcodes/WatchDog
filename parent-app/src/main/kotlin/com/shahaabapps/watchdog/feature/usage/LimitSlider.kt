@@ -29,7 +29,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -71,14 +70,21 @@ internal fun stopLimit(stop: Int): Int? = if (stop >= NO_LIMIT_STOP) null else (
 private val SLIDER_HEIGHT = 48.dp
 private val VALUE_WIDTH = 104.dp
 private val TRACK_HEIGHT = 44.dp
-private val TRACK_RADIUS = 16.dp
+private val TRACK_RADIUS = 18.dp
 private val MIN_FILL = 30.dp
-private val GRIP_WIDTH = 5.dp
-private val GRIP_HEIGHT = 22.dp
-private val GRIP_INSET = 9.dp
+private val GRIP_WIDTH = 7.dp
+private val GRIP_HEIGHT = 30.dp
+private val GRIP_INSET = 10.dp
+private val MARK_WIDTH = 2.dp
+
+/** The bar is ruled into this many parts. */
+private const val PARTS = 8
 private const val OFF_ALPHA = 0.58f
-private const val PALE = 0.55f
-private const val FULL = 0.2f
+private val TRACK = Color(0xFFE3EAF5)
+private val MARK = Color(0x1A14213D)
+private val MARK_DARK = Color(0x1AFFFFFF)
+private val FILL = listOf(Color(0xFF8FC0FF), Color(0xFF4F95FF))
+private val FILL_DARK = listOf(Color(0xFF2B57AE), Color(0xFF3F7DF4))
 
 /**
  * The daily limit as a bar to drag, under its chips: "1h 30m a day", then the bar,
@@ -152,12 +158,14 @@ private fun SliderTrack(
     val drag by rememberUpdatedState(onDrag)
     val done by rememberUpdatedState(onDone)
     val cancel by rememberUpdatedState(onCancel)
-    val colours = fillColours()
+    val dark = AppTheme.colors.dark
+    val colours = if (dark) FILL_DARK else FILL
+    val mark = if (dark) MARK_DARK else MARK
     Box(
         modifier
             .height(TRACK_HEIGHT)
             .clip(RoundedCornerShape(TRACK_RADIUS))
-            .background(AppTheme.colors.soft)
+            .background(if (dark) AppTheme.colors.soft else TRACK)
             .pointerInput(enabled, rtl) {
                 if (!enabled) return@pointerInput
                 detectTapGestures { done(stopAt(it.x, size.width, rtl)) }
@@ -178,16 +186,19 @@ private fun SliderTrack(
                     drag(last)
                 }
             }
-            .drawBehind { drawFill(stop / NO_LIMIT_STOP.toFloat(), rtl, colours) },
+            .drawBehind {
+                drawMarks(mark)
+                drawFill(stop / NO_LIMIT_STOP.toFloat(), rtl, colours)
+            },
     )
 }
 
-/** The fill, faint at the start and full at the grip: toward white on light, toward black on dark, so the white grip shows. */
-@Composable
-private fun fillColours(): List<Color> {
-    val full = AppTheme.colors.accentFill
-    val toward = if (AppTheme.colors.dark) Color.Black else Color.White
-    return listOf(lerp(full, toward, PALE), lerp(full, toward, FULL))
+/** The thin lines that rule the bar into [PARTS]. */
+private fun DrawScope.drawMarks(color: Color) {
+    val part = size.width / PARTS
+    for (i in 1 until PARTS) {
+        drawRect(color, topLeft = Offset(part * i - MARK_WIDTH.toPx(), 0f), size = Size(MARK_WIDTH.toPx(), size.height))
+    }
 }
 
 /** The stop nearest to [x] on a bar [width] wide, counted from the start side. */

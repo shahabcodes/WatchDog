@@ -73,7 +73,7 @@ private fun askLabel(gap: ProtectionGap, phone: String): String? = when (gap) {
 }
 
 /** How to fix a gap that can't be requested from here. */
-private fun howToFix(gap: ProtectionGap): String? = when (gap) {
+internal fun howToFix(gap: ProtectionGap): String? = when (gap) {
     ProtectionGap.CLOCK -> str(R.string.p_on_their_phone_settings_system)
     ProtectionGap.FAKE_GPS -> str(R.string.p_on_their_phone_uninstall_the_fake)
     ProtectionGap.USB_DEBUGGING -> str(R.string.p_on_their_phone_settings_system_2)

@@ -15,10 +15,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
@@ -54,9 +54,9 @@ internal fun DashSection(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 18.sp,
-                lineHeight = 23.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                lineHeight = 24.sp,
+                fontWeight = OkWeight.Title,
                 modifier = Modifier.padding(start = Spacing.xs).weight(1f),
             )
             // A section's own live guide (its "?"), where it has one.

@@ -13,9 +13,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,21 +27,34 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.ChildFace
-import com.shahaabapps.core.ui.components.OkRoundButton
-import com.shahaabapps.core.ui.components.softShadow
+import com.shahaabapps.core.ui.components.ChildFigure
+import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.LocalChildPhotos
+import com.shahaabapps.core.ui.components.OkDangerButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -77,20 +93,21 @@ internal class FamilyActions(
 
 private const val PER_ROW = 3
 
-/** Family: a card for each child's phone, "Add a child", then the tour and Settings. */
+/** Family: a card for each child, "Add a child", the parents, then the tour and Settings. */
 @Composable
 internal fun FamilyList(cards: List<FamilyCard>, parents: List<ParentLine>, actions: FamilyActions) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
             .fillMaxSize()
             .background(AppTheme.colors.groupedBackground)
+            .pageWash(AppTheme.colors.wash)
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
-            .padding(horizontal = 16.dp)
-            .padding(top = 10.dp, bottom = LocalBottomBarInset.current + 16.dp),
+            .padding(horizontal = 20.dp)
+            .padding(top = 14.dp, bottom = LocalBottomBarInset.current + 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 50.dp)) {
             Text(
                 str(R.string.p_family),
                 style = OkType.pageTitle,
@@ -102,133 +119,288 @@ internal fun FamilyList(cards: List<FamilyCard>, parents: List<ParentLine>, acti
         FamilyHeading(str(R.string.p_children))
         // One card for each child, up to three to a row, with "Add a child" as the last one. Every row is full.
         val slots: List<FamilyCard?> = cards + null
-        fullRows(slots, tilesPerRow(cards.map { it.name }, PER_ROW)).forEach { row ->
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { card ->
-                    if (card == null) {
-                        AddChildCard(actions.onAdd, Modifier.weight(1f).fillMaxHeight().tourTarget("manage.add"))
-                    } else {
-                        val first = card.key == cards.first().key
-                        ChildPhoneCard(
-                            card,
-                            onClick = { actions.onOpen(card.key) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .then(if (first) Modifier.tourTarget("manage.card") else Modifier),
-                        )
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            fullRows(slots, tilesPerRow(cards.map { it.name }, PER_ROW)).forEach { row ->
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    row.forEach { card ->
+                        if (card == null) {
+                            AddChildCard(actions.onAdd, Modifier.weight(1f).fillMaxHeight().tourTarget("manage.add"))
+                        } else {
+                            val first = card.key == cards.first().key
+                            ChildPhoneCard(
+                                card,
+                                onClick = { actions.onOpen(card.key) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .then(if (first) Modifier.tourTarget("manage.card") else Modifier),
+                            )
+                        }
                     }
                 }
             }
         }
-        Text(
-            str(R.string.p_okiddo_kids_reinstalled_on_a),
-            style = OkType.small,
-            color = AppTheme.colors.secondaryLabel,
-        )
         if (parents.isNotEmpty()) {
             FamilyHeading(str(R.string.p_parents))
-            FamilyGroup {
-                parents.forEach { p ->
-                    if (p.open != null) FamilyRow(OkIcons.User, p.title, p.line, p.open) else ShareRow(OkIcons.User, p.title, p.line)
+            val perRow = if (parents.size == 2) 2 else PER_ROW
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                fullRows(parents.withIndex().toList(), perRow).forEach { row ->
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        row.forEach { (index, parent) -> ParentCard(parent, index, Modifier.weight(1f).fillMaxHeight()) }
+                    }
                 }
             }
-            Text(str(R.string.family_parents_note), style = OkType.small, color = AppTheme.colors.secondaryLabel)
         }
         FamilyGroup {
             FamilyRow(OkIcons.Tour, str(R.string.p_show_me_how_it_works), str(R.string.p_a_short_tour_on_the_real_screens), actions.onTour)
-            FamilyRow(OkIcons.Settings, str(R.string.p_settings), str(R.string.p_appearance_map_style_account), actions.onSettings)
+            FamilyRow(OkIcons.Settings, str(R.string.p_settings), str(R.string.px_language_text_size_account), actions.onSettings)
         }
+        // What the pictures can't say: how a parent joins, and what to do after a reinstall.
+        if (parents.isNotEmpty()) FamilyNote(str(R.string.family_parents_note))
+        FamilyNote(str(R.string.p_okiddo_kids_reinstalled_on_a))
     }
 }
 
+/** The pale blue at the top of a page, fading out over [height]. It stays put while the page scrolls. */
+internal fun Modifier.pageWash(wash: Color, height: Dp = PAGE_WASH): Modifier = drawBehind {
+    val end = height.toPx()
+    drawRect(Brush.verticalGradient(listOf(wash, wash.copy(alpha = 0f)), endY = end), size = Size(size.width, end))
+}
+
+/** A section's name on the page itself, over its cards. */
 @Composable
 private fun FamilyHeading(text: String) {
     Text(
         text,
-        style = OkType.label,
+        style = OkType.label.copy(fontSize = 20.sp, lineHeight = 25.sp),
         fontWeight = OkWeight.Title,
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(top = 6.dp).semantics { heading() },
+        modifier = Modifier.heightIn(min = 42.dp).wrapContentHeight().semantics { heading() },
     )
 }
 
+/** A small centred line under the page's cards. */
+@Composable
+private fun FamilyNote(text: String) {
+    Text(
+        text,
+        style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 19.sp),
+        color = AppTheme.colors.secondaryLabel,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** A child on Family: their character standing on a card in their colour, a little above its top edge. */
 @Composable
 private fun ChildPhoneCard(card: FamilyCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val dark = AppTheme.colors.dark
     val color = childColorOf(card.key)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+    val photo = LocalChildPhotos.current[card.key] != null
+    Box(
         modifier = modifier
-            .softShadow(8.dp, Shapes.childCardSmall)
-            .clip(Shapes.childCardSmall)
-            .background(color.brush(dark))
+            .padding(top = FIGURE_ABOVE)
             .clickable(role = Role.Button, onClickLabel = str(R.string.p_open_x_2, card.name), onClick = onClick)
-            .heightIn(min = 138.dp)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            .heightIn(min = CARD_HEIGHT),
     ) {
-        ChildFace(card.name, card.key, size = 78.dp)
-        // A name is never cut: a long one is set smaller and may take a second line.
-        Text(
-            card.name,
-            style = if (isLongName(card.name)) OkType.label.copy(fontSize = 13.5.sp, lineHeight = 17.sp) else OkType.label,
-            fontWeight = OkWeight.Title,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 6.dp),
+        Box(Modifier.matchParentSize().clip(Shapes.listCard).background(color.brush(dark)))
+        ChildFigure(
+            card.key,
+            width = FIGURE_WIDTH,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .wrapContentSize(unbounded = true)
+                // A character stands a little above the card; a photo sits inside it.
+                .offset(y = if (photo) PHOTO_DROP else -FIGURE_ABOVE),
         )
-        Text(
-            card.line,
-            style = OkType.small,
-            color = if (dark) AppTheme.colors.secondaryLabel else CARD_SECOND,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 12.dp),
+        ) {
+            // A name is never cut: a long one is set smaller and may take a second line.
+            Text(
+                card.name,
+                style = if (isLongName(card.name)) CARD_NAME.copy(fontSize = 14.5.sp, lineHeight = 17.sp) else CARD_NAME,
+                color = if (dark) Color.White else CARD_INK,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                card.line,
+                style = CARD_LINE,
+                color = if (dark) CARD_SECOND_DARK else CARD_SECOND,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
 @Composable
 private fun AddChildCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    Box(
         modifier = modifier
-            .clip(Shapes.childCardSmall)
-            .background(AppTheme.colors.card)
-            .border(1.5.dp, AppTheme.colors.separator, Shapes.childCardSmall)
+            .padding(top = FIGURE_ABOVE)
+            .clip(Shapes.listCard)
+            .border(2.dp, AppTheme.colors.strongLine, Shapes.listCard)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 138.dp)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            .heightIn(min = CARD_HEIGHT),
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(48.dp).clip(CircleShape).background(AppTheme.colors.accent),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 28.dp)
+                .size(54.dp)
+                .clip(CircleShape)
+                .background(AppTheme.colors.accent),
         ) {
-            Icon(OkIcons.Plus, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+            Icon(OkIcons.Plus, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
         }
         Text(
             str(R.string.p_add_a_child),
-            style = OkType.label,
-            fontWeight = OkWeight.Title,
+            style = CARD_NAME,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = 6.dp, end = 6.dp, bottom = 12.dp),
         )
     }
 }
 
-/** A white card holding [FamilyRow]s. */
+/** A parent on Family: a card in one of the three parent colours. One that can be opened is a button. */
 @Composable
-internal fun FamilyGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun ParentCard(parent: ParentLine, index: Int, modifier: Modifier = Modifier) {
+    val dark = AppTheme.colors.dark
+    val tint = PARENT_TINTS[index % PARENT_TINTS.size]
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom,
+        modifier = modifier
+            .clip(Shapes.listCard)
+            .background(Brush.verticalGradient(if (dark) listOf(tint.fromDark, tint.toDark) else listOf(tint.from, tint.to)))
+            .then(if (parent.open != null) Modifier.clickable(role = Role.Button, onClick = parent.open) else Modifier)
+            .heightIn(min = CARD_HEIGHT)
+            .padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 12.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(60.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = if (dark) PARENT_DISC_DARK else PARENT_DISC)),
+        ) {
+            Icon(OkIcons.User, contentDescription = null, tint = if (dark) Color.White else tint.ink, modifier = Modifier.size(30.dp))
+        }
+        // An email is long for a card: it is set smaller and may break onto a second line.
+        val email = '@' in parent.title
+        Text(
+            parent.title,
+            style = if (email) CARD_LINE.copy(fontWeight = OkWeight.Title) else CARD_NAME,
+            color = if (dark) Color.White else CARD_INK,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        if (parent.line.isNotBlank()) {
+            Text(
+                parent.line,
+                style = CARD_LINE,
+                color = if (dark) CARD_SECOND_DARK else CARD_SECOND,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * A white card holding [FamilyRow]s, with a hairline between one row and the next.
+ * [title] is the section's name inside the card. With [divided] false the card
+ * holds other things (chips, a note) and draws no lines.
+ */
+@Composable
+internal fun FamilyGroup(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    divided: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .softShadow(8.dp, Shapes.tile)
-            .clip(Shapes.tile)
+            .clip(Shapes.listCard)
             .background(AppTheme.colors.card)
-            .padding(vertical = 4.dp),
-    ) { content() }
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        if (title != null) GroupTitle(title)
+        if (divided) DividedRows(content) else content()
+    }
+}
+
+/** A section's name inside its card. */
+@Composable
+internal fun GroupTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = OkType.label.copy(fontSize = 19.sp, lineHeight = 24.sp),
+        fontWeight = OkWeight.Title,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = modifier.padding(top = 4.dp).heightIn(min = 42.dp).wrapContentHeight().semantics { heading() },
+    )
+}
+
+/** Rows one under the other, with a hairline between them that starts after the icon. */
+@Composable
+private fun DividedRows(content: @Composable () -> Unit) {
+    val line = AppTheme.colors.separator
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val tops = remember { mutableStateOf(emptyList<Int>()) }
+    Layout(
+        content = content,
+        modifier = Modifier.drawBehind {
+            val inset = DIVIDER_START.toPx()
+            tops.value.drop(1).forEach { y ->
+                drawRect(line, topLeft = Offset(if (rtl) 0f else inset, y.toFloat()), size = Size(size.width - inset, 1.dp.toPx()))
+            }
+        },
+    ) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+        val ys = placeables.runningFold(0) { y, p -> y + p.height }
+        tops.value = ys.dropLast(1)
+        layout(placeables.maxOfOrNull { it.width } ?: constraints.minWidth, ys.last()) {
+            placeables.forEachIndexed { i, p -> p.placeRelative(0, ys[i]) }
+        }
+    }
+}
+
+/** The six tints an icon's square can have: the square, then the icon, in light and in dark. */
+@Suppress("MagicNumber")
+internal enum class Hue(private val fill: Color, private val ink: Color, private val fillDark: Color, private val inkDark: Color) {
+    BLUE(Color(0xFFE3EEFF), Color(0xFF2468EE), Color(0xFF1D3566), Color(0xFF86B4FF)),
+    CORAL(Color(0xFFFFE9E3), Color(0xFFE8513B), Color(0xFF4A2A33), Color(0xFFFF9A8A)),
+    VIOLET(Color(0xFFECE8FF), Color(0xFF6A54E8), Color(0xFF322F66), Color(0xFFB9ACFF)),
+    GREEN(Color(0xFFDBF6EC), Color(0xFF0C8F72), Color(0xFF17443F), Color(0xFF5FD9B6)),
+    YELLOW(Color(0xFFFFF0CC), Color(0xFFC77700), Color(0xFF463A1E), Color(0xFFFFC75A)),
+    NEUTRAL(Color(0xFFEAEFF6), Color(0xFF5B6780), Color(0xFF27365F), Color(0xFFA9B6D2)),
+    ;
+
+    fun fill(dark: Boolean): Color = if (dark) fillDark else fill
+    fun ink(dark: Boolean): Color = if (dark) inkDark else ink
+}
+
+/** The tint the design gives each icon; blue for any it does not name. */
+internal fun hueOf(icon: ImageVector): Hue = when (icon) {
+    OkIcons.Picture, OkIcons.Users, OkIcons.Trash, OkIcons.Gift, OkIcons.Bell, OkIcons.Ring, OkIcons.Pin, OkIcons.Leave -> Hue.CORAL
+    OkIcons.Widget, OkIcons.Book, OkIcons.Moon, OkIcons.Merge, OkIcons.Grid, OkIcons.Layers, OkIcons.Popup, OkIcons.Mask -> Hue.VIOLET
+    OkIcons.Map, OkIcons.Shield, OkIcons.Camera, OkIcons.Screen, OkIcons.Wifi, OkIcons.Battery, OkIcons.Check, OkIcons.Zone -> Hue.GREEN
+    OkIcons.Tour, OkIcons.Key, OkIcons.Star, OkIcons.Alert, OkIcons.Usb, OkIcons.Box, OkIcons.Ask -> Hue.YELLOW
+    OkIcons.Settings, OkIcons.Log, OkIcons.Pause -> Hue.NEUTRAL
+    else -> Hue.BLUE
 }
 
 /** A row with a tinted icon, a title, one line under it and an arrow. */
@@ -241,27 +413,43 @@ internal fun FamilyRow(
     modifier: Modifier = Modifier,
     danger: Boolean = false,
 ) {
-    val ink = if (danger) AppTheme.colors.destructive else AppTheme.colors.accent
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         modifier = modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 64.dp)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .heightIn(min = 68.dp)
+            .padding(vertical = 10.dp),
     ) {
+        RowWords(icon, title, line, Modifier.weight(1f), danger)
+        Icon(OkIcons.Next, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** The icon on its tinted square, the title and the line under it. */
+@Composable
+private fun RowWords(icon: ImageVector, title: String, line: String, modifier: Modifier = Modifier, danger: Boolean = false) {
+    val dark = AppTheme.colors.dark
+    val hue = if (danger) Hue.CORAL else hueOf(icon)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = modifier) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(ink.copy(alpha = 0.12f)),
+            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(hue.fill(dark)),
         ) {
-            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = hue.ink(dark), modifier = Modifier.size(24.dp))
         }
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            val titleInk = if (danger) ink else MaterialTheme.colorScheme.onBackground
-            Text(title, style = OkType.label, fontWeight = OkWeight.Label, color = titleInk)
-            Text(line, style = OkType.small, color = AppTheme.colors.secondaryLabel)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = ROW_TITLE, color = if (danger) AppTheme.colors.destructive else MaterialTheme.colorScheme.onBackground)
+            if (line.isNotBlank()) {
+                Text(
+                    line,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AppTheme.colors.secondaryLabel,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
         }
-        Icon(OkIcons.Next, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -298,81 +486,104 @@ internal class ChildPageActions(
 @Composable
 internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack: () -> Unit, onRemove: () -> Unit) {
     fun Modifier.tour(id: String) = if (state.first) tourTarget(id) else this
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.groupedBackground)
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp)
-            .padding(top = 6.dp, bottom = LocalBottomBarInset.current + 16.dp),
-    ) {
-        OkRoundButton(OkIcons.Back, str(R.string.p_back), onBack)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ChildFace(state.name, state.key, size = 76.dp)
-            Column(Modifier.padding(start = 14.dp)) {
-                Text(
-                    state.name,
-                    style = OkType.sheetTitle,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(state.line, style = OkType.small, color = AppTheme.colors.secondaryLabel)
-            }
-        }
-        FamilyGroup {
-            FamilyRow(OkIcons.Picture, str(R.string.p_picture), pictureLine(state.hasPhoto), actions.onPicture)
-            FamilyRow(OkIcons.Edit, str(R.string.p_rename), str(
-                R.string.p_changes_the_name_in_both_apps,
-            ), actions.onRename, Modifier.tour("menu.rename"))
-            FamilyRow(OkIcons.Users, str(R.string.p_parents), str(
-                R.string.p_who_else_looks_after_x,
-                state.name,
-            ), actions.onParents, Modifier.tour("menu.parents"))
-            FamilyRow(OkIcons.Code, str(R.string.p_check_the_connection), str(R.string.p_make_sure_nobody_is_in_between), actions.onVerify)
-        }
-        FamilyHeading(if (state.mergedInto != null) state.device else str(R.string.p_this_phone))
-        FamilyGroup {
-            if (state.restoreWaiting) {
+    Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+        GuardianHeader(title = state.name, onBack = onBack)
+        Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 6.dp, bottom = LocalBottomBarInset.current + 16.dp),
+        ) {
+            ChildHead(state.name, state.key, state.line, actions.onPicture)
+            FamilyGroup {
+                FamilyRow(OkIcons.Picture, str(R.string.p_picture), pictureLine(state.hasPhoto), actions.onPicture)
                 FamilyRow(
-                    OkIcons.Clock, str(R.string.p_restore_waiting), str(R.string.p_tap_to_stop_it), actions.onCancelRestore,
-                    Modifier.tourTarget("manage.restoreWaiting"), danger = true,
+                    OkIcons.Edit, str(R.string.p_rename), str(R.string.p_changes_the_name_in_both_apps), actions.onRename,
+                    Modifier.tour("menu.rename"),
                 )
-            }
-            FamilyRow(
-                OkIcons.Sync, str(R.string.p_bring_rules_back), str(R.string.p_after_a_reset_or_a_reinstall_scan), actions.onRestoreScan,
-                Modifier.tour("menu.restoreScan"),
-            )
-            FamilyRow(
-                OkIcons.Picture, str(
-                    R.string.p_bring_rules_back_from_a_screenshot,
-                ), str(R.string.p_choose_a_photo_of_the_code), actions.onRestoreGallery,
-                Modifier.tour("menu.restoreGallery"),
-            )
-            if (state.mergedInto != null) {
-                FamilyRow(OkIcons.Phones, str(
-                    R.string.p_separate_from_x,
-                    state.mergedInto,
-                ), str(R.string.p_shows_as_its_own_child_again), actions.onSeparate)
-            } else if (state.canMerge) {
                 FamilyRow(
-                    OkIcons.Merge, str(R.string.p_join_with_another_device), str(R.string.p_one_child_the_same_rules), actions.onMerge,
-                    Modifier.tourTarget("manage.merge"),
+                    OkIcons.Users, str(R.string.p_parents), str(R.string.p_who_else_looks_after_x, state.name), actions.onParents,
+                    Modifier.tour("menu.parents"),
+                )
+                FamilyRow(
+                    OkIcons.Code, str(R.string.p_check_the_connection), str(R.string.p_make_sure_nobody_is_in_between), actions.onVerify,
                 )
             }
-            if (state.mergedInto == null) {
-                FamilyRow(OkIcons.Plus, str(R.string.p_add_another_device), str(
-                    R.string.p_a_second_phone_or_a_tablet_for_x,
-                    state.name,
-                ), actions.onAddDevice)
+            FamilyGroup(title = if (state.mergedInto != null) state.device else str(R.string.px_device)) {
+                if (state.restoreWaiting) {
+                    FamilyRow(
+                        OkIcons.Clock, str(R.string.p_restore_waiting), str(R.string.p_tap_to_stop_it), actions.onCancelRestore,
+                        Modifier.tourTarget("manage.restoreWaiting"), danger = true,
+                    )
+                }
+                if (state.mergedInto == null) {
+                    FamilyRow(
+                        OkIcons.Plus, str(R.string.p_add_another_device), str(R.string.px_a_tablet_or_a_second_phone),
+                        actions.onAddDevice,
+                    )
+                }
+                FamilyRow(
+                    OkIcons.Sync, str(R.string.p_bring_rules_back), str(R.string.p_after_a_reset_or_a_reinstall_scan),
+                    actions.onRestoreScan,
+                    Modifier.tour("menu.restoreScan"),
+                )
+                FamilyRow(
+                    OkIcons.Picture, str(R.string.p_bring_rules_back_from_a_screenshot), str(R.string.p_choose_a_photo_of_the_code),
+                    actions.onRestoreGallery, Modifier.tour("menu.restoreGallery"),
+                )
+                if (state.mergedInto != null) {
+                    FamilyRow(
+                        OkIcons.Phones, str(R.string.p_separate_from_x, state.mergedInto), str(R.string.p_shows_as_its_own_child_again),
+                        actions.onSeparate,
+                    )
+                } else if (state.canMerge) {
+                    FamilyRow(
+                        OkIcons.Phones, str(R.string.px_join_a_device_already_linked), str(R.string.px_if_it_shows_as_another_child_now),
+                        actions.onMerge, Modifier.tourTarget("manage.merge"),
+                    )
+                }
+            }
+            OkDangerButton(str(R.string.p_remove_x_2, state.name), onRemove, Modifier.tour("menu.remove"))
+        }
+    }
+}
+
+/** The top of a child's page: their face with a "+" that opens their picture, their name and one line about the phone. */
+@Composable
+private fun ChildHead(name: String, key: String, line: String, onPicture: (() -> Unit)?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        val label = str(R.string.p_x_s_picture, name)
+        Box(
+            if (onPicture == null) Modifier else Modifier
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onPicture)
+                .semantics { contentDescription = label },
+        ) {
+            ChildFace(name, key, size = 92.dp)
+            if (onPicture != null) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(32.dp)
+                        .border(3.dp, AppTheme.colors.groupedBackground, BADGE)
+                        .clip(BADGE)
+                        .background(AppTheme.colors.accent),
+                ) {
+                    Icon(OkIcons.Plus, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                }
             }
         }
-        FamilyGroup(Modifier.tour("menu.remove")) {
-            FamilyRow(
-                OkIcons.Trash, str(R.string.p_remove_x_2, state.name), str(R.string.p_unlinks_your_account_from_this), onRemove,
-                danger = true,
+        Column {
+            Text(
+                name,
+                style = OkType.headline.copy(fontSize = 28.sp, lineHeight = 31.sp),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { heading() },
             )
+            Text(line, style = OkType.body, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -387,69 +598,84 @@ internal class KidPageState(val name: String, val key: String, val devices: List
  */
 @Composable
 internal fun KidPage(state: KidPageState, onBack: () -> Unit, onOpenDevice: (String) -> Unit, onAddDevice: () -> Unit) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.groupedBackground)
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp)
-            .padding(top = 6.dp, bottom = LocalBottomBarInset.current + 16.dp),
-    ) {
-        OkRoundButton(OkIcons.Back, str(R.string.p_back), onBack)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ChildFace(state.name, state.key, size = 76.dp)
-            Column(Modifier.padding(start = 14.dp)) {
-                Text(
-                    state.name,
-                    style = OkType.sheetTitle,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.semantics { heading() },
+    Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+        GuardianHeader(title = state.name, onBack = onBack)
+        Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 6.dp, bottom = LocalBottomBarInset.current + 16.dp),
+        ) {
+            ChildHead(state.name, state.key, str(R.string.family_x_devices, state.devices.size), onPicture = null)
+            FamilyGroup(title = str(R.string.p_devices)) {
+                state.devices.forEach { device ->
+                    FamilyRow(OkIcons.Phone, device.label, device.line, { onOpenDevice(device.id) })
+                }
+                FamilyRow(
+                    OkIcons.Plus, str(R.string.p_add_another_device), str(R.string.p_a_phone_or_a_tablet_for_x, state.name),
+                    onAddDevice,
                 )
-                Text(str(R.string.family_x_devices, state.devices.size), style = OkType.small, color = AppTheme.colors.secondaryLabel)
             }
-        }
-        FamilyHeading(str(R.string.p_devices))
-        FamilyGroup {
-            state.devices.forEach { device ->
-                FamilyRow(OkIcons.Phone, device.label, device.line, { onOpenDevice(device.id) })
+            // "Both" reads better than "every" while there are exactly two.
+            val two = state.devices.size == 2
+            FamilyGroup(title = str(R.string.p_what_they_share)) {
+                FamilyFactRow(
+                    OkIcons.Rules,
+                    str(if (two) R.string.px_the_same_rules_on_both else R.string.p_the_same_rules_on_every_device),
+                    str(if (two) R.string.px_change_one_and_the_other_follows else R.string.p_change_one_and_the_others_follow),
+                )
+                FamilyFactRow(OkIcons.Clock, str(R.string.p_each_device_counts_its_own_time), str(R.string.p_t_1_hour_means_1_hour_on_each))
+                FamilyFactRow(
+                    OkIcons.Moon, str(R.string.p_bedtime_school_and_close_apps),
+                    str(if (two) R.string.px_they_cover_both_devices else R.string.p_they_cover_every_device),
+                )
+                FamilyFactRow(
+                    OkIcons.Map, str(R.string.p_each_has_its_own_place_and_battery),
+                    str(R.string.p_pick_the_device_on_x_s_page, state.name),
+                )
             }
-            FamilyRow(OkIcons.Plus, str(R.string.p_add_another_device), str(R.string.p_a_phone_or_a_tablet_for_x, state.name), onAddDevice)
-        }
-        FamilyHeading(str(R.string.p_what_they_share))
-        FamilyGroup {
-            ShareRow(OkIcons.Grid, str(R.string.p_the_same_rules_on_every_device), str(R.string.p_change_one_and_the_others_follow))
-            ShareRow(OkIcons.Clock, str(R.string.p_each_device_counts_its_own_time), str(R.string.p_t_1_hour_means_1_hour_on_each))
-            ShareRow(OkIcons.Moon, str(R.string.p_bedtime_school_and_close_apps), str(R.string.p_they_cover_every_device))
-            ShareRow(OkIcons.Route, str(R.string.p_each_has_its_own_place_and_battery), str(
-                R.string.p_pick_the_device_on_x_s_page,
-                state.name,
-            ))
         }
     }
 }
 
 /** A fact about a child's devices: a tinted icon, a title and one line. Nothing to tap. */
 @Composable
-private fun ShareRow(icon: ImageVector, title: String, line: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-    ) {
-        val ink = AppTheme.colors.accent
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(ink.copy(alpha = 0.12f)),
-        ) {
-            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
-        }
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(title, style = OkType.label, fontWeight = OkWeight.Label, color = MaterialTheme.colorScheme.onBackground)
-            Text(line, style = OkType.small, color = AppTheme.colors.secondaryLabel)
-        }
-    }
+internal fun FamilyFactRow(icon: ImageVector, title: String, line: String) {
+    RowWords(icon, title, line, Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(vertical = 10.dp).wrapContentHeight())
 }
 
-/** The second line on a child's coloured card: dark enough to read on every tint. */
-private val CARD_SECOND = Color(0xFF46526B)
+/** A parent's colour on Family: the card from top to bottom, and the icon on it. */
+private class ParentTint(val from: Color, val to: Color, val ink: Color, val fromDark: Color, val toDark: Color)
+
+private val PARENT_TINTS = listOf(
+    ParentTint(Color(0xFFDDF7F1), Color(0xFFB0E9DB), Color(0xFF0A7F6F), Color(0xFF10585B), Color(0xFF133E4D)),
+    ParentTint(Color(0xFFE3E8FF), Color(0xFFC2CDFF), Color(0xFF2F47B8), Color(0xFF253885), Color(0xFF1E2D63)),
+    ParentTint(Color(0xFFEFE9FF), Color(0xFFD9CDFF), Color(0xFF6F50CC), Color(0xFF4A3D91), Color(0xFF313069)),
+)
+private const val PARENT_DISC = 0.7f
+private const val PARENT_DISC_DARK = 0.16f
+
+private val CARD_HEIGHT = 138.dp
+private val FIGURE_WIDTH = 118.dp
+
+/** How far a character stands above its card's top edge, and how far below it a photo starts. */
+private val FIGURE_ABOVE = 12.dp
+private val PHOTO_DROP = 6.dp
+private val BADGE = RoundedCornerShape(11.dp)
+
+/** How far down a page its pale blue top fades out. */
+private val PAGE_WASH = 230.dp
+
+/** Where the hairline between two rows starts: past the icon's square. */
+private val DIVIDER_START = 60.dp
+
+private val ROW_TITLE = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp)
+private val CARD_NAME = OkType.childNameSmall.copy(fontSize = 17.5.sp, lineHeight = 20.sp)
+private val CARD_LINE = OkType.small.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = OkWeight.Mid)
+private val CARD_INK = Color(0xFF14213D)
+
+/** The second line on a coloured card: dark enough to read on every tint. */
+private val CARD_SECOND = Color(0xFF33415F)
+private val CARD_SECOND_DARK = Color(0xFFD6E1F6)

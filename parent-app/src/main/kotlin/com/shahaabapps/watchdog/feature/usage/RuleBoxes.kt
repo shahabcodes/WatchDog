@@ -31,16 +31,16 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 
-private val FOLD_SHAPE = RoundedCornerShape(18.dp)
+private val FOLD_SHAPE = RoundedCornerShape(22.dp)
 
 /**
  * One choice of an app's rule, folded open in the page under its row: one short
@@ -72,7 +72,7 @@ internal fun RuleBox(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     line.orEmpty(),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.weight(1f),
                 )
@@ -89,8 +89,7 @@ internal fun RuleBox(
 internal fun BoxLabel(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.bodySmall,
-        fontWeight = FontWeight.SemiBold,
+        style = OkType.label,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = Spacing.xs),
     )

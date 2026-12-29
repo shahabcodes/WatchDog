@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -22,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,7 +37,6 @@ import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 
@@ -65,25 +67,33 @@ internal fun AppCard(
         bottomEnd = if (last) LIST_CORNER else 0.dp,
     )
     Column(modifier.fillMaxWidth().clip(shape).background(AppTheme.colors.card).clickable(onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Spacing.md, vertical = 13.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                // The shared card has 6 of its own above its first row and under its last.
+                .padding(top = if (first) CARD_EDGE else 0.dp, bottom = if (last) CARD_EDGE else 0.dp)
+                .heightIn(min = 66.dp)
+                .padding(horizontal = Spacing.md, vertical = 10.dp),
+        ) {
             AppIcon(
                 base64 = row.app.icon,
                 label = row.app.label,
                 size = 46.dp,
-                modifier = Modifier.padding(end = Spacing.md).clip(RoundedCornerShape(13.dp)),
+                modifier = Modifier.padding(end = 14.dp).clip(RoundedCornerShape(14.dp)),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,
-                    style = OkType.label.copy(fontSize = 17.sp, fontWeight = OkWeight.Title),
-                    color = if (row.blocked) AppTheme.colors.secondaryLabel else MaterialTheme.colorScheme.onSurface,
+                    style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = appRowLine(row, allowedUntilMillis, showInstalled).ifEmpty { "–" },
-                    style = OkType.small,
+                    style = OkType.small.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
                     color = AppTheme.colors.secondaryLabel,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
                 val limit = row.rule?.dailyLimitMinutes.takeIf { !row.blocked && row.usageKnown }
                 if (limit != null && limit > 0) LimitBar(row.minutes.toFloat() / limit)
@@ -109,7 +119,7 @@ internal fun AppCard(
         if (!last) {
             Box(
                 Modifier
-                    .padding(start = Spacing.md + 46.dp + Spacing.md, end = Spacing.md)
+                    .padding(start = Spacing.md + 60.dp, end = Spacing.md)
                     .fillMaxWidth()
                     .height(1.dp)
                     .background(AppTheme.colors.separator),
@@ -120,6 +130,7 @@ internal fun AppCard(
 
 /** The corners of the list's shared card. */
 private val LIST_CORNER = 26.dp
+private val CARD_EDGE = 6.dp
 
 /** How much of the daily limit is used; red once it is gone. */
 @Composable
@@ -127,9 +138,10 @@ private fun LimitBar(fraction: Float) {
     Box(
         modifier = Modifier
             .padding(top = 7.dp)
+            .widthIn(max = 170.dp)
             .fillMaxWidth()
             .height(6.dp)
-            .clip(RoundedCornerShape(3.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(AppTheme.colors.separator),
     ) {
         if (fraction > 0f) {
@@ -137,7 +149,7 @@ private fun LimitBar(fraction: Float) {
                 modifier = Modifier
                     .fillMaxWidth(fraction.coerceIn(0f, 1f))
                     .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
+                    .clip(RoundedCornerShape(4.dp))
                     .background(if (fraction >= 1f) AppTheme.colors.destructive else AppTheme.colors.accent),
             )
         }

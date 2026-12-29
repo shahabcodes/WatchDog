@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,7 +34,6 @@ import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.R
 
 /** What the cover's colour says about the app right now. */
@@ -80,7 +80,7 @@ internal fun RuleCover(state: RuleCoverState, onBack: () -> Unit, modifier: Modi
             modifier = Modifier
                 .fillMaxWidth()
                 .height(COVER_FOOT)
-                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
                 .background(AppTheme.colors.card),
         ) {
             Box(Modifier.size(width = 42.dp, height = 5.dp).clip(CircleShape).background(AppTheme.colors.separator))
@@ -99,23 +99,23 @@ private fun CoverTop(state: RuleCoverState, onBack: () -> Unit, modifier: Modifi
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClickLabel = str(R.string.p_back), onClick = onBack),
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(38.dp).clip(CircleShape).background(GLASS)) {
-                    Icon(OkIcons.Back, contentDescription = str(R.string.p_back), tint = Color.White, modifier = Modifier.size(20.dp))
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).clip(CircleShape).background(GLASS)) {
+                    Icon(OkIcons.Back, contentDescription = str(R.string.p_back), tint = Color.White, modifier = Modifier.size(22.dp))
                 }
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .padding(start = 4.dp)
-                    .height(38.dp)
+                    .padding(start = 8.dp)
+                    .height(48.dp)
                     .clip(CircleShape)
                     .background(GLASS)
-                    .padding(start = 4.dp, end = 14.dp),
+                    .padding(start = 5.dp, end = 15.dp),
             ) {
-                state.childKey?.let { ChildFace(state.childPhone, it, size = 30.dp) }
+                state.childKey?.let { ChildFace(state.childPhone, it, size = 36.dp) }
                 Text(
                     str(R.string.pg_on_x, state.childPhone),
-                    style = OkType.small.copy(fontWeight = OkWeight.Label),
+                    style = OkType.label.copy(fontSize = 15.sp),
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -127,19 +127,19 @@ private fun CoverTop(state: RuleCoverState, onBack: () -> Unit, modifier: Modifi
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(Color.White),
+                modifier = Modifier.size(58.dp).clip(RoundedCornerShape(17.dp)).background(Color.White),
             ) {
                 AppIcon(base64 = app.icon, label = app.label, size = 48.dp)
             }
-            Column(Modifier.padding(start = 14.dp).semantics(mergeDescendants = true) { heading() }) {
+            Column(Modifier.padding(start = 16.dp).semantics(mergeDescendants = true) { heading() }) {
                 Text(
                     app.label.ifBlank { app.packageName },
-                    style = OkType.pageTitle.copy(fontSize = 27.sp, lineHeight = 31.sp),
+                    style = OkType.pageTitle.copy(fontSize = 31.sp, lineHeight = 33.sp),
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(state.usage, style = OkType.small.copy(fontWeight = OkWeight.Mid), color = Color.White)
+                Text(state.usage, style = COVER_USAGE, color = Color.White)
             }
         }
     }
@@ -147,7 +147,8 @@ private fun CoverTop(state: RuleCoverState, onBack: () -> Unit, modifier: Modifi
 
 /** The rounded top of the page's sheet, at the cover's foot. */
 private val COVER_FOOT = 22.dp
-private val GLASS = Color(0x33FFFFFF)
+private val COVER_USAGE = OkType.small.copy(fontSize = 15.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+private val GLASS = Color(0x38FFFFFF)
 private val OPEN_TOP = Color(0xFF3F7DF4)
 private val OPEN_FOOT = Color(0xFF1F5FE0)
 private val UP_TOP = Color(0xFFE9575C)

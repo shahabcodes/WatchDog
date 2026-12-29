@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.alerts
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -9,18 +8,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.firebase.request.givenByParent
 import com.shahaabapps.core.model.GeofenceTransition
 import com.shahaabapps.core.model.HomeMessage
@@ -38,9 +36,11 @@ import com.shahaabapps.core.model.HomeMessageKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.core.ui.components.Avatar
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.BellLog
@@ -52,18 +52,19 @@ import com.shahaabapps.watchdog.messaging.homeMessageText
  * to Base64 PNG); the header already names the child, so rows don't.
  */
 @Composable
-internal fun FeedCard(rows: List<FeedRow>, icons: Map<String, String>, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = AppTheme.colors.card,
-        border = if (AppTheme.colors.dark) BorderStroke(1.dp, AppTheme.colors.cardBorder) else null,
-        shadowElevation = if (AppTheme.colors.dark) 0.dp else 2.dp,
-        modifier = modifier.fillMaxWidth(),
-    ) {
+internal fun FeedCard(
+    rows: List<FeedRow>,
+    icons: Map<String, String>,
+    /** The child shown, for the face that leads an arrival. */
+    childKey: String,
+    modifier: Modifier = Modifier,
+) {
+    // Flat, as every list card of the design: white on the pale page, no edge.
+    Surface(shape = RoundedCornerShape(26.dp), color = AppTheme.colors.card, modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             rows.forEachIndexed { i, row ->
                 when (row) {
-                    is FeedRow.Place -> AlertRow(row.item)
+                    is FeedRow.Place -> AlertRow(row.item, childKey)
                     is FeedRow.Answered -> AnsweredRow(row.request, icons[row.request.appPackage])
                     is FeedRow.Message -> MessageRow(row.message)
                     is FeedRow.Blocked -> BlockedRow(row.attempt, icons[row.attempt.appPackage])
@@ -71,9 +72,10 @@ internal fun FeedCard(rows: List<FeedRow>, icons: Map<String, String>, modifier:
                 if (i != rows.lastIndex) {
                     Box(
                         modifier = Modifier
+                            .padding(start = 58.dp)
                             .fillMaxWidth()
                             .height(1.dp)
-                            .background(AppTheme.colors.separator.copy(alpha = 0.6f)),
+                            .background(AppTheme.colors.separator),
                     )
                 }
             }
@@ -82,13 +84,15 @@ internal fun FeedCard(rows: List<FeedRow>, icons: Map<String, String>, modifier:
 }
 
 @Composable
-private fun AlertRow(item: AlertItem) {
+private fun AlertRow(item: AlertItem, childKey: String) {
     val event = item.event
     val entered = event.transition == GeofenceTransition.ENTER
     FeedLine(
-        lead = { StatusTile(if (entered) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout, entered) },
+        // An arrival leads with the child's face, as in the prototype's Inbox.
+        lead = { Avatar(LocalAsker.current, null, Modifier.padding(horizontal = 3.dp), size = 38.dp, childId = childKey) },
         title = placeAlertTitle(entered, item.known, item.placeName),
-        detail = listOf(timeLabel(event.timestampMillis), item.phone),
+        detail = listOf(item.phone),
+        time = timeLabel(event.timestampMillis),
     )
 }
 
@@ -116,7 +120,8 @@ private fun MessageRow(message: HomeMessage) {
     FeedLine(
         lead = { StatusTile(if (help) OkIcons.Siren else OkIcons.Chat, highlight = true) },
         title = homeMessageText(message.kind),
-        detail = listOf(str(R.string.msg_from_their_phone), timeLabel(message.createdAtMillis)),
+        detail = listOf(str(R.string.msg_from_their_phone)),
+        time = timeLabel(message.createdAtMillis),
     )
 }
 
@@ -132,8 +137,8 @@ private fun BlockedRow(attempt: BellLog.Attempt, icon: String?) {
         detail = listOf(
             attempt.reason,
             attemptsLabel(attempt.count, attempt.reason),
-            timeLabel(attempt.atMillis),
         ),
+        time = timeLabel(attempt.atMillis),
     )
 }
 
@@ -183,26 +188,39 @@ private fun AppTile(icon: String?, label: String, status: ImageVector, highlight
     }
 }
 
+/** One row: what leads it, a title with a quieter line under it, and the time at the end ([time]; blank: none). */
 @Composable
-private fun FeedLine(lead: @Composable () -> Unit, title: String, detail: List<String>) {
+private fun FeedLine(lead: @Composable () -> Unit, title: String, detail: List<String>, time: String = "") {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(vertical = 10.dp),
     ) {
         lead()
         Spacer(Modifier.size(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
+                style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            val second = detail.filter { it.isNotBlank() }.joinToString(" · ")
+            if (second.isNotBlank()) {
+                Text(
+                    second,
+                    style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+                    color = AppTheme.colors.secondaryLabel,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+        if (time.isNotBlank()) {
             Text(
-                detail.filter { it.isNotBlank() }.joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
+                time,
+                style = OkType.small.copy(fontWeight = FontWeight.Normal),
                 color = AppTheme.colors.secondaryLabel,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 10.dp),
             )
         }
     }

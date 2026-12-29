@@ -32,10 +32,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.isUnspecified
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.ChildFigure
@@ -156,7 +159,7 @@ private fun WideCard(card: ChildCardText, onOpen: (String) -> Unit, modifier: Mo
                 Name(card, OkType.childName.copy(fontSize = 30.sp, lineHeight = 34.sp), TextAlign.Start)
                 val second = OkType.body.copy(fontSize = 16.5.sp, fontWeight = OkWeight.Mid)
                 Second(card, second, TextAlign.Start, Modifier.padding(top = 3.dp, bottom = 5.dp))
-                Times(card, OkType.cardNumber.copy(fontSize = 23.sp, lineHeight = 27.sp), TextAlign.Start)
+                Times(card, OkType.cardNumber.copy(fontSize = 23.sp, lineHeight = 27.sp), TextAlign.Start, WIDE_TIMES)
             }
         }
         if (photo) {
@@ -187,18 +190,29 @@ private fun TallCard(card: ChildCardText, slim: Boolean, onOpen: (String) -> Uni
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 6.dp, end = 6.dp, top = figure - above - TEXT_OVER_FIGURE, bottom = 12.dp),
+                    .padding(
+                        start = if (slim) 4.dp else 6.dp,
+                        end = if (slim) 4.dp else 6.dp,
+                        top = figure - above - TEXT_OVER_FIGURE,
+                        bottom = if (slim) 11.dp else 12.dp,
+                    ),
             ) {
-                Name(card, if (slim) OkType.childName.copy(fontSize = 18.5.sp, lineHeight = 21.sp) else OkType.childName, TextAlign.Center)
-                Second(card, OkType.small.copy(fontSize = if (slim) 14.sp else 15.sp, fontWeight = OkWeight.Mid), TextAlign.Center)
-                if (slim) Third(card, OkType.cardNumberSmall.copy(fontSize = 16.sp), TextAlign.Center)
-                else Times(card, OkType.cardNumber, TextAlign.Center)
+                val name = OkType.childName
+                val named = if (slim) name.copy(fontSize = 18.5.sp, lineHeight = 21.sp) else name.copy(lineHeight = 23.5.sp)
+                Name(card, named, TextAlign.Center)
+                val second = OkType.small.copy(fontWeight = OkWeight.Mid)
+                val sized = if (slim) second.copy(fontSize = 14.5.sp, lineHeight = 17.sp) else second.copy(lineHeight = 19.5.sp)
+                Second(card, sized.copy(fontSize = if (slim) 14.5.sp else 15.sp), TextAlign.Center)
+                if (slim) {
+                    Third(card, OkType.cardNumberSmall.copy(letterSpacing = (-0.03).em), TextAlign.Center, Modifier.padding(top = 1.dp))
+                } else {
+                    Times(card, OkType.cardNumber, TextAlign.Center, TALL_TIMES)
+                }
             }
         }
-        Box(Modifier.align(Alignment.TopCenter)) {
-            ChildFigure(card.key, figure)
-            if (card.asking && slim) AskMark(Modifier.align(Alignment.TopEnd).offset(x = (-14).dp, y = 14.dp))
-        }
+        Box(Modifier.align(Alignment.TopCenter)) { ChildFigure(card.key, figure) }
+        // The mark sits on the card's top corner, a little over its edge.
+        if (card.asking && slim) AskMark(small = false, Modifier.align(Alignment.TopEnd).padding(top = above - 9.dp, end = 5.dp))
     }
 }
 
@@ -207,19 +221,23 @@ private fun TallCard(card: ChildCardText, slim: Boolean, onOpen: (String) -> Uni
 private fun SmallCard(card: ChildCardText, wide: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.heightIn(min = 68.dp).childCard(card, small = true, onOpen).padding(horizontal = 10.dp, vertical = 8.dp),
+        modifier = modifier
+            .heightIn(min = 77.dp)
+            .childCard(card, small = true, onOpen)
+            .padding(start = 9.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
     ) {
         Box {
-            ChildFace(card.name, card.key, size = 50.dp)
-            if (card.asking) AskMark(Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-5).dp))
+            ChildFace(card.name, card.key, size = 54.dp)
+            if (card.asking) AskMark(small = true, Modifier.align(Alignment.TopStart).offset(x = 31.5.dp, y = (-11).dp))
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Name(card, OkType.childNameSmall, TextAlign.Start)
-            Second(card, OkType.small.copy(fontWeight = OkWeight.Mid), TextAlign.Start)
-            if (!wide) Third(card, OkType.cardNumberSmall, TextAlign.Start)
+            Name(card, OkType.childNameSmall.copy(lineHeight = 19.5.sp), TextAlign.Start)
+            val second = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 17.5.sp, fontWeight = OkWeight.Mid)
+            Second(card, second, TextAlign.Start, lines = 1)
+            if (!wide) Third(card, OkType.cardNumberSmall.copy(lineHeight = 18.5.sp), TextAlign.Start)
         }
-        if (wide) Third(card, OkType.cardNumber, TextAlign.End)
+        if (wide) Third(card, OkType.cardNumber.copy(fontSize = 19.sp), TextAlign.End, Modifier.padding(end = 10.dp))
     }
 }
 
@@ -229,30 +247,32 @@ private fun Name(card: ChildCardText, style: TextStyle, align: TextAlign) {
     val scale = if (card.name.length > LONG_NAME) LONG_NAME_SCALE else 1f
     Text(
         card.name,
-        style = style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale),
+        style = style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale, letterSpacing = (-0.025).em),
         color = CARD_INK.takeUnless { AppTheme.colors.dark } ?: Color.White,
         textAlign = align,
     )
 }
 
 @Composable
-private fun Second(card: ChildCardText, style: TextStyle, align: TextAlign, modifier: Modifier = Modifier) {
+private fun Second(card: ChildCardText, style: TextStyle, align: TextAlign, modifier: Modifier = Modifier, lines: Int = 2) {
     // The place may be shortened; the child's own page gives it in full.
     Text(
         card.second,
         style = style,
         color = if (AppTheme.colors.dark) Color.White.copy(alpha = SECOND_ALPHA) else CARD_SECOND,
         textAlign = align,
-        maxLines = 2,
+        maxLines = lines,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )
 }
 
 @Composable
-private fun Third(card: ChildCardText, style: TextStyle, align: TextAlign) {
+private fun Third(card: ChildCardText, style: TextStyle, align: TextAlign, modifier: Modifier = Modifier) {
     if (card.third.isBlank()) return
-    Text(card.third, style = style, color = childColorOf(card.key).ink(AppTheme.colors.dark), textAlign = align, maxLines = 1)
+    val tight = if (style.letterSpacing.isUnspecified) style.copy(letterSpacing = (-0.02).em) else style
+    val ink = childColorOf(card.key).ink(AppTheme.colors.dark)
+    Text(card.third, style = tight, color = ink, textAlign = align, maxLines = 1, modifier = modifier)
 }
 
 /**
@@ -260,31 +280,48 @@ private fun Third(card: ChildCardText, style: TextStyle, align: TextAlign) {
  * a small device mark before it; otherwise the one line.
  */
 @Composable
-private fun Times(card: ChildCardText, style: TextStyle, align: TextAlign) {
-    if (card.deviceTimes.isEmpty()) return Third(card, style, align)
+private fun Times(card: ChildCardText, style: TextStyle, align: TextAlign, look: TimesLook) {
+    if (card.deviceTimes.isEmpty()) return Third(card, style, align, Modifier.padding(top = 1.dp))
     val ink = childColorOf(card.key).ink(AppTheme.colors.dark)
-    val small = style.copy(fontSize = style.fontSize * DEVICE_TIME_SCALE)
+    val small = style.copy(fontSize = look.text.sp, lineHeight = (look.text * DEVICE_TIME_LINE).sp, letterSpacing = (-0.03).em)
     Row(
         horizontalArrangement = Arrangement.spacedBy(
-            8.dp,
+            look.gap,
             if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start,
         ),
         verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(top = look.above),
     ) {
         card.deviceTimes.forEach { time ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(OkIcons.Phone, contentDescription = null, tint = ink, modifier = Modifier.size(17.dp))
-                Text(time, style = small, color = ink, maxLines = 1, modifier = Modifier.padding(start = 2.dp))
+                Icon(OkIcons.Phone, contentDescription = null, tint = ink, modifier = Modifier.size(look.icon))
+                Text(time, style = small, color = ink, maxLines = 1, modifier = Modifier.padding(start = 3.dp))
             }
         }
     }
 }
 
-/** The small "?" on a child who is asking for something. */
+/** How the two devices' times are set on a card: the type size, the device mark, and the room around them. */
+private class TimesLook(val text: Float, val icon: Dp, val gap: Dp, val above: Dp)
+
+private val TALL_TIMES = TimesLook(text = 16f, icon = 17.dp, gap = 10.dp, above = 3.dp)
+private val WIDE_TIMES = TimesLook(text = 16.5f, icon = 18.dp, gap = 9.dp, above = 6.dp)
+
+/** The small "?" on a child who is asking for something, with an edge that lifts it off the card. */
 @Composable
-private fun AskMark(modifier: Modifier = Modifier) {
-    Box(contentAlignment = Alignment.Center, modifier = modifier.size(22.dp).clip(CircleShape).background(ASK_BADGE)) {
-        Text("?", fontSize = 13.sp, lineHeight = 14.sp, fontWeight = OkWeight.Title, color = ASK_INK)
+private fun AskMark(small: Boolean, modifier: Modifier = Modifier) {
+    val edge = if (small) 2.5.dp else 3.dp
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .clip(CircleShape)
+            .background(AppTheme.colors.card)
+            .padding(edge)
+            .size(if (small) 25.dp else 27.dp)
+            .clip(CircleShape)
+            .background(ASK_BADGE),
+    ) {
+        Text("?", fontSize = if (small) 15.sp else 16.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, color = ASK_INK)
     }
 }
 
@@ -308,10 +345,10 @@ private val WIDE_TEXT_FROM = 190.dp
 private val TEXT_OVER_FIGURE = 34.dp
 private val CARD_INK = Color(0xFF14213D)
 private val CARD_SECOND = Color(0xFF33415F)
-private val ASK_BADGE = Color(0xFFFFC53D)
-private val ASK_INK = Color(0xFF3B2A00)
+private val ASK_BADGE = Color(0xFFFFC23D)
+private val ASK_INK = Color(0xFF14213D)
+private const val DEVICE_TIME_LINE = 1.25f
 private const val GRADIENT_END = 0.72f
-private const val DEVICE_TIME_SCALE = 0.84f
 private const val SECOND_ALPHA = 0.82f
 private const val LONG_NAME = 9
 private const val LONG_NAME_SCALE = 0.86f

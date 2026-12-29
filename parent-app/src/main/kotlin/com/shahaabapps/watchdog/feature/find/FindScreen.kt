@@ -37,9 +37,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.AppIcon
@@ -49,11 +51,14 @@ import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.ui.IconEmpty
 
 private const val MAX_FOUND = 9
+private val FIELD_TEXT = OkType.body.copy(fontSize = 17.sp)
+private val LIST_SHAPE = RoundedCornerShape(26.dp)
 
 /**
  * "Find anything": type a word, or pick from what is often looked for, and go
@@ -76,7 +81,7 @@ internal fun FindScreen(
         GuardianHeader(title = str(R.string.find_anything), onBack = onBack)
         LazyColumn(
             contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "field") { FindField(query) { query = it } }
@@ -115,9 +120,9 @@ private fun NothingFound(onOpen: (FindTarget) -> Unit) {
 private fun Heading(text: String) {
     Text(
         text,
-        style = OkType.label,
+        style = OkType.label.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = OkWeight.Title),
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(top = Spacing.xs).semantics { heading() },
+        modifier = Modifier.padding(top = 6.dp).semantics { heading() },
     )
 }
 
@@ -128,21 +133,21 @@ private fun FindField(value: String, onChange: (String) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 54.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(AppTheme.colors.card)
             .padding(horizontal = 16.dp),
     ) {
         Icon(OkIcons.Search, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(22.dp))
-        Box(Modifier.weight(1f).padding(start = 12.dp)) {
+        Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.weight(1f).padding(start = 10.dp)) {
             if (value.isEmpty()) {
-                Text(str(R.string.find_what_do_you_want), style = OkType.body, color = AppTheme.colors.secondaryLabel)
+                Text(str(R.string.find_what_do_you_want), style = FIELD_TEXT, color = AppTheme.colors.secondaryLabel)
             }
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = OkType.body.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Start),
+                textStyle = FIELD_TEXT.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Start),
                 cursorBrush = SolidColor(AppTheme.colors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
@@ -153,14 +158,14 @@ private fun FindField(value: String, onChange: (String) -> Unit) {
 
 @Composable
 private fun FoundCard(items: List<FindItem>, onOpen: (FindTarget) -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(AppTheme.colors.card)) {
+    Column(Modifier.fillMaxWidth().clip(LIST_SHAPE).background(AppTheme.colors.card)) {
         items.forEachIndexed { i, item ->
             FoundRow(item.title, item.detail, last = i == items.lastIndex, onClick = { onOpen(item.target) }) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(AppTheme.colors.accent.copy(alpha = 0.12f)),
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(AppTheme.colors.accent.copy(alpha = 0.12f)),
                 ) {
-                    Icon(item.icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(21.dp))
+                    Icon(item.icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(24.dp))
                 }
             }
         }
@@ -174,7 +179,7 @@ private fun whereLine(app: FoundApp): String =
 /** The apps found by name. A tap opens that app's rule page on that device's Apps list. */
 @Composable
 private fun AppsCard(apps: List<FoundApp>, onOpen: (FindTarget) -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(AppTheme.colors.card)) {
+    Column(Modifier.fillMaxWidth().clip(LIST_SHAPE).background(AppTheme.colors.card)) {
         apps.forEachIndexed { i, app ->
             // The same route a blocked-app alert opens: that device's Apps list, on this app's rule page.
             val route = "screentime/${app.phoneId}?app=${Uri.encode(app.packageName)}"
@@ -198,17 +203,22 @@ private fun FoundRow(title: String, detail: String, last: Boolean, onClick: () -
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 64.dp)
+            .heightIn(min = 66.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         picture()
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(title, style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
-            Text(detail, style = OkType.small, color = AppTheme.colors.secondaryLabel)
+            Text(title, style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp), color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                detail,
+                style = OkType.small.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+                color = AppTheme.colors.secondaryLabel,
+                modifier = Modifier.padding(top = 2.dp),
+            )
         }
         Icon(OkIcons.Next, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(18.dp))
     }
     if (!last) {
-        Box(Modifier.padding(start = 70.dp).fillMaxWidth().height(1.dp).background(AppTheme.colors.separator.copy(alpha = 0.6f)))
+        Box(Modifier.padding(start = 74.dp).fillMaxWidth().height(1.dp).background(AppTheme.colors.separator.copy(alpha = 0.6f)))
     }
 }

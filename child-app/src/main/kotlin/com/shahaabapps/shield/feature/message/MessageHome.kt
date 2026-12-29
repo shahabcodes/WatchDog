@@ -5,16 +5,28 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,11 +36,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,16 +54,18 @@ import com.shahaabapps.core.firebase.FirebaseEmulators
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.message.MessageRepository
 import com.shahaabapps.core.model.HomeMessageKind
-import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.components.OkDangerButton
 import com.shahaabapps.core.ui.components.OkSheet
-import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.feature.kid.KidHue
+import com.shahaabapps.shield.feature.kid.KidHues
+import com.shahaabapps.shield.feature.kid.KidIconBox
 import com.shahaabapps.shield.location.LocationSyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -145,47 +163,133 @@ fun MessageHomeTiles(modifier: Modifier = Modifier, viewModel: MessageHomeViewMo
         viewModel.noteShown()
     }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier.fillMaxWidth()) {
-        Tile(OkIcons.Chat, str(R.string.msg_title), str(R.string.msg_tile_note), Modifier.weight(1f)) { sheet = MESSAGES }
-        Tile(OkIcons.Heart, str(R.string.msg_help), str(R.string.msg_help_tile_note), Modifier.weight(1f)) { sheet = HELP }
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Tile(OkIcons.Chat, KidHues.Green, str(R.string.msg_title), str(R.string.msg_tile_note), Modifier.weight(1f).fillMaxHeight()) {
+            sheet = MESSAGES
+        }
+        Tile(OkIcons.Heart, KidHues.Coral, str(R.string.msg_help), str(R.string.msg_help_tile_note), Modifier.weight(1f).fillMaxHeight()) {
+            sheet = HELP
+        }
     }
 
     when (sheet) {
         MESSAGES -> OkSheet(str(R.string.msg_title), onDismiss = { sheet = null }) {
             Text(str(R.string.msg_sheet_note), style = OkType.body, color = AppTheme.colors.secondaryLabel)
-            Spacer(Modifier.height(14.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Spacer(Modifier.height(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 MessageHome.ready.forEach { kind ->
-                    OkSoftButton(MessageHome.text(kind), onClick = { viewModel.send(kind) }, enabled = !busy)
+                    ReadyMessage(MessageHome.text(kind), enabled = !busy) { viewModel.send(kind) }
                 }
             }
         }
-        HELP -> OkSheet(str(R.string.msg_help), onDismiss = { sheet = null }) {
-            Text(str(R.string.msg_help_sheet_note), style = OkType.body, color = AppTheme.colors.secondaryLabel)
-            Spacer(Modifier.height(18.dp))
-            OkDangerButton(str(R.string.msg_help_now), onClick = { viewModel.send(HomeMessageKind.HELP) }, enabled = !busy)
-            Spacer(Modifier.height(6.dp))
-            CupertinoTextButton(text = str(R.string.msg_not_now), onClick = { sheet = null })
+        HELP -> HelpSheet(busy = busy, onHelp = { viewModel.send(HomeMessageKind.HELP) }, onDismiss = { sheet = null })
+    }
+}
+
+/** "I need help": the heart, the words and the red button, all centred. It closes like any sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HelpSheet(busy: Boolean, onHelp: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = Shapes.sheet,
+        containerColor = AppTheme.colors.card,
+        scrimColor = HELP_SCRIM,
+        dragHandle = {
+            Box(
+                Modifier
+                    .padding(top = 10.dp, bottom = 9.dp)
+                    .size(width = 40.dp, height = 5.dp)
+                    .clip(CircleShape)
+                    .background(AppTheme.colors.strongLine),
+            )
+        },
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 20.dp),
+        ) {
+            KidIconBox(OkIcons.Heart, KidHues.Coral, size = 88.dp)
+            Text(
+                str(R.string.msg_help),
+                style = OkType.sheetTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 10.dp).semantics { heading() },
+            )
+            Text(
+                str(R.string.msg_help_sheet_note),
+                style = OkType.body,
+                color = AppTheme.colors.secondaryLabel,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+            Spacer(Modifier.height(16.dp))
+            OkDangerButton(str(R.string.msg_help_now), onClick = onHelp, enabled = !busy)
+            NotNow(onClick = onDismiss)
         }
     }
 }
+
+/** Behind the open sheet the page dims to navy, as under every other sheet. */
+private val HELP_SCRIM = Color(0x8014213D)
+
+/** One ready message: a soft button with its words at the start. */
+@Composable
+private fun ReadyMessage(text: String, enabled: Boolean, onClick: () -> Unit) {
+    val fill = if (AppTheme.colors.dark) AppTheme.colors.soft else READY_FILL
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 54.dp)
+            .clip(Shapes.secondButton)
+            .background(if (enabled) fill else fill.copy(alpha = BUSY))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 13.dp),
+    ) {
+        Text(text, style = OkType.button.copy(fontSize = 17.sp), color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** The quiet way out under the red button: grey words, no fill. */
+@Composable
+private fun NotNow(onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(Shapes.secondButton).clickable(role = Role.Button, onClick = onClick),
+    ) {
+        Text(str(R.string.msg_not_now), style = OkType.button.copy(fontSize = 17.sp), color = AppTheme.colors.secondaryLabel)
+    }
+}
+
+private val READY_FILL = Color(0xFFE9EFF8)
+private const val BUSY = 0.4f
 
 private const val MESSAGES = 1
 private const val HELP = 2
 
 @Composable
-private fun Tile(icon: ImageVector, title: String, note: String, modifier: Modifier, onClick: () -> Unit) {
+private fun Tile(icon: ImageVector, hue: KidHue, title: String, note: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.Start,
         modifier = modifier
-            .clip(Shapes.tile)
-            .background(AppTheme.colors.card)
+            .heightIn(min = 106.dp)
+            .clip(TILE)
+            .background(hue.bg)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(16.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 13.dp, bottom = 12.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = AppTheme.colors.primary, modifier = Modifier.size(26.dp))
-        Spacer(Modifier.height(10.dp))
-        Text(title, style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
-        Text(note, style = OkType.small, color = AppTheme.colors.secondaryLabel, textAlign = TextAlign.Start)
+        Icon(icon, contentDescription = null, tint = hue.ink, modifier = Modifier.size(29.dp))
+        Spacer(Modifier.weight(1f).heightIn(min = 10.dp))
+        Text(title, fontSize = 16.sp, lineHeight = 19.sp, fontWeight = OkWeight.Title, color = MaterialTheme.colorScheme.onSurface)
+        Text(note, fontSize = 15.sp, lineHeight = 19.5.sp, color = if (AppTheme.colors.dark) AppTheme.colors.secondaryLabel else TILE_NOTE)
     }
 }
+
+private val TILE = RoundedCornerShape(24.dp)
+private val TILE_NOTE = Color(0xFF46526B)

@@ -28,6 +28,48 @@ Nothing is merged to `main`, deployed or released.
 - [x] "What's left", fourth pass: Okiddo Kids' Setup is a page of its own with Done, opened from a row on Me and from Home's "Finish setup" card; the bedtime and school editor has the pull-the-bars hour picker ("Half hours"), with the exact times under "Custom"; Weekend also moves a switched-off school time when it was really saved, and a school time never set takes the new school days when switched on; notification channel names follow the language on phones that already have the app; Okiddo Kids' covers follow the chosen language's reading direction
 - [x] "What's left", fifth pass: the Focus times editor does not open, and nothing saves, when a child's saved times cannot be opened on this phone (Quick setup, Weekend and merging phones hold back the same way); hour bars in the prototype's four rows from 6 AM, with tap and a time bubble; the connected page offers "Set the first rules" (Quick setup); pushes and errors written by the server can be said by the apps in their own language (the server adds ids beside its English words; not deployed); Okiddo Kids takes the Arabic font and channel names at once, and its Appearance labels and greeting comma are translated
 
+## Sixth pass: every prototype screen compared
+
+All 19 prototype sheets (about 183 screens) were compared with the app, one by one: against a screenshot from the test
+phones where the screen could be reached, against the code where it could not (sign-in, pairing, families of other sizes,
+two-step pages, which block screenshots). About 480 differences were fixed. The shared look (buttons, switches, fields,
+list rows, page headers, headings, sheets) now uses the prototype's own values, so every screen inherits them.
+
+Shown by the prototype but **not built** (the control is left out, as the rules say):
+
+- Home and Give time: opening apps for one more hour at bedtime; the night look of Home in the light theme; "Every app
+  with a time limit gets it" for several children; an age in Quick setup.
+- A child's page: "- 15 min"; today's places ribbon with Replay; "15 minutes now" on an app's page; different times on
+  different days; the half-hour bars on an app's own hours; "Do it now" tiles in Find anything.
+- Map and Inbox: the child's status as the map's headline ("Leo is home"); Refresh beside Find; an Alerts chip in Inbox.
+- Rules: switches that save from the Rules page itself; a "Both" chip; a Places row; the finger demo under the bars;
+  the app grid inside Bedtime; time wheels in Custom; typing the PIN twice.
+- Family and account: pictures of the parents; ten characters; match a photo; the in-app scan page for bringing rules
+  back; battery per device row; the on-screen keypad in Settings' two-step pages; Widgets and What's new pages;
+  a Subscription row.
+- Getting in: Terms and Privacy as links; the parent's own picture before one is chosen.
+- Okiddo Kids: the parent's face and name on the approval and ring pages (the phone only knows an email); "Quiet time"
+  page; "Open ... full screen" on the small-window cover; "Enter the PIN" on the settings cover; PIN dots and keypad;
+  the banner over an app with screenshots; stars; "My colour"; calling a parent; Text size; What's new.
+
+Changed in how it behaves, not only how it looks (worth a look before release):
+
+- Two-step code at sign-in has no Verify button: the sixth digit sends it. It uses an on-screen keypad and Paste.
+- Sign-up is three steps over the same form; "Check your inbox" has an "Open email" button.
+- Bedtime and School are pages of their own, opened from Rules; each protection row opens its own sheet.
+- Remove child, separate phone, remove parent, sign out and reset password confirm in a bottom sheet, not a dialog.
+- Okiddo Kids' closed screens are light in dark mode too (only Bedtime is dark), and show the closed app's own icon.
+- Okiddo Kids' pairing QR is smaller (132 dp, was 200) and the code is drawn as two rows of four. Needs a real scan test.
+- Okiddo Kids' Settings has "Take Okiddo Kids off this phone" while removal is locked; it opens the same grown-up PIN page.
+- Okiddo Kids kept old words after a language change (Menu, My apps, Setup's Why, Supervised by): fixed.
+  Still open: the "This phone is supervised" notification keeps the old language until the location service restarts.
+
+The walk-through still names six tour targets that no longer exist on any screen (`rule.hours`, `menu.rename`,
+`menu.parents`, `menu.restoreScan`, `menu.restoreGallery`, `home.settings`); those steps need new targets.
+
+Not seen on a phone after the change: sign-in, sign-up and pairing screens (the test phones stay signed in and paired),
+families of 1 and 3 to 6 children, two-step pages, Arabic on the restyled screens.
+
 ## Left to build
 
 - [ ] The changelog is English

@@ -17,6 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -26,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.R
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
@@ -42,16 +47,27 @@ fun GuardianHeader(
     onBack: (() -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
+    val wash = AppTheme.colors.wash
     Box(
         modifier = modifier
             .fillMaxWidth()
+            // The pale blue of the design's header: solid behind the header (and the
+            // status bar), then fading into the page under it, behind whatever comes next.
+            .drawBehind {
+                drawRect(wash)
+                drawRect(
+                    Brush.verticalGradient(listOf(wash, wash.copy(alpha = 0f)), startY = size.height, endY = size.height + FADE.toPx()),
+                    topLeft = Offset(0f, size.height),
+                    size = Size(size.width, FADE.toPx()),
+                )
+            }
             .statusBarsPadding()
-            .padding(horizontal = Spacing.sm, vertical = Spacing.xs)
-            .heightIn(min = 52.dp),
+            .padding(horizontal = 10.dp, vertical = Spacing.xs)
+            .heightIn(min = 48.dp),
     ) {
         Text(
             title,
-            style = OkType.label.copy(fontSize = 18.sp, lineHeight = 22.sp),
+            style = OkType.label.copy(fontSize = 19.sp, lineHeight = 23.sp),
             fontWeight = OkWeight.Title,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
@@ -76,7 +92,7 @@ fun GuardianHeader(
                     OkIcons.Back,
                     contentDescription = str(R.string.ui_back),
                     tint = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
@@ -85,3 +101,6 @@ fun GuardianHeader(
 }
 
 private val SIDE = 56.dp
+
+/** How far under the header its pale blue fades out. */
+private val FADE = 160.dp

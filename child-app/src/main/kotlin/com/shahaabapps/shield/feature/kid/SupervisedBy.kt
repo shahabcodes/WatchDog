@@ -1,19 +1,11 @@
 package com.shahaabapps.shield.feature.kid
 
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,8 +37,10 @@ class SupervisedByViewModel @Inject constructor(
 ) : ViewModel() {
     private val prefs = context.getSharedPreferences("supervised_by", Context.MODE_PRIVATE)
 
-    private val _emails = MutableStateFlow(prefs.getString(KEY, null)?.split('\n')?.filter { it.isNotBlank() })
-    /** Null until known. */
+    private val _emails = MutableStateFlow(
+        prefs.getString(KEY, null)?.split('\n')?.filter { it.isNotBlank() }?.map { if (it == NO_EMAIL) "" else it },
+    )
+    /** Null until known. An empty entry is an account with no email: its words are read when shown. */
     val emails: StateFlow<List<String>?> = _emails.asStateFlow()
 
     /** Re-reads the list (call when the linked parents change). */
@@ -54,42 +48,41 @@ class SupervisedByViewModel @Inject constructor(
         viewModelScope.launch {
             val r = childRepository.linkedParentInfo()
             if (r is AppResult.Success) {
-                val list = r.data.map { it.email.ifBlank { str(R.string.k_a_parent_account_no_email) } }
+                val list = r.data.map { it.email.ifBlank { "" } }
                 _emails.value = list
-                prefs.edit().putString(KEY, list.joinToString("\n")).apply()
+                prefs.edit().putString(KEY, list.joinToString("\n") { it.ifBlank { NO_EMAIL } }).apply()
             }
         }
     }
 
-    private companion object { const val KEY = "emails" }
+    private companion object {
+        const val KEY = "emails"
+
+        /** Kept in place of an account with no email, so the saved list never holds words in one language. */
+        const val NO_EMAIL = "-"
+    }
 }
 
 /** "Supervised by" card: one line per linked parent account. */
 @Composable
-fun SupervisedByCard(
-    linkedParentIds: List<String>,
-    cardColor: Color,
-    titleColor: Color,
-    mutedColor: Color,
-    viewModel: SupervisedByViewModel = hiltViewModel(),
-) {
+fun SupervisedByCard(linkedParentIds: List<String>, viewModel: SupervisedByViewModel = hiltViewModel()) {
     LaunchedEffect(linkedParentIds) { viewModel.refresh() }
     val emails by viewModel.emails.collectAsStateWithLifecycle()
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cardColor).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(str(R.string.k_supervised_by), color = mutedColor, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+    KidCard(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 14.dp), spacing = 2.dp) {
+        KidLabel(str(R.string.kz_supervised_by))
         val list = emails
         when {
-            list == null -> Text(str(R.string.k_checking), color = mutedColor, fontSize = 14.sp)
-            list.isEmpty() -> Text(str(R.string.k_no_parent_is_linked), color = mutedColor, fontSize = 14.sp)
-            else -> list.forEach { Text(it, color = titleColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+            list == null -> Text(str(R.string.k_checking), color = kidColors.muted, fontSize = 15.sp)
+            list.isEmpty() -> Text(str(R.string.k_no_parent_is_linked), color = kidColors.muted, fontSize = 15.sp)
+            else -> list.forEach {
+                Text(
+                    it.ifBlank { str(R.string.k_a_parent_account_no_email) },
+                    color = kidColors.ink,
+                    fontSize = 16.5.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
-        Text(
-            str(R.string.k_if_you_dont_recognise_an_account),
-            color = mutedColor,
-            fontSize = 12.sp,
-        )
     }
 }

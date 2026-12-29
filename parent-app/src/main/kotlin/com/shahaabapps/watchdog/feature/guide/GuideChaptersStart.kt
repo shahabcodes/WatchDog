@@ -29,10 +29,10 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "location and screen time, and applies the rules you set here."),
             step("Private by design", "Place names and locations, routes, app lists, rules and focus schedules are end-to-end encrypted. " +
                 "Only Okiddo and Okiddo Kids on your family's phones can read them, not the server."),
-            step("Their phone has the final say", "Nothing links until someone holding your child's phone taps \"Approve\" in Okiddo " +
-                "Kids. " +
-                "The same applies when a parent is added or removed, or when you sign in on a new phone or reinstall Okiddo. Signing " +
-                "out and back in on the same phone doesn't need a new approval."),
+            step("Their phone has the final say", "Nothing links until someone holding your child's " +
+                "phone taps \"Yes, approve\" in Okiddo Kids. The same applies when a parent is added or " +
+                "removed, or when you sign in on a new phone or reinstall Okiddo. Signing out and back " +
+                "in on the same phone doesn't need a new approval."),
             step("Getting around", "Tap \"Menu\" at the bottom. \"Home\" shows the whole family, \"Apps\" screen time and app rules, " +
                 "\"Rules\" bedtime and protection, \"Inbox\" asks and alerts, and \"Map\" places and live location. A row at " +
                 "the top of each picks the child."),
@@ -49,18 +49,24 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "Create it once, keep it safe.",
         whereToFind = "Signed out → Welcome → Create an account / I already have an account",
         steps = listOf(
-            step("Create an account", "Tap \"Create an account\" and enter your email. Pick a password of at least 10 characters with a " +
-                "lowercase letter and a number (the meter tells you what's missing), then type it again in \"Confirm password\". Tick " +
-                "\"I'm the parent or guardian…\" to turn on \"Create account\"."),
+            step("Create an account", "Tap \"Create an account\". It takes three short steps. Enter your " +
+                "email and tap \"Next\". Under \"Make a password\", pick at least 10 characters with a " +
+                "small letter and a number (each chip turns green as you meet it), type it again in " +
+                "\"Password again\" and tap \"Next\". Under \"Sign here\", tap the line to sign that " +
+                "you're the parent or guardian, then tap \"Create account\"."),
             step("Set up your profile", "\"Your profile\" opens next. Only your name is required. \"Tap to add a photo\" and " +
                 "\"Date of birth\" are optional, then tap \"Continue\"."),
-            step("Sign in", "Tap \"I already have an account\", enter your email and password, then tap \"Sign in\". The eye icon shows " +
-                "or hides your password."),
-            step("Two-factor at sign-in", "If two-factor is on, enter the 6-digit code from your authenticator app and tap \"Verify\". " +
-                "Lost it? Tap \"Lost your authenticator? Use a backup code\", then \"Sign in with backup code\". This turns two-factor " +
-                "off so you can set it up again."),
-            step("Forgot your password?", "On Sign in, tap \"Forgot password?\", then \"Send reset link\". A \"Check your inbox\" card " +
-                "confirms the email was sent."),
+            step("Sign in", "Tap \"I already have an account\", enter your email and password, then tap " +
+                "\"Sign in\". \"Show\" and \"Hide\" at the end of the password field show or hide your " +
+                "password."),
+            step("Two-step sign-in", "If two-step sign-in is on, \"Enter your 6-digit code\" opens " +
+                "next. Type the code from your authenticator app, or tap \"Paste\": the sixth digit " +
+                "signs you in, so there is no button to tap. Lost your authenticator? Tap \"Use a backup " +
+                "code\", type one of your ten codes and tap \"Sign in\". This turns two-step sign-in off " +
+                "so you can set it up again."),
+            step("Forgot your password?", "On Sign in, tap \"Forgot password?\", then \"Send reset " +
+                "link\". \"Check your inbox\" confirms the email was sent, with \"Open email\" and " +
+                "\"Send it again\"."),
         ),
         tip = "No verification email is sent at sign-up. The first time you pair a child, Okiddo asks you to verify your email and " +
             "sends the link then. Tap it, then scan the code again.",
@@ -77,11 +83,12 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Scan the code", "The first time, \"Add a child\" opens by itself after your profile. Hold Okiddo Kids' " +
                 "code " +
                 "inside the frame. If the camera is blocked, tap \"Enable camera\"."),
-            step("Or use a screenshot", "Tap \"Pick a screenshot of the code\" and pick a picture of Okiddo Kids' code, " +
-                "for example a screenshot your child sent you."),
-            step("Approve on their phone", "\"Almost done\" means Okiddo Kids is asking to connect your account. On your child's phone, " +
-                "tap " +
-                "\"Yes, approve\" on \"Can a parent look after this phone?\" within 15 minutes."),
+            step("Or use a screenshot or the code", "Tap \"Pick a screenshot of the code\" and pick a picture of " +
+                "Okiddo Kids' code, for example a screenshot your child sent you. Can't scan at all? " +
+                "Type the 8-character code shown under the QR code and tap \"Connect with the code\"."),
+            step("Approve on their phone", "\"Now tap Approve on their phone\" means Okiddo Kids is " +
+                "asking to connect your account. On your child's phone, tap \"Yes, approve\" on \"Can a " +
+                "parent look after this phone?\" within 15 minutes."),
             step(
                 "All set",
                 "Once their phone approves, you see that your child is connected. Tap \"Set the first rules\" to answer four " +
@@ -90,31 +97,34 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("If it fails", "Red text explains what went wrong, for example an expired code or \"Verify your email first\". Each " +
                 "code lasts 10 minutes and works once, so scan the newest one."),
         ),
-        tip = "You can't type the code in Okiddo. Scan the QR code, or pick a screenshot of it from your gallery. Until a child is " +
-            "linked, this pairing screen is all Okiddo shows.",
+        tip = "If you typed the code instead of scanning it, Okiddo asks you to scan it once later, to " +
+            "check the connection. Until a child is linked, this pairing screen is all Okiddo shows.",
     ),
     GuideChapter(
         id = "child_phone",
         title = "Set up your child's phone",
         icon = Icons.Filled.PhoneAndroid,
         tagline = "Give Okiddo Kids what it needs to work.",
-        whereToFind = "Child's phone → Okiddo Kids → Me → Protection setup",
+        whereToFind = "Child's phone → Okiddo Kids → Me → Setup",
         steps = listOf(
-            step("Finish setup", "Under \"Finish setup\", tap \"Turn on\" for \"Usage access\" and for \"Accessibility (Okiddo Kids)\". " +
-                "These " +
-                "turn on screen time, app blocking and screen capture."),
-            step("Enable places", "Allow location, then choose \"Allow all the time\", so places and live location work."),
-            step("Keep Okiddo Kids running", "Tap \"Allow\" for \"Unrestricted battery\". On some phones, also tap \"Open\" for \"Start " +
-                "when " +
-                "the phone turns on\"."),
-            step("Enable alerts", "Allow notifications. Turn on the optional \"Full-screen ring alarm\" too, so a ring fills the screen."),
-            step("Uninstall protection", "After you turn on Prevent uninstall in Okiddo, tap \"Turn on\" under " +
-                "\"Uninstall protection\", then \"Activate this device admin app\"."),
+            step("Finish setup", "The list is for grown-ups: a green light means on, a red one is still " +
+                "to do. Tap \"Turn on\" for \"Screen time\" (usage access) and for \"Closing apps\" " +
+                "(accessibility). These turn on screen time, app blocking and screen capture."),
+            step("Enable places", "Tap \"Turn on\" for \"Location access\" and for \"Location, all the " +
+                "time\", and choose \"Allow all the time\" when Android asks, so places and live " +
+                "location work."),
+            step("Keep Okiddo Kids running", "Tap \"Turn on\" for \"Run in the background\". On some " +
+                "phones, also tap \"Open\" for \"Start when the phone turns on\"."),
+            step("Enable alerts", "Tap \"Turn on\" for \"Notifications\". Turn on the optional " +
+                "\"Full-screen ring alarm\" too, so a ring fills the screen."),
+            step("Uninstall protection", "After you turn on \"Needs a PIN to remove\" in Okiddo, tap " +
+                "\"Turn on\" for \"Uninstall protection\", then \"Activate this device admin app\"."),
             step("Answer approval requests", "\"Can a parent look after this phone?\", \"Is this your parent's new phone?\" " +
                 "and the question about removing a parent only appear while Okiddo Kids is open. Nothing changes until " +
                 "someone taps there."),
         ),
-        tip = "\"Protection setup\" is this list on Okiddo Kids' Me tab. After a restore, go through this list again.",
+        tip = "\"Setup\" on Okiddo Kids' Me tab opens this list and says how many steps are left. After " +
+            "a restore, go through this list again.",
     ),
     GuideChapter(
         id = "home",
@@ -130,14 +140,15 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "more. Adding and removing children is in \"Family\"."),
             step("Inbox", "Tap the bell at the top right of a child's page to open their asks and place alerts."),
             step("Pull to refresh", "Swipe down from the top of Home to ask your children's phones for a fresh location."),
-            step("Finish securing this connection", "If you see this banner, tap \"Verify\". On your child's phone, open Okiddo Kids → " +
-                "Me → " +
-                "Settings → \"Show secure code\", then scan that code. The banner goes away once the connection is verified."),
-            step("Protection incomplete", "This red card appears when something is wrong on your child's phone, such as app blocking " +
-                "switched off or a fake-location app in use. Missing permissions (app blocking, screen-time tracking, uninstall " +
-                "protection) are fixed in Okiddo Kids → Me → Protection setup on their phone. For the others, use the phone's own " +
-                "Settings: set the " +
-                "date and time to automatic, uninstall the fake-location app, or turn off Developer options → USB debugging."),
+            step("Finish securing this connection", "If you see this banner, tap \"Verify\". On your " +
+                "child's phone, open Okiddo Kids → Me → Settings → \"Secure code\", then scan that code. " +
+                "The banner goes away once the connection is verified."),
+            step("Protection incomplete", "This red card appears when something is wrong on your child's " +
+                "phone, such as app blocking switched off or a fake-location app in use. Missing " +
+                "permissions (app blocking, screen-time tracking, uninstall protection) are fixed in " +
+                "Okiddo Kids → Me → Setup on their phone. For the others, use the phone's own Settings: " +
+                "set the date and time to automatic, uninstall the fake-location app, or turn off " +
+                "Developer options → USB debugging."),
         ),
         tip = "Scroll down a child's page for more cards; the next chapters cover them. A dot on the bell means an ask is waiting " +
             "for you.",
@@ -146,20 +157,23 @@ internal val startChapters: List<GuideChapter> = listOf(
         id = "quick_actions",
         title = "Quick actions",
         icon = Icons.Filled.TouchApp,
-        tagline = "Ring, Locate, Refresh and Focus times.",
+        tagline = "Ring, Places, Refresh and Bedtime.",
         whereToFind = "Home, or a child's page → Ring",
         steps = listOf(
-            step("Ring", "Tap \"Ring\", type a message if you like, then tap \"Ring now\". Their phone plays a loud alarm, even on " +
-                "silent, and shows your message."),
+            step("Ring", "Tap \"Ring\", pick a ready message or write your own if you like, then tap " +
+                "\"Ring {child}\". Their phone plays a loud alarm, even on silent, and shows your " +
+                "message."),
             step("What they see", "Your child sees \"Your family is looking for you\" with \"I'm okay, stop ringing\" and \"Snooze 5 " +
                 "minutes\". The volume or power button also stops it."),
             step("Places", "On a child's page, tap \"Places\" to open the Map for them. It doesn't ask the phone for a new location."),
             step("Refresh", "Swipe down on Home to ask for a fresh, precise location. The spinner stops after about a " +
                 "second, and the new location may arrive a little later."),
-            step("Focus times", "Tap \"Focus times\" to edit the Bedtime and School schedules."),
+            step("Bedtime", "On a child's page, tap \"Bedtime\" to edit the Bedtime and School " +
+                "schedules."),
         ),
-        tip = "Ring and Refresh only work while your child's phone is online and Okiddo Kids is running. Okiddo doesn't show whether a " +
-            "ring was delivered. For a full-screen ring, \"Full-screen alarm\" must be on under Permissions.",
+        tip = "Ring and Refresh only work while your child's phone is online and Okiddo Kids is running. " +
+            "Okiddo doesn't show whether a ring was delivered. For a full-screen ring, \"Full-screen " +
+            "ring\" must be on under \"What Okiddo Kids may do on it\" on the Phone page.",
     ),
     GuideChapter(
         id = "phone_health",
@@ -168,19 +182,22 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "See why location is fresh or stale.",
         whereToFind = "A child's page → Phone",
         steps = listOf(
-            step("Location health", "A green tick means location is updating normally. A problem also shows on the child's page. " +
-                "An orange icon " +
-                "explains the problem, such as missing location permission or battery saver, and how to fix it on your child's " +
-                "phone."),
-            step("Battery", "Shows the current level, a status such as \"Charging\" or \"Draining about N%/hr\", when the phone was last " +
-                "charged, and a chart of recent hours. Tap the header to see an hour-by-hour list."),
-            step("Temperature", "Appears once the phone reports its temperature. It shows \"Normal\", \"Warm\" or \"Running hot\", the " +
-                "peak reading and a chart. Tap the header to see each reading."),
-            step("Location tracking", "Pick \"Saver\", \"Balanced\" or \"High\". \"Balanced\" is recommended: precise while moving and " +
-                "light on battery when still. Your choice saves straight away."),
-            step("Permissions on their phone", "Each row shows what Okiddo Kids is allowed to do, with a green tick or an orange " +
-                "warning. Tap " +
-                "\"Request\" on a missing permission. Your child gets an \"Action needed\" notification that opens the right setting."),
+            step("Location", "Under \"Location\", a green tick means location is updating " +
+                "normally. An orange icon explains the problem, such as missing location permission or " +
+                "battery saver, and how to fix it on your child's phone. A problem also shows on the " +
+                "child's page."),
+            step("Battery", "Shows the current level, a status such as \"Charging\" or how fast it " +
+                "drains, and when the phone was last charged. Tap the tile for \"Battery, hour by " +
+                "hour\". \"Battery today\" under the tiles charts the day."),
+            step("Temperature", "Shows \"Normal\", \"Warm\" or \"Running hot\" and the highest reading " +
+                "today. Tap the tile for \"Temperature, hour by hour\"."),
+            step("Location tracking", "Pick \"Exact\", \"Balanced\" or \"Saver\". \"Balanced\" is " +
+                "recommended: precise while moving and light on battery when still. Your choice saves " +
+                "straight away."),
+            step("What Okiddo Kids may do", "Under \"What Okiddo Kids may do on it\", each row has a " +
+                "green or red dot. Tap \"Request\" on one that is off. Your child gets an \"Action " +
+                "needed\" notification that opens the right setting. \"Things that could switch it off\" " +
+                "lists the date and time, fake-location apps and USB debugging, with \"How to fix\"."),
         ),
         tip = "\"Online\" means the phone checked in within the last 5 minutes; otherwise the child's page says when it was last seen. " +
             "Okiddo Kids checks in about every 2 minutes.",
@@ -214,18 +231,21 @@ internal val startChapters: List<GuideChapter> = listOf(
         tagline = "Live location, saved places and arrival alerts.",
         whereToFind = "Menu → Map",
         steps = listOf(
-            step("Live view", "The map centres on your child every time you open it. A pill shows how fresh the location is, for example " +
-                "\"Updated 3 min ago\", and the dot dims once it's over 5 minutes old. Tap the round location button to fly back to your " +
-                "child."),
-            step("Add a place", "Tap + and pick a type, such as \"Home\" or \"School\". Then tap the spot on the map, or search for an " +
-                "address, as the banner at the top says. Tap \"Cancel\" on the banner to stop. Taps on the map do nothing else, so you " +
-                "can look around freely."),
-            step("Name it and set alerts", "In \"New place\", type a name, pick an icon and drag the radius slider (50 to 1000 m). " +
-                "Turn on \"Tell me when {child} arrives\" and \"Tell me when {child} leaves\", then tap \"Save place\"."),
-            step("Draw an area", "Tap + → \"Draw area\", then tap at least 3 points around the edge. Use undo or \"Clear all\" to fix " +
-                "mistakes. Tap \"Save area\", name the area, and tap \"Save area\" again."),
-            step("Manage places", "Tap the \"Places\" button to open the list. Tap a place to fly to it, or tap ⋮ for \"Edit\" " +
-                "or \"Delete\". \"Lately\" lists the latest arrivals and departures."),
+            step("Live view", "The map centres on your child every time you open it. A pill shows how " +
+                "fresh the location is, for example \"Updated 3 min ago\", and the dot dims once it's " +
+                "over 5 minutes old. Tap \"Find {child}\" under the map to fly back to your child."),
+            step("Add a place", "Tap \"Add\" and pick a type, such as \"Home\" or \"School\". Then tap " +
+                "the spot on the map, or search for an address in the bar at the top. Tap the X on the " +
+                "bar to stop. Taps on the map do nothing else, so you can look around freely."),
+            step("Name it and set alerts", "In \"New place\", type a name, drag the \"Size\" slider (50 " +
+                "to 1000 m) and pick an icon. Turn on \"Tell me when {child} arrives\" and \"Tell me " +
+                "when {child} leaves\", then tap \"Save place\"."),
+            step("Draw an area", "Tap \"Add\" → \"Draw an area instead\", then tap at least 3 points " +
+                "around the edge. \"Undo\" takes the last point back. Tap \"Finish\", name the area, and " +
+                "tap \"Save area\"."),
+            step("Manage places", "Tap the \"Places\" button to open the list. Tap a place to fly to it, " +
+                "or tap ⋮ for \"Edit\" or \"Delete\". \"Latest arrivals\" lists the latest arrivals and " +
+                "departures."),
             step("When alerts fire", "An arrival alert waits until your child has been inside for 3 minutes. A leaving alert waits until " +
                 "they've been more than 100 m outside the edge for 2 minutes."),
         ),
@@ -242,16 +262,17 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Pick a day and time", "Tap the date pill to choose a day. Tap the From and To times to look at part of the day."),
             step("Read the route", "The path is drawn as a line with numbered stops. Dashed grey lines mark gaps of more than 5 minutes " +
                 "without a location, for example in a tunnel or while the phone was off."),
-            step("Play it back", "Tap Play to watch the day, and choose \"1×\", \"2×\" or \"4×\" for speed. Drag the bar to jump to a " +
-                "moment, or skip to the previous or next stop."),
+            step("Play it back", "Tap Play to watch the day, and choose \"1×\", \"2×\" or \"4×\" for " +
+                "speed. Drag the strip to jump to a moment, or skip to the previous or next stop."),
             step("See every stop", "A stop is anywhere your child stayed for more than 15 minutes. Tap the panel header, which shows the " +
                 "number of places and distance travelled, to open the timeline. Each stop shows when your child arrived and left, and " +
                 "how long they stayed. Tap a stop to fly to it on the map."),
             step("Save a stop as a place", "If a stop isn't one of your places yet, tap \"Save place\". \"New place\" opens named " +
                 "\"Home\", so rename it if needed and tap \"Save place\"."),
         ),
-        tip = "Use the side buttons to fit the whole day on screen or to recentre. Tapping the map doesn't add a place in Today view; " +
-            "tap + to switch back to Live first. The switch still reads \"Today\" when you pick another day.",
+        tip = "Use \"Fit\" and \"Find\" at the side to fit the whole day on screen or to go back to your " +
+            "child. Tapping the map doesn't add a place in Today view; tap \"Add\" to switch back to " +
+            "Live first. The switch still reads \"Today\" when you pick another day.",
     ),
     GuideChapter(
         id = "activity",
@@ -263,12 +284,13 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Today's total", "The top of the screen shows today's screen time for the child picked in the row above. It " +
                 "updates as Okiddo Kids reports usage."),
             step("Filter", "Show \"All\", or only \"With limits\" (a daily limit or hours), \"Closed\" or \"With screenshots\" apps."),
-            step("Find an app", "Type in \"Search apps\", or sort the list with \"Used time\", \"Name\" or \"Installed on\". \"Installed " +
-                "on\" also shows each app's install date."),
+            step("Find an app", "Type in \"Search apps\", or tap \"Sort\" and choose \"Time used " +
+                "today\", \"Name\" or \"Newest first\". \"Newest first\" also shows each app's install " +
+                "date."),
             step("Read the rows", "Each row shows today's time and what is left. The switch blocks an app or opens it again, and an eye " +
                 "marks an app that sends you screenshots. Tap a row for its limit, hours and more."),
-            step("On the child's page too", "A child's page shows \"Time left today\" and the apps with a limit. \"THIS " +
-                "WEEK\" shows a 7-day chart with the daily average."),
+            step("On the child's page too", "A child's page shows \"Time left today\" and the apps with " +
+                "a limit. \"This week\" shows a 7-day chart with the daily average."),
             step("Empty list?", "If you see \"Waiting for app list\", open Okiddo Kids on your child's phone so it sends its list of " +
                 "apps."),
         ),

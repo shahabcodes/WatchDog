@@ -4,20 +4,18 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -26,7 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -37,19 +35,27 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 import kotlin.math.roundToInt
 
 /** How far the picture can be zoomed in. */
 internal const val MAX_ZOOM = 5f
+
+/** How much of the card's width the picture takes, and what is behind it while it loads. */
+private const val CROP_WIDTH = 0.8f
+private val CROP_BACK = Color(0xFFDCEBFF)
 
 /** The dimmed area around the circle. */
 private val Dim = Color.Black.copy(alpha = 0.62f)
@@ -97,19 +103,25 @@ fun CropPictureDialog(picture: Bitmap?, onUse: (CropSquare) -> Unit, onCancel: (
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         // As tall as its parts, so the buttons sit right under the picture on any screen.
-        Column(modifier = Modifier.fillMaxWidth().background(Color.Black)) {
-            Column(Modifier.padding(Spacing.lg)) {
-                Text(str(R.string.p_move_and_zoom), color = Color.White, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    str(R.string.p_drag_the_picture_and_pinch_to_zoom),
-                    color = Color.White.copy(alpha = 0.72f),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .clip(RoundedCornerShape(30.dp))
+                .background(AppTheme.colors.card)
+                .padding(Spacing.lg),
+        ) {
+            Text(
+                str(R.string.p_move_and_zoom),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = OkType.sheetTitle,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            )
             var view by remember(picture) { mutableStateOf<CropView?>(null) }
             var frame by remember { mutableFloatStateOf(0f) }
             Box(
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds()
+                modifier = Modifier.fillMaxWidth(CROP_WIDTH).aspectRatio(1f).clip(RoundedCornerShape(28.dp)).background(CROP_BACK)
                     .semantics { contentDescription = str(R.string.p_picture_drag_to_move_pinch_to_zoom) }
                     .pointerInput(picture) {
                         detectTransformGestures { _, pan, zoom, _ ->
@@ -121,7 +133,7 @@ fun CropPictureDialog(picture: Bitmap?, onUse: (CropSquare) -> Unit, onCancel: (
                 contentAlignment = Alignment.Center,
             ) {
                 if (picture == null) {
-                    CircularProgressIndicator(color = Color.White)
+                    CircularProgressIndicator(color = AppTheme.colors.accent)
                 } else {
                     val image = remember(picture) { picture.asImageBitmap() }
                     Canvas(Modifier.fillMaxSize()) {
@@ -152,21 +164,16 @@ fun CropPictureDialog(picture: Bitmap?, onUse: (CropSquare) -> Unit, onCancel: (
                     }
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onCancel) { Text(str(R.string.p_cancel), color = Color.White) }
-                Button(
-                    onClick = { view?.let { onUse(it.square()) } },
-                    enabled = view != null,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AppTheme.colors.gold,
-                        contentColor = AppTheme.colors.onGold,
-                    ),
-                ) { Text(str(R.string.p_use_picture)) }
-            }
+            Text(
+                str(R.string.p_drag_the_picture_and_pinch_to_zoom),
+                color = AppTheme.colors.secondaryLabel,
+                style = OkType.body,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+            CupertinoPrimaryButton(str(R.string.p_use_picture), onClick = { view?.let { onUse(it.square()) } }, enabled = view != null)
+            Spacer(Modifier.height(12.dp))
+            OkSoftButton(str(R.string.p_cancel), onCancel)
         }
     }
 }

@@ -20,20 +20,21 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,28 +48,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.components.OkSky
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.LighthouseType
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.ui.SystemBarIcons
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
-// The ring page is always the blue sky with white on it. The names are from the older navy and gold look.
-private val NAVY_DEEP = Color(0xFF14213D)
-private val NAVY = Color(0xFF2F6BE6)
-private val NAVY_BORDER = Color(0x66FFFFFF)
-private val GOLD = Color.White
-private val SUBTITLE = Color(0xFFE6EEFF)
-private val GREEN = Color(0xFFB9F5D8)
+// The ring page is warm amber while it rings and mint once answered, with dark words on both.
+private val INK = Color(0xFF14213D)
+private val RING_PAPER = Brush.verticalGradient(listOf(Color(0xFFFFD65C), Color(0xFFFFB23E)))
+private val OKAY_PAPER = Brush.verticalGradient(listOf(Color(0xFFD9F7EB), Color(0xFFA9E9D0)))
+private val OKAY_GREEN = Color(0xFF1FAF73)
+private val SNOOZE_FILL = Color(0x1A14213D)
+
+/** The picture at the top is this big where there is room for it. */
+private val BEACON_SIZE = 250.dp
 
 /**
  * Full-screen alarm shown when the parent rings the device (Shield prototype
@@ -106,7 +110,7 @@ class RingActivity : ComponentActivity() {
 
         setContent {
             LighthouseType {
-                SystemBarIcons(lightBackground = false)
+                SystemBarIcons(lightBackground = true)
                 key(ringId) {
                     RingScreen(
                         message = message,
@@ -184,53 +188,46 @@ private fun RingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(OkSky)
-            .padding(start = 24.dp, end = 24.dp, top = 72.dp, bottom = 32.dp),
+            .background(if (acknowledged) OKAY_PAPER else RING_PAPER)
+            .padding(start = 22.dp, end = 22.dp, bottom = 52.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(str(R.string.k_okiddo_kids_2), color = GOLD, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-
-        Beacon(ringing = !acknowledged)
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                if (acknowledged) str(R.string.k_they_know_youre_okay) else str(R.string.k_your_family_is_looking_for_you),
-                color = Color.White,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.ExtraBold,
-                lineHeight = 32.sp,
-                letterSpacing = (-0.7).sp,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                when {
-                    acknowledged -> str(R.string.k_we_stopped_the_alarm_and_let_your)
-                    message.isNotBlank() -> message
-                    else -> str(R.string.k_your_phone_is_ringing_loudly_even)
-                },
-                color = SUBTITLE,
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
-                textAlign = TextAlign.Center,
-            )
+        // The picture sits high; the words and the buttons sit at the bottom, within reach.
+        Spacer(Modifier.height(96.dp))
+        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            Beacon(ringing = !acknowledged)
         }
 
-        Spacer(Modifier.weight(1f))
+        Text(
+            if (acknowledged) str(R.string.k_they_know_youre_okay) else str(R.string.k_your_family_is_looking_for_you),
+            color = INK,
+            fontSize = 34.sp,
+            fontWeight = OkWeight.Title,
+            lineHeight = 36.sp,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            when {
+                acknowledged -> str(R.string.kc2_the_ringing_stopped)
+                message.isNotBlank() -> "\"$message\""
+                else -> str(R.string.kc2_your_phone_is_loud)
+            },
+            color = INK,
+            fontSize = 18.sp,
+            lineHeight = 25.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 14.dp),
+        )
 
         if (acknowledged) {
-            GoldButton(text = str(R.string.k_done), onClick = onDone)
+            WhiteButton(text = str(R.string.k_done), onClick = onDone)
         } else {
-            GoldButton(
+            WhiteButton(
                 text = str(R.string.k_im_okay_stop_ringing),
                 onClick = { acknowledged = true; onStopRinging() },
             )
-            OutlineButton(text = str(R.string.k_snooze_5_minutes), icon = { tint ->
-                Icon(Icons.Filled.Snooze, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-            }, onClick = onSnooze)
+            SoftButton(text = str(R.string.k_snooze_5_minutes), onClick = onSnooze)
         }
     }
 }
@@ -254,83 +251,80 @@ private fun Beacon(ringing: Boolean) {
         0f
     }
 
-    Box(modifier = Modifier.size(260.dp), contentAlignment = Alignment.Center) {
+    // As big as the room it is given, up to [BEACON_SIZE]; everything inside keeps its proportions.
+    BoxWithConstraints(
+        modifier = Modifier.sizeIn(maxWidth = BEACON_SIZE, maxHeight = BEACON_SIZE).aspectRatio(1f),
+        contentAlignment = Alignment.Center,
+    ) {
+        val scale = maxWidth / BEACON_SIZE
         if (ringing && !reduceMotion) {
-            Ripple(progress)
-            Ripple((progress + 0.5f) % 1f)
+            Ripple(progress, scale)
+            Ripple((progress + 0.5f) % 1f, scale)
         } else if (ringing) {
             // Reduced motion: a single still ring.
             Box(
                 modifier = Modifier
-                    .size(220.dp)
-                    .border(3.dp, GOLD.copy(alpha = 0.25f), CircleShape),
+                    .size(220.dp * scale)
+                    .border(5.dp * scale, Color.White.copy(alpha = 0.5f), CircleShape),
             )
         }
         Box(
             modifier = Modifier
-                .size(136.dp)
+                .size(180.dp * scale)
                 .clip(CircleShape)
-                .background(NAVY)
-                .border(4.dp, if (ringing) GOLD else GREEN, CircleShape),
+                .background(Color.White.copy(alpha = 0.8f))
+                .padding(6.dp * scale)
+                .clip(CircleShape)
+                .background(Color.White),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 if (ringing) Icons.Filled.NotificationsActive else Icons.Filled.Check,
                 contentDescription = null,
-                tint = if (ringing) GOLD else GREEN,
-                modifier = Modifier.size(56.dp),
+                tint = if (ringing) INK else OKAY_GREEN,
+                modifier = Modifier.size(72.dp * scale),
             )
         }
     }
 }
 
-/** One expanding, fading gold ring. [p] runs 0→1: scales 0.6→1.25 and fades 0.55→0. */
+/** One expanding, fading white ring. [p] runs 0→1: scales 0.5→1.25 and fades 0.9→0. */
 @Composable
-private fun Ripple(p: Float) {
+private fun Ripple(p: Float, scale: Float) {
     Box(
         modifier = Modifier
-            .size(220.dp)
-            .scale(0.6f + p * 0.65f)
-            .border(3.dp, GOLD.copy(alpha = (0.55f * (1f - p)).coerceAtLeast(0f)), CircleShape),
+            .size(BEACON_SIZE * scale)
+            .scale(0.5f + p * 0.75f)
+            .border(5.dp * scale, Color.White.copy(alpha = (0.9f * (1f - p)).coerceAtLeast(0f)), CircleShape),
     )
 }
 
 @Composable
-private fun GoldButton(text: String, onClick: () -> Unit) {
+private fun WhiteButton(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(60.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(GOLD)
+            .height(54.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = NAVY_DEEP, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text(text, color = INK, fontSize = 17.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-private fun OutlineButton(
-    text: String,
-    icon: @Composable (tint: Color) -> Unit,
-    onClick: () -> Unit,
-) {
+private fun SoftButton(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .border(1.5.dp, NAVY_BORDER, RoundedCornerShape(20.dp))
+            .height(54.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(SNOOZE_FILL)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            icon(Color.White)
-            Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        }
+        Text(text, color = INK, fontSize = 17.sp, fontWeight = FontWeight.Bold)
     }
 }

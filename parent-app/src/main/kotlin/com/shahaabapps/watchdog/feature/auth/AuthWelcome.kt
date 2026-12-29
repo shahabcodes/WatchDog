@@ -1,73 +1,85 @@
 package com.shahaabapps.watchdog.feature.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.ChildCharacter
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 
-/** Signed out: the mark on its sky, then what the app is for and the two ways in. */
+/** The sheet's share of the welcome page: the sky takes the rest. */
+private val WELCOME_SHEET = 300.dp
+private val WELCOME_OVERLAP = 26.dp
+
+/** Signed out: the family on the sky, then the name, what the app is for and the two ways in. */
 @Composable
 internal fun WelcomeScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(AUTH_SKY)) {
-        Box(Modifier.fillMaxWidth().weight(1f).statusBarsPadding(), contentAlignment = Alignment.Center) {
-            BrandMark(size = 150.dp)
+    BoxWithConstraints(Modifier.fillMaxSize().background(AUTH_PAGE)) {
+        Box(Modifier.fillMaxWidth().height(maxHeight - WELCOME_SHEET).authSky()) {
+            // Two at the back, two in front, as in the prototype.
+            Figure(ChildCharacter.OMAR, wide = 236.dp, across = (-88).dp, up = 118.dp)
+            Figure(ChildCharacter.SARA, wide = 236.dp, across = 84.dp, up = 126.dp)
+            Figure(ChildCharacter.EMMA, wide = 216.dp, across = (-82).dp, up = 8.dp)
+            Figure(ChildCharacter.LEO, wide = 216.dp, across = 86.dp, up = 14.dp)
         }
         Column(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .heightIn(min = WELCOME_SHEET + WELCOME_OVERLAP)
                 .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                .background(Color.White)
+                .background(AUTH_PAGE)
                 .navigationBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp),
         ) {
-            Text(str(R.string.p_okiddo), style = OkType.pageTitle, color = NAVY, modifier = Modifier.semantics { heading() })
-            Text(
-                str(R.string.p_time_apps_and_places_for_your),
-                color = LABEL,
-                fontSize = 17.sp,
-                lineHeight = 24.sp,
+            Wordmark()
+            Text(str(R.string.p_time_apps_and_places_for_your), color = LABEL, fontSize = 19.sp, lineHeight = 26.sp)
+            AuthButton(text = str(R.string.p_create_an_account), enabled = true, loading = false, onClick = onCreateAccount, tall = false)
+            AuthButton(
+                text = str(R.string.p_i_already_have_an_account),
+                enabled = true,
+                loading = false,
+                onClick = onSignIn,
+                tall = false,
+                soft = true,
             )
-            AuthButton(text = str(R.string.p_create_an_account), enabled = true, loading = false, onClick = onCreateAccount)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(SOFT)
-                    .clickable(role = Role.Button, onClick = onSignIn),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(str(R.string.p_i_already_have_an_account), color = TITLE_INK, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
             Text(
-                str(R.string.p_setting_up_a_childs_phone_open_the),
+                str(R.string.px_is_this_a_childs_phone),
                 color = LABEL,
-                fontSize = 13.sp,
+                fontSize = 14.5.sp,
+                lineHeight = 20.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -75,4 +87,34 @@ internal fun WelcomeScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
     }
 }
 
-private val SOFT = Color(0xFFEEF2FA)
+/** One of the family standing on the sky: [across] from the middle, [up] from the sky's bottom edge. */
+@Composable
+private fun BoxScope.Figure(who: ChildCharacter, wide: Dp, across: Dp, up: Dp) {
+    Image(
+        painter = painterResource(who.picture),
+        contentDescription = null,
+        modifier = Modifier.align(Alignment.BottomCenter).offset(x = across, y = -up).size(wide),
+    )
+}
+
+/** The name as it is drawn: small letters, tight, blue, with the last letter in amber. */
+@Composable
+private fun Wordmark() {
+    val name = str(R.string.p_okiddo)
+    val drawn = name.lowercase()
+    Text(
+        buildAnnotatedString {
+            append(drawn.dropLast(1))
+            withStyle(SpanStyle(color = AUTH_AMBER)) { append(drawn.takeLast(1)) }
+        },
+        color = AUTH_LINK,
+        fontSize = 46.sp,
+        lineHeight = 46.sp,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = (-0.065).em,
+        modifier = Modifier.semantics {
+            heading()
+            contentDescription = name
+        },
+    )
+}

@@ -1,9 +1,10 @@
 package com.shahaabapps.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,7 +22,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Shapes
 
 /**
- * A rounded, filled text field in the iOS style (no underline, grouped-card fill).
+ * A field without a name above it: a white box with a thin line, 54 dp tall.
  */
 @Composable
 fun CupertinoTextField(
@@ -37,7 +38,7 @@ fun CupertinoTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = singleLine,
-        placeholder = { Text(placeholder) },
+        placeholder = { Text(placeholder, color = AppTheme.colors.secondaryLabel) },
         textStyle = MaterialTheme.typography.bodyLarge,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         visualTransformation = if (isPassword) {
@@ -56,8 +57,9 @@ fun CupertinoTextField(
         modifier = modifier
             .fillMaxWidth()
             .clip(Shapes.field)
-            .heightIn(min = 50.dp)
+            .heightIn(min = 54.dp)
             .background(AppTheme.colors.card)
-            .padding(horizontal = 0.dp),
+            // The design's field: a white box with a firm thin line, so it shows on a white sheet too.
+            .border(BorderStroke(1.5.dp, AppTheme.colors.strongLine), Shapes.field),
     )
 }

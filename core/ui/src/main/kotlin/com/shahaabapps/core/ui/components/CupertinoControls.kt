@@ -1,5 +1,9 @@
 package com.shahaabapps.core.ui.components
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -7,28 +11,36 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
 
 /**
- * An iOS-style toggle. Pass a null [onCheckedChange] when the whole row is
+ * The app's switch: a 58 by 32 dp track, green when on, with a white thumb that
+ * springs across. Pass a null [onCheckedChange] when the whole row is
  * `toggleable` (so TalkBack reads the row's label with the switch state).
  */
 @Composable
@@ -38,23 +50,48 @@ fun CupertinoSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        enabled = enabled,
-        modifier = modifier,
-        colors = SwitchDefaults.colors(
-            // On is green with a white thumb, in both themes: "open" reads at a glance
-            // and is never mistaken for the blue of a button.
-            checkedThumbColor = Color.White,
-            checkedTrackColor = SWITCH_ON,
-            // Off was a pale track with a white thumb on a white card (well under 3:1):
-            // an outlined track and a dark thumb show both that it's a switch and that it's off.
-            uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            uncheckedBorderColor = MaterialTheme.colorScheme.outline,
-        ),
+    val still = rememberReducedMotion()
+    val at by animateFloatAsState(
+        if (checked) 1f else 0f,
+        if (still) snap() else spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "switch",
     )
+    val track = when {
+        checked -> SWITCH_ON
+        AppTheme.colors.dark -> SWITCH_OFF_DARK
+        else -> SWITCH_OFF_LIGHT
+    }
+    val tap = if (onCheckedChange == null) {
+        Modifier
+    } else {
+        Modifier
+            .minimumInteractiveComponentSize()
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onValueChange = onCheckedChange,
+            )
+    }
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = modifier
+            .then(tap)
+            .requiredSize(width = SWITCH_WIDTH, height = SWITCH_HEIGHT)
+            .graphicsLayer { alpha = if (enabled) 1f else SWITCH_DISABLED }
+            .clip(CircleShape)
+            .background(track),
+    ) {
+        Box(
+            Modifier
+                .offset { IntOffset((SWITCH_INSET + SWITCH_TRAVEL * at).roundToPx(), 0) }
+                .size(SWITCH_THUMB)
+                .shadow(2.dp, CircleShape)
+                .background(Color.White, CircleShape),
+        )
+    }
 }
 
 /**
@@ -123,5 +160,13 @@ fun CupertinoTextButton(
     }
 }
 
-/** A switch that is on. White on it is 3.3:1, enough for a control's own shape. */
-private val SWITCH_ON = Color(0xFF1A9A5E)
+/** A switch that is on: green in both themes, with a white thumb. */
+private val SWITCH_ON = Color(0xFF1FAF73)
+private val SWITCH_OFF_LIGHT = Color(0xFFC6D0DF)
+private val SWITCH_OFF_DARK = Color(0xFF41527E)
+private val SWITCH_WIDTH = 58.dp
+private val SWITCH_HEIGHT = 32.dp
+private val SWITCH_THUMB = 26.dp
+private val SWITCH_INSET = 3.dp
+private val SWITCH_TRAVEL = 26.dp
+private const val SWITCH_DISABLED = 0.45f

@@ -1,6 +1,7 @@
 package com.shahaabapps.shield.feature.kid
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.feature.rules.AddRestrictionScreen
 import com.shahaabapps.shield.feature.rules.RulesScreen
 import com.shahaabapps.shield.feature.settings.SettingsScreen
 import com.shahaabapps.shield.feature.status.ProtectedViewModel
@@ -29,11 +31,21 @@ import com.shahaabapps.shield.feature.status.ProtectedViewModel
 // Kid tabs follow Shield's Appearance setting (light or dark), see KidColors.
 private val BG: Color @Composable get() = kidColors.bg
 
-private enum class KidTab(val label: String, val line: String, val icon: ImageVector) {
-    HOME(str(R.string.k_home), str(R.string.k_time_and_apps), OkIcons.Home),
-    TIME(str(R.string.k_my_time), str(R.string.k_today_and_this_week), OkIcons.Clock),
-    APPS(str(R.string.k_my_apps), str(R.string.k_open_and_closed), OkIcons.Grid),
-    ME(str(R.string.k_me), str(R.string.k_my_rules_and_setup), OkIcons.User),
+// The words are read each time they are shown: the language can change while the app runs.
+private enum class KidTab(
+    @StringRes private val labelRes: Int,
+    @StringRes private val lineRes: Int,
+    val icon: ImageVector,
+    val hue: KidHue = KidHues.Blue,
+) {
+    HOME(R.string.k_home, R.string.k_time_and_apps, OkIcons.Home),
+    TIME(R.string.k_my_time, R.string.k_today_and_this_week, OkIcons.Clock),
+    APPS(R.string.k_my_apps, R.string.k_open_and_closed, OkIcons.Grid, KidHues.Violet),
+    ME(R.string.k_me, R.string.kz_my_picture_and_rules, OkIcons.User),
+    ;
+
+    val label: String get() = str(labelRes)
+    val line: String get() = str(lineRes)
 }
 
 @Composable
@@ -52,6 +64,7 @@ fun KidShell(
     var showSettings by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
     var showSetup by remember { mutableStateOf(false) }
+    var showOwnRule by remember { mutableStateOf(false) }
     if (showSettings) {
         // System Back returns to Me (it used to close Shield).
         BackHandler { showSettings = false }
@@ -64,6 +77,12 @@ fun KidShell(
     }
     if (showRules) {
         RulesScreen(onBack = { showRules = false })
+        return
+    }
+    if (showOwnRule) {
+        // The same page "All my rules" opens for a rule of the child's own.
+        BackHandler { showOwnRule = false }
+        AddRestrictionScreen(onBack = { showOwnRule = false })
         return
     }
 
@@ -85,8 +104,8 @@ fun KidShell(
                     onRules = { showRules = true },
                     onFinishSetup = { showSetup = true },
                 )
-                KidTab.TIME -> KidTime(state = state)
-                KidTab.APPS -> KidMyApps()
+                KidTab.TIME -> KidTime(state = state, onRules = { showRules = true })
+                KidTab.APPS -> KidMyApps(today = state.apps, onRules = { showRules = true }, onOwnRule = { showOwnRule = true })
                 KidTab.ME -> KidMe(
                     child = child,
                     onSettings = { showSettings = true },
@@ -98,9 +117,11 @@ fun KidShell(
         KidMenu(
             open = menuOpen,
             entries = KidTab.entries.map { t ->
-                KidMenuEntry(t.label, t.line, t.icon, selected = t == tab) { tab = t; menuOpen = false }
+                KidMenuEntry(t.label, t.line, t.icon, selected = t == tab, hue = t.hue) { tab = t; menuOpen = false }
             },
             onToggle = { menuOpen = !menuOpen },
+            // Home's sheet is white to the bottom; the other pages are the page colour.
+            fade = if (tab == KidTab.HOME) kidColors.card else BG,
         )
     }
 }

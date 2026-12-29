@@ -1,23 +1,27 @@
 package com.shahaabapps.shield.ui
 
 import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -63,20 +67,22 @@ fun ErrorScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(Spacing.xl),
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = Icons.Filled.CloudOff,
-            contentDescription = null,
-            tint = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.size(56.dp),
-        )
+        // The same picture-in-a-square, title and words as the app's other full-page states.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(88.dp).clip(RoundedCornerShape(30.dp)).background(AppTheme.colors.selected),
+        ) {
+            Icon(OkIcons.Cloud, contentDescription = null, tint = AppTheme.colors.primary, modifier = Modifier.size(42.dp))
+        }
         Text(
             text = str(R.string.k_cant_connect),
-            style = OkType.sheetTitle,
+            style = OkType.headline.copy(fontSize = 28.sp),
             color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = Spacing.md),
         )
         Text(
@@ -84,7 +90,7 @@ fun ErrorScreen(
             style = OkType.body,
             color = AppTheme.colors.secondaryLabel,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = Spacing.sm, bottom = Spacing.lg),
+            modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.lg),
         )
         CupertinoPrimaryButton(text = str(R.string.k_try_again), onClick = onRetry)
     }

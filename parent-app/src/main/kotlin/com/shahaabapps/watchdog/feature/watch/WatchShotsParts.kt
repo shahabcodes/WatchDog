@@ -19,11 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,13 +34,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.usage.RuleChip
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -59,15 +59,27 @@ internal fun showAppFilter(appCount: Int, appSelected: Boolean): Boolean =
 
 @Composable
 internal fun AppChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(text, maxLines = 1) },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = AppTheme.colors.accent.copy(alpha = 0.15f),
-            selectedLabelColor = AppTheme.colors.accent,
-        ),
-    )
+    RuleChip(selected = selected, onClick = onClick, label = text)
+}
+
+/** Under the screenshots: where they are kept and for how long, and why some apps show nothing. */
+@Composable
+internal fun KeptNote(modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(AppTheme.colors.soft)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Icon(OkIcons.Lock, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(24.dp))
+        Text(
+            str(R.string.px_kept_only_on_this_phone_for_14_days),
+            style = OkType.body.copy(fontSize = 15.sp, lineHeight = 21.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
 }
 
 @Composable
@@ -84,15 +96,15 @@ internal fun SessionCard(
 ) {
     CupertinoCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(base64 = icon, label = label, size = 32.dp, modifier = Modifier.padding(end = Spacing.sm))
+            AppIcon(base64 = icon, label = label, size = 36.dp, modifier = Modifier.padding(end = 12.dp))
             Column(Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                Text(label, style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp), maxLines = 1)
                 val count = session.entries.size
                 Text(
                     "${dayOf(session.startMillis)}, ${timeOf(session.startMillis)}" +
                         (if (count > 1) " – ${timeOf(session.endMillis)}" else "") +
                         " · " + if (count == 1) str(R.string.pa_t_1_screenshot) else str(R.string.pa_x_screenshots, count),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                 )
             }
@@ -108,14 +120,17 @@ internal fun SessionCard(
                 )
             } else {
                 IconButton(onClick = onDeleteVisit) {
-                    Icon(Icons.Outlined.Delete, contentDescription = str(
-                        R.string.p_delete_this_visit,
-                    ), tint = AppTheme.colors.secondaryLabel)
+                    Icon(
+                        OkIcons.Trash,
+                        contentDescription = str(R.string.p_delete_this_visit),
+                        tint = AppTheme.colors.secondaryLabel,
+                        modifier = Modifier.size(22.dp),
+                    )
                 }
             }
         }
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(top = Spacing.sm),
         ) {
             items(session.entries.size) { i ->
@@ -142,7 +157,7 @@ private fun Thumb(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(12.dp)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             contentAlignment = Alignment.Center,
@@ -196,9 +211,9 @@ private fun Thumb(
         }
         Text(
             timeOf(entry.capturedAtMillis),
-            style = MaterialTheme.typography.labelSmall,
+            style = OkType.small.copy(fontSize = 14.5.sp),
             color = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = 6.dp),
         )
     }
 }

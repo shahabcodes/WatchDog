@@ -9,9 +9,9 @@ import com.shahaabapps.watchdog.R
 // so far (no Android, so it can be unit tested).
 
 enum class AppSort(val label: String) {
-    USED(str(R.string.p_used_time)),
+    USED(str(R.string.px_time_used_today)),
     NAME(str(R.string.p_name)),
-    INSTALLED(str(R.string.p_installed_on)),
+    INSTALLED(str(R.string.px_newest_first)),
 }
 
 /** Which apps the list shows. */

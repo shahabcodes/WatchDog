@@ -17,11 +17,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -80,8 +80,8 @@ internal fun SignedOutBanner(onSignIn: () -> Unit, modifier: Modifier = Modifier
  * an offline save, "Saved – will reach Emma's phone when you're back online",
  * then a small "Waiting to sync"; "Syncing…" once back online, then "Synced".
  *
- * A quiet chip in the app's card colour: it was a dark pill the weight of a
- * button, with the "no connection" cloud even while online and sending.
+ * A small navy note with its own mark for each state: the cloud only while
+ * there is no connection, moving arcs while sending, a tick when done.
  */
 @Composable
 internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modifier: Modifier = Modifier) {
@@ -122,7 +122,7 @@ internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modi
         exit = fadeOut() + slideOutVertically { it / 2 },
         modifier = modifier,
     ) {
-        val shape = RoundedCornerShape(50)
+        val shape = RoundedCornerShape(18.dp)
         val moving = !rememberReducedMotion()
         val mark = when {
             pending && online -> SyncMark.Sending
@@ -131,7 +131,7 @@ internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modi
         }
         // The outline turns green with the tick, then the chip leaves.
         val outline by animateColorAsState(
-            if (mark == SyncMark.Done) AppTheme.colors.success.copy(alpha = 0.55f) else AppTheme.colors.separator,
+            if (mark == SyncMark.Done) AppTheme.colors.success.copy(alpha = 0.55f) else NOTE_FILL,
             tween(MARK_MS),
             label = "syncOutline",
         )
@@ -139,14 +139,15 @@ internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modi
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .padding(horizontal = Spacing.lg)
+                .widthIn(max = 330.dp)
                 .shadow(6.dp, shape)
                 .clip(shape)
-                .background(AppTheme.colors.card)
-                .syncSweep(AppTheme.colors.accent, on = moving && mark == SyncMark.Sending)
+                .background(NOTE_FILL)
+                .syncSweep(NOTE_MARK, on = moving && mark == SyncMark.Sending)
                 .border(1.dp, outline, shape)
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
                 .animateContentSize()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(start = 10.dp, end = 15.dp, top = 8.dp, bottom = 8.dp),
         ) {
             // Arcs, cloud and tick swap with a short cross-fade, so "Syncing"
             // visibly turns into "Synced".
@@ -160,12 +161,12 @@ internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modi
                 label = "syncMark",
             ) { now ->
                 when (now) {
-                    SyncMark.Sending -> SyncingArcs(AppTheme.colors.accent, moving)
+                    SyncMark.Sending -> SyncingArcs(NOTE_MARK, moving)
                     SyncMark.Waiting -> Icon(
-                        Icons.Filled.CloudOff,
+                        OkIcons.Cloud,
                         contentDescription = null,
-                        tint = AppTheme.colors.secondaryLabel,
-                        modifier = Modifier.size(16.dp),
+                        tint = NOTE_MARK,
+                        modifier = Modifier.size(24.dp),
                     )
                     SyncMark.Done -> SyncedTick(AppTheme.colors.success, moving)
                 }
@@ -173,14 +174,14 @@ internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modi
             Text(
                 // The dots are drawn moving beside the word while it is sending.
                 if (mark == SyncMark.Sending) shown.removeSuffix("…") else shown,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 13.sp,
-                lineHeight = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 8.dp),
+                color = Color.White,
+                fontSize = 14.5.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(start = 9.dp),
             )
             if (mark == SyncMark.Sending) {
-                SyncingDots(MaterialTheme.colorScheme.onSurface, moving, Modifier.padding(start = 2.dp))
+                SyncingDots(Color.White, moving, Modifier.padding(start = 2.dp))
             }
         }
     }
@@ -188,5 +189,7 @@ internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modi
 
 private enum class SyncMark { Sending, Waiting, Done }
 
+private val NOTE_FILL = Color(0xFF14213D)
+private val NOTE_MARK = Color(0xFF8FB4FF)
 private const val SYNCED_SHOWN_MS = 1_500L
 private const val MARK_MS = 220

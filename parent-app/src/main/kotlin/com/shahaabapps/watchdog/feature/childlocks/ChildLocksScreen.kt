@@ -1,12 +1,16 @@
 package com.shahaabapps.watchdog.feature.childlocks
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
@@ -21,14 +25,18 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildLockKind
@@ -38,11 +46,14 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.ui.IconEmpty
 import java.text.DateFormat
 import java.util.Date
 
@@ -67,21 +78,21 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
         }
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                str(R.string.p_your_child_added_these_in_okiddo),
-                style = MaterialTheme.typography.bodyMedium,
+                str(R.string.px_your_child_made_these_on_the_phone),
+                style = OkType.body.copy(fontSize = 17.sp, lineHeight = 25.sp),
                 color = AppTheme.colors.secondaryLabel,
-                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
             )
             if (list.isEmpty()) {
-                Text(
-                    str(R.string.p_nothing_has_been_added_on_the),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AppTheme.colors.secondaryLabel,
-                    modifier = Modifier.padding(horizontal = Spacing.md),
-                )
+                CupertinoCard {
+                    IconEmpty(
+                        icon = OkIcons.Edit,
+                        title = str(R.string.px_none_yet),
+                        body = str(R.string.px_when_your_child_makes_a_rule),
+                    )
+                }
             } else {
                 CupertinoCard {
                     list.forEachIndexed { i, item ->
@@ -99,8 +110,20 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
                             // A compact button: the shared text button fills its width and
                             // squeezed the row's title and details out of sight.
                             trailing = {
-                                TextButton(onClick = { removing = item }) {
-                                    Text(str(R.string.p_remove), color = AppTheme.colors.destructive)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .heightIn(min = 44.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(AppTheme.colors.soft)
+                                        .clickable(role = Role.Button) { removing = item }
+                                        .padding(horizontal = 15.dp),
+                                ) {
+                                    Text(
+                                        str(R.string.p_remove),
+                                        style = OkType.label.copy(fontSize = 15.sp),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
                                 }
                             },
                         )

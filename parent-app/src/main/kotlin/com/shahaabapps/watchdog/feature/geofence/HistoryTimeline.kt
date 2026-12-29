@@ -143,13 +143,13 @@ private fun DayTotal(dateLabel: String, placesCount: Int, distanceKm: Double) {
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Text(
             "${"%.1f".format(distanceKm)} km",
-            style = OkType.headline.copy(fontSize = 36.sp, lineHeight = 40.sp),
+            style = OkType.headline.copy(fontSize = 38.sp, lineHeight = 40.sp),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             modifier = Modifier.alignByBaseline(),
         )
         Text(
-            "$places · $dateLabel",
+            "$places, $dateLabel",
             style = OkType.small.copy(fontSize = 15.sp),
             color = AppTheme.colors.secondaryLabel,
             maxLines = 1,
@@ -175,7 +175,7 @@ private fun StopRow(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(accent),
+            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(accent),
         ) {
             if (number != null) {
                 Text("$number", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -206,11 +206,11 @@ private fun StopRow(
 /** The way between two stops: a dotted line under the number, and how long and how far. */
 @Composable
 private fun LegRow(leg: String) {
-    val line = AppTheme.colors.separator
+    val line = AppTheme.colors.strongLine
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(29.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 15.dp),
+        horizontalArrangement = Arrangement.spacedBy(31.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 17.dp),
     ) {
         Canvas(modifier = Modifier.size(width = 4.dp, height = 36.dp)) {
             drawLine(

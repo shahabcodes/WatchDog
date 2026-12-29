@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,10 +13,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,10 +33,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
@@ -44,6 +50,7 @@ import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.fullRows
@@ -85,38 +92,32 @@ internal fun RingSheet(
     val kid = only(chosen, kids)
     val phone = kid?.phones?.firstOrNull { it.id == device }
     OkSheet(str(R.string.p_ring_a_device), onDismiss) {
+        val gap = sheetGap(kids.size)
         if (kids.size > 1) {
             WhoRow(kids, chosen, everyone = true) { chosen = it; device = ALL_DEVICES }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(gap))
         }
         if (kid != null && kid.merged) {
-            SheetLabel(str(R.string.p_which_device))
+            SheetLabel(str(R.string.p_which_device), kids.size)
             DeviceRow(kid.phones, phone?.id ?: ALL_DEVICES, all = true) { device = it }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(gap))
         }
-        Text(
-            str(R.string.p_it_rings_loudly_even_on_silent),
-            style = OkType.small,
-            color = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.padding(bottom = 14.dp),
-        )
-        Text(
-            str(R.string.p_add_a_message_if_you_like),
-            style = OkType.label,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(bottom = 10.dp),
-        )
-        RING_MESSAGES.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { text ->
-                    ReadyMessage(text, chosen = message == text, modifier = Modifier.weight(1f)) {
-                        message = if (message == text) "" else text
+        SheetNote(str(R.string.p_it_rings_loudly_even_on_silent), gap)
+        SheetLabel(str(R.string.p_add_a_message_if_you_like), kids.size)
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            RING_MESSAGES.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    row.forEach { text ->
+                        ReadyMessage(text, chosen = message == text, modifier = Modifier.weight(1f)) {
+                            message = if (message == text) "" else text
+                        }
                     }
                 }
             }
         }
+        Spacer(Modifier.height(9.dp))
         CupertinoTextField(value = message, onValueChange = { message = it }, placeholder = str(R.string.p_or_write_your_own))
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(gap))
         OkButton(
             ringLabel(whoLabel(chosen, kids), phone?.label),
             icon = OkIcons.Bell,
@@ -143,21 +144,17 @@ internal fun SeeScreenSheet(kids: List<HomeKid>, onDismiss: () -> Unit, onSee: (
     val kid = kids.firstOrNull { it.key == choice } ?: kids.first()
     val phone = kid.phones.firstOrNull { it.id == device } ?: kid.phones.firstOrNull { it.id == kid.phoneId } ?: kid.phones.first()
     OkSheet(str(R.string.p_see_a_screen), onDismiss) {
+        val gap = sheetGap(kids.size)
         if (kids.size > 1) {
             WhoRow(kids, setOf(choice), everyone = false) { choice = it.first(); device = "" }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(gap))
         }
         if (kid.merged) {
-            SheetLabel(str(R.string.p_which_device))
+            SheetLabel(str(R.string.p_which_device), kids.size)
             DeviceRow(kid.phones, phone.id, all = false) { device = it }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(gap))
         }
-        Text(
-            str(R.string.p_you_see_what_is_on_the_screen, kid.name),
-            style = OkType.small,
-            color = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.padding(bottom = 16.dp),
-        )
+        SheetNote(str(R.string.p_you_see_what_is_on_the_screen, kid.name), gap)
         val what = if (kid.merged) str(R.string.p_see_x_x, whose(kid.name), phone.label) else str(R.string.p_see_x_screen, whose(kid.name))
         OkButton(what, icon = OkIcons.Screen, onClick = { onSee(kid.key, phone.id) })
     }
@@ -218,24 +215,29 @@ internal fun CloseAppsSheet(
     val closed = kid?.let { closedDevice(live[it.key]) }
     val devices = kids.filter { it.key in chosen }.maxOfOrNull { it.phones.size } ?: 1
     OkSheet(str(R.string.p_close_all_apps), onDismiss) {
+        val gap = sheetGap(kids.size)
         if (kids.size > 1) {
-            WhoRow(kids, chosen, everyone = true, several = several) { chosen = it }
-            SeveralSwitch(kids, several) { several = it; if (!it) chosen = setOf(chosen.firstOrNull() ?: kids.first().key) }
-            Spacer(Modifier.height(12.dp))
+            // "Everyone" chooses them all at once, so it also ends choosing one by one.
+            WhoRow(kids, chosen, everyone = true, several = several, onEveryone = { several = false }) { chosen = it }
+            SeveralLink(kids, several) { several = true }
+            Spacer(Modifier.height(if (kids.size >= SEVERAL_FROM && !several) 3.dp else gap))
         }
         if (closed != null) {
-            SheetNote(str(R.string.p_x_apps_are_closed_until_x, whose(name), clock(closed.untilMinute)))
+            SheetNote(str(R.string.p_x_apps_are_closed_until_x, whose(name), clock(closed.untilMinute)), gap)
             OkButton(str(R.string.p_open_x_apps, whose(name)), icon = OkIcons.Sun, onClick = { onClose(chosen, 0L) })
         } else {
-            SheetLabel(str(R.string.p_for_how_long))
-            CloseFor.entries.chunked(2).forEach { row ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { c ->
-                        PickButton(c.label, selected = howLong == c, onClick = { howLong = c }, modifier = Modifier.weight(1f))
+            SheetLabel(str(R.string.p_for_how_long), kids.size)
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                CloseFor.entries.chunked(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        row.forEach { c ->
+                            PickButton(c.label, selected = howLong == c, onClick = { howLong = c }, modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
-            SheetNote(closeNote(devices))
+            Spacer(Modifier.height(gap))
+            SheetNote(closeNote(devices), gap)
             OkButton(closeLabel(name, howLong), onClick = { onClose(chosen, closeUntil(howLong, ZonedDateTime.now())) })
         }
     }
@@ -319,31 +321,35 @@ internal fun GiveTimeSheet(
         else -> listOf(apps.firstOrNull { it.packageName == picked } ?: apps.first())
     }
     OkSheet(str(R.string.p_give_more_time), onDismiss) {
+        val gap = sheetGap(kids.size)
         if (kids.size > 1) {
-            WhoRow(kids, chosen, everyone = true, several = several) { chosen = it; device = ALL_DEVICES }
-            SeveralSwitch(kids, several) { several = it; if (!it) chosen = setOf(chosen.firstOrNull() ?: kids.first().key) }
-            Spacer(Modifier.height(12.dp))
+            WhoRow(kids, chosen, everyone = true, several = several, onEveryone = { several = false }) {
+                chosen = it
+                device = ALL_DEVICES
+            }
+            SeveralLink(kids, several) { several = true }
+            Spacer(Modifier.height(if (kids.size >= SEVERAL_FROM && !several) 3.dp else gap))
         }
         if (kid != null && kid.merged) {
-            SheetLabel(str(R.string.p_on_which_device))
+            SheetLabel(str(R.string.p_on_which_device), kids.size)
             DeviceRow(kid.phones, phone?.id ?: ALL_DEVICES, all = true) { device = it }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(gap))
         }
-        SheetLabel(str(R.string.p_how_long))
+        SheetLabel(str(R.string.p_how_long), kids.size)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GIVE_MINUTES.forEach { m ->
                 val label = if (m == HOUR_MINUTES) str(R.string.pb_1_hour) else str(R.string.pb_x_min, m)
                 PickButton(label, selected = minutes == m, onClick = { minutes = m }, modifier = Modifier.weight(1f))
             }
         }
-        Spacer(Modifier.height(16.dp))
-        SheetLabel(str(R.string.p_for_which_app))
+        Spacer(Modifier.height(gap))
+        SheetLabel(str(R.string.p_for_which_app), kids.size)
         when {
-            apps == null -> SheetNote(str(R.string.p_loading_x_apps, whose(name)))
-            apps.isEmpty() -> SheetNote(str(R.string.p_no_app_has_a_time_a_day_yet_set))
+            apps == null -> SheetNote(str(R.string.p_loading_x_apps, whose(name)), 0.dp)
+            apps.isEmpty() -> SheetNote(str(R.string.p_no_app_has_a_time_a_day_yet_set), 0.dp)
             else -> AppChoices(apps, given, minutes, onPick = { picked = it })
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(gap))
         val onEach = kid != null && kid.merged && phone == null
         OkButton(
             giveLabel(name, minutes, given.singleOrNull()?.label, onEach),
@@ -358,32 +364,49 @@ internal fun GiveTimeSheet(
 private fun AppChoices(apps: List<TimedApp>, chosen: List<TimedApp>, minutes: Int, onPick: (String) -> Unit) {
     val every = chosen.size > 1
     val tiles: List<TimedApp?> = if (apps.size > 1) apps + null else apps
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         fullRows(tiles, PER_ROW).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 row.forEach { app ->
                     val selected = if (app == null) every else !every && chosen.firstOrNull()?.packageName == app.packageName
-                    WhoTile(selected = selected, onClick = { onPick(app?.packageName ?: EVERY_APP) }, modifier = Modifier.weight(1f)) {
+                    WhoTile(
+                        selected = selected,
+                        onClick = { onPick(app?.packageName ?: EVERY_APP) },
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        look = APP_TILE,
+                    ) {
                         if (app != null) {
-                            AppIcon(app.icon, app.label, size = 36.dp)
+                            AppIcon(app.icon, app.label, size = 44.dp)
                         } else {
-                            Icon(OkIcons.Grid, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(36.dp))
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(AppTheme.colors.card),
+                            ) {
+                                val ink = ChildColor.VIOLET.ink(AppTheme.colors.dark)
+                                Icon(OkIcons.Grid, contentDescription = null, tint = ink, modifier = Modifier.size(26.dp))
+                            }
                         }
                         Text(
                             app?.label ?: str(R.string.p_every_app),
-                            style = OkType.label,
+                            style = OkType.label.copy(
+                                fontSize = 15.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.02).em,
+                            ),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 6.dp),
+                            modifier = Modifier.padding(top = 5.dp),
                         )
                         val line = if (app != null) leftLine(app) else str(R.string.p_x_min_each, minutes)
                         if (line.isNotEmpty()) {
                             Text(
                                 line,
-                                style = OkType.small,
-                                color = if (app?.leftMinutes == 0) AppTheme.colors.destructive else AppTheme.colors.secondaryLabel,
+                                style = OkType.body.copy(fontSize = 14.5.sp, lineHeight = 17.5.sp),
+                                color = AppTheme.colors.secondaryLabel,
                                 maxLines = 1,
+                                modifier = Modifier.padding(top = 2.dp),
                             )
                         }
                     }
@@ -393,29 +416,45 @@ private fun AppChoices(apps: List<TimedApp>, chosen: List<TimedApp>, minutes: In
     }
 }
 
+/** The space between a sheet's parts: closer once the faces take more than one row's worth of room. */
+private fun sheetGap(children: Int): Dp = if (children > 2) 11.dp else 16.dp
+
 /** A question above a row of choices: "How long?". */
 @Composable
-private fun SheetLabel(text: String) {
-    Text(text, style = OkType.label, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = 10.dp))
+private fun SheetLabel(text: String, children: Int) {
+    val roomy = children <= 2
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier
+            .padding(top = if (roomy) 2.dp else 0.dp, bottom = sheetGap(children))
+            .heightIn(min = if (roomy) 34.dp else 28.dp),
+    ) {
+        Text(
+            text,
+            style = OkType.sheetTitle.copy(fontSize = 17.5.sp, lineHeight = 22.sp, letterSpacing = (-0.028).em),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
 }
 
 /** One of a few answers side by side: white with an edge, filled blue when chosen. */
 @Composable
 internal fun PickButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(18.dp)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .heightIn(min = 54.dp)
+            .heightIn(min = 56.dp)
             .clip(shape)
             .background(if (selected) AppTheme.colors.primary else AppTheme.colors.card)
-            .border(1.dp, if (selected) AppTheme.colors.primary else AppTheme.colors.separator, shape)
+            .border(1.5.dp, if (selected) AppTheme.colors.primary else AppTheme.colors.strongLine, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
     ) {
         Text(
             label,
-            style = OkType.label,
+            style = OkType.label.copy(fontSize = 17.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.008).em),
             color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
@@ -440,18 +479,64 @@ internal fun DeviceRow(phones: List<HomePhone>, choice: String, all: Boolean, on
     }
 }
 
+/** A line of plain words in a sheet, with [below] under it. */
 @Composable
-private fun SheetNote(text: String) {
-    Text(text, style = OkType.small, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = 10.dp, bottom = 16.dp))
+private fun SheetNote(text: String, below: Dp) {
+    Text(text, style = OkType.body, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(bottom = below))
 }
 
 private const val HOUR_MINUTES = 60
 
+/** How a row of faces is drawn, by how many tiles it holds. */
+internal class TileLook(
+    val corner: Dp,
+    val face: Dp,
+    val top: Dp,
+    val side: Dp,
+    val bottom: Dp,
+    /** Between the face and the name. */
+    val gap: Dp,
+    val text: Float,
+    /** Between two tiles. */
+    val between: Dp,
+    /** The face sits beside the name instead of over it. */
+    val sideways: Boolean = false,
+)
+
+/** One or two children: large tiles, and "Both" with the two faces together. */
+private val TILE_BIG = TileLook(24.dp, 62.dp, top = 13.dp, side = 4.dp, bottom = 12.dp, gap = 7.dp, text = 17f, between = 9.dp)
+private val TILE_FOUR = TileLook(22.dp, 52.dp, top = 11.dp, side = 2.dp, bottom = 10.dp, gap = 6.dp, text = 15.5f, between = 8.dp)
+private val TILE_FIVE = TileLook(20.dp, 48.dp, top = 11.dp, side = 2.dp, bottom = 10.dp, gap = 6.dp, text = 14.5f, between = 6.dp)
+private val TILE_SIX =
+    TileLook(21.dp, 42.dp, top = 10.dp, side = 9.dp, bottom = 10.dp, gap = 7.dp, text = 14.5f, between = 8.dp, sideways = true)
+private val TILE_MORE = TileLook(22.dp, 46.dp, top = 8.dp, side = 2.dp, bottom = 8.dp, gap = 4.dp, text = 15.5f, between = 8.dp)
+
+/** An app to give time for. */
+private val APP_TILE = TileLook(22.dp, 44.dp, top = 11.dp, side = 4.dp, bottom = 10.dp, gap = 0.dp, text = 15f, between = 9.dp)
+
+/** The look of [tiles] faces in one sheet; [big] while the family has no more than two children. */
+internal fun tileLook(tiles: Int, big: Boolean): TileLook = when {
+    big -> TILE_BIG
+    tiles <= WHO_ROW_MAX -> TILE_FOUR
+    tiles == WHO_ROW_MAX + 1 -> TILE_FIVE
+    tiles == WHO_ROW_MAX + 2 -> TILE_SIX
+    else -> TILE_MORE
+}
+
+/** How many columns [tiles] faces share: up to four, five in one row, six in two rows of three. */
+internal fun whoColumns(tiles: Int, most: Int): Int = when {
+    tiles <= most -> tiles
+    most == WHO_ROW_MAX && tiles == WHO_ROW_MAX + 1 -> tiles
+    tiles == WHO_ROW_MAX + 2 -> PER_ROW
+    else -> most
+}
+
 /**
- * Faces to choose from, in equal tiles and full rows: up to four side by side
- * (three when a name is long), more share out over the rows. "Everyone" comes
- * last, drawn as the children's faces overlapping. With [several], a tap adds
- * or takes away one child; otherwise it chooses that child alone.
+ * Faces to choose from, in equal tiles and full rows. Two children have large
+ * tiles with "Both" last, drawn as their faces overlapping. Three or more have
+ * "Everyone" first, which is wider when that fills the last row. With
+ * [several], a tap adds or takes away one child and each tile shows a tick;
+ * otherwise it chooses that child alone.
  */
 @Composable
 internal fun WhoRow(
@@ -459,15 +544,29 @@ internal fun WhoRow(
     chosen: Set<String>,
     everyone: Boolean,
     several: Boolean = false,
+    onEveryone: () -> Unit = {},
     onChoose: (Set<String>) -> Unit,
 ) {
-    val tiles = kids + (if (everyone) listOf<HomeKid?>(null) else emptyList())
-    val rows = fullRows(tiles, tilesPerRow(kids.map { it.name }, WHO_ROW_MAX))
+    val big = kids.size <= 2
     val all = kids.map { it.key }.toSet()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val tiles: List<HomeKid?> = when {
+        !everyone -> kids
+        big -> kids + null
+        else -> listOf<HomeKid?>(null) + kids
+    }
+    val look = tileLook(tiles.size, big)
+    val columns = whoColumns(tiles.size, tilesPerRow(kids.map { it.name }, WHO_ROW_MAX))
+    // "Everyone" takes the room left in a last row that would not be full.
+    val spare = (columns - tiles.size % columns) % columns
+    val wide = if (everyone && !big && spare == 1) 2 else 1
+    val rows = if (wide > 1) {
+        listOf(tiles.take(columns - 1)) + tiles.drop(columns - 1).chunked(columns)
+    } else {
+        fullRows(tiles, columns)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(look.between)) {
         rows.forEach { row ->
-            val face = if (row.size > PER_ROW) 44.dp else 56.dp
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(look.between)) {
                 row.forEach { kid ->
                     val selected = when {
                         kid == null -> chosen == all
@@ -475,6 +574,7 @@ internal fun WhoRow(
                         else -> chosen == setOf(kid.key)
                     }
                     val tap = {
+                        if (kid == null) onEveryone()
                         onChoose(
                             when {
                                 kid == null -> all
@@ -485,16 +585,22 @@ internal fun WhoRow(
                             },
                         )
                     }
-                    WhoTile(selected, tap, Modifier.weight(1f).fillMaxHeight(), several = several && kid != null) {
-                        if (kid != null) ChildFace(kid.name, kid.key, size = face) else FacesTogether(kids, face)
+                    val weight = if (kid == null) wide.toFloat() else 1f
+                    WhoTile(selected, tap, Modifier.weight(weight).fillMaxHeight(), several = several && kid != null, look = look) {
+                        when {
+                            kid != null -> ChildFace(kid.name, kid.key, size = look.face)
+                            big -> FacesTogether(kids)
+                            else -> EveryoneMark(look.face)
+                        }
                         // A name is never cut: a long one is set smaller and may take a second line.
-                        val name = kid?.name ?: str(R.string.p_everyone)
+                        val name = kid?.name ?: if (big) str(R.string.px_both) else str(R.string.p_everyone)
+                        val size = if (isLongName(name)) LONG_NAME_TEXT else look.text
                         Text(
                             name,
-                            style = if (isLongName(name)) OkType.label.copy(fontSize = 13.sp, lineHeight = 16.sp) else OkType.label,
+                            style = OkType.sheetTitle.copy(fontSize = size.sp, lineHeight = (size * NAME_LINE).sp),
                             color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 8.dp),
+                            textAlign = if (look.sideways) TextAlign.Start else TextAlign.Center,
+                            modifier = if (look.sideways) Modifier.padding(start = look.gap) else Modifier.padding(top = look.gap),
                         )
                     }
                 }
@@ -503,66 +609,101 @@ internal fun WhoRow(
     }
 }
 
-/** "Choose more than one" under the faces, for a family of three or more: with two, "Everyone" already says it. */
+/** "Choose more than one" under the faces, for a family of three or more: with two, "Both" already says it. */
 @Composable
-private fun SeveralSwitch(kids: List<HomeKid>, several: Boolean, onChange: (Boolean) -> Unit) {
-    if (kids.size < SEVERAL_FROM) return
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .padding(top = 6.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .toggleable(value = several, role = Role.Checkbox, onValueChange = onChange)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 6.dp),
-    ) {
+private fun SeveralLink(kids: List<HomeKid>, several: Boolean, onChoose: () -> Unit) {
+    if (kids.size < SEVERAL_FROM || several) return
+    Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(22.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(if (several) AppTheme.colors.primary else Color.Transparent)
-                .border(1.5.dp, if (several) AppTheme.colors.primary else AppTheme.colors.separator, RoundedCornerShape(7.dp)),
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(role = Role.Button, onClick = onChoose)
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 10.dp),
         ) {
-            if (several) Icon(OkIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+            Text(
+                str(R.string.p_choose_more_than_one),
+                style = OkType.label.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.008).em),
+                color = AppTheme.colors.accent,
+            )
         }
-        Text(
-            str(R.string.p_choose_more_than_one),
-            style = OkType.label,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 10.dp),
-        )
     }
 }
 
-/** One person to choose: soft grey, and pale blue with a blue edge when chosen. */
+/** One person or app to choose: soft grey, and pale blue with a blue edge when chosen. */
 @Composable
 private fun WhoTile(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     several: Boolean = false,
+    look: TileLook = TILE_BIG,
     content: @Composable () -> Unit,
 ) {
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = modifier
-            .heightIn(min = WHO_TILE_HEIGHT)
+    val shape = RoundedCornerShape(look.corner)
+    Box(modifier) {
+        val tile = Modifier
+            .fillMaxWidth()
+            .fillMaxHeight()
             .clip(shape)
             .background(if (selected) AppTheme.colors.selected else AppTheme.colors.soft)
-            .then(if (selected) Modifier.border(2.dp, AppTheme.colors.primary, shape) else Modifier)
+            .then(if (selected) Modifier.border(3.dp, AppTheme.colors.primary, shape) else Modifier)
             .selectable(selected = selected, role = if (several) Role.Checkbox else Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-    ) { content() }
+        if (look.sideways) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = tile.heightIn(min = 62.dp).padding(start = look.side, end = 4.dp),
+            ) { content() }
+        } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = tile.padding(start = look.side, end = look.side, top = look.top, bottom = look.bottom),
+            ) { content() }
+        }
+        if (several) {
+            val out = look.between < 8.dp || look.sideways
+            TickMark(selected, Modifier.align(Alignment.TopEnd).offset(x = if (out) 3.dp else (-7).dp, y = if (out) (-5).dp else 7.dp))
+        }
+    }
 }
 
-/** "Everyone": the first two children's faces, the second half over the first. */
+/** The round tick on a tile while several children can be chosen. */
 @Composable
-private fun FacesTogether(kids: List<HomeKid>, face: Dp) {
-    Row(horizontalArrangement = Arrangement.spacedBy(-face / 3)) {
-        kids.take(2).forEach { ChildFace(it.name, it.key, size = face) }
+private fun TickMark(on: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(24.dp)
+            .clip(CircleShape)
+            .background(AppTheme.colors.card)
+            .padding(if (on) 2.dp else 0.dp)
+            .clip(CircleShape)
+            .background(if (on) AppTheme.colors.primary else AppTheme.colors.card)
+            .then(if (on) Modifier else Modifier.border(2.dp, AppTheme.colors.strongLine, CircleShape)),
+    ) {
+        if (on) Icon(OkIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+    }
+}
+
+/** "Both": the two children's faces, the second half over the first. */
+@Composable
+private fun FacesTogether(kids: List<HomeKid>) {
+    Row(Modifier.padding(vertical = 1.dp), horizontalArrangement = Arrangement.spacedBy((-27).dp)) {
+        kids.take(2).forEachIndexed { i, kid ->
+            // The second face has an edge in the card's colour, so the two read apart.
+            val edge = if (i == 0) Color.Transparent else AppTheme.colors.card
+            Box(Modifier.clip(CircleShape).background(edge).padding(3.dp)) { ChildFace(kid.name, kid.key, size = 54.dp) }
+        }
+    }
+}
+
+/** "Everyone" in a larger family: one dark round mark, not a crowd of faces. */
+@Composable
+private fun EveryoneMark(size: Dp) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(size).clip(CircleShape).background(EVERYONE_FILL)) {
+        Icon(OkIcons.Users, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * EVERYONE_ICON))
     }
 }
 
@@ -570,17 +711,23 @@ private fun FacesTogether(kids: List<HomeKid>, face: Dp) {
 @Composable
 private fun ReadyMessage(text: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
+    val ink = MaterialTheme.colorScheme.onSurface
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .clip(shape)
-            .background(if (chosen) AppTheme.colors.selected else AppTheme.colors.card)
-            .border(if (chosen) 2.dp else 1.dp, if (chosen) AppTheme.colors.primary else AppTheme.colors.separator, shape)
+            .background(if (chosen) ink else AppTheme.colors.card)
+            .border(1.5.dp, if (chosen) ink else AppTheme.colors.strongLine, shape)
             .selectable(selected = chosen, role = Role.Checkbox, onClick = onClick)
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
-        Text(text, style = OkType.label.copy(fontSize = 14.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        Text(
+            text,
+            style = OkType.label.copy(fontSize = 15.5.sp, lineHeight = 18.5.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.008).em),
+            color = if (chosen) AppTheme.colors.card else ink,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -593,6 +740,9 @@ internal val RING_MESSAGES = listOf(str(R.string.p_where_are_you), str(R.string.
 private val KeysSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
 
 private const val WHO_ROW_MAX = 4
-private val WHO_TILE_HEIGHT = 112.dp
 private const val PER_ROW = 3
 private const val SEVERAL_FROM = 3
+private const val LONG_NAME_TEXT = 13f
+private const val NAME_LINE = 1.2f
+private const val EVERYONE_ICON = 0.52f
+private val EVERYONE_FILL = Color(0xFF14213D)

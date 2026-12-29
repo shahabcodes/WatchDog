@@ -2,16 +2,22 @@ package com.shahaabapps.watchdog.feature.overview
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.GuardianHeader
@@ -25,8 +31,8 @@ import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 
 /**
- * The child's phone in detail: battery, temperature, location health, tracking
- * mode and Shield's permissions. Moved off the dashboard, which they made about
+ * The child's phone in detail: battery and temperature side by side, the day's
+ * battery as a line, location, what Okiddo Kids may do and what could switch it off. Moved off the dashboard, which they made about
  * seven screens long. Reached from the dashboard's phone row.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,47 +57,48 @@ fun PhoneScreen(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.xl,
+                start = Spacing.lg, end = Spacing.lg, top = 6.dp, bottom = 48.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             item(key = "battery") {
-                Box(Modifier.tourTarget("phone.battery")) { DashSection(str(R.string.p_battery)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).tourTarget("phone.battery"),
+                ) {
+                    val tile = Modifier.weight(1f).fillMaxHeight()
                     BatteryCard(
                         percentNow = state.batteryPercent,
                         charging = state.charging,
                         drainPerHour = state.batteryDrainPerHour,
                         stats = state.batteryStats,
+                        modifier = tile,
                     )
-                } }
-            }
-            if (state.temperatureTenthsC > 0 || state.batteryStats?.hourly?.any { it.tempTenthsC > 0 } == true) {
-                item(key = "temperature") {
-                    DashSection(str(R.string.p_temperature)) {
-                        TemperatureCard(currentTenthsC = state.temperatureTenthsC, stats = state.batteryStats)
-                    }
+                    TemperatureCard(currentTenthsC = state.temperatureTenthsC, stats = state.batteryStats, modifier = tile)
                 }
             }
+            state.batteryStats?.hourly?.takeIf { it.size > 1 }?.let { hourly ->
+                item(key = "chart") { BatteryChart(hourly) }
+            }
             item(key = "location") {
-                Box(Modifier.tourTarget("phone.location")) { DashSection(str(R.string.p_location_health)) {
-                    LocationHealthCard(
+                PhoneSection(str(R.string.p_location), Modifier.tourTarget("phone.location")) {
+                    LocationHealthNotes(
                         online = state.online,
                         lastSeenMillis = state.lastSeenMillis,
                         locationTimestampMillis = loc?.timestampMillis ?: 0L,
                         perms = state.permissions,
                         status = locStatus,
-                        permissionsShownBelow = state.permissions != null,
                     )
-                } }
-            }
-            item(key = "tracking") {
-                Box(Modifier.tourTarget("phone.tracking")) { DashSection(str(R.string.p_location_tracking)) {
-                    TrackingCard(mode = trackingMode, onSelect = { viewModel.setTrackingMode(it) })
-                } }
+                    TrackingCard(
+                        mode = trackingMode,
+                        onSelect = { viewModel.setTrackingMode(it) },
+                        modifier = Modifier.padding(top = 4.dp).tourTarget("phone.tracking"),
+                    )
+                }
             }
             state.permissions?.let { perms ->
                 item(key = "permissions") {
-                    Box(Modifier.tourTarget("phone.permissions")) { DashSection(str(R.string.p_permissions)) {
+                    PhoneSection(str(R.string.px_what_okiddo_kids_may_do_on_it), Modifier.tourTarget("phone.permissions")) {
                         PermissionsCard(
                             perms,
                             // Shield no longer needs file access for the install guard.
@@ -100,7 +107,10 @@ fun PhoneScreen(
                             childName = state.childName,
                             onRequest = { viewModel.requestPermission(it) },
                         )
-                    } }
+                    }
+                }
+                item(key = "risks") {
+                    PhoneSection(str(R.string.px_things_that_could_switch_it_off)) { RisksCard(perms) }
                 }
             }
         }

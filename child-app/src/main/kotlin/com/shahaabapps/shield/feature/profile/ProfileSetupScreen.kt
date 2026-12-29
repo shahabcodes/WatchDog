@@ -11,18 +11,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,13 +43,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.OkField
-import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -95,78 +96,86 @@ fun ProfileSetupScreen(
             .fillMaxSize()
             .background(AppTheme.colors.groupedBackground)
             .systemBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
+            .padding(start = Spacing.lg, end = Spacing.lg, top = 18.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text(
-            str(R.string.k_who_is_this_phone_for),
-            style = OkType.pageTitle,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.semantics { heading() },
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(Shapes.tile)
-                .clickable(role = Role.Button) {
-                    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }
-                .padding(vertical = Spacing.xs),
+        // The questions scroll; the two buttons stay at the bottom of the page.
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            Box(
-                modifier = Modifier.size(84.dp).clip(CircleShape).background(AppTheme.colors.selected),
-                contentAlignment = Alignment.Center,
+            Text(
+                str(R.string.k_who_is_this_phone_for),
+                style = OkType.headline.copy(fontSize = 28.sp),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { heading() },
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(Shapes.tile)
+                    .clickable(role = Role.Button) {
+                        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
             ) {
                 if (state.photoUrl != null) {
                     AsyncImage(
                         model = state.photoUrl,
                         contentDescription = str(R.string.k_profile_photo),
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.size(FACE).clip(CircleShape).background(AppTheme.colors.selected),
                     )
                 } else {
+                    // Until a photo is chosen: the character every child starts with, on its blue.
+                    ChildFace(name = state.name, childKey = "", size = FACE)
+                }
+                Text(
+                    text = if (state.isUploadingPhoto) str(R.string.k_uploading) else str(R.string.k_tap_to_add_a_photo),
+                    style = OkType.label,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(start = Spacing.md),
+                )
+            }
+
+            OkField(str(R.string.k_first_name), state.name, viewModel::onNameChange)
+
+            // Drawn like the field above it, with a calendar at its end.
+            val formatter = remember { SimpleDateFormat("MMMM d, yyyy", Locale.getDefault()) }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(str(R.string.k_date_of_birth), style = OkType.small, color = MaterialTheme.colorScheme.onSurface)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 54.dp)
+                        .clip(Shapes.field)
+                        .background(AppTheme.colors.card)
+                        .border(BorderStroke(1.5.dp, AppTheme.colors.separator), Shapes.field)
+                        .clickable(role = Role.Button) { showDatePicker = true }
+                        .padding(horizontal = 16.dp),
+                ) {
+                    val chosen = state.dateOfBirthMillis
+                    Text(
+                        text = chosen?.let { formatter.format(Date(it)) } ?: str(R.string.k_choose_a_date),
+                        style = OkType.body,
+                        color = if (chosen == null) AppTheme.colors.secondaryLabel else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
                     Icon(
-                        imageVector = Icons.Default.Person,
+                        OkIcons.Calendar,
                         contentDescription = null,
-                        tint = AppTheme.colors.accent,
-                        modifier = Modifier.size(48.dp),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
-            Text(
-                text = if (state.isUploadingPhoto) str(R.string.k_uploading) else str(R.string.k_tap_to_add_a_photo),
-                style = OkType.label,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(start = Spacing.md),
-            )
+
+            if (state.errorMessage != null) {
+                Text(text = state.errorMessage!!, color = AppTheme.colors.destructive, style = OkType.small)
+            }
         }
 
-        OkField(str(R.string.k_first_name), state.name, viewModel::onNameChange)
-
-        val formatter = remember { SimpleDateFormat("MMMM d, yyyy", Locale.getDefault()) }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(str(R.string.k_date_of_birth), style = OkType.small, color = MaterialTheme.colorScheme.onSurface)
-            Text(
-                text = state.dateOfBirthMillis?.let { formatter.format(Date(it)) } ?: str(R.string.k_choose_a_date),
-                style = OkType.body,
-                color = if (state.dateOfBirthMillis == null) AppTheme.colors.secondaryLabel else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(Shapes.field)
-                    .background(AppTheme.colors.card)
-                    .border(BorderStroke(1.5.dp, AppTheme.colors.separator), Shapes.field)
-                    .clickable(role = Role.Button) { showDatePicker = true }
-                    .padding(16.dp),
-            )
-        }
-
-        if (state.errorMessage != null) {
-            Text(text = state.errorMessage!!, color = AppTheme.colors.destructive, style = OkType.small)
-        }
-
-        Spacer(Modifier.height(Spacing.sm))
         CupertinoPrimaryButton(
             text = if (state.isSaving) str(R.string.k_saving) else str(R.string.k_t_continue),
             onClick = { viewModel.save(onSaved) },
@@ -174,8 +183,23 @@ fun ProfileSetupScreen(
         )
 
         // A phone that was set up before: skip the name and date. The parent brings
-        // the rules back and the first details return by themselves.
-        OkSoftButton(str(R.string.k_this_phone_was_here_before), onClick = { viewModel.beginReconnect(onSaved) }, enabled = !state.isSaving)
+        // the rules back and the first details return by themselves. Plain words, no fill.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .clickable(enabled = !state.isSaving, role = Role.Button) { viewModel.beginReconnect(onSaved) }
+                .padding(horizontal = 20.dp),
+        ) {
+            Text(
+                str(R.string.k_this_phone_was_here_before),
+                style = OkType.button.copy(fontSize = 17.sp),
+                color = AppTheme.colors.secondaryLabel,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 
     if (showDatePicker) {
@@ -198,3 +222,5 @@ fun ProfileSetupScreen(
         }
     }
 }
+
+private val FACE = 92.dp

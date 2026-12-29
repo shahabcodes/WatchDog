@@ -1,12 +1,9 @@
 package com.shahaabapps.shield.feature.kid
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -18,21 +15,25 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.shahaabapps.core.ui.components.AppIcon
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.ChildCharacter
 import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.LocalChildCharacters
 import com.shahaabapps.core.ui.components.LocalChildPhotos
-import com.shahaabapps.core.ui.components.OkRoundButton
-import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.ChildColor
@@ -40,12 +41,11 @@ import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.shield.R
-import com.shahaabapps.shield.ui.isAppDark
 import kotlin.math.absoluteValue
 
-// The top of the child's Home: their character on their colour, then how long they can play.
+// The top of the child's Home: their character on a sunny sky, then how long they can play.
 
-private const val HOME_APPS = 4
+private const val HOME_APPS = 8
 private const val MORNING = 5
 private const val NOON = 12
 private const val EVENING = 17
@@ -110,118 +110,136 @@ internal fun homeAppLine(app: KidApp, nowMillis: Long): String {
 /** Who the top of Home shows: the photo a parent chose, else the character the child picked. */
 internal class KidLook(val childId: String, val character: ChildCharacter, val photo: ImageBitmap?)
 
-/** The child's character (or the photo a parent chose) on their colour, under a greeting. Tapping it changes the character. */
+/**
+ * The child's character (or the photo a parent chose) on a sunny sky, under a greeting; a night sky
+ * when [night]. Tapping the character changes it.
+ */
 @Composable
-internal fun KidHero(greeting: String, look: KidLook, onChangePicture: () -> Unit, modifier: Modifier = Modifier) {
+internal fun KidHero(greeting: String, look: KidLook, onChangePicture: () -> Unit, modifier: Modifier = Modifier, night: Boolean = false) {
     val childId = look.childId
     val photo = look.photo
-    val color = kidColorOf(childId)
+    val ring1 = Color.White.copy(alpha = if (night) NIGHT_RING_1 else SUN_RING_1)
+    val ring2 = Color.White.copy(alpha = if (night) NIGHT_RING_2 else SUN_RING_2)
     Box(
         modifier
             .fillMaxWidth()
             .height(HERO_HEIGHT)
-            .background(color.brush(isAppDark)),
+            .drawBehind {
+                drawRect(skyBrush(night, size.height))
+                val centre = Offset(size.width / 2, RING_CENTRE.toPx())
+                drawCircle(ring1, RING_1.toPx(), centre)
+                drawCircle(ring2, RING_2.toPx(), centre)
+            },
     ) {
         Text(
             greeting,
-            style = OkType.sheetTitle,
-            color = color.ink(isAppDark),
+            fontSize = 26.sp,
+            lineHeight = 29.sp,
+            fontWeight = OkWeight.Title,
+            color = if (night) Color.White else SUN_INK,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.statusBarsPadding().padding(start = 20.dp, end = 74.dp, top = 14.dp).semantics { heading() },
+            modifier = Modifier.statusBarsPadding().padding(start = 22.dp, end = 22.dp, top = 10.dp).semantics { heading() },
         )
         CompositionLocalProvider(
             LocalChildPhotos provides (photo?.let { mapOf(childId to it) } ?: emptyMap()),
             LocalChildCharacters provides mapOf(childId to look.character),
         ) {
+            // The character stands behind the sheet's top edge; a photo sits clear of it.
             ChildFigure(
                 childKey = childId,
                 width = FIGURE_WIDTH,
                 fade = false,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = SHEET_LIFT)
+                    .padding(bottom = if (photo != null) PHOTO_LIFT else 0.dp)
                     .clickable(role = Role.Button, onClickLabel = str(R.string.k_change_my_picture), onClick = onChangePicture)
                     .semantics { contentDescription = str(R.string.k_my_picture) },
             )
         }
-        OkRoundButton(
-            OkIcons.Edit,
-            str(R.string.k_change_my_picture),
-            onChangePicture,
-            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 14.dp, top = 6.dp),
-        )
     }
 }
 
-internal val HERO_HEIGHT = 330.dp
-internal val SHEET_LIFT = 26.dp
-private val FIGURE_WIDTH = 230.dp
+internal val HERO_HEIGHT = 404.dp
+internal val SHEET_LIFT = 38.dp
+private val FIGURE_WIDTH = 310.dp
+private val PHOTO_LIFT = 76.dp
+private val RING_CENTRE = 260.dp
+private val RING_1 = 200.dp
+private val RING_2 = 140.dp
+private val SUN_INK = Color(0xFF14213D)
+private val SUN_TOP = Color(0xFFFFDD73)
+private val SUN_MID = Color(0xFFFFC23D)
+private val SUN_END = Color(0xFFFFB92E)
+private val NIGHT_TOP = Color(0xFF101B38)
+private val NIGHT_MID = Color(0xFF23386F)
+private val NIGHT_END = Color(0xFF3E5CB0)
+private const val SUN_MID_AT = 0.7f
+private const val NIGHT_MID_AT = 0.6f
+private const val SKY_SLANT = 0.36f
+
+/** The sky runs down and a little to the side, as the design's 160 degree gradient does. */
+private fun skyBrush(night: Boolean, height: Float): Brush {
+    val end = Offset(height * SKY_SLANT, height)
+    return if (night) {
+        Brush.linearGradient(0f to NIGHT_TOP, NIGHT_MID_AT to NIGHT_MID, 1f to NIGHT_END, start = Offset.Zero, end = end)
+    } else {
+        Brush.linearGradient(0f to SUN_TOP, SUN_MID_AT to SUN_MID, 1f to SUN_END, start = Offset.Zero, end = end)
+    }
+}
+private const val SUN_RING_1 = 0.24f
+private const val SUN_RING_2 = 0.28f
+private const val NIGHT_RING_1 = 0.08f
+private const val NIGHT_RING_2 = 0.1f
 
 /** "You can play for" and the time left, centred. */
 @Composable
 internal fun PlayTimeBlock(time: PlayTime, modifier: Modifier = Modifier) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxWidth()) {
-        Text(time.headline, style = OkType.body, color = kidColors.muted, textAlign = TextAlign.Center)
-        time.big?.let { Text(it, style = OkType.bigNumber, color = kidColors.ink) }
-        time.sub?.let { Text(it, style = OkType.small, color = kidColors.muted, textAlign = TextAlign.Center) }
+        Text(
+            time.headline,
+            fontSize = 17.sp,
+            lineHeight = 23.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = kidColors.muted,
+            textAlign = TextAlign.Center,
+        )
+        time.big?.let { Text(it, style = OkType.bigNumber, letterSpacing = BIG_TIGHT, color = kidColors.ink) }
+        time.sub?.let {
+            Text(it, style = OkType.body, color = kidColors.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+        }
     }
 }
 
-/** "My apps" with a link to every rule, then up to four apps and what is left of each. */
+private val BIG_TIGHT = (-0.05).em
+
+/** "My apps" with a link to every rule, then up to eight apps and what is left of each. */
 @Composable
 internal fun HomeApps(apps: List<KidApp>, nowMillis: Long, onAllApps: () -> Unit, onRules: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                str(R.string.k_my_apps),
-                style = OkType.label,
-                fontWeight = OkWeight.Title,
-                color = kidColors.ink,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
+        KidLabel(str(R.string.k_my_apps), size = 20.sp) {
             Text(
                 str(R.string.k_all_my_rules),
-                style = OkType.small,
-                fontWeight = OkWeight.Label,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
                 color = kidColors.accent,
                 modifier = Modifier
                     .clip(Shapes.card)
                     .clickable(role = Role.Button, onClick = onRules)
                     .heightIn(min = 48.dp)
-                    .padding(horizontal = 8.dp, vertical = 14.dp),
+                    .padding(horizontal = 2.dp, vertical = 14.dp),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            apps.forEach { app ->
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(Shapes.tile)
-                        .clickable(role = Role.Button, onClickLabel = str(R.string.k_see_my_apps), onClick = onAllApps)
-                        .padding(vertical = 6.dp),
-                ) {
-                    AppIcon(base64 = app.iconBase64, label = app.label, size = 52.dp)
-                    Text(
-                        app.label,
-                        style = OkType.small,
-                        fontWeight = OkWeight.Label,
-                        color = kidColors.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                    Text(
-                        homeAppLine(app, nowMillis),
-                        style = OkType.small,
-                        color = kidColors.muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            repeat(HOME_APPS - apps.size) { Spacer(Modifier.weight(1f)) }
+        KidTileGrid(apps) { app, tile ->
+            KidAppTile(
+                label = app.label,
+                iconBase64 = app.iconBase64,
+                line = homeAppLine(app, nowMillis),
+                modifier = tile,
+                dim = app.blocked && app.allowedUntilMillis <= nowMillis,
+                onClickLabel = str(R.string.k_see_my_apps),
+                onClick = onAllApps,
+            )
         }
     }
 }

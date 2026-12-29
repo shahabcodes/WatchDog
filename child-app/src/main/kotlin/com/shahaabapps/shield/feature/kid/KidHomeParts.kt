@@ -7,16 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -38,10 +33,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.FocusWindow
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.profile.ProfileViewModel
 import com.shahaabapps.shield.minuteOfDay
+import com.shahaabapps.shield.ui.isAppDark
 import java.time.LocalDateTime
 
 // Smaller pieces of the child's Home tab.
@@ -49,26 +47,37 @@ import java.time.LocalDateTime
 // Kid tabs follow Shield's Appearance setting (light or dark), see KidColors.
 private val CARD: Color @Composable get() = kidColors.card
 private val NAVY: Color @Composable get() = kidColors.ink
-private val NAVY2: Color @Composable get() = kidColors.accent
 private val GOLD = KidGold
 private val MUTED: Color @Composable get() = kidColors.muted
-private val CHIP: Color @Composable get() = kidColors.chip
 private val TRACK: Color @Composable get() = kidColors.track
 
 /** The parent answered the last ask "Not now": say so kindly, and that asking again is fine. */
 @Composable
-internal fun NotNowNote(what: String) {
+internal fun NotNowNote() {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CHIP).padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(KidHues.Coral.bg)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        Icon(Icons.Filled.Schedule, contentDescription = null, tint = NAVY2, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(10.dp))
+        KidIconBox(OkIcons.Heart, KidHues.Coral, fill = Color.White.copy(alpha = if (isAppDark) NOTE_ICON_DARK else NOTE_ICON_LIGHT))
         Column {
-            Text(str(R.string.k_not_right_now), color = NAVY, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text(str(R.string.k_your_parent_said_not_now_when_you, what), color = MUTED, fontSize = 13.sp)
+            Text(str(R.string.k_not_right_now), color = NAVY, fontWeight = OkWeight.Title, fontSize = 16.sp)
+            Text(str(R.string.kz_they_answered), color = MUTED, fontSize = 14.5.sp, lineHeight = 19.sp)
         }
     }
+}
+
+private const val NOTE_ICON_LIGHT = 0.7f
+private const val NOTE_ICON_DARK = 0.12f
+
+/** Whether bedtime is on right now: Home turns to its night sky. */
+internal fun bedtimeNow(focus: FocusSettings): Boolean {
+    val now = LocalDateTime.now()
+    return focus.bedtime.activeAt(minuteOfDay(now.hour, now.minute), now.dayOfWeek.value)
 }
 
 @Composable

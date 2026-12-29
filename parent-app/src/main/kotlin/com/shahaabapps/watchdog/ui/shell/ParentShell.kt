@@ -128,32 +128,41 @@ fun ParentShell(
     }
 
     if (justConnected) {
+        // The shell's own colours and characters are set further down: this page is drawn before them.
+        val family = remember(children) { groupKids(children) }
+        val connectedKey = (family.firstOrNull { connectedChildId in it.phoneIds } ?: family.lastOrNull())?.key
         LighthouseType {
-            ConnectedChildScreen(
-                childName = (children.firstOrNull { it.childId == connectedChildId } ?: children.firstOrNull())?.profile?.name,
-                // Like "Later, go home" it declines the tour; Quick setup opens on the child's Rules.
-                onRules = {
-                    guidePrefs.markSeen()
-                    guidePrefs.markWalkthroughSeen()
-                    pendingRules = connectedChildId ?: children.firstOrNull()?.childId
-                    justConnected = false; sawEmpty = false
-                    viewModel.clearLinkState()
-                },
-                // "Later, go home" declines the tour, so it doesn't auto-start.
-                onContinue = {
-                    guidePrefs.markSeen()
-                    guidePrefs.markWalkthroughSeen()
-                    justConnected = false; sawEmpty = false
-                    sawEmpty = false
-                    viewModel.clearLinkState()
-                },
-                onTour = {
-                    pendingTour = true
-                    justConnected = false; sawEmpty = false
-                    sawEmpty = false
-                    viewModel.clearLinkState()
-                },
-            )
+            CompositionLocalProvider(
+                LocalChildColors provides family.mapIndexed { i, kid -> kid.key to ChildColor.at(i) }.toMap(),
+                LocalChildCharacters provides family.mapIndexed { i, kid -> kid.key to ChildCharacter.at(i) }.toMap(),
+            ) {
+                ConnectedChildScreen(
+                    childKey = connectedKey,
+                    childName = (children.firstOrNull { it.childId == connectedChildId } ?: children.firstOrNull())?.profile?.name,
+                    // Like "Later, go home" it declines the tour; Quick setup opens on the child's Rules.
+                    onRules = {
+                        guidePrefs.markSeen()
+                        guidePrefs.markWalkthroughSeen()
+                        pendingRules = connectedChildId ?: children.firstOrNull()?.childId
+                        justConnected = false; sawEmpty = false
+                        viewModel.clearLinkState()
+                    },
+                    // "Later, go home" declines the tour, so it doesn't auto-start.
+                    onContinue = {
+                        guidePrefs.markSeen()
+                        guidePrefs.markWalkthroughSeen()
+                        justConnected = false; sawEmpty = false
+                        sawEmpty = false
+                        viewModel.clearLinkState()
+                    },
+                    onTour = {
+                        pendingTour = true
+                        justConnected = false; sawEmpty = false
+                        sawEmpty = false
+                        viewModel.clearLinkState()
+                    },
+                )
+            }
         }
         return
     }

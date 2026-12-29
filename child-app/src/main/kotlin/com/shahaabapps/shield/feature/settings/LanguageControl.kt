@@ -4,35 +4,21 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.shield.MainActivity
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.feature.kid.KidSeg
+import com.shahaabapps.shield.feature.kid.KidSegRow
 import com.shahaabapps.shield.feature.kid.kidColors
 
 /** Auto (the phone's language), English or Arabic. Only the screen opens again: protection keeps running. */
@@ -46,9 +32,10 @@ internal fun LanguageControl() {
         SegmentedChoice(choices, current) { if (it != current) changeLanguage(context, it) }
         Text(
             str(R.string.kl_language_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.padding(top = 8.dp, start = 2.dp),
+            color = kidColors.muted,
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
+            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }
@@ -56,35 +43,9 @@ internal fun LanguageControl() {
 /** One row of segments where exactly one is chosen; the chosen one stands out in both themes. */
 @Composable
 internal fun <T> SegmentedChoice(choices: List<Pair<T, String>>, current: T, onSelect: (T) -> Unit) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(kidColors.track)
-            .padding(3.dp)
-            .selectableGroup(),
-    ) {
+    KidSegRow {
         choices.forEach { (value, label) ->
-            val selected = value == current
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 40.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (selected) kidColors.segment else Color.Transparent)
-                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(value) })
-                    .padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (selected) MaterialTheme.colorScheme.onSurface else AppTheme.colors.secondaryLabel,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            KidSeg(label, value == current, Modifier.weight(1f)) { onSelect(value) }
         }
     }
 }

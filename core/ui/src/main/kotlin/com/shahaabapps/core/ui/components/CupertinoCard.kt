@@ -1,6 +1,5 @@
 package com.shahaabapps.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +13,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 
 /**
- * A rounded, softly elevated content card — friendly, pastel-era styling.
+ * A content card: 26 dp corners, flat on the page.
  */
 @Composable
 fun CupertinoCard(
@@ -26,10 +25,9 @@ fun CupertinoCard(
         shape = RoundedCornerShape(26.dp),
         color = AppTheme.colors.card,
         tonalElevation = 0.dp,
-        // Light: a white card on the pale page needs no edge, only a soft lift.
-        // Dark: no shadow shows, so the thin edge stays.
-        shadowElevation = if (AppTheme.colors.dark) 0.dp else 2.dp,
-        border = if (AppTheme.colors.dark) BorderStroke(1.dp, AppTheme.colors.cardBorder) else null,
+        // Flat in both themes, as the design draws it: white on the pale page in
+        // light, a lighter navy than the page in dark. No edge and no shadow.
+        shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),

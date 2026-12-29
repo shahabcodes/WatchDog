@@ -16,6 +16,21 @@ internal object Palette {
     val SecondaryLabelLight = Color(0xFF5B6780)
     val SeparatorLight = Color(0xFFE7ECF4)
 
+    /** The firmer line: a field's edge, a sheet's handle, a switch that is off. */
+    val StrongLineLight = Color(0xFFCBD5E4)
+    val StrongLineDark = Color(0xFF4A5E92)
+
+    /** The pale blue behind an inner page's header, fading into the page under it. */
+    val WashLight = Color(0xFFE6F0FF)
+    val WashDark = Color(0xFF1B2A52)
+
+    /** A segmented control's track in light mode, and its thumb in dark mode. */
+    val SegmentTrackLight = Color(0xFFE3EAF5)
+    val SegmentThumbDark = Color(0xFF2F56B8)
+
+    /** The second, quieter full-width button in light mode. */
+    val SoftButtonLight = Color(0xFFE9EFF8)
+
     // Neutral surfaces (dark): near-black with cool grey cards, each level a step
     // lighter than the one under it, so cards need no outline. Shield's kid screens
     // (KidColors) use the same values.

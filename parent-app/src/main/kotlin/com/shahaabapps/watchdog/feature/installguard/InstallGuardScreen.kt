@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.installguard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,21 +31,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.InstalledApp
-import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.components.SectionHeader
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.focus.HueGreen
+import com.shahaabapps.watchdog.feature.focus.HueYellow
+import com.shahaabapps.watchdog.feature.focus.ListCard
+import com.shahaabapps.watchdog.feature.focus.RuleDivider
+import com.shahaabapps.watchdog.feature.focus.SwitchRuleRow
 import kotlinx.coroutines.delay
 
 @Composable
@@ -147,34 +156,54 @@ fun InstallGuardContent(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = Spacing.sm, bottom = Spacing.xl),
         ) {
-            item(key = "enable") {
-                CupertinoCard(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm).tourTarget("installs.enable")) {
-                    // Plain words and whose phone; the whole row is the switch, so it's the switch's name.
-                    SwitchRow(
-                        title = guardTitle(childName),
-                        subtitle = str(R.string.p_installs_and_updates_that_dont),
-                        checked = guard.enabled,
-                        onCheckedChange = onEnabled,
+            item(key = "lead") {
+                Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        str(R.string.px_apps_from_anywhere_but_the_play_store),
+                        style = OkType.body.copy(fontSize = 17.sp, lineHeight = 24.sp),
+                        color = AppTheme.colors.secondaryLabel,
                     )
+                    // Whose phone, as the other pages of Rules say it.
+                    childName?.trim()?.ifBlank { null }?.let {
+                        Text(str(R.string.px_for_x, it), style = OkType.body, color = AppTheme.colors.secondaryLabel)
+                    }
                 }
             }
-
-            if (guard.enabled) {
-                item(key = "mode") {
-                    Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
-                        SectionHeader(str(R.string.p_mode), modifier = Modifier.padding(start = Spacing.md, bottom = Spacing.xs))
-                        CupertinoCard(modifier = Modifier.tourTarget("installs.mode")) {
-                            SwitchRow(
-                                title = str(R.string.p_allow_only_the_apps_i_pick),
+            if (!loaded) {
+                // Not read yet: no switch is drawn, so none is shown off before its time.
+                item(key = "loading") { LoadingView(label = str(R.string.p_loading_the_settings)) }
+            }
+            if (loaded) {
+                item(key = "enable") {
+                    ListCard(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
+                        // The whole row is the switch, so its words are the switch's name.
+                        SwitchRuleRow(
+                            icon = OkIcons.Box,
+                            hue = HueYellow,
+                            title = str(R.string.px_check_them_first),
+                            subtitle = str(R.string.p_installs_and_updates_that_dont),
+                            checked = guard.enabled,
+                            onChange = onEnabled,
+                            modifier = Modifier.tourTarget("installs.enable"),
+                        )
+                        if (guard.enabled) {
+                            RuleDivider()
+                            SwitchRuleRow(
+                                icon = OkIcons.Check,
+                                hue = HueGreen,
+                                title = str(R.string.px_only_the_ones_i_pick),
                                 subtitle = if (guard.allowlist) str(R.string.p_every_other_app_from_outside_the)
                                 else str(R.string.p_off_instead_block_only_the_apps_i),
                                 checked = guard.allowlist,
-                                onCheckedChange = onAllowlist,
+                                onChange = onAllowlist,
+                                modifier = Modifier.tourTarget("installs.mode"),
                             )
                         }
                     }
                 }
+            }
 
+            if (loaded && guard.enabled) {
                 item(key = "listHeader") {
                     Column(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
                         SectionHeader(
@@ -206,7 +235,9 @@ fun InstallGuardContent(
                     }
                 } else {
                     items(visibleApps, key = { it.packageName }) { app ->
-                        RowCard(horizontal = true, modifier = Modifier.animateItem()) {
+                        val first = app === visibleApps.first()
+                        val last = app === visibleApps.last()
+                        RowCard(top = first, bottom = last, horizontal = true, modifier = Modifier.animateItem()) {
                             Box(
                                 if (app === visibleApps.first()) Modifier.tourTarget("installs.app") else Modifier,
                             ) {

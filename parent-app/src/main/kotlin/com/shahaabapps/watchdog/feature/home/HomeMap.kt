@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.shahaabapps.core.ui.components.ChildFace
+import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkWeight
@@ -104,7 +105,7 @@ internal fun HomeMap(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(FADE_HEIGHT)
+                .height(minOf(if (familySize > 2) FADE_HEIGHT_MANY else FADE_HEIGHT, height - SHEET_OVERLAP - FADE_ENDS_ABOVE))
                 .background(
                     Brush.verticalGradient(FADE_TOP to page, FADE_MIDDLE to page.copy(alpha = FADE_ALPHA), 1f to Color.Transparent),
                 ),
@@ -115,13 +116,20 @@ internal fun HomeMap(
             }
             pins.forEach { (group, spot) ->
                 val shown = group.take(MAX_FACES)
-                val step = (facePx * OVERLAP).roundToInt()
-                val width = facePx + (shown.size - 1) * step
+                // Children at one place stand together in one white pill, smaller and side by side.
+                val together = group.size > 1
+                val pinFace = if (together) GROUP_FACE else face
+                val edge = if (together) GROUP_EDGE else 0.dp
+                val more = if (group.size > MAX_FACES) GROUP_MORE else 0.dp
+                val widthDp = pinFace + GROUP_STEP * (shown.size - 1) + edge * 2 + more
+                val heightDp = pinFace + edge * 2
+                val width = with(density) { widthDp.roundToPx() }
+                val heightPx = with(density) { heightDp.roundToPx() }
                 // The pin's tip, under the faces, rests on the place itself.
                 Box(
                     Modifier
                         .wrapContentSize(unbounded = true)
-                        .offset { IntOffset((spot.x - width / 2f).roundToInt(), (spot.y - facePx - tipPx).roundToInt()) }
+                        .offset { IntOffset((spot.x - width / 2f).roundToInt(), (spot.y - heightPx - tipPx).roundToInt()) }
                         .clickable(
                             role = Role.Button,
                             onClickLabel = if (group.size == 1) str(
@@ -131,7 +139,7 @@ internal fun HomeMap(
                         ) { if (group.size == 1) onOpenChild(group[0].key) else onOpenMap() }
                         .semantics { contentDescription = group.joinToString(", ") { it.name } },
                 ) {
-                    Canvas(Modifier.size(with(density) { width.toDp() }, face + PIN_TIP)) {
+                    Canvas(Modifier.size(widthDp, heightDp + PIN_TIP)) {
                         val middle = size.width / 2
                         val top = size.height - PIN_TIP.toPx() - 2.dp.toPx()
                         val half = PIN_TIP.toPx() * TIP_WIDTH
@@ -145,28 +153,29 @@ internal fun HomeMap(
                             Color.White,
                         )
                     }
+                    if (together) {
+                        Box(Modifier.size(widthDp, heightDp).softShadow(8.dp, CircleShape).clip(CircleShape).background(Color.White))
+                    }
                     shown.forEachIndexed { i, child ->
+                        val at = Modifier.zIndex(i + 1f).padding(start = edge + GROUP_STEP * i, top = edge)
                         ChildFace(
                             name = child.name,
                             childKey = child.key,
-                            size = face,
-                            ring = 4.dp,
-                            modifier = Modifier.zIndex((shown.size - i).toFloat()).offset { IntOffset(i * step, 0) },
+                            size = pinFace,
+                            ring = if (!together) 4.dp else if (i > 0) 3.dp else 0.dp,
+                            modifier = at,
                         )
                     }
                     if (group.size > MAX_FACES) {
                         Text(
                             "+${group.size - MAX_FACES}",
-                            fontSize = 12.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 18.sp,
                             fontWeight = OkWeight.Title,
-                            color = Color.White,
+                            color = PIN_COUNT,
                             modifier = Modifier
-                                .align(Alignment.TopEnd)
                                 .zIndex(MAX_FACES + 1f)
-                                .clip(CircleShape)
-                                .background(PIN_COUNT)
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                .padding(start = widthDp - GROUP_MORE - edge + 5.dp, top = (heightDp - 18.dp) / 2),
                         )
                     }
                 }
@@ -175,15 +184,15 @@ internal fun HomeMap(
         // OpenStreetMap asks for its credit wherever its map is shown.
         Text(
             str(R.string.p_openmaptiles_openstreetmap),
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             lineHeight = 12.sp,
             color = CREDIT_INK,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 8.dp, bottom = SHEET_OVERLAP + 6.dp)
+                .padding(end = 8.dp, bottom = SHEET_OVERLAP + 1.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .background(Color.White.copy(alpha = CREDIT_ALPHA))
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(horizontal = 8.dp, vertical = 5.dp),
         )
     }
 }
@@ -200,17 +209,22 @@ private val MIN_MAP = 200.dp
 private val BELOW_MAP = 512.dp
 private val SNAPSHOT_CROP = 22.dp
 private val FACE = 72.dp
-private val FACE_SMALL = 56.dp
+private val FACE_SMALL = 60.dp
+private val GROUP_FACE = 50.dp
+private val GROUP_STEP = 35.dp
+private val GROUP_EDGE = 4.dp
+private val GROUP_MORE = 34.dp
 private val PIN_TIP = 12.dp
 private val PIN_SIDE = 56.dp
 private val PINS_FROM = 205.dp
 private val PINS_ABOVE = 46.dp
 private val FADE_HEIGHT = 250.dp
+private val FADE_HEIGHT_MANY = 196.dp
+private val FADE_ENDS_ABOVE = 64.dp
 private val CREDIT_INK = Color(0xFF394A66)
 private val PIN_COUNT = Color(0xFF14213D)
 private const val MAP_SHARE = 0.455f
 private const val MAX_FACES = 3
-private const val OVERLAP = 0.62f
 private const val SAME_PLACE = 0.8f
 private const val TIP_WIDTH = 0.75f
 private const val PROBE_DEGREES = 0.001

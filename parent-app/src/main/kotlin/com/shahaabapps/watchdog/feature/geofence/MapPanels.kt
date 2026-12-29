@@ -4,27 +4,15 @@ import android.graphics.PointF
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.icons.OkIcons
@@ -37,7 +25,7 @@ import com.shahaabapps.watchdog.util.OpenFreeMapController
 import kotlinx.coroutines.delay
 import org.maplibre.android.camera.CameraUpdateFactory
 
-// Panels over the map: the waiting-for-a-fix card, the area drawing bar, and framing above a sheet.
+// Panels over the map: the waiting-for-a-fix card, and framing above a sheet.
 
 /**
  * No location yet: a card over the map, once [show] has held for a moment, so it
@@ -59,48 +47,6 @@ internal fun WaitingForFixCard(show: Boolean, modifier: Modifier = Modifier) {
                 title = str(R.string.p_waiting_for_a_location),
                 body = str(R.string.p_it_appears_once_your_childs_phone),
                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-            )
-        }
-    }
-}
-
-/** While outlining an area: how many points, Undo, Clear and Save. */
-@Composable
-internal fun AreaDraftBar(
-    points: Int,
-    onUndo: () -> Unit,
-    onClear: () -> Unit,
-    onSave: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = AppTheme.colors.card,
-        tonalElevation = 3.dp,
-        shadowElevation = 6.dp,
-        modifier = modifier,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            modifier = Modifier.padding(Spacing.sm),
-        ) {
-            Text(
-                pointsLabel(points),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f).padding(start = Spacing.sm),
-            )
-            IconButton(onClick = onUndo) {
-                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = str(R.string.p_undo_last_point))
-            }
-            IconButton(onClick = onClear) {
-                Icon(Icons.Filled.DeleteSweep, contentDescription = str(R.string.p_clear_all))
-            }
-            ExtendedFloatingActionButton(
-                onClick = onSave,
-                icon = { Icon(Icons.Filled.Check, contentDescription = null) },
-                text = { Text(str(R.string.p_save_area)) },
-                expanded = points >= 3,
             )
         }
     }

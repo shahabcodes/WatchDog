@@ -1,42 +1,34 @@
 package com.shahaabapps.watchdog.feature.auth
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
+import android.content.Intent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,20 +36,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.firebase.auth.PasswordRule
+import com.shahaabapps.core.ui.components.OkSkyBack
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.LighthouseType
-import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 
 /**
@@ -81,7 +76,17 @@ fun AuthFlow(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** How tall the sky is above each sheet, status bar included. */
+private val SKY = 246.dp
+private val SKY_SIGN_UP = 272.dp
+private val SKY_FORGOT = 340.dp
+
+/** The sky while the keyboard is up: just room for the back button. */
+private val SKY_TYPING = 112.dp
+
+/** How far the sheet rides up over the sky. */
+private val SHEET_OVERLAP = 26.dp
+
 @Composable
 fun AuthScreen(
     modifier: Modifier = Modifier,
@@ -90,225 +95,264 @@ fun AuthScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var agreed by remember { mutableStateOf(false) }
+    // Creating an account is three short steps over the same form: e-mail, password, agree.
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(state.mode) { if (!state.isSignUp) step = 0 }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(AUTH_SKY)
-            .imePadding(),
-    ) {
-        // Navy header.
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color.Transparent)
-                        .border(BorderStroke(1.5.dp, NAVY_BORDER), CircleShape)
-                        .clickable {
-                            if (state.mode == AuthMode.FORGOT) viewModel.setMode(AuthMode.SIGN_IN) else onBack()
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = str(R.string.p_back),
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-            // The mark, centred under the back button; it steps aside for the keyboard so the form has room.
-            if (!WindowInsets.isImeVisible) {
-                BrandMark(size = 84.dp, modifier = Modifier.align(Alignment.CenterHorizontally))
-            }
+    // "Send it again" clears the note for a moment; stay on "Check your inbox" while it sends.
+    var sentBefore by remember { mutableStateOf(false) }
+    var lastNote by remember { mutableStateOf<String?>(null) }
+    val forgotSent = state.isForgot && (state.infoMessage != null || (sentBefore && state.isSubmitting))
+    LaunchedEffect(forgotSent, state.infoMessage) {
+        sentBefore = forgotSent
+        state.infoMessage?.let { lastNote = it }
+    }
+
+    val back: () -> Unit = {
+        when {
+            state.mode == AuthMode.FORGOT -> viewModel.setMode(AuthMode.SIGN_IN)
+            state.isSignUp && !state.mfaRequired && step > 0 -> step -= 1
+            else -> onBack()
         }
+    }
 
-        // White sheet.
+    when {
+        // Two-step sign-in: shown after a correct password when the account has an authenticator app.
+        state.mfaRequired && !state.useBackupCode -> MfaCodeScreen(state, viewModel, onBack = back, modifier = modifier)
+        state.mfaRequired -> AuthStage(SKY, back, modifier, sky = { StageMark() }) { BackupCodeStep(state, viewModel) }
+        forgotSent -> AuthStage(SKY_FORGOT, back, modifier, centered = true, sky = { Envelope() }) {
+            ForgotSent(note = state.infoMessage ?: lastNote, sending = state.isSubmitting, onAgain = viewModel::submit)
+        }
+        state.isSignUp -> AuthStage(
+            SKY_SIGN_UP,
+            back,
+            modifier,
+            sky = { StepWire(step, Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp)) },
+        ) {
+            SignUpStep(state, viewModel, step, agreed, onAgreed = { agreed = it }, onStep = { step = it })
+        }
+        else -> AuthStage(SKY, back, modifier, sky = { StageMark() }) { SignInForm(state, viewModel) }
+    }
+}
+
+/**
+ * A signed-out page: the sky with a round back button and whatever sits on it,
+ * and the sheet that rides up over its bottom edge. The sky folds away while
+ * the keyboard is up so the form has room.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AuthStage(
+    skyHeight: Dp,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    centered: Boolean = false,
+    sky: @Composable BoxScope.() -> Unit,
+    sheet: @Composable ColumnScope.() -> Unit,
+) {
+    val typing = WindowInsets.isImeVisible
+    val tall by animateDpAsState(if (typing) SKY_TYPING else skyHeight, label = "authSky")
+    Box(modifier.fillMaxSize().background(AUTH_PAGE).imePadding()) {
+        Box(Modifier.fillMaxWidth().height(tall).authSky()) {
+            if (!typing) sky()
+            OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
+        }
         Column(
+            horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(13.dp),
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
+                .padding(top = tall - SHEET_OVERLAP)
+                .fillMaxSize()
                 .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                .background(Color.White)
+                .background(AUTH_PAGE)
                 .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    when (state.mode) {
-                        AuthMode.SIGN_IN -> str(R.string.p_welcome_back)
-                        AuthMode.SIGN_UP -> str(R.string.p_create_an_account)
-                        AuthMode.FORGOT -> str(R.string.p_reset_password)
-                    },
-                    style = OkType.sheetTitle,
-                    color = TITLE_INK,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    when (state.mode) {
-                        AuthMode.SIGN_IN -> str(R.string.p_sign_in_to_check_in_on_your_family)
-                        AuthMode.SIGN_UP -> str(R.string.p_one_account_per_parent_your)
-                        AuthMode.FORGOT -> str(R.string.p_well_email_you_a_secure_reset_link)
-                    },
-                    fontSize = 15.sp,
-                    color = LABEL,
-                )
-            }
-            // Two-factor step: shown after a correct password when the account has an
-            // authenticator app enrolled.
-            if (state.mfaRequired) {
-                MfaStep(state, viewModel)
-                return@Column
-            }
+                .navigationBarsPadding()
+                .padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 26.dp),
+            content = sheet,
+        )
+    }
+}
 
-            val forgotSent = state.isForgot && state.infoMessage != null
-            if (!forgotSent) {
-                FieldLabel(str(R.string.p_email))
-                LhField(
-                    value = state.email,
-                    onValueChange = viewModel::onEmailChange,
-                    placeholder = "you@example.com",
-                    keyboardType = KeyboardType.Email,
-                )
-                if (state.emailInvalid) {
-                    Text(str(R.string.p_enter_a_valid_email_like_you), color = Color(0xFFC1362B), fontSize = 12.sp)
-                }
-            }
+/** The mark on the sky, a little left of the middle, clear of the sheet's top edge. */
+@Composable
+private fun BoxScope.StageMark() {
+    BrandMark(size = 126.dp, modifier = Modifier.align(Alignment.BottomCenter).offset(x = (-5).dp).padding(bottom = 36.dp))
+}
 
-            AnimatedVisibility(!state.isForgot, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FieldLabel(str(R.string.p_password))
-                    LhPasswordField(value = state.password, onValueChange = viewModel::onPasswordChange, placeholder = str(
-                        R.string.p_your_password,
-                    ))
-                    if (state.isSignUp) PasswordStrength(state.password)
-                }
-            }
-
-            AnimatedVisibility(state.isSignUp, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FieldLabel(str(R.string.p_confirm_password))
-                    LhPasswordField(
-                        value = state.confirmPassword,
-                        onValueChange = viewModel::onConfirmPasswordChange,
-                        placeholder = str(R.string.p_re_enter_your_password),
-                        isError = state.passwordsMismatch,
-                    )
-                    if (state.passwordsMismatch) {
-                        Text(str(R.string.p_passwords_dont_match), color = Color(0xFFC1362B), fontSize = 12.sp)
-                    }
-                }
-            }
-
-            // Forgot link on sign in.
-            if (state.mode == AuthMode.SIGN_IN) {
-                Text(
-                    str(R.string.p_forgot_password),
-                    color = NAVY,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .clickable { viewModel.setMode(AuthMode.FORGOT) },
-                )
-            }
-
-            // Terms on sign up.
-            if (state.isSignUp) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    // The whole line ticks the box, not just the small square.
-                    modifier = Modifier.toggleable(value = agreed, role = Role.Checkbox, onValueChange = { agreed = it }),
-                ) {
-                    Checkbox(
-                        checked = agreed,
-                        onCheckedChange = null,
-                        colors = CheckboxDefaults.colors(checkedColor = NAVY),
-                    )
-                    Text(
-                        str(R.string.p_im_the_parent_or_guardian_and),
-                        color = LABEL,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
-                }
-            }
-
-            state.errorMessage?.let {
-                Text(it, color = Color(0xFFC1362B), fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            }
-            if (forgotSent) {
-                // "Check your inbox" confirmation card.
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color(0xFFEEF1F8))
-                        .padding(28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(Icons.Filled.Email, contentDescription = null, tint = NAVY, modifier = Modifier.size(56.dp))
-                    Text(str(R.string.p_check_your_inbox), color = NAVY, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        state.infoMessage ?: str(R.string.p_if_an_account_exists_for_that),
-                        color = LABEL,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            } else {
-                state.infoMessage?.let {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFFE4F1EA))
-                            .padding(14.dp),
-                    ) {
-                        Text(it, color = Color(0xFF145C3B), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-
-            if (!forgotSent) {
-                val canSubmit = state.canSubmit && (!state.isSignUp || agreed)
-                AuthButton(
-                    text = when (state.mode) {
-                        AuthMode.SIGN_IN -> str(R.string.p_sign_in)
-                        AuthMode.SIGN_UP -> str(R.string.p_create_account)
-                        AuthMode.FORGOT -> str(R.string.p_send_reset_link)
-                    },
-                    enabled = canSubmit,
-                    loading = state.isSubmitting,
-                    onClick = viewModel::submit,
-                )
-            }
-
-            Spacer(Modifier.weight(1f))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                when (state.mode) {
-                    AuthMode.SIGN_IN -> {
-                        Text(str(R.string.p_new_to_okiddo), color = LABEL, fontSize = 15.sp)
-                        Text(str(R.string.p_create_an_account), color = NAVY, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable { viewModel.setMode(AuthMode.SIGN_UP) })
-                    }
-                    else -> {
-                        Text(str(R.string.p_already_have_an_account), color = LABEL, fontSize = 15.sp)
-                        Text(str(R.string.p_sign_in), color = NAVY, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable { viewModel.setMode(AuthMode.SIGN_IN) })
-                    }
-                }
-            }
+/** Sign in, and the e-mail form that asks for a reset link. */
+@Composable
+private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel) {
+    val forgot = state.isForgot
+    SheetTitle(if (forgot) str(R.string.p_reset_password) else str(R.string.p_welcome_back))
+    Mut(if (forgot) str(R.string.p_well_email_you_a_secure_reset_link) else str(R.string.p_sign_in_to_check_in_on_your_family))
+    EmailField(state, viewModel, error = if (forgot) state.errorMessage else null)
+    if (!forgot) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FieldLabel(str(R.string.p_password))
+            LhPasswordField(value = state.password, onValueChange = viewModel::onPasswordChange, isError = state.errorMessage != null)
+            state.errorMessage?.let { FieldError(it) }
         }
+        AuthLink(
+            str(R.string.p_forgot_password),
+            onClick = { viewModel.setMode(AuthMode.FORGOT) },
+            modifier = Modifier.align(Alignment.End).offset(y = (-6).dp),
+        )
+    }
+    state.infoMessage?.let { InfoNote(it) }
+    AuthButton(
+        text = if (forgot) str(R.string.p_send_reset_link) else str(R.string.p_sign_in),
+        enabled = state.canSubmit,
+        loading = state.isSubmitting,
+        onClick = viewModel::submit,
+    )
+    if (forgot) {
+        AuthLinkLine(str(R.string.p_already_have_an_account), str(R.string.p_sign_in)) { viewModel.setMode(AuthMode.SIGN_IN) }
+    } else {
+        AuthLinkLine(str(R.string.px_auth_new_here), str(R.string.p_create_an_account)) { viewModel.setMode(AuthMode.SIGN_UP) }
+    }
+}
+
+/** The e-mail field with its name, the tick once it reads as an address, and what is wrong with it. */
+@Composable
+private fun EmailField(state: AuthUiState, viewModel: AuthViewModel, error: String?) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+        FieldLabel(str(R.string.p_email))
+        LhField(
+            value = state.email,
+            onValueChange = viewModel::onEmailChange,
+            placeholder = "you@example.com",
+            keyboardType = KeyboardType.Email,
+            isError = state.emailInvalid || error != null,
+            trailing = { FieldTick(state.email.isNotEmpty() && !state.emailInvalid) },
+        )
+        if (state.emailInvalid) FieldError(str(R.string.p_enter_a_valid_email_like_you))
+        error?.let { FieldError(it) }
+    }
+}
+
+/** A plain confirmation on a green tint. */
+@Composable
+private fun InfoNote(text: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xFFE4F1EA))
+            .padding(14.dp),
+    ) {
+        Text(text, color = Color(0xFF145C3B), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Creating an account, one step at a time. The account is only made by the last button. */
+@Composable
+private fun ColumnScope.SignUpStep(
+    state: AuthUiState,
+    viewModel: AuthViewModel,
+    step: Int,
+    agreed: Boolean,
+    onAgreed: (Boolean) -> Unit,
+    onStep: (Int) -> Unit,
+) {
+    when (step) {
+        0 -> {
+            SheetTitle(str(R.string.px_what_is_your_email))
+            Mut(str(R.string.p_one_account_per_parent_your))
+            EmailField(state, viewModel, error = null)
+            AuthButton(
+                text = str(com.shahaabapps.core.ui.R.string.ui_next),
+                enabled = state.email.isNotEmpty() && !state.emailInvalid,
+                loading = false,
+                onClick = { onStep(1) },
+                tall = false,
+            )
+            AuthLinkLine(str(R.string.p_already_have_an_account), str(R.string.p_sign_in)) { viewModel.setMode(AuthMode.SIGN_IN) }
+        }
+        1 -> {
+            SheetTitle(str(R.string.px_make_a_password))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FieldLabel(str(R.string.p_password))
+                LhPasswordField(value = state.password, onValueChange = viewModel::onPasswordChange)
+            }
+            PasswordRules(state.password)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FieldLabel(str(R.string.px_password_again))
+                LhPasswordField(
+                    value = state.confirmPassword,
+                    onValueChange = viewModel::onConfirmPasswordChange,
+                    isError = state.passwordsMismatch,
+                    matches = state.confirmPassword.isNotEmpty() && state.confirmPassword == state.password,
+                )
+                if (state.passwordsMismatch) FieldError(str(R.string.p_passwords_dont_match))
+            }
+            AuthButton(
+                text = str(com.shahaabapps.core.ui.R.string.ui_next),
+                enabled = PasswordRule.problem(state.password) == null && state.confirmPassword == state.password,
+                loading = false,
+                onClick = { onStep(SIGN_UP_STEPS - 1) },
+                tall = false,
+            )
+        }
+        else -> {
+            val says = str(R.string.p_im_the_parent_or_guardian_and)
+            SheetTitle(str(R.string.px_sign_here))
+            Mut(says)
+            SignBox(signed = agreed, says = says, onChange = onAgreed)
+            state.errorMessage?.let { FieldError(it) }
+            AuthButton(
+                text = str(R.string.p_create_account),
+                enabled = state.canSubmit && agreed,
+                loading = state.isSubmitting,
+                onClick = viewModel::submit,
+            )
+        }
+    }
+}
+
+/** "Check your inbox", after a reset link was asked for. */
+@Composable
+private fun ColumnScope.ForgotSent(note: String?, sending: Boolean, onAgain: () -> Unit) {
+    val context = LocalContext.current
+    SheetTitle(str(R.string.p_check_your_inbox), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+    Mut(note ?: str(R.string.p_if_an_account_exists_for_that), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+    AuthButton(
+        text = str(R.string.px_reset_open_email),
+        enabled = true,
+        loading = false,
+        onClick = {
+            // The phone's own e-mail app; nothing happens if it has none.
+            runCatching {
+                context.startActivity(
+                    Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        },
+        tall = false,
+    )
+    AuthButton(
+        text = str(R.string.px_reset_send_it_again),
+        enabled = !sending,
+        loading = sending,
+        onClick = onAgain,
+        tall = false,
+        soft = true,
+    )
+}
+
+/** The envelope on the sky: white, with a lilac flap and a small amber seal. */
+@Composable
+private fun BoxScope.Envelope() {
+    Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = 52.dp).size(width = 172.dp, height = 120.4.dp)) {
+        // Drawn in the prototype's box: 120 wide, 84 tall.
+        val k = size.width / 120f
+        fun shape(vararg points: Float) = Path().apply {
+            moveTo(points[0] * k, points[1] * k)
+            for (i in 2 until points.size step 2) lineTo(points[i] * k, points[i + 1] * k)
+            close()
+        }
+        drawRect(Color.White, topLeft = Offset(4f * k, 6f * k), size = Size(112f * k, 72f * k))
+        drawPath(shape(4f, 78f, 48f, 40f, 72f, 40f, 116f, 78f), Color(0xFFE4E0FA))
+        drawPath(shape(4f, 6f, 60f, 50f, 116f, 6f), Color(0xFFCFC9EC))
+        drawPath(shape(60f, 38f, 69f, 47f, 60f, 56f, 51f, 47f), AUTH_AMBER)
     }
 }

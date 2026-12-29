@@ -2,9 +2,7 @@ package com.shahaabapps.core.ui.components
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -31,11 +29,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.Palette
 
 /**
- * A modern iOS-style segmented control: a translucent track with a frosted
- * sliding thumb and a soft accent glow on the selected segment.
+ * A switch between two or three views: a soft track with a raised thumb that
+ * slides under the chosen name. The chosen name is in the page's ink, the others quieter.
  */
 @Composable
 fun CupertinoSegmentedControl(
@@ -43,20 +44,20 @@ fun CupertinoSegmentedControl(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = 44.dp,
+    height: Dp = 56.dp,
 ) {
     val count = options.size.coerceAtLeast(1)
-    val accent = AppTheme.colors.accent
+    val dark = AppTheme.colors.dark
+    val track = RoundedCornerShape(18.dp)
+    val thumb = RoundedCornerShape(14.dp)
 
     Box(
         modifier = modifier
             .height(height)
-            .clip(RoundedCornerShape(12.dp))
-            // A grey track with grey labels read as disabled: a defined track and full-contrast labels.
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)),
+            .clip(track)
+            .background(if (dark) AppTheme.colors.soft else Palette.SegmentTrackLight),
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(3.dp)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(4.dp)) {
             val segWidth = maxWidth / count
             val thumbOffset by animateDpAsState(
                 targetValue = segWidth * selectedIndex,
@@ -66,13 +67,12 @@ fun CupertinoSegmentedControl(
 
             // Sliding thumb
             Surface(
-                shape = RoundedCornerShape(9.dp),
-                // Lighter than the track in both themes (the card colour was darker
-                // than the track in dark mode, so the selection read backwards).
-                color = AppTheme.colors.raised,
-                tonalElevation = 2.dp,
+                shape = thumb,
+                // White on the pale track in light; a blue lighter than the track in dark
+                // (the card colour is darker than the track there, so it would read backwards).
+                color = if (dark) Palette.SegmentThumbDark else AppTheme.colors.card,
+                tonalElevation = 0.dp,
                 shadowElevation = 2.dp,
-                border = BorderStroke(1.5.dp, accent),
                 modifier = Modifier
                     .offset { IntOffset(thumbOffset.roundToPx(), 0) }
                     .width(segWidth)
@@ -86,7 +86,7 @@ fun CupertinoSegmentedControl(
                         modifier = Modifier
                             .width(segWidth)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(9.dp))
+                            .clip(thumb)
                             .selectable(
                                 selected = selected,
                                 role = Role.RadioButton,
@@ -97,9 +97,8 @@ fun CupertinoSegmentedControl(
                         Text(
                             text = label,
                             textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
+                            style = OkType.small.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                            color = if (selected) MaterialTheme.colorScheme.onSurface else AppTheme.colors.secondaryLabel,
                         )
                     }
                 }

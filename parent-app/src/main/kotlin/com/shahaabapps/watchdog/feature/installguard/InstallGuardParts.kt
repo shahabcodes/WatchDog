@@ -33,10 +33,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 
@@ -53,10 +55,10 @@ internal fun RowCard(
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(
-        topStart = if (top) 14.dp else 0.dp,
-        topEnd = if (top) 14.dp else 0.dp,
-        bottomStart = if (bottom) 14.dp else 0.dp,
-        bottomEnd = if (bottom) 14.dp else 0.dp,
+        topStart = if (top) 26.dp else 0.dp,
+        topEnd = if (top) 26.dp else 0.dp,
+        bottomStart = if (bottom) 26.dp else 0.dp,
+        bottomEnd = if (bottom) 26.dp else 0.dp,
     )
     Column(
         modifier = modifier
@@ -116,8 +118,8 @@ internal fun SearchField(value: String, onValueChange: (String) -> Unit, modifie
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        shape = RoundedCornerShape(16.dp),
-        placeholder = { Text(str(R.string.p_search_apps)) },
+        shape = RoundedCornerShape(18.dp),
+        placeholder = { Text(str(R.string.px_name_or_package), color = AppTheme.colors.secondaryLabel) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = AppTheme.colors.secondaryLabel) },
         trailingIcon = {
             if (value.isNotEmpty()) {
@@ -130,7 +132,8 @@ internal fun SearchField(value: String, onValueChange: (String) -> Unit, modifie
             focusedContainerColor = AppTheme.colors.card,
             unfocusedContainerColor = AppTheme.colors.card,
             focusedBorderColor = AppTheme.colors.accent,
-            unfocusedBorderColor = AppTheme.colors.separator,
+            // The design's search box is a plain card: an edge only while it is typed in.
+            unfocusedBorderColor = Color.Transparent,
         ),
         modifier = modifier,
     )
@@ -147,13 +150,13 @@ internal fun AppToggleRow(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(horizontal = Spacing.md, vertical = 10.dp),
     ) {
-        AppIcon(base64 = icon, label = label, size = 38.dp)
-        Column(modifier = Modifier.weight(1f).padding(horizontal = Spacing.md)) {
+        AppIcon(base64 = icon, label = label, size = 44.dp)
+        Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(
                 label,
-                style = MaterialTheme.typography.bodyLarge,
+                style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -161,7 +164,7 @@ internal fun AppToggleRow(
             if (sub != null) {
                 Text(
                     sub,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.secondaryLabel,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

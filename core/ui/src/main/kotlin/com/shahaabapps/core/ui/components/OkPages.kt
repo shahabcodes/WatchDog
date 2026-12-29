@@ -35,11 +35,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.R
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.Palette
 import com.shahaabapps.core.ui.theme.Shapes
 
 /** The blue sky behind the first screens: sign-in, pairing, "connected". The same in light and dark. */
@@ -88,7 +90,7 @@ fun OkSkyPage(
     }
 }
 
-/** The round back button on the sky: white at one fifth, with a white arrow. 48 dp. */
+/** The round back button on the sky: white at about one fifth, with a white arrow. 48 dp. */
 @Composable
 fun OkSkyBack(onBack: () -> Unit, modifier: Modifier = Modifier) {
     Box(
@@ -96,7 +98,7 @@ fun OkSkyBack(onBack: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.2f))
+            .background(Color.White.copy(alpha = SKY_BUTTON))
             .clickable(role = Role.Button, onClick = onBack),
     ) {
         Icon(OkIcons.Back, contentDescription = str(R.string.ui_back), tint = Color.White, modifier = Modifier.size(24.dp))
@@ -106,7 +108,8 @@ fun OkSkyBack(onBack: () -> Unit, modifier: Modifier = Modifier) {
 /** A full-width second button under the main one: soft grey-blue, dark words. "Send it again", "Not now". */
 @Composable
 fun OkSoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    WideButton(text, onClick, modifier, enabled, AppTheme.colors.soft, MaterialTheme.colorScheme.onSurface)
+    val fill = if (AppTheme.colors.dark) AppTheme.colors.soft else Palette.SoftButtonLight
+    WideButton(text, onClick, modifier, enabled, fill, MaterialTheme.colorScheme.onSurface)
 }
 
 /** A full-width button for something that can't be undone: red, white words. "Delete my account". */
@@ -122,19 +125,21 @@ private fun WideButton(text: String, onClick: () -> Unit, modifier: Modifier, en
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 54.dp)
             .pressBounce(interaction, enabled)
-            .clip(Shapes.mainButton)
+            .clip(Shapes.secondButton)
             .background(if (enabled) fill else fill.copy(alpha = DISABLED))
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 13.dp),
     ) {
-        Text(text, style = OkType.button, color = if (enabled) ink else ink.copy(alpha = DISABLED_INK), textAlign = TextAlign.Center)
+        val words = if (enabled) ink else ink.copy(alpha = DISABLED_INK)
+        Text(text, style = OkType.button.copy(fontSize = 17.sp), color = words, textAlign = TextAlign.Center)
     }
 }
 
-/** Red that carries white words at 5.6:1, in light and dark. */
-private val DANGER = Color(0xFFC4321F)
+/** The design's red button. White on it is 4.4:1, which is enough for a button's bold 17 sp words only. */
+private val DANGER = Color(0xFFD93D2E)
+private const val SKY_BUTTON = 0.22f
 private const val DISABLED = 0.4f
 private const val DISABLED_INK = 0.7f
 

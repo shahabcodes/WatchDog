@@ -47,32 +47,33 @@ object FeatureGuides {
 
     /** Steps the walk-through doesn't have (new screens and controls). */
     private val extra: Map<String, TourStep> = listOf(
-        step(HOME, "home.settings", "Settings", "Appearance, map style, your account and signing out."),
+        step(HOME, "home.settings", "Settings", "Look, map style, language, your account and signing out."),
         // Protection sheet
-        step(RULES, "prot.uninstall", "Prevent uninstall", "Switch it on and set a removal PIN: Okiddo Kids then can't be removed " +
-            "without it. " +
-            "Keep the PIN somewhere safe.", scene = "home.protection"),
-        step(RULES, "prot.lock", "Lock Okiddo Kids' settings", "Keeps your child out of the Settings pages that switch Okiddo Kids off. " +
+        step(RULES, "prot.uninstall", "Needs a PIN to remove", "Switch it on and set a PIN of 15 to 20 " +
+            "digits: Okiddo Kids then can't be removed without it. Keep the PIN somewhere safe.", scene = "home.protection"),
+        step(RULES, "prot.lock", "Lock the phone settings", "Keeps your child out of the Settings pages that switch Okiddo Kids off. " +
             "Pages for " +
             "permissions you request from Okiddo still open, until they're granted.", scene = "home.protection"),
-        step(RULES, "prot.newApps", "New apps", "Choose what happens to apps your child installs: closed or open with " +
-            "screenshots until you review them, or allowed. \"Apps from outside the Play Store\" blocks sideloaded installs and " +
-            "updates.", scene = "home.protection"),
-        step(RULES, "prot.popups", "Pop-ups and split screen", "\"Allow pop-ups\", \"Block during Focus times\" or \"Always block\". " +
-            "Windows that aren't allowed are covered and closed.", scene = "home.protection"),
-        step(RULES, "prot.alerts", "Alerts", "Pick which warnings reach you: protection turned off, clock changed, fake GPS, travelling, " +
-            "not checking in, closed app attempts.", scene = "home.protection"),
+        step(RULES, "prot.newApps", "When a new app is installed", "Choose what happens to apps your child installs: \"Wait " +
+            "for you\" keeps them closed until you review them, \"Open with screenshots\" lets them work " +
+            "while you get screenshots, and \"Open right away\" allows them. \"Downloaded files\" checks " +
+            "installs and updates from outside the Play Store.", scene = "home.protection"),
+        step(RULES, "prot.popups", "Pop-ups and split screen", "\"Always closed\", \"Closed at rest " +
+            "times\" or \"Allowed\". Windows that aren't allowed are covered and closed.", scene = "home.protection"),
+        step(RULES, "prot.alerts", "Tell me when", "Pick which warnings reach you: something switched off, the " +
+            "clock changed, a fake location, travelling, the phone going quiet, closed app attempts.", scene = "home.protection"),
         step(RULES, "prot.save", "Save", "Nothing changes until you tap Save. Closing the sheet with changes asks before discarding " +
             "them.", scene = "home.protection"),
         // Phone screen
-        step(PHONE_SCREEN, "phone.battery", "Battery", "The level, whether it's charging or how fast it drains, and recent hours. Tap " +
-            "the arrow for an hour-by-hour list."),
-        step(PHONE_SCREEN, "phone.location", "Location health", "A green tick means location is updating normally. An orange icon " +
+        step(PHONE_SCREEN, "phone.battery", "Battery and temperature", "The level, whether it's charging or how fast it " +
+            "drains, and how warm the phone is. Tap a tile for an hour-by-hour list."),
+        step(PHONE_SCREEN, "phone.location", "Location", "A green tick means location is updating normally. An orange icon " +
             "explains the problem and how to fix it on their phone; problems also show on the child's page."),
-        step(PHONE_SCREEN, "phone.tracking", "Location tracking", "\"Saver\", \"Balanced\" or \"High\". \"Balanced\" is recommended: " +
-            "precise while moving, light on battery when still."),
-        step(PHONE_SCREEN, "phone.permissions", "Permissions", "What Okiddo Kids is allowed to do on their phone. Tap \"Request\" on a " +
-            "missing one: your child gets a notification that opens the right setting."),
+        step(PHONE_SCREEN, "phone.tracking", "Location tracking", "\"Exact\", \"Balanced\" or \"Saver\". " +
+            "\"Balanced\" is recommended: precise while moving, light on battery when still."),
+        step(PHONE_SCREEN, "phone.permissions", "What Okiddo Kids may do", "What Okiddo Kids is allowed to do on " +
+            "their phone, with a green or red dot. Tap \"Request\" on one that is off: your child gets a " +
+            "notification that opens the right setting."),
         // Bell: the ask card's controls (one card, three steps)
         step(ALERTS, "alerts.request", id = "alerts.approve", title = "Approve", text = "One tap gives what your child asked for, or 30 " +
             "minutes. \"Other options\" lists other lengths, \"Until a time\", and for a closed app \"Always\" or \"With screenshots\"."),
@@ -80,7 +81,7 @@ object FeatureGuides {
             "within a few seconds to take it back. Your child is told kindly and can ask again later."),
         // Manage children
         step("manage", "menu.rename", "Rename", "Changes the child's name in both apps.", scene = "manage.menu"),
-        step("manage", "manage.merge", "Join with another device", "One child with two devices? Join them so they show as one child " +
+        step("manage", "manage.merge", "Join a device already linked", "One child with two devices? Join them so they show as one child " +
             "and share rules. Each device still counts its own time.", scene = "manage.menu"),
     ).associateBy { it.id }
 

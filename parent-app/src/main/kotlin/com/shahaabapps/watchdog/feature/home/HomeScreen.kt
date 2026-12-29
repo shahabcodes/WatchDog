@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.home
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -32,22 +34,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.ui.components.ChildFace
-import com.shahaabapps.core.ui.components.OkActionTile
 import com.shahaabapps.core.ui.components.OkRoundButton
+import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -147,7 +156,7 @@ fun HomeScreen(
                 Box(Modifier.tourTarget("fam.map")) { HomeMap(onMap, kids.size, mapStyle, top + SHEET_OVERLAP, actions.openMap, openKid) }
                 HomeTop(greeting(LocalTime.now().hour, parentName), headline(whereabouts), actions)
                 if (catchingUp) {
-                    CatchingUpNote(Modifier.align(Alignment.BottomCenter).padding(bottom = SHEET_OVERLAP + 34.dp))
+                    CatchingUpNote(Modifier.align(Alignment.BottomCenter).padding(bottom = SHEET_OVERLAP + 30.dp))
                 }
             }
             // The sheet of cards rises over the bottom of the map.
@@ -173,6 +182,8 @@ fun HomeScreen(
                 Box(Modifier.tourTarget("fam.notice")) { HomeNotice(kids, live, actions) }
                 Box(Modifier.tourTarget("fam.actions")) {
                     QuickActions(
+                        // With every child's apps closed, the third action opens them again.
+                        allClosed = kids.all { closedDevice(live[it.key]) != null },
                         onGive = { sheet = HomeSheet.GIVE },
                         onClose = { sheet = HomeSheet.CLOSE },
                         onRing = { sheet = HomeSheet.RING },
@@ -254,30 +265,56 @@ private fun HomeTop(greeting: String, headline: String, actions: HomeActions) {
             )
             Text(
                 headline,
-                style = OkType.headline,
+                style = OkType.headline.copy(letterSpacing = (-0.032).em),
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(top = 13.dp, end = 24.dp).semantics { heading(); liveRegion = LiveRegionMode.Polite },
             )
         }
         Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OkRoundButton(OkIcons.Settings, str(R.string.p_settings), actions.openSettings)
-            OkRoundButton(OkIcons.Help, str(R.string.p_show_me_how_it_works), actions.startTour)
+            HelpButton(str(R.string.p_show_me_how_it_works), actions.startTour)
         }
+    }
+}
+
+/** The round "?" beside Settings: the same button, holding the mark as a heavy letter. */
+@Composable
+private fun HelpButton(description: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(48.dp)
+            .pressBounce(interaction)
+            .softShadow(6.dp, CircleShape)
+            .clip(CircleShape)
+            .background(AppTheme.colors.card)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = description },
+    ) {
+        Text("?", fontSize = 22.sp, lineHeight = 22.sp, fontWeight = OkWeight.PageTitle, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
 @Composable
 private fun CatchingUpNote(modifier: Modifier = Modifier) {
-    Text(
-        str(R.string.p_from_last_time_getting_the_latest),
-        style = OkType.small,
-        color = MaterialTheme.colorScheme.surface,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
         modifier = modifier
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = NOTE_ALPHA))
-            .padding(horizontal = 14.dp, vertical = 7.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-    )
+            .clip(RoundedCornerShape(18.dp))
+            .background(NOTE_FILL)
+            .padding(start = 10.dp, end = 15.dp, top = 8.dp, bottom = 8.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        // A small blue square on its corner: the mark of something still arriving.
+        Box(Modifier.padding(3.dp).size(18.dp).rotate(NOTE_MARK_TURN).clip(RoundedCornerShape(3.dp)).background(NOTE_MARK))
+        Text(
+            str(R.string.p_from_last_time_getting_the_latest),
+            style = OkType.small.copy(fontSize = 14.5.sp),
+            color = Color.White,
+        )
+    }
 }
 
 /** The first thing that needs the parent: a waiting ask, else a protection that is off. */
@@ -311,17 +348,45 @@ private fun HomeNotice(kids: List<HomeKid>, live: Map<String, HomeLive>, actions
  * close apps and see a screen.
  */
 @Composable
-private fun QuickActions(onGive: () -> Unit, onClose: () -> Unit, onRing: () -> Unit, onSeeScreen: () -> Unit) {
-    val dark = AppTheme.colors.dark
+private fun QuickActions(allClosed: Boolean, onGive: () -> Unit, onClose: () -> Unit, onRing: () -> Unit, onSeeScreen: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-        val give = ChildColor.BLUE
-        OkActionTile(str(R.string.p_give_time), OkIcons.Clock, give.from(dark), give.ink(dark), onGive, Modifier.weight(1f))
-        val ring = ChildColor.CORAL
-        OkActionTile(str(R.string.p_ring), OkIcons.Bell, ring.from(dark), ring.ink(dark), onRing, Modifier.weight(1f))
-        val close = ChildColor.VIOLET
-        OkActionTile(str(R.string.p_close_apps), OkIcons.Moon, close.from(dark), close.ink(dark), onClose, Modifier.weight(1f))
-        val screen = ChildColor.GREEN
-        OkActionTile(str(R.string.p_see_screen), OkIcons.Screen, screen.from(dark), screen.ink(dark), onSeeScreen, Modifier.weight(1f))
+        ActionTile(str(R.string.p_give_time), OkIcons.Clock, ChildColor.BLUE, onGive, Modifier.weight(1f))
+        ActionTile(str(R.string.p_ring), OkIcons.Bell, ChildColor.CORAL, onRing, Modifier.weight(1f))
+        if (allClosed) {
+            ActionTile(str(R.string.p_open_apps), OkIcons.Sun, ChildColor.YELLOW, onClose, Modifier.weight(1f))
+        } else {
+            ActionTile(str(R.string.p_close_apps), OkIcons.Moon, ChildColor.VIOLET, onClose, Modifier.weight(1f))
+        }
+        ActionTile(str(R.string.p_see_screen), OkIcons.Screen, ChildColor.GREEN, onSeeScreen, Modifier.weight(1f))
+    }
+}
+
+/** One quick action: a tinted square holding its icon, with its name under it. */
+@Composable
+private fun ActionTile(label: String, icon: ImageVector, color: ChildColor, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val dark = AppTheme.colors.dark
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+        modifier = modifier
+            .pressBounce(interaction)
+            .clip(RoundedCornerShape(21.dp))
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(60.dp).clip(RoundedCornerShape(21.dp)).background(color.from(dark)),
+        ) {
+            Icon(icon, contentDescription = null, tint = color.ink(dark), modifier = Modifier.size(31.dp))
+        }
+        Text(
+            label,
+            style = OkType.small.copy(fontSize = 15.sp, lineHeight = 18.sp, fontWeight = OkWeight.Label, letterSpacing = (-0.018).em),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
     }
 }
 
@@ -334,7 +399,7 @@ private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: Hom
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(
                 str(R.string.p_today),
-                style = OkType.sheetTitle.copy(fontSize = 20.sp, lineHeight = 24.sp),
+                style = OkType.sheetTitle.copy(fontSize = 20.sp, lineHeight = 25.sp, letterSpacing = (-0.028).em),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
@@ -342,7 +407,8 @@ private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: Hom
                 contentAlignment = Alignment.CenterEnd,
                 modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = inbox),
             ) {
-                Text(str(R.string.p_see_all), style = OkType.label, color = AppTheme.colors.accent)
+                val link = OkType.label.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.008).em)
+                Text(str(R.string.p_see_all), style = link, color = AppTheme.colors.accent)
             }
         }
         if (events.isEmpty()) {
@@ -351,7 +417,7 @@ private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: Hom
         events.forEach { event ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 68.dp)
@@ -359,13 +425,17 @@ private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: Hom
             ) {
                 ChildFace(kids.firstOrNull { it.key == event.kidKey }?.name.orEmpty(), event.kidKey, size = 38.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(event.title, style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
-                    if (event.detail.isNotBlank()) Text(event.detail, style = OkType.small, color = AppTheme.colors.secondaryLabel)
+                    val title = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold)
+                    Text(event.title, style = title.copy(letterSpacing = (-0.012).em), color = MaterialTheme.colorScheme.onSurface)
+                    if (event.detail.isNotBlank()) {
+                        val detail = OkType.body.copy(fontSize = 15.sp, lineHeight = 20.sp)
+                        Text(event.detail, style = detail, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = 2.dp))
+                    }
                 }
                 val at = Instant.ofEpochMilli(event.atMillis).atZone(ZoneId.systemDefault()).toLocalTime()
                 Text(
                     clock(at.hour * MINUTES_PER_HOUR + at.minute),
-                    style = OkType.small,
+                    style = OkType.body.copy(fontSize = 14.sp, lineHeight = 18.sp),
                     color = AppTheme.colors.secondaryLabel,
                 )
             }
@@ -375,6 +445,8 @@ private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: Hom
 
 private val SHEET_SHAPE = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
 private val GRAB = Color(0xFFD5DCE8)
-private const val NOTE_ALPHA = 0.88f
+private val NOTE_FILL = Color(0xFF14213D)
+private val NOTE_MARK = Color(0xFF4FA6FF)
+private const val NOTE_MARK_TURN = 45f
 private const val TODAY_ROWS = 4
 private const val MINUTES_PER_HOUR = 60

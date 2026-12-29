@@ -7,22 +7,22 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FitScreen
-import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -36,9 +36,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.ChildLocation
 import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceEvent
@@ -46,16 +48,15 @@ import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.ui.components.OkChoiceDot
 import com.shahaabapps.core.ui.components.OkSheet
-import com.shahaabapps.core.ui.components.OkSmallButton
-import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.CoordinatesPill
 import com.shahaabapps.watchdog.util.MapStyle
 import com.shahaabapps.watchdog.util.OpenFreeMapController
@@ -194,21 +195,27 @@ internal fun HistoryPickerDialogs(
 internal fun PlacesListSheet(
     geofences: List<Geofence>,
     events: List<GeofenceEvent>,
+    /** The child shown: their face leads each arrival. */
+    faceKey: String?,
     onDismiss: () -> Unit,
     onDelete: (String) -> Unit,
     onEdit: (Geofence) -> Unit,
     onFocus: (Geofence) -> Unit,
+    /** "Add a place": the same sheet the map's Add opens. */
+    onAdd: () -> Unit,
     loaded: Boolean = true,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    MapSheet(onDismiss, sheetState) {
         TourLayer()
         PlacesList(
             geofences = geofences,
             events = events,
+            faceKey = faceKey,
             onDelete = onDelete,
             onEdit = onEdit,
             onFocus = onFocus,
+            onAdd = onAdd,
             loaded = loaded,
         )
     }
@@ -232,7 +239,7 @@ internal fun EditPlaceSheet(
     if (confirmDelete) {
         DeletePlaceConfirm(geofence, onConfirm = { confirmDelete = false; onDelete(geofence.id) }, onDismiss = { confirmDelete = false })
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    MapSheet(onDismiss, sheetState) {
         EditGeofenceEditor(
             geofence = geofence,
             childName = childName,
@@ -244,99 +251,109 @@ internal fun EditPlaceSheet(
 }
 
 /**
- * The round buttons on the map's edge: "Fit the whole day" and "Recenter" in
- * Today, else "Go to current location" bottom-right like Google Maps, floated
- * above the Places FAB ([bottomLane] is kept clear below it).
+ * A sheet of the map in the design's look: card colour, 30 dp corners and the
+ * short grey handle. [scrim] is lighter for the sheet that leaves the map in view.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MapSheet(
+    onDismiss: () -> Unit,
+    sheetState: SheetState,
+    scrim: Color = SHEET_SCRIM,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = Shapes.sheet,
+        containerColor = AppTheme.colors.card,
+        scrimColor = scrim,
+        dragHandle = {
+            Box(
+                Modifier
+                    .padding(top = 10.dp, bottom = 9.dp)
+                    .size(width = 40.dp, height = 5.dp)
+                    .clip(CircleShape)
+                    .background(AppTheme.colors.strongLine),
+            )
+        },
+        content = content,
+    )
+}
+
+/** The dim behind a sheet: the design's navy at half strength. */
+private val SHEET_SCRIM = Color(0x8014213D)
+
+/** "© OpenMapTiles © OpenStreetMap contributors", small, on the map just above the panel under it. */
+@Composable
+internal fun MapCredit(modifier: Modifier = Modifier) {
+    Text(
+        str(R.string.p_openmaptiles_openstreetmap),
+        style = OkType.small.copy(fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.Normal),
+        color = CREDIT_INK,
+        maxLines = 1,
+        modifier = modifier
+            .padding(start = 12.dp, bottom = 6.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color.White.copy(alpha = CREDIT_PLATE))
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+    )
+}
+
+private val CREDIT_INK = Color(0xFF394A66)
+private const val CREDIT_PLATE = 0.86f
+
+/** The top corners of the panel under the map. */
+internal val PANEL_SHAPE = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
+/**
+ * Under the live map (prototype "Live"): the page colour rising over the map with
+ * the exact position and a button that flies back to the child. It runs down
+ * behind the Menu.
  */
 @Composable
-internal fun BoxScope.MapSideButtons(
-    historyMode: Boolean,
-    bottomLane: Dp,
-    onFitDay: () -> Unit,
-    onRecenterDay: () -> Unit,
-    live: MapLiveTools,
-) {
-    if (historyMode) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = Spacing.md)
-                .tourTarget("today.fit"),
-        ) {
-            MapRoundButton(Icons.Filled.FitScreen, str(R.string.p_fit_the_whole_day), onFitDay, label = str(R.string.p_fit))
-            MapRoundButton(Icons.Filled.MyLocation, str(R.string.p_recenter), onRecenterDay, label = str(R.string.p_find))
-        }
-    } else {
-        // One rail on the right: Style, then Places.
-        Column(
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = Spacing.md, bottom = bottomLane + live.above),
-        ) {
-            MapRoundButton(OkIcons.Layers, str(R.string.map_style_change), live.onStyle, label = str(R.string.map_style))
-            Box(Modifier.tourTarget("map.places")) {
-                MapRoundButton(OkIcons.Pin, live.placesLabel, live.onPlaces, label = str(R.string.p_places))
+internal fun MapLivePanel(name: String, lat: Double, lng: Double, onFind: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        MapCredit()
+        Surface(shape = PANEL_SHAPE, color = AppTheme.colors.groupedBackground, modifier = Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = LocalBottomBarInset.current + 14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Icon(OkIcons.Pin, contentDescription = null, tint = PIN_RED, modifier = Modifier.size(19.dp))
+                    CoordinatesPill(lat, lng, onMap = false, flat = true)
+                }
+                MapMiniButton(
+                    str(R.string.map_find_x, name),
+                    onClick = onFind,
+                    modifier = Modifier.padding(top = 4.dp).tourTarget("map.recenter"),
+                )
             }
         }
     }
 }
-
-/** The live map's rail: what its two buttons do, and how far above the bottom lane it sits ([above]). */
-internal class MapLiveTools(val above: Dp, val placesLabel: String, val onStyle: () -> Unit, val onPlaces: () -> Unit)
-
-/** The card under the live map: whose place this is, the exact position, and a button that flies back to them. */
-@Composable
-internal fun MapWhereCard(name: String, lat: Double, lng: Double, onFind: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .softShadow(10.dp, WHERE_SHAPE)
-            .clip(WHERE_SHAPE)
-            .background(AppTheme.colors.card)
-            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(AppTheme.colors.accent.copy(alpha = 0.12f)),
-        ) {
-            Icon(OkIcons.Pin, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(22.dp))
-        }
-        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Text(name, style = OkType.label, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-            CoordinatesPill(lat, lng, onMap = false, flat = true)
-        }
-        OkSmallButton(
-            str(R.string.map_find_x, name),
-            onClick = onFind,
-            filled = true,
-            modifier = Modifier.padding(start = 8.dp).tourTarget("map.recenter"),
-        )
-    }
-}
-
-private val WHERE_SHAPE = RoundedCornerShape(22.dp)
 
 /** The map's looks, one to a row; the chosen one is ticked. Settings shows the same choice. */
 @Composable
 internal fun MapStyleSheet(selected: MapStyle, onPick: (MapStyle) -> Unit, onDismiss: () -> Unit) {
     OkSheet(str(R.string.map_style_title), onDismiss) {
         MapStyle.entries.forEach { style ->
+            val chosen = style == selected
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .selectable(selected = style == selected, role = Role.RadioButton) { onPick(style) }
+                    .clip(Shapes.field)
+                    .background(if (chosen) AppTheme.colors.soft else Color.Transparent)
+                    .selectable(selected = chosen, role = Role.RadioButton) { onPick(style) }
                     .heightIn(min = 60.dp)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(style.label, style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
+                    Text(style.label, style = OkType.label.copy(fontSize = 16.5.sp), color = MaterialTheme.colorScheme.onSurface)
                     Text(style.description, style = OkType.small, color = AppTheme.colors.secondaryLabel)
                 }
-                OkChoiceDot(style == selected)
+                OkChoiceDot(chosen)
             }
         }
     }

@@ -20,7 +20,7 @@ object Shapes {
     /** iOS grouped-card corner radius (Browse Safe uses flat 16–20dp cards). */
     val card = RoundedCornerShape(16.dp)
     val button = RoundedCornerShape(12.dp)
-    val field = RoundedCornerShape(14.dp)
+    val field = RoundedCornerShape(18.dp)
 
     /** A child's card on Home; [childCardSmall] when four or more share the page. */
     val childCard = RoundedCornerShape(28.dp)
@@ -33,7 +33,10 @@ object Shapes {
     val tile = RoundedCornerShape(22.dp)
 
     /** The main button: 60 dp tall. */
-    val mainButton = RoundedCornerShape(19.dp)
+    val mainButton = RoundedCornerShape(21.dp)
+
+    /** A second button under or beside the main one: 54 dp tall. */
+    val secondButton = RoundedCornerShape(18.dp)
 
     /** A sheet rising from the bottom. */
     val sheet = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)

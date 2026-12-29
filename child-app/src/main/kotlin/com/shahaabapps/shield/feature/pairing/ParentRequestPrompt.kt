@@ -1,8 +1,10 @@
 package com.shahaabapps.shield.feature.pairing
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,8 +29,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -42,11 +46,9 @@ import com.shahaabapps.core.firebase.child.ParentRemoval
 import com.shahaabapps.core.firebase.child.ParentRequest
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.ui.components.OkSky
-import com.shahaabapps.core.ui.components.OkSkySecond
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.ui.serverWords
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -218,7 +220,10 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
     )
 }
 
-/** The blue page: one question in white, what it means, then a white "yes" and a see-through "no". */
+/**
+ * The blue page: a round picture near the top, then at the bottom one question in
+ * white, what it means, a white "yes" and a see-through "no".
+ */
 @Composable
 private fun SkyAsk(
     title: String,
@@ -234,49 +239,60 @@ private fun SkyAsk(
         onDismissRequest = { },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxSize()
-                .background(OkSky)
-                .systemBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-        ) {
-            Spacer(Modifier.height(48.dp))
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(132.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f)),
+        BoxWithConstraints(Modifier.fillMaxSize().background(OkSky).systemBarsPadding()) {
+            // As tall as the page at least, so the question sits at the bottom; taller, it scrolls.
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(start = 22.dp, end = 22.dp, bottom = 52.dp),
             ) {
-                Icon(OkIcons.Users, contentDescription = null, tint = Color.White, modifier = Modifier.size(64.dp))
-            }
-            Spacer(Modifier.height(36.dp))
-            Text(
-                title,
-                style = OkType.headline,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(body, style = OkType.body, color = OkSkySecond, textAlign = TextAlign.Center)
-            if (error != null) {
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    error,
-                    style = OkType.label,
-                    color = ERROR_INK,
-                    textAlign = TextAlign.Center,
+                Spacer(Modifier.height(FACE_TOP))
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .size(168.dp)
+                        .border(6.dp, Color.White.copy(alpha = RING_ALPHA), CircleShape)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.2f)),
+                ) {
+                    Icon(OkIcons.Users, contentDescription = null, tint = Color.White, modifier = Modifier.size(80.dp))
+                }
+                Spacer(Modifier.weight(1f).heightIn(min = 14.dp))
+                Text(
+                    title,
+                    style = OkType.headline.copy(fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 36.sp),
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() },
                 )
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    body,
+                    style = OkType.body.copy(fontSize = 18.sp, lineHeight = 25.sp),
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                )
+                if (error != null) {
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        error,
+                        style = OkType.label,
+                        color = ERROR_INK,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+                Spacer(Modifier.height(28.dp))
+                SkyAnswer(yes, filled = true, enabled = enabled, onClick = onYes)
+                Spacer(Modifier.height(14.dp))
+                SkyAnswer(no, filled = false, enabled = enabled, onClick = onNo)
             }
-            Spacer(Modifier.height(28.dp))
-            SkyAnswer(yes, filled = true, enabled = enabled, onClick = onYes)
-            Spacer(Modifier.height(12.dp))
-            SkyAnswer(no, filled = false, enabled = enabled, onClick = onNo)
         }
     }
 }
@@ -287,15 +303,25 @@ private fun SkyAnswer(text: String, filled: Boolean, enabled: Boolean, onClick: 
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(Shapes.mainButton)
-            .background(if (filled) Color.White else Color.White.copy(alpha = 0.2f))
+            .heightIn(min = 54.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (filled) Color.White else Color.White.copy(alpha = GHOST_ALPHA))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
     ) {
-        Text(text, style = OkType.button, color = if (filled) SKY_INK else Color.White, textAlign = TextAlign.Center)
+        Text(
+            text,
+            style = OkType.button.copy(fontSize = 17.sp),
+            color = if (filled) SKY_INK else Color.White,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
 private val SKY_INK = Color(0xFF14213D)
 private val ERROR_INK = Color(0xFFC4321F)
+
+/** From the top of the page to the round picture. */
+private val FACE_TOP = 130.dp
+private const val RING_ALPHA = 0.8f
+private const val GHOST_ALPHA = 0.16f

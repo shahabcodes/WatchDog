@@ -103,8 +103,8 @@ fun OkButton(
             .padding(horizontal = 16.dp, vertical = 15.dp),
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = AppTheme.colors.onPrimary, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(10.dp))
+            Icon(icon, contentDescription = null, tint = AppTheme.colors.onPrimary, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(9.dp))
         }
         Text(text, style = OkType.button, color = AppTheme.colors.onPrimary, textAlign = TextAlign.Center)
     }
@@ -128,7 +128,7 @@ fun OkSmallButton(
             .clip(shape)
             .background(if (filled) AppTheme.colors.primary else AppTheme.colors.card)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 15.dp, vertical = 10.dp),
     ) {
         Text(
             text,
@@ -237,10 +237,10 @@ fun OkSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnSco
         dragHandle = {
             Box(
                 Modifier
-                    .padding(top = 10.dp, bottom = 6.dp)
+                    .padding(top = 10.dp, bottom = 9.dp)
                     .size(width = 40.dp, height = 5.dp)
                     .clip(CircleShape)
-                    .background(AppTheme.colors.separator),
+                    .background(AppTheme.colors.strongLine),
             )
         },
     ) {

@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
@@ -36,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -106,7 +106,7 @@ fun WatchShotsScreen(
                 }
             } else if (allEntries.isNotEmpty()) {
                 IconButton(onClick = { confirm = DeleteAsk.All(allEntries, state.selectedApp?.let(::labelOf)) }) {
-                    Icon(Icons.Filled.DeleteSweep, contentDescription = str(R.string.p_delete_all_screenshots_2), tint = ink)
+                    Icon(OkIcons.Trash, contentDescription = str(R.string.p_delete_all_screenshots_2), tint = AppTheme.colors.destructive)
                 }
             }
         }
@@ -157,6 +157,7 @@ fun WatchShotsScreen(
                         onDeleteVisit = { confirm = DeleteAsk.Visit(session.entries) },
                     )
                 }
+                item(key = "kept") { KeptNote(Modifier.fillMaxWidth()) }
             }
         }
     }
@@ -180,7 +181,8 @@ fun WatchShotsScreen(
                 }
             },
             caption = { shot ->
-                "${labelOf(packages[shot.file].orEmpty())} · ${dayOf(shot.capturedAtMillis)}, ${timeOf(shot.capturedAtMillis)}"
+                val day = dayOf(shot.capturedAtMillis).takeIf { it != str(R.string.p_today) }
+                listOfNotNull(labelOf(packages[shot.file].orEmpty()), day, timeOf(shot.capturedAtMillis)).joinToString(", ")
             },
         )
     }

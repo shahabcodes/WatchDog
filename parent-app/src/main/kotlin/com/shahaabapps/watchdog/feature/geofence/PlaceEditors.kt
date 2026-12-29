@@ -1,10 +1,14 @@
 package com.shahaabapps.watchdog.feature.geofence
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -20,10 +24,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
@@ -33,6 +40,7 @@ import com.shahaabapps.core.ui.components.OkField
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.MapStyle
@@ -115,7 +123,8 @@ internal fun EditGeofenceEditor(
         mutableStateOf(geofence.active && geofence.trigger != GeofenceTrigger.ENTER)
     }
     EditorColumn {
-        EditorTitle(str(R.string.p_edit_place))
+        // The place's own name heads its sheet, as in the prototype.
+        EditorTitle(geofence.name.ifBlank { str(R.string.p_new_place) })
         val area = remember(geofence.points) { geofence.points.map { it.latitude to it.longitude } }
         PlacePreview(geofence.latitude, geofence.longitude, radius, area, icon, mapStyle)
         OkField(str(R.string.p_name), name, { name = it }, placeholder = str(R.string.p_e_g_school))
@@ -140,9 +149,20 @@ internal fun EditGeofenceEditor(
 /** The foot of the edit sheet: Delete beside Save, as in the prototype. */
 @Composable
 private fun DeleteAndSave(onDelete: () -> Unit, onSave: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         OkDangerButton(str(R.string.p_delete), onDelete, Modifier.weight(1f))
-        CupertinoPrimaryButton(text = str(R.string.p_save_changes), onClick = onSave, modifier = Modifier.weight(1f))
+        // The same 54 dp height and corner as Delete beside it.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .weight(1f)
+                .height(54.dp)
+                .clip(Shapes.secondButton)
+                .background(AppTheme.colors.primary)
+                .clickable(role = Role.Button, onClick = onSave),
+        ) {
+            Text(str(R.string.p_save), style = OkType.label.copy(fontSize = 17.sp), color = AppTheme.colors.onPrimary, maxLines = 1)
+        }
     }
 }
 
@@ -168,5 +188,11 @@ private fun EditorColumn(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun EditorTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onSurface, modifier = modifier.semantics { heading() })
+    Text(
+        text,
+        style = OkType.sheetTitle,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 2,
+        modifier = modifier.padding(top = 6.dp).semantics { heading() },
+    )
 }

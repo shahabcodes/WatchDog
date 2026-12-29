@@ -57,7 +57,7 @@ fun AppDialog(
         onDismissRequest = { if (dismissOnOutsideTouch) onDismiss() },
     ) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(26.dp),
             color = AppTheme.colors.card,
             shadowElevation = 16.dp,
             modifier = modifier.width(320.dp),

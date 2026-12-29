@@ -1,29 +1,45 @@
 package com.shahaabapps.shield.feature.pairing
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -31,13 +47,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.PairingCodec
 import com.shahaabapps.core.model.PairingData
+import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.AppLoader
-import com.shahaabapps.core.ui.components.OkSkyPage
+import com.shahaabapps.core.ui.components.ChildFigure
+import com.shahaabapps.core.ui.components.OkSky
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.R
 
 @Composable
@@ -51,80 +69,213 @@ fun PairingScreen(
     val codeError by keysViewModel.error.collectAsStateWithLifecycle()
     val restoring by keysViewModel.restoring.collectAsStateWithLifecycle()
     if (restoring) {
-        AlertDialog(
-            onDismissRequest = { },
-            title = { Text(str(R.string.k_bringing_your_rules_back)) },
-            text = { Text(str(R.string.k_your_parent_is_restoring_this)) },
-            confirmButton = { },
-        )
+        // Nothing to tap: the app restarts by itself when the parent's restore is done.
+        AppDialog(
+            onDismiss = { },
+            title = str(R.string.k_bringing_your_rules_back),
+            icon = OkIcons.Refresh,
+            dismissText = null,
+            dismissOnOutsideTouch = false,
+        ) {
+            Text(
+                str(R.string.k_your_parent_is_restoring_this),
+                style = OkType.body,
+                color = AppTheme.colors.secondaryLabel,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
     val qrBitmap = remember(child.childId, code, publicKey) {
         code?.let { QrCodeGenerator.generate(PairingCodec.encode(PairingData(child.childId, it, publicKey))) }
     }
 
-    val name = child.profile.name.ifBlank { null }
-    OkSkyPage(
-        title = str(R.string.k_let_a_parent_scan_this),
-        subtitle = name?.let { str(R.string.kc_hi_x_they_open_okiddo, it) } ?: str(R.string.kc_they_open_okiddo),
-        onBack = null,
-        modifier = modifier,
-    ) {
-        // The code stays dark on white, on any theme, so it scans.
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(26.dp))
-                .background(Color.White)
-                .border(BorderStroke(1.5.dp, AppTheme.colors.separator), RoundedCornerShape(26.dp))
-                .padding(Spacing.md),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (qrBitmap != null) {
-                Image(bitmap = qrBitmap, contentDescription = str(R.string.k_pairing_qr_code), modifier = Modifier.size(200.dp))
-            } else {
-                Box(modifier = Modifier.size(200.dp), contentAlignment = Alignment.Center) {
-                    AppLoader(size = 28.dp, color = QR_INK, strokeWidth = 3.dp)
-                }
-            }
-        }
+    // No name yet means "This phone was here before": the parent brings the rules back.
+    if (child.profile.name.isBlank()) {
+        WelcomeBack(qrBitmap, code, codeError, modifier)
+    } else {
+        FirstPairing(child.childId, qrBitmap, code, codeError, modifier)
+    }
+}
 
-        codeError?.let { Text(it, style = OkType.body, color = AppTheme.colors.destructive, textAlign = TextAlign.Center) }
-        Text(
-            text = code?.let { "${it.take(HALF_CODE)} ${it.drop(HALF_CODE)}" } ?: "\u2026",
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 28.sp,
-            letterSpacing = 6.sp,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
-                .background(AppTheme.colors.soft)
-                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-        )
-        Text(
-            str(R.string.k_or_they_type_this_code_it_changes),
-            style = OkType.small,
-            color = AppTheme.colors.secondaryLabel,
-            textAlign = TextAlign.Center,
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
+/** The blue sky with the child on it, and a card at the bottom holding the code to scan or type. */
+@Composable
+private fun FirstPairing(childId: String, qr: ImageBitmap?, code: String?, codeError: String?, modifier: Modifier) {
+    Column(modifier.fillMaxSize().background(OkSky)) {
+        Box(
+            contentAlignment = Alignment.BottomCenter,
+            modifier = Modifier.fillMaxWidth().weight(1f).statusBarsPadding(),
+        ) {
+            ChildFigure(childId, width = 206.dp, modifier = Modifier.padding(bottom = 14.dp), fade = false)
+        }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(Shapes.mainButton)
-                .background(AppTheme.colors.soft)
-                .padding(horizontal = Spacing.md, vertical = 16.dp),
+                .clip(Shapes.sheet)
+                .background(AppTheme.colors.groupedBackground)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(start = 22.dp, end = 22.dp, top = 28.dp, bottom = 36.dp),
         ) {
-            AppLoader(size = 16.dp, color = AppTheme.colors.secondaryLabel, strokeWidth = 2.dp)
             Text(
-                str(R.string.k_waiting_for_a_parent),
-                style = OkType.label,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = Spacing.sm),
+                str(R.string.k_let_a_parent_scan_this),
+                style = OkType.headline.copy(fontWeight = FontWeight.Bold, lineHeight = 30.sp),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { heading() },
             )
+            Text(
+                str(R.string.kc_they_open_okiddo),
+                style = OkType.body.copy(fontSize = 16.5.sp, lineHeight = 23.sp),
+                color = AppTheme.colors.secondaryLabel,
+            )
+            codeError?.let { Text(it, style = OkType.body, color = AppTheme.colors.destructive) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                QrSquare(qr, side = 132.dp, corner = 12.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
+                    CodeLetters(code)
+                    CodeHint(TextAlign.Start)
+                }
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(AppTheme.colors.soft)
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+            ) {
+                Text(
+                    str(R.string.k_waiting_for_a_parent),
+                    style = OkType.button.copy(fontSize = 17.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
 
+/** A phone that was set up before: a plain page with the code for the parent's "Bring rules back". */
+@Composable
+private fun WelcomeBack(qr: ImageBitmap?, code: String?, codeError: String?, modifier: Modifier) {
+    val wash = AppTheme.colors.wash
+    Column(modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxWidth().background(wash).statusBarsPadding().height(56.dp),
+        ) {
+            Text(
+                str(R.string.ky_welcome_back),
+                style = OkType.childName.copy(fontSize = 19.sp, lineHeight = 23.sp),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                // The bar's colour fades into the page under it.
+                .drawBehind { drawRect(Brush.verticalGradient(listOf(wash, Color.Transparent), endY = WASH_FADE.toPx())) }
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 48.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(88.dp).clip(RoundedCornerShape(30.dp)).background(AppTheme.colors.selected),
+            ) {
+                Icon(OkIcons.Refresh, contentDescription = null, tint = AppTheme.colors.primary, modifier = Modifier.size(42.dp))
+            }
+            Text(
+                str(R.string.ky_your_parent_is_bringing_your_rules_back),
+                style = OkType.headline.copy(fontSize = 28.sp),
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                str(R.string.ky_they_scan_this_bring_rules_back),
+                style = OkType.body,
+                color = AppTheme.colors.secondaryLabel,
+                textAlign = TextAlign.Center,
+            )
+            codeError?.let { Text(it, style = OkType.body, color = AppTheme.colors.destructive, textAlign = TextAlign.Center) }
+            Box(Modifier.clip(RoundedCornerShape(34.dp)).background(AppTheme.colors.card).padding(22.dp)) {
+                QrSquare(qr, side = 182.dp, corner = 10.dp)
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth(CODE_WIDTH),
+            ) {
+                CodeLetters(code)
+                CodeHint(TextAlign.Center)
+            }
+        }
+    }
+}
+
+/** The code to scan. Dark on white on any theme, so it scans. */
+@Composable
+private fun QrSquare(qr: ImageBitmap?, side: Dp, corner: Dp) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(side).clip(RoundedCornerShape(corner)).background(Color.White),
+    ) {
+        if (qr != null) {
+            Image(bitmap = qr, contentDescription = str(R.string.k_pairing_qr_code), modifier = Modifier.fillMaxSize())
+        } else {
+            AppLoader(size = 28.dp, color = QR_INK, strokeWidth = 3.dp)
+        }
+    }
+}
+
+/** The code to type, one letter per cell in two rows of four, always left to right. */
+@Composable
+private fun CodeLetters(code: String?) {
+    if (code == null) {
+        Text("\u2026", style = CODE_STYLE, color = MaterialTheme.colorScheme.onBackground)
+        return
+    }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        // Read out as the one code it is, not letter by letter.
+        Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = code.chunked(HALF_CODE).joinToString(" ") }) {
+            code.chunked(HALF_CODE).forEach { half ->
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
+                    half.forEach { letter ->
+                        Text(
+                            letter.toString(),
+                            style = CODE_STYLE,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CodeHint(align: TextAlign) {
+    Text(
+        str(R.string.ky_or_enter_this_code),
+        style = OkType.small.copy(fontWeight = FontWeight.Normal, lineHeight = 19.sp),
+        color = AppTheme.colors.secondaryLabel,
+        textAlign = align,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+private val CODE_STYLE = OkType.headline.copy(fontWeight = FontWeight.Bold, lineHeight = 34.sp)
 private val QR_INK = Color(0xFF14213D)
+private val WASH_FADE = 160.dp
 private const val HALF_CODE = 4
+
+/** On the plain page the typed code is as wide as the code to scan above it. */
+private const val CODE_WIDTH = 0.6f

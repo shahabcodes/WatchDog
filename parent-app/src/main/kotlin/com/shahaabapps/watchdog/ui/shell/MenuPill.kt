@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.pressBounce
@@ -58,7 +59,6 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 
@@ -101,30 +101,34 @@ internal fun MenuPill(open: Boolean, waiting: Int, onToggle: () -> Unit, modifie
                         if (waiting > 0 && !open) contentDescription = str(R.string.p_menu_x_waiting_for_an_answer, waiting)
                     }
                     .heightIn(min = 56.dp)
-                    .padding(horizontal = 24.dp),
+                    .padding(start = 21.dp, end = 26.dp),
             ) {
-                Icon(if (open) OkIcons.Close else OkIcons.Menu, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+                Icon(if (open) OkIcons.Close else OkIcons.Menu, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(if (open) str(R.string.p_close) else str(R.string.p_menu), style = OkType.button.copy(fontSize = 17.sp), color = ink)
             }
-            if (waiting > 0 && !open) CountBadge(waiting, Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-6).dp))
+            if (waiting > 0 && !open) CountBadge(waiting, onPill = true, Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-9).dp))
         }
     }
 }
 
 @Composable
-private fun CountBadge(count: Int, modifier: Modifier = Modifier) {
+private fun CountBadge(count: Int, onPill: Boolean, modifier: Modifier = Modifier) {
+    // On the pill the count has a ring in the page's colour; on a menu tile it sits flat.
+    val side = if (onPill) 25.dp else 24.dp
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
+            .clip(CircleShape)
+            .background(AppTheme.colors.card.copy(alpha = if (onPill) 1f else 0f))
+            .padding(if (onPill) 3.dp else 0.dp)
+            .defaultMinSize(minWidth = side, minHeight = side)
             .clip(CircleShape)
             .background(BADGE)
-            .border(2.dp, AppTheme.colors.groupedBackground, CircleShape)
-            .padding(horizontal = 5.dp),
+            .padding(horizontal = 6.dp),
     ) {
         val text = if (count > MAX_COUNT) "$MAX_COUNT+" else "$count"
-        Text(text, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = OkWeight.Title, color = Color.White)
+        Text(text, fontSize = if (onPill) 15.sp else 13.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = Color.White)
     }
 }
 
@@ -158,22 +162,22 @@ internal fun BoxScope.MenuCard(
         open,
         enter = fadeIn(tween(FADE_MS)) + if (still) fadeIn() else scaleIn(tween(GROW_MS), initialScale = SMALL, transformOrigin = origin),
         exit = fadeOut(tween(FADE_MS)) + if (still) fadeOut() else scaleOut(tween(FADE_MS), targetScale = SMALL, transformOrigin = origin),
-        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 14.dp).padding(bottom = LocalBottomBarInset.current + 4.dp),
+        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp).padding(bottom = LocalBottomBarInset.current + 8.dp),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(9.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .softShadow(16.dp, RoundedCornerShape(28.dp))
-                .clip(RoundedCornerShape(28.dp))
+                .softShadow(16.dp, RoundedCornerShape(32.dp))
+                .clip(RoundedCornerShape(32.dp))
                 .background(AppTheme.colors.card)
                 // Nothing behind the card is tapped through it.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
                 .verticalScroll(rememberScrollState())
-                .padding(12.dp),
+                .padding(14.dp),
         ) {
             // Settings is not a place in the family's day: a small button on the card's top row.
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
                 FindButton(onFind, Modifier.weight(1f))
                 entries.firstOrNull { it.color == null }?.let { SettingsButton(it) }
             }
@@ -192,16 +196,16 @@ private fun FindButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .height(54.dp)
+            .clip(RoundedCornerShape(17.dp))
             .background(AppTheme.colors.soft)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 15.dp),
     ) {
-        Icon(OkIcons.Search, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(20.dp))
+        Icon(OkIcons.Search, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(22.dp))
         Text(
             str(R.string.find_anything),
-            style = OkType.label.copy(fontSize = 15.sp),
+            style = OkType.label,
             color = AppTheme.colors.secondaryLabel,
             maxLines = 1,
             modifier = Modifier.padding(start = 8.dp),
@@ -214,16 +218,16 @@ private fun SettingsButton(entry: MenuEntry, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .height(54.dp)
+            .clip(RoundedCornerShape(17.dp))
             .background(AppTheme.colors.soft)
             .clickable(role = Role.Button, onClick = entry.open)
-            .padding(horizontal = 14.dp),
+            .padding(start = 13.dp, end = 16.dp),
     ) {
         Icon(entry.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
         Text(
             entry.label,
-            style = OkType.label.copy(fontSize = 15.sp),
+            style = OkType.label,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 8.dp),
         )
@@ -234,8 +238,8 @@ private fun SettingsButton(entry: MenuEntry, modifier: Modifier = Modifier) {
 private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier) {
     val dark = AppTheme.colors.dark
     val interaction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(20.dp)
-    val fill = entry.color?.from(dark) ?: AppTheme.colors.soft
+    val shape = RoundedCornerShape(24.dp)
+    val fill = if (dark) AppTheme.colors.soft else entry.color?.let(::tileFill) ?: AppTheme.colors.soft
     val ink = entry.color?.ink(dark) ?: MaterialTheme.colorScheme.onSurface
     Box(modifier) {
         Row(
@@ -250,28 +254,43 @@ private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier) {
                 .then(if (entry.current) Modifier.border(BorderStroke(2.5.dp, AppTheme.colors.primary), shape) else Modifier)
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = entry.open)
                 .semantics { if (entry.current) stateDescription = str(R.string.p_you_are_here) }
-                .padding(horizontal = 13.dp, vertical = 10.dp),
+                .padding(horizontal = 13.dp, vertical = 8.dp),
         ) {
             Icon(entry.icon, contentDescription = null, tint = ink, modifier = Modifier.size(31.dp))
             Column(Modifier.padding(start = 11.dp)) {
                 Text(
                     entry.label,
-                    style = OkType.label.copy(fontSize = 17.sp, lineHeight = 20.sp, fontWeight = OkWeight.Title),
+                    style = OkType.label.copy(fontSize = 17.sp, lineHeight = 19.5.sp, fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     entry.detail,
-                    style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 17.sp),
+                    style = OkType.body.copy(fontSize = 14.5.sp, lineHeight = 17.5.sp),
                     color = if (dark) AppTheme.colors.secondaryLabel else TILE_SECOND,
                     modifier = Modifier.padding(top = 3.dp),
                 )
             }
         }
-        if (entry.badge > 0) CountBadge(entry.badge, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 10.dp))
+        if (entry.badge > 0) CountBadge(entry.badge, onPill = false, Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 11.dp))
     }
 }
 
-private val SCRIM = Color(0x8014213D)
+/** The soft ground of a menu tile, by the colour of its icon. */
+private fun tileFill(color: ChildColor): Color = when (color) {
+    ChildColor.BLUE -> TILE_BLUE
+    ChildColor.CORAL -> TILE_CORAL
+    ChildColor.VIOLET -> TILE_VIOLET
+    ChildColor.GREEN -> TILE_GREEN
+    ChildColor.YELLOW -> TILE_YELLOW
+    ChildColor.PINK -> color.from(false)
+}
+
+private val SCRIM = Color(0x6B0E1730)
+private val TILE_BLUE = Color(0xFFE3EEFF)
+private val TILE_CORAL = Color(0xFFFFE9E3)
+private val TILE_VIOLET = Color(0xFFECE8FF)
+private val TILE_GREEN = Color(0xFFDBF6EC)
+private val TILE_YELLOW = Color(0xFFFFF0CC)
 private val BADGE = Color(0xFFE8513B)
 private val TILE_SECOND = Color(0xFF46526B)
 private const val MAX_COUNT = 9

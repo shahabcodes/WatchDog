@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.usage
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -14,7 +13,6 @@ import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -77,9 +76,8 @@ internal fun RuleLoading() {
 @Composable
 internal fun ScreenshotsRow(value: String, open: Boolean, onClick: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = AppTheme.colors.card,
-        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
+        shape = RoundedCornerShape(22.dp),
+        color = AppTheme.colors.soft,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -96,10 +94,10 @@ internal fun ScreenshotsRow(value: String, open: Boolean, onClick: () -> Unit) {
                     if (open) collapse(action = flip) else expand(action = flip)
                 }
                 .heightIn(min = 48.dp)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 14.dp),
         ) {
-            Icon(Icons.Filled.Visibility, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(20.dp))
-            Text(str(R.string.p_screenshots), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Icon(OkIcons.Eye, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(22.dp))
+            Text(str(R.string.p_screenshots), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
             Text(
                 value,
                 style = MaterialTheme.typography.bodySmall,
@@ -110,7 +108,7 @@ internal fun ScreenshotsRow(value: String, open: Boolean, onClick: () -> Unit) {
             Icon(
                 if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                 contentDescription = null,
-                tint = AppTheme.colors.secondaryLabel,
+                tint = MaterialTheme.colorScheme.onBackground,
             )
         }
     }

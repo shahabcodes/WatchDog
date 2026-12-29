@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,13 +26,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
-import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 
@@ -39,6 +41,8 @@ import com.shahaabapps.watchdog.R
 internal val LIMIT_CHIPS: List<Int?> = LIMIT_OPTIONS.filterNotNull() + null
 
 private const val OFF_ALPHA = 0.58f
+private val OPEN_TITLE = OkType.label.copy(fontSize = 18.sp, fontWeight = OkWeight.Title)
+private val OPEN_LINE = OkType.small.copy(fontSize = 15.sp, fontWeight = FontWeight.Normal)
 
 /** How many chips show before the row has to scroll, on a narrow phone. */
 private const val CHIPS_IN_VIEW = 3
@@ -58,7 +62,7 @@ internal fun OpenCard(
     modifier: Modifier = Modifier,
 ) {
     val open = access != Access.BLOCKED
-    Column(modifier.fillMaxWidth().clip(Shapes.tile).background(AppTheme.colors.soft)) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(AppTheme.colors.soft)) {
         SwitchRow(
             title = str(R.string.p_open),
             line = sentence,
@@ -67,7 +71,7 @@ internal fun OpenCard(
             trailing = { HelpMark(onClick = onHelp, about = str(R.string.p_open)) },
         )
         if (open) {
-            Box(Modifier.padding(start = 14.dp).fillMaxWidth().height(1.dp).background(AppTheme.colors.separator))
+            Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(1.dp).background(AppTheme.colors.separator))
             SwitchRow(
                 title = str(R.string.p_with_screenshots),
                 line = if (access == Access.WATCHED) str(R.string.p_you_get_screenshots_while_its_open) else str(R.string.p_no_screenshots),
@@ -91,11 +95,12 @@ private fun SwitchRow(
         modifier = Modifier
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .heightIn(min = 48.dp)
-            .padding(start = 14.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = 16.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = OkType.label, fontWeight = OkWeight.Title, color = MaterialTheme.colorScheme.onBackground)
-            Text(line, style = OkType.small, color = AppTheme.colors.secondaryLabel)
+            // The prototype's sizes on the lines the page already had: it must keep to one screen.
+            Text(title, style = OPEN_TITLE, color = MaterialTheme.colorScheme.onBackground)
+            Text(line, style = OPEN_LINE, color = AppTheme.colors.secondaryLabel)
         }
         trailing()
         CupertinoSwitch(checked = checked, onCheckedChange = null)
@@ -118,8 +123,7 @@ internal fun LimitChips(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.alpha(if (enabled) 1f else OFF_ALPHA)) {
         Text(
             str(R.string.p_time_a_day),
-            style = OkType.label,
-            fontWeight = OkWeight.Title,
+            style = OPEN_TITLE,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.semantics { heading() },
         )

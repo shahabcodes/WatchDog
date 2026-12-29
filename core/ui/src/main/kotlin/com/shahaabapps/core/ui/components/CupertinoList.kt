@@ -3,11 +3,14 @@ package com.shahaabapps.core.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
@@ -22,7 +25,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
 
@@ -94,15 +99,17 @@ fun CupertinoListRow(
             modifier = modifier
                 .fillMaxWidth()
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .heightIn(min = Spacing.rowMinHeight)
+                .heightIn(min = ROW_HEIGHT)
                 .padding(horizontal = Spacing.md, vertical = 10.dp),
         ) {
             if (leadingIcon != null) {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    tint = AppTheme.colors.accent,
-                )
+                // The design's row icon: a line icon on a pale blue square.
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(AppTheme.colors.selected),
+                ) {
+                    Icon(leadingIcon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(24.dp))
+                }
             }
             Column(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -110,7 +117,7 @@ fun CupertinoListRow(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
                     color = MaterialTheme.colorScheme.onSurface,
                     // Two lines: one cut "Apps from outside the Play Store" to
                     // "Apps from outside the Pl…" at the default font size.
@@ -135,6 +142,9 @@ fun CupertinoListRow(
         }
     }
 }
+
+/** A row in a card is 66 dp or more, as the design's rows are. */
+private val ROW_HEIGHT = 66.dp
 
 /** An iOS-style chevron shape placeholder spacer used as a trailing disclosure. */
 @Composable

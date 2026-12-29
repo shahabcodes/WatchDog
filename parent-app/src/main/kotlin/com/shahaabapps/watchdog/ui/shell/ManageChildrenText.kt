@@ -41,7 +41,7 @@ internal fun deviceStateLine(online: Boolean, batteryPercent: Int): String = whe
 
 /** The line under "Picture" on a child's page. */
 internal fun pictureLine(hasPhoto: Boolean): String =
-    if (hasPhoto) str(R.string.p_a_photo_you_chose_shows_on_the_map) else str(R.string.p_shows_on_the_map_on_cards_and_in)
+    if (hasPhoto) str(R.string.px_change_or_delete_it) else str(R.string.px_shows_on_the_map_in_widgets_and)
 
 /** The Family page's parent rows. [nameOf] names the child a phone belongs to; [open] opens that child's parents. */
 internal fun parentLines(parents: List<FamilyParent>, nameOf: (String) -> String?, open: (String) -> Unit): List<ParentLine> =

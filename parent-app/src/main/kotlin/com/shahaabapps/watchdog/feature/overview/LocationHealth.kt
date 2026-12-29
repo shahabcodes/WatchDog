@@ -197,6 +197,44 @@ internal fun LocationHealthCard(
     }
 }
 
+/**
+ * The same diagnosis inside the Phone page's Location card: a tick and one line
+ * when all is well, each problem on a line of its own when it is not. Problems
+ * that have their own row with a Request button further down aren't repeated.
+ */
+@Composable
+internal fun LocationHealthNotes(
+    online: Boolean,
+    lastSeenMillis: Long,
+    locationTimestampMillis: Long,
+    perms: DevicePermissions?,
+    status: LocationStatus?,
+) {
+    val (healthy, exact, hints) = locationHealth(
+        online, lastSeenMillis, locationTimestampMillis, perms, status, skipPermissionRows = perms != null,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        when {
+            healthy -> PhoneNote(ok = true, text = exact ?: str(R.string.p_location_is_updating_normally))
+            exact != null -> PhoneNote(ok = false, text = exact)
+            hints.isEmpty() && status == null -> PhoneNote(ok = true, text = str(R.string.p_waiting_for_the_device_to_report))
+            hints.isEmpty() -> PhoneNote(ok = true, text = str(R.string.p_location_is_updating_normally))
+            else -> {} // only hints below
+        }
+        if (!healthy) hints.forEach { PhoneNote(ok = false, text = it) }
+        if (perms != null && (!perms.locationAlways || !perms.batteryUnrestricted)) {
+            PhoneNote(ok = false, text = str(R.string.p_some_settings_can_stop_location))
+        }
+        if (!healthy && (exact != null || hints.isNotEmpty())) {
+            Text(
+                str(R.string.p_fix_on_the_childs_phone_open),
+                style = MaterialTheme.typography.bodySmall,
+                color = AppTheme.colors.secondaryLabel,
+            )
+        }
+    }
+}
+
 /** Dashboard version: the main problem in one line; the rest, with fixes, on the Phone screen. */
 @Composable
 private fun LocationHealthSummary(healthy: Boolean, exact: String?, hints: List<String>, onOpenDetails: () -> Unit) {

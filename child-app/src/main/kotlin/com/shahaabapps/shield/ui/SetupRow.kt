@@ -24,7 +24,7 @@ import com.shahaabapps.core.ui.theme.Spacing
 
 // Below this the title would wrap into a narrow column, so the action moves under it.
 private val MIN_TEXT_WIDTH = 168.dp
-private val ACTION_GAP = 12.dp
+private val ACTION_GAP = 14.dp
 
 /**
  * A Protection setup row. Unlike the shared list row the title wraps instead of
@@ -41,13 +41,13 @@ fun SetupRow(
     trailing: @Composable (() -> Unit)? = null,
 ) {
     Row(
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .heightIn(min = Spacing.rowMinHeight)
-            .padding(horizontal = Spacing.md, vertical = 14.dp),
+            .heightIn(min = 66.dp)
+            .padding(horizontal = Spacing.md, vertical = 10.dp),
     ) {
         if (leadingIcon != null) {
             Icon(imageVector = leadingIcon, contentDescription = null, tint = AppTheme.colors.accent)

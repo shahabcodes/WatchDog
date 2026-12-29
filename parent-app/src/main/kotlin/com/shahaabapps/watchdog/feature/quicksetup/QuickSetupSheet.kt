@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.quicksetup
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,14 +32,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.OkSheet
-import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.R
@@ -81,7 +87,7 @@ fun QuickSetupSheet(
             modifier = Modifier.padding(bottom = 14.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Question(OkIcons.Users, str(R.string.p_start_with)) {
+            Question(OkIcons.Users, ChildColor.CORAL, str(R.string.p_start_with)) {
                 Choices(AgeGroup.entries.map { it.label }, AgeGroup.entries.indexOf(age).takeIf { sibling == null }, perRow = 2) {
                     age = AgeGroup.entries[it]
                     sameAs = ""
@@ -89,19 +95,23 @@ fun QuickSetupSheet(
                     bedtime = picked.bedtimeStart
                     limit = picked.limitMinutes
                 }
-                siblings.forEach { other ->
-                    SameAs(other, chosen = sibling?.id == other.id) { sameAs = other.id }
+                fullRows(siblings, SAME_AS_PER_ROW).forEach { row ->
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        row.forEach { other ->
+                            SameAs(other, chosen = sibling?.id == other.id, Modifier.weight(1f).fillMaxHeight()) { sameAs = other.id }
+                        }
+                    }
                 }
             }
             if (sibling == null) {
-                Question(OkIcons.Moon, str(R.string.p_when_is_bedtime)) {
+                Question(OkIcons.Moon, ChildColor.VIOLET, str(R.string.p_when_is_bedtime)) {
                     val times = bedtimeChoices(age)
                     val labels = times.map { clock(it) } + str(R.string.p_no_bedtime)
                     Choices(labels, if (bedtime == null) times.size else times.indexOf(bedtime), perRow = 2) {
                         bedtime = times.getOrNull(it)
                     }
                 }
-                Question(OkIcons.Clock, str(R.string.p_how_long_a_day_for_each_video_and)) {
+                Question(OkIcons.Clock, ChildColor.BLUE, str(R.string.p_how_long_a_day_for_each_video_and)) {
                     val labels = LIMIT_CHOICES.map {
                         when {
                             it < HOUR -> str(R.string.pa_x_min, it)
@@ -116,7 +126,7 @@ fun QuickSetupSheet(
                     }
                     if (limit != null) Note(limitLine(state.playApps))
                 }
-                Question(OkIcons.Plus, str(R.string.p_when_x_installs_an_app, childName)) {
+                Question(OkIcons.Plus, ChildColor.BLUE, str(R.string.p_when_x_installs_an_app, childName)) {
                     Choices(listOf(str(
                         R.string.p_ask_me_first,
                     ), str(R.string.p_let_it_open)), if (ask) 0 else 1, perRow = 2) { ask = it == 0 }
@@ -128,7 +138,7 @@ fun QuickSetupSheet(
                         },
                     )
                 }
-                Question(OkIcons.Sun, str(R.string.p_close_apps_during_school)) {
+                Question(OkIcons.Sun, ChildColor.YELLOW, str(R.string.p_close_apps_during_school)) {
                     Choices(listOf(str(R.string.pa_yes), str(R.string.p_no)), if (school) 0 else 1, perRow = 2) { school = it == 0 }
                     if (school) Note(str(R.string.p_weekdays_8_am_to_3_pm_change_the, daysSummary(AppLook.schoolDays())))
                 }
@@ -142,30 +152,35 @@ fun QuickSetupSheet(
         if (sibling == null) {
             OkButton(str(R.string.p_use_these_answers), onClick = { onUse(QuickAnswers(bedtime, limit, ask, school)) })
         } else {
-            OkButton(str(R.string.p_use_x_s_rules, sibling.name), onClick = { onCopy(sibling) })
+            OkButton(str(R.string.px_use_the_same_rules_as_x, sibling.name), onClick = { onCopy(sibling) })
         }
     }
 }
 
 /** One question: a tinted icon, the question, and its answers under it, on a soft card. */
 @Composable
-private fun Question(icon: ImageVector, title: String, content: @Composable () -> Unit) {
+private fun Question(icon: ImageVector, color: ChildColor, title: String, content: @Composable () -> Unit) {
+    val dark = AppTheme.colors.dark
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(26.dp))
             .background(AppTheme.colors.soft)
-            .padding(12.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 15.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(22.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(38.dp).clip(RoundedCornerShape(13.dp)).background(color.from(dark)),
+            ) {
+                Icon(icon, contentDescription = null, tint = color.ink(dark), modifier = Modifier.size(22.dp))
+            }
             Text(
                 title,
-                style = OkType.label,
-                fontWeight = OkWeight.Title,
+                style = OkType.sheetTitle.copy(fontSize = 17.5.sp, lineHeight = 22.sp, letterSpacing = (-0.028).em),
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 9.dp).semantics { heading() },
+                modifier = Modifier.padding(start = 10.dp).semantics { heading() },
             )
         }
         content()
@@ -186,34 +201,34 @@ private fun Choices(labels: List<String>, chosen: Int?, perRow: Int, onPick: (In
     }
 }
 
-/** "Same as Emma": the other child's face and name; pale blue with a blue edge when chosen. */
+/** "Same as Emma": the other child's face over the words, on a tile; pale blue with a blue edge when chosen. */
 @Composable
-private fun SameAs(child: ChildChoice, chosen: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 54.dp)
-            .then(if (chosen) Modifier.softShadow(3.dp, shape) else Modifier)
+private fun SameAs(child: ChildChoice, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier
             .clip(shape)
-            .background(if (chosen) AppTheme.colors.primary else AppTheme.colors.card)
-            .clickable(role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .background(if (chosen) AppTheme.colors.selected else AppTheme.colors.card)
+            .then(if (chosen) Modifier.border(3.dp, AppTheme.colors.primary, shape) else Modifier)
+            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
+            .padding(start = 4.dp, end = 4.dp, top = 11.dp, bottom = 10.dp),
     ) {
-        Box { ChildFace(child.name, child.key, size = 36.dp) }
+        ChildFace(child.name, child.key, size = 44.dp)
         Text(
             str(R.string.p_same_as_x, child.name),
-            style = OkType.label,
-            color = if (chosen) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 10.dp),
+            style = OkType.label.copy(fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 5.dp),
         )
     }
 }
 
 @Composable
 private fun Note(text: String) {
-    Text(text, style = OkType.small, color = AppTheme.colors.secondaryLabel)
+    Text(text, style = OkType.body.copy(fontSize = 15.sp, lineHeight = 20.sp), color = AppTheme.colors.secondaryLabel)
 }
 
 /** The card on Rules that opens Quick setup, shown only while the child has no rules yet. */
@@ -246,3 +261,4 @@ fun QuickSetupCard(childName: String, onOpen: () -> Unit, modifier: Modifier = M
 }
 
 private const val HOUR = 60
+private const val SAME_AS_PER_ROW = 3

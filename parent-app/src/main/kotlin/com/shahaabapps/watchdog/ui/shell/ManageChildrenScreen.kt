@@ -21,7 +21,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.shahaabapps.core.model.ChildAccount
-import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.childCharacterOf
 import com.shahaabapps.core.ui.text.str
@@ -74,7 +73,7 @@ internal fun ManageChildrenScreen(
         val kid = kidOf[phone.childId]
         val label = phoneLabel(phone, kid?.phones.orEmpty())
         val kidName = kid?.name ?: str(R.string.pc_the_child)
-        ConfirmDialog(
+        ConfirmSheet(
             title = str(R.string.p_separate_this_phone),
             message = str(R.string.p_x_shows_as_its_own_child_again_it, label, kidName),
             confirmText = str(R.string.p_separate),
@@ -136,7 +135,7 @@ internal fun ManageChildrenScreen(
         )
     }
     deletingPicture?.let { child ->
-        ConfirmDialog(
+        ConfirmSheet(
             title = child.profile.name.ifBlank { null }?.let { str(R.string.pc_delete_x_s_picture, it) }
                 ?: str(R.string.pc_delete_this_childs_picture),
             message = str(R.string.p_the_picture_is_deleted_from_okiddo),
@@ -154,7 +153,7 @@ internal fun ManageChildrenScreen(
     }
 
     confirm?.let { child ->
-        ConfirmDialog(
+        ConfirmSheet(
             title = child.profile.name.ifBlank { null }?.let { str(R.string.pc_remove_x_q, it) } ?: str(R.string.pc_remove_this_child),
             message = str(R.string.p_this_unlinks_your_account_from),
             confirmText = str(R.string.p_remove),

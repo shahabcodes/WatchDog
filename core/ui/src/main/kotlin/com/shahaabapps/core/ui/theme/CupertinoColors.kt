@@ -60,6 +60,10 @@ data class CupertinoColors(
     val notice: Color = groupedBackground,
     /** A chosen tile's fill; its edge is [primary]. */
     val selected: Color = groupedBackground,
+    /** A firmer line than [separator]: a field's edge, a sheet's handle. */
+    val strongLine: Color = separator,
+    /** The pale blue behind an inner page's header, fading into the page under it. */
+    val wash: Color = groupedBackground,
 ) {
     /** The old name of [primary], still read by screens that haven't been redrawn. */
     val gold: Color get() = primary

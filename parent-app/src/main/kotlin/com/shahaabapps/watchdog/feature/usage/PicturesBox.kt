@@ -69,7 +69,7 @@ internal fun PicturesBox(
             }
             Text(
                 LockWords.level(strictness).second,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = AppTheme.colors.secondaryLabel,
             )
             BoxLabel(str(R.string.p_how_long_closed))

@@ -5,16 +5,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,98 +26,128 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.shahaabapps.core.ui.components.OkSky
-import com.shahaabapps.core.ui.components.OkSkySecond
+import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.ChildFigure
+import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.feature.auth.BrandMark
+import com.shahaabapps.watchdog.feature.auth.skyBrush
 import com.shahaabapps.watchdog.ui.Anim
 import com.shahaabapps.watchdog.ui.LottieAnim
 
-/** "Leo is connected": shown once, right after the first child is paired. */
+/**
+ * "Leo is connected": shown once, right after the first child is paired. The
+ * child stands on their own colour; the sheet says what comes next.
+ * [childKey] picks the colour and the picture; without it the first child's are used.
+ */
 @Composable
-internal fun ConnectedChildScreen(childName: String?, onRules: () -> Unit, onContinue: () -> Unit, onTour: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(OkSky)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(start = 24.dp, end = 24.dp, top = 56.dp, bottom = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(22.dp),
-    ) {
-        // The mark, with a one-time tick and confetti burst over it.
-        var celebrating by remember { mutableStateOf(true) }
-        Box(modifier = Modifier.fillMaxWidth().height(230.dp), contentAlignment = Alignment.Center) {
-            BrandMark(size = 132.dp)
-            androidx.compose.animation.AnimatedVisibility(
-                visible = celebrating,
-                exit = fadeOut(),
+internal fun ConnectedChildScreen(
+    childName: String?,
+    onRules: () -> Unit,
+    onContinue: () -> Unit,
+    onTour: () -> Unit,
+    childKey: String? = null,
+) {
+    val key = childKey.orEmpty()
+    val cover = COVERS[childColorOf(key).ordinal % COVERS.size]
+    val name = childName?.ifBlank { null }
+    val sky = remember(cover) { skyBrush(cover, listOf(0f, COVER_MID_STOP, 1f)) }
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(sky)) {
+        // The child is as wide as the height left over allows: between 176 and 300 dp.
+        val figure = (maxHeight - 540.dp).coerceIn(176.dp, 300.dp)
+        Column(Modifier.fillMaxSize()) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .drawBehind {
+                        val middle = size.width / 2f
+                        drawCircle(Color.White.copy(alpha = 0.15f), 230.dp.toPx(), Offset(middle - 5.dp.toPx(), 290.dp.toPx()))
+                        drawCircle(Color.White.copy(alpha = 0.17f), 150.dp.toPx(), Offset(middle, 280.dp.toPx()))
+                    }
+                    .statusBarsPadding(),
             ) {
-                LottieAnim(
-                    anim = Anim.CONFETTI_CHECK,
-                    loop = false,
-                    onFinished = { celebrating = false },
-                    modifier = Modifier.size(220.dp),
+                // Their feet go 30 dp under the sheet's top edge.
+                ChildFigure(key, width = figure, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 30.dp), fade = false)
+                // A one-time tick and confetti burst over them.
+                var celebrating by remember { mutableStateOf(true) }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = celebrating,
+                    exit = fadeOut(),
+                ) {
+                    LottieAnim(
+                        anim = Anim.CONFETTI_CHECK,
+                        loop = false,
+                        onFinished = { celebrating = false },
+                        modifier = Modifier.size(220.dp),
+                    )
+                }
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
+                    .background(AppTheme.colors.card)
+                    .navigationBarsPadding()
+                    .padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = 34.dp),
+            ) {
+                Text(
+                    name?.let { str(R.string.pc_x_is_connected, it) } ?: str(R.string.pc_your_child_is_connected),
+                    style = OkType.pageTitle.copy(fontSize = 31.sp, lineHeight = 35.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    name?.let { str(R.string.px_finish_the_setup_on_xs_phone, it) } ?: str(R.string.px_finish_the_setup_on_their_phone),
+                    style = OkType.body,
+                    color = AppTheme.colors.secondaryLabel,
+                    textAlign = TextAlign.Center,
+                )
+                CupertinoPrimaryButton(str(R.string.pq_set_the_first_rules), onClick = onRules)
+                // Not in the design: it starts the walk-through the app already has.
+                OkSoftButton(str(R.string.p_show_me_how_it_works), onClick = onTour)
+                Text(
+                    str(R.string.pq_later_go_home),
+                    style = OkType.button.copy(fontSize = 17.sp),
+                    color = AppTheme.colors.secondaryLabel,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 46.dp)
+                        .clip(Shapes.mainButton)
+                        .clickable(role = Role.Button, onClick = onContinue)
+                        .padding(vertical = 12.dp),
                 )
             }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                childName?.ifBlank { null }?.let { str(R.string.pc_x_is_connected, it) } ?: str(R.string.pc_your_child_is_connected),
-                style = OkType.headline,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                str(R.string.p_okiddo_kids_is_running_on_their),
-                style = OkType.body,
-                color = OkSkySecond,
-                textAlign = TextAlign.Center,
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        SkyButton(str(R.string.pq_set_the_first_rules), filled = true, onClick = onRules)
-        SkyButton(str(R.string.p_show_me_how_it_works), filled = false, onClick = onTour)
-        Text(
-            str(R.string.pq_later_go_home),
-            style = OkType.button,
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clip(Shapes.mainButton)
-                .clickable(role = Role.Button, onClick = onContinue)
-                .padding(vertical = 12.dp),
-        )
     }
 }
 
-/** A button on the sky: white with blue words, or see-through white with white words. */
-@Composable
-private fun SkyButton(text: String, filled: Boolean, onClick: () -> Unit) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(Shapes.mainButton)
-            .background(if (filled) Color.White else Color.White.copy(alpha = 0.2f))
-            .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        Text(text, style = OkType.button, color = if (filled) SKY_INK else Color.White)
-    }
-}
-
-private val SKY_INK = Color(0xFF1B4FCC)
+/** The deep covers behind a child, one for each child colour, in the same order. */
+private val COVERS = listOf(
+    listOf(Color(0xFF1F5FE6), Color(0xFF3B82F6), Color(0xFF7CC6FF)),
+    listOf(Color(0xFFCF4534), Color(0xFFEE6D58), Color(0xFFFFA593)),
+    listOf(Color(0xFF0A7560), Color(0xFF12957A), Color(0xFF5FD3B0)),
+    listOf(Color(0xFF5440CF), Color(0xFF7560EC), Color(0xFFB3A4FF)),
+    listOf(Color(0xFF8A5A00), Color(0xFFB97A06), Color(0xFFFFC23D)),
+    listOf(Color(0xFFB72465), Color(0xFFDC3F7E), Color(0xFFF98CB6)),
+)
+private const val COVER_MID_STOP = 0.55f

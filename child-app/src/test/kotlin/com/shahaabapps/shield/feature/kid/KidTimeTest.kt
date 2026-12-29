@@ -25,7 +25,7 @@ class KidTimeTest {
     @Test
     fun saysWhenNothingIsTrackedYet() {
         show(KidUiState(loading = false))
-        compose.onNodeWithText("Nothing tracked yet today").assertIsDisplayed()
+        compose.onNodeWithText("Nothing yet today").assertIsDisplayed()
     }
 
     @Test
@@ -34,13 +34,13 @@ class KidTimeTest {
         compose.onNodeWithText("Loading your time…").assertIsDisplayed()
         compose.onNodeWithText(NOT_LOADED).assertIsDisplayed()
         compose.onNodeWithText("0m").assertDoesNotExist()
-        compose.onNodeWithText("Nothing tracked yet today").assertDoesNotExist()
+        compose.onNodeWithText("Nothing yet today").assertDoesNotExist()
     }
 
     @Test
     fun weekViewSaysLoadingBeforeItLoads() {
         show(KidUiState())
-        compose.onNodeWithText("This week").performClick()
+        compose.onNodeWithText("Last 7 days").performClick()
         compose.onNodeWithText("Loading your week…").assertIsDisplayed()
     }
 
@@ -58,8 +58,8 @@ class KidTimeTest {
         )
         compose.onNodeWithText("1h 35m").assertIsDisplayed()
         compose.onNodeWithText("Minecraft").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("45m of 1h").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("50m · closed for now").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("15m left of 1h").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Closed for now").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -70,7 +70,7 @@ class KidTimeTest {
                 weekly = listOf(KidDay("Mon", 30, false), KidDay("Tue", 90, true)),
             ),
         )
-        compose.onNodeWithText("This week").performClick()
+        compose.onNodeWithText("Last 7 days").performClick()
         compose.onNodeWithText("Last 7 days").assertIsDisplayed()
         compose.onNodeWithText("Tue").assertIsDisplayed()
     }

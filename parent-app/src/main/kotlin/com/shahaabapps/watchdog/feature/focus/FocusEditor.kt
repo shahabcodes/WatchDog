@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +36,7 @@ import com.shahaabapps.watchdog.ui.AppLook
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 
 /** Bedtime 9:00 PM–7:00 AM every day; School 8:00 AM–3:00 PM Mon–Fri. */
-private val DEFAULTS = FocusSettings()
+internal val DEFAULTS = FocusSettings()
 
 /** Bottom-sheet editor body for both focus windows. */
 @Composable
@@ -78,7 +75,7 @@ fun FocusEditor(
     ) {
         EditorHeading(childName)
         WindowEditor(
-            look = WindowLook(Icons.Filled.Bedtime, BEDTIME_TINT, str(R.string.p_bedtime), R.string.pe_closed_x_to_x),
+            look = bedtimeLook(),
             window = bedtime,
             defaults = DEFAULTS.bedtime,
             installedApps = installedApps,
@@ -86,7 +83,7 @@ fun FocusEditor(
             modifier = Modifier.tourTarget("focus.bedtime"),
         )
         WindowEditor(
-            look = WindowLook(Icons.Filled.School, SCHOOL_TINT, str(R.string.p_school), R.string.pe_school_x_to_x),
+            look = schoolLook(),
             window = school,
             defaults = DEFAULTS.school.copy(days = AppLook.schoolDays()),
             installedApps = installedApps,
@@ -127,7 +124,7 @@ private fun EditorHeading(childName: String) {
 
 /** Asked before saving a window that closes the phone most of the day. */
 @Composable
-private fun LongWindowDialog(name: String, window: FocusWindow, childName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun LongWindowDialog(name: String, window: FocusWindow, childName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ConfirmDialog(
         title = str(R.string.p_block_apps_for_x_hours_a_day, windowMinutes(window) / MINUTES_PER_HOUR),
         message = str(

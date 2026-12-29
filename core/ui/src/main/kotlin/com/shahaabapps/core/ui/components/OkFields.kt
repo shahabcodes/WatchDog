@@ -25,10 +25,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.R
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -51,9 +53,13 @@ fun OkField(
     keyboardType: KeyboardType = if (password) KeyboardType.Password else KeyboardType.Text,
 ) {
     var shown by rememberSaveable { mutableStateOf(false) }
-    val edge = if (isError) AppTheme.colors.destructive else AppTheme.colors.separator
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = OkType.small, color = MaterialTheme.colorScheme.onSurface)
+    val edge = if (isError) AppTheme.colors.destructive else AppTheme.colors.strongLine
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(
+            label,
+            style = OkType.small.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
         TextField(
             value = value,
             onValueChange = onValueChange,

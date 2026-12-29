@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -51,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.CupertinoSegmentedControl
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -77,6 +80,14 @@ private val BUBBLE_LIFT = 34.dp
 /** The bubble may hang this far past the sides of the bars. */
 private val BUBBLE_OVERHANG = 6.dp
 
+/** A row's track behind its bars, in light and in dark. */
+private val TRACK = Color(0xFFF1F5FC)
+private val TRACK_DARK = Color(0xFF213558)
+
+/** The bubble and its words, in light and in dark. */
+private val BUBBLE = Color(0xFF14213D)
+private val BUBBLE_DARK = Color(0xFFFFB01F)
+
 /** "Half hours" shows the bars; "Custom" shows the exact-minute controls. */
 @Composable
 internal fun HoursModeSwitch(custom: Boolean, onChange: (Boolean) -> Unit) {
@@ -96,7 +107,7 @@ internal fun HoursModeSwitch(custom: Boolean, onChange: (Boolean) -> Unit) {
  * until then an exact minute is drawn as it is.
  */
 @Composable
-internal fun HourBars(start: Int, end: Int, tint: Color, onChange: (Int, Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun HourBars(start: Int, end: Int, hint: String, onChange: (Int, Int) -> Unit, modifier: Modifier = Modifier) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val haptics = LocalHapticFeedback.current
     val now by rememberUpdatedState(start to end)
@@ -106,23 +117,24 @@ internal fun HourBars(start: Int, end: Int, tint: Color, onChange: (Int, Int) ->
     }
     var bubble by remember { mutableStateOf<Bubble?>(null) }
     val band = remember { TrackBand() }
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
             modifier = Modifier.fillMaxWidth().pointerInput(rtl) {
                 barGestures(rtl, band, now = { now }, events = BarEvents({ from, until -> change(from, until) }, { bubble = it }))
             },
         ) {
-            BarRows(start, end, tint, rtl, band)
+            BarRows(start, end, rtl, band)
             EndsForTalkBack(start, end, onChange, Modifier.matchParentSize())
             bubble?.let { TimeBubble(it, start, end, Modifier.matchParentSize()) }
         }
-        Text(
-            str(R.string.ph_pull_the_bars),
-            style = OkType.small,
-            color = AppTheme.colors.secondaryLabel,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().heightIn(min = 41.dp)) {
+            Text(
+                hint,
+                style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp),
+                color = AppTheme.colors.secondaryLabel,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -221,17 +233,18 @@ private fun holdAfter(change: PointerInputChange?, from: Offset, slop: Float): H
 
 /** The four rows, each with its name above and its hours below. */
 @Composable
-private fun BarRows(start: Int, end: Int, tint: Color, rtl: Boolean, band: TrackBand) {
+private fun BarRows(start: Int, end: Int, rtl: Boolean, band: TrackBand) {
+    val track = if (AppTheme.colors.dark) TRACK_DARK else TRACK
     Column(modifier = Modifier.fillMaxWidth()) {
         ROW_NAMES.forEachIndexed { row, name ->
-            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
                 Text(
                     str(name),
-                    style = OkType.small.copy(fontWeight = FontWeight.Bold),
+                    style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 2.dp, bottom = 2.dp).clearAndSetSemantics { },
+                    modifier = Modifier.padding(start = 2.dp, bottom = 3.dp).clearAndSetSemantics { },
                 )
                 Box(
                     modifier = Modifier
@@ -245,9 +258,9 @@ private fun BarRows(start: Int, end: Int, tint: Color, rtl: Boolean, band: Track
                             }
                         }
                         .clip(RoundedCornerShape(13.dp))
-                        .background(AppTheme.colors.soft),
+                        .background(track),
                 ) {
-                    RowCanvas(row, start, end, tint, rtl)
+                    RowCanvas(row, start, end, rtl)
                 }
                 HourLabels(row)
             }
@@ -270,17 +283,23 @@ private fun TimeBubble(bubble: Bubble, start: Int, end: Int, modifier: Modifier 
             layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x, y) }
         },
     ) {
-        Text(
-            words,
-            style = OkType.label.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.surface,
-            maxLines = 1,
-            softWrap = false,
+        val dark = AppTheme.colors.dark
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
                 .shadow(6.dp, shape)
-                .background(MaterialTheme.colorScheme.onSurface, shape)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-        )
+                .background(if (dark) BUBBLE_DARK else BUBBLE, shape)
+                .heightIn(min = 37.dp)
+                .padding(horizontal = 14.dp),
+        ) {
+            Text(
+                words,
+                style = OkType.label.copy(fontWeight = FontWeight.Bold),
+                color = if (dark) BUBBLE else Color.White,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 
@@ -336,13 +355,13 @@ private fun EndSlider(words: StepWords, minute: Int, other: Int, onSet: (Int) ->
 /** The hours of [row] under its bars, each starting where its two bars do. Sighted help only. */
 @Composable
 private fun HourLabels(row: Int) {
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 3.dp, top = 1.dp).clearAndSetSemantics { }) {
+    Row(modifier = Modifier.fillMaxWidth().padding(start = 3.dp, top = 2.dp).clearAndSetSemantics { }) {
         for (hour in 0 until ROW_HOURS) {
             val time = clock(minuteAtLine(2 * (row * ROW_HOURS + hour)))
             Text(
                 // The row's first hour in full without its minutes, "6 AM"; then only the number, "7".
                 if (hour == 0) time.replace(":00", "") else time.substringBefore(":"),
-                style = OkType.small,
+                style = OkType.small.copy(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold),
                 color = AppTheme.colors.secondaryLabel,
                 maxLines = 1,
                 softWrap = false,

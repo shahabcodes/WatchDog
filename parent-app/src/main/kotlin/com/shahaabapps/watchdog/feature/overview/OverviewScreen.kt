@@ -179,7 +179,7 @@ fun OverviewScreen(
                         onPicture = { showCharacterSheet = true },
                     )
                     ChildSummarySheet(
-                        childKey = kidKeyOf(selectedId),
+                        childName = childName,
                         summary = summary,
                         placesCount = state.placesCount,
                         bedtime = focus?.bedtime?.let { if (it.enabled) clock(it.startMinute) else str(R.string.p_off) },

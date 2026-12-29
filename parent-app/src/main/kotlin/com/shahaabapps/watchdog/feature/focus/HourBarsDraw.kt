@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.focus
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -11,9 +12,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
 
 /*
  * How one row of the hour bars is drawn: a flat stub for a closed half hour, a
@@ -73,24 +74,61 @@ private val GRIP_HEIGHT = 16.dp
 /** A grip's bottom is this far above the ground the bars stand on. */
 private val GRIP_LIFT = 14.dp
 
-/** The colours of one row: a bar's front, lit side and roof, and a stub. */
-private class BarPaint(val front: Color, val side: Color, val roof: Color, val idle: Color)
+/** A closed half hour's stub, in light and in dark. */
+private val STUB = Color(0xFFC4D2EA)
+private val STUB_DARK = Color(0xFF455D85)
 
-/** The bars of [row] for the window [start] to [end]. Open half hours stand in [tint]. */
-@Composable
-internal fun RowCanvas(row: Int, start: Int, end: Int, tint: Color, rtl: Boolean) {
-    val paint = BarPaint(
-        front = tint,
-        side = lerp(tint, Color.White, SIDE_LIGHT),
-        roof = lerp(tint, Color.White, ROOF_LIGHT),
-        idle = AppTheme.colors.secondaryLabel.copy(alpha = 0.3f),
+/**
+ * The colour of the sky through the day, as minute of the day to colour: navy
+ * at night, blue in the morning, gold and orange at sunset, violet after it.
+ */
+private val DAY_TINTS = listOf(
+    0 to Color(0xFF1C2C5C), 230 to Color(0xFF2C4488), 320 to Color(0xFF4F6FD0), 385 to Color(0xFF6FA8FF),
+    465 to Color(0xFF7CC6FF), 540 to Color(0xFF5FD3E0), 600 to Color(0xFF4CCFB0), 660 to Color(0xFF4FC3F7),
+    770 to Color(0xFF2F9BFF), 900 to Color(0xFF2F7BFF), 975 to Color(0xFF4FA0FF), 1035 to Color(0xFF7CC6FF),
+    1062 to Color(0xFFCFE3E6), 1080 to Color(0xFFFFE3A0), 1095 to Color(0xFFFFC23D), 1160 to Color(0xFFFF9A5C),
+    1235 to Color(0xFF7F69F2), 1310 to Color(0xFF3F5BD9), MINUTES_PER_DAY to Color(0xFF1C2C5C),
+)
+
+/** [from] with [share] of [to] mixed in, each of red, green and blue on its own. */
+private fun mix(from: Color, to: Color, share: Float): Color {
+    val t = share.coerceIn(0f, 1f)
+    return Color(
+        red = from.red + (to.red - from.red) * t,
+        green = from.green + (to.green - from.green) * t,
+        blue = from.blue + (to.blue - from.blue) * t,
     )
+}
+
+/** The colour a bar stands in at [minute] of the day: the sky at that time. */
+internal fun dayTint(minute: Int): Color {
+    val at = Math.floorMod(minute, MINUTES_PER_DAY)
+    val next = DAY_TINTS.indexOfFirst { it.first >= at }.coerceAtLeast(1)
+    val (from, early) = DAY_TINTS[next - 1]
+    val (to, late) = DAY_TINTS[next]
+    return mix(early, late, (at - from).toFloat() / (to - from))
+}
+
+/** The colours of one bar: its front, lit side and roof. */
+private class BarPaint(val front: Color, val side: Color, val roof: Color)
+
+/** The colours of the bar of [slot], taken at the middle of its half hour. */
+private fun paintOf(slot: Int): BarPaint {
+    val tint = dayTint(slot * SLOT_MINUTES + SLOT_MINUTES / 2)
+    return BarPaint(front = tint, side = mix(tint, Color.White, SIDE_LIGHT), roof = mix(tint, Color.White, ROOF_LIGHT))
+}
+
+/** The bars of [row] for the window [start] to [end]. Each open half hour stands in the colour of its time of day. */
+@Composable
+internal fun RowCanvas(row: Int, start: Int, end: Int, rtl: Boolean) {
+    val idle = if (AppTheme.colors.dark) STUB_DARK else STUB
+    val paints = remember(row) { List(ROW_BARS) { column -> paintOf(slotOf(cellIn(row, column))) } }
     Canvas(modifier = Modifier.fillMaxSize()) {
         val ends = openEnds(start, end)
         for (column in 0 until ROW_BARS) {
             val slot = slotOf(cellIn(row, column))
             val part = openPart(slot, start, end)
-            drawBar(column, part, paint, rtl)
+            drawBar(column, part, paints[column], idle, rtl)
             if (part != null && slot == ends?.first) drawGrip(column, part, first = true, rtl = rtl)
             if (part != null && slot == ends?.second) drawGrip(column, part, first = false, rtl = rtl)
         }
@@ -98,12 +136,12 @@ internal fun RowCanvas(row: Int, start: Int, end: Int, tint: Color, rtl: Boolean
 }
 
 /** One half hour: a stub on the ground, and a bar standing over the open part of it. */
-private fun DrawScope.drawBar(column: Int, part: BarPart?, paint: BarPaint, rtl: Boolean) {
+private fun DrawScope.drawBar(column: Int, part: BarPart?, paint: BarPaint, idle: Color, rtl: Boolean) {
     val bar = barWidth(size.width)
     val left = barLeft(column, size.width, rtl)
     val ground = size.height - GROUND_GAP.toPx()
     val stub = STUB_HEIGHT.toPx()
-    drawRoundRect(paint.idle, Offset(left, ground - stub), Size(bar, stub), CornerRadius(STUB_ROUND.toPx()))
+    drawRoundRect(idle, Offset(left, ground - stub), Size(bar, stub), CornerRadius(STUB_ROUND.toPx()))
     if (part == null) return
     // The part runs along the day, so right-to-left it is counted from the bar's right side.
     val inset = if (rtl) 1f - part.to else part.from

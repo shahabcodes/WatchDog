@@ -34,10 +34,10 @@ object Walkthrough {
         step(FAMILY, "fam.notice", "What needs you", "An ask from a child, or something switched off on a phone, shows here with its " +
             "answer beside it."),
         step(
-            FAMILY, "fam.actions", "Give time, Ring and See screen",
-            "Give time adds minutes to an app today without changing its rule. " +
-                "Ring a phone loudly, even on silent, or ask for a picture of a child's " +
-                "screen. With several children you pick who.",
+            FAMILY, "fam.actions", "Give time, Ring, Close apps, See screen",
+            "Give time adds minutes to an app today without changing its rule. Ring a phone loudly, even " +
+                "on silent, close every app for a while, or ask for a picture of a child's screen. With " +
+                "several children you pick who.",
         ),
         step(FAMILY, "fam.today", "Today", "The latest arrivals, answered asks and closed apps across the family. \"See all\" opens " +
             "the Inbox."),
@@ -58,23 +58,26 @@ object Walkthrough {
         // ---- Focus sheet ----
         step(HOME, "focus.zone", "Time zone", "Schedules follow your child's home time zone. Tap to pick \"Use the phone's zone\" or " +
             "search for a city; it saves straight away.", scene = "home.focus"),
-        step(HOME, "focus.bedtime", "Bedtime", "Switch it on, tap \"From\" or \"Until\" to pick times, and tap M T W T F S S for the " +
-            "days. \"Allowed apps\" stay usable.", scene = "home.focus"),
+        step(HOME, "focus.bedtime", "Bedtime", "Switch it on, pull the end of the bars to set the hours " +
+            "(or use \"Custom\" for \"From\" and \"Until\"), and tap the day letters under \"Days\". " +
+            "\"Allowed apps\" stay usable.", scene = "home.focus"),
         step(HOME, "focus.school", "School", "Works like Bedtime: apps are closed during these hours, but phone calls still " +
             "work.", scene = "home.focus"),
-        step(HOME, "focus.save", "Save", "Sends both to your child's phone.", scene = "home.focus"),
+        step(HOME, "focus.save", "Save", "Sends the schedule to your child's phone.", scene = "home.focus"),
 
         // ---- The rest of a child's page ----
-        step(HOME, "home.verify", "Finish securing", "Tap \"Verify\", then scan the code from Okiddo Kids → Me → Settings → \"Show " +
-            "secure " +
-            "code\" on your child's phone. The banner names the phone and goes once it's verified."),
-        step(HOME, "home.protectionIncomplete", "Protection incomplete", "Appears when something is off on your child's phone, like app " +
-            "blocking or a fake-location app. Most fixes are in Okiddo Kids → Me → Protection setup."),
+        step(HOME, "home.verify", "Finish securing", "Tap \"Verify\", then scan the code from Okiddo " +
+            "Kids → Me → Settings → \"Secure code\" on your child's phone. The banner names the phone " +
+            "and goes once it's verified."),
+        step(HOME, "home.protectionIncomplete", "Protection incomplete", "Appears when something is off " +
+            "on your child's phone, like app blocking or a fake-location app. Most fixes are in Okiddo " +
+            "Kids → Me → Setup."),
         step(HOME, "home.phone", "Their phone", "Battery, temperature, location health, tracking mode and Okiddo Kids' permissions. Tap " +
             "it " +
             "for the details; anything wrong with location also shows on the child's page."),
-        step(HOME, "home.pendingApps", "New apps to review", "New apps are closed or open with screenshots (your choice in " +
-            "Protection) until you decide. Tap \"Keep screenshots on\", \"Allow\" or \"Block\"."),
+        step(HOME, "home.pendingApps", "New apps to review", "New apps are closed or open with " +
+            "screenshots (your choice under \"New apps\" in Rules) until you decide. Tap \"Keep " +
+            "screenshots on\", \"Allow\" or \"Block\"."),
         step(HOME, "shot.capture", "See their screen", "Tap \"Capture\" for a snapshot of what's on their screen now. It needs the phone " +
             "online and Accessibility on for Okiddo Kids."),
         step(HOME, "shot.gallery", "Your screenshots", "Tap one to open it full screen. \"Save all\" copies them to Pictures/WatchDog; " +
@@ -85,24 +88,25 @@ object Walkthrough {
         step(HOME, "home.bedtime", "Next focus window", "When Bedtime or School next starts, and when apps unpause."),
 
         // ---- Rules ----
-        step(RULES, "home.focusCard", "Focus times", "Your Bedtime and School schedules at a glance. Tap to edit them."),
-        step(RULES, "home.protection", "Prevent uninstall", "Set a removal PIN so Okiddo Kids can't be removed, lock Okiddo Kids' " +
-            "settings, " +
-            "choose what happens to new apps (including installs from outside the Play Store), and pick your safety alerts."),
+        step(RULES, "home.focusCard", "Bedtime and School", "Your Bedtime and School schedules at a glance. Tap " +
+            "either one to open its page."),
+        step(RULES, "home.protection", "Keep the app on their phone", "Set a PIN so Okiddo Kids can't be removed, " +
+            "and lock the phone's settings. Under \"Apps and alerts\", choose what happens to new apps " +
+            "and downloaded files, and pick your safety alerts."),
 
         // ---- Map ----
         step(MAP, "map.mode", "Live and Today", "\"Live\" shows where your child is now. \"Today\" replays where they went."),
         step(MAP, "map.fresh", "How fresh", "How old the last location is. The dot dims once it's over 5 minutes old."),
         step(MAP, "map.recenter", "Back to your child", "Flies the map back to your child's current location."),
-        step(MAP, "map.add", "Add a place", "Tap + and pick a type, then tap the spot on the map. Name it, set the radius and choose " +
-            "arrival or leaving alerts."),
+        step(MAP, "map.add", "Add a place", "Tap \"Add\" and pick a type, then tap the spot on the map. " +
+            "Name it, set the size and choose arrival or leaving alerts."),
         step(MAP, "add.categories", "Pick a type", "Choose what you're adding, such as \"Home\" or \"School\". Then tap the spot on the " +
             "map, or search for the address.", scene = "map.add"),
-        step(MAP, "add.area", "Draw an area", "Tap at least 3 points around the edge, then \"Save area\". Use undo or \"Clear all\" to " +
-            "fix mistakes.", scene = "map.add"),
+        step(MAP, "add.area", "Draw an area", "Tap \"Draw an area instead\", then at least 3 points " +
+            "around the edge and \"Finish\". \"Undo\" takes the last point back.", scene = "map.add"),
         step(MAP, "map.places", "Your places", "Opens the list, with every place and the latest arrivals and departures."),
         step(MAP, "places.list", "Places", "Tap a place to fly to it, or ⋮ for \"Edit\" or \"Delete\".", scene = "map.places"),
-        step(MAP, "places.recent", "Lately", "The latest arrivals and departures. Arrival alerts wait 3 minutes inside; leaving " +
+        step(MAP, "places.recent", "Latest arrivals", "The latest arrivals and departures. Arrival alerts wait 3 minutes inside; leaving " +
             "alerts wait 2 minutes outside.", scene = "map.places"),
         step(MAP, "today.pickers", "Pick a day", "Tap the date to choose a day, and the From and To times to look at part of " +
             "it.", scene = "map.today"),
@@ -117,8 +121,8 @@ object Walkthrough {
         step(ACTIVITY, "activity.total", "Screen time today", "Today's total for the child picked in the row above, updated as " +
             "Okiddo Kids reports usage."),
         step(ACTIVITY, "activity.search", "Find an app", "Type in \"Search apps\" to find one by name."),
-        step(ACTIVITY, "activity.sort", "Sort the list", "Sort by \"Used time\", \"Name\" or \"Installed on\", which also shows each " +
-            "app's install date."),
+        step(ACTIVITY, "activity.sort", "Sort the list", "Tap \"Sort\" for \"Time used today\", \"Name\" " +
+            "or \"Newest first\", which also shows each app's install date."),
         step(ACTIVITY, "activity.app", "Apps and rules", "Each row shows today's time and what is left. The switch blocks an app or " +
             "opens it again; tap the row for its limit, hours and more."),
         step(ACTIVITY, "activity.waiting", "Waiting for apps", "Open Okiddo Kids on your child's phone so it sends its list of apps."),
@@ -128,18 +132,18 @@ object Walkthrough {
             scene = "activity.rule"),
         step(ACTIVITY, "rule.hours", "Times", "\"Only allow during\" or \"Block during\", then \"Add times\" for each window. " +
             "Times can cross midnight.", scene = "activity.rule"),
-        step(ACTIVITY, "rule.save", "Saved as you tap", "Each change goes to your child's phone at once, with Undo. Limits and hours " +
-            "follow your child's time zone from " +
-            "Focus times.", scene = "activity.rule"),
+        step(ACTIVITY, "rule.save", "Saved as you tap", "Each change goes to your child's phone at once, " +
+            "with Undo. Limits and hours follow your child's time zone, set in Rules.", scene = "activity.rule"),
 
         // ---- Inbox ----
         step(ALERTS, "alerts.title", "Inbox", "Asks, closed apps and place alerts for this child. Safety alerts arrive " +
             "only as phone notifications."),
         step(ALERTS, "alerts.request", "An ask", "Your child's ask, with the app and when it came in. Approve or answer " +
             "\"Not now\" right here."),
-        step(ALERTS, "alerts.history", "History", "Today by time of day, then \"Earlier\": answered asks with what you decided, " +
-            "closed apps your child tried to open, and arrivals and departures."),
-        step(ALERTS, "alerts.clear", "Clear all", "Deletes this history for every parent, after asking you to confirm."),
+        step(ALERTS, "alerts.history", "History", "Today by time of day, then \"Before today\": answered " +
+            "asks with what you decided, closed apps your child tried to open, and arrivals and " +
+            "departures."),
+        step(ALERTS, "alerts.clear", "Clear the list", "Deletes this history for every parent, after asking you to confirm."),
 
         // ---- Your children sheet ----
         step(HOME, "sheet.child", "Your children", "Tap a child to switch the whole app to them. The tick marks who you're " +
@@ -149,8 +153,8 @@ object Walkthrough {
             "child.", scene = "home.sheet"),
         step(HOME, "sheet.guide", "App guide", "Opens the readable guide. Each chapter has \"Show me\" to walk you through that screen, " +
             "and the full walk-through is offered there too.", scene = "home.sheet"),
-        step(HOME, "sheet.settings", "Settings", "Appearance, map style, your account and signing out. Also the gear at the top " +
-            "of Home.", scene = "home.sheet"),
+        step(HOME, "sheet.settings", "Settings", "Look, map style, language, your account and signing " +
+            "out. Also the gear at the top of Home.", scene = "home.sheet"),
 
         // ---- Manage children ----
         step(MANAGE, "manage.card", "Each child", "Shows whether their phone is online (checked in within 5 minutes) or offline. Tap " +
@@ -170,22 +174,24 @@ object Walkthrough {
         step(MANAGE, "manage.add", "Add a child", "Pairs a new child's phone."),
 
         // ---- Settings ----
-        step(SETTINGS, "settings.appearance", "Appearance", "Pick \"System\", \"Light\" or \"Dark\". It applies right away."),
+        step(SETTINGS, "settings.appearance", "Look", "Pick \"Auto\", \"Light\" or \"Dark\". It " +
+            "applies right away."),
         step(SETTINGS, "settings.mapStyle", "Map style", "Every map in Okiddo uses your choice. \"Auto\" turns dark " +
             "at night, and every map is dark while the app is."),
-        step(SETTINGS, "settings.twoFactor", "Two-factor", "A second lock on your account, with an authenticator app and backup codes."),
+        step(SETTINGS, "settings.twoFactor", "Two-step sign-in", "A second lock on your account, with an authenticator app " +
+            "and backup codes."),
         step(SETTINGS, "settings.password", "Change password", "Enter your current password and the new one twice, plus a code if " +
             "two-factor is on."),
-        step(SETTINGS, "settings.reset", "Reset password", "Emails you a link for setting a new password."),
+        step(SETTINGS, "settings.reset", "Reset password by email", "Emails you a link for setting a new password."),
         step(SETTINGS, "settings.signout", "Sign out", "Asks first, then signs you out. This phone stops getting alerts until you sign " +
             "in again."),
         step(SETTINGS, "settings.guide", "Show me how it works", "Starts this walk-through again."),
-        step(SETTINGS, "settings.readGuide", "App guide", "Every screen explained in short chapters, with tips."),
-        step(SETTINGS, "settings.diagnostics", "Diagnostics", "A log of errors and actions to help fix problems."),
+        step(SETTINGS, "settings.readGuide", "Guide", "Every screen explained in short chapters, with tips."),
+        step(SETTINGS, "settings.diagnostics", "Help report", "A log of errors and actions to help fix problems."),
         step(SETTINGS, "settings.about", "About", "Your version number and what's new."),
 
         // ---- Diagnostics ----
-        step(DIAGNOSTICS, "diag.collect", "Collect diagnostics", "On by default. It records errors, warnings and actions, never " +
+        step(DIAGNOSTICS, "diag.collect", "Collect a log", "On by default. It records errors, warnings and actions, never " +
             "locations or content."),
         step(DIAGNOSTICS, "diag.sources", "Choose a log", "\"This phone\", \"My account (all my phones)\" or one of your children's " +
             "phones."),

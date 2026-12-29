@@ -59,24 +59,24 @@ internal fun blockTitle(variant: BlockVariant, label: String): String = when (va
  */
 internal fun blockMessage(variant: BlockVariant, label: String, reason: String): String = when {
     reason == HIDDEN_REASON -> str(R.string.kw_block_hidden_screen, label)
-    isPictureBlock(reason) -> str(R.string.kw_block_picture, label) + pictureTail(reason)
-    isInstallBlock(reason) -> str(R.string.kw_block_not_from_play_store, label)
-    reason.startsWith("This new app") -> str(R.string.kw_block_new_app, label)
+    isPictureBlock(reason) -> str(R.string.kv_block_picture) + pictureTail(reason)
+    isInstallBlock(reason) -> str(R.string.kv_block_not_from_play_store)
+    reason.startsWith("This new app") -> str(R.string.kv_block_new_app)
     reason.startsWith("Blocked at this time") -> str(R.string.kw_block_at_this_time, label)
     reason.startsWith("Outside allowed hours") -> str(R.string.kw_block_set_hours, label)
-    variant == BlockVariant.TIMESUP -> str(R.string.kw_block_time_used, label)
-    variant == BlockVariant.BEDTIME -> str(R.string.kw_block_bedtime, label)
-    variant == BlockVariant.SCHOOL -> str(R.string.kw_block_school, label)
+    variant == BlockVariant.TIMESUP -> str(R.string.kv_block_time_used)
+    variant == BlockVariant.BEDTIME -> str(R.string.kv_block_bedtime)
+    variant == BlockVariant.SCHOOL -> str(R.string.kv_block_school)
     variant == BlockVariant.CLOSED_NOW ->
-        str(R.string.kw_block_closed_until, reason.removePrefix(CLOSED_NOW_REASON), label)
-    else -> str(R.string.kw_block_closed, label)
+        str(R.string.kv_block_closed_until, reason.removePrefix(CLOSED_NOW_REASON))
+    else -> str(R.string.kv_block_closed)
 }
 
 internal fun askLabelFor(variant: BlockVariant): String = when (variant) {
     BlockVariant.TIMESUP -> str(R.string.kw_ask_for_x_more_minutes, ASK_MINUTES)
     BlockVariant.BEDTIME -> str(R.string.kw_ask_to_stay_up_x_minutes, ASK_MINUTES)
-    BlockVariant.SCHOOL -> str(R.string.kw_ask_to_use_this_app)
-    BlockVariant.BLOCKED -> str(R.string.k_ask_to_allow_it)
+    BlockVariant.SCHOOL -> str(R.string.kv_ask_to_use_it_at_school)
+    BlockVariant.BLOCKED -> str(R.string.kv_ask_to_open_it)
     BlockVariant.CLOSED_NOW -> str(R.string.kw_ask_to_use_this_app)
 }
 
@@ -97,7 +97,7 @@ internal fun pictureReason(leftMs: Long): String {
 }
 
 /**
- * The end of a picture block's message, " You can open it again in 5 min.", in the app's
+ * The end of a picture block's message, " It opens again in 5 min. …", in the app's
  * language. The reason itself stays English because it is also written to diagnostics, so
  * the minutes are read back out of it; a reason that can't be read is shown as it is.
  */
@@ -106,7 +106,7 @@ private fun pictureTail(reason: String): String {
     val hours = HOURS_IN_REASON.find(tail)?.groupValues?.get(1)?.toIntOrNull() ?: 0
     val mins = MINUTES_IN_REASON.find(tail)?.groupValues?.get(1)?.toIntOrNull() ?: 0
     val total = hours * MINUTES_PER_HOUR + mins
-    return if (total > 0) " " + str(R.string.kw_open_again_in_x, LockWords.minutes(total)) else tail
+    return if (total > 0) " " + str(R.string.kv_opens_again_in_x, LockWords.minutes(total)) else tail
 }
 
 private val HOURS_IN_REASON = Regex("""(\d+) h""")

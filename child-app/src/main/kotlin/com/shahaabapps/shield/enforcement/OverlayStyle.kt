@@ -20,6 +20,12 @@ internal object OverlayStyle {
     /** The main button: the same blue with white words on light paper and at night. */
     val BUTTON = 0xFF2468EE.toInt()
 
+    /** Plain-word buttons on light paper ("Go to home screen"). */
+    val LINK = 0xFF1B5BE0.toInt()
+
+    /** The pale blue behind a sign (the lock on the settings cover). */
+    val PALE_BLUE = 0xFFE3EEFF.toInt()
+
     private val LIGHT_PAPER = intArrayOf(0xFFDCEBFF.toInt(), 0xFFF1F7FF.toInt(), WHITE)
     private val NIGHT_PAPER = intArrayOf(0xFF101B38.toInt(), 0xFF1C2C5C.toInt(), 0xFF2C4488.toInt())
 

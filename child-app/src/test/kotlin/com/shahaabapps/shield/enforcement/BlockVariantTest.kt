@@ -53,7 +53,7 @@ class BlockVariantTest {
         assertEquals("Apps are closed for now", blockTitle(BlockVariant.CLOSED_NOW, "YouTube"))
         val until = reason.removePrefix(CLOSED_NOW_REASON)
         assertEquals(
-            "Your parent closed your apps until $until. You can ask them for YouTube below.",
+            "They open again at $until.",
             blockMessage(BlockVariant.CLOSED_NOW, "YouTube", reason),
         )
         assertEquals("Ask to use this app", askLabelFor(BlockVariant.CLOSED_NOW))

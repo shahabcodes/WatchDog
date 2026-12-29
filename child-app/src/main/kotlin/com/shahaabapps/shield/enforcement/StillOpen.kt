@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.core.ui.theme.tracked
 import com.shahaabapps.shield.R
 
 /** An app the child can open right now, for a closed screen: its name and "Open" or "31m left". */
@@ -75,6 +77,7 @@ internal fun StillOpenCard(apps: List<OpenApp>, modifier: Modifier = Modifier) {
             color = CARD_INK,
             fontWeight = OkWeight.Title,
             fontSize = 18.sp,
+            style = LocalTextStyle.current.tracked(CARD_TRACKING),
             modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 13.dp),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -86,12 +89,21 @@ internal fun StillOpenCard(apps: List<OpenApp>, modifier: Modifier = Modifier) {
                         color = CARD_INK,
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.Bold,
+                        lineHeight = 17.sp,
+                        style = LocalTextStyle.current.tracked(CARD_TRACKING),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 7.dp),
                     )
-                    Text(app.line, color = CARD_SECOND_INK, fontSize = 14.5.sp, maxLines = 1, textAlign = TextAlign.Center)
+                    Text(
+                        app.line,
+                        color = CARD_SECOND_INK,
+                        fontSize = 14.5.sp,
+                        lineHeight = 18.sp,
+                        maxLines = 1,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
             // Fewer than four: the ones there keep their size instead of stretching.
@@ -128,5 +140,8 @@ private fun AppPicture(packageName: String) {
 private val CARD_INK = Color(0xFF14213D)
 private val CARD_SECOND_INK = Color(0xFF5B6780)
 private val CARD_SHADOW = Color(0xFF14285A)
+
+/** The card's title and the app names are drawn a little tighter, as a share of their size. */
+private const val CARD_TRACKING = -0.02f
 
 private const val ICON_PX = 198

@@ -1,5 +1,10 @@
 package com.shahaabapps.shield.enforcement
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,6 +35,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -51,15 +58,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.core.ui.theme.tracked
 import com.shahaabapps.shield.R
 
-/** The body once the ask is sent (it used to keep saying "You can ask them below"). */
-private fun waitingMessage(): String = str(R.string.kw_waiting_for_your_parent)
+/** The body once the ask is sent; what the parent can answer is the second line of the sent note. */
+private fun waitingMessage(): String = str(R.string.kv_waiting_for_an_answer)
 
-/** After "Not now". The ask buttons are live again, so it doesn't say "later". */
-private fun notNowMessage(): String = str(R.string.kw_your_parent_said_not_now)
+/** After "Not now", under "Not right now". The ask buttons are live again, so it doesn't say "later". */
+private fun notNowMessage(): String = str(R.string.kv_you_can_ask_again)
 
 /** A second, optional ask on the block screen (supervised use, or removing set hours). */
 internal class SecondAsk(val title: String, val subtitle: String, val onClick: () -> Unit)
@@ -67,6 +76,7 @@ internal class SecondAsk(val title: String, val subtitle: String, val onClick: (
 // The closed screen's own colours: light paper whatever the app's appearance, night-blue only at bedtime.
 private val INK = Color(0xFF14213D)
 private val SECOND_INK = Color(0xFF5B6780)
+private val NOTE_SECOND_INK = Color(0xFF46526B)
 private val NIGHT_SECOND_INK = Color(0xFFC3D6FF)
 private val MAIN_BLUE = Color(0xFF2468EE)
 private val LINK_BLUE = Color(0xFF1B5BE0)
@@ -84,10 +94,11 @@ private val CORAL_PAPER = listOf(Color(0xFFFFE9E3), Color(0xFFFFF6F3), Color.Whi
 private val MINT_PAPER = listOf(Color(0xFFDDF7EF), Color(0xFFF3FCF9), Color.White)
 
 /** The page's colour only: night at bedtime, coral for a picture or a downloaded file, mint for a new app, blue otherwise. */
-private fun paperFor(variant: BlockVariant, reason: String): List<Color> = when {
+private fun paperFor(variant: BlockVariant, label: String, reason: String): List<Color> = when {
     variant == BlockVariant.BEDTIME -> NIGHT_PAPER
     isPictureBlock(reason) || isInstallBlock(reason) -> CORAL_PAPER
-    reason.startsWith("This new app") -> MINT_PAPER
+    // A new app: the screen's own words are the new-app words, in whatever language they are shown.
+    blockMessage(variant, label, reason) == str(R.string.kv_block_new_app) -> MINT_PAPER
     else -> BLUE_PAPER
 }
 
@@ -138,7 +149,7 @@ internal fun BlockContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(paperFor(variant, reason)))
+            .background(Brush.verticalGradient(paperFor(variant, label, reason)))
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 10.dp),
@@ -157,6 +168,7 @@ internal fun BlockContent(
                     fontWeight = OkWeight.PageTitle,
                     textAlign = TextAlign.Center,
                     lineHeight = 34.sp,
+                    style = LocalTextStyle.current.tracked(TITLE_TRACKING),
                     modifier = Modifier.padding(horizontal = 6.dp),
                 )
                 Spacer(Modifier.height(9.dp))
@@ -189,9 +201,17 @@ internal fun BlockContent(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics(mergeDescendants = true) {},
                     ) {
-                        Box(Modifier.padding(horizontal = 9.dp).size(13.dp).clip(CircleShape).background(WAITING_DOT))
+                        WaitingDot()
                         Spacer(Modifier.width(12.dp))
-                        Text(str(R.string.kw_sent_to_your_parent), color = INK, fontWeight = OkWeight.Title, fontSize = 16.sp)
+                        Column {
+                            Text(str(R.string.kv_sent_to_your_parents), color = INK, fontWeight = OkWeight.Title, fontSize = 16.sp)
+                            Text(
+                                str(R.string.kv_they_can_say_yes_or_not_now),
+                                color = NOTE_SECOND_INK,
+                                fontSize = 14.5.sp,
+                                lineHeight = 19.sp,
+                            )
+                        }
                     }
                     if (onCancel != null) {
                         Spacer(Modifier.width(12.dp))
@@ -207,7 +227,7 @@ internal fun BlockContent(
                                 .padding(horizontal = 15.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(str(R.string.kw_cancel_ask), color = INK, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(str(R.string.k_cancel), color = INK, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
                     }
                 }
@@ -358,16 +378,35 @@ private fun NotNowCard() {
             Icon(Icons.Filled.Favorite, contentDescription = null, tint = HEART, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.width(12.dp))
-        Text(
-            notNowMessage(),
-            color = INK,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 15.sp,
-            lineHeight = 20.sp,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(str(R.string.kv_not_right_now), color = INK, fontWeight = OkWeight.Title, fontSize = 16.sp)
+            Text(notNowMessage(), color = NOTE_SECOND_INK, fontSize = 14.5.sp, lineHeight = 19.sp)
+        }
     }
 }
+
+/** The amber dot of a waiting ask. It fades in and out slowly, and stays still where the phone asks for less motion. */
+@Composable
+private fun WaitingDot() {
+    val alpha = if (rememberReducedMotion()) {
+        1f
+    } else {
+        rememberInfiniteTransition(label = "waiting").animateFloat(
+            initialValue = 1f,
+            targetValue = DOT_DIM,
+            animationSpec = infiniteRepeatable(tween(DOT_HALF_BLINK_MS), RepeatMode.Reverse),
+            label = "waitingDot",
+        ).value
+    }
+    Box(Modifier.padding(horizontal = 9.dp).size(13.dp).alpha(alpha).clip(CircleShape).background(WAITING_DOT))
+}
+
+/** The title is drawn a little tighter, as a share of its size. */
+private const val TITLE_TRACKING = -0.035f
+
+/** The waiting dot dims to this and back, [DOT_HALF_BLINK_MS] each way. */
+private const val DOT_DIM = 0.35f
+private const val DOT_HALF_BLINK_MS = 900
 
 /** The picture on a closed screen is this big where there is room for it. */
 private val HERO_SIZE = 180.dp

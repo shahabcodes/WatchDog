@@ -4,6 +4,7 @@ import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.core.model.IsoDays
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -57,10 +58,76 @@ class WeekendMoveTest {
     }
 
     @Test
-    fun `a school time that is off is left alone`() {
+    fun `a school time that is off moves too and stays off`() {
+        val bedtime = FocusWindow(enabled = true, startMinute = 20 * 60, endMinute = 6 * 60)
+        val off = SavedTimes("b", "Off", times(school(monToFri, enabled = false), bedtime))
+        val move = schoolMoves(listOf(off), satSun, friSat).single()
+        assertEquals(off.settings.copy(school = school(sunToThu, enabled = false)), move.settings)
+        assertFalse(move.settings.school.enabled)
+        assertEquals(bedtime, move.settings.bedtime)
+    }
+
+    @Test
+    fun `an off school time with only a saved bedtime beside it moves`() {
+        val bedtime = FocusSettings().bedtime.copy(enabled = true)
+        val leo = SavedTimes("a", "Leo", FocusSettings(bedtime = bedtime))
+        val move = schoolMoves(listOf(leo), satSun, friSat).single()
+        assertEquals(FocusSettings().school.copy(days = sunToThu), move.settings.school)
+        assertEquals(bedtime, move.settings.bedtime)
+    }
+
+    @Test
+    fun `times that read as the plain defaults are never saved`() {
+        // Nothing saved yet, and saved times this phone cannot open yet, both read like this.
         val never = SavedTimes("a", "Never set", FocusSettings())
-        val off = SavedTimes("b", "Off", times(school(monToFri, enabled = false)))
-        assertTrue(schoolMoves(listOf(never, off), satSun, friSat).isEmpty())
+        assertTrue(schoolMoves(listOf(never), satSun, friSat).isEmpty())
+        // What the child's phone adds is not saved, so it proves nothing.
+        val added = FocusSettings(quietTimes = listOf(school(monToFri)), schoolTimes = listOf(school(monToFri)))
+        assertTrue(schoolMoves(listOf(SavedTimes("b", "Added", added)), satSun, friSat).isEmpty())
+    }
+
+    @Test
+    fun `an off school time on days chosen by hand is left alone`() {
+        val saved = listOf(
+            SavedTimes("a", "Three days", times(school(setOf(1, 3, 5), enabled = false))),
+            SavedTimes("b", "Already new", times(school(sunToThu, enabled = false))),
+        )
+        assertTrue(schoolMoves(saved, satSun, friSat).isEmpty())
+    }
+
+    @Test
+    fun `anything saved shows the times were really read`() {
+        assertFalse(reallyRead(FocusSettings()))
+        assertTrue(reallyRead(FocusSettings(bedtime = FocusSettings().bedtime.copy(enabled = true))))
+        assertTrue(reallyRead(FocusSettings(school = FocusSettings().school.copy(allowedPackages = setOf("a.b")))))
+        assertTrue(reallyRead(FocusSettings(closedUntilMillis = 5L)))
+        assertTrue(reallyRead(FocusSettings(closedSinceMillis = 5L)))
+    }
+
+    @Test
+    fun `a school time never set starts on the weekend's school days when switched on`() {
+        val never = FocusSettings().school
+        assertEquals(never.copy(enabled = true, days = sunToThu), followWeekend(never, never.copy(enabled = true), sunToThu))
+    }
+
+    @Test
+    fun `a school time the parent set keeps its days when switched on`() {
+        val mine = school(setOf(1, 3, 5), enabled = false)
+        assertEquals(mine.copy(enabled = true), followWeekend(mine, mine.copy(enabled = true), sunToThu))
+        // Other hours on the default days were set by the parent too.
+        val hours = FocusSettings().school.copy(startMinute = 9 * 60)
+        assertEquals(hours.copy(enabled = true), followWeekend(hours, hours.copy(enabled = true), sunToThu))
+    }
+
+    @Test
+    fun `other edits are not touched`() {
+        val never = FocusSettings().school
+        // Still off: nothing to start.
+        assertEquals(never.copy(startMinute = 60), followWeekend(never, never.copy(startMinute = 60), sunToThu))
+        // Already on: days picked now stay.
+        val on = never.copy(enabled = true)
+        assertEquals(on.copy(days = setOf(1, 2)), followWeekend(on, on.copy(days = setOf(1, 2)), sunToThu))
+        assertEquals(on.copy(enabled = false), followWeekend(on, on.copy(enabled = false), sunToThu))
     }
 
     @Test

@@ -254,11 +254,10 @@ class GeofenceSyncService : Service() {
     private fun startForegroundCompat() {
         val channelId = "geofence_sync"
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (manager.getNotificationChannel(channelId) == null) {
-            manager.createNotificationChannel(
-                NotificationChannel(channelId, str(R.string.k_supervision), NotificationManager.IMPORTANCE_LOW),
-            )
-        }
+        // Made again every time: an existing channel only takes the new name (the app's language).
+        manager.createNotificationChannel(
+            NotificationChannel(channelId, str(R.string.k_supervision), NotificationManager.IMPORTANCE_LOW),
+        )
         // Always shown while a parent supervises this phone, so whoever holds it
         // knows (it also keeps the service running). Opens Shield.
         val open = PendingIntent.getActivity(

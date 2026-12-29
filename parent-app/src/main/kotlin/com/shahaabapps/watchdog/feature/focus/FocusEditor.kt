@@ -90,7 +90,7 @@ fun FocusEditor(
             window = school,
             defaults = DEFAULTS.school.copy(days = AppLook.schoolDays()),
             installedApps = installedApps,
-            onChange = { school = it },
+            onChange = { school = followWeekend(school, it, AppLook.schoolDays()) },
             modifier = Modifier.tourTarget("focus.school"),
         )
         // Below the schedules: it led the sheet, ahead of what parents came for.

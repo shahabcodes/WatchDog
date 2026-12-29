@@ -1464,4 +1464,7 @@
     <string name="pv_drag_the_strip_to_go_back">اسحب الشريط للرجوع في الوقت</string>
     <string name="pg_on_x">على %1$s</string>
     <string name="pn_find_child_device">%1$s · %2$s</string>
+    <string name="ph_half_hours">أنصاف الساعات</string>
+    <string name="ph_custom">مخصص</string>
+    <string name="ph_pull_the_bars">اسحب إصبعك على الأعمدة، أو اسحب أحد الطرفين، لتغيير الساعات.</string>
 </resources>

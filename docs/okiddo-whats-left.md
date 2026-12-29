@@ -25,23 +25,23 @@ Nothing is merged to `main`, deployed or released.
 - [x] "What's left", second pass: one app's page has a time-a-day slider and fold-out rows (Times, Check pictures, Screenshots open in place); the bedtime and school editor, the place editors, the screenshot viewer and the Map's day sheet are rebuilt in the prototype's layout; Find anything also finds apps by name; changing Weekend offers to move school times already saved; Okiddo Kids has a Language choice and its setup is one list ("2 left to turn on", a light per step, Turn on, Why)
 - [x] Arabic, third pass: Okiddo Kids' closed screens, "My rules", "Make my own rule" and install blocking (watched folders, words only); counted words take the right form ("جهازان", "3 أجهزة", "11 جهازاً"); short times ("15 د"), AM/PM, km and the System, Light, Dark labels follow the language; the words inside the guide's pictures are translated
 - [x] "What's left", third pass: Noto Sans Arabic is bundled (licence in `docs/legal/fonts`) and stacked behind Figtree when the app is in Arabic; a child's own rules, picture-check levels and the end of the picture-block message are translated in both apps; the edit-place sheet has Delete beside Save and a still map on top; the day sheet has the date chip and the child's face on the strip; Find lists an app once per device; "No floating player" and "Private browsing" are switches
+- [x] "What's left", fourth pass: Okiddo Kids' Setup is a page of its own with Done, opened from a row on Me and from Home's "Finish setup" card; the bedtime and school editor has the pull-the-bars hour picker ("Half hours"), with the exact times under "Custom"; Weekend also moves a switched-off school time when it was really saved, and a school time never set takes the new school days when switched on; notification channel names follow the language on phones that already have the app; Okiddo Kids' covers follow the chosen language's reading direction
 
 ## Left to build
 
-- [ ] Arabic, the rest
-  - [ ] Push texts written on the server (older app versions) and the changelog are English
-  - [ ] Notification channel names stay English on a phone that already has the app (Android keeps the first name)
-  - [ ] Okiddo Kids' covers drawn by the service (not the full pages) take the chosen language's words but the phone's reading direction; after changing the language on Okiddo Kids the Arabic font comes in when the app next starts fresh
-  - [ ] The Arabic font needs Android 10 or newer; on Android 9 the phone's own Arabic font is used
-  - [ ] A place saved without a name gets the default name in the app's language at that moment
-- [ ] Okiddo Kids setup list: no "Done" button, because it is a section of Me and not a page of its own
-- [ ] Bedtime editor: the prototype's pull-the-bars hour picker is not built; From and Until have minus and plus and the exact-time picker
+- [ ] Push texts written on the server for older app versions, and the changelog, are English
+- [ ] On Okiddo Kids, after changing the language the Arabic font comes in when the app next starts fresh; on Android 9 the phone's own Arabic font is used
+- [ ] On Okiddo Kids, channel names change the next time each kind of notification is prepared, not at once
+- [ ] A place saved without a name gets the default name in the app's language at that moment
+- [ ] Hour bars are one row from midnight to midnight (the prototype has four rows from 6 AM), and a tap alone does not move an end
 - [ ] New-pin sheet has no still map on top (it is half height and the live map shows above it)
 - [ ] One app's page: the slider goes to 3 hours, as in the prototype; longer times are under "Other"
-- [ ] Weekend: a school time that is switched off is not moved (an off school time cannot be told from one that has not loaded, and saving then could overwrite real times)
 - [ ] Family: the other parents show once the server answers (not seen locally: the test server has no functions)
+- [ ] Found while doing this, not fixed: if a child's bedtime settings cannot be opened on this phone (keys not shared yet), the Focus times editor shows the defaults and Save would write them over the real ones. Fixing it needs `FocusRepository` to say "could not open" instead of handing back defaults
 
 ## Left to check
+
+- [ ] Fourth pass, seen on the parent test phone: the edit-place sheet with its still map and Delete (a test place was made and deleted), and the hour bars (pulling the From end from 4 PM to 9 PM). Not seen: the Weekend question, the bars in Arabic or dark, anything on Okiddo Kids (the Setup page, covers' direction, channel names)
 
 - [ ] Third pass, seen on the parent test phone in dark and Arabic: Home, one app's page with the two new switches, the bedtime editor, all in the bundled Arabic font. Not seen: the edit-place sheet with Delete and its still map, the day strip with a face (no trip in the test data), the screenshot viewer, Find with a two-device child
 

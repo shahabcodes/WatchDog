@@ -70,9 +70,8 @@ fun SetupList(modifier: Modifier = Modifier, onDone: (() -> Unit)? = null) {
     var why by remember { mutableStateOf<SetupWhy?>(null) }
     why?.let { WhyDialog(it, onClose = { why = null }) }
 
-    // Only what is known to be off is "left": the same steps Home counts.
     val counted = items.filter { it.counted }
-    val left = counted.count { it.on == false }
+    val left = stepsOff(items)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             leftTitle(left),
@@ -95,6 +94,20 @@ fun SetupList(modifier: Modifier = Modifier, onDone: (() -> Unit)? = null) {
         }
         if (onDone != null) CupertinoPrimaryButton(text = str(R.string.k_done), onClick = onDone)
     }
+}
+
+/** Only what is known to be off is "left": the same steps Home counts. */
+private fun stepsOff(items: List<SetupItem>): Int = items.count { it.counted && it.on == false }
+
+/**
+ * The heading's number, for a row that points here. Null when no step is off
+ * but one can't be told yet: that is not "everything is on".
+ */
+@Composable
+fun rememberSetupStepsLeft(): Int? {
+    val items = rememberSetupItems()
+    val left = stepsOff(items)
+    return if (left == 0 && items.any { it.counted && it.on == null }) null else left
 }
 
 private fun leftTitle(left: Int): String = when (left) {

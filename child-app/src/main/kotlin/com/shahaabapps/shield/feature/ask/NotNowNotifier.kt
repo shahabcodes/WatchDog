@@ -40,12 +40,11 @@ object NotNowNotifier {
 
     private fun show(context: Context, r: TimeRequest) {
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return
-        if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
-            mgr.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, str(R.string.k_answers_to_your_asks), NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = str(R.string.k_when_your_parent_answers_something) },
-            )
-        }
+        // Made again every time: an existing channel only takes the new name and description (the app's language).
+        mgr.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, str(R.string.k_answers_to_your_asks), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = str(R.string.k_when_your_parent_answers_something) },
+        )
         val tap = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID,

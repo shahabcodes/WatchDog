@@ -35,38 +35,36 @@ internal object WatchdogNotifications {
 
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-            manager.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_ID,
-                    str(R.string.p_place_alerts),
-                    NotificationManager.IMPORTANCE_HIGH,
-                ).apply { description = str(R.string.p_alerts_when_your_child_enters_or) },
-            )
-        }
-        if (manager.getNotificationChannel(HELP_CHANNEL_ID) == null) {
-            // "I need help" rings like a call. (Do Not Disturb still silences it unless the parent allows this channel.)
-            val ring = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-            manager.createNotificationChannel(
-                NotificationChannel(HELP_CHANNEL_ID, str(R.string.msg_help_channel), NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = str(R.string.msg_help_channel_note)
-                    setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), ring)
-                    enableVibration(true)
-                },
-            )
-        }
-        if (manager.getNotificationChannel(BLOCKED_CHANNEL_ID) == null) {
-            manager.createNotificationChannel(
-                NotificationChannel(
-                    BLOCKED_CHANNEL_ID,
-                    str(R.string.p_closed_apps),
-                    NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply { description = str(R.string.p_when_your_child_tries_to_open_a_2) },
-            )
-        }
+        // Made again every time: on a channel that is already there Android only
+        // takes the new name and description, so they follow the app's language.
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                str(R.string.p_place_alerts),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply { description = str(R.string.p_alerts_when_your_child_enters_or) },
+        )
+        // "I need help" rings like a call. (Do Not Disturb still silences it unless the parent allows this channel.)
+        val ring = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        manager.createNotificationChannel(
+            NotificationChannel(HELP_CHANNEL_ID, str(R.string.msg_help_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = str(R.string.msg_help_channel_note)
+                setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), ring)
+                enableVibration(true)
+            },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                BLOCKED_CHANNEL_ID,
+                str(R.string.p_closed_apps),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply { description = str(R.string.p_when_your_child_tries_to_open_a_2) },
+        )
+        // With the others, so its name is also fresh when the app starts in a new language.
+        ensureRequestChannel(context)
     }
 
     /** New app awaiting review; a tap opens that app's rule for [childId]. */
@@ -232,15 +230,13 @@ internal object WatchdogNotifications {
 
     private fun ensureRequestChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(REQUEST_CHANNEL_ID) == null) {
-            manager.createNotificationChannel(
-                NotificationChannel(
-                    REQUEST_CHANNEL_ID,
-                    str(R.string.p_child_requests),
-                    NotificationManager.IMPORTANCE_HIGH,
-                ).apply { description = str(R.string.p_when_your_child_asks_to_unlock_an) },
-            )
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(
+                REQUEST_CHANNEL_ID,
+                str(R.string.p_child_requests),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply { description = str(R.string.p_when_your_child_asks_to_unlock_an) },
+        )
     }
 
     /** PendingIntent that opens the app on the request, pre-selecting [action]. */

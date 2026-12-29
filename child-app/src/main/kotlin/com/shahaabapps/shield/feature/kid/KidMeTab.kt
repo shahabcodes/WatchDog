@@ -38,7 +38,7 @@ import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.shield.R
-import com.shahaabapps.shield.feature.status.SetupList
+import com.shahaabapps.shield.feature.status.rememberSetupStepsLeft
 
 // Kid tabs follow Shield's Appearance setting (light or dark), see KidColors.
 private val CARD: Color @Composable get() = kidColors.card
@@ -47,8 +47,11 @@ private val NAVY2: Color @Composable get() = kidColors.accent
 private val MUTED: Color @Composable get() = kidColors.muted
 
 @Composable
-internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> Unit) {
+internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> Unit, onSetup: () -> Unit) {
     val setup = rememberSetupStatus()
+    val stepsLeft = rememberSetupStepsLeft()
+    // Either check finding a step off is enough to warn.
+    val unfinished = !setup.complete || (stepsLeft ?: 0) > 0
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -59,7 +62,7 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
     ) {
         Text(str(R.string.k_me), color = NAVY, style = OkType.pageTitle)
         // Unfinished setup goes first, not below everything else.
-        if (!setup.complete) SetupCards()
+        if (unfinished) SetupCards(stepsLeft, warn = true, onOpen = onSetup)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp),
@@ -123,15 +126,15 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
             Spacer(Modifier.width(12.dp))
             Text(str(R.string.k_settings), color = NAVY, fontWeight = FontWeight.SemiBold)
         }
-        if (setup.complete) SetupCards()
+        if (!unfinished) SetupCards(stepsLeft, warn = false, onOpen = onSetup)
     }
 }
 
 @Composable
-private fun SetupCards() {
+private fun SetupCards(stepsLeft: Int?, warn: Boolean, onOpen: () -> Unit) {
     // Same name Watch Dog uses when it tells the parent what to fix.
     Text(str(R.string.k_protection_setup), color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-    SetupList()
+    KidSetupRow(stepsLeft = stepsLeft, warn = warn, onClick = onOpen)
 }
 
 @Composable

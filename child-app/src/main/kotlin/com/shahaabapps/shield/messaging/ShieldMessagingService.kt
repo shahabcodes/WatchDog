@@ -63,12 +63,11 @@ class ShieldMessagingService : FirebaseMessagingService() {
      */
     private fun showPermissionNotification(permission: String) {
         val manager = getSystemService(NotificationManager::class.java)
-        if (manager?.getNotificationChannel(CHANNEL_ID) == null) {
-            manager?.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, str(R.string.k_permission_requests), NotificationManager.IMPORTANCE_HIGH)
-                    .apply { description = str(R.string.k_prompts_from_your_family_to_turn) },
-            )
-        }
+        // Made again every time: an existing channel only takes the new name and description (the app's language).
+        manager?.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, str(R.string.k_permission_requests), NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = str(R.string.k_prompts_from_your_family_to_turn) },
+        )
         val tap = PendingIntent.getActivity(
             this,
             permission.hashCode(),

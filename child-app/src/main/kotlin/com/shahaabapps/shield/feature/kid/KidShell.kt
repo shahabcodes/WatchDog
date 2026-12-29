@@ -47,14 +47,19 @@ fun KidShell(
     val setupNow = rememberSetupStatus()
     LaunchedEffect(setupNow.missing) { viewModel.reportState() }
 
-    // Kept above Settings / Rules so closing them returns to the tab they were opened from.
+    // Kept above Settings / Rules / Setup so closing them returns to the tab they were opened from.
     var tab by rememberSaveable { mutableStateOf(KidTab.HOME) }
     var showSettings by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
+    var showSetup by remember { mutableStateOf(false) }
     if (showSettings) {
         // System Back returns to Me (it used to close Shield).
         BackHandler { showSettings = false }
         SettingsScreen(onBack = { showSettings = false })
+        return
+    }
+    if (showSetup) {
+        KidSetupPage(onBack = { showSetup = false })
         return
     }
     if (showRules) {
@@ -78,11 +83,16 @@ fun KidShell(
                     state = state,
                     onSeeApps = { tab = KidTab.APPS },
                     onRules = { showRules = true },
-                    onFinishSetup = { tab = KidTab.ME },
+                    onFinishSetup = { showSetup = true },
                 )
                 KidTab.TIME -> KidTime(state = state)
                 KidTab.APPS -> KidMyApps()
-                KidTab.ME -> KidMe(child = child, onSettings = { showSettings = true }, onRules = { showRules = true })
+                KidTab.ME -> KidMe(
+                    child = child,
+                    onSettings = { showSettings = true },
+                    onRules = { showRules = true },
+                    onSetup = { showSetup = true },
+                )
             }
         }
         KidMenu(

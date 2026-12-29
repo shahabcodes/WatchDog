@@ -1466,4 +1466,7 @@
     <string name="pv_drag_the_strip_to_go_back">Drag the strip to go back</string>
     <string name="pg_on_x">on %1$s</string>
     <string name="pn_find_child_device">%1$s · %2$s</string>
+    <string name="ph_half_hours">Half hours</string>
+    <string name="ph_custom">Custom</string>
+    <string name="ph_pull_the_bars">Pull across the bars, or pull either end, to change the hours.</string>
 </resources>

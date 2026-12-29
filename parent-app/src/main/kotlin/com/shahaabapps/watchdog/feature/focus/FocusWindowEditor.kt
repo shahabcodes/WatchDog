@@ -71,29 +71,27 @@ internal fun WindowEditor(
     var pickStart by remember { mutableStateOf(false) }
     var pickEnd by remember { mutableStateOf(false) }
     var pickApps by remember { mutableStateOf(false) }
+    // Bars only when they can show the times as they are: a saved 9:10 PM opens
+    // in Custom, so it is never rounded without the parent asking.
+    var custom by remember { mutableStateOf(!onHalfHours(window.startMinute, window.endMinute)) }
 
     CupertinoCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             WindowSwitch(look, window.enabled) { on ->
-                onChange(if (on) switchedOn(window, defaults) else window.copy(enabled = false))
+                val next = if (on) switchedOn(window, defaults) else window.copy(enabled = false)
+                // Switching on may bring the usual times back: choose the view again for them.
+                if (on) custom = !onHalfHours(next.startMinute, next.endMinute)
+                onChange(next)
             }
             if (window.enabled) {
+                HoursModeSwitch(custom) { custom = it }
                 WindowHours(look, window)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    TimeStepper(
-                        words = StepWords(str(R.string.p_from), str(R.string.pe_from_earlier), str(R.string.pe_from_later)),
-                        minute = window.startMinute,
-                        onStep = { onChange(window.copy(startMinute = stepped(window.startMinute, it))) },
-                        onPick = { pickStart = true },
-                        modifier = Modifier.weight(1f),
-                    )
-                    TimeStepper(
-                        words = StepWords(str(R.string.p_until), str(R.string.pe_until_earlier), str(R.string.pe_until_later)),
-                        minute = window.endMinute,
-                        onStep = { onChange(window.copy(endMinute = stepped(window.endMinute, it))) },
-                        onPick = { pickEnd = true },
-                        modifier = Modifier.weight(1f),
-                    )
+                if (custom) {
+                    CustomTimes(window, onChange, onPickStart = { pickStart = true }, onPickEnd = { pickEnd = true })
+                } else {
+                    HourBars(window.startMinute, window.endMinute, look.tint, onChange = { from, until ->
+                        onChange(window.copy(startMinute = from, endMinute = until))
+                    })
                 }
                 PartLabel(str(R.string.pe_days))
                 DayPicker(days = window.days, onToggle = { day ->
@@ -183,8 +181,29 @@ private fun WindowHours(look: WindowLook, window: FocusWindow) {
     }
 }
 
-/** A stepper's words: its name, and what minus and plus are called for TalkBack. */
-private class StepWords(val label: String, val earlier: String, val later: String)
+/** "Custom": From and Until to the exact minute, by minus and plus or the time picker. */
+@Composable
+private fun CustomTimes(window: FocusWindow, onChange: (FocusWindow) -> Unit, onPickStart: () -> Unit, onPickEnd: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        TimeStepper(
+            words = StepWords(str(R.string.p_from), str(R.string.pe_from_earlier), str(R.string.pe_from_later)),
+            minute = window.startMinute,
+            onStep = { onChange(window.copy(startMinute = stepped(window.startMinute, it))) },
+            onPick = onPickStart,
+            modifier = Modifier.weight(1f),
+        )
+        TimeStepper(
+            words = StepWords(str(R.string.p_until), str(R.string.pe_until_earlier), str(R.string.pe_until_later)),
+            minute = window.endMinute,
+            onStep = { onChange(window.copy(endMinute = stepped(window.endMinute, it))) },
+            onPick = onPickEnd,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** An end's words: its name, and what earlier and later are called for TalkBack. */
+internal class StepWords(val label: String, val earlier: String, val later: String)
 
 /**
  * A time with minus and plus under it. The buttons sit below the time, not

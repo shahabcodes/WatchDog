@@ -5,6 +5,7 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.focus.FocusRepository
 import com.shahaabapps.core.model.FocusSettings
+import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.core.model.IsoDays
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
@@ -26,20 +27,41 @@ internal class WeekendOffer(val names: List<String>, val oldWeekend: Set<Int>, v
 /** The five days that are not the [weekend] (1 = Monday). */
 internal fun schoolDaysOf(weekend: Set<Int>): Set<Int> = IsoDays.ALL - weekend
 
+/** What is read when nothing was saved yet, and also when the saved times cannot be opened on this phone yet. */
+private val NOTHING_READ = FocusSettings()
+
+/**
+ * True when [settings] can only have come from the child's saved times. Nothing
+ * saved and times that cannot be opened yet both read as the plain defaults, so
+ * anything that differs from them was really read. Only what is saved is looked at.
+ */
+internal fun reallyRead(settings: FocusSettings): Boolean =
+    settings.bedtime != NOTHING_READ.bedtime || settings.school != NOTHING_READ.school ||
+        settings.closedUntilMillis != NOTHING_READ.closedUntilMillis || settings.closedSinceMillis != NOTHING_READ.closedSinceMillis
+
 /**
  * The school times that follow the weekend from [oldWeekend] to [newWeekend]:
- * those switched on whose days are exactly the old school days. Days the parent
- * chose by hand stay, a school time that is off is not touched (one never set
- * looks the same), and bedtime is copied as it is.
+ * those whose days are exactly the old school days, switched on or off (one
+ * that is off stays off). Days the parent chose by hand stay, and bedtime is
+ * copied as it is. Times that look like the plain defaults are never saved:
+ * they may be real ones this phone cannot open yet, and saving would replace them.
  */
 internal fun schoolMoves(saved: List<SavedTimes>, oldWeekend: Set<Int>, newWeekend: Set<Int>): List<SchoolMove> {
     val from = schoolDaysOf(oldWeekend)
     val to = schoolDaysOf(newWeekend)
     if (from == to) return emptyList()
     return saved
-        .filter { it.settings.school.enabled && it.settings.school.days == from }
+        .filter { reallyRead(it.settings) && it.settings.school.days == from }
         .map { SchoolMove(it.childId, it.name, it.settings.copy(school = it.settings.school.copy(days = to))) }
 }
+
+/**
+ * The school time after the parent changed it in the editor from [before] to
+ * [after]. One never set (still the plain default, off) that is switched on
+ * starts on [schoolDays], the days that are not the weekend chosen in Settings.
+ */
+internal fun followWeekend(before: FocusWindow, after: FocusWindow, schoolDays: Set<Int>): FocusWindow =
+    if (!before.enabled && after.enabled && before == NOTHING_READ.school) after.copy(days = schoolDays) else after
 
 /**
  * The first and last day of [days] when they follow each other round the week

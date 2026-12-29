@@ -515,4 +515,7 @@
     <string name="kl_auto">تلقائي</string>
     <string name="kl_language_note">«تلقائي» يتبع لغة الهاتف. يُفتح Okiddo Kids من جديد عند تغييرها.</string>
     <string name="kw_open_again_in_x">يمكنك فتحه مجدداً بعد %1$s.</string>
+    <string name="kp_setup">الإعداد</string>
+    <string name="kp_setup_step_left">بقيت خطوة واحدة، للكبار</string>
+    <string name="kp_setup_steps_left" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{بقيت خطوة واحدة، للكبار} two{بقيت خطوتين، للكبار} few{بقيت {10} خطوات، للكبار} many{بقيت {10} خطوة، للكبار} other{بقيت {10} خطوة، للكبار}}</string>
 </resources>

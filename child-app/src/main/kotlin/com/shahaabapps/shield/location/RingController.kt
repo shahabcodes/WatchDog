@@ -237,18 +237,17 @@ class RingController @Inject constructor(
 
     private fun ensureChannel() {
         val manager = notificationManager()
-        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                str(R.string.k_ring_device),
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                description = str(R.string.k_alerts_when_a_parent_rings_this)
-                setSound(null, null) // sound handled by the alarm player
-                enableVibration(false)
-            }
-            manager.createNotificationChannel(channel)
+        // Made again every time: an existing channel only takes the new name and description (the app's language).
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            str(R.string.k_ring_device),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = str(R.string.k_alerts_when_a_parent_rings_this)
+            setSound(null, null) // sound handled by the alarm player
+            enableVibration(false)
         }
+        manager.createNotificationChannel(channel)
     }
 
     private fun notificationManager() =

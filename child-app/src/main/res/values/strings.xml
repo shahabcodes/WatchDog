@@ -518,4 +518,7 @@
     <string name="kl_auto">Auto</string>
     <string name="kl_language_note">Auto follows the phone\'s language. Okiddo Kids opens again when you change it.</string>
     <string name="kw_open_again_in_x">You can open it again in %1$s.</string>
+    <string name="kp_setup">Setup</string>
+    <string name="kp_setup_step_left">1 step left, for grown-ups</string>
+    <string name="kp_setup_steps_left">%1$s steps left, for grown-ups</string>
 </resources>

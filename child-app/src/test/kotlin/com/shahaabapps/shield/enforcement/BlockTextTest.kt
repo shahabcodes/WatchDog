@@ -36,6 +36,26 @@ class BlockTextTest {
     }
 
     @Test
+    fun `a new app has no second ask, and its first ask is still there`() {
+        val reason = "This new app is waiting for your parent to allow it."
+        val variant = variantFor(reason)
+        assertNull(secondAskFor(variant, pkg, reason))
+        assertEquals(RequestKind.UNLOCK_APP, askRequestFor(variant, pkg, "Game", reason)?.kind)
+        assertEquals("Ask to open it", askLabelFor(variant))
+    }
+
+    @Test
+    fun `every other second ask is as it was`() {
+        assertEquals(RequestKind.SUPERVISED_ACCESS, secondAskFor(BlockVariant.BLOCKED, pkg, "This app is blocked")?.kind)
+        assertEquals(RequestKind.LIFT_HOURS, secondAskFor(BlockVariant.BLOCKED, pkg, "Blocked at this time")?.kind)
+        assertEquals(RequestKind.LIFT_HOURS, secondAskFor(BlockVariant.BLOCKED, pkg, OUTSIDE_HOURS_REASON)?.kind)
+        assertNull(secondAskFor(BlockVariant.TIMESUP, pkg, DAILY_LIMIT_REASON))
+        assertNull(secondAskFor(BlockVariant.BEDTIME, pkg, "Bedtime — time to wind down 😴"))
+        assertNull(secondAskFor(BlockVariant.SCHOOL, pkg, "School time — stay focused 📚"))
+        assertNull(secondAskFor(BlockVariant.CLOSED_NOW, pkg, closedNowReason(0L)))
+    }
+
+    @Test
     fun `install blocks, blank packages and time limits have no second ask`() {
         assertNull(secondAskFor(BlockVariant.BLOCKED, pkg, INSTALL_GUARD_REASON))
         assertNull(secondAskFor(BlockVariant.BLOCKED, "", "Blocked by parent"))

@@ -35,6 +35,8 @@ internal class WindowGuard(
     /** Shield, the launcher, keyboards and system UI are never covered. */
     private val neverCover: (pkg: String) -> Boolean,
     onAsk: (Cover) -> Unit,
+    /** "Open … full screen" was tapped on a cover that [Cover.offersFullScreen]. */
+    onOpenFullScreen: (Cover) -> Unit,
     /** A new cover went up: the child tried to use a blocked app in this window. */
     private val onCovered: (Cover) -> Unit,
 ) {
@@ -53,7 +55,19 @@ internal class WindowGuard(
         val dark: Boolean,
         val askLabel: String?,
         val ask: TimeRequest?,
-    )
+        /**
+         * Set only where the app itself is open and just this small window is not allowed
+         * ([windowRuleCover]). Null on the cover of an app that a rule closes.
+         */
+        val windowRule: WindowRule? = null,
+    ) {
+        /**
+         * Whether the cover has "Open … full screen" and "Go to home screen". Decided from what the
+         * cover is, never from its words: only a small-window cover, which has nothing to ask for.
+         */
+        val offersFullScreen: Boolean
+            get() = windowRule != null && kind == BlockAttemptReason.MULTI_WINDOW && ask == null && askLabel == null
+    }
 
     private class AppWindow(val window: AccessibilityWindowInfo, val pkg: String, val bounds: Rect, val mode: Mode)
 
@@ -70,7 +84,9 @@ internal class WindowGuard(
     )
 
     private val windowManager = service.getSystemService(WindowManager::class.java)
-    private val views = CoverViews(service, onAsk)
+    private val views = CoverViews(service, onAsk, onOpenFullScreen) {
+        service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+    }
     private val closeControls = CloseControls()
     private val shown = HashMap<Int, Shown>()
     /** Per-package decisions, briefly cached: a check can query usage stats. */
@@ -126,7 +142,10 @@ internal class WindowGuard(
     private fun coverPinned(appWindows: List<AccessibilityWindowInfo>) {
         val pinned = appWindows.mapNotNull { w -> packageOf(w)?.let { AppWindow(w, it, Rect().also(w::getBoundsInScreen), Mode.PINNED) } }
         partialPackages = pinned.map { it.pkg }.toSet()
-        coverBlocked(pinned) { app, cover -> show(app, cover.copy(message = cover.message + "\n\n" + str(R.string.kw_unpin_hint))) }
+        // A pinned app cannot be started again or left for Home, so its cover has neither button.
+        coverBlocked(pinned) { app, cover ->
+            show(app, cover.copy(message = cover.message + "\n\n" + str(R.string.kw_unpin_hint), windowRule = null))
+        }
     }
 
     /** Calls [onBlocked] for each of [apps] that must be covered now, and drops every other cover. */

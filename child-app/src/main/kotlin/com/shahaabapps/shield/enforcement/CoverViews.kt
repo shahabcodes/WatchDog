@@ -22,6 +22,10 @@ import com.shahaabapps.shield.enforcement.WindowGuard.Cover
 internal class CoverViews(
     private val context: Context,
     private val onAsk: (Cover) -> Unit,
+    /** "Open … full screen" on a small-window cover: starts the app the normal way. */
+    private val onOpenFullScreen: (Cover) -> Unit,
+    /** "Go to home screen" on a small-window cover. */
+    private val onHome: () -> Unit,
 ) {
     fun dp(v: Int): Int = context.px(v)
 
@@ -69,8 +73,38 @@ internal class CoverViews(
                 ).apply { topMargin = dp(ASK_TOP_MARGIN_DP) },
             )
         }
+        // Only where the app itself is open and just the small window is not allowed.
+        if (cover.offersFullScreen) addFullScreenButtons(root, cover, bounds.height())
         return root
     }
+
+    /**
+     * "Open YouTube full screen" and, where there is room, "Go to home screen". The cover stays
+     * as it is: it still swallows every touch, and the window under it is closed as before.
+     */
+    private fun addFullScreenButtons(root: LinearLayout, cover: Cover, height: Int) {
+        if (height < dp(ASK_MIN_HEIGHT_DP)) return
+        val open = blueButton(str(R.string.kc4_open_x_full_screen, cover.label)).apply {
+            setOnClickListener { onOpenFullScreen(cover) }
+        }
+        root.addView(open, below(ASK_TOP_MARGIN_DP))
+        if (height < dp(HOME_MIN_HEIGHT_DP)) return
+        val home = TextView(context).apply {
+            text = str(R.string.kw_go_to_home_screen)
+            setTextColor(OverlayStyle.LINK)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, BUTTON_SP)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(dp(BUTTON_PADDING_H_DP), dp(BUTTON_PADDING_V_DP), dp(BUTTON_PADDING_H_DP), dp(BUTTON_PADDING_V_DP))
+            setOnClickListener { onHome() }
+        }
+        root.addView(home, below(HOME_TOP_MARGIN_DP))
+    }
+
+    private fun below(marginDp: Int) = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.WRAP_CONTENT,
+        LinearLayout.LayoutParams.WRAP_CONTENT,
+    ).apply { topMargin = dp(marginDp) }
 
     private fun titleView(cover: Cover, compact: Boolean) = TextView(context).apply {
         text = cover.title
@@ -92,14 +126,18 @@ internal class CoverViews(
         setPadding(0, dp(MESSAGE_TOP_PADDING_DP), 0, 0)
     }
 
-    private fun askButton(cover: Cover, askLabel: String) = TextView(context).apply {
-        text = askLabel
+    /** The blue main button with white words; what it does is set by the caller. */
+    private fun blueButton(label: String) = TextView(context).apply {
+        text = label
         setTextColor(OverlayStyle.WHITE)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, BUTTON_SP)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
         setPadding(dp(BUTTON_PADDING_H_DP), dp(BUTTON_PADDING_V_DP), dp(BUTTON_PADDING_H_DP), dp(BUTTON_PADDING_V_DP))
         background = context.buttonBackground(OverlayStyle.BUTTON)
+    }
+
+    private fun askButton(cover: Cover, askLabel: String) = blueButton(askLabel).apply {
         setOnClickListener {
             isEnabled = false
             text = str(R.string.kw_cover_ask_sent)
@@ -114,6 +152,10 @@ internal class CoverViews(
 
         /** The "Ask…" button only fits from this window height. */
         const val ASK_MIN_HEIGHT_DP = 220
+
+        /** "Go to home screen" under the blue button only fits from this window height. */
+        const val HOME_MIN_HEIGHT_DP = 280
+        const val HOME_TOP_MARGIN_DP = 4
 
         const val PADDING_H_DP = 16
         const val PADDING_V_DP = 12

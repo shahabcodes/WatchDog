@@ -1,6 +1,7 @@
 package com.shahaabapps.shield.enforcement
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -132,6 +133,7 @@ class EnforcementService : AccessibilityService() {
             coverFor = decider::coverFor,
             neverCover = ::neverCover,
             onAsk = ::askFromCover,
+            onOpenFullScreen = ::openFullScreenFromCover,
             onCovered = { cover -> blockAttempts.record(cover.pkg, cover.label, cover.kind) },
         )
     }
@@ -148,23 +150,27 @@ class EnforcementService : AccessibilityService() {
             repository = watchShotRepository,
             childId = authRepository::currentUserIdOrNull,
             front = { inputs.lastForegroundPackage },
-            isShowing = { pkg ->
-                val root = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
-                (root == null || root == pkg) && inputs.supervised && decider.decide(pkg) == null
-            },
-            intervalFor = { pkg ->
-                watchIntervalSeconds(
-                    supervised = inputs.supervised,
-                    rule = inputs.rulesByPackage[pkg],
-                    pending = pkg in inputs.pendingPackages,
-                    newAppsBlocked = decider::newAppsBlocked,
-                    newAppSeconds = NEW_APP_WATCH_SECONDS,
-                )
-            },
+            isShowing = ::watchedAppShowing,
+            intervalFor = ::watchSecondsFor,
             labelFor = decider::appLabelFor,
             grab = { onResult -> grabber.grab(WATCH_MAX_WIDTH, WATCH_QUALITY, onResult = onResult) },
         )
     }
+
+    /** Whether [pkg] is really the app on screen right now, and open. */
+    private fun watchedAppShowing(pkg: String): Boolean {
+        val root = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
+        return (root == null || root == pkg) && inputs.supervised && decider.decide(pkg) == null
+    }
+
+    /** Seconds between screenshots of [pkg]; 0 when none are taken of it. */
+    private fun watchSecondsFor(pkg: String): Int = watchIntervalSeconds(
+        supervised = inputs.supervised,
+        rule = inputs.rulesByPackage[pkg],
+        pending = pkg in inputs.pendingPackages,
+        newAppsBlocked = decider::newAppsBlocked,
+        newAppSeconds = NEW_APP_WATCH_SECONDS,
+    )
 
     /** Over an app while "Check pictures" takes its second look at a suspicious screen. */
     private val pictureCover by lazy { BridgeCover(this, PICTURE_COVER_MS) }
@@ -342,6 +348,21 @@ class EnforcementService : AccessibilityService() {
         val request = cover.ask ?: return
         val childId = authRepository.currentUserIdOrNull() ?: return
         serviceScope.launch { runCatching { requestRepository.create(childId, request) } }
+    }
+
+    /**
+     * "Open … full screen" tapped on a small-window cover: the app's normal start, where every rule
+     * applies as always. Only a cover whose app is open has the button; if a rule has closed the
+     * app since, nothing is started and the windows are decided again.
+     */
+    private fun openFullScreenFromCover(cover: WindowGuard.Cover) {
+        if (!cover.offersFullScreen || decider.decide(cover.pkg) != null) {
+            onBlockInputsChanged()
+            return
+        }
+        val launch = packageManager.getLaunchIntentForPackage(cover.pkg) ?: return
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { startActivity(launch) }
     }
 
     /**

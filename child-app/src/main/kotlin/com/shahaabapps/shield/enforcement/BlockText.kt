@@ -164,9 +164,13 @@ private fun timeAsk(variant: BlockVariant, pkg: String, label: String): TimeRequ
 /** The optional second ask on the block screen: its texts and the request kind it sends. */
 internal data class SecondAskSpec(val title: String, val subtitle: String, val kind: RequestKind)
 
-/** Hours blocks can ask to remove the hours; plain blocks can ask for supervised use; others have none. */
+/**
+ * Hours blocks can ask to remove the hours; plain blocks can ask for supervised use; others have none.
+ * A new app has none either: a grown-up looks at it first, and the first ask is still there.
+ */
 internal fun secondAskFor(variant: BlockVariant, pkg: String, reason: String): SecondAskSpec? = when {
     pkg.isBlank() || isInstallBlock(reason) || isPictureBlock(reason) -> null
+    reason.startsWith(NEW_APP_REASON) -> null
     isHoursBlock(reason) ->
         SecondAskSpec(
             str(R.string.kw_ask_to_remove_the_set_hours),

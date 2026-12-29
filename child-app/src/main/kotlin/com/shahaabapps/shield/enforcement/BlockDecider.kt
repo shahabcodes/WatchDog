@@ -5,8 +5,6 @@ import android.content.Intent
 import android.os.SystemClock
 import com.shahaabapps.core.model.BlockAttemptReason
 import com.shahaabapps.core.model.MultiWindowBlock
-import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.shield.R
 import com.shahaabapps.shield.minuteOfDay
 import java.util.Calendar
 import java.util.TimeZone
@@ -164,57 +162,22 @@ internal class BlockDecider(
     fun coverFor(pkg: String, pip: Boolean): WindowGuard.Cover? =
         blockCover(pkg) ?: multiWindowCover(pkg) ?: if (pip) floatingCover(pkg) else null
 
-    private fun blockCover(pkg: String): WindowGuard.Cover? {
-        decide(pkg)?.let { d ->
-            val reason = d.reason ?: "It's off-limits right now."
-            val variant = variantFor(reason)
-            return WindowGuard.Cover(
-                pkg = pkg,
-                title = blockTitle(variant, d.label, reason),
-                message = blockMessage(variant, d.label, reason),
-                reason = reason,
-                label = d.label,
-                kind = d.kind,
-                dark = variant == BlockVariant.BEDTIME,
-                askLabel = askLabelFor(variant)?.takeUnless { isPictureBlock(reason) },
-                ask = askRequestFor(variant, pkg, d.label, reason)?.takeUnless { isPictureBlock(reason) },
-            )
-        }
-        return null
-    }
+    /** The app itself is closed now: the closed page's words and ask, and never "Open … full screen". */
+    private fun blockCover(pkg: String): WindowGuard.Cover? = decide(pkg)?.let { closedAppCover(pkg, it) }
 
     private fun multiWindowCover(pkg: String): WindowGuard.Cover? {
         if (!multiWindowBlockedNow()) return null
         // Calls (and the essentials kept during focus windows) always stay usable,
         // and only real apps count, not system components without a launcher entry.
         if (pkg in inputs.focusExempt || pkg in CALL_PACKAGES || packageManager.getLaunchIntentForPackage(pkg) == null) return null
-        return WindowGuard.Cover(
-            pkg = pkg,
-            title = str(R.string.kw_x_cant_open_here, appLabelFor(pkg)),
-            message = str(R.string.kw_popup_and_split_screen_off),
-            reason = "multi-window off",
-            label = appLabelFor(pkg),
-            kind = BlockAttemptReason.MULTI_WINDOW,
-            dark = false,
-            askLabel = null,
-            ask = null,
-        )
+        val restTimesOnly = inputs.multiWindowBlock == MultiWindowBlock.FOCUS
+        return windowRuleCover(WindowRule.SMALL_WINDOW, pkg, appLabelFor(pkg), restTimesOnly)
     }
 
     /** The app's floating player is switched off for it (by a parent, or on this phone). */
     private fun floatingCover(pkg: String): WindowGuard.Cover? {
         if (!inputs.supervised || inputs.rulesByPackage[pkg]?.noFloating != true || pkg in CALL_PACKAGES) return null
-        return WindowGuard.Cover(
-            pkg = pkg,
-            title = str(R.string.kw_floating_player_is_off),
-            message = str(R.string.kw_x_still_opens_full_screen, appLabelFor(pkg)),
-            reason = "floating player off",
-            label = appLabelFor(pkg),
-            kind = BlockAttemptReason.MULTI_WINDOW,
-            dark = false,
-            askLabel = null,
-            ask = null,
-        )
+        return windowRuleCover(WindowRule.FLOATING, pkg, appLabelFor(pkg))
     }
 
     /** Held-for-review apps are blocked, not supervised (parent's choice). */

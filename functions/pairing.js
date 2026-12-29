@@ -57,7 +57,7 @@ function newCode() {
 /** A path-safe document id, or an invalid-argument error. */
 function requireId(value, what) {
   if (typeof value !== "string" || !ID_RE.test(value)) {
-    throw new HttpsError("invalid-argument", `Invalid ${what}.`);
+    throw new HttpsError("invalid-argument", `Invalid ${what}.`, { reason: "input.invalid", what: String(what) });
   }
   return value;
 }
@@ -84,12 +84,12 @@ async function rateLimit(key, max) {
     return true;
   });
   if (!allowed) {
-    throw new HttpsError("resource-exhausted", "Too many attempts. Try again in an hour.");
+    throw new HttpsError("resource-exhausted", "Too many attempts. Try again in an hour.", { reason: "rate.hour" });
   }
 }
 
 /** Sends a plain title/body push to each parent's registered devices. */
-async function notifyParents(parentIds, title, body) {
+async function notifyParents(parentIds, title, body, extra = {}) {
   const tokenDocs = [];
   for (const parentId of parentIds) {
     const toks = await db().collection(`users/${parentId}/fcmTokens`).get();
@@ -103,7 +103,7 @@ async function notifyParents(parentIds, title, body) {
   const tokens = tokenDocs.map((p) => p.split("/").pop());
   const resp = await getMessaging().sendEachForMulticast({
     tokens,
-    data: { title, body },
+    data: { title, body, ...extra },
     android: { priority: "high" },
   });
   const stale = [];
@@ -123,15 +123,15 @@ async function notifyParents(parentIds, title, body) {
  */
 exports.startPairing = onCall(async (request) => {
   const uid = request.auth && request.auth.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   const childId = request.data && request.data.childId ?
     requireId(request.data.childId, "child") : uid;
 
   const childSnap = await db().doc(`children/${childId}`).get();
-  if (!childSnap.exists) throw new HttpsError("not-found", "Set up this device first.");
+  if (!childSnap.exists) throw new HttpsError("not-found", "Set up this device first.", { reason: "pairing.setUpFirst" });
   const parents = childSnap.get("linkedParents") || [];
   if (uid !== childId && !parents.includes(uid)) {
-    throw new HttpsError("permission-denied", "You are not linked to this child.");
+    throw new HttpsError("permission-denied", "You are not linked to this child.", { reason: "child.notLinked" });
   }
   await rateLimit(`startPairing_${uid}`, 30);
 
@@ -164,9 +164,9 @@ exports.startPairing = onCall(async (request) => {
  */
 exports.linkChild = onCall(async (request) => {
   const parentId = request.auth && request.auth.uid;
-  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   if (isAnonymous(request.auth)) {
-    throw new HttpsError("permission-denied", "Sign in to Okiddo with your parent account.");
+    throw new HttpsError("permission-denied", "Sign in to Okiddo with your parent account.", { reason: "auth.parentAccount" });
   }
   // The child's phone is shown this email when asked to approve, so it must be
   // one the parent really owns.
@@ -179,7 +179,7 @@ exports.linkChild = onCall(async (request) => {
   }
   const normalized = normalizeCode((request.data || {}).code);
   if (normalized.length !== CODE_LENGTH) {
-    throw new HttpsError("invalid-argument", "Enter the 8-character code shown on your child's phone.");
+    throw new HttpsError("invalid-argument", "Enter the 8-character code shown on your child's phone.", { reason: "pairing.codeLength" });
   }
   await rateLimit(`linkChild_${parentId}`, LINK_ATTEMPTS_PER_HOUR);
 
@@ -196,12 +196,13 @@ exports.linkChild = onCall(async (request) => {
     throw new HttpsError(
       "not-found",
       "That code is wrong or has expired. Open Okiddo Kids on your child's phone for a fresh code.",
+      { reason: "pairing.codeWrong" },
     );
   }
 
   const childRef = db().doc(`children/${childId}`);
   const child = await childRef.get();
-  if (!child.exists) throw new HttpsError("not-found", "That child device no longer exists.");
+  if (!child.exists) throw new HttpsError("not-found", "That child device no longer exists.", { reason: "pairing.childGone" });
   if ((child.get("linkedParents") || []).includes(parentId)) {
     return { status: "linked", childId };
   }
@@ -220,7 +221,7 @@ exports.linkChild = onCall(async (request) => {
  */
 exports.respondToParentRequest = onCall(async (request) => {
   const childId = request.auth && request.auth.uid;
-  if (!childId) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!childId) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   const parentId = requireId((request.data || {}).parentId, "parent");
   const approve = (request.data || {}).approve === true;
 
@@ -252,6 +253,7 @@ exports.respondToParentRequest = onCall(async (request) => {
       "failed-precondition",
       result.cooloff ? "This phone was restored less than a day ago. Parents can be added again after that." :
         result.expired ? "That request expired. Ask the parent to scan a new code." : "That request is no longer pending.",
+      { reason: result.cooloff ? "pairing.cooloffAdd" : result.expired ? "pairing.requestExpired" : "pairing.requestGone" },
     );
   }
   if (result.approved) {
@@ -263,6 +265,7 @@ exports.respondToParentRequest = onCall(async (request) => {
         result.existing,
         `New parent linked to ${result.childName}`,
         `${result.email} can now see ${result.childName}'s location and activity. If you didn't expect this, open Okiddo.`,
+        { kind: "parentLinked", childName: String(result.childName), email: String(result.email) },
       ).catch((e) => console.error("notify existing parents failed", e));
     }
   }
@@ -275,7 +278,7 @@ exports.respondToParentRequest = onCall(async (request) => {
  */
 exports.unlinkChild = onCall(async (request) => {
   const parentId = request.auth && request.auth.uid;
-  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   const childId = requireId((request.data || {}).childId, "child");
   const ref = db().doc(`children/${childId}`);
   const orphaned = await db().runTransaction(async (tx) => {
@@ -320,18 +323,18 @@ async function consumeInviteFor(childId, code) {
  */
 exports.requestParentRemoval = onCall(async (request) => {
   const callerId = request.auth && request.auth.uid;
-  if (!callerId) throw new HttpsError("unauthenticated", "Sign in required.");
-  if (isAnonymous(request.auth)) throw new HttpsError("permission-denied", "Sign in with your parent account.");
+  if (!callerId) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
+  if (isAnonymous(request.auth)) throw new HttpsError("permission-denied", "Sign in with your parent account.", { reason: "auth.parentAccount" });
   const childId = requireId((request.data || {}).childId, "child");
   const targetId = requireId((request.data || {}).parentId, "parent");
   if (targetId === callerId) {
-    throw new HttpsError("invalid-argument", "To stop supervising yourself, remove the child instead.");
+    throw new HttpsError("invalid-argument", "To stop supervising yourself, remove the child instead.", { reason: "pairing.removeSelf" });
   }
   await rateLimit(`removeParent_${callerId}`, 10);
   const childSnap = await db().doc(`children/${childId}`).get();
   const parents = (childSnap.exists && childSnap.get("linkedParents")) || [];
-  if (!parents.includes(callerId)) throw new HttpsError("permission-denied", "You are not linked to this child.");
-  if (!parents.includes(targetId)) throw new HttpsError("not-found", "That account isn't a parent of this child.");
+  if (!parents.includes(callerId)) throw new HttpsError("permission-denied", "You are not linked to this child.", { reason: "child.notLinked" });
+  if (!parents.includes(targetId)) throw new HttpsError("not-found", "That account isn't a parent of this child.", { reason: "pairing.notAParent" });
 
   const { getAuth } = require("firebase-admin/auth");
   const target = await getAuth().getUser(targetId).catch(() => null);
@@ -351,6 +354,7 @@ exports.requestParentRemoval = onCall(async (request) => {
     `Request to remove a parent from ${childName}`,
     `${callerEmail} asked to remove ${targetEmail} as a parent of ${childName}. ` +
       `It happens only if it's approved on ${childName}'s phone.`,
+    { kind: "removalRequested", childName: String(childName), email: String(callerEmail), target: String(targetEmail) },
   ).catch((e) => console.error("removal notify", e));
   return { ok: true };
 });
@@ -361,7 +365,7 @@ exports.requestParentRemoval = onCall(async (request) => {
  */
 exports.respondToParentRemoval = onCall(async (request) => {
   const childId = request.auth && request.auth.uid;
-  if (!childId) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!childId) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   const targetId = requireId((request.data || {}).parentId, "parent");
   const approve = (request.data || {}).approve === true;
   const childRef = db().doc(`children/${childId}`);
@@ -388,6 +392,7 @@ exports.respondToParentRemoval = onCall(async (request) => {
       "failed-precondition",
       result.cooloff ? "This phone was restored less than a day ago. A parent can be removed after that." :
         result.expired ? "That request expired." : "That request is no longer pending.",
+      { reason: result.cooloff ? "pairing.cooloffRemove" : result.expired ? "pairing.removalExpired" : "pairing.requestGone" },
     );
   }
   await notifyParents(
@@ -396,6 +401,11 @@ exports.respondToParentRemoval = onCall(async (request) => {
     result.approved ?
       `${result.email} no longer supervises ${result.childName} (approved on ${result.childName}'s phone).` :
       `${result.email} stays a parent of ${result.childName}.`,
+    {
+      kind: result.approved ? "removalApproved" : "removalDeclined",
+      childName: String(result.childName),
+      email: String(result.email),
+    },
   ).catch((e) => console.error("removal result notify", e));
   return { ok: true };
 });
@@ -410,13 +420,13 @@ exports._test = { normalizeCode, newCode };
  */
 exports.linkedParentInfo = onCall(async (request) => {
   const uid = request.auth && request.auth.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   const childId = request.data && request.data.childId ? requireId(request.data.childId, "child") : uid;
   const snap = await db().doc(`children/${childId}`).get();
   if (!snap.exists) return { parents: [] };
   const parents = (snap.get("linkedParents") || []).filter((p) => typeof p === "string");
   if (uid !== childId && !parents.includes(uid)) {
-    throw new HttpsError("permission-denied", "You are not linked to this child.");
+    throw new HttpsError("permission-denied", "You are not linked to this child.", { reason: "child.notLinked" });
   }
   if (parents.length === 0) return { parents: [] };
   const { getAuth } = require("firebase-admin/auth");

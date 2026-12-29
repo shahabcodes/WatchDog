@@ -37,15 +37,16 @@ function cleanName(name) {
  */
 exports.mergeChildren = onCall(async (request) => {
   const parentId = request.auth && request.auth.uid;
-  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   if (pairing.isAnonymous(request.auth)) {
-    throw new HttpsError("permission-denied", "Sign in with your parent account.");
+    throw new HttpsError("permission-denied", "Sign in with your parent account.", { reason: "auth.parentAccount" });
   }
   const data = request.data || {};
   const asked = Array.isArray(data.childIds) ? data.childIds : [];
   const ids = [...new Set(asked.map((id) => pairing.requireId(id, "child")))];
-  if (ids.length < 2) throw new HttpsError("invalid-argument", "Pick at least two phones.");
-  if (ids.length > MAX_PHONES) throw new HttpsError("invalid-argument", `A child can have up to ${MAX_PHONES} phones.`);
+  if (ids.length < 2) throw new HttpsError("invalid-argument", "Pick at least two phones.", { reason: "kids.pickTwo" });
+  if (ids.length > MAX_PHONES) throw new HttpsError("invalid-argument", `A child can have up to ${MAX_PHONES} phones.`,
+    { reason: "kids.tooMany", max: String(MAX_PHONES) });
   await pairing.rateLimit(`merge_${parentId}`, 20);
 
   return db().runTransaction(async (tx) => {
@@ -54,7 +55,7 @@ exports.mergeChildren = onCall(async (request) => {
     // Phones already in a kid bring that kid's other phones along.
     const extra = new Set();
     for (const s of snaps) {
-      if (!s.exists) throw new HttpsError("not-found", "One of the phones was not found.");
+      if (!s.exists) throw new HttpsError("not-found", "One of the phones was not found.", { reason: "kids.onePhoneNotFound" });
       const kid = s.get("kid");
       (kid && Array.isArray(kid.phones) ? kid.phones : []).forEach((p) => {
         if (typeof p === "string" && !ids.includes(p)) extra.add(p);
@@ -63,16 +64,18 @@ exports.mergeChildren = onCall(async (request) => {
     const extraIds = [...extra].filter((id) => /^[A-Za-z0-9_-]{1,128}$/.test(id));
     const extraSnaps = await Promise.all(extraIds.map((id) => tx.get(db().doc(`children/${id}`))));
     const all = snaps.concat(extraSnaps.filter((s) => s.exists));
-    if (all.length > MAX_PHONES) throw new HttpsError("invalid-argument", `A child can have up to ${MAX_PHONES} phones.`);
+    if (all.length > MAX_PHONES) throw new HttpsError("invalid-argument", `A child can have up to ${MAX_PHONES} phones.`,
+    { reason: "kids.tooMany", max: String(MAX_PHONES) });
 
     const parents = all[0].get("linkedParents") || [];
     for (const s of all) {
       const p = s.get("linkedParents") || [];
-      if (!p.includes(parentId)) throw new HttpsError("permission-denied", "You are not linked to every phone.");
+      if (!p.includes(parentId)) throw new HttpsError("permission-denied", "You are not linked to every phone.", { reason: "kids.notLinkedAll" });
       if (!sameParents(p, parents)) {
         throw new HttpsError(
           "failed-precondition",
           "These phones have different parents. Add the same parents to every phone first, then merge them.",
+          { reason: "kids.differentParents" },
         );
       }
     }
@@ -110,12 +113,12 @@ async function detachFromKid(childId) {
 /** Data: { childId }. A parent of the phone takes it out of its kid. */
 exports.unmergeChild = onCall(async (request) => {
   const parentId = request.auth && request.auth.uid;
-  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   const childId = pairing.requireId((request.data || {}).childId, "child");
   const snap = await db().doc(`children/${childId}`).get();
-  if (!snap.exists) throw new HttpsError("not-found", "That phone was not found.");
+  if (!snap.exists) throw new HttpsError("not-found", "That phone was not found.", { reason: "kids.phoneNotFound" });
   if (!(snap.get("linkedParents") || []).includes(parentId)) {
-    throw new HttpsError("permission-denied", "You are not linked to this phone.");
+    throw new HttpsError("permission-denied", "You are not linked to this phone.", { reason: "kids.phoneNotLinked" });
   }
   await detachFromKid(childId);
   return { ok: true };
@@ -137,20 +140,20 @@ exports._internal = { detachFromKid, displayName, sameParents };
  */
 exports.renameChild = onCall(async (request) => {
   const parentId = request.auth && request.auth.uid;
-  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   if (pairing.isAnonymous(request.auth)) {
-    throw new HttpsError("permission-denied", "Sign in with your parent account.");
+    throw new HttpsError("permission-denied", "Sign in with your parent account.", { reason: "auth.parentAccount" });
   }
   const data = request.data || {};
   const childId = pairing.requireId(data.childId, "child");
   const name = cleanName(data.name);
-  if (!name) throw new HttpsError("invalid-argument", "Enter a name.");
+  if (!name) throw new HttpsError("invalid-argument", "Enter a name.", { reason: "kids.nameMissing" });
   await pairing.rateLimit(`rename_${parentId}`, 30);
   await db().runTransaction(async (tx) => {
     const snap = await tx.get(db().doc(`children/${childId}`));
-    if (!snap.exists) throw new HttpsError("not-found", "That child was not found.");
+    if (!snap.exists) throw new HttpsError("not-found", "That child was not found.", { reason: "kids.childNotFound" });
     if (!(snap.get("linkedParents") || []).includes(parentId)) {
-      throw new HttpsError("permission-denied", "You are not linked to this child.");
+      throw new HttpsError("permission-denied", "You are not linked to this child.", { reason: "child.notLinked" });
     }
     const kid = snap.get("kid");
     const ids = kid && Array.isArray(kid.phones) && kid.phones.length ? kid.phones : [childId];

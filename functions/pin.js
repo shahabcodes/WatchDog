@@ -50,11 +50,11 @@ async function verifyHash(pin, saltB64, hashB64) {
 /** Throws unless the caller is a non-anonymous parent linked to [childId]. */
 async function requireLinkedParent(request, childId) {
   const uid = request.auth && request.auth.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
-  if (pairing.isAnonymous(request.auth)) throw new HttpsError("permission-denied", "Parent account required.");
+  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
+  if (pairing.isAnonymous(request.auth)) throw new HttpsError("permission-denied", "Parent account required.", { reason: "auth.parentAccount" });
   const child = await db().doc(`children/${childId}`).get();
   if (!child.exists || !(child.get("linkedParents") || []).includes(uid)) {
-    throw new HttpsError("permission-denied", "You are not linked to this child.");
+    throw new HttpsError("permission-denied", "You are not linked to this child.", { reason: "child.notLinked" });
   }
   return uid;
 }
@@ -89,7 +89,7 @@ exports.setRemovalPin = onCall(async (request) => {
   const childId = pairing.requireId(data.childId, "child");
   await requireLinkedParent(request, childId);
   const pin = typeof data.pin === "string" ? data.pin : "";
-  if (!PIN_RE.test(pin)) throw new HttpsError("invalid-argument", "The PIN must be 15 to 20 digits.");
+  if (!PIN_RE.test(pin)) throw new HttpsError("invalid-argument", "The PIN must be 15 to 20 digits.", { reason: "pin.format" });
   const { salt, hash } = await hashPin(pin);
   await secretRef(childId).set({ salt, hash, failures: 0, lockouts: 0, lockedUntil: null, updatedAt: Timestamp.now() });
   await protectionRef(childId).set({
@@ -108,14 +108,14 @@ exports.migratePin = onCall(async (request) => {
 /** The child device checks a typed PIN. Returns { ok, unlockUntilMillis }. */
 exports.verifyRemovalPin = onCall(async (request) => {
   const childId = request.auth && request.auth.uid;
-  if (!childId) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!childId) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   const pin = typeof (request.data || {}).pin === "string" ? request.data.pin : "";
-  if (!PIN_RE.test(pin)) throw new HttpsError("invalid-argument", "Incorrect PIN.");
+  if (!PIN_RE.test(pin)) throw new HttpsError("invalid-argument", "Incorrect PIN.", { reason: "pin.wrong" });
   if (!(await db().doc(`children/${childId}`).get()).exists) {
-    throw new HttpsError("permission-denied", "This device isn't set up.");
+    throw new HttpsError("permission-denied", "This device isn't set up.", { reason: "pin.notSetUp" });
   }
   const secret = await migrateIfNeeded(childId);
-  if (!secret) throw new HttpsError("failed-precondition", "No removal PIN has been set by a parent.");
+  if (!secret) throw new HttpsError("failed-precondition", "No removal PIN has been set by a parent.", { reason: "pin.none" });
 
   const ref = secretRef(childId);
   const now = Date.now();
@@ -139,13 +139,16 @@ exports.verifyRemovalPin = onCall(async (request) => {
   });
   if (attempt.lockedMinutes) {
     const mins = attempt.lockedMinutes;
-    throw new HttpsError("resource-exhausted", `Too many wrong PINs. Try again in ${mins} minute${mins === 1 ? "" : "s"}.`);
+    throw new HttpsError("resource-exhausted", `Too many wrong PINs. Try again in ${mins} minute${mins === 1 ? "" : "s"}.`,
+      { reason: "pin.locked", minutes: String(mins) });
   }
   if (!(await verifyHash(pin, secret.salt, secret.hash))) {
     if (attempt.lockMinutes) {
-      throw new HttpsError("resource-exhausted", `Too many wrong PINs. Try again in ${attempt.lockMinutes} minutes.`);
+      throw new HttpsError("resource-exhausted", `Too many wrong PINs. Try again in ${attempt.lockMinutes} minutes.`,
+        { reason: "pin.locked", minutes: String(attempt.lockMinutes) });
     }
-    throw new HttpsError("permission-denied", `Incorrect PIN. ${attempt.left} tr${attempt.left === 1 ? "y" : "ies"} left.`);
+    throw new HttpsError("permission-denied", `Incorrect PIN. ${attempt.left} tr${attempt.left === 1 ? "y" : "ies"} left.`,
+      { reason: "pin.wrong", left: String(attempt.left) });
   }
   // Correct: clear the count, any lock this attempt set, and the lockout history.
   await ref.update({ failures: 0, lockouts: 0, lockedUntil: null }).catch(() => {});

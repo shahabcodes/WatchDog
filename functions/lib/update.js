@@ -22,6 +22,7 @@ function updateAlerts(before, after, childName) {
       title: `Okiddo Kids on ${childName}'s phone is signed with a different key`,
       body: `The Okiddo Kids app on ${childName}'s phone was replaced by one signed with a different key. ` +
         "Unless you approved a new signing key, it may be a modified copy. Ask what was installed.",
+      extra: { kind: "appKeyChanged", childName: String(childName) },
     });
   }
 
@@ -30,11 +31,20 @@ function updateAlerts(before, after, childName) {
   if (oldVer && newVer && oldVer !== newVer) {
     const name = text(a.vn) || `build ${newVer}`;
     const was = text(b.vn) || `build ${oldVer}`;
+    // The same facts for the app to say in its own language (empty version name: only the build is known).
+    const params = {
+      childName: String(childName),
+      version: text(a.vn),
+      build: String(newVer),
+      wasVersion: text(b.vn),
+      wasBuild: String(oldVer),
+    };
     if (newVer < oldVer) {
       alerts.push({
         title: `Okiddo Kids on ${childName}'s phone went back to an older version`,
         body: `Okiddo Kids went from ${was} back to ${name}. That only happens if Okiddo Kids was removed and ` +
           "installed again. Ask why.",
+        extra: { kind: "appOlder", ...params },
       });
     } else {
       alerts.push({
@@ -43,6 +53,7 @@ function updateAlerts(before, after, childName) {
           ? `Okiddo Kids is now version ${name} (was ${was}). This update does not change how restrictions work.`
           : `Okiddo Kids is now version ${name} (was ${was}). This update CHANGES how restrictions are applied ` +
             "or removed. Ask what changed before you trust it.",
+        extra: { kind: a.rc === false ? "appUpdated" : "appUpdatedRules", ...params },
       });
     }
   }

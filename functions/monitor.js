@@ -114,7 +114,8 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
       const p = prev.exists ? prev.data() : {};
       if (p.staleAlerted === true && (await alertSwitches(childId)).noCheckIn) {
         await pairing.notifyParents(parents, `${capitalize(childName)}'s phone is back`,
-          `Okiddo Kids on ${childName}'s phone is checking in again.`);
+          `Okiddo Kids on ${childName}'s phone is checking in again.`,
+          { kind: "phoneBack", childName: String(childName) });
       }
       // Time zone: the phone's zone vs the child's home zone (by current offset,
       // so two names for the same offset don't count as travelling).
@@ -146,6 +147,7 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
             `On ${childName}'s phone, ${missing.map((k) => PERSISTENT_GUARDS[k]).join(", ")} ` +
               `${missing.length === 1 ? "is" : "are"} off. Open Okiddo Kids on that phone → Protection setup to turn ` +
               `${missing.length === 1 ? "it" : "them"} on.`,
+            { kind: "notProtected", childName: String(childName), guards: missing.join(",") },
           );
         }
       }
@@ -173,12 +175,17 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
       parents,
       `Okiddo Kids protection changed on ${childName}'s phone`,
       `On ${childName}'s phone, ${turnedOff.join("; ")}. Open Okiddo to check.`,
+      {
+        kind: "protectionChanged",
+        childName: String(childName),
+        guards: flipped.filter((k) => switches[GUARD_SWITCH[k]]).join(","),
+      },
     ));
   }
   // Shield updated, rolled back, or signed with another key (lib/update.js).
   const updates = updateAlerts(beforeGuard, afterGuard, childName);
   if (updates.length > 0 && (switches || await alertSwitches(childId)).protectionOff) {
-    updates.forEach((u) => work.push(pairing.notifyParents(parents, u.title, u.body)));
+    updates.forEach((u) => work.push(pairing.notifyParents(parents, u.title, u.body, u.extra)));
   }
   await Promise.all(work.map((p) => p.catch((e) => console.error("watchChildGuard", e))));
 });
@@ -200,6 +207,7 @@ exports.checkStaleChildren = onSchedule("every 15 minutes", async () => {
       parents,
       `No contact with ${childName}'s phone`,
       `Okiddo Kids on ${childName}'s phone hasn't checked in for 3 hours. It may be switched off or out of signal, or Okiddo Kids may have been removed.`,
+      { kind: "noContact", childName: String(childName) },
     ).catch((e) => console.error("checkStaleChildren", e));
   }
 });
@@ -222,6 +230,7 @@ async function promptTravellers() {
       `${capitalize(childName)}'s phone is on ${zoneLabel(d.awayZone)} time`,
       `Bedtime and other schedules still follow ${zoneLabel(d.homeZone)} time. ` +
         `If ${childName} is travelling, open Okiddo → Focus to switch them to ${zoneLabel(d.awayZone)}.`,
+      { kind: "travelling", childName: String(childName), zone: zoneLabel(d.awayZone), homeZone: zoneLabel(d.homeZone) },
     ).catch((e) => console.error("promptTravellers notify", e));
   }
 }

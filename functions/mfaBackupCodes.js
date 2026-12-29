@@ -103,15 +103,15 @@ function codesValidFor(data, factor) {
 
 exports.generateMfaBackupCodes = onCall(async (request) => {
   const uid = request.auth && request.auth.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
 
   const authTime = Number(request.auth.token.auth_time || 0);
   if (Date.now() / 1000 - authTime > RECENT_AUTH_SECONDS) {
-    throw new HttpsError("failed-precondition", "Please confirm your password again, then retry.");
+    throw new HttpsError("failed-precondition", "Please confirm your password again, then retry.", { reason: "mfa.reauth" });
   }
   const user = await getAuth().getUser(uid);
   if (!totpFactor(user)) {
-    throw new HttpsError("failed-precondition", "Turn on two-factor authentication first.");
+    throw new HttpsError("failed-precondition", "Turn on two-factor authentication first.", { reason: "mfa.notOn" });
   }
 
   const { codes, entries } = makeCodeSet();
@@ -126,7 +126,7 @@ exports.generateMfaBackupCodes = onCall(async (request) => {
 
 exports.getMfaBackupCodeStatus = onCall(async (request) => {
   const uid = request.auth && request.auth.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
 
   const [user, snap] = await Promise.all([getAuth().getUser(uid), docFor(uid).get()]);
   const factor = totpFactor(user);
@@ -163,23 +163,24 @@ async function verifyPasswordForMfaAccount(email, password) {
   if (!resp.ok) {
     const reason = String((body.error && body.error.message) || "");
     if (reason.startsWith("TOO_MANY_ATTEMPTS")) {
-      throw new HttpsError("resource-exhausted", "Too many attempts. Wait a few minutes and try again.");
+      throw new HttpsError("resource-exhausted", "Too many attempts. Wait a few minutes and try again.", { reason: "mfa.tooManyNow" });
     }
     if (reason.startsWith("USER_DISABLED")) {
-      throw new HttpsError("permission-denied", "This account has been disabled.");
+      throw new HttpsError("permission-denied", "This account has been disabled.", { reason: "mfa.disabled" });
     }
     if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(reason)) {
-      throw new HttpsError("permission-denied", "Wrong password or backup code.");
+      throw new HttpsError("permission-denied", "Wrong password or backup code.", { reason: "mfa.wrong" });
     }
     console.error("Password check failed", resp.status, reason);
-    throw new HttpsError("unavailable", "Couldn't check your password. Try again.");
+    throw new HttpsError("unavailable", "Couldn't check your password. Try again.", { reason: "mfa.checkFailed" });
   }
   if (!body.mfaPendingCredential) {
-    throw new HttpsError("failed-precondition", "Two-factor isn't on for this account. Sign in with your password.");
+    throw new HttpsError("failed-precondition", "Two-factor isn't on for this account. Sign in with your password.",
+      { reason: "mfa.notOnSignIn" });
   }
   const user = await getAuth().getUserByEmail(email);
   if (body.localId && body.localId !== user.uid) {
-    throw new HttpsError("internal", "Account mismatch.");
+    throw new HttpsError("internal", "Account mismatch.", { reason: "mfa.mismatch" });
   }
   return user;
 }
@@ -199,7 +200,7 @@ exports.redeemMfaBackupCode = onCall({ secrets: [AUTH_API_KEY] }, async (request
   const password = typeof data.password === "string" ? data.password : "";
   const code = typeof data.code === "string" ? data.code : "";
   if (!email || !password || !code || email.length > 320 || password.length > 4096 || code.length > 64) {
-    throw new HttpsError("invalid-argument", "Enter your email, password and a backup code.");
+    throw new HttpsError("invalid-argument", "Enter your email, password and a backup code.", { reason: "mfa.fieldsMissing" });
   }
   // Throttle by network address before checking the password, so this endpoint
   // can't be used to guess passwords. Per account, only WRONG passwords count:
@@ -210,7 +211,7 @@ exports.redeemMfaBackupCode = onCall({ secrets: [AUTH_API_KEY] }, async (request
   if (ip) await rateLimit(`redeemIp_${tag(ip)}`, 20);
   const emailKey = `redeemEmailFail_${tag(email.toLowerCase())}`;
   if (await tooManyFailures(emailKey, 10)) {
-    throw new HttpsError("resource-exhausted", "Too many attempts. Try again in an hour.");
+    throw new HttpsError("resource-exhausted", "Too many attempts. Try again in an hour.", { reason: "rate.hour" });
   }
 
   // A signed-in caller may only redeem for their own account.
@@ -224,12 +225,13 @@ exports.redeemMfaBackupCode = onCall({ secrets: [AUTH_API_KEY] }, async (request
     throw e;
   }
   if (request.auth && request.auth.uid !== user.uid) {
-    throw new HttpsError("permission-denied", "That backup code is for a different account.");
+    throw new HttpsError("permission-denied", "That backup code is for a different account.", { reason: "mfa.otherAccount" });
   }
   const uid = user.uid;
   const factor = totpFactor(user);
   if (!factor) {
-    throw new HttpsError("failed-precondition", "Two-factor isn't on for this account. Sign in with your password.");
+    throw new HttpsError("failed-precondition", "Two-factor isn't on for this account. Sign in with your password.",
+      { reason: "mfa.notOnSignIn" });
   }
 
   const ref = docFor(uid);
@@ -259,12 +261,13 @@ exports.redeemMfaBackupCode = onCall({ secrets: [AUTH_API_KEY] }, async (request
 
   if (!outcome.ok) {
     if (outcome.reason === "locked") {
-      throw new HttpsError("resource-exhausted", "Too many wrong backup codes. Try again in 15 minutes.");
+      throw new HttpsError("resource-exhausted", "Too many wrong backup codes. Try again in 15 minutes.",
+        { reason: "mfa.locked", minutes: "15" });
     }
     if (outcome.reason === "none") {
-      throw new HttpsError("failed-precondition", "This account has no backup codes.");
+      throw new HttpsError("failed-precondition", "This account has no backup codes.", { reason: "mfa.noCodes" });
     }
-    throw new HttpsError("permission-denied", "Wrong password or backup code.");
+    throw new HttpsError("permission-denied", "Wrong password or backup code.", { reason: "mfa.wrong" });
   }
 
   // Remove the lost authenticator. If that fails, give the code back.
@@ -278,7 +281,7 @@ exports.redeemMfaBackupCode = onCall({ secrets: [AUTH_API_KEY] }, async (request
       codes[outcome.index] = { ...codes[outcome.index], usedAt: null };
       tx.update(ref, { codes });
     }).catch(() => {});
-    throw new HttpsError("internal", "Couldn't turn off two-factor. Try again.");
+    throw new HttpsError("internal", "Couldn't turn off two-factor. Try again.", { reason: "mfa.turnOffFailed" });
   }
   return { ok: true };
 });

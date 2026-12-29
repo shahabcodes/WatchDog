@@ -40,6 +40,21 @@ describe("Okiddo Kids update alerts", () => {
     const both = updateAlerts({ ver: 406, sig: KEY_A }, { ver: 1, sig: KEY_B }, "Leo");
     assert.equal(both.length, 2);
   });
+  it("names each alert and its facts for the app to say in its own language", () => {
+    const [safe] = updateAlerts({ ver: 406, vn: "0.1.406", sig: KEY_A }, { ver: 407, vn: "0.1.407", sig: KEY_A, rc: false }, "Leo");
+    assert.deepEqual(safe.extra,
+      { kind: "appUpdated", childName: "Leo", version: "0.1.407", build: "407", wasVersion: "0.1.406", wasBuild: "406" });
+    const [rules] = updateAlerts({ ver: 406, sig: KEY_A }, { ver: 407, vn: "0.1.407", sig: KEY_A }, "Leo");
+    assert.deepEqual(rules.extra,
+      { kind: "appUpdatedRules", childName: "Leo", version: "0.1.407", build: "407", wasVersion: "", wasBuild: "406" });
+    const [older] = updateAlerts({ ver: 406, vn: "0.1.406" }, { ver: 403, vn: "0.1.403", rc: false }, "Leo");
+    assert.equal(older.extra.kind, "appOlder");
+    const [key] = updateAlerts({ ver: 406, sig: KEY_A }, { ver: 406, sig: KEY_B }, "Leo");
+    assert.deepEqual(key.extra, { kind: "appKeyChanged", childName: "Leo" });
+    for (const a of [safe, rules, older, key]) {
+      for (const v of Object.values(a.extra)) assert.equal(typeof v, "string");
+    }
+  });
   it("ignores an unreadable key", () => {
     assert.deepEqual(updateAlerts({ ver: 406, sig: KEY_A }, { ver: 406, sig: "" }, "Leo"), []);
   });

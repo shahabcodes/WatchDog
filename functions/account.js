@@ -85,14 +85,14 @@ async function leaveChild(childId, uid) {
 function makeDeleteAccount(bucket) {
   return onCall(async (request) => {
     const uid = request.auth && request.auth.uid;
-    if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
+    if (!uid) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
     const own = await db().doc(`children/${uid}`).get();
     if (own.exists && (own.get("linkedParents") || []).length > 0) {
       throw new HttpsError("permission-denied",
-        "This phone is supervised. Only a parent can remove it, from Okiddo.");
+        "This phone is supervised. Only a parent can remove it, from Okiddo.", { reason: "account.supervised" });
     }
     if (!pairing.isAnonymous(request.auth) && !signedInRecently(request.auth.token, Date.now())) {
-      throw new HttpsError("failed-precondition", "Confirm your password again to delete your account.");
+      throw new HttpsError("failed-precondition", "Confirm your password again to delete your account.", { reason: "account.reauth" });
     }
     const snap = await db().collection("children").where("linkedParents", "array-contains", uid).get();
     const plan = planFor(uid, snap.docs.map((d) => ({ id: d.id, linkedParents: d.get("linkedParents") })));

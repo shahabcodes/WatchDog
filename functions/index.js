@@ -21,6 +21,7 @@ const monitorInternal = require("./monitor")._internal;
 // Child-supplied text going into a push: one line, no links, at most [max]
 // characters (lib/text.js, unit-tested).
 const { clip } = require("./lib/text");
+const { drawsOwnAlerts, permissionMessage } = require("./lib/push");
 /**
  * Whether one more push of [kind] for [childId] fits this hour's budget. Pushes
  * are caused by the child's own writes, so a tampered phone can't flood parents.
@@ -349,6 +350,9 @@ exports.notifyChildLock = onDocumentCreated(
         childId,
         title: `${childName} ${what}`,
         body: "They added it on their phone in Okiddo Kids. Tap to see it. Only you can remove it.",
+        // For the app to say it in its own language (older apps show title and body).
+        kind: String(data.kind),
+        childName,
       },
       android: { priority: "high" },
     };
@@ -400,7 +404,7 @@ exports.notifyRingAnswered = onDocumentWritten(
     if (parents.length === 0) return;
     const name = clip(kids._internal.displayName(child, "Your child"), 60, "Your child");
     await pairingInternal.notifyParents(parents, `${name} stopped the ring`,
-      "They tapped \"I'm okay\" or pressed a button on their phone.");
+      "They tapped \"I'm okay\" or pressed a button on their phone.", { kind: "ringStopped", childName: String(name) });
   },
 );
 
@@ -489,15 +493,11 @@ exports.triggerPermissionRequest = onDocumentWritten(
     };
     const label = labels[permission] || "a permission";
 
-    const message = {
-      tokens,
-      notification: {
-        title: "Action needed",
-        body: `Your family asked you to turn on ${label}. Tap to fix it.`,
-      },
-      data: { type: "permission", permission },
-      android: { priority: "high", notification: { channelId: "permission_requests" } },
-    };
+    // An Okiddo Kids that reports its build (device.guard.ver) draws this alert
+    // itself, in its own language, from the data message. Older ones need the
+    // ready-made English notification.
+    const childSnap = await db.doc(`children/${childId}`).get().catch(() => null);
+    const message = permissionMessage(tokens, permission, label, drawsOwnAlerts(childSnap && childSnap.data()));
     const resp = await getMessaging().sendEachForMulticast(message);
     await require("./trace").serverDiag(resp.failureCount ? "WARN" : "INFO", "push",
       `${process.env.FUNCTION_TARGET || "push"} sent=${resp.successCount} failed=${resp.failureCount}`, event.params.childId);
@@ -556,7 +556,8 @@ exports.notifyNewApp = onDocumentCreated(
     const message = {
       tokens: tokenDocs.map((t) => t.token),
       // Data-only: Watch Dog draws it, so it can clear it once the app is reviewed.
-      data: { type: "newApp", childId, package: event.params.pkg, title, body },
+      // childName and label: for the app to say it in its own language.
+      data: { type: "newApp", childId, package: event.params.pkg, title, body, childName, label },
       android: { priority: "high" },
     };
     const resp = await getMessaging().sendEachForMulticast(message);
@@ -795,25 +796,26 @@ const RESTORE_WAIT_MS = 30 * 60 * 1000;
  */
 exports.restoreChild = onCall(async (request) => {
   const parentId = request.auth && request.auth.uid;
-  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!parentId) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   if (pairingInternal.isAnonymous(request.auth)) {
-    throw new HttpsError("permission-denied", "Sign in with your parent account.");
+    throw new HttpsError("permission-denied", "Sign in with your parent account.", { reason: "auth.parentAccount" });
   }
   const data = request.data || {};
   const oldChildId = pairingInternal.requireId(data.oldChildId, "child");
   const newChildId = pairingInternal.requireId(data.newChildId, "device");
-  if (oldChildId === newChildId) throw new HttpsError("invalid-argument", "This phone is already that child.");
+  if (oldChildId === newChildId) throw new HttpsError("invalid-argument", "This phone is already that child.", { reason: "restore.samePhone" });
   await pairingInternal.rateLimit(`restore_${parentId}`, 10);
 
   const [oldSnap, newSnap] = await Promise.all([
     db.doc(`children/${oldChildId}`).get(), db.doc(`children/${newChildId}`).get(),
   ]);
-  if (!oldSnap.exists) throw new HttpsError("not-found", "The original child was not found.");
-  if (!newSnap.exists) throw new HttpsError("not-found", "The reinstalled phone was not found.");
+  if (!oldSnap.exists) throw new HttpsError("not-found", "The original child was not found.", { reason: "restore.childNotFound" });
+  if (!newSnap.exists) throw new HttpsError("not-found", "The reinstalled phone was not found.", { reason: "restore.phoneNotFound" });
   const parents = oldSnap.get("linkedParents") || [];
-  if (!parents.includes(parentId)) throw new HttpsError("permission-denied", "You are not linked to this child.");
+  if (!parents.includes(parentId)) throw new HttpsError("permission-denied", "You are not linked to this child.", { reason: "child.notLinked" });
   if ((newSnap.get("linkedParents") || []).length > 0) {
-    throw new HttpsError("failed-precondition", "That phone is already set up with a family and can't be restored.");
+    throw new HttpsError("failed-precondition", "That phone is already set up with a family and can't be restored.",
+      { reason: "restore.alreadySetUp" });
   }
   // The old install must have stopped checking in (Shield was removed from it).
   const monitor = await db.doc(`childMonitor/${oldChildId}`).get();
@@ -823,10 +825,12 @@ exports.restoreChild = onCall(async (request) => {
       "failed-precondition",
       "Okiddo Kids is still running on the original phone. Restore is only for a phone where Okiddo Kids was " +
         "reinstalled. If you just reinstalled it, wait 10 minutes and try again.",
+      { reason: "restore.stillRunning" },
     );
   }
   if (!(await pairingInternal.consumeInviteFor(newChildId, data.code))) {
-    throw new HttpsError("permission-denied", "That code is wrong or has expired. Scan the code on the phone again.");
+    throw new HttpsError("permission-denied", "That code is wrong or has expired. Scan the code on the phone again.",
+      { reason: "restore.codeWrong" });
   }
 
   const childName = (oldSnap.get("profile") || {}).name || "your child";
@@ -838,6 +842,7 @@ exports.restoreChild = onCall(async (request) => {
       parents,
       `${childName}'s Okiddo Kids was restored`,
       `${email} restored ${childName} on a phone where Okiddo Kids was reinstalled.`,
+      { kind: "restored", childName: String(childName), email: String(email) },
     ).catch((e) => console.error("restore notify", e));
     return { ok: true };
   }
@@ -852,6 +857,7 @@ exports.restoreChild = onCall(async (request) => {
     `${childName}'s Okiddo Kids will be restored in 30 minutes`,
     `${email} is restoring ${childName} on a phone where Okiddo Kids was reinstalled. ` +
       "If you didn't expect this, cancel it in Okiddo → Manage children.",
+    { kind: "restorePending", childName: String(childName), email: String(email), minutes: "30" },
   ).catch((e) => console.error("restore notify", e));
   return { ok: true, pendingUntilMillis: readyAt };
 });
@@ -888,7 +894,8 @@ exports.issuePendingRestores = onSchedule("every 5 minutes", async () => {
       await issueRestore(oldChildId, newChildId, parentId);
       const childName = (o.get("profile") || {}).name || "your child";
       await pairingInternal.notifyParents(parents, `${childName}'s Okiddo Kids was restored`,
-        `${childName} was restored on the reinstalled phone.`).catch(() => {});
+        `${childName} was restored on the reinstalled phone.`,
+        { kind: "restoreDone", childName: String(childName) }).catch(() => {});
     } catch (e) {
       console.error("issuePendingRestores", oldChildId, e);
     }
@@ -898,17 +905,19 @@ exports.issuePendingRestores = onSchedule("every 5 minutes", async () => {
 /** Any parent of the child stops a waiting restore. Data: { childId }. */
 exports.cancelRestore = onCall(async (request) => {
   const uid = request.auth && request.auth.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   const childId = pairingInternal.requireId((request.data || {}).childId, "child");
   const child = await db.doc(`children/${childId}`).get();
   const parents = (child.exists && child.get("linkedParents")) || [];
-  if (!parents.includes(uid)) throw new HttpsError("permission-denied", "You are not linked to this child.");
+  if (!parents.includes(uid)) throw new HttpsError("permission-denied", "You are not linked to this child.", { reason: "child.notLinked" });
   const ref = db.doc(`pendingRestores/${childId}`);
   if (!(await ref.get()).exists) return { ok: true, cancelled: false };
   await ref.delete();
   const childName = (child.get("profile") || {}).name || "your child";
   await pairingInternal.notifyParents(parents, `Restore of ${childName} cancelled`,
-    `${request.auth.token.email || "A parent"} cancelled the restore of ${childName}.`).catch(() => {});
+    `${request.auth.token.email || "A parent"} cancelled the restore of ${childName}.`,
+    { kind: "restoreCancelled", childName: String(childName), email: String(request.auth.token.email || "A parent") },
+  ).catch(() => {});
   return { ok: true, cancelled: true };
 });
 
@@ -918,12 +927,12 @@ exports.cancelRestore = onCall(async (request) => {
  */
 exports.completeRestore = onCall(async (request) => {
   const childId = request.auth && request.auth.uid;
-  if (!childId) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!childId) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   const tempId = pairingInternal.requireId((request.data || {}).tempChildId, "device");
   const ref = db.doc(`restoreTokens/${tempId}`);
   const snap = await ref.get();
   if (!snap.exists || snap.get("oldChildId") !== childId) {
-    throw new HttpsError("permission-denied", "Nothing to finish.");
+    throw new HttpsError("permission-denied", "Nothing to finish.", { reason: "restore.nothingToFinish" });
   }
   await ref.delete();
   const tempRef = db.doc(`children/${tempId}`);
@@ -946,13 +955,14 @@ exports.completeRestore = onCall(async (request) => {
  */
 exports.readDiagnostics = onCall(async (request) => {
   const caller = request.auth && request.auth.uid;
-  if (!caller) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!caller) throw new HttpsError("unauthenticated", "Sign in required.", { reason: "auth.signIn" });
   const data = request.data || {};
   const target = data.uid ? pairingInternal.requireId(data.uid, "account") : caller;
   if (target !== caller) {
     const child = await db.doc(`children/${target}`).get();
     if (!child.exists || !(child.get("linkedParents") || []).includes(caller)) {
-      throw new HttpsError("permission-denied", "You can only read your own or your children's diagnostics.");
+      throw new HttpsError("permission-denied", "You can only read your own or your children's diagnostics.",
+        { reason: "diag.notAllowed" });
     }
   }
   const since = Math.max(Number(data.sinceMillis) || 0, Date.now() - 30 * 24 * 60 * 60 * 1000);

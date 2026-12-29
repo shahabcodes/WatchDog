@@ -368,7 +368,7 @@ fun OverviewScreen(
             childKey = key,
             current = childCharacterOf(key),
             hasPhoto = LocalChildPhotos.current[key] != null,
-            onPick = { characterVm.pick(key, it) },
+            onPick = { characterVm.pick(key, it, phonesOf(selectedId)) },
             onDismiss = { showCharacterSheet = false },
         )
     }

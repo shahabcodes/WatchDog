@@ -257,3 +257,19 @@ Left as they are: Setup's "Why" buttons and order (they do something). "Supervis
 - "- 15 min" on a child's page: takes 15 minutes off extra time an app has running. It can only shorten. No rules change was needed. It is not a minus on the day's allowance. Not seen on a phone.
 
 Still different: the cards keep saying "Bedtime" during a given hour; the device kind is not yet used on Family's device row, Home's per-device icons or in phrases such as "Ring the tablet".
+
+- Okiddo Kids closed screens (supervised folder `child-app/.../shield/enforcement`; words, looks and stricter only):
+  - the Grown-up PIN page has a back arrow that does what Cancel does;
+  - a quiet time the child set has its own page ("Quiet time", mint, headphones) with no ask button. Before, it showed the Bedtime page with "Ask to stay up";
+  - after a parent's "Not now" the ask buttons are away for an hour, by trusted time ("You can ask again later.");
+  - titles and words: "<App> is closed right now" with "Open 4 PM to 8 PM.", "<App> is new here", "<App> closed itself", "<App> stays closed", "You used your 1 h", "1 min ago." on the sent card.
+  Not seen on a phone. The ask on the small-window cover is not held for the hour.
+- One stored character and colour for a child, drawn by both apps, chosen by the parent (picture page) or the child (My picture); a parent can set a child's date of birth. Supervised files: `core/model/.../UserProfile.kt`, `core/firebase/.../child/*`, `firebase/firestore.rules` (a linked parent may change only profile.character, profile.colour and profile.dateOfBirthMillis; not deployed). The date of birth decides nothing: it is only shown. The "Date of birth" row was seen on the test phone; a shared pick was not.
+
+Waiting for a decision or approval:
+
+- "Enter the PIN" on the locked-settings cover: the supervisor's approval.
+- "Open <app> full screen" on the small-window cover and the chip over an app with screenshots: new touchable parts on blocking covers.
+- Which ask buttons each closed screen offers: what a yes to "with screenshots" opens for a used-up limit or set hours has to be decided first.
+- "Ask for 15 more minutes" during a parent's Close apps: it changes which ask is sent.
+- Okiddo Kids "What's new" (needs notes for children), the parent's face on pairing and ringing (no parent picture is stored), the launcher card (manifest), notices "Leo picked a new colour" (functions).

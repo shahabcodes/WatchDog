@@ -73,7 +73,7 @@ fun CharacterSheet(
         }
         Text(
             if (hasPhoto) str(R.string.p_x_has_a_photo_which_is_shown, childName)
-            else str(R.string.p_saved_on_this_phone_to_use_a_photo),
+            else str(R.string.pf2_it_shows_in_okiddo_kids_too_family),
             style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 19.sp),
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),

@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.components.ChildCharacter
 import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.GuardianHeader
@@ -62,34 +63,45 @@ import com.shahaabapps.shield.R
 import com.shahaabapps.shield.ui.isAppDark
 
 /**
- * The character the child chose for themselves on this phone. It is only a
- * picture: it is kept here, changes nothing a parent set, and a photo a parent
- * chose in Watch Dog is still shown instead.
+ * This phone's copy of the child's character and colour: what the child chose here, or what is
+ * stored with the child once that has been read (see [KidLookChoice]). It is only a picture: it
+ * changes nothing a parent set, and a photo a parent chose in Okiddo is still shown instead.
  */
 object KidPicture {
     private const val PREFS = "kid_picture"
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Their pick, or the one this child always starts with. */
+    /** The one kept on this phone (their choice here, or the stored one once read), or the one this child always starts with. */
     fun character(context: Context, childId: String): ChildCharacter =
         characterNamed(prefs(context).getString(childId, null)) ?: kidCharacterOf(childId)
 
-    fun pick(context: Context, childId: String, character: ChildCharacter) =
-        prefs(context).edit().putString(childId, character.name).apply()
-
     fun characterNamed(name: String?): ChildCharacter? = ChildCharacter.entries.firstOrNull { it.name == name }
 
+    /** The character to draw for [child]: the one stored with them, else this phone's, else the one they start with. */
+    fun character(context: Context, child: ChildAccount): ChildCharacter =
+        kidCharacterFor(child.profile.character, prefs(context).getString(child.childId, null), child.childId)
+
+    /** The colour to draw for [child]: the one stored with them, else this phone's, else the one they start with. */
+    fun colour(context: Context, child: ChildAccount): ChildColor =
+        kidColourFor(child.profile.colour, prefs(context).getString(COLOUR_KEY + child.childId, null), child.childId)
+
+    /** This phone's copy, by name, for [KidLookChoice]. */
+    internal fun keeper(context: Context): KidLookKeeper = object : KidLookKeeper {
+        private val kept = prefs(context)
+        override fun character(childId: String): String? = kept.getString(childId, null)
+        override fun colour(childId: String): String? = kept.getString(COLOUR_KEY + childId, null)
+        override fun keepCharacter(childId: String, name: String) = kept.edit().putString(childId, name).apply()
+        override fun keepColour(childId: String, name: String) = kept.edit().putString(COLOUR_KEY + childId, name).apply()
+    }
+
     /**
-     * The colour the child chose for themselves on this phone, or the one this child always
-     * starts with. Like the character it is only a look kept here: it is not sent anywhere and
+     * The colour kept on this phone (the child's own choice here, or the stored one once read),
+     * or the one this child always starts with. Like the character it is only a look and
      * changes nothing a parent set.
      */
     fun colour(context: Context, childId: String): ChildColor =
         colourNamed(prefs(context).getString(COLOUR_KEY + childId, null)) ?: kidColorOf(childId)
-
-    fun pickColour(context: Context, childId: String, colour: ChildColor) =
-        prefs(context).edit().putString(COLOUR_KEY + childId, colour.name).apply()
 
     fun colourNamed(name: String?): ChildColor? = ChildColor.entries.firstOrNull { it.name == name }
 
@@ -101,14 +113,17 @@ private const val PER_ROW = 4
 
 /**
  * "My picture" on a page of its own: the child large on their colour, the characters to pick
- * from, and "Done". A pick is kept at once; "Done" and Back only leave.
+ * from, and "Done". A pick is kept at once and stored for the parents' app; "Done" and Back only leave.
  */
 @Composable
-internal fun KidPicturePage(childId: String, onBack: () -> Unit) {
+internal fun KidPicturePage(child: ChildAccount, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    var character by remember { mutableStateOf(KidPicture.character(context, childId)) }
-    var colour by remember { mutableStateOf(KidPicture.colour(context, childId)) }
+    val childId = child.childId
+    val picture: KidPictureViewModel = hiltViewModel()
+    // What is stored with the child (a parent may change it while this page is open), else this phone's own.
+    var character by remember(child.profile.character) { mutableStateOf(KidPicture.character(context, child)) }
+    var colour by remember(child.profile.colour) { mutableStateOf(KidPicture.colour(context, child)) }
     val photo by hiltViewModel<KidPhotoViewModel>().photo.collectAsStateWithLifecycle()
     Column(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         GuardianHeader(title = str(R.string.k_my_picture), onBack = onBack)
@@ -127,7 +142,7 @@ internal fun KidPicturePage(childId: String, onBack: () -> Unit) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { choice ->
                                 CharacterChoice(choice, selected = choice == character, modifier = Modifier.weight(1f)) {
-                                    KidPicture.pick(context, childId, choice)
+                                    picture.pick(childId, choice)
                                     character = choice
                                 }
                             }
@@ -138,7 +153,7 @@ internal fun KidPicturePage(childId: String, onBack: () -> Unit) {
             }
             KidLabel(str(R.string.kf_my_colour))
             ColourChoices(colour) {
-                KidPicture.pickColour(context, childId, it)
+                picture.pickColour(childId, it)
                 colour = it
             }
             KidNote(

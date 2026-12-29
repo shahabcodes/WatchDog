@@ -65,8 +65,8 @@ internal fun KidMe(
     // Either check finding a step off is enough to warn.
     val unfinished = !setup.complete || (stepsLeft ?: 0) > 0
     val context = LocalContext.current
-    val character = remember { KidPicture.character(context, child.childId) }
-    val colour = remember { KidPicture.colour(context, child.childId) }
+    val character = remember(child.profile.character) { KidPicture.character(context, child) }
+    val colour = remember(child.profile.colour) { KidPicture.colour(context, child) }
     val photo by hiltViewModel<KidPhotoViewModel>().photo.collectAsStateWithLifecycle()
     Column(
         modifier = Modifier

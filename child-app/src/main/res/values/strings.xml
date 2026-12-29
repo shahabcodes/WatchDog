@@ -528,7 +528,6 @@
     <string name="kv_they_can_say_yes_or_not_now">They can say yes or not now</string>
     <string name="kv_waiting_for_an_answer">Waiting for an answer.</string>
     <string name="kv_not_right_now">Not right now</string>
-    <string name="kv_you_can_ask_again">You can ask again.</string>
     <string name="kv_settings_locked_title">These settings are locked</string>
     <string name="kv_your_family_is_ringing_you">Your family is ringing you</string>
     <string name="kv_delete">Delete</string>
@@ -568,4 +567,16 @@
     <string name="kf_no_evenings_in_a_row_yet">No evenings in a row yet</string>
     <string name="kf_one_star_for_each">One star for each.</string>
     <string name="kf_one_star_for_each_evening">One star for each evening you are ready for bed on time.</string>
+    <string name="kc3_x_is_closed_right_now">%1$s is closed right now</string>
+    <string name="kc3_open_x_to_x">Open %1$s to %2$s.</string>
+    <string name="kc3_x_is_new_here">%1$s is new here</string>
+    <string name="kc3_x_closed_itself">%1$s closed itself</string>
+    <string name="kc3_x_stays_closed">%1$s stays closed</string>
+    <string name="kc3_you_used_your_x">You used your %1$s. It starts again tomorrow.</string>
+    <string name="kc3_block_quiet">You set this one yourself.</string>
+    <string name="kc3_block_quiet_ends_at_x">You set this one yourself. It ends at %1$s.</string>
+    <string name="kc3_you_can_ask_again_later">You can ask again later.</string>
+    <string name="kc3_just_now">Just now.</string>
+    <string name="kc3_x_min_ago">%1$s min ago.</string>
+    <string name="kc3_at_x">At %1$s.</string>
 </resources>

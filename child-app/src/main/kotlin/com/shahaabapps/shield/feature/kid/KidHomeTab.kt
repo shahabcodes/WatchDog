@@ -86,7 +86,7 @@ internal fun KidHome(
 
     val photo by hiltViewModel<KidPhotoViewModel>().photo.collectAsStateWithLifecycle()
     val now = remember { System.currentTimeMillis() }
-    val character = remember { KidPicture.character(context, child.childId) }
+    val character = remember(child.profile.character) { KidPicture.character(context, child) }
     val hasTimeLimit = state.apps.any { it.limitMinutes != null } ||
         state.focus.bedtime.enabled || state.focus.school.enabled || state.focus.quietTimes.isNotEmpty() ||
         state.focus.schoolTimes.isNotEmpty()

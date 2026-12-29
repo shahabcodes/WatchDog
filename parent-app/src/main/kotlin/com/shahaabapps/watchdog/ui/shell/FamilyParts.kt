@@ -537,8 +537,10 @@ internal data class ChildPageState(
     /** This device by its own name ("Pixel 7a"), and how it is doing ("Online, 62% battery"). */
     val device: String,
     val deviceLine: String,
-    /** Their age in whole years, from the date of birth typed on their phone; null when none was given. */
+    /** Their age in whole years, from the date of birth typed on their phone or set by a parent; null when none was given. */
     val age: Int? = null,
+    /** The line under "Date of birth": the date, or that none is set. */
+    val birthDate: String = "",
 )
 
 internal class ChildPageActions(
@@ -554,6 +556,8 @@ internal class ChildPageActions(
     val onAddDevice: () -> Unit = {},
     /** Opens the page about this device (battery, permissions); null where the shell gives no way to it. */
     val onPhone: (() -> Unit)? = null,
+    /** Opens the calendar that sets or corrects the child's date of birth. */
+    val onBirthDate: () -> Unit = {},
 )
 
 /** One child's phone: picture, name, parents, the connection, then the device itself, restoring, joining and removing. */
@@ -579,6 +583,7 @@ internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack:
                     OkIcons.Edit, str(R.string.p_rename), str(R.string.p_changes_the_name_in_both_apps), actions.onRename,
                     Modifier.tour("menu.rename"),
                 )
+                FamilyRow(OkIcons.Calendar, str(R.string.p_date_of_birth), state.birthDate, actions.onBirthDate)
                 FamilyRow(
                     OkIcons.Users, str(R.string.p_parents), str(R.string.p_who_else_looks_after_x, state.name), actions.onParents,
                     Modifier.tour("menu.parents"),

@@ -14,8 +14,10 @@ import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.PairingCodec
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.BirthDateSave
 import com.shahaabapps.watchdog.feature.kids.KidSync
 import com.shahaabapps.watchdog.feature.kids.MergePreview
+import com.shahaabapps.watchdog.feature.kids.saveBirthDate
 import com.shahaabapps.watchdog.messaging.serverWords
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -320,6 +322,20 @@ class DashboardViewModel @Inject constructor(
                 is AppResult.Success -> done(null)
                 // The raw error ("1 out of 2 underlying tasks failed") meant nothing to parents.
                 is AppResult.Failure -> done(str(R.string.p_couldnt_save_the_name_check_your))
+            }
+        }
+    }
+
+    /**
+     * Sets or corrects a child's date of birth on each of their devices in [phoneIds]; [done] gets
+     * null on success, else why not. It is only shown (the age beside the name).
+     */
+    fun setBirthDate(phoneIds: List<String>, bornMillis: Long, done: (String?) -> Unit) {
+        viewModelScope.launch {
+            when (saveBirthDate(childRepository, phoneIds, bornMillis, System.currentTimeMillis())) {
+                BirthDateSave.SAVED -> done(null)
+                BirthDateSave.NOT_A_DATE -> done(str(R.string.pf2_that_date_cant_be_a_date_of_birth))
+                BirthDateSave.FAILED -> done(str(R.string.pf2_couldnt_save_the_date_check_your))
             }
         }
     }

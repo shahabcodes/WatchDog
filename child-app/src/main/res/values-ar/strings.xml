@@ -525,7 +525,6 @@
     <string name="kv_they_can_say_yes_or_not_now">يمكنهم الموافقة أو تأجيل الرد</string>
     <string name="kv_waiting_for_an_answer">بانتظار الرد.</string>
     <string name="kv_not_right_now">ليس الآن</string>
-    <string name="kv_you_can_ask_again">يمكنك الطلب مرة أخرى.</string>
     <string name="kv_settings_locked_title">هذه الإعدادات مقفلة</string>
     <string name="kv_your_family_is_ringing_you">عائلتك تتصل بك</string>
     <string name="kv_delete">حذف</string>
@@ -565,4 +564,16 @@
     <string name="kf_no_evenings_in_a_row_yet">لا ليالٍ متتالية بعد</string>
     <string name="kf_one_star_for_each">نجمة لكل ليلة.</string>
     <string name="kf_one_star_for_each_evening">نجمة لكل ليلة تستعد فيها للنوم في الوقت.</string>
+    <string name="kc3_x_is_closed_right_now">%1$s مغلق الآن</string>
+    <string name="kc3_open_x_to_x">مفتوح من %1$s إلى %2$s.</string>
+    <string name="kc3_x_is_new_here">%1$s جديد هنا</string>
+    <string name="kc3_x_closed_itself">أغلق %1$s نفسه</string>
+    <string name="kc3_x_stays_closed">يبقى %1$s مغلقاً</string>
+    <string name="kc3_you_used_your_x">استخدمتَ وقتك: %1$s. يبدأ من جديد غداً.</string>
+    <string name="kc3_block_quiet">هذا الوقت من اختيارك.</string>
+    <string name="kc3_block_quiet_ends_at_x">هذا الوقت من اختيارك. ينتهي الساعة %1$s.</string>
+    <string name="kc3_you_can_ask_again_later">يمكنك الطلب لاحقاً.</string>
+    <string name="kc3_just_now">الآن.</string>
+    <string name="kc3_x_min_ago">قبل %1$s د.</string>
+    <string name="kc3_at_x">الساعة %1$s.</string>
 </resources>

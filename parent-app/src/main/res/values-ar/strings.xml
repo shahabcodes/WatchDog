@@ -108,7 +108,6 @@
     <string name="p_x_s_picture">صورة %1$s</string>
     <string name="p_character_x">الشخصية %1$s</string>
     <string name="p_x_has_a_photo_which_is_shown">لدى %1$s صورة، وهي التي تظهر. غيّرها أو أزلها من العائلة.</string>
-    <string name="p_saved_on_this_phone_to_use_a_photo">حُفظت على هذا الهاتف. لاستخدام صورة بدلاً منها، أضف واحدة من العائلة.</string>
     <string name="p_added_on_the_phone">أُضيفت من الهاتف</string>
     <string name="p_added_x">\nأُضيفت %1$s</string>
     <string name="p_remove">إزالة</string>
@@ -1832,4 +1831,12 @@
     <string name="ph2_take_15_minutes_off_x">اخصم 15 دقيقة من %1$s</string>
     <string name="ph2_x_has_x_minutes_less_of_x">نقص وقت %1$s على %3$s بمقدار %2$s دقيقة</string>
     <string name="ph2_x_has_no_extra_time_of_x">ليس لدى %1$s وقت إضافي على %2$s لخصمه</string>
+    <string name="pf2_colour">اللون</string>
+    <string name="pf2_colour_x">اللون %1$s</string>
+    <string name="pf2_it_shows_in_okiddo_kids_too_real_photo">تظهر في Okiddo Kids أيضاً. لاستخدام صورة حقيقية بدلاً منها، اختر «صورة حقيقية».</string>
+    <string name="pf2_it_shows_in_okiddo_kids_too_family">تظهر في Okiddo Kids أيضاً. لاستخدام صورة حقيقية بدلاً منها، أضفها من «العائلة».</string>
+    <string name="pf2_couldnt_save_the_picture_check_your">تعذّر حفظ الصورة. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="pf2_not_set_tap_to_add_it">غير محدد. اضغط لإضافته.</string>
+    <string name="pf2_that_date_cant_be_a_date_of_birth">لا يمكن أن يكون هذا التاريخ تاريخ ميلاد.</string>
+    <string name="pf2_couldnt_save_the_date_check_your">تعذّر حفظ التاريخ. تحقق من الاتصال وحاول مرة أخرى.</string>
 </resources>

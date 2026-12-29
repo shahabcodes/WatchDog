@@ -20,6 +20,7 @@ import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.childCharacterOf
 import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
@@ -30,6 +31,7 @@ import com.shahaabapps.watchdog.feature.childphoto.PicturePage
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.QrImageDecoder
 import com.shahaabapps.watchdog.feature.dashboard.ReconnectState
+import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.kids.MergePhonesDialog
 import com.shahaabapps.watchdog.feature.kids.groupKids
 import com.shahaabapps.watchdog.feature.kids.phoneLabel
@@ -127,6 +129,26 @@ internal fun ManageChildrenScreen(
     LaunchedEffect(photos) {
         photos.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     }
+    // The child's character and colour: stored with the child, so Okiddo Kids draws the same.
+    val characterVm: ChildCharacterViewModel = hiltViewModel()
+    LaunchedEffect(characterVm) {
+        characterVm.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+    }
+    // Every device of the child a device belongs to: a picture or a date of birth is stored on each.
+    val devicesOf: (ChildAccount) -> List<String> = { kidOf[it.childId]?.phoneIds ?: listOf(it.childId) }
+    var birthDateOf by remember { mutableStateOf<ChildAccount?>(null) }
+    birthDateOf?.let { child ->
+        BirthDateDialog(
+            bornMillis = bornMillisOf(child, kidOf[child.childId]),
+            onDismiss = { birthDateOf = null },
+            onSave = { born ->
+                birthDateOf = null
+                viewModel.setBirthDate(devicesOf(child), born) { why ->
+                    if (why != null) Toast.makeText(context, why, Toast.LENGTH_SHORT).show()
+                }
+            },
+        )
+    }
 
     confirm?.let { child ->
         ConfirmSheet(
@@ -185,7 +207,6 @@ internal fun ManageChildrenScreen(
         )
     }
     var pictureOf by remember { mutableStateOf<ChildAccount?>(null) }
-    val characterVm: ChildCharacterViewModel = hiltViewModel()
     pictureOf?.let { child ->
         PictureSheet(
             childName = child.profile.name.ifBlank { str(R.string.p_child) },
@@ -218,9 +239,12 @@ internal fun ManageChildrenScreen(
                 key = pictureChild.kidKey,
                 character = childCharacterOf(pictureChild.kidKey),
                 hasPhoto = pictureChild.childId in pictures,
+                colour = childColorOf(pictureChild.kidKey),
             ),
             actions = PictureActions(
-                onUseCharacter = { characterVm.pick(pictureChild.kidKey, it) },
+                onUseCharacter = { character, colour ->
+                    characterVm.pick(pictureChild.kidKey, character, devicesOf(pictureChild), colour)
+                },
                 openPhoto = { photos.open(it) },
                 onUsePhoto = { picture, square -> photos.set(pictureChild.childId, picture, square) },
             ),
@@ -244,11 +268,9 @@ internal fun ManageChildrenScreen(
                 first = open.childId == children.first().childId,
                 device = device,
                 deviceLine = deviceStateLine(online, open.device.batteryPercent, open.device.lastSeenMillis, now),
-                // The date of birth typed when Okiddo Kids was set up; a child's second device may be the one that has it.
-                age = ageInYears(
-                    open.profile.dateOfBirthMillis ?: kid?.phones?.firstNotNullOfOrNull { it.profile.dateOfBirthMillis },
-                    now,
-                ),
+                // The date of birth typed when Okiddo Kids was set up, or set here; a child's second device may be the one that has it.
+                age = ageInYears(bornMillisOf(open, kid), now),
+                birthDate = birthDateLine(bornMillisOf(open, kid), now),
             ),
             onBack = { openId = null },
             actions = ChildPageActions(
@@ -266,6 +288,7 @@ internal fun ManageChildrenScreen(
                 onSeparate = { separate = open },
                 onAddDevice = onAdd,
                 onPhone = onPhone?.let { go -> { go(open.childId) } },
+                onBirthDate = { birthDateOf = open },
             ),
             onRemove = { confirm = open },
         )
@@ -330,3 +353,7 @@ internal fun ManageChildrenScreen(
         )
     }
 }
+
+/** The date of birth stored for the child [device] belongs to: its own, else the one another of their devices has. */
+private fun bornMillisOf(device: ChildAccount, kid: KidView?): Long? =
+    device.profile.dateOfBirthMillis ?: kid?.phones?.firstNotNullOfOrNull { it.profile.dateOfBirthMillis }

@@ -4,6 +4,8 @@ import com.shahaabapps.core.ui.components.GrownUpCharacter
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.FamilyParent
+import com.shahaabapps.watchdog.feature.kids.birthDateText
+import com.shahaabapps.watchdog.feature.kids.isBirthDate
 import com.shahaabapps.watchdog.feature.overview.relativeTime
 import com.shahaabapps.watchdog.util.MINUTE_MS
 import java.time.Instant
@@ -90,7 +92,7 @@ internal fun parentCharacters(uids: List<String>): List<GrownUpCharacter> {
 }
 
 /** The oldest age a date of birth is read as; anything past it is a mistyped year. */
-private const val OLDEST_AGE = 120
+internal const val OLDEST_AGE = 120
 
 /**
  * Whole years from a date of birth to today, or null when there is none or it is not a real age
@@ -104,6 +106,10 @@ internal fun ageInYears(bornMillis: Long?, nowMillis: Long, zone: ZoneId = ZoneI
     if (born.isAfter(today)) return null
     return Period.between(born, today).years.takeIf { it <= OLDEST_AGE }
 }
+
+/** The line under "Date of birth" on a child's page: the date stored, or that none is. */
+internal fun birthDateLine(bornMillis: Long?, nowMillis: Long): String =
+    bornMillis?.takeIf { isBirthDate(it, nowMillis) }?.let { birthDateText(it) } ?: str(R.string.pf2_not_set_tap_to_add_it)
 
 /** The name at the top of a child's page: "Leo, 12" once their age is known, else the name alone. */
 internal fun childHeadTitle(name: String, age: Int?): String =

@@ -108,7 +108,6 @@
     <string name="p_x_s_picture">%1$s\'s picture</string>
     <string name="p_character_x">Character %1$s</string>
     <string name="p_x_has_a_photo_which_is_shown">%1$s has a photo, which is shown instead. Change or remove it in Family.</string>
-    <string name="p_saved_on_this_phone_to_use_a_photo">Saved on this phone. To use a photo instead, add one in Family.</string>
     <string name="p_added_on_the_phone">Added on the phone</string>
     <string name="p_added_x">\nAdded %1$s</string>
     <string name="p_remove">Remove</string>
@@ -1834,4 +1833,12 @@
     <string name="ph2_take_15_minutes_off_x">Take 15 minutes off %1$s</string>
     <string name="ph2_x_has_x_minutes_less_of_x">%1$s has %2$s minutes less of %3$s</string>
     <string name="ph2_x_has_no_extra_time_of_x">%1$s has no extra time of %2$s to take back</string>
+    <string name="pf2_colour">Colour</string>
+    <string name="pf2_colour_x">Colour %1$s</string>
+    <string name="pf2_it_shows_in_okiddo_kids_too_real_photo">It shows in Okiddo Kids too. To use a photo instead, choose Real photo.</string>
+    <string name="pf2_it_shows_in_okiddo_kids_too_family">It shows in Okiddo Kids too. To use a photo instead, add one in Family.</string>
+    <string name="pf2_couldnt_save_the_picture_check_your">Couldn\'t save the picture. Check your connection and try again.</string>
+    <string name="pf2_not_set_tap_to_add_it">Not set. Tap to add it.</string>
+    <string name="pf2_that_date_cant_be_a_date_of_birth">That date can\'t be a date of birth.</string>
+    <string name="pf2_couldnt_save_the_date_check_your">Couldn\'t save the date. Check your connection and try again.</string>
 </resources>

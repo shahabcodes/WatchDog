@@ -7,6 +7,8 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Okiddo Kids: a quiet time you set has its own page; after "Not now" you can ask again in an hour; closed pages say the hours an app is open and the time you used.
+- A child's character and colour are the same in both apps (after the next server update), and a parent can set a child's date of birth.
 - At bedtime a parent can open the apps for one more hour; "- 15 min" takes time back from an app that was given extra (after the next server update).
 - A device's page says whether Okiddo Kids starts with the phone, and a tablet is shown as a tablet.
 - Rules can be set for every child at once: pick "Both" or "Everyone"; a setting that differs between children says so.

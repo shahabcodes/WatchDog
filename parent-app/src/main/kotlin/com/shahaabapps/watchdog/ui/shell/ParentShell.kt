@@ -25,12 +25,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.shahaabapps.core.common.Diag
-import com.shahaabapps.core.ui.components.ChildCharacter
 import com.shahaabapps.core.ui.components.LocalChildCharacters
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.core.ui.theme.LocalChildColors
 import com.shahaabapps.core.ui.tour.LocalTour
@@ -39,6 +37,8 @@ import com.shahaabapps.core.ui.tour.TourExit
 import com.shahaabapps.core.ui.tour.TourHost
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
+import com.shahaabapps.watchdog.feature.character.childCharactersOf
+import com.shahaabapps.watchdog.feature.character.childColoursOf
 import com.shahaabapps.watchdog.feature.childphoto.ChildPhotosViewModel
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
@@ -132,8 +132,8 @@ fun ParentShell(
         val connectedKey = (family.firstOrNull { connectedChildId in it.phoneIds } ?: family.lastOrNull())?.key
         LighthouseType {
             CompositionLocalProvider(
-                LocalChildColors provides family.mapIndexed { i, kid -> kid.key to ChildColor.at(i) }.toMap(),
-                LocalChildCharacters provides family.mapIndexed { i, kid -> kid.key to ChildCharacter.at(i) }.toMap(),
+                LocalChildColors provides childColoursOf(family),
+                LocalChildCharacters provides childCharactersOf(family, emptyMap()),
             ) {
                 ConnectedChildScreen(
                     childKey = connectedKey,
@@ -321,14 +321,13 @@ fun ParentShell(
     }
 
     val childPhotos by hiltViewModel<ChildPhotosViewModel>().byKey.collectAsStateWithLifecycle()
-    // Each child's colour, by their place in the family, so no two share one.
-    val childColors = remember(kids) { kids.mapIndexed { i, kid -> kid.key to ChildColor.at(i) }.toMap() }
-    // And a character for a child with no photo: the first six wear those colours.
-    // The parent's own pick wins.
+    // Each child's colour: the one stored with the child (their own "My colour"), else by their
+    // place in the family, so no two share one until a child chooses.
+    val childColors = remember(kids) { childColoursOf(kids) }
+    // And a character for a child with no photo: the one stored with the child (chosen here or in
+    // Okiddo Kids), else the pick kept on this phone, else by their place in the family.
     val pickedCharacters by hiltViewModel<ChildCharacterViewModel>().picked.collectAsStateWithLifecycle()
-    val childCharacters = remember(kids, pickedCharacters) {
-        kids.mapIndexed { i, kid -> kid.key to (pickedCharacters[kid.key] ?: ChildCharacter.at(i)) }.toMap()
-    }
+    val childCharacters = remember(kids, pickedCharacters) { childCharactersOf(kids, pickedCharacters) }
     // The widgets draw the same faces: tell them when a colour or character changes.
     LaunchedEffect(childColors, childCharacters) {
         if (WidgetFaces.save(shellContext, childColors, childCharacters)) WidgetRefreshWorker.refreshNow(shellContext.applicationContext)

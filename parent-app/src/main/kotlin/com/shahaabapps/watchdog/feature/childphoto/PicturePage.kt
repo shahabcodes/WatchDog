@@ -63,13 +63,14 @@ import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
-import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.character.CHARACTERS_PER_ROW
 import com.shahaabapps.watchdog.feature.character.CharacterStage
 import com.shahaabapps.watchdog.feature.character.CharacterTile
+import com.shahaabapps.watchdog.feature.character.ColourChoices
 import com.shahaabapps.watchdog.ui.shell.HideMenu
 import com.shahaabapps.watchdog.ui.shell.Hue
 import com.shahaabapps.watchdog.ui.shell.PinnedPage
@@ -84,12 +85,14 @@ internal class PictureOf(
     val key: String,
     val character: ChildCharacter,
     val hasPhoto: Boolean,
+    /** The colour they are drawn on now: the one stored with the child, else the one for their place in the family. */
+    val colour: ChildColor = ChildColor.BLUE,
 )
 
 /** What the picture page can do. Each is the same call the two older pickers made. */
 internal class PictureActions(
-    /** "Use this character". */
-    val onUseCharacter: (ChildCharacter) -> Unit,
+    /** "Use this character": the character, and the colour when the parent chose another one (else null). */
+    val onUseCharacter: (ChildCharacter, ChildColor?) -> Unit,
     /** Reads the photo the parent chose, ready to move and zoom; null when it could not be opened. */
     val openPhoto: suspend (Uri) -> Bitmap?,
     /** "Use picture": the photo, and the square of it that is kept. */
@@ -117,7 +120,7 @@ internal fun PicturePage(child: PictureOf, actions: PictureActions, onBack: () -
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 10.dp),
         )
         if (tab == TAB_CHARACTER) {
-            CharacterTab(child, actions.openPhoto, onUse = { actions.onUseCharacter(it); onBack() })
+            CharacterTab(child, actions.openPhoto, onUse = { character, colour -> actions.onUseCharacter(character, colour); onBack() })
         } else {
             PhotoTab(child, actions.openPhoto, onUse = { picture, square -> actions.onUsePhoto(picture, square); onBack() })
         }
@@ -126,12 +129,13 @@ internal fun PicturePage(child: PictureOf, actions: PictureActions, onBack: () -
 
 /**
  * The chosen character, large, over all of them and "Match a photo"; after a match, over the closest
- * three. "Use this character" saves the choice.
+ * three; then the six colours. "Use this character" saves the choice, for Okiddo Kids too.
  */
 @Composable
-private fun CharacterTab(child: PictureOf, openPhoto: suspend (Uri) -> Bitmap?, onUse: (ChildCharacter) -> Unit) {
+private fun CharacterTab(child: PictureOf, openPhoto: suspend (Uri) -> Bitmap?, onUse: (ChildCharacter, ChildColor?) -> Unit) {
     val scope = rememberCoroutineScope()
     var chosen by rememberSaveable { mutableStateOf(child.character) }
+    var colour by rememberSaveable { mutableStateOf(child.colour) }
     // Null: all of them. A list: the closest to a photo, and empty when no face was seen in it.
     var closest by remember { mutableStateOf<List<ChildCharacter>?>(null) }
     var matching by remember { mutableStateOf(false) }
@@ -152,9 +156,10 @@ private fun CharacterTab(child: PictureOf, openPhoto: suspend (Uri) -> Bitmap?, 
         }
     }
     PinnedPage(
-        bottom = { CupertinoPrimaryButton(str(R.string.py_use_this_character), { onUse(chosen) }) },
+        // A colour the parent did not change is not stored: the child keeps the one they have.
+        bottom = { CupertinoPrimaryButton(str(R.string.py_use_this_character), { onUse(chosen, colour.takeIf { it != child.colour }) }) },
     ) {
-        CharacterStage(chosen, childColorOf(child.key))
+        CharacterStage(chosen, colour)
         val found = closest
         if (found != null) {
             ClosestCharacters(child.name, found, chosen, onPick = { chosen = it }, onShowAll = { closest = null })
@@ -166,10 +171,18 @@ private fun CharacterTab(child: PictureOf, openPhoto: suspend (Uri) -> Bitmap?, 
                 onMatch = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             )
         }
+        Text(
+            str(R.string.pf2_colour),
+            style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
+            fontWeight = OkWeight.Title,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.semantics { heading() },
+        )
+        ColourChoices(colour, onPick = { colour = it })
         // A photo, once there is one, is what shows: the page says so rather than let the choice look lost.
         Note(
             if (child.hasPhoto) str(R.string.p_x_has_a_photo_which_is_shown, child.name)
-            else str(R.string.p_saved_on_this_phone_to_use_a_photo),
+            else str(R.string.pf2_it_shows_in_okiddo_kids_too_real_photo),
         )
     }
 }

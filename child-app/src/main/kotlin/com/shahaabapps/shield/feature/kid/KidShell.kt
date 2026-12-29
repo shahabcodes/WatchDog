@@ -76,6 +76,10 @@ private fun KidPages(child: ChildAccount, viewModel: ProtectedViewModel) {
     // next 2-minute report (Watch Dog kept saying it was off).
     val setupNow = rememberSetupStatus()
     LaunchedEffect(setupNow.missing) { viewModel.reportState() }
+    // The character and colour stored with the child (their own, or a parent's choice in Okiddo): this
+    // phone keeps a copy, so a closed app's page and a ring draw the same face.
+    val pictureVm: KidPictureViewModel = hiltViewModel()
+    LaunchedEffect(child.childId, child.profile.character, child.profile.colour) { pictureVm.stored(child.childId, child.profile) }
 
     // Kept above Settings / Rules / Setup so closing them returns to the tab they were opened from.
     var tab by rememberSaveable { mutableStateOf(KidTab.HOME) }
@@ -108,7 +112,7 @@ private fun KidPages(child: ChildAccount, viewModel: ProtectedViewModel) {
                 BackHandler { showOwnRule = false }
                 AddRestrictionScreen(onBack = { showOwnRule = false })
             }
-            showPicture -> KidPicturePage(child.childId, onBack = { showPicture = false })
+            showPicture -> KidPicturePage(child, onBack = { showPicture = false })
             else -> KidTabs(
                 child = child,
                 state = state,
@@ -190,7 +194,7 @@ private fun GiftHost(child: ChildAccount, apps: List<KidApp>) {
     }
     val context = LocalContext.current
     val photo by hiltViewModel<KidPhotoViewModel>().photo.collectAsStateWithLifecycle()
-    val look = KidLook(child.childId, remember(gift.id) { KidPicture.character(context, child.childId) }, photo)
+    val look = KidLook(child.childId, remember(gift.id, child.profile.character) { KidPicture.character(context, child) }, photo)
     val app = apps.firstOrNull { it.packageName == gift.appPackage && gift.appPackage.isNotBlank() }
     KidGift(gift, look, app, onDone = askVm::grantShown)
 }

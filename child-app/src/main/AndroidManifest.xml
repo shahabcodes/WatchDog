@@ -148,6 +148,19 @@
             android:name=".install.InstallAskReceiver"
             android:exported="false" />
 
+        <!-- Home-screen card "This phone is supervised": fixed words, opens Okiddo Kids on tap. -->
+        <receiver
+            android:name=".widget.SupervisedWidget"
+            android:exported="false"
+            android:label="@string/kc_this_phone_is_supervised">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_supervised_info" />
+        </receiver>
+
         <!-- Restarts geofence syncing after reboot. -->
         <receiver
             android:name=".location.BootReceiver"

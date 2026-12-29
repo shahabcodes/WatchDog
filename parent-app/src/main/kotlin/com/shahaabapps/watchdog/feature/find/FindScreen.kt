@@ -58,7 +58,7 @@ private const val MAX_FOUND = 9
 /**
  * "Find anything": type a word, or pick from what is often looked for, and go
  * straight to the page. Things about a child open for [childName], the child the
- * Menu was opened for. Part of an app's name finds that app on each child's phone.
+ * Menu was opened for. Part of an app's name finds that app on each device that has it.
  */
 @Composable
 internal fun FindScreen(
@@ -167,16 +167,20 @@ private fun FoundCard(items: List<FindItem>, onOpen: (FindTarget) -> Unit) {
     }
 }
 
-/** The apps found by name. A tap opens that app's rule page on that child's Apps list. */
+/** "Leo's phone", or "Leo · Pixel 7a" when the child has more than one device: each counts its own time. */
+private fun whereLine(app: FoundApp): String =
+    if (app.device.isEmpty()) str(R.string.find_x_s_phone, app.kidName) else str(R.string.pn_find_child_device, app.kidName, app.device)
+
+/** The apps found by name. A tap opens that app's rule page on that device's Apps list. */
 @Composable
 private fun AppsCard(apps: List<FoundApp>, onOpen: (FindTarget) -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(AppTheme.colors.card)) {
         apps.forEachIndexed { i, app ->
-            // The same route a blocked-app alert opens: the child's Apps list, on this app's rule page.
+            // The same route a blocked-app alert opens: that device's Apps list, on this app's rule page.
             val route = "screentime/${app.phoneId}?app=${Uri.encode(app.packageName)}"
             FoundRow(
                 title = app.label,
-                detail = str(R.string.find_x_s_phone, app.kidName),
+                detail = whereLine(app),
                 last = i == apps.lastIndex,
                 onClick = { onOpen(FindTarget.Page(route)) },
             ) {

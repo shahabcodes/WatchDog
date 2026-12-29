@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.usage
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -11,13 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
@@ -39,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -70,6 +73,16 @@ private val TILE_SHAPE = RoundedCornerShape(18.dp)
 
 /** Every row is this tall when shut, so the page keeps to one screen. */
 private val ROW_HEIGHT = 48.dp
+
+/**
+ * The switch at the end of a row that switches, drawn smaller: at full size it
+ * would wrap the title or make the row taller, and the page must keep to one screen.
+ */
+private const val SWITCH_SCALE = 0.6f
+
+/** The room the small switch is given: as tall as the line of words it sits on, so the row stays as it was. */
+private val SWITCH_WIDTH = 32.dp
+private val SWITCH_HEIGHT = 16.dp
 
 /**
  * The rest of the rule, under the daily limit, as short rows two abreast: Times and
@@ -180,7 +193,7 @@ private fun RuleTile(tile: TileSpec, enabled: Boolean, open: Boolean, onHelp: ()
             .semantics {
                 tile.checked?.let {
                     toggleableState = ToggleableState(it)
-                    stateDescription = if (it) "On" else str(R.string.p_off)
+                    stateDescription = if (it) str(R.string.p_on) else str(R.string.p_off)
                 }
                 // Read out as shut or open, for a row that folds.
                 if (tile.fold != null && enabled) {
@@ -209,7 +222,7 @@ private fun RuleTile(tile: TileSpec, enabled: Boolean, open: Boolean, onHelp: ()
     }
 }
 
-/** The row's name over what is set; a row that switches ends in a mark, filled when on. */
+/** The row's name over what is set; a row that switches ends in a small switch. */
 @Composable
 private fun TileWords(tile: TileSpec, modifier: Modifier = Modifier) {
     val on = tile.checked == true
@@ -233,15 +246,24 @@ private fun TileWords(tile: TileSpec, modifier: Modifier = Modifier) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (tile.checked != null) {
-                Icon(
-                    if (on) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
-                    contentDescription = null,
-                    tint = if (on) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
+            if (tile.checked != null) TileSwitch(on)
         }
+    }
+}
+
+/**
+ * The app's switch, small. It only shows the state: the whole row is the switch
+ * (a tap anywhere flips it, and it is read out once), so this takes no taps of its own.
+ */
+@Composable
+private fun TileSwitch(on: Boolean) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(start = 6.dp).requiredSize(SWITCH_WIDTH, SWITCH_HEIGHT)) {
+        // Measured at its own size, then drawn smaller around its middle, so it may sit in less room than it asks for.
+        CupertinoSwitch(
+            checked = on,
+            onCheckedChange = null,
+            modifier = Modifier.wrapContentSize(unbounded = true).scale(SWITCH_SCALE),
+        )
     }
 }
 

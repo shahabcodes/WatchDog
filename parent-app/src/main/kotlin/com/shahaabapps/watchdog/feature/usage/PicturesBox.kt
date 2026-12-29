@@ -17,10 +17,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoSwitch
+import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -58,17 +58,17 @@ internal fun PicturesBox(
         if (checking) {
             BoxLabel(str(R.string.p_how_strict))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.selectableGroup()) {
-                PictureCheck.LEVELS.forEach { (value, text) ->
+                PictureCheck.LEVELS.forEach { (value, _) ->
                     RuleChip(
                         selected = strictness == value,
                         onClick = { strictness = value },
-                        label = text.first,
+                        label = LockWords.level(value).first,
                         modifier = Modifier.semantics { role = Role.RadioButton },
                     )
                 }
             }
             Text(
-                PictureCheck.LEVELS[strictness].second.second,
+                LockWords.level(strictness).second,
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.secondaryLabel,
             )
@@ -79,7 +79,7 @@ internal fun PicturesBox(
                     RuleChip(
                         selected = hold == minutes,
                         onClick = { hold = minutes },
-                        label = ChildLocks.minutesLabel(minutes),
+                        label = LockWords.minutes(minutes),
                         modifier = Modifier.semantics { role = Role.RadioButton },
                     )
                 }

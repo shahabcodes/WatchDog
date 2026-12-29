@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.usage
 
 import com.shahaabapps.core.model.PictureCheck
+import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 
@@ -65,7 +66,7 @@ internal fun ruleHelpText(help: RuleHelp, watchEverySeconds: Int = DEFAULT_WATCH
     RuleHelp.PICTURES -> listOf(
         str(R.string.p_while_this_app_is_open_the_phone),
         str(R.string.p_it_can_miss_things_and_it_cant_see),
-    ) + PictureCheck.LEVELS.map { (_, text) -> "${text.first}: ${text.second}" }
+    ) + PictureCheck.LEVELS.map { (value, _) -> LockWords.level(value).let { "${it.first}: ${it.second}" } }
     RuleHelp.REMOVE -> listOf(
         str(R.string.p_clears_everything_set_for_this_app),
     )

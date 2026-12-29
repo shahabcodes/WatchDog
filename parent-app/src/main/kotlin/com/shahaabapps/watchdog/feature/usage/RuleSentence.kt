@@ -1,7 +1,7 @@
 package com.shahaabapps.watchdog.feature.usage
 
 import androidx.annotation.StringRes
-import com.shahaabapps.core.model.ChildLocks
+import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
@@ -120,7 +120,7 @@ internal fun timesTileValue(windows: List<Pair<Int, Int>>, blocks: Boolean): Str
 
 /** The Check pictures tile: "Off", or "On · 5 min" (how long the app then stays closed). */
 internal fun picturesTileValue(on: Boolean, holdMinutes: Int): String =
-    if (on) str(R.string.p_on_x, ChildLocks.minutesLabel(holdMinutes)) else str(R.string.p_off)
+    if (on) str(R.string.p_on_x, LockWords.minutes(holdMinutes)) else str(R.string.p_off)
 
 /** The Screenshots row under Access while Supervised: "About once a minute". */
 internal fun screenshotsValue(watchEverySeconds: Int): String = watchRate(watchEverySeconds).replaceFirstChar { it.uppercase() }

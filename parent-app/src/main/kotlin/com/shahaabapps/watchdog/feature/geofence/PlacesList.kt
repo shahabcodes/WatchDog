@@ -59,13 +59,7 @@ internal fun PlacesList(
 ) {
     var pendingDelete by remember { mutableStateOf<Geofence?>(null) }
     pendingDelete?.let { target ->
-        ConfirmDialog(
-            title = str(R.string.p_delete_x, target.name),
-            message = str(R.string.p_this_place_and_its_alerts_will_be),
-            confirmText = str(R.string.p_delete),
-            onConfirm = { onDelete(target.id); pendingDelete = null },
-            onDismiss = { pendingDelete = null },
-        )
+        DeletePlaceConfirm(target, onConfirm = { onDelete(target.id); pendingDelete = null }, onDismiss = { pendingDelete = null })
     }
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl)) {
         Text(str(R.string.p_places), style = OkType.sheetTitle, modifier = Modifier.padding(bottom = Spacing.md).semantics { heading() })
@@ -168,4 +162,16 @@ internal fun PlacesList(
             }
         }
     }
+}
+
+/** "Delete "School"?": asked before a place is removed, from this list and from its edit sheet. */
+@Composable
+internal fun DeletePlaceConfirm(place: Geofence, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    ConfirmDialog(
+        title = str(R.string.p_delete_x, place.name),
+        message = str(R.string.p_this_place_and_its_alerts_will_be),
+        confirmText = str(R.string.p_delete),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    )
 }

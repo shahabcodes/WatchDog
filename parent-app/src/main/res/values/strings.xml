@@ -1465,4 +1465,5 @@
     <string name="pv_playing_the_day">Playing the day</string>
     <string name="pv_drag_the_strip_to_go_back">Drag the strip to go back</string>
     <string name="pg_on_x">on %1$s</string>
+    <string name="pn_find_child_device">%1$s · %2$s</string>
 </resources>

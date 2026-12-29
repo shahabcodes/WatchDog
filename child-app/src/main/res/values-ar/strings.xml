@@ -514,4 +514,5 @@
     <string name="kl_language">اللغة</string>
     <string name="kl_auto">تلقائي</string>
     <string name="kl_language_note">«تلقائي» يتبع لغة الهاتف. يُفتح Okiddo Kids من جديد عند تغييرها.</string>
+    <string name="kw_open_again_in_x">يمكنك فتحه مجدداً بعد %1$s.</string>
 </resources>

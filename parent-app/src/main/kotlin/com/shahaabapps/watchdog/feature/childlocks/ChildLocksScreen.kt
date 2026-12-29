@@ -32,13 +32,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildLockKind
-import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -85,7 +85,7 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
             } else {
                 CupertinoCard {
                     list.forEachIndexed { i, item ->
-                        val (title, detail) = ChildLocks.describe(item.lock)
+                        val (title, detail) = LockWords.describe(item.lock)
                         val added = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(item.lock.createdAtMillis))
                         CupertinoListRow(
                             title = title,
@@ -111,7 +111,7 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
     }
 
     removing?.let { item ->
-        val (title, _) = ChildLocks.describe(item.lock)
+        val (title, _) = LockWords.describe(item.lock)
         ConfirmDialog(
             title = str(R.string.p_remove_x, title),
             message = str(R.string.p_it_stops_applying_on_the_phone),

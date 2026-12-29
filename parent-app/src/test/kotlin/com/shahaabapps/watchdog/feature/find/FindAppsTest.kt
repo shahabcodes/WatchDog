@@ -15,16 +15,18 @@ class FindAppsTest {
     )
 
     private val leo = PhoneApps("leo-phone", "leo", "Leo", listOf(maps, youtube, quran))
-    private val miaPhone = PhoneApps("mia-phone", "mia", "Mia", listOf(kids, maps))
-    private val miaTablet = PhoneApps("mia-tablet", "mia", "Mia", listOf(youtube, maps))
+    private val miaPhone = PhoneApps("mia-phone", "mia", "Mia", listOf(kids, maps), device = "Pixel 7a")
+    private val miaTablet = PhoneApps("mia-tablet", "mia", "Mia", listOf(youtube, maps), device = "Galaxy Tab")
     private val family = listOf(leo, miaPhone, miaTablet)
 
     @Test
-    fun partOfANameFindsTheAppForEachChildThatHasIt() {
+    fun partOfANameFindsTheAppOnEachDeviceThatHasIt() {
         val found = huntApps("you", family)
         assertEquals(listOf("YouTube", "YouTube", "YouTube Kids"), found.map { it.label })
         assertEquals(listOf("leo-phone", "mia-tablet", "mia-phone"), found.map { it.phoneId })
         assertEquals(listOf("Leo", "Mia", "Mia"), found.map { it.kidName })
+        // A child with one device is not asked which; the others name the device.
+        assertEquals(listOf("", "Galaxy Tab", "Pixel 7a"), found.map { it.device })
     }
 
     @Test
@@ -33,9 +35,16 @@ class FindAppsTest {
     }
 
     @Test
-    fun aChildWithTwoPhonesIsListedOnce() {
+    fun aChildWithTheAppOnTwoDevicesGetsARowForEach() {
         val found = huntApps("maps", family)
-        assertEquals(listOf("leo-phone", "mia-phone"), found.map { it.phoneId })
+        assertEquals(listOf("leo-phone", "mia-phone", "mia-tablet"), found.map { it.phoneId })
+        assertEquals(listOf("", "Pixel 7a", "Galaxy Tab"), found.map { it.device })
+    }
+
+    @Test
+    fun theSameDeviceIsNotListedTwiceForOneApp() {
+        val twice = PhoneApps("p", "k", "Leo", listOf(maps, maps))
+        assertEquals(listOf("p"), huntApps("maps", listOf(twice)).map { it.phoneId })
     }
 
     @Test
@@ -64,5 +73,8 @@ class FindAppsTest {
         val many = PhoneApps("p", "k", "Leo", (1..20).map { InstalledApp("game.$it", "Game $it") })
         assertEquals(MAX_FOUND_APPS, huntApps("game", listOf(many)).size)
         assertEquals(8, MAX_FOUND_APPS)
+        // The cap counts rows, also when they are the same app on many devices.
+        val devices = (1..10).map { PhoneApps("p$it", "k", "Leo", listOf(maps), device = "Phone $it") }
+        assertEquals(MAX_FOUND_APPS, huntApps("maps", devices).size)
     }
 }

@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.TrackingMode
 import com.shahaabapps.core.ui.components.ConfirmDialog
@@ -26,6 +25,7 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoDisclosure
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
@@ -75,7 +75,7 @@ internal fun PhoneLocksSection(added: List<PhoneLock>, onOpenChildLocks: () -> U
             CupertinoCard {
                 CupertinoListRow(
                     title = addedLocksTitle(added.size),
-                    subtitle = addedLocksSubtitle(added.map { ChildLocks.describe(it.lock).first }),
+                    subtitle = addedLocksSubtitle(added.map { LockWords.describe(it.lock).first }),
                     showDivider = false,
                     onClick = onOpenChildLocks,
                 )

@@ -60,6 +60,7 @@ import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.util.MapStyle
 import kotlinx.coroutines.launch
 
 /**
@@ -72,6 +73,8 @@ import kotlinx.coroutines.launch
 internal fun AddPlaceSheets(
     draft: PlaceDraft,
     childName: String?,
+    /** The map's look, for the small map at the top of the area sheet. */
+    mapStyle: MapStyle,
     onLeaveToday: () -> Unit,
     /** A Today stop's New place sheet closed unsaved: back to Today, where it came from. */
     onBackToToday: () -> Unit,
@@ -130,6 +133,8 @@ internal fun AddPlaceSheets(
         ModalBottomSheet(onDismissRequest = { draft.showAreaSheet = false }, sheetState = sheetState) {
             AreaEditor(
                 childName = childName,
+                area = draft.area,
+                mapStyle = mapStyle,
                 onSave = { name, trigger, icon, active ->
                     onSaveArea(name, draft.area.map { GeoPoint(it.first, it.second) }, trigger, icon, active)
                     draft.areaSaved()

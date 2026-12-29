@@ -24,25 +24,26 @@ Nothing is merged to `main`, deployed or released.
 - [x] Arabic, second pass: about 230 more texts moved out of the code (sentences are whole, not glued from pieces), day names and AM/PM follow the language, the App guide and the tour are in Arabic (`res/raw/guide_ar.json`, 551 texts), and the Okiddo Kids setup cards are in Arabic (watched folder, words only)
 - [x] "What's left", second pass: one app's page has a time-a-day slider and fold-out rows (Times, Check pictures, Screenshots open in place); the bedtime and school editor, the place editors, the screenshot viewer and the Map's day sheet are rebuilt in the prototype's layout; Find anything also finds apps by name; changing Weekend offers to move school times already saved; Okiddo Kids has a Language choice and its setup is one list ("2 left to turn on", a light per step, Turn on, Why)
 - [x] Arabic, third pass: Okiddo Kids' closed screens, "My rules", "Make my own rule" and install blocking (watched folders, words only); counted words take the right form ("جهازان", "3 أجهزة", "11 جهازاً"); short times ("15 د"), AM/PM, km and the System, Light, Dark labels follow the language; the words inside the guide's pictures are translated
+- [x] "What's left", third pass: Noto Sans Arabic is bundled (licence in `docs/legal/fonts`) and stacked behind Figtree when the app is in Arabic; a child's own rules, picture-check levels and the end of the picture-block message are translated in both apps; the edit-place sheet has Delete beside Save and a still map on top; the day sheet has the date chip and the child's face on the strip; Find lists an app once per device; "No floating player" and "Private browsing" are switches
 
 ## Left to build
 
 - [ ] Arabic, the rest
-  - [ ] On Okiddo Kids, texts that come from the shared model (`core/model/.../ChildLock.kt`, `PictureCheck`: the names of a child's own rules, picture-check levels) are English, and so are the block reasons that are also written to diagnostics; the picture-block screen therefore ends with one English sentence
   - [ ] Push texts written on the server (older app versions) and the changelog are English
-  - [ ] No Arabic font is bundled: the phone's own Arabic font is used. The handoff's font is a web font with no licence file; a licensed TTF has to be downloaded first (needs a yes)
   - [ ] Notification channel names stay English on a phone that already has the app (Android keeps the first name)
-  - [ ] Okiddo Kids' closed screens drawn by the service (not the full pages) take the chosen language's words but the phone's reading direction
+  - [ ] Okiddo Kids' covers drawn by the service (not the full pages) take the chosen language's words but the phone's reading direction; after changing the language on Okiddo Kids the Arabic font comes in when the app next starts fresh
+  - [ ] The Arabic font needs Android 10 or newer; on Android 9 the phone's own Arabic font is used
   - [ ] A place saved without a name gets the default name in the app's language at that moment
-- [ ] Okiddo Kids setup list: no "Done" button (it is a section of Me, not a page), and phone problems say "Open", not "Fix"
-- [ ] Place editor: no Delete beside Save and no small map on top (both need the Map page's code); bedtime editor: the prototype's pull-the-bars hour picker is not built, From and Until have minus and plus instead
-- [ ] Day sheet: the date chip stays above the map, and the strip's handle is a plain knob, not the child's face
-- [ ] One app's page: the slider goes to 3 hours; longer times stay under "Other". The two switches (No floating player, Private browsing) are rows with a dot, not a switch
-- [ ] Find anything shows a child with two devices once, opening the first device that has the app
-- [ ] Weekend: a school time that is switched off is not moved
+- [ ] Okiddo Kids setup list: no "Done" button, because it is a section of Me and not a page of its own
+- [ ] Bedtime editor: the prototype's pull-the-bars hour picker is not built; From and Until have minus and plus and the exact-time picker
+- [ ] New-pin sheet has no still map on top (it is half height and the live map shows above it)
+- [ ] One app's page: the slider goes to 3 hours, as in the prototype; longer times are under "Other"
+- [ ] Weekend: a school time that is switched off is not moved (an off school time cannot be told from one that has not loaded, and saving then could overwrite real times)
 - [ ] Family: the other parents show once the server answers (not seen locally: the test server has no functions)
 
 ## Left to check
+
+- [ ] Third pass, seen on the parent test phone in dark and Arabic: Home, one app's page with the two new switches, the bedtime editor, all in the bundled Arabic font. Not seen: the edit-place sheet with Delete and its still map, the day strip with a face (no trip in the test data), the screenshot viewer, Find with a two-device child
 
 - [ ] Second pass, seen on the parent test phone: one app's page with the slider and Times folded open, the bedtime editor, Add a place and New place, Find finding Chrome for both children, and Home, Family, an app's page and Settings in Arabic. Not seen: the screenshot viewer, the day strip with a real trip (the test data has none), the Weekend question, the area editor, anything in dark
 - [ ] Second pass on Okiddo Kids: nothing was run (no child test phone): the setup list, the Language choice, and every Arabic closed screen

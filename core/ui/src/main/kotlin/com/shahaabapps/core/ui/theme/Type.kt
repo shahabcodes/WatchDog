@@ -29,8 +29,7 @@ object OkWeight {
     val Label = FontWeight(650)
 }
 
-private fun fig(weight: Int, fw: FontWeight) =
-    Font(R.font.figtree, fw, variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+private fun fig(weight: Int, fw: FontWeight) = figtreeFont(weight, fw)
 
 private fun bric(weight: Int, fw: FontWeight) =
     Font(R.font.bricolage_grotesque, fw, variationSettings = FontVariation.Settings(FontVariation.weight(weight)))

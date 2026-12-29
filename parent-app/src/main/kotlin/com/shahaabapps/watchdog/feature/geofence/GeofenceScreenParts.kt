@@ -220,14 +220,24 @@ internal fun PlacesListSheet(
 internal fun EditPlaceSheet(
     geofence: Geofence,
     childName: String?,
+    mapStyle: MapStyle,
     onDismiss: () -> Unit,
+    /** Deleting was confirmed: the same delete the Places list runs, with the place's id. */
+    onDelete: (String) -> Unit,
     onSave: (name: String, radius: Float, icon: String, trigger: GeofenceTrigger, active: Boolean) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // "Delete" asks first, with the same question the Places list asks.
+    var confirmDelete by remember { mutableStateOf(false) }
+    if (confirmDelete) {
+        DeletePlaceConfirm(geofence, onConfirm = { confirmDelete = false; onDelete(geofence.id) }, onDismiss = { confirmDelete = false })
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         EditGeofenceEditor(
             geofence = geofence,
             childName = childName,
+            mapStyle = mapStyle,
+            onDelete = { confirmDelete = true },
             onSave = onSave,
         )
     }

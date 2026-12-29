@@ -66,6 +66,8 @@ import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 @Composable
 internal fun HistorySheet(
     dateLabel: String,
+    /** The child whose day this is, for the face on the strip's handle; null until they are loaded. */
+    faceKey: String?,
     placesCount: Int,
     distanceKm: Double,
     stops: List<TravelStopItem>,
@@ -80,6 +82,8 @@ internal fun HistorySheet(
     onPlayPause: () -> Unit,
     onScrub: (Float) -> Unit,
     onSpeedChange: (Float) -> Unit,
+    /** Opens the day picker, the same one the control above the map opens. */
+    onPickDate: () -> Unit,
     onFocus: (Double, Double) -> Unit,
     /** "Save place" on a stop: where it is and its address (if known). */
     onSaveAsPlace: (Double, Double, String?) -> Unit,
@@ -109,6 +113,7 @@ internal fun HistorySheet(
                 progress = { progress.value },
                 accent = accent,
                 enabled = hasTrail,
+                faceKey = faceKey,
                 onScrub = onScrub,
                 modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
             )
@@ -128,6 +133,7 @@ internal fun HistorySheet(
                     )
                     StepAndSpeed(stops, progress, startMs, rangeMs, speed, onScrub, onSpeedChange)
                 }
+                DateChip(dateLabel, onPickDate)
                 PlacesButton(placesCount, expanded) { expanded = !expanded }
             }
             if (expanded) {
@@ -211,6 +217,19 @@ private fun StepAndSpeed(
             text = "${speed.toInt()}×",
             onClick = { onSpeedChange(nextSpeed(speed)) },
             modifier = Modifier.semantics { contentDescription = spoken },
+        )
+    }
+}
+
+/** "Today", or the day shown, with a small arrow: opens the day picker. */
+@Composable
+private fun DateChip(dateLabel: String, onClick: () -> Unit) {
+    MapMiniButton(text = dateLabel, onClick = onClick, onClickLabel = str(R.string.p_choose_a_date)) {
+        Icon(
+            Icons.Filled.ExpandMore,
+            contentDescription = null,
+            tint = AppTheme.colors.secondaryLabel,
+            modifier = Modifier.padding(start = 4.dp).size(18.dp),
         )
     }
 }

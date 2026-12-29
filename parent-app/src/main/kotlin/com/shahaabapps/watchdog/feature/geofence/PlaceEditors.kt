@@ -28,12 +28,14 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.components.OkDangerButton
 import com.shahaabapps.core.ui.components.OkField
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.util.MapStyle
 
 /** The new-place sheet: name, size (drawn live on the map), icon and alerts. */
 @Composable
@@ -71,6 +73,9 @@ internal fun CircleEditor(
 @Composable
 internal fun AreaEditor(
     childName: String?,
+    /** The corners just drawn (lat, lng), for the small map at the top. */
+    area: List<Pair<Double, Double>>,
+    mapStyle: MapStyle,
     onSave: (name: String, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
@@ -79,6 +84,7 @@ internal fun AreaEditor(
     var notifyExit by remember { mutableStateOf(true) }
     EditorColumn {
         EditorTitle(str(R.string.p_new_area))
+        areaMiddle(area)?.let { (lat, lng) -> PlacePreview(lat, lng, 0f, area, icon, mapStyle) }
         OkField(str(R.string.p_name), name, { name = it }, placeholder = str(R.string.p_e_g_neighbourhood))
         IconPicker(selected = icon, onSelect = { icon = it })
         AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it }, childName)
@@ -94,6 +100,9 @@ internal fun AreaEditor(
 internal fun EditGeofenceEditor(
     geofence: Geofence,
     childName: String?,
+    mapStyle: MapStyle,
+    /** "Delete" was tapped; the caller asks "are you sure" before anything is removed. */
+    onDelete: () -> Unit,
     onSave: (name: String, radius: Float, icon: String, trigger: GeofenceTrigger, active: Boolean) -> Unit,
 ) {
     var name by remember { mutableStateOf(geofence.name) }
@@ -107,6 +116,8 @@ internal fun EditGeofenceEditor(
     }
     EditorColumn {
         EditorTitle(str(R.string.p_edit_place))
+        val area = remember(geofence.points) { geofence.points.map { it.latitude to it.longitude } }
+        PlacePreview(geofence.latitude, geofence.longitude, radius, area, icon, mapStyle)
         OkField(str(R.string.p_name), name, { name = it }, placeholder = str(R.string.p_e_g_school))
         if (geofence.shape == GeofenceShape.CIRCLE) {
             SizePicker(radius = radius, onChange = { radius = it })
@@ -119,14 +130,27 @@ internal fun EditGeofenceEditor(
         }
         IconPicker(selected = icon, onSelect = { icon = it })
         AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it }, childName)
-        CupertinoPrimaryButton(
-            text = str(R.string.p_save_changes),
-            onClick = {
-                onSave(name, radius, icon, triggerFor(notifyEnter, notifyExit), notifyEnter || notifyExit)
-            },
+        DeleteAndSave(
+            onDelete = onDelete,
+            onSave = { onSave(name, radius, icon, triggerFor(notifyEnter, notifyExit), notifyEnter || notifyExit) },
         )
     }
 }
+
+/** The foot of the edit sheet: Delete beside Save, as in the prototype. */
+@Composable
+private fun DeleteAndSave(onDelete: () -> Unit, onSave: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        OkDangerButton(str(R.string.p_delete), onDelete, Modifier.weight(1f))
+        CupertinoPrimaryButton(text = str(R.string.p_save_changes), onClick = onSave, modifier = Modifier.weight(1f))
+    }
+}
+
+/** The middle of a drawn area's corners, or nothing while there are none. */
+private fun areaMiddle(area: List<Pair<Double, Double>>): Pair<Double, Double>? =
+    if (area.isEmpty()) null else {
+        (area.maxOf { it.first } + area.minOf { it.first }) / 2 to (area.maxOf { it.second } + area.minOf { it.second }) / 2
+    }
 
 /** A place sheet's body: its parts one under another, scrolling when the sheet is short. */
 @Composable

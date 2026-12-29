@@ -280,6 +280,8 @@ fun GeofenceScreen(
         if (historyMode) {
             HistorySheet(
                 dateLabel = dateLabel(travelState.date),
+                // Only once the child is known, so the strip never shows someone else's face.
+                faceKey = child?.kidKey,
                 placesCount = travelState.stops.size,
                 distanceKm = dayDistanceKm,
                 stops = travelState.stops,
@@ -297,6 +299,7 @@ fun GeofenceScreen(
                 onPlayPause = { playback.playing = !playback.playing },
                 onScrub = { playback.playing = false; scope.launch { progress.snapTo(it) } },
                 onSpeedChange = { playback.speed = it },
+                onPickDate = { pickers.date = true },
                 onFocus = { la, ln -> runCatching { controller.animateTo(la, ln, 17.0) } },
                 onSaveAsPlace = { la, ln, address ->
                     // The New place sheet pinned at this stop (drawn on the live map),
@@ -342,6 +345,7 @@ fun GeofenceScreen(
     AddPlaceSheets(
         draft = draft,
         childName = child?.name,
+        mapStyle = mapStyle,
         onLeaveToday = { historyMode = false },
         onBackToToday = { historyMode = true },
         onSaveCircle = { name, lat, lng, radius, trigger, icon, active ->
@@ -378,7 +382,10 @@ fun GeofenceScreen(
         EditPlaceSheet(
             geofence = editing,
             childName = child?.name,
+            mapStyle = mapStyle,
             onDismiss = { editingGeofence = null },
+            // The same delete the Places list runs, after the same question.
+            onDelete = { editingGeofence = null; viewModel.deleteGeofence(it) },
             onSave = { name, radius, icon, trigger, active ->
                 viewModel.updateGeofence(editing, name, radius, icon, trigger, active)
                 editingGeofence = null

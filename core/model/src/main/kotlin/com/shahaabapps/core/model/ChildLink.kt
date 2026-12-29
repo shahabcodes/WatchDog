@@ -171,7 +171,37 @@ data class DevicePermissions(
     val signer: String = "",
     /** This build changed the code that applies or removes restrictions. */
     val restrictionChange: Boolean = false,
+    // --- facts about the device, shown to the parent only; nothing is enforced from them ---
+    /**
+     * Android will start Okiddo Kids after a restart (its boot receiver is enabled).
+     * Null when the device did not say (an older Okiddo Kids) or could not tell: the parent shows nothing.
+     */
+    val startsOnBoot: Boolean? = null,
+    /** A phone or a tablet; null when the device did not say (an older Okiddo Kids). */
+    val deviceKind: DeviceKind? = null,
 )
+
+/** What a child's device is, as the device itself reports it. Only changes a word and an icon for the parent. */
+enum class DeviceKind(val wire: String) {
+    PHONE("phone"),
+    TABLET("tablet"),
+    ;
+
+    companion object {
+        /** A screen whose smallest side is at least this wide (in dp) is a tablet. */
+        const val TABLET_MIN_WIDTH_DP = 600
+
+        /** The kind for a screen whose smallest side is [dp] wide; null when the width is unknown (0 or less). */
+        fun ofSmallestWidthDp(dp: Int): DeviceKind? = when {
+            dp <= 0 -> null
+            dp >= TABLET_MIN_WIDTH_DP -> TABLET
+            else -> PHONE
+        }
+
+        /** The kind stored as [wire]; null for a missing or unknown value. */
+        fun ofWire(wire: String?): DeviceKind? = entries.firstOrNull { it.wire == wire }
+    }
+}
 
 /**
  * Data encoded in the pairing QR code. [childPublicKey] (base64 X.509 SPKI of

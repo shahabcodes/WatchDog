@@ -112,6 +112,12 @@ internal class ChildDeviceStatus(
             ).await()
         }
 
+    /** The two facts shown to the parent only. Unknown removes the stored value, so an old answer is not shown as today's. */
+    private fun plainFacts(permissions: DevicePermissions): Map<String, Any> = mapOf(
+        DeviceFactFields.STARTS_ON_BOOT to (permissions.startsOnBoot ?: FieldValue.delete()),
+        DeviceFactFields.DEVICE_KIND to (permissions.deviceKind?.wire ?: FieldValue.delete()),
+    )
+
     suspend fun updatePermissions(childId: String, permissions: DevicePermissions): AppResult<Unit> =
         runCatchingResult {
             val json = JSONObject()
@@ -127,6 +133,10 @@ internal class ChildDeviceStatus(
                 .put("locationServicesOff", permissions.locationServicesOff)
                 .put("backgroundRestricted", permissions.backgroundRestricted)
                 .put("reportedAtMillis", permissions.reportedAtMillis)
+                // Shown to the parent only. Left out when unknown (JSONObject drops a null value),
+                // so the parent shows nothing rather than "off".
+                .put(DeviceFactFields.STARTS_ON_BOOT, permissions.startsOnBoot)
+                .put(DeviceFactFields.DEVICE_KIND, permissions.deviceKind?.wire)
                 .toString()
             val sealed = e2ee.sealString(childId, childId, json, slot = "device/perms")
             // Plaintext on/off flags for the tamper-alert Cloud Function, which
@@ -168,12 +178,9 @@ internal class ChildDeviceStatus(
                         "locationServicesOff" to permissions.locationServicesOff,
                         "backgroundRestricted" to permissions.backgroundRestricted,
                         "reportedAtMillis" to permissions.reportedAtMillis,
-                    ),
+                    ) + plainFacts(permissions),
                 )
             }
-            children().document(childId).set(
-                mapOf(FirebaseChildRepository.FIELD_DEVICE to deviceMap),
-                SetOptions.merge(),
-            ).await()
+            children().document(childId).set(mapOf(FirebaseChildRepository.FIELD_DEVICE to deviceMap), SetOptions.merge()).await()
         }
 }

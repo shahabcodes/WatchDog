@@ -2,9 +2,11 @@ package com.shahaabapps.core.firebase.child
 
 import com.shahaabapps.core.model.BatterySample
 import com.shahaabapps.core.model.DeviceGuard
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.model.DevicePermissions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -17,6 +19,34 @@ class PlainDeviceFieldsTest {
         assertFalse(p.accessibility)
         assertFalse(p.notifications)
         assertEquals(5L, p.reportedAtMillis)
+    }
+
+    @Test fun aDocumentWithoutTheDeviceFactsReadsThemAsUnknown() {
+        val p = PlainDeviceFields.permissions(mapOf("location" to true, "reportedAtMillis" to 5L))
+        assertNull(p.startsOnBoot)
+        assertNull(p.deviceKind)
+    }
+
+    @Test fun theDeviceFactsReadWhatThePhoneSaid() {
+        val on = PlainDeviceFields.permissions(mapOf("startsOnBoot" to true, "deviceKind" to "tablet"))
+        assertEquals(true, on.startsOnBoot)
+        assertEquals(DeviceKind.TABLET, on.deviceKind)
+        val off = PlainDeviceFields.permissions(mapOf("startsOnBoot" to false, "deviceKind" to "phone"))
+        assertEquals(false, off.startsOnBoot)
+        assertEquals(DeviceKind.PHONE, off.deviceKind)
+    }
+
+    @Test fun deviceFactsOfTheWrongShapeAreUnknown() {
+        val p = PlainDeviceFields.permissions(mapOf("startsOnBoot" to "yes", "deviceKind" to "watch"))
+        assertNull(p.startsOnBoot)
+        assertNull(p.deviceKind)
+    }
+
+    @Test fun guardFlagsLeaveTheDeviceFactsAlone() {
+        val p = DevicePermissions(startsOnBoot = true, deviceKind = DeviceKind.TABLET)
+        val merged = PlainDeviceFields.withGuardFlags(p, mapOf("admin" to false))
+        assertEquals(true, merged.startsOnBoot)
+        assertEquals(DeviceKind.TABLET, merged.deviceKind)
     }
 
     @Test fun batteryStatsReadFirestoreLongs() {

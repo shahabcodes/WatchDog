@@ -7,6 +7,7 @@ import com.shahaabapps.core.model.BatteryStats
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.DeviceGuard
 import com.shahaabapps.core.model.DeviceInfo
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.model.UserProfile
 import com.shahaabapps.core.model.UserRole
@@ -95,6 +96,12 @@ internal class ChildDocumentReader(
     }
 }
 
+/** The names of the two facts a device reports about itself, the same in the sealed and the plaintext form. */
+internal object DeviceFactFields {
+    const val STARTS_ON_BOOT = "startsOnBoot"
+    const val DEVICE_KIND = "deviceKind"
+}
+
 /** The encrypted forms of the device fields, once opened. */
 internal object SealedDeviceFields {
 
@@ -111,6 +118,9 @@ internal object SealedDeviceFields {
         locationServicesOff = json.optBoolean("locationServicesOff"),
         backgroundRestricted = json.optBoolean("backgroundRestricted"),
         reportedAtMillis = json.optLong("reportedAtMillis"),
+        // Missing (an older Okiddo Kids) or not of the expected type reads as unknown, never as "off".
+        startsOnBoot = json.opt(DeviceFactFields.STARTS_ON_BOOT) as? Boolean,
+        deviceKind = DeviceKind.ofWire(json.opt(DeviceFactFields.DEVICE_KIND) as? String),
     )
 
     fun batteryStats(json: JSONObject): BatteryStats {
@@ -149,6 +159,8 @@ internal object PlainDeviceFields {
         locationServicesOff = p["locationServicesOff"] as? Boolean ?: false,
         backgroundRestricted = p["backgroundRestricted"] as? Boolean ?: false,
         reportedAtMillis = (p["reportedAtMillis"] as? Long) ?: 0L,
+        startsOnBoot = p[DeviceFactFields.STARTS_ON_BOOT] as? Boolean,
+        deviceKind = DeviceKind.ofWire(p[DeviceFactFields.DEVICE_KIND] as? String),
     )
 
     fun batteryStats(b: Map<*, *>): BatteryStats {

@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -116,7 +117,8 @@ fun CoordinatesPill(lat: Double, lng: Double, onMap: Boolean, modifier: Modifier
                     color = content,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.labelMedium,
+                    // Numbers read left to right in every language: "-122.1" must not become "122.1-".
+                    style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
                     maxLines = 1,
                 )
                 Spacer(Modifier.width(6.dp))

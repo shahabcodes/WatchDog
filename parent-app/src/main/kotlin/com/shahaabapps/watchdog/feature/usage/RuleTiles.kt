@@ -166,7 +166,7 @@ internal fun safetyValue(draft: RuleDraft): String {
         if (draft.noFloating) add(str(R.string.py_no_floating_video_lc))
         if (draft.closeWhenHidden) add(str(R.string.py_no_private_tabs_lc))
     }
-    return if (on.isEmpty()) str(R.string.py_nothing_on) else on.joinToString(", ").replaceFirstChar { it.uppercase() }
+    return if (on.isEmpty()) str(R.string.py_nothing_on) else on.commaJoined().replaceFirstChar { it.uppercase() }
 }
 
 /** The Hours row: "Open all day" with no hours set, else what they are ("Not after 9 pm"). */

@@ -7,6 +7,7 @@ import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.AskText
@@ -136,7 +137,8 @@ internal fun approvedText(
     // A short grant reads "for 30 min"; a longer one "until 9:00 PM".
     val length = if (mins in 1..MAX_DURATION_GRANT_MINUTES) AskText.duration(mins) else null
     val clock = if (grantUntilMillis > 0 && length == null) {
-        Instant.ofEpochMilli(grantUntilMillis).atZone(zone).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+        val short = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(AppText.locale())
+        Instant.ofEpochMilli(grantUntilMillis).atZone(zone).format(short)
     } else null
     return when {
         request.kind == RequestKind.EXTEND_BEDTIME -> approvedStayUp(who, length, clock)

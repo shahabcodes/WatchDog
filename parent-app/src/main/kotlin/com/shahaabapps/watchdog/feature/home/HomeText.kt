@@ -41,7 +41,7 @@ internal fun greeting(hour: Int, parentName: String?): String {
         else -> str(R.string.p_good_evening)
     }
     val first = parentName?.trim()?.substringBefore(' ').orEmpty()
-    return if (first.isEmpty()) part else "$part, $first"
+    return if (first.isEmpty()) part else str(R.string.pz_x_comma_x, part, first)
 }
 
 /** The line under a child's name on their card. */

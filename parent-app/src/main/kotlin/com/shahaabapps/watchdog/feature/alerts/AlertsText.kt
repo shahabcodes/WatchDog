@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.alerts
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.usage.commaJoined
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.HIDDEN_CLOSED
 import com.shahaabapps.watchdog.messaging.PICTURE_CLOSED
@@ -84,7 +85,7 @@ internal fun askWhen(createdAtMillis: Long, now: Long, phone: String): String =
     listOf(
         agoLabel(createdAtMillis, now).replaceFirstChar { it.uppercase() },
         if (phone.isBlank()) "" else str(R.string.pg_on_x, phone),
-    ).filter { it.isNotBlank() }.joinToString(", ")
+    ).filter { it.isNotBlank() }.commaJoined()
 
 /**
  * A closed-app row as the prototype words it: "Leo tried TikTok", "Leo tried

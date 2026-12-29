@@ -85,10 +85,13 @@ internal fun StepWire(step: Int, modifier: Modifier = Modifier) {
         Canvas(Modifier.fillMaxSize()) {
             val k = size.width / 390f
             val x = here * 390f
+            // Heights stay in dp, like the mark and the names: on a wider phone the line must not sag onto the names.
+            val ends = WIRE_ENDS.toPx()
+            val low = WIRE_LOW.toPx()
             val line = Path().apply {
-                moveTo(-6f * k, 104f * k)
-                quadraticTo(x / 2f * k, 122f * k, x * k, 122f * k)
-                quadraticTo((x + 396f) / 2f * k, 122f * k, 396f * k, 104f * k)
+                moveTo(-6f * k, ends)
+                quadraticTo(x / 2f * k, low, x * k, low)
+                quadraticTo((x + 396f) / 2f * k, low, 396f * k, ends)
             }
             drawPath(line, Color.White.copy(alpha = 0.95f), style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round))
         }
@@ -310,6 +313,10 @@ internal fun SignBox(signed: Boolean, says: String, onChange: (Boolean) -> Unit)
 
 private val PEN_SIZE = 26.dp
 private val MARK_TOP = 17.dp
+
+/** The line under the mark: where its ends hang from, and its lowest point, from the top of the box. */
+private val WIRE_ENDS = 104.dp
+private val WIRE_LOW = 122.dp
 private val DONE_TICK = Color(0xFF1B5BE0)
 private const val PASSWORD_STEP_SCALE = 1.16f
 

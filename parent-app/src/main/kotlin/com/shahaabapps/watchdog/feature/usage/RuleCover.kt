@@ -203,5 +203,5 @@ internal fun coverUsage(minutesToday: Int?, limit: Int?): String {
         minutesToday >= limit -> str(R.string.p_time_is_up_2)
         else -> str(R.string.pa_x_left, formatDuration(limit - minutesToday))
     }
-    return listOfNotNull(used, left).joinToString(", ")
+    return listOfNotNull(used, left).commaJoined()
 }

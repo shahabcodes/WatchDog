@@ -139,7 +139,7 @@ private fun AppsHeader(state: UsageUiState, child: ChildLabel?, embedded: Boolea
                 },
             )
             Text(
-                "today",
+                str(R.string.pz_today_small),
                 style = OkType.body.copy(fontSize = 15.sp),
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.padding(start = 9.dp, top = 12.dp).weight(1f),
@@ -172,7 +172,7 @@ private fun AppsControls(state: UsageUiState, child: ChildLabel?, actions: AppsL
         SearchField(
             value = state.query,
             onValueChange = actions.onQuery,
-            placeholder = child?.let { str(R.string.p_search_x_apps, possessive(it.name)) } ?: str(R.string.p_search_apps),
+            placeholder = child?.let { str(R.string.p_search_x_apps, it.name) } ?: str(R.string.p_search_apps),
             modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("activity.search"),
         )
         // Scrolls edge to edge, padded inside (contentPadding), so the last

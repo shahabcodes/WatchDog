@@ -47,7 +47,7 @@ private fun spokenWindow(window: Pair<Int, Int>): String =
 /** "9 pm to 7 am", "8 am to 11 am and 3 pm to 5 pm", "a, b and c"; [last] is the "%1$s and %2$s" that joins the final one. */
 private fun spokenWindows(windows: List<Pair<Int, Int>>, @StringRes last: Int): String {
     val parts = windows.map(::spokenWindow)
-    return if (parts.size == 1) parts[0] else str(last, parts.dropLast(1).joinToString(", "), parts.last())
+    return if (parts.size == 1) parts[0] else str(last, parts.dropLast(1).commaJoined(), parts.last())
 }
 
 /** The set times in a sentence: "not from 9 pm to 7 am", "only from 8 am to 11 am"; null with none. */
@@ -92,7 +92,7 @@ private fun parentSentence(appLabel: String, draft: RuleDraft, reviewing: Boolea
     return if (parts.size == 1 && draft.limit == null && times == null) {
         str(R.string.p_x_is_open_all_day_with_no_limit, app)
     } else {
-        str(R.string.pa_x_colon_x, app, parts.joinToString(", "))
+        str(R.string.pa_x_colon_x, app, parts.commaJoined())
     }
 }
 

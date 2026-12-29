@@ -47,7 +47,7 @@
     <string name="p_x_tried_to_open">%1$s — محاولة فتح</string>
     <string name="p_tried_x_times" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{محاولة واحدة} two{محاولتان} few{{10} محاولات} many{{10} محاولة} other{{10} محاولة}}</string>
     <string name="p_x_min_ago" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{قبل دقيقة واحدة} two{قبل دقيقتين} few{قبل {10} دقائق} many{قبل {10} دقيقة} other{قبل {10} دقيقة}}</string>
-    <string name="p_x_h_ago">قبل %1$s ساعة</string>
+    <string name="p_x_h_ago" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{قبل ساعة واحدة} two{قبل ساعتين} few{قبل {10} ساعات} many{قبل {10} ساعة} other{قبل {10} ساعة}}</string>
     <string name="p_one_thing_needs_you">أمر واحد يحتاج إليك</string>
     <string name="p_x_things_need_you" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{أمر واحد تحتاج إليك} two{أمران تحتاج إليك} few{{10} أمور تحتاج إليك} many{{10} أمراً تحتاج إليك} other{{10} أمراً تحتاج إليك}}</string>
     <string name="p_all_caught_up">لا شيء ينتظرك</string>
@@ -196,7 +196,7 @@
     <string name="p_check_the_connection_places_and">تحقق من الاتصال. الأماكن والموقع ما زالت تتحدث.</string>
     <string name="p_waiting_for_a_location">بانتظار الموقع</string>
     <string name="p_it_appears_once_your_childs_phone">يظهر عندما يتصل هاتف طفلك بالإنترنت والموقع يعمل.</string>
-    <string name="p_x_d_ago">قبل %1$s يوم</string>
+    <string name="p_x_d_ago" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{قبل يوم واحد} two{قبل يومين} few{قبل {10} أيام} many{قبل {10} يوماً} other{قبل {10} يوم}}</string>
     <string name="p_updated_x_may_be_out_of_date">تم التحديث %1$s · قد يكون قديماً</string>
     <string name="p_updated_x">تم التحديث %1$s</string>
     <string name="p_stayed_at_x">توقف في %1$s</string>
@@ -430,7 +430,7 @@
     <string name="p_x_days_ago" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{منذ يوم واحد} two{منذ يومين} few{منذ {10} أيام} many{منذ {10} يوماً} other{منذ {10} يوماً}}</string>
     <string name="p_location">الموقع</string>
     <string name="p_discard_changes">تجاهل التغييرات؟</string>
-    <string name="p_your_changes_to_focus_times_havent">لم تُحفظ تغييراتك على أوقات التركيز.</string>
+    <string name="p_your_changes_to_focus_times_havent">لم تُحفظ تغييراتك.</string>
     <string name="p_discard">تجاهل</string>
     <string name="p_keep_editing">متابعة التعديل</string>
     <string name="p_loading_the_focus_times">جارٍ تحميل أوقات التركيز…</string>
@@ -641,7 +641,7 @@
     <string name="p_loading_rules">جارٍ تحميل القواعد…</string>
     <string name="p_apps">التطبيقات</string>
     <string name="p_screen_time_today_x">وقت الشاشة اليوم، %1$s</string>
-    <string name="p_search_x_apps" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{ابحث في تطبيق واحد} two{ابحث في تطبيقين} few{ابحث في {10} تطبيقات} many{ابحث في {10} تطبيقاً} other{ابحث في {10} تطبيقاً}}</string>
+    <string name="p_search_x_apps">ابحث في تطبيقات %1$s</string>
     <string name="p_about_once_a_minute">مرة في الدقيقة تقريباً</string>
     <string name="p_about_every_x_minutes" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{كل دقيقة واحدة تقريباً} two{كل دقيقتين تقريباً} few{كل {10} دقائق تقريباً} many{كل {10} دقيقة تقريباً} other{كل {10} دقيقة تقريباً}}</string>
     <string name="p_about_twice_a_minute">مرتين في الدقيقة تقريباً</string>
@@ -1751,4 +1751,6 @@
     <string name="py_what_x_gets">ما يحصل عليه %1$s</string>
     <string name="py_four_answers_for_x">أربع إجابات لـ %1$s</string>
     <string name="py_okiddo">okiddo</string>
+    <string name="pz_today_small">اليوم</string>
+    <string name="pz_x_comma_x">%1$s، %2$s</string>
 </resources>

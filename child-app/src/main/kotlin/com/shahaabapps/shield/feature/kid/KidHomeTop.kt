@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -233,7 +234,10 @@ internal fun PlayTimeBlock(time: PlayTime, modifier: Modifier = Modifier) {
         )
         time.big?.let {
             val style = if (time.wide) OkType.bigNumber.copy(fontSize = 44.sp, lineHeight = 47.sp) else OkType.bigNumber
-            Text(it, style = style, letterSpacing = BIG_TIGHT, color = kidColors.ink, textAlign = TextAlign.Center)
+            // Tight spacing is for Latin digits and letters; with an Arabic unit ("15 د") it
+            // makes the line measure too narrow, which broke it or cut the unit off.
+            val spacing = if (it.all { c -> c.code < LATIN_END }) BIG_TIGHT else TextUnit.Unspecified
+            Text(it, style = style, letterSpacing = spacing, color = kidColors.ink, textAlign = TextAlign.Center, softWrap = false)
         }
         time.sub?.let {
             Text(it, style = OkType.body, color = kidColors.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
@@ -242,6 +246,7 @@ internal fun PlayTimeBlock(time: PlayTime, modifier: Modifier = Modifier) {
 }
 
 private val BIG_TIGHT = (-0.05).em
+private const val LATIN_END = 0x250
 
 /** Whether [app]'s time for today is used up (and no parent has let it through for now). */
 internal fun homeAppTimeUp(app: KidApp, nowMillis: Long): Boolean {

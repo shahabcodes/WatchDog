@@ -203,9 +203,21 @@ After the sixth pass the instruction was to match every screen's controls and al
 - [ ] "Both" chip and "Not the same for both" / "Leo 9 PM, Emma 8 PM".: every view model of Rules is bound to
 - [ ] "Show me how" plays a finger over the bars in the prototype; here it starts the guide's steps for this page.
 
-### Not seen on a phone in this pass
+### Seen on a phone afterwards
 
-- Dark mode and Arabic for the redrawn pages.
-- The sign-up, two-step set-up, bring-rules-back and add-a-device pages (they need a new account or a second phone).
-- The settings cover and the PIN page on the child phone.
+Dark mode and Arabic in both apps, the signed-out pages (Welcome, Sign in, forgot password, the three Create account steps), every closed-screen state and the settings cover were then looked at on the test phones, and the faults found were fixed.
+
+Still not seen:
+
+- The Okiddo Kids PIN page: its row shows only when Okiddo Kids is a device administrator, which the test phone is not.
+- The two-step sign-in pages: the window is secure, so screenshots are black; only the words were read.
+- Bring rules back and adding a device (they need a second phone).
+
+Still open:
+
+- What's new lists older releases under the old names, "Watch Dog" and "Shield" (it shows CHANGELOG.md as written).
+- The guide's chapter pictures show the older buttons.
+- The clocks on the battery and temperature cards follow the phone's language, not the app's.
+- Find anything files "Tell me when" under Map; Back from "Draw an area" skips a page.
+- The closed screen stays light when the phone is dark.
 - The e2e harness has had its labels updated but has not been run since.

@@ -110,8 +110,9 @@ internal fun FamilyList(cards: List<FamilyCard>, parents: List<ParentLine>, acti
             .fillMaxSize()
             .background(AppTheme.colors.groupedBackground)
             .pageWash(AppTheme.colors.wash)
-            .verticalScroll(rememberScrollState())
+            // The status bar first: what scrolls is cut off under it, not drawn over the clock.
             .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
             .padding(top = 14.dp, bottom = LocalBottomBarInset.current + 16.dp),
     ) {

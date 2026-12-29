@@ -5,6 +5,7 @@ import com.shahaabapps.core.model.GeoMath
 import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.TravelStop
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.amPm
 import com.shahaabapps.core.ui.text.kilometres
 import com.shahaabapps.core.ui.text.shortDistance
@@ -23,7 +24,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 // Plain text for the map, its places and the Today view (no Compose), so it can
 // be unit tested.
@@ -133,8 +133,8 @@ internal fun stopDetail(item: TravelStopItem, time: (Long) -> String = { timeLab
 /** "1h 30m" / "45m" / "2h". */
 internal fun durationShort(minutes: Long): String = shortDuration(minutes.toInt())
 
-private val playbackTimeFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val playbackDateFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())
+private val playbackTimeFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", AppText.locale())
+private val playbackDateFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE, MMM d", AppText.locale())
 
 internal fun timeLabel(millis: Long, zone: ZoneId = ZoneId.systemDefault()): String =
     Instant.ofEpochMilli(millis).atZone(zone).toLocalTime().format(playbackTimeFormatter)

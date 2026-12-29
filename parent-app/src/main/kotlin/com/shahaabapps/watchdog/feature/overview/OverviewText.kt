@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.overview
 import com.shahaabapps.core.model.TrackingMode
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.usage.commaJoined
 
 /** How many restriction names the "Added on the phone" row lists before "and more". */
 private const val LOCKS_LISTED = 2
@@ -13,7 +14,7 @@ internal fun addedLocksTitle(count: Int): String =
 
 /** Subtitle of the "Added on the phone" row: the first restriction names, then who can remove them. */
 internal fun addedLocksSubtitle(names: List<String>): String =
-    names.take(LOCKS_LISTED).joinToString(", ").let { if (names.size > LOCKS_LISTED) str(R.string.pa_x_and_more, it) else it } +
+    names.take(LOCKS_LISTED).commaJoined().let { if (names.size > LOCKS_LISTED) str(R.string.pa_x_and_more, it) else it } +
         if (names.size == 1) str(R.string.p_only_you_can_remove_it) else str(R.string.p_only_you_can_remove_them)
 
 /** One-line summary on the Dashboard's "Phone details" row: battery, tracking mode and permissions. */

@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.alerts
 
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
@@ -10,7 +11,6 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
-import java.util.Locale
 import java.util.TimeZone
 
 // Times and dates in the bell's words (no Compose), so they can be unit tested.
@@ -21,9 +21,14 @@ private const val AGO_HOURS = 6
 internal fun millisToDate(millis: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
     Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
 
-private val clockFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val timeFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val dateFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault())
+private val clockFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", AppText.locale())
+private val timeFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", AppText.locale())
+// Arabic puts the day first and has its own comma.
+private val dateFmt: DateTimeFormatter
+    get() {
+        val locale = AppText.locale()
+        return DateTimeFormatter.ofPattern(if (locale.language == AppText.ARABIC) "d MMM، h:mm a" else "MMM d, h:mm a", locale)
+    }
 
 internal fun clockLabel(minuteOfDay: Int): String =
     LocalTime.of(minuteOfDay / MINUTES_PER_HOUR, minuteOfDay % MINUTES_PER_HOUR).format(clockFmt)

@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.usage
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.model.TimeWindow
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.amPm
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
@@ -13,7 +14,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date
-import java.util.Locale
 
 // Plain text and choices for the Apps screen and an app's rule page (no Compose),
 // so they can be unit tested.
@@ -149,7 +149,7 @@ internal fun withWindowEdge(windows: List<Pair<Int, Int>>, index: Int, isStart: 
 
 /** "8:00 AM – 11:00 AM, 3:00 PM – 5:00 PM". */
 internal fun hoursText(windows: List<Pair<Int, Int>>): String =
-    windows.joinToString(", ") { "${formatMinutes(it.first)} – ${formatMinutes(it.second)}" }
+    windows.map { "${formatMinutes(it.first)} – ${formatMinutes(it.second)}" }.commaJoined()
 
 internal fun hoursAskBody(hours: String, blocks: Boolean, phone: String = ""): String =
     listOfNotNull(
@@ -224,7 +224,7 @@ internal fun emptyAppsMessage(filter: AppFilter, query: String): Pair<String, St
 
 private fun shortClock(millis: Long): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(millis))
 
-private val dateFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())
+private val dateFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("MMM d, yyyy", AppText.locale())
 internal fun dateLabel(millis: Long): String =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().format(dateFormatter)
 
@@ -249,7 +249,7 @@ internal fun appRowLine(
     }
     val installed = str(R.string.pa_installed_x, dateLabel(row.app.installedAtMillis))
         .takeIf { showInstalled && row.app.installedAtMillis > 0 }
-    return (listOfNotNull(state) + usedToday(row, limit.takeIf { !allowed }) + listOfNotNull(installed)).joinToString(", ")
+    return (listOfNotNull(state) + usedToday(row, limit.takeIf { !allowed }) + listOfNotNull(installed)).commaJoined()
 }
 
 /** "42m today", "18m left", "set hours": today's use of an app that is not blocked, against its [limit]. */

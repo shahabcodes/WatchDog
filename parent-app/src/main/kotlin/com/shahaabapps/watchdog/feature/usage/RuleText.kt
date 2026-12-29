@@ -25,8 +25,8 @@ fun ChildAccount.toChildLabel(): ChildLabel = ChildLabel(
     phones = kid?.phones?.size?.coerceAtLeast(1) ?: 1,
 )
 
-/** "Emma's" — for titles like "Emma's apps". */
-fun possessive(name: String): String = "$name's"
+/** "a, b, c" with the comma of the app's language (Arabic has its own). */
+fun Iterable<String>.commaJoined(): String = reduceOrNull { all, next -> str(R.string.pz_x_comma_x, all, next) }.orEmpty()
 
 /** "Emma's phone", or "Emma's phones" when the rules reach several. */
 fun phoneOf(child: ChildLabel?): String =
@@ -59,5 +59,5 @@ fun ruleSavedMessage(appLabel: String, rule: AppRule, childName: String?): Strin
 
 private fun joinParts(parts: List<String>): String = when (parts.size) {
     1 -> parts[0]
-    else -> str(R.string.pa_x_and_x, parts.dropLast(1).joinToString(", "), parts.last())
+    else -> str(R.string.pa_x_and_x, parts.dropLast(1).commaJoined(), parts.last())
 }

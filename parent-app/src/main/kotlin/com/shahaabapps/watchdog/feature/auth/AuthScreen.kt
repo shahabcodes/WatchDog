@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.auth
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,7 +72,7 @@ fun AuthFlow(
                 onSignIn = { viewModel.setMode(AuthMode.SIGN_IN); showWelcome = false },
             )
         } else {
-            AuthScreen(onBack = { showWelcome = true }, viewModel = viewModel)
+            AuthScreen(onBack = { showWelcome = true }, systemBack = true, viewModel = viewModel)
         }
     }
 }
@@ -79,8 +82,8 @@ private val SKY = 246.dp
 private val SKY_SIGN_UP = 272.dp
 private val SKY_FORGOT = 340.dp
 
-/** The sky while the keyboard is up: just room for the back button. */
-private val SKY_TYPING = 112.dp
+/** The sky while the keyboard is up, under the status bar: just room for the back button above the sheet's edge. */
+private val SKY_TYPING = 88.dp
 
 /** How far the sheet rides up over the sky. */
 private val SHEET_OVERLAP = 26.dp
@@ -89,6 +92,7 @@ private val SHEET_OVERLAP = 26.dp
 fun AuthScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    systemBack: Boolean = false,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -115,6 +119,9 @@ fun AuthScreen(
             else -> onBack()
         }
     }
+
+    // The phone's own Back does what the round button does, instead of leaving the app.
+    BackHandler(enabled = systemBack, onBack = back)
 
     when {
         // Two-step sign-in: shown after a correct password when the account has an authenticator app.
@@ -153,7 +160,8 @@ private fun AuthStage(
     sheet: @Composable ColumnScope.() -> Unit,
 ) {
     val typing = WindowInsets.isImeVisible
-    val tall by animateDpAsState(if (typing) SKY_TYPING else skyHeight, label = "authSky")
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val tall by animateDpAsState(if (typing) statusBar + SKY_TYPING else skyHeight, label = "authSky")
     Box(modifier.fillMaxSize().background(AUTH_PAGE).imePadding()) {
         Box(Modifier.fillMaxWidth().height(tall).authSky(AppTheme.colors.dark)) {
             if (!typing) sky()

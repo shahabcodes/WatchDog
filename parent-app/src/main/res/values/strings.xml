@@ -430,7 +430,7 @@
     <string name="p_x_days_ago">%1$s days ago</string>
     <string name="p_location">Location</string>
     <string name="p_discard_changes">Discard changes?</string>
-    <string name="p_your_changes_to_focus_times_havent">Your changes to Focus times haven\'t been saved.</string>
+    <string name="p_your_changes_to_focus_times_havent">Your changes haven\'t been saved.</string>
     <string name="p_discard">Discard</string>
     <string name="p_keep_editing">Keep editing</string>
     <string name="p_loading_the_focus_times">Loading the focus times…</string>
@@ -641,7 +641,7 @@
     <string name="p_loading_rules">Loading rules…</string>
     <string name="p_apps">Apps</string>
     <string name="p_screen_time_today_x">Screen time today, %1$s</string>
-    <string name="p_search_x_apps">Search %1$s apps</string>
+    <string name="p_search_x_apps">Search %1$s\'s apps</string>
     <string name="p_about_once_a_minute">about once a minute</string>
     <string name="p_about_every_x_minutes">about every %1$s minutes</string>
     <string name="p_about_twice_a_minute">about twice a minute</string>
@@ -1753,4 +1753,6 @@
     <string name="py_what_x_gets">What %1$s gets</string>
     <string name="py_four_answers_for_x">Four answers for %1$s</string>
     <string name="py_okiddo">okiddo</string>
+    <string name="pz_today_small">today</string>
+    <string name="pz_x_comma_x">%1$s, %2$s</string>
 </resources>

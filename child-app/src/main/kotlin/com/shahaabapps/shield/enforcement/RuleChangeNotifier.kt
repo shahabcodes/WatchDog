@@ -95,12 +95,11 @@ internal class RuleChangeNotifier(
 
     private fun show(id: Int, lines: List<String>) {
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return
-        if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
-            mgr.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, str(R.string.kw_rule_changes), NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = str(R.string.kw_rule_changes_about) },
-            )
-        }
+        // Made again every time: an existing channel only takes the new name and description (the app's language).
+        mgr.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, str(R.string.kw_rule_changes), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = str(R.string.kw_rule_changes_about) },
+        )
         val text = if (lines.size > MAX_LINES) {
             str(R.string.kw_parent_changed_x_rules, lines.size)
         } else {

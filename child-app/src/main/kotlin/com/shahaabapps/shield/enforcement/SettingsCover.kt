@@ -12,6 +12,7 @@ import android.widget.TextView
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.OverlayStyle.buttonBackground
+import com.shahaabapps.shield.enforcement.OverlayStyle.followAppLanguage
 import com.shahaabapps.shield.enforcement.OverlayStyle.px
 
 /** The full-screen overlay [SettingsGuard] puts over a locked Settings page. */
@@ -50,6 +51,7 @@ internal object SettingsCover {
             val padding = service.px(PADDING_DP)
             setPadding(padding, padding, padding, padding)
             isClickable = true
+            followAppLanguage()
         }
         root.addView(
             TextView(service).apply {

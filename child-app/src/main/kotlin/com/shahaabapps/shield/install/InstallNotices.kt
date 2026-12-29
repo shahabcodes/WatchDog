@@ -63,11 +63,10 @@ internal object InstallNotices {
 
     private fun ensureChannel(context: Context) {
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return
-        if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
-            mgr.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, str(R.string.kx_install_guard), NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = str(R.string.kx_tells_you_when_a_blocked_install) },
-            )
-        }
+        // Made again every time: an existing channel only takes the new name and description (the app's language).
+        mgr.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, str(R.string.kx_install_guard), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = str(R.string.kx_tells_you_when_a_blocked_install) },
+        )
     }
 }

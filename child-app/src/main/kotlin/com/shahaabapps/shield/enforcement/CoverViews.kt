@@ -14,6 +14,7 @@ import android.widget.TextView
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.OverlayStyle.buttonBackground
+import com.shahaabapps.shield.enforcement.OverlayStyle.followAppLanguage
 import com.shahaabapps.shield.enforcement.OverlayStyle.px
 import com.shahaabapps.shield.enforcement.WindowGuard.Cover
 
@@ -53,6 +54,7 @@ internal class CoverViews(
             setPadding(dp(PADDING_H_DP), dp(PADDING_V_DP), dp(PADDING_H_DP), dp(PADDING_V_DP))
             // Swallow every touch so the app underneath can't be used.
             isClickable = true
+            followAppLanguage()
         }
         root.addView(titleView(cover, compact))
         if (compact) return root

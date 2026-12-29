@@ -286,6 +286,24 @@ service cloud.firestore {
           && request.resource.data.createdAtMillis is int
           && request.resource.data.respondedAtMillis == request.resource.data.createdAtMillis
           && request.resource.data.get('grantUntilMillis', 0) == 0;
+        // "Open the apps for one more hour" at bedtime: a parent may also let the
+        // child stay up without being asked. Stored as a "stay up" ask that is
+        // already approved, for no app, at most an hour, counted from now. The
+        // child's phone treats it exactly like an approved "stay up" ask.
+        allow create: if isParent()
+          && request.resource.data.keys().hasOnly(
+               ['kind', 'appPackage', 'appLabel', 'minutes', 'status', 'createdAtMillis', 'respondedAtMillis', 'grantUntilMillis'])
+          && request.resource.data.kind == 'EXTEND_BEDTIME'
+          && request.resource.data.status == 'APPROVED'
+          && request.resource.data.appPackage == ''
+          && request.resource.data.get('appLabel', '') is string
+          && request.resource.data.get('appLabel', '').size() <= 100
+          && request.resource.data.minutes is int
+          && request.resource.data.minutes > 0
+          && request.resource.data.minutes <= 60
+          && request.resource.data.createdAtMillis is int
+          && request.resource.data.respondedAtMillis == request.resource.data.createdAtMillis
+          && request.resource.data.get('grantUntilMillis', 0) == 0;
         allow delete: if isChild() && resource.data.status == 'PENDING';
         allow update: if isParent()
           && changedOnly(['status', 'respondedAtMillis', 'grantUntilMillis'])

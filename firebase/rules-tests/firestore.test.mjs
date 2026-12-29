@@ -362,6 +362,54 @@ describe("legitimate app writes still work", () => {
       status: "APPROVED", createdAtMillis: 7, respondedAtMillis: 7, grantUntilMillis: 0,
     }));
   });
+  it("parent opens the apps at bedtime for up to an hour without being asked; nobody else can", async () => {
+    const stayUp = { kind: "EXTEND_BEDTIME", appPackage: "", appLabel: "", minutes: 60,
+      status: "APPROVED", createdAtMillis: 7, respondedAtMillis: 7, grantUntilMillis: 0 };
+    const open = (id, over = {}) => setDoc(doc(parent(), `children/${CHILD}/requests/${id}`), { ...stayUp, ...over });
+    await assertSucceeds(open("b1"));
+    await assertSucceeds(open("b2", { minutes: 1 }));
+    // At most an hour, for no app, already approved, counted from now, and nothing more.
+    await assertFails(open("b3", { minutes: 61 }));
+    await assertFails(open("b4", { minutes: 120 }));
+    await assertFails(open("b5", { minutes: 0 }));
+    await assertFails(open("b6", { minutes: "60" }));
+    await assertFails(open("b7", { appPackage: "com.game" }));
+    await assertFails(open("b8", { status: "PENDING" }));
+    await assertFails(open("b9", { grantUntilMillis: 4102444800000 }));
+    await assertFails(open("b10", { respondedAtMillis: 1 }));
+    await assertFails(open("b11", { extra: true }));
+    await assertFails(open("b12", { kind: "UNLOCK_APP" }));
+    await assertFails(open("b13", { kind: "LIFT_HOURS" }));
+    // Not the child's own phone, and not someone outside the family.
+    await assertFails(setDoc(doc(child(), `children/${CHILD}/requests/b14`), stayUp));
+    await assertFails(setDoc(doc(child(), `children/${CHILD}/requests/b15`), { ...stayUp, minutes: 15 }));
+    await assertFails(setDoc(doc(stranger(), `children/${CHILD}/requests/b16`), stayUp));
+    // The child still asks to stay up the usual way: waiting for an answer.
+    await assertSucceeds(setDoc(doc(child(), `children/${CHILD}/requests/b17`), {
+      kind: "EXTEND_BEDTIME", appPackage: "", appLabel: "", minutes: 15,
+      status: "PENDING", createdAtMillis: 8, respondedAtMillis: 0,
+    }));
+  });
+  it("parent shortens a running grant; the child cannot touch it", async () => {
+    const path = `children/${CHILD}/requests/s1`;
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), path), {
+        kind: "MORE_TIME", appPackage: "com.game", appLabel: "Game", minutes: 30,
+        status: "APPROVED", createdAtMillis: 7, respondedAtMillis: 7, grantUntilMillis: 5000,
+      });
+    });
+    // Only the end is written; when it was approved stays.
+    await assertSucceeds(updateDoc(doc(parent(), path), { grantUntilMillis: 4000 }));
+    // Nothing else about the grant can be changed along with it.
+    await assertFails(updateDoc(doc(parent(), path), { grantUntilMillis: 3000, minutes: 600 }));
+    await assertFails(updateDoc(doc(parent(), path), { grantUntilMillis: 3000, appPackage: "com.other" }));
+    await assertFails(updateDoc(doc(parent(), path), { grantUntilMillis: 3000, kind: "UNLOCK_APP" }));
+    await assertFails(updateDoc(doc(parent(), path), { grantUntilMillis: 3000, createdAtMillis: 9 }));
+    // Neither the child's own phone nor a stranger can move the end, in either direction.
+    await assertFails(updateDoc(doc(child(), path), { grantUntilMillis: 3000 }));
+    await assertFails(updateDoc(doc(child(), path), { grantUntilMillis: 9000 }));
+    await assertFails(updateDoc(doc(stranger(), path), { grantUntilMillis: 3000 }));
+  });
   it("parent approves and denies requests", async () => {
     await assertSucceeds(updateDoc(doc(parent(), `children/${CHILD}/requests/r1`), {
       status: "APPROVED", respondedAtMillis: 9, grantUntilMillis: 0,

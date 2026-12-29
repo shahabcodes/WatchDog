@@ -107,6 +107,20 @@ class FirebaseChildRepository @Inject constructor(
         childrenCollection.document(childId).set(data, SetOptions.merge()).await()
     }
 
+    override suspend fun setChildLook(childId: String, character: String?, colour: String?): AppResult<Unit> =
+        runCatchingResult {
+            Diag.action("child.setChildLook", "childId=$childId")
+            val changes = ChildProfileFields.lookUpdate(character, colour)
+            // Only these keys of the profile: the name, the date and everything else stay as they are.
+            if (changes.isNotEmpty()) childrenCollection.document(childId).update(changes).await()
+        }
+
+    override suspend fun setChildDateOfBirth(childId: String, dateOfBirthMillis: Long?): AppResult<Unit> =
+        runCatchingResult {
+            Diag.action("child.setChildDateOfBirth", "childId=$childId")
+            childrenCollection.document(childId).update(ChildProfileFields.dateOfBirthUpdate(dateOfBirthMillis)).await()
+        }
+
     // ---- linking / parents ----
 
     override suspend fun startPairing(childId: String?): AppResult<PairingCode> = linking.startPairing(childId)

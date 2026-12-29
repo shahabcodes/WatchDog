@@ -9,8 +9,6 @@ import com.shahaabapps.core.model.DeviceGuard
 import com.shahaabapps.core.model.DeviceInfo
 import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.model.DevicePermissions
-import com.shahaabapps.core.model.UserProfile
-import com.shahaabapps.core.model.UserRole
 import org.json.JSONObject
 
 /** Reads a `children/{id}` document into a [ChildAccount], opening the sealed device fields. */
@@ -34,15 +32,9 @@ internal class ChildDocumentReader(
         kidDirectory.rememberLabel(id, device.model)
         return ChildAccount(
             childId = id,
-            profile = UserProfile(
-                id = id,
-                // A phone merged into a child goes by that child's name (it kept
-                // its own old name, so Leo's merged phone still said "Leo").
-                name = kid?.name?.takeIf { it.isNotBlank() } ?: profileMap["name"] as? String ?: "",
-                photoUrl = profileMap["photoUrl"] as? String,
-                dateOfBirthMillis = profileMap["dateOfBirthMillis"] as? Long,
-                role = UserRole.CHILD,
-            ),
+            // A phone merged into a child goes by that child's name (it kept
+            // its own old name, so Leo's merged phone still said "Leo").
+            profile = ChildProfileFields.profile(id, kid?.name, profileMap),
             pairingCode = getString(FirebaseChildRepository.FIELD_PAIRING_CODE) ?: "",
             linkedParents = linkedParents,
             device = device,

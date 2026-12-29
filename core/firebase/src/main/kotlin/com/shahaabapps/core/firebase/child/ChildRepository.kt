@@ -26,6 +26,19 @@ interface ChildRepository {
     suspend fun saveChildProfile(childId: String, profile: UserProfile): AppResult<Unit>
 
     /**
+     * Stores the child's picture for both apps: [character] and [colour] by name
+     * (`profile.character`, `profile.colour`). A null one is left as it is. Written by the
+     * child for itself or by a linked parent; it is only drawn and changes no rule.
+     */
+    suspend fun setChildLook(childId: String, character: String? = null, colour: String? = null): AppResult<Unit>
+
+    /**
+     * A linked parent sets or corrects the child's date of birth (`profile.dateOfBirthMillis`,
+     * the start of that day in UTC, as the child's own set-up stores it); null clears it.
+     */
+    suspend fun setChildDateOfBirth(childId: String, dateOfBirthMillis: Long?): AppResult<Unit>
+
+    /**
      * Gets a fresh single-use pairing code (valid ~10 minutes) from the server.
      * Called by the child device for itself, or by a linked parent with [childId]
      * to invite a co-parent.

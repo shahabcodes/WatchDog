@@ -97,7 +97,7 @@ internal fun MenuPill(open: Boolean, waiting: Int, onToggle: () -> Unit, modifie
                     .background(fill)
                     .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onToggle)
                     .semantics {
-                        stateDescription = if (open) "Open" else str(R.string.p_closed)
+                        stateDescription = if (open) str(R.string.p_open) else str(R.string.p_closed)
                         if (waiting > 0 && !open) contentDescription = str(R.string.p_menu_x_waiting_for_an_answer, waiting)
                     }
                     .heightIn(min = 56.dp)
@@ -137,6 +137,7 @@ internal fun BoxScope.MenuCard(
     open: Boolean,
     entries: List<MenuEntry>,
     onClose: () -> Unit,
+    onFind: () -> Unit,
 ) {
     val still = rememberReducedMotion()
     AnimatedVisibility(open, enter = fadeIn(tween(FADE_MS)), exit = fadeOut(tween(FADE_MS))) {
@@ -172,13 +173,39 @@ internal fun BoxScope.MenuCard(
                 .padding(12.dp),
         ) {
             // Settings is not a place in the family's day: a small button on the card's top row.
-            entries.firstOrNull { it.color == null }?.let { SettingsButton(it, Modifier.align(Alignment.End)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+                FindButton(onFind, Modifier.weight(1f))
+                entries.firstOrNull { it.color == null }?.let { SettingsButton(it) }
+            }
             entries.filter { it.color != null }.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     row.forEach { MenuTile(it, Modifier.weight(1f).fillMaxHeight()) }
                 }
             }
         }
+    }
+}
+
+/** Looks like a search field; opens "Find anything". */
+@Composable
+private fun FindButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(AppTheme.colors.soft)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp),
+    ) {
+        Icon(OkIcons.Search, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(20.dp))
+        Text(
+            str(R.string.find_anything),
+            style = OkType.label.copy(fontSize = 15.sp),
+            color = AppTheme.colors.secondaryLabel,
+            maxLines = 1,
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }
 

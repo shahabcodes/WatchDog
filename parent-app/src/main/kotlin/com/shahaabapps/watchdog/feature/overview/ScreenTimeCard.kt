@@ -180,7 +180,7 @@ internal fun WeeklyTrendChart(days: List<DayUsage>) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "Daily average over ${days.size} ${if (days.size == 1) "day" else "days"}",
+                        str(if (days.size == 1) R.string.pa_daily_average_over_x_day else R.string.pa_daily_average_over_x_days, days.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.secondaryLabel,
                     )
@@ -191,7 +191,11 @@ internal fun WeeklyTrendChart(days: List<DayUsage>) {
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                 }
-                Text("${formatDuration(total)} total", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel)
+                Text(
+                    str(R.string.pa_x_total, formatDuration(total)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppTheme.colors.secondaryLabel,
+                )
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 // Bars and their values share one fixed-height area, so a value

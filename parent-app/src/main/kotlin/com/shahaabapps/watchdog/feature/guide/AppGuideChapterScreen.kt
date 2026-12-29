@@ -58,6 +58,7 @@ import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.components.dashReveal
 import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseColors
@@ -65,6 +66,7 @@ import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.feature.guide.illustrations.GuideIllustration
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 // ---- Chapters ---------------------------------------------------------------------
 
@@ -112,12 +114,12 @@ fun AppGuideChapterScreen(
         BackHandler { finished = false }
         LighthouseType {
             GuideHeroPage(
-                eyebrow = "YOU'RE ALL SET",
-                headline = "You know Okiddo inside out.",
-                subtitle = "Open this guide again any time from Settings → App guide.",
-                primaryText = "Done",
+                eyebrow = GuideWords.of("YOU'RE ALL SET"),
+                headline = GuideWords.of("You know Okiddo inside out."),
+                subtitle = GuideWords.of("Open this guide again any time from Settings → App guide."),
+                primaryText = GuideWords.of("Done"),
                 onPrimary = onExit,
-                secondaryText = "Browse chapters",
+                secondaryText = GuideWords.of("Browse chapters"),
                 onSecondary = onBack,
                 onClose = onExit,
             )
@@ -138,9 +140,13 @@ fun AppGuideChapterScreen(
                 .statusBarsPadding()
                 .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
         ) {
-            NavyCircleButton(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to the guide's chapters", onClick = onBack)
+            NavyCircleButton(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = GuideWords.of("Back to the guide's chapters"),
+                onClick = onBack,
+            )
             Text(
-                "${pagerState.currentPage + 1} of ${chapters.size}",
+                GuideWords.fill("{1} of {2}", pagerState.currentPage + 1, chapters.size),
                 color = LighthouseColors.Subtitle,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -150,7 +156,7 @@ fun AppGuideChapterScreen(
             val liveGuide = FeatureGuides.forChapter(chapters[pagerState.currentPage].id)
             if (onShowMe != null && liveGuide != null) {
                 Text(
-                    "Show me",
+                    GuideWords.of("Show me"),
                     color = LighthouseColors.NavyDeep,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
@@ -161,16 +167,16 @@ fun AppGuideChapterScreen(
                         .clickable(role = Role.Button) { onShowMe(liveGuide) }
                         .heightIn(min = 40.dp)
                         .padding(horizontal = 16.dp, vertical = 10.dp)
-                        .semantics { contentDescription = "Show me this on the screen" },
+                        .semantics { contentDescription = GuideWords.of("Show me this on the screen") },
                 )
             }
             NavyCircleButton(
                 Icons.AutoMirrored.Filled.FormatListBulleted,
-                contentDescription = "Jump to a chapter",
+                contentDescription = GuideWords.of("Jump to a chapter"),
                 onClick = { showAll = true },
             )
             Spacer(Modifier.width(10.dp))
-            NavyCircleButton(Icons.Filled.Close, contentDescription = "Close the guide", onClick = onExit)
+            NavyCircleButton(Icons.Filled.Close, contentDescription = GuideWords.of("Close the guide"), onClick = onExit)
         }
         HorizontalPager(
             state = pagerState,
@@ -256,13 +262,15 @@ private fun ChapterPage(
                         contentDescription = chapter.title,
                         childName = childName,
                     )
+                    // Arabic letters join: spacing them apart, or squeezing them, breaks the words.
+                    val arabic = AppText.locale().language == AppText.ARABIC
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            "CHAPTER %02d · %s".format(number, section.uppercase()),
+                            GuideWords.fill("CHAPTER {1} · {2}", "%02d".format(Locale.US, number), section.uppercase()),
                             color = LighthouseColors.Subtitle,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 2.sp,
+                            letterSpacing = if (arabic) 0.sp else 2.sp,
                         )
                         Text(
                             chapter.title,
@@ -271,7 +279,7 @@ private fun ChapterPage(
                             fontSize = 28.sp,
                             lineHeight = 32.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.7).sp,
+                            letterSpacing = if (arabic) 0.sp else (-0.7).sp,
                             modifier = Modifier.semantics { heading() },
                         )
                         Text(
@@ -289,9 +297,9 @@ private fun ChapterPage(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    GuideSectionLabel("Where to find it")
+                    GuideSectionLabel(GuideWords.of("Where to find it"))
                     WhereToFind(chapter.whereToFind)
-                    GuideSectionLabel("Step by step", Modifier.padding(top = Spacing.xs))
+                    GuideSectionLabel(GuideWords.of("Step by step"), Modifier.padding(top = Spacing.xs))
                     chapter.steps.forEachIndexed { i, step ->
                         StepCard(
                             number = i + 1,
@@ -308,14 +316,14 @@ private fun ChapterPage(
                     }
                     Spacer(Modifier.height(Spacing.xs))
                     CupertinoPrimaryButton(
-                        text = if (nextTitle == null) "Got it" else "Next: $nextTitle",
+                        text = if (nextTitle == null) GuideWords.of("Got it") else GuideWords.fill("Next: {1}", nextTitle),
                         onClick = onNext,
                     )
                     Row(modifier = Modifier.fillMaxWidth()) {
                         if (onPrevious != null) {
-                            CupertinoTextButton(text = "Previous", onClick = onPrevious, modifier = Modifier.weight(1f))
+                            CupertinoTextButton(text = GuideWords.of("Previous"), onClick = onPrevious, modifier = Modifier.weight(1f))
                         }
-                        CupertinoTextButton(text = "All chapters", onClick = onAllChapters, modifier = Modifier.weight(1f))
+                        CupertinoTextButton(text = GuideWords.of("All chapters"), onClick = onAllChapters, modifier = Modifier.weight(1f))
                     }
                 }
             }

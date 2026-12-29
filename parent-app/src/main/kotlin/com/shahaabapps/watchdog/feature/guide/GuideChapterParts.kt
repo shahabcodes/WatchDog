@@ -57,7 +57,9 @@ internal fun WhereToFind(path: String) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = "Where to find it: " + parts.joinToString(", then ") },
+            .clearAndSetSemantics {
+                contentDescription = GuideWords.fill("Where to find it: {1}", parts.joinToString(GuideWords.of(", then ")))
+            },
     ) {
         parts.forEachIndexed { i, part ->
             if (i > 0) {
@@ -93,7 +95,7 @@ internal fun StepCard(number: Int, step: GuideStep, childName: String?, modifier
                     .size(28.dp)
                     .clip(CircleShape)
                     .background(AppTheme.colors.gold)
-                    .clearAndSetSemantics { contentDescription = "Step $number" },
+                    .clearAndSetSemantics { contentDescription = GuideWords.fill("Step {1}", number) },
             ) {
                 Text("$number", color = AppTheme.colors.onGold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
@@ -127,7 +129,7 @@ internal fun TipCard(text: String, modifier: Modifier = Modifier) {
         Icon(Icons.Filled.Lightbulb, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(20.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                "GOOD TO KNOW",
+                GuideWords.of("GOOD TO KNOW"),
                 color = AppTheme.colors.accent,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
@@ -168,7 +170,7 @@ internal fun PageDots(count: Int, current: Int, reduced: Boolean) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.clearAndSetSemantics { contentDescription = "Chapter ${current + 1} of $count" },
+        modifier = Modifier.clearAndSetSemantics { contentDescription = GuideWords.fill("Chapter {1} of {2}", current + 1, count) },
     ) {
         repeat(count) { i ->
             val color by animateColorAsState(
@@ -192,7 +194,7 @@ internal fun AllChaptersSheet(current: Int, opened: Set<String>, onPick: (Int) -
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         Text(
-            "All chapters",
+            GuideWords.of("All chapters"),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(bottom = Spacing.xs).semantics { heading() },
@@ -244,7 +246,7 @@ internal fun AllChaptersSheet(current: Int, opened: Set<String>, onPick: (Int) -
                             if (chapter.id in opened) {
                                 Icon(
                                     Icons.Filled.CheckCircle,
-                                    contentDescription = "Read",
+                                    contentDescription = GuideWords.of("Read"),
                                     tint = AppTheme.colors.success,
                                     modifier = Modifier.size(20.dp),
                                 )

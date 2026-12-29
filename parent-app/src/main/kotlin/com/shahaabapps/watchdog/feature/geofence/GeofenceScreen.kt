@@ -4,16 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -26,11 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -40,19 +28,15 @@ import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.childCharacterOf
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.tour.TourScene
-import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.DeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.WhichChildRow
 import com.shahaabapps.watchdog.feature.travel.TravelHistoryViewModel
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
-import com.shahaabapps.watchdog.util.CoordinatesPill
 import com.shahaabapps.watchdog.util.MapStyleViewModel
 import com.shahaabapps.watchdog.util.OpenFreeMap
 import com.shahaabapps.watchdog.util.rememberOpenFreeMapController
@@ -97,6 +81,7 @@ fun GeofenceScreen(
     // The place being added (pin or area), and its sheets.
     val draft = remember { PlaceDraft() }
     var showList by remember { mutableStateOf(false) }
+    var showStyle by remember { mutableStateOf(false) }
     var editingGeofence by remember { mutableStateOf<Geofence?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -283,9 +268,12 @@ fun GeofenceScreen(
                     ?: trail.lastOrNull()?.let { it.latitude to it.longitude }
                 target?.let { runCatching { controller.animateTo(it.first, it.second, 17.0) } }
             },
-            onGoToChild = {
-                childLocation?.let { runCatching { controller.animateTo(it.latitude, it.longitude, 17.5) } }
-            },
+            live = MapLiveTools(
+                above = if (childLocation != null) WHERE_CARD_SPACE else 0.dp,
+                placesLabel = if (placesLoaded) placesButtonDescription(geofences.size) else str(R.string.p_places),
+                onStyle = { showStyle = true },
+                onPlaces = { showList = true },
+            ),
         )
 
         // History playback bar + timeline (bottom)
@@ -330,38 +318,16 @@ fun GeofenceScreen(
                     .fillMaxWidth(),
             )
         } else {
-            // The child's exact position, level with the Places button; a tap opens it in Google Maps.
-            if (!historyMode) {
-                childLocation?.let { loc ->
-                    CoordinatesPill(
-                        loc.latitude, loc.longitude, onMap = false,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(start = Spacing.lg, bottom = bottomLane()),
-                    )
-                }
+            // Under the live map: whose place this is, the exact position and "Find".
+            childLocation?.let { loc ->
+                MapWhereCard(
+                    name = child?.name?.ifBlank { null } ?: str(R.string.p_your_child),
+                    lat = loc.latitude,
+                    lng = loc.longitude,
+                    onFind = { runCatching { controller.animateTo(loc.latitude, loc.longitude, 17.5) } },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(start = Spacing.md, end = Spacing.md, bottom = bottomLane()),
+                )
             }
-            // Places list FAB, named for TalkBack ("Places, 2 saved"), not just "Button".
-            val placesLabel = if (placesLoaded) placesButtonDescription(geofences.size) else str(R.string.p_places)
-            ExtendedFloatingActionButton(
-                onClick = { showList = true },
-                icon = { Icon(Icons.Filled.Place, contentDescription = null) },
-                text = { Text(if (placesLoaded) str(
-                    R.string.p_places_x,
-                    geofences.size,
-                ) else str(R.string.p_places), style = OkType.label) },
-                // White with the page's ink, like the map's other tools.
-                containerColor = AppTheme.colors.card,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = Spacing.lg, bottom = bottomLane())
-                    .tourTarget("map.places")
-                    .clearAndSetSemantics {
-                        contentDescription = placesLabel
-                        role = Role.Button
-                        onClick(label = str(R.string.p_open_places)) { showList = true; true }
-                    },
-            )
         }
 
         SnackbarHost(
@@ -385,6 +351,10 @@ fun GeofenceScreen(
             viewModel.saveArea(name, points, trigger, icon, active)
         },
     )
+
+    if (showStyle) {
+        MapStyleSheet(mapStyle, onPick = { mapStyleViewModel.choose(it); showStyle = false }, onDismiss = { showStyle = false })
+    }
 
     // Places list sheet
     if (showList) {
@@ -426,6 +396,9 @@ fun GeofenceScreen(
         onPickRange = { from, to -> travelVm.setTimeRange(from, to) },
     )
 }
+
+/** Room the card under the live map takes, with the gap above it. */
+private val WHERE_CARD_SPACE = 84.dp
 
 /** The size of another child's pin beside the pin of the child shown. */
 private const val OTHER_PIN_SCALE = 0.8f

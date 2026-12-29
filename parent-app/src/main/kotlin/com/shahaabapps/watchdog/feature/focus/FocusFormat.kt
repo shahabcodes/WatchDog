@@ -2,32 +2,38 @@ package com.shahaabapps.watchdog.feature.focus
 
 import androidx.compose.ui.graphics.Color
 import com.shahaabapps.core.model.FocusWindow
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.ui.AppLook
 import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
 import com.shahaabapps.watchdog.util.HOURS_PER_DAY
 import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
 
 internal val BEDTIME_TINT = Color(0xFF7C6FF0)
 internal val SCHOOL_TINT = Color(0xFF2468EE)
-internal val DAY_LABELS = listOf("M", "T", "W", "T", "F", "S", "S")
-private val DAY_SHORT = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-internal val DAY_NAMES = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-private val WEEKDAYS = setOf(1, 2, 3, 4, 5)
-private val WEEKEND = setOf(6, 7)
+
+/** Monday to Sunday in the app's language: "M", "Mon" and "Monday" in English. */
+private fun dayNames(style: TextStyle): List<String> = DayOfWeek.entries.map { it.getDisplayName(style, AppText.locale()) }
+internal val DAY_LABELS: List<String> get() = dayNames(TextStyle.NARROW)
+private val DAY_SHORT: List<String> get() = dayNames(TextStyle.SHORT)
+internal val DAY_NAMES: List<String> get() = dayNames(TextStyle.FULL)
 
 internal fun clock(minute: Int): String {
     val h = (minute / MINUTES_PER_HOUR) % HOURS_PER_DAY
     val m = minute % MINUTES_PER_HOUR
-    val ampm = if (h < HOURS_PER_HALF_DAY) "AM" else "PM"
+    val ampm = str(if (h < HOURS_PER_HALF_DAY) R.string.time_am else R.string.time_pm)
     val h12 = when {
         h == 0 -> HOURS_PER_HALF_DAY
         h > HOURS_PER_HALF_DAY -> h - HOURS_PER_HALF_DAY
         else -> h
     }
-    return "%d:%02d %s".format(h12, m, ampm)
+    return "%d:%02d %s".format(Locale.US, h12, m, ampm)
 }
 
 /** Minutes a window lasts each day (crossing midnight counts through). Start == end is 0. */
@@ -55,10 +61,11 @@ internal fun switchedOn(window: FocusWindow, defaults: FocusWindow): FocusWindow
     }
 }
 
-internal fun daysSummary(days: Set<Int>): String = when {
+/** [weekend] is the two days chosen in Settings (1 = Monday). */
+internal fun daysSummary(days: Set<Int>, weekend: Set<Int> = AppLook.weekendDays()): String = when {
     days.size == DAYS_PER_WEEK -> str(R.string.p_every_day)
-    days == WEEKDAYS -> str(R.string.p_weekdays)
-    days == WEEKEND -> str(R.string.p_weekends)
+    days == (1..DAYS_PER_WEEK).toSet() - weekend -> str(R.string.p_weekdays)
+    days == weekend -> str(R.string.p_weekends)
     days.isEmpty() -> str(R.string.p_no_days)
     // "M T T" was ambiguous (Tuesday or Thursday?).
     else -> days.sorted().joinToString(", ") { DAY_SHORT[it - 1] }

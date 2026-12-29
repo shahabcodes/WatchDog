@@ -18,7 +18,7 @@ internal fun searchGuide(
         }.lowercase()
         if (words.all { it in haystack }) {
             val step = ch.steps.firstOrNull { s -> words.any { it in s.title.lowercase() || it in s.body.lowercase() } }
-            ch to (step?.let { "Step ${ch.steps.indexOf(it) + 1} · ${it.title}" } ?: ch.tagline)
+            ch to (step?.let { GuideWords.fill("Step {1} · {2}", ch.steps.indexOf(it) + 1, it.title) } ?: ch.tagline)
         } else {
             null
         }

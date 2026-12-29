@@ -267,7 +267,7 @@ class AlertsViewModel @Inject constructor(
             if (saved is AppResult.Success) {
                 runCatching { pendingAppsRepository.remove(childId, request.appPackage) }
                 if (answer(childId, request.id, true, 0L, request.appPackage)) {
-                    _messages.tryEmit("${request.appLabel.ifBlank { "The app" }} is allowed from now on")
+                    _messages.tryEmit(str(R.string.pb_x_is_allowed_from_now_on, request.appLabel.ifBlank { str(R.string.p_the_app) }))
                 }
             } else _messages.tryEmit(FAILED)
         }
@@ -288,7 +288,7 @@ class AlertsViewModel @Inject constructor(
                 // Hours the child added in Shield close the app too: they go with the parent's.
                 phoneHours.remove(childId, request.appPackage)
                 if (answer(childId, request.id, true, 0L, request.appPackage)) {
-                    _messages.tryEmit("${request.appLabel.ifBlank { "The app" }} can be used at any time now")
+                    _messages.tryEmit(str(R.string.pb_x_can_be_used_any_time_now, request.appLabel.ifBlank { str(R.string.p_the_app) }))
                 }
             } else _messages.tryEmit(FAILED)
         }
@@ -308,7 +308,13 @@ class AlertsViewModel @Inject constructor(
                 ?: AppResult.Success(Unit)
             if (saved is AppResult.Success) {
                 if (answer(childId, request.id, true, 0L, request.appPackage)) {
-                    _messages.tryEmit("${childName.value.ifBlank { "Your child" }} can install ${request.appLabel.ifBlank { "the app" }}")
+                    _messages.tryEmit(
+                        str(
+                            R.string.pb_x_can_install_x,
+                            childName.value.ifBlank { str(R.string.p_your_child) },
+                            request.appLabel.ifBlank { str(R.string.pb_the_app) },
+                        ),
+                    )
                 }
             } else _messages.tryEmit(FAILED)
         }

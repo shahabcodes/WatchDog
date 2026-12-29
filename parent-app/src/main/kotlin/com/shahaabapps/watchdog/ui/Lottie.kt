@@ -2,15 +2,20 @@ package com.shahaabapps.watchdog.ui
 
 import android.provider.Settings
 import androidx.annotation.RawRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -45,14 +51,9 @@ import kotlinx.coroutines.delay
  * frame shown when the phone has animations turned off.
  */
 enum class Anim(@RawRes val res: Int, @RawRes val darkRes: Int? = null, val still: Float = 0.5f) {
-    CORGI_WALK(R.raw.anim_corgi_walk),
-    CORGI_SLEEP(R.raw.anim_corgi_sleep),
-    CORGI_BOX(R.raw.anim_corgi_box),
     CAMERA(R.raw.anim_camera),
-    PAW_PIN(R.raw.anim_paw_pin),
     CONFETTI_CHECK(R.raw.anim_confetti_check, still = 1f),
     CHECK(R.raw.anim_check, still = 1f),
-    PAW_LOADER(R.raw.anim_paw_loader, darkRes = R.raw.anim_paw_loader_dark),
 }
 
 /** True when the phone's animations are off (Accessibility › Remove animations). */
@@ -114,12 +115,34 @@ fun AnimatedEmpty(
     modifier: Modifier = Modifier,
     size: Dp = 150.dp,
 ) {
+    EmptyColumn(title, body, modifier) { LottieAnim(anim, Modifier.size(size)) }
+}
+
+/** An empty state in Okiddo's own look: an icon on a soft round tile over a title and a short explanation. */
+@Composable
+fun IconEmpty(icon: ImageVector, title: String, body: String?, modifier: Modifier = Modifier) {
+    EmptyColumn(title, body, modifier) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .padding(vertical = Spacing.md)
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(AppTheme.colors.accent.copy(alpha = 0.12f)),
+        ) {
+            Icon(icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(44.dp))
+        }
+    }
+}
+
+@Composable
+private fun EmptyColumn(title: String, body: String?, modifier: Modifier, picture: @Composable () -> Unit) {
     Column(
         modifier = modifier.fillMaxWidth().padding(vertical = Spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
-        LottieAnim(anim, Modifier.size(size))
+        picture()
         Text(title, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         if (body != null) {
             Text(
@@ -132,7 +155,7 @@ fun AnimatedEmpty(
     }
 }
 
-/** Watch Dog's loading view: the paw loader over an optional label. */
+/** The loading view: a quiet ring over an optional label. */
 @Composable
 fun PawLoading(label: String?, modifier: Modifier = Modifier) {
     Column(
@@ -140,7 +163,12 @@ fun PawLoading(label: String?, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        LottieAnim(Anim.PAW_LOADER, Modifier.size(72.dp))
+        CircularProgressIndicator(
+            color = AppTheme.colors.accent,
+            trackColor = AppTheme.colors.accent.copy(alpha = 0.14f),
+            strokeWidth = 4.dp,
+            modifier = Modifier.padding(Spacing.sm).size(40.dp),
+        )
         if (label != null) {
             Text(label, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
         }
@@ -149,14 +177,9 @@ fun PawLoading(label: String?, modifier: Modifier = Modifier) {
 
 /** Who made each animation (attribution is optional under the licence, but kind). */
 private val ANIM_CREDITS = listOf(
-    "Cute Doggie" to "XAV",
-    "Puppy sleeping" to "Tushar",
-    "Cute Dog" to "Vitra",
     "Digital Camera" to "Mustafizur Rahman",
-    "Dog pet map location marker" to "Yohan",
     "Action completed with confetti" to "Mio EN",
     "Check Mark - Success" to "Travis Gregory",
-    "Paw Loader" to "Sebastian Pallero Oría",
 )
 
 private const val LOTTIE_LICENSE = "Lottie Simple License (FL 9.13.21)\n" +

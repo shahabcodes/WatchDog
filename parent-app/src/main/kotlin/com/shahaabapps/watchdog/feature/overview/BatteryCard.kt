@@ -73,7 +73,7 @@ internal fun batteryInsights(
             val from = hourly[i].percent
             val to = hourly[j].percent
             if (to - from >= MIN_CHARGE_RISE_PERCENT) {
-                out += BatteryInsight(true, "On charge ${t(hourly[i].atMillis)}–${t(hourly[j].atMillis)} · $from% → $to%")
+                out += BatteryInsight(true, str(R.string.pa_on_charge, t(hourly[i].atMillis), t(hourly[j].atMillis), from, to))
             }
             i = j
         } else {
@@ -90,7 +90,7 @@ internal fun batteryInsights(
         if (d > maxDrop) { maxDrop = d; a = hourly[k]; b = hourly[k + 1] }
     }
     if (maxDrop >= MIN_HEAVY_USE_DROP_PERCENT && a != null && b != null) {
-        out += BatteryInsight(false, "Heaviest use ${t(a.atMillis)}–${t(b.atMillis)} · −$maxDrop%")
+        out += BatteryInsight(false, str(R.string.pa_heaviest_use, t(a.atMillis), t(b.atMillis), maxDrop))
     }
     return out
 }
@@ -109,8 +109,8 @@ internal fun batteryReadings(hourly: List<BatterySample>): List<Pair<String, Bat
     val step = ((hourly.size - 1) / (SPACED_READINGS - 1)).coerceAtLeast(1)
     val spaced = (0 until hourly.size step step).map { hourly[it] }.take(SPACED_READINGS - 1) + hourly.last()
     return buildList {
-        add("Highest" to high)
-        if (low != high) add("Lowest" to low)
+        add(str(R.string.pa_highest) to high)
+        if (low != high) add(str(R.string.pa_lowest) to low)
         spaced.distinct().forEach { add("" to it) }
     }
 }
@@ -134,7 +134,7 @@ internal fun BatteryCard(
     val status = when {
         charging && percent >= 100 -> str(R.string.p_charged)
         charging -> str(R.string.p_charging)
-        drainPerHour > 0.5 -> "Draining about ${drainPerHour.roundToInt()}%/hr"
+        drainPerHour > 0.5 -> str(R.string.pa_draining_about_x_hr, drainPerHour.roundToInt())
         percent > 0 -> str(R.string.p_on_battery)
         else -> str(R.string.p_no_recent_reading)
     }
@@ -185,8 +185,10 @@ internal fun BatteryCard(
             stats?.takeIf { it.lastChargeEndMillis > 0 }?.let { s ->
                 val gained = (s.lastChargeToPercent - s.lastChargeFromPercent).coerceAtLeast(0)
                 Text(
-                    "Last charged ${relativeTime(s.lastChargeEndMillis)} · +$gained% (${s.lastChargeFromPercent}% → " +
-                        "${s.lastChargeToPercent}%)",
+                    str(
+                        R.string.pa_last_charged,
+                        relativeTime(s.lastChargeEndMillis), gained, s.lastChargeFromPercent, s.lastChargeToPercent,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                 )
@@ -212,7 +214,10 @@ internal fun BatteryCard(
             // Hourly chart is always visible; the per-hour list is expand-only.
             stats?.hourly?.takeIf { it.isNotEmpty() }?.let { hourly ->
                 Text(
-                    "Battery level over the last ${hourly.size} ${if (hourly.size == 1) "hour" else "hours"}",
+                    str(
+                        if (hourly.size == 1) R.string.pa_battery_level_last_hour else R.string.pa_battery_level_last_hours,
+                        hourly.size,
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = AppTheme.colors.accent,
@@ -260,7 +265,7 @@ internal fun BatteryCard(
                         color = AppTheme.colors.secondaryLabel,
                     )
                     Text(
-                        "now (${hourly.last().percent}%)",
+                        str(R.string.pa_now_x, hourly.last().percent),
                         style = MaterialTheme.typography.labelSmall,
                         color = AppTheme.colors.secondaryLabel,
                     )

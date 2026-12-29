@@ -41,10 +41,12 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.focus.daysSummary
 import com.shahaabapps.watchdog.feature.home.PickButton
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.fullRows
+import com.shahaabapps.watchdog.ui.AppLook
 
 /**
  * Quick setup: four questions, already answered for the child's age, or the same
@@ -100,7 +102,13 @@ fun QuickSetupSheet(
                     }
                 }
                 Question(OkIcons.Clock, str(R.string.p_how_long_a_day_for_each_video_and)) {
-                    val labels = LIMIT_CHOICES.map { if (it < HOUR) "$it min" else if (it == HOUR) "1 hour" else "${it / HOUR} hours" }
+                    val labels = LIMIT_CHOICES.map {
+                        when {
+                            it < HOUR -> str(R.string.pa_x_min, it)
+                            it == HOUR -> str(R.string.pa_t_1_hour)
+                            else -> str(R.string.pa_x_hours, it / HOUR)
+                        }
+                    }
                     Choices(labels + str(
                         R.string.p_no_limit,
                     ), if (limit == null) LIMIT_CHOICES.size else LIMIT_CHOICES.indexOf(limit), perRow = 2) {
@@ -121,8 +129,8 @@ fun QuickSetupSheet(
                     )
                 }
                 Question(OkIcons.Sun, str(R.string.p_close_apps_during_school)) {
-                    Choices(listOf("Yes", "No"), if (school) 0 else 1, perRow = 2) { school = it == 0 }
-                    if (school) Note(str(R.string.p_weekdays_8_am_to_3_pm_change_the))
+                    Choices(listOf(str(R.string.pa_yes), str(R.string.p_no)), if (school) 0 else 1, perRow = 2) { school = it == 0 }
+                    if (school) Note(str(R.string.p_weekdays_8_am_to_3_pm_change_the, daysSummary(AppLook.schoolDays())))
                 }
             } else {
                 Note(

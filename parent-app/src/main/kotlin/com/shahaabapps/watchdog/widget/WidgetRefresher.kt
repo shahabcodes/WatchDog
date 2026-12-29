@@ -17,6 +17,8 @@ import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.ChildLocation
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.BellLog
 import com.shahaabapps.watchdog.util.DAY_MS
@@ -119,7 +121,7 @@ object WidgetRefresher {
         val requests = ArrayList<WidgetRequest>()
         for (child in linked) {
             val id = child.childId
-            val name = child.profile.name.ifBlank { "Child" }
+            val name = child.profile.name.ifBlank { str(R.string.p_child) }
             val location = d.device().observeLocation(id)
                 .firstOrNull()
                 ?.takeIf { it.timestampMillis > 0 }

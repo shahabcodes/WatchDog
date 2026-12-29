@@ -230,7 +230,7 @@ private fun RuleBoxes(
         )
         RuleBoxKind.REMOVE -> ConfirmDialog(
             title = str(R.string.p_remove_rule_2),
-            message = "This clears the limit and schedule for ${label.ifBlank { "this app" }}.",
+            message = str(R.string.pa_this_clears_the_limit_and_schedule, label.ifBlank { str(R.string.pa_this_app) }),
             confirmText = str(R.string.p_remove),
             onConfirm = { close(); actions.onRemove(page) },
             onDismiss = close,

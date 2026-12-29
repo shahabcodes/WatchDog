@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.quicksetup
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.model.IsoDays
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 
@@ -89,7 +90,8 @@ data class QuickPlan(val rules: List<AppRule>, val focus: FocusSettings?, val as
 /**
  * The writes for [answers]. A time a day goes to each video and game app that has
  * no rule yet; an app with a rule keeps it. Bedtime and school are only turned on,
- * never off: "No bedtime" and "No" leave them as they are.
+ * never off: "No bedtime" and "No" leave them as they are. School is on
+ * [schoolDays], the days that are not the weekend chosen in Settings.
  */
 fun quickPlan(
     answers: QuickAnswers,
@@ -97,6 +99,7 @@ fun quickPlan(
     rules: List<AppRule>,
     focus: FocusSettings,
     nowMillis: Long,
+    schoolDays: Set<Int> = IsoDays.WEEKDAYS,
 ): QuickPlan {
     val ruled = rules.map { it.packageName }.toSet()
     val limits = answers.limitMinutes?.let { minutes ->
@@ -106,7 +109,7 @@ fun quickPlan(
     }.orEmpty()
     var next = focus
     answers.bedtimeStart?.let { next = next.copy(bedtime = next.bedtime.copy(enabled = true, startMinute = it)) }
-    if (answers.school) next = next.copy(school = next.school.copy(enabled = true))
+    if (answers.school) next = next.copy(school = next.school.copy(enabled = true, days = schoolDays))
     return QuickPlan(rules = limits, focus = next.takeIf { it != focus }, askBeforeNewApps = answers.askBeforeNewApps)
 }
 

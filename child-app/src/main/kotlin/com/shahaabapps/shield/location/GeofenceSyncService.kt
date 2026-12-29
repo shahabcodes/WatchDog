@@ -268,9 +268,9 @@ class GeofenceSyncService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification: Notification = Notification.Builder(this, channelId)
-            .setContentTitle(SUPERVISED_TITLE)
-            .setContentText(SUPERVISED_TEXT)
-            .setStyle(Notification.BigTextStyle().bigText(SUPERVISED_DETAIL))
+            .setContentTitle(str(R.string.kc_this_phone_is_supervised))
+            .setContentText(str(R.string.kc_a_parent_can_see_location_and_app_use))
+            .setStyle(Notification.BigTextStyle().bigText(str(R.string.kc_supervised_detail)))
             .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(open)
             .setOngoing(true)
@@ -315,11 +315,6 @@ class GeofenceSyncService : Service() {
         /** A stop this soon after a task left recents counts as "swiped away". */
         private const val SWIPE_STOP_WINDOW_MS = 10_000L
         private const val NOTIFICATION_ID = 42
-
-        const val SUPERVISED_TITLE = "This phone is supervised"
-        const val SUPERVISED_TEXT = "A parent can see its location and app use"
-        const val SUPERVISED_DETAIL = "A parent can see this phone's location, which apps are used and for how long, " +
-            "and can block apps, set limits and ask for a picture of the screen. Open Okiddo Kids to see your rules."
 
         // Presence heartbeat interval.
         private const val HEARTBEAT_MS = 2 * 60_000L

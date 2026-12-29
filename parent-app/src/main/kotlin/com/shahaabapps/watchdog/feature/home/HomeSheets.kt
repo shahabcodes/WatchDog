@@ -55,9 +55,9 @@ import java.time.ZonedDateTime
 internal fun whoLabel(chosen: Set<String>, kids: List<HomeKid>): String {
     val names = kids.filter { it.key in chosen }.map { it.name }
     return when {
-        kids.size > 1 && names.size == kids.size -> "everyone"
-        names.size == 2 -> "${names[0]} and ${names[1]}"
-        names.size > 2 -> "${names.size} children"
+        kids.size > 1 && names.size == kids.size -> str(R.string.pb_everyone)
+        names.size == 2 -> str(R.string.family_x_and_y, names[0], names[1])
+        names.size > 2 -> str(R.string.pb_x_children, names.size)
         else -> names.firstOrNull().orEmpty()
     }
 }
@@ -165,9 +165,9 @@ internal fun SeeScreenSheet(kids: List<HomeKid>, onDismiss: () -> Unit, onSee: (
 
 /** How long Close apps can last. */
 internal enum class CloseFor(val label: String, val minutes: Int) {
-    HALF_HOUR("30 min", HOUR_MINUTES / 2),
-    HOUR("1 hour", HOUR_MINUTES),
-    TWO_HOURS("2 hours", 2 * HOUR_MINUTES),
+    HALF_HOUR(str(R.string.pb_x_min, HOUR_MINUTES / 2), HOUR_MINUTES / 2),
+    HOUR(str(R.string.pb_1_hour), HOUR_MINUTES),
+    TWO_HOURS(str(R.string.pb_2_hours), 2 * HOUR_MINUTES),
     MORNING(str(R.string.p_until_morning), 0),
 }
 
@@ -244,7 +244,8 @@ internal fun CloseAppsSheet(
 /** What Close apps says under its choices; with several devices it says that all of them close. */
 internal fun closeNote(devices: Int): String {
     val where = if (devices > 1) str(R.string.p_it_closes_the_apps_on_every_device) else ""
-    return "${where}Calls and messages keep working. It needs the newest Okiddo Kids on their ${if (devices > 1) "devices" else "phone"}."
+    val rest = if (devices > 1) str(R.string.pb_calls_keep_working_devices) else str(R.string.pb_calls_keep_working_phone)
+    return where + rest
 }
 
 /** The amounts Give time offers in one tap. */
@@ -331,7 +332,7 @@ internal fun GiveTimeSheet(
         SheetLabel(str(R.string.p_how_long))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GIVE_MINUTES.forEach { m ->
-                val label = if (m == HOUR_MINUTES) "1 hour" else "$m min"
+                val label = if (m == HOUR_MINUTES) str(R.string.pb_1_hour) else str(R.string.pb_x_min, m)
                 PickButton(label, selected = minutes == m, onClick = { minutes = m }, modifier = Modifier.weight(1f))
             }
         }

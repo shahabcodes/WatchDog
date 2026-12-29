@@ -34,7 +34,12 @@ private const val FADED_ALPHA = 0.55f
 private val DefaultPinColor = Color(0xFF3B6FF6)
 
 /** Name tag text colour. */
-private val TagTextColor = Color(0xFF1C1C1E)
+private val TagTextColor = Color.White
+private val TagFill = Color(0xFF14213D)
+private val RingBlue = Color(0xFF2468EE)
+
+/** The white gap between the blue ring and the face, as a share of the radius. */
+private const val RING_GAP = 0.93f
 
 /** How far the drop shadow sits below the disc, as a share of the radius. */
 private const val SHADOW_DROP = 0.18f
@@ -112,10 +117,11 @@ private fun DrawScope.drawPinInitial(initial: String, o: Offset, r: Float, alpha
     canvas.drawText(initial, o.x, o.y - (initialPaint.descent() + initialPaint.ascent()) / 2f, initialPaint)
 }
 
-/** Soft drop shadow, white ring, gradient disc. */
+/** Soft drop shadow, a blue ring, a thin white gap, then the gradient disc. */
 private fun DrawScope.drawPinDisc(o: Offset, r: Float, colors: List<Color>, alpha: Float) {
     drawCircle(color = Color.Black.copy(alpha = 0.18f * alpha), radius = r, center = Offset(o.x, o.y + r * SHADOW_DROP))
-    drawCircle(color = Color.White.copy(alpha = alpha), radius = r, center = o)
+    drawCircle(color = RingBlue.copy(alpha = alpha), radius = r, center = o)
+    drawCircle(color = Color.White.copy(alpha = alpha), radius = r * RING_GAP, center = o)
     drawCircle(
         brush = Brush.linearGradient(
             colors,
@@ -128,7 +134,7 @@ private fun DrawScope.drawPinDisc(o: Offset, r: Float, colors: List<Color>, alph
     )
 }
 
-/** A white pill with [name] in it, centred horizontally on [topCenter]. */
+/** A navy pill with [name] in white, centred horizontally on [topCenter]. */
 private fun DrawScope.drawNameTag(name: String, topCenter: Offset, labelTextPx: Float, alpha: Float) {
     val labelPaint = Paint().apply {
         color = TagTextColor.copy(alpha = alpha).toArgb()
@@ -149,7 +155,7 @@ private fun DrawScope.drawNameTag(name: String, topCenter: Offset, labelTextPx: 
         cornerRadius = CornerRadius(boxH / 2f),
     )
     drawRoundRect(
-        color = Color.White.copy(alpha = alpha),
+        color = TagFill.copy(alpha = alpha),
         topLeft = Offset(topCenter.x - textW / 2f - padX, top),
         size = Size(textW + padX * 2f, boxH),
         cornerRadius = CornerRadius(boxH / 2f),

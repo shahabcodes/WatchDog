@@ -71,7 +71,12 @@ internal fun AskCard(
                         .background(MaterialTheme.colorScheme.onSurface)
                         .padding(start = 11.dp, end = 7.dp),
                 ) {
-                    Text("$more more", fontSize = 14.5.sp, fontWeight = FontWeightBold, color = MaterialTheme.colorScheme.surface)
+                    Text(
+                        str(R.string.pb_x_more, more),
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeightBold,
+                        color = MaterialTheme.colorScheme.surface,
+                    )
                     Icon(OkIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(15.dp))
                 }
             }
@@ -99,7 +104,8 @@ internal fun firstGap(kids: List<HomeKid>, live: Map<String, HomeLive>): DeviceG
     }
 
 /** Whose device a gap is on: "Leo's phone", or "Leo's Pixel 7a" when Leo has several. */
-internal fun gapWhose(gap: DeviceGap): String = "${gap.kidName}'s ${gap.phoneLabel ?: "phone"}"
+internal fun gapWhose(gap: DeviceGap): String =
+    if (gap.phoneLabel == null) str(R.string.p_x_s_phone, gap.kidName) else str(R.string.pb_x_s_x, gap.kidName, gap.phoneLabel)
 
 /** A protection that is off on a child's device ([whose]: "Leo's phone"), and the way to its fix. */
 @Composable

@@ -115,8 +115,7 @@ fun MfaScreen(
                 MfaStep.VERIFY_EMAIL -> {
                     Text(str(R.string.p_verify_your_email_first), style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
                     Text(
-                        "Two-factor needs a verified email. We'll send a link to ${state.email.ifBlank { "your email" }} — tap it, then " +
-                            "come back and press \"I've verified\".",
+                        str(R.string.pa_two_factor_needs_a_verified_email, state.email.ifBlank { str(R.string.pa_your_email) }),
                         style = OkType.body,
                         color = AppTheme.colors.secondaryLabel,
                     )
@@ -247,8 +246,8 @@ fun MfaScreen(
                         TextLink(str(R.string.p_share_save)) {
                             val send = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "Okiddo backup codes")
-                                putExtra(Intent.EXTRA_TEXT, "Okiddo two-factor backup codes (each works once):\n\n$allCodes")
+                                putExtra(Intent.EXTRA_SUBJECT, str(R.string.pa_okiddo_backup_codes))
+                                putExtra(Intent.EXTRA_TEXT, str(R.string.pa_okiddo_two_factor_backup_codes) + "\n\n$allCodes")
                             }
                             context.startActivity(Intent.createChooser(send, str(R.string.p_save_backup_codes)))
                         }

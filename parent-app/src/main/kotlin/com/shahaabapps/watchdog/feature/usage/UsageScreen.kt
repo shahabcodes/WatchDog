@@ -187,7 +187,7 @@ private fun ruleNotices(viewModel: UsageViewModel, snackbarHostState: SnackbarHo
             } else {
                 val result = snackbarHostState.showSnackbar(
                     message = notice.message,
-                    actionLabel = if (notice.undo != null) "Undo" else null,
+                    actionLabel = if (notice.undo != null) str(R.string.p_undo) else null,
                     withDismissAction = notice.undo == null,
                     duration = SnackbarDuration.Short,
                 )

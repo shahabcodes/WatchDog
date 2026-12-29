@@ -247,8 +247,7 @@ class MfaViewModel @Inject constructor(
                 it.copy(
                     busy = false, step = MfaStep.OVERVIEW, password = "", code = "",
                     info = if (afterEnroll) str(R.string.p_two_factor_authentication_is_on) else null,
-                    error = "Couldn't create backup codes (${r.error.message ?: "network error"}). Tap \"Get new backup codes\" to try " +
-                        "again.",
+                    error = str(R.string.pa_couldnt_create_backup_codes, r.error.message ?: str(R.string.pa_network_error)),
                 )
             }
         }

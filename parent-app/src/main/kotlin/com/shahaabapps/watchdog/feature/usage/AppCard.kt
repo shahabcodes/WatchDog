@@ -101,7 +101,7 @@ internal fun AppCard(
                 switchReady -> CupertinoSwitch(
                     checked = !row.blocked,
                     onCheckedChange = onSetOpen,
-                    modifier = Modifier.padding(start = Spacing.sm).semantics { contentDescription = "$name open" },
+                    modifier = Modifier.padding(start = Spacing.sm).semantics { contentDescription = str(R.string.pa_x_open, name) },
                 )
             }
         }

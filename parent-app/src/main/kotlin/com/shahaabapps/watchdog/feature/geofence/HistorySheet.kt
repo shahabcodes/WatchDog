@@ -266,7 +266,7 @@ internal fun HistorySheet(
                 val near = nearPlaceName(stops, playbackTime(startMs, progress.value, rangeMs))
                 if (near != null) {
                     Text(
-                        "near $near",
+                        str(R.string.pb_near_x, near),
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.secondaryLabel,
                         modifier = Modifier.padding(top = 6.dp),

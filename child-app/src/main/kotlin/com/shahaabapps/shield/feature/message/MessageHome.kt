@@ -1,5 +1,6 @@
 package com.shahaabapps.shield.feature.message
 
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,7 +48,9 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.location.LocationSyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -91,6 +94,7 @@ enum class Sent { OK, HELP_OK, FAILED }
 
 @HiltViewModel
 class MessageHomeViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     authRepository: AuthRepository,
     private val messages: MessageRepository,
 ) : ViewModel() {
@@ -106,6 +110,8 @@ class MessageHomeViewModel @Inject constructor(
         val id = childId ?: return
         if (_busy.value) return
         _busy.value = true
+        // A call for help also sends where the phone is now, so parents don't see an old place.
+        if (kind == HomeMessageKind.HELP) runCatching { LocationSyncWorker.sendNow(context) }
         viewModelScope.launch {
             _sent.value = when (messages.send(id, kind)) {
                 is AppResult.Success -> if (kind == HomeMessageKind.HELP) Sent.HELP_OK else Sent.OK

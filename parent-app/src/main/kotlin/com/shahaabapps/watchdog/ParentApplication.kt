@@ -7,6 +7,7 @@ import com.shahaabapps.core.firebase.AppCheckSetup
 import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
+import com.shahaabapps.watchdog.ui.AppLook
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -17,6 +18,7 @@ class ParentApplication : Application() {
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         AppText.install(this)
+        AppLook.load(this)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

@@ -99,7 +99,7 @@ fun OverviewScreen(
     // child list, not a made-up "Child" that read as a different, broken phone.
     val childName = state.childName
         .ifBlank { childNames.firstOrNull { it.first == selectedId }?.second.orEmpty() }
-        .ifBlank { "Child" }
+        .ifBlank { str(R.string.p_child) }
     // NOTE: childLocation / currentPlace are collected inside the hero item (not here)
     // so a GPS fix only recomposes the hero, not the whole dashboard.
     val weekly by viewModel.weekly.collectAsStateWithLifecycle()
@@ -389,7 +389,7 @@ fun OverviewScreen(
 /** The cover's last line: whether the phone is reachable, and its battery. */
 private fun coverStatus(state: OverviewUiState): String = when {
     state.loading -> ""
-    state.online -> "Online · ${state.batteryPercent}%"
+    state.online -> str(R.string.pa_online_x, state.batteryPercent)
     state.lastSeenMillis > 0 -> str(R.string.p_offline_seen_x, relativeTime(state.lastSeenMillis))
     else -> str(R.string.p_offline)
 }

@@ -3,6 +3,7 @@ package com.shahaabapps.core.ui.text
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
+import androidx.annotation.RawRes
 import androidx.annotation.StringRes
 import java.util.Locale
 
@@ -58,6 +59,16 @@ object AppText {
     fun refresh() {
         localized = app?.let(::wrap)
     }
+
+    /** The phone's own locale, whatever language the app is shown in: its region decides things like the weekend. */
+    fun regionLocale(): Locale = app?.resources?.configuration?.locales?.get(0) ?: Locale.getDefault()
+
+    /** The locale the app's words are in: for day and month names. */
+    fun locale(): Locale = localized?.resources?.configuration?.locales?.get(0) ?: Locale.ENGLISH
+
+    /** A raw resource as text, or null where there are no resources (plain unit tests). */
+    fun rawText(@RawRes id: Int): String? =
+        runCatching { app?.resources?.openRawResource(id)?.bufferedReader()?.use { it.readText() } }.getOrNull()
 
     @Suppress("SpreadOperator")
     internal fun get(@StringRes id: Int, args: Array<out Any?>): String {

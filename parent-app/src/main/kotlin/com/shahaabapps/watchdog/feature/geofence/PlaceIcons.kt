@@ -42,19 +42,19 @@ object PlaceIcons {
      * sheet's icon row both use this list, so they always offer the same types.
      */
     val names: List<Pair<String, String>> = listOf(
-        "home" to "Home",
-        "school" to "School",
-        "work" to "Work",
-        "mosque" to "Mosque",
-        "gym" to "Gym",
-        "park" to "Park",
-        "shop" to "Shop",
-        "food" to "Restaurant",
-        "hospital" to "Hospital",
-        "airport" to "Airport",
-        "metro" to "Metro",
+        "home" to str(R.string.pb_place_home),
+        "school" to str(R.string.pb_place_school),
+        "work" to str(R.string.pb_place_work),
+        "mosque" to str(R.string.pb_place_mosque),
+        "gym" to str(R.string.pb_place_gym),
+        "park" to str(R.string.pb_place_park),
+        "shop" to str(R.string.pb_place_shop),
+        "food" to str(R.string.pb_place_restaurant),
+        "hospital" to str(R.string.pb_place_hospital),
+        "airport" to str(R.string.pb_place_airport),
+        "metro" to str(R.string.pb_place_metro),
         "friends" to str(R.string.p_friends_house),
-        "place" to "Other",
+        "place" to str(R.string.p_other),
     )
 
     private val byKey = options.toMap()

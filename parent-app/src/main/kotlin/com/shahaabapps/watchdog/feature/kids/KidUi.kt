@@ -101,7 +101,7 @@ private fun ChoiceRow(
 
 /** What a child's devices are today, under their name: "Pixel 7a now", "2 devices now". */
 internal fun KidView.describe(): String =
-    if (merged) str(R.string.p_x_devices_now, phones.size) else "${phoneLabel(phones.first(), phones)} now"
+    if (merged) str(R.string.p_x_devices_now, phones.size) else str(R.string.pb_x_now, phoneLabel(phones.first(), phones))
 
 /** The heading of the join sheet: "Do both belong to Leo?" for two, "Do they all belong to Leo?" for more. */
 internal fun joinTitle(chosen: Int, name: String): String = when {
@@ -115,8 +115,7 @@ internal fun joinTitle(chosen: Int, name: String): String = when {
 internal fun joinNote(preview: MergePreview?): String = when {
     preview == null -> str(R.string.p_checking_what_changes)
     preview.rulesChanged == 0 && preview.placesChanged == 0 -> str(R.string.p_the_other_devices_rules_and_places)
-    else -> "On the other devices, ${count(preview.rulesChanged, "app rule")} and ${count(preview.placesChanged, "place")} " +
-        "are replaced. Bedtime, school and app installs are copied too."
+    else -> str(R.string.pb_on_the_other_devices_x_and_x, rulesCount(preview.rulesChanged), placesCount(preview.placesChanged))
 }
 
 /**
@@ -242,7 +241,9 @@ private fun KeepButton(label: String, selected: Boolean, modifier: Modifier = Mo
     }
 }
 
-private fun count(n: Int, what: String) = if (n == 1) "1 $what" else "$n ${what}s"
+private fun rulesCount(n: Int) = if (n == 1) str(R.string.pb_1_app_rule) else str(R.string.pb_x_app_rules, n)
+
+private fun placesCount(n: Int) = if (n == 1) str(R.string.pb_1_place) else str(R.string.pb_x_places, n)
 
 /** After pairing: is the new device a new child, or another device of one already here? */
 @Composable
@@ -341,7 +342,7 @@ fun PhoneLine(label: String, online: Boolean, modifier: Modifier = Modifier) {
         Icon(Icons.Filled.PhoneAndroid, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(16.dp))
         Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 6.dp))
         Text(
-            if (online) "  · Online" else "  · Offline",
+            "  · " + if (online) str(R.string.p_online) else str(R.string.p_offline),
             style = MaterialTheme.typography.bodySmall,
             color = if (online) AppTheme.colors.success else AppTheme.colors.secondaryLabel,
         )

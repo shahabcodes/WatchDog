@@ -49,6 +49,7 @@ import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -62,8 +63,7 @@ import com.shahaabapps.watchdog.feature.kids.WhichChildRow
 import com.shahaabapps.watchdog.feature.overview.PendingAsksViewModel
 import com.shahaabapps.watchdog.feature.usage.RuleChip
 import com.shahaabapps.watchdog.messaging.AskText
-import com.shahaabapps.watchdog.ui.Anim
-import com.shahaabapps.watchdog.ui.AnimatedEmpty
+import com.shahaabapps.watchdog.ui.IconEmpty
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -124,7 +124,7 @@ private fun AlertsScreenContent(
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
             val result = snackbar.showSnackbar(
-                "Told ${name.ifBlank { "your child" }} not now",
+                str(R.string.pb_told_x_not_now, name.ifBlank { str(R.string.pb_your_child) }),
                 actionLabel = str(R.string.p_undo),
                 duration = SnackbarDuration.Short,
             )
@@ -249,9 +249,13 @@ private fun AlertsScreenContent(
                     // The walk-through points at the newest group of history. "Clear all"
                     // sits on that group's label, away from the header's ? button.
                     val onClear = { confirmClear = true }
-                    grouped[true]?.let { todayRows ->
-                        item { SectionLabel(str(R.string.p_today), onClear) }
-                        item { FeedCard(todayRows, icons, Modifier.tourTarget("alerts.history")) }
+                    // Today is split by time of day, newest part first.
+                    val parts = grouped[true]?.let { groupByDayPart(it) { row -> row.atMillis } }.orEmpty()
+                    parts.forEachIndexed { i, (part, rows) ->
+                        item(key = "part-${part.name}") { SectionLabel(part.label, if (i == 0) onClear else null) }
+                        item(key = "rows-${part.name}") {
+                            FeedCard(rows, icons, if (i == 0) Modifier.tourTarget("alerts.history") else Modifier)
+                        }
                     }
                     grouped[false]?.let { earlier ->
                         val first = grouped[true] == null
@@ -301,9 +305,8 @@ private fun SectionLabel(text: String, onClear: (() -> Unit)? = null) {
 /** "Clear all" wipes the history for every parent, with no way back: ask first. */
 @Composable
 private fun ClearHistoryDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    val whose = if (name.isBlank()) "your child's" else "$name's"
     ConfirmDialog(
-        title = str(R.string.p_clear_x_history, whose),
+        title = if (name.isBlank()) str(R.string.pb_clear_your_childs_history) else str(R.string.pb_clear_x_s_history, name),
         message = str(R.string.p_place_alerts_answered_asks_and),
         confirmText = str(R.string.p_clear),
         onConfirm = onConfirm,
@@ -313,14 +316,14 @@ private fun ClearHistoryDialog(name: String, onConfirm: () -> Unit, onDismiss: (
 
 @Composable
 private fun EmptyAlerts(name: String) {
-    val who = name.ifBlank { "your child" }
+    val who = name.ifBlank { str(R.string.p_your_child) }
     Surface(
         shape = RoundedCornerShape(26.dp),
         color = AppTheme.colors.card,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        AnimatedEmpty(
-            anim = Anim.CORGI_SLEEP,
+        IconEmpty(
+            icon = OkIcons.Stars,
             title = str(R.string.p_all_quiet),
             body = str(R.string.p_nothing_for_x_yet_youll_see_here, who, who),
             modifier = Modifier.padding(20.dp),

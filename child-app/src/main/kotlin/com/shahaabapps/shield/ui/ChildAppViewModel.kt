@@ -111,7 +111,7 @@ class ChildAppViewModel @Inject constructor(
                 when {
                     uid != null -> childRepository.observeChild(uid)
                         .map { child -> mapChildState(uid, child) }
-                        .catch { emit(ChildAppState.Error("Couldn't load your profile. Retry.")) }
+                        .catch { emit(ChildAppState.Error(str(R.string.kc_couldnt_load_profile))) }
                     error != null -> flowOf(ChildAppState.Error(error))
                     else -> flowOf(ChildAppState.Loading)
                 }

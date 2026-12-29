@@ -78,7 +78,7 @@ internal fun relativeTime(millis: Long, nowMillis: Long = System.currentTimeMill
     if (millis <= 0) return ""
     val mins = (nowMillis - millis) / MINUTE_MS
     return when {
-        mins < 1 -> "just now"
+        mins < 1 -> str(R.string.pa_just_now)
         mins < MINUTES_PER_HOUR -> str(R.string.p_x_m_ago, mins)
         mins < MINUTES_PER_DAY -> str(R.string.p_x_h_ago_2, mins / MINUTES_PER_HOUR)
         else -> str(R.string.p_x_d_ago_2, mins / MINUTES_PER_DAY)

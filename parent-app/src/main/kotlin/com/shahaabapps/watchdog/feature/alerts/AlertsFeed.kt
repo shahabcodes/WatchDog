@@ -132,18 +132,35 @@ internal fun approvedText(
 ): String {
     val who = childName.ifBlank { str(R.string.p_your_child) }
     val what = request.appLabel.ifBlank { null }
-    val until = if (grantUntilMillis > 0) {
-        val mins = ((grantUntilMillis - nowMillis + MINUTE_MS / 2) / MINUTE_MS).toInt()
-        if (mins in 1..MAX_DURATION_GRANT_MINUTES) "for ${AskText.duration(mins)}"
-        else "until " + Instant.ofEpochMilli(grantUntilMillis).atZone(zone)
-            .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+    val mins = if (grantUntilMillis > 0) ((grantUntilMillis - nowMillis + MINUTE_MS / 2) / MINUTE_MS).toInt() else 0
+    // A short grant reads "for 30 min"; a longer one "until 9:00 PM".
+    val length = if (mins in 1..MAX_DURATION_GRANT_MINUTES) AskText.duration(mins) else null
+    val clock = if (grantUntilMillis > 0 && length == null) {
+        Instant.ofEpochMilli(grantUntilMillis).atZone(zone).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
     } else null
     return when {
-        request.kind == RequestKind.EXTEND_BEDTIME ->
-            str(R.string.p_approved_x_can_stay_up, who) + (until?.let { " $it" } ?: " later")
-        what != null -> str(R.string.p_approved_x_can_use_x, who, what) + (until?.let { " $it" } ?: "")
-        else -> str(R.string.p_approved_for_x, who) + (until?.let { " $it" } ?: "")
+        request.kind == RequestKind.EXTEND_BEDTIME -> approvedStayUp(who, length, clock)
+        what != null -> approvedUse(who, what, length, clock)
+        else -> approvedFor(who, length, clock)
     }
+}
+
+private fun approvedStayUp(who: String, length: String?, clock: String?): String = when {
+    length != null -> str(R.string.pb_approved_x_can_stay_up_for_x, who, length)
+    clock != null -> str(R.string.pb_approved_x_can_stay_up_until_x, who, clock)
+    else -> str(R.string.pb_approved_x_can_stay_up_later, who)
+}
+
+private fun approvedUse(who: String, what: String, length: String?, clock: String?): String = when {
+    length != null -> str(R.string.pb_approved_x_can_use_x_for_x, who, what, length)
+    clock != null -> str(R.string.pb_approved_x_can_use_x_until_x, who, what, clock)
+    else -> str(R.string.p_approved_x_can_use_x, who, what)
+}
+
+private fun approvedFor(who: String, length: String?, clock: String?): String = when {
+    length != null -> str(R.string.pb_approved_for_x_for_x, who, length)
+    clock != null -> str(R.string.pb_approved_for_x_until_x, who, clock)
+    else -> str(R.string.pb_approved_for_child_x, who)
 }
 
 /**

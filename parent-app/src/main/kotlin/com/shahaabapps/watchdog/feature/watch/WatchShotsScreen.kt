@@ -88,7 +88,7 @@ fun WatchShotsScreen(
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         GuardianHeader(
             title = when {
-                selecting -> "${selected.size} selected"
+                selecting -> str(R.string.pa_x_selected, selected.size)
                 else -> state.selectedApp?.let(::labelOf) ?: str(R.string.p_screenshots)
             },
             onBack = if (selecting) null else onBack,
@@ -187,7 +187,7 @@ fun WatchShotsScreen(
 
     confirm?.let { ask ->
         val n = ask.entries.size
-        val what = if (n == 1) "1 screenshot" else "$n screenshots"
+        val what = if (n == 1) str(R.string.pa_t_1_screenshot) else str(R.string.pa_x_screenshots, n)
         ConfirmDialog(
             title = when (ask) {
                 is DeleteAsk.All -> if (ask.app != null) str(

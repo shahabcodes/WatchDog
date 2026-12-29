@@ -44,14 +44,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoTextButton
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.ui.Anim
-import com.shahaabapps.watchdog.ui.AnimatedEmpty
+import com.shahaabapps.watchdog.ui.IconEmpty
 
 /** Why the app list is empty and what to do next, or (no filter) that it's still on its way. */
 @Composable
@@ -67,8 +67,8 @@ internal fun EmptyApps(filter: AppFilter, query: String, onShowAll: () -> Unit) 
                 CupertinoTextButton(text = str(R.string.p_show_all_apps), onClick = onShowAll)
             }
         } else {
-            AnimatedEmpty(
-                anim = Anim.CORGI_BOX,
+            IconEmpty(
+                icon = OkIcons.Grid,
                 title = str(R.string.p_waiting_for_app_list),
                 body = str(R.string.p_open_okiddo_kids_on_the_childs),
             )

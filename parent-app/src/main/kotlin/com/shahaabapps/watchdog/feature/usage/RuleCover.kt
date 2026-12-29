@@ -97,7 +97,7 @@ private fun CoverTop(state: RuleCoverState, onBack: () -> Unit, modifier: Modifi
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = "Back", onClick = onBack),
+                    .clickable(role = Role.Button, onClickLabel = str(R.string.p_back), onClick = onBack),
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.size(38.dp).clip(CircleShape).background(GLASS)) {
                     Icon(OkIcons.Back, contentDescription = str(R.string.p_back), tint = Color.White, modifier = Modifier.size(20.dp))
@@ -161,7 +161,7 @@ internal fun coverUsage(minutesToday: Int?, limit: Int?): String {
     val left = when {
         limit == null -> null
         minutesToday >= limit -> str(R.string.p_time_is_up_2)
-        else -> "${formatDuration(limit - minutesToday)} left"
+        else -> str(R.string.pa_x_left, formatDuration(limit - minutesToday))
     }
     return listOfNotNull(usedTodayLabel(minutesToday), left).joinToString(", ")
 }

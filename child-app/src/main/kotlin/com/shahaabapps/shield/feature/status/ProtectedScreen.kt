@@ -110,7 +110,10 @@ fun ProtectedScreen(
                 text = if (child.linkedParents.isEmpty()) {
                     str(R.string.k_connected_to_your_family)
                 } else {
-                    "Connected to ${child.linkedParents.size} parent${if (child.linkedParents.size == 1) "" else "s"}"
+                    str(
+                        if (child.linkedParents.size == 1) R.string.kc_connected_to_x_parent else R.string.kc_connected_to_x_parents,
+                        child.linkedParents.size,
+                    )
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color.White.copy(alpha = 0.8f),

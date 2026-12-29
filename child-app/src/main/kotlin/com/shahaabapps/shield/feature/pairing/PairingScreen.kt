@@ -65,7 +65,7 @@ fun PairingScreen(
     val name = child.profile.name.ifBlank { null }
     OkSkyPage(
         title = str(R.string.k_let_a_parent_scan_this),
-        subtitle = "${name?.let { "Hi $it. " }.orEmpty()}They open Okiddo, tap Add a child and point the camera here.",
+        subtitle = name?.let { str(R.string.kc_hi_x_they_open_okiddo, it) } ?: str(R.string.kc_they_open_okiddo),
         onBack = null,
         modifier = modifier,
     ) {

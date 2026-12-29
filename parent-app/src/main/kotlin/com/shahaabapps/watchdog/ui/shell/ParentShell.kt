@@ -320,6 +320,7 @@ fun ParentShell(
         open = menuOpen,
         waiting = waitingByPhone,
         toggle = { menuOpen = !menuOpen },
+        find = { navController.navigate(FIND_ROUTE) { launchSingleTop = true } },
         entries = { kid ->
             val phone = phoneToOpen(kid)
             menuEntries(

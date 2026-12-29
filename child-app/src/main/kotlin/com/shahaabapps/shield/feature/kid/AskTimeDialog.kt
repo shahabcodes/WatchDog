@@ -73,7 +73,7 @@ internal fun AskTimeDialog(
                 modifier = Modifier.fillMaxWidth().selectableGroup(),
             ) {
                 ASK_MINUTE_CHOICES.forEach { m ->
-                    Choice("$m min", selected = minutes == m, modifier = Modifier.weight(1f)) { minutes = m }
+                    Choice(str(R.string.kc_x_min, m), selected = minutes == m, modifier = Modifier.weight(1f)) { minutes = m }
                 }
             }
             if (choices.isNotEmpty()) {

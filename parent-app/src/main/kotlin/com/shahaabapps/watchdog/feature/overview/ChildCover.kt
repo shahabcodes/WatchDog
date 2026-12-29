@@ -290,7 +290,7 @@ internal fun ChildSummarySheet(
             OkActionTile(str(R.string.p_phone), OkIcons.Phone, blue.from(dark), blue.ink(dark), actions.openPhone, part)
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            val places = if (placesCount == 1) "1 saved" else "$placesCount saved"
+            val places = if (placesCount == 1) str(R.string.pa_t_1_saved) else str(R.string.pa_x_saved, placesCount)
             val tile = Modifier.weight(1f).fillMaxHeight()
             val week = weekMinutes?.let(::duration) ?: "…"
             LinkTile(str(R.string.p_places), places, OkIcons.Pin, ChildColor.CORAL, actions.openPlaces, tile.tourTarget("home.locate"))
@@ -338,7 +338,7 @@ private fun TimeLeft(childKey: String, summary: ChildSummary?, onOpenApps: () ->
         }
         if (focus != null) {
             Text(
-                "until ${clock(focus.untilMinute)}",
+                str(R.string.pa_until_x, clock(focus.untilMinute)),
                 style = OkType.label.copy(fontSize = 15.sp),
                 color = childColorOf(childKey).ink(AppTheme.colors.dark),
                 modifier = Modifier
@@ -422,7 +422,7 @@ private fun AppTiles(apps: List<LimitedApp>, picked: String, onOpen: (String) ->
                     modifier = Modifier.padding(top = 6.dp),
                 )
                 Text(
-                    if (up) str(R.string.p_time_is_up) else "${duration(app.leftMinutes)} left",
+                    if (up) str(R.string.p_time_is_up) else str(R.string.pa_x_left, duration(app.leftMinutes)),
                     style = OkType.small,
                     color = if (up) AppTheme.colors.blocked else AppTheme.colors.secondaryLabel,
                     textAlign = TextAlign.Center,

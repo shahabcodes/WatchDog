@@ -16,7 +16,7 @@ internal const val NOT_NOW_SHOWN_MS = 3 * 60 * 60 * 1000L
  * "to use YouTube"). Follows "You asked …".
  */
 internal fun kidAskSummary(r: TimeRequest): String {
-    val app = r.appLabel.ifBlank { "an app" }
+    val app = r.appLabel.ifBlank { str(R.string.kc_an_app) }
     return when (r.kind) {
         RequestKind.MORE_TIME -> if (r.appLabel.isNotBlank()) str(
             R.string.k_for_x_more_minutes_of_x,

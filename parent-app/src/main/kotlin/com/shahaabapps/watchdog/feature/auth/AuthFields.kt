@@ -155,7 +155,10 @@ internal fun LhPasswordField(
 internal fun PasswordStrength(pw: String) {
     val score = passwordStrengthScore(pw)
     val palette = listOf(Color(0xFFC1362B), Color(0xFFD9622B), Color(0xFFB7860B), Color(0xFF1E8E5A))
-    val labels = listOf(str(R.string.p_too_short), "Weak", "Okay", "Good", "Strong")
+    val labels = listOf(
+        R.string.pa_password_too_short, R.string.pa_password_weak, R.string.pa_password_okay,
+        R.string.pa_password_good, R.string.pa_password_strong,
+    )
     val color = if (score > 0) palette[score - 1] else FIELD_BORDER
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
@@ -174,7 +177,7 @@ internal fun PasswordStrength(pw: String) {
             when {
                 pw.isEmpty() -> PasswordRule.HINT
                 problem != null -> problem
-                else -> "${labels[score]} password"
+                else -> str(labels[score])
             },
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,

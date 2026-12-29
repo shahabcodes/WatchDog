@@ -20,7 +20,7 @@ data class KidView(
 fun groupKids(children: List<ChildAccount>): List<KidView> =
     children.groupBy { it.kidKey }.map { (key, phones) ->
         val name = phones.first().kid?.name?.ifBlank { null }
-            ?: phones.first().profile.name.ifBlank { "Child" }
+            ?: phones.first().profile.name.ifBlank { str(R.string.p_child) }
         KidView(key = key, name = name, phones = phones)
     }
 

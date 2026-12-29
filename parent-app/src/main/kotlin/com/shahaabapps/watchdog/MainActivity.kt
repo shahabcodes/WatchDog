@@ -36,6 +36,7 @@ import com.shahaabapps.watchdog.billing.PaywallViewModel
 import com.shahaabapps.watchdog.feature.auth.AuthFlow
 import com.shahaabapps.watchdog.feature.profile.ProfileSetupScreen
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
+import com.shahaabapps.watchdog.ui.LargeTextScope
 import com.shahaabapps.watchdog.ui.ParentAppState
 import com.shahaabapps.watchdog.ui.ParentAppViewModel
 import com.shahaabapps.watchdog.ui.RequestDeepLink
@@ -80,11 +81,13 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    CelebrationHost {
-                        ParentAppRoot(
-                            deepLink = pendingDeepLink.value,
-                            onDeepLinkHandled = { pendingDeepLink.value = null },
-                        )
+                    LargeTextScope {
+                        CelebrationHost {
+                            ParentAppRoot(
+                                deepLink = pendingDeepLink.value,
+                                onDeepLinkHandled = { pendingDeepLink.value = null },
+                            )
+                        }
                     }
                 }
             }

@@ -43,7 +43,7 @@ object FeatureGuides {
     private const val ALERTS = "alerts"
 
     private fun step(screen: String, target: String, title: String, text: String, scene: String? = null, id: String = target) =
-        TourStep(id = id, screen = screen, target = target, title = title, text = text, scene = scene)
+        GuideWords.of(TourStep(id = id, screen = screen, target = target, title = title, text = text, scene = scene))
 
     /** Steps the walk-through doesn't have (new screens and controls). */
     private val extra: Map<String, TourStep> = listOf(
@@ -186,12 +186,16 @@ fun ShowMeHowButton(guide: String, onMap: Boolean = false, from: String? = null)
             shadowElevation = 4.dp,
         ) {
             IconButton(onClick = start) {
-                Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Show me how", tint = AppTheme.colors.accent)
+                Icon(
+                    Icons.AutoMirrored.Filled.HelpOutline,
+                    contentDescription = GuideWords.of("Show me how"),
+                    tint = AppTheme.colors.accent,
+                )
             }
         }
     } else {
         IconButton(onClick = start) {
-            Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Show me how", tint = AppTheme.colors.accent)
+            Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = GuideWords.of("Show me how"), tint = AppTheme.colors.accent)
         }
     }
 }

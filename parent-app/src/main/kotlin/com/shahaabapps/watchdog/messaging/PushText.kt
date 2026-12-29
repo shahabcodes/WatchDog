@@ -64,8 +64,11 @@ internal fun requestPushText(data: Map<String, String>, phone: String): Pair<Str
 
 /** Title and body for a place alert: "[childName] left [place]" / "arrived at". */
 internal fun geofencePushText(childName: String, left: Boolean, place: String): Pair<String, String> {
-    val verb = if (left) "left" else "arrived at"
-    return "$childName $verb $place" to str(R.string.p_x_just_x_x, childName, verb, place)
+    return if (left) {
+        str(R.string.pc_x_left_x, childName, place) to str(R.string.pc_x_just_left_x, childName, place)
+    } else {
+        str(R.string.pc_x_arrived_at_x, childName, place) to str(R.string.pc_x_just_arrived_at_x, childName, place)
+    }
 }
 
 /** Title and body for a blocked-app alert whose app [label] is known. */
@@ -73,7 +76,7 @@ internal fun blockAttemptPushText(childName: String, label: String, reason: Bloc
     val tries = if (count > 1 && reason != BlockAttemptReason.SIDELOAD_UPDATED) str(R.string.p_tried_x_times_2, count) else ""
     // An update forced in from outside the Play Store happened; it wasn't just tried.
     val title = when (reason) {
-        BlockAttemptReason.SIDELOAD_UPDATED -> "$childName updated $label"
+        BlockAttemptReason.SIDELOAD_UPDATED -> str(R.string.pc_x_updated_x, childName, label)
         // The app was open and allowed: it wasn't a try.
         BlockAttemptReason.PICTURE -> str(R.string.p_x_explicit_picture_in_x, childName, label)
         BlockAttemptReason.HIDDEN -> str(R.string.p_x_private_screen_in_x, childName, label)

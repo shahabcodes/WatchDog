@@ -21,8 +21,8 @@ internal fun verifyQrProblem(pairing: PairingData?, expectedChildId: String?): S
 /** What a link waiting on the child's phone ends as: true = approved, false = Deny, null = no answer in time. */
 internal fun approvalOutcome(answer: Boolean?, childId: String): LinkState = when (answer) {
     true -> LinkState.Success(null, childId)
-    false -> LinkState.Error("Your child's phone said no. If that was a mistake, scan a fresh code from Okiddo Kids.")
-    null -> LinkState.Error("The child's phone didn't approve in time. Scan a fresh code to try again.")
+    false -> LinkState.Error(str(R.string.pc_childs_phone_said_no))
+    null -> LinkState.Error(str(R.string.pc_childs_phone_didnt_approve_in_time))
 }
 
 /**

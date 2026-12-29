@@ -137,7 +137,7 @@ internal fun GuideHeroPage(
                 verticalArrangement = Arrangement.spacedBy(22.dp),
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    NavyCircleButton(Icons.Filled.Close, contentDescription = "Close the guide", onClick = onClose)
+                    NavyCircleButton(Icons.Filled.Close, contentDescription = GuideWords.of("Close the guide"), onClick = onClose)
                 }
                 GuideMarkScene(Modifier.fillMaxWidth().height(260.dp))
                 Column(
@@ -192,7 +192,7 @@ private fun GuideMarkScene(modifier: Modifier = Modifier) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
             painter = painterResource(R.drawable.ic_okiddo_scene),
-            contentDescription = "The Okiddo mark under a blue sky",
+            contentDescription = GuideWords.of("The Okiddo mark under a blue sky"),
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize(),
         )

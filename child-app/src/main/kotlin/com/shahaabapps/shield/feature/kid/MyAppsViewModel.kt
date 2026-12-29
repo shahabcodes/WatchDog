@@ -121,11 +121,14 @@ class MyAppsViewModel @Inject constructor(
                     .mapNotNull { r ->
                         val parts = buildList {
                             r.dailyLimitMinutes?.let { add(str(R.string.k_x_m_of_x_today, usage[r.packageName] ?: 0, formatLimit(it))) }
-                            if (r.schedule.isNotEmpty()) add((if (r.scheduleBlocks) "Closed " else str(
-                                R.string.k_open_2,
-                            )) + hoursText(r.schedule))
-                            if (r.lockedAllowedHours.isNotEmpty()) add("Open " + hoursText(r.lockedAllowedHours))
-                            if (r.lockedHours.isNotEmpty()) add("Closed " + hoursText(r.lockedHours))
+                            if (r.schedule.isNotEmpty()) add(
+                                str(
+                                    if (r.scheduleBlocks) R.string.kc_closed_hours else R.string.kc_open_hours,
+                                    hoursText(r.schedule),
+                                ),
+                            )
+                            if (r.lockedAllowedHours.isNotEmpty()) add(str(R.string.kc_open_hours, hoursText(r.lockedAllowedHours)))
+                            if (r.lockedHours.isNotEmpty()) add(str(R.string.kc_closed_hours, hoursText(r.lockedHours)))
                             if (r.noFloating) add(str(R.string.k_no_floating_player))
                             if (r.checkPictures) add(str(R.string.k_pictures_are_checked_on_this_phone))
                             if (r.closeWhenHidden) add(str(R.string.k_no_private_browsing))

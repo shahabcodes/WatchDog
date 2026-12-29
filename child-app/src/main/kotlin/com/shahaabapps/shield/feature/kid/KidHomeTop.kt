@@ -100,7 +100,7 @@ internal fun homeAppLine(app: KidApp, nowMillis: Long): String {
         app.blocked -> str(R.string.k_closed)
         limit == null -> str(R.string.k_open)
         app.minutes >= limit -> str(R.string.k_time_is_up)
-        else -> "${formatDur(limit - app.minutes)} left"
+        else -> str(R.string.kc_x_left, formatDur(limit - app.minutes))
     }
 }
 

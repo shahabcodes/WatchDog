@@ -66,7 +66,7 @@ val LocalDeviceSwitch = staticCompositionLocalOf<DeviceSwitchState?> { null }
 internal fun deviceLine(hasLimits: Boolean?, left: Int?): String = when {
     hasLimits == null || left == null -> ""
     !hasLimits -> str(R.string.p_no_limits)
-    left > 0 -> "${duration(left)} left"
+    left > 0 -> str(R.string.pb_x_left, duration(left))
     else -> str(R.string.p_no_time_left)
 }
 

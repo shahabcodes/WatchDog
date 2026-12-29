@@ -67,11 +67,11 @@ internal fun DashSection(
 }
 
 internal fun relativeTime(millis: Long, now: Long = System.currentTimeMillis()): String {
-    if (millis <= 0) return "just now"
+    if (millis <= 0) return str(R.string.pa_just_now)
     val diff = now - millis
     val mins = diff / MINUTE_MS
     return when {
-        mins < 1 -> "just now"
+        mins < 1 -> str(R.string.pa_just_now)
         mins < MINUTES_PER_HOUR -> str(R.string.p_x_min_ago, mins)
         mins < MINUTES_PER_DAY -> str(R.string.p_x_h_ago, mins / MINUTES_PER_HOUR)
         else -> str(R.string.p_x_d_ago, mins / MINUTES_PER_DAY)

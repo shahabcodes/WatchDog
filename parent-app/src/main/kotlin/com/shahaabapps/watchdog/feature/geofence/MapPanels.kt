@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -28,12 +27,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.ui.Anim
-import com.shahaabapps.watchdog.ui.AnimatedEmpty
+import com.shahaabapps.watchdog.ui.IconEmpty
 import com.shahaabapps.watchdog.util.OpenFreeMapController
 import kotlinx.coroutines.delay
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -55,11 +54,10 @@ internal fun WaitingForFixCard(show: Boolean, modifier: Modifier = Modifier) {
         modifier = modifier,
     ) {
         Surface(shape = RoundedCornerShape(22.dp), color = AppTheme.colors.card, shadowElevation = 6.dp) {
-            AnimatedEmpty(
-                anim = Anim.PAW_PIN,
+            IconEmpty(
+                icon = OkIcons.Pin,
                 title = str(R.string.p_waiting_for_a_location),
                 body = str(R.string.p_it_appears_once_your_childs_phone),
-                size = 110.dp,
                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             )
         }

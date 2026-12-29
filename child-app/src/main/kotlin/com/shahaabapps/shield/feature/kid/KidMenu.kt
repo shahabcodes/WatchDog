@@ -107,7 +107,7 @@ internal fun KidMenu(open: Boolean, entries: List<KidMenuEntry>, onToggle: () ->
                     .clip(CircleShape)
                     .background(PILL)
                     .clickable(role = Role.Button, onClick = onToggle)
-                    .semantics { stateDescription = if (open) "Open" else str(R.string.k_closed) }
+                    .semantics { stateDescription = if (open) str(R.string.k_open) else str(R.string.k_closed) }
                     .heightIn(min = 52.dp)
                     .padding(horizontal = 22.dp),
             ) {

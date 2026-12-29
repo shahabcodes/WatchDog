@@ -91,7 +91,7 @@ internal fun SessionCard(
                 Text(
                     "${dayOf(session.startMillis)}, ${timeOf(session.startMillis)}" +
                         (if (count > 1) " – ${timeOf(session.endMillis)}" else "") +
-                        " · " + if (count == 1) "1 screenshot" else "$count screenshots",
+                        " · " + if (count == 1) str(R.string.pa_t_1_screenshot) else str(R.string.pa_x_screenshots, count),
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.secondaryLabel,
                 )

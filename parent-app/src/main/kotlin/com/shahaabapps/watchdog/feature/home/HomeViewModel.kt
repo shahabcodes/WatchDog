@@ -261,12 +261,12 @@ class HomeViewModel @Inject constructor(
                     events.mapNotNull { e ->
                         val place = byId[e.geofenceId]?.name?.ifBlank { null } ?: e.geofenceName.ifBlank { null }
                             ?: return@mapNotNull null
-                        val did = if (e.transition == GeofenceTransition.ENTER) "arrived at" else "left"
+                        val entered = e.transition == GeofenceTransition.ENTER
                         HomeEvent(
                             atMillis = e.timestampMillis,
                             kidKey = kid.key,
                             phoneId = phone.id,
-                            title = "${kid.name} $did $place",
+                            title = str(if (entered) R.string.pb_x_arrived_at_x else R.string.pb_x_left_x, kid.name, place),
                             // Two devices can be in two places: say which one this was.
                             detail = if (kid.merged) phone.label else "",
                         )

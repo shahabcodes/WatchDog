@@ -93,12 +93,12 @@ fun AppGuideIndexScreen(
     if (coverVisible) {
         LighthouseType {
             GuideHeroPage(
-                eyebrow = "APP GUIDE",
-                headline = "Every screen,\nexplained.",
-                subtitle = "${AppGuideContent.chapters.size} short chapters",
-                primaryText = "Read all chapters",
+                eyebrow = GuideWords.of("APP GUIDE"),
+                headline = GuideWords.of("Every screen,\nexplained."),
+                subtitle = GuideWords.fill("{1} short chapters", AppGuideContent.chapters.size),
+                primaryText = GuideWords.of("Read all chapters"),
                 onPrimary = { coverVisible = false; onOpenChapter(firstChapter) },
-                secondaryText = "Browse chapters",
+                secondaryText = GuideWords.of("Browse chapters"),
                 onSecondary = { coverVisible = false },
                 onClose = onBack,
             )
@@ -124,9 +124,9 @@ fun AppGuideIndexScreen(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
         ) {
-            OkRoundButton(OkIcons.Back, "Back", onBack)
+            OkRoundButton(OkIcons.Back, GuideWords.of("Back"), onBack)
             Text(
-                "App guide",
+                GuideWords.of("App guide"),
                 style = OkType.pageTitle,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(start = 12.dp).semantics { heading() },
@@ -143,7 +143,7 @@ fun AppGuideIndexScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             item(key = "search") {
-                CupertinoTextField(value = query, onValueChange = { query = it }, placeholder = "Search the guide")
+                CupertinoTextField(value = query, onValueChange = { query = it }, placeholder = GuideWords.of("Search the guide"))
             }
             if (query.isBlank()) {
                 item(key = "tour") {
@@ -152,7 +152,11 @@ fun AppGuideIndexScreen(
                 if (onStartWalkthrough != null) {
                     item(key = "walkthrough") {
                         TextButton(onClick = onStartWalkthrough) {
-                            Text("Or show me on the real screens", color = AppTheme.colors.accent, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                GuideWords.of("Or show me on the real screens"),
+                                color = AppTheme.colors.accent,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                     }
                 }
@@ -173,7 +177,10 @@ fun AppGuideIndexScreen(
                 item(key = "results") {
                     if (results.isEmpty()) {
                         Text(
-                            "Nothing in the guide matches “${query.trim()}”. Try a screen name such as Map or Focus.",
+                            GuideWords.fill(
+                                "Nothing in the guide matches “{1}”. Try a screen name such as Map or Focus.",
+                                query.trim(),
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = AppTheme.colors.secondaryLabel,
                             textAlign = TextAlign.Center,
@@ -181,7 +188,7 @@ fun AppGuideIndexScreen(
                         )
                     } else {
                         GuideSectionBlock(
-                            label = if (results.size == 1) "1 chapter" else "${results.size} chapters",
+                            label = if (results.size == 1) GuideWords.of("1 chapter") else GuideWords.fill("{1} chapters", results.size),
                             rows = results,
                             opened = opened,
                             onOpen = onOpenChapter,
@@ -212,9 +219,9 @@ private fun TourCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             modifier = Modifier.size(48.dp),
         )
         Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Read all chapters", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(GuideWords.of("Read all chapters"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text(
-                "${AppGuideContent.chapters.size} short chapters, start to finish",
+                GuideWords.fill("{1} short chapters, start to finish", AppGuideContent.chapters.size),
                 color = LighthouseColors.Subtitle,
                 fontSize = 13.sp,
             )
@@ -288,7 +295,7 @@ private fun GuideChapterTile(chapter: GuideChapter, opened: Boolean, onClick: ()
             if (opened) {
                 Icon(
                     Icons.Filled.CheckCircle,
-                    contentDescription = "Read",
+                    contentDescription = GuideWords.of("Read"),
                     tint = AppTheme.colors.success,
                     modifier = Modifier.size(20.dp),
                 )
@@ -302,7 +309,7 @@ private fun GuideChapterTile(chapter: GuideChapter, opened: Boolean, onClick: ()
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
-        Text("${chapter.steps.size} steps", style = OkType.small, color = AppTheme.colors.secondaryLabel)
+        Text(GuideWords.fill("{1} steps", chapter.steps.size), style = OkType.small, color = AppTheme.colors.secondaryLabel)
     }
 }
 
@@ -370,14 +377,14 @@ private fun GuideChapterRow(
             if (opened) {
                 Icon(
                     Icons.Filled.CheckCircle,
-                    contentDescription = "Read",
+                    contentDescription = GuideWords.of("Read"),
                     tint = AppTheme.colors.success,
                     modifier = Modifier.size(20.dp),
                 )
                 Spacer(Modifier.width(6.dp))
             }
             Text(
-                "${chapter.steps.size} steps",
+                GuideWords.fill("{1} steps", chapter.steps.size),
                 style = MaterialTheme.typography.labelMedium,
                 color = AppTheme.colors.secondaryLabel,
                 maxLines = 1,

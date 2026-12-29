@@ -195,7 +195,7 @@ internal fun KidHome(
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Finish setup ($setupSteps step${if (setupSteps == 1) "" else "s"})",
+                            str(if (setupSteps == 1) R.string.kc_finish_setup_x_step else R.string.kc_finish_setup_x_steps, setupSteps),
                             color = NAVY,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,
@@ -217,7 +217,11 @@ internal fun KidHome(
                                 str(R.string.k_connected_to_your_family_location)
                             } else {
                                 val parents = child.linkedParents.size
-                                "Connected to $parents parent${if (parents == 1) "" else "s"} · location shared"
+                                str(
+                                    if (parents == 1) R.string.kc_connected_to_x_parent_location
+                                    else R.string.kc_connected_to_x_parents_location,
+                                    parents,
+                                )
                             },
                             color = kidColors.heroSub,
                             fontSize = 13.sp,

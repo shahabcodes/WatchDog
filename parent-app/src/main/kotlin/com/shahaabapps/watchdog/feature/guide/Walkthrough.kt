@@ -23,7 +23,7 @@ object Walkthrough {
     private const val DIAGNOSTICS = "diagnostics"
 
     private fun step(screen: String, target: String, title: String, text: String, scene: String? = null) =
-        TourStep(id = target, screen = screen, target = target, title = title, text = text, scene = scene)
+        GuideWords.of(TourStep(id = target, screen = screen, target = target, title = title, text = text, scene = scene))
 
     val steps: List<TourStep> = listOf(
         // ---- Home: the whole family ----
@@ -137,7 +137,7 @@ object Walkthrough {
             "only as phone notifications."),
         step(ALERTS, "alerts.request", "An ask", "Your child's ask, with the app and when it came in. Approve or answer " +
             "\"Not now\" right here."),
-        step(ALERTS, "alerts.history", "History", "\"Today\" and \"Earlier\" list answered asks with what you decided, " +
+        step(ALERTS, "alerts.history", "History", "Today by time of day, then \"Earlier\": answered asks with what you decided, " +
             "closed apps your child tried to open, and arrivals and departures."),
         step(ALERTS, "alerts.clear", "Clear all", "Deletes this history for every parent, after asking you to confirm."),
 

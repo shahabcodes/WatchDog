@@ -64,7 +64,7 @@ internal fun CustomLimitDialog(initialMinutes: Int, onDismiss: () -> Unit, onCon
         dismissText = str(R.string.p_cancel),
     ) {
         Text(
-            "${formatDuration(minutes.toInt())} a day",
+            str(R.string.pa_x_a_day, formatDuration(minutes.toInt())),
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
@@ -72,7 +72,7 @@ internal fun CustomLimitDialog(initialMinutes: Int, onDismiss: () -> Unit, onCon
             value = minutes,
             onValueChange = { minutes = (it / 5f).roundToInt() * 5f },
             valueRange = 5f..600f,
-            modifier = Modifier.semantics { stateDescription = "${formatDuration(minutes.toInt())} a day" },
+            modifier = Modifier.semantics { stateDescription = str(R.string.pa_x_a_day, formatDuration(minutes.toInt())) },
         )
     }
 }

@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.model.IsoDays
 import com.shahaabapps.core.ui.components.AboutSection
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.ConfirmDialog
@@ -66,6 +67,8 @@ import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.ui.AnimationCredits
+import com.shahaabapps.watchdog.ui.AppLook
+import com.shahaabapps.watchdog.ui.WeekendChoice
 import com.shahaabapps.watchdog.ui.shell.FamilyGroup
 import com.shahaabapps.watchdog.ui.shell.FamilyRow
 import com.shahaabapps.watchdog.util.MapStyle
@@ -130,6 +133,10 @@ fun SettingsScreen(
             }
 
             SettingsGroup(str(R.string.settings_language)) { LanguageChips() }
+
+            SettingsGroup(str(R.string.settings_text_size)) { TextSizeChips() }
+
+            SettingsGroup(str(R.string.settings_weekend)) { WeekendChips() }
 
             SettingsGroup(str(R.string.p_account)) {
                 if (viewModel.email != null) {
@@ -291,6 +298,39 @@ private fun LanguageChips() {
     val context = LocalContext.current
     val current = remember { AppText.language(context) }
     val choices = listOf(AppText.AUTO to str(R.string.settings_language_auto), AppText.ENGLISH to "English", AppText.ARABIC to "العربية")
+    ChoiceChips(choices, current, str(R.string.settings_language_note)) { changeLanguage(context, it) }
+}
+
+/** Normal or Large, for every text in Okiddo. */
+@Composable
+private fun TextSizeChips() {
+    val context = LocalContext.current
+    val choices = listOf(false to str(R.string.settings_text_normal), true to str(R.string.settings_text_large))
+    ChoiceChips(choices, AppLook.largeText, str(R.string.settings_text_note)) { AppLook.chooseLargeText(context, it) }
+}
+
+/** Which two days are the weekend: school days are the others. */
+@Composable
+private fun WeekendChips() {
+    val context = LocalContext.current
+    val choices = listOf(
+        WeekendChoice.AUTO to str(R.string.settings_language_auto),
+        WeekendChoice.FRI_SAT to str(R.string.settings_weekend_fri_sat),
+        WeekendChoice.SAT_SUN to str(R.string.settings_weekend_sat_sun),
+    )
+    val friday = IsoDays.FRIDAY in AppLook.weekendDays()
+    val days = if (friday) str(R.string.settings_fri_and_sat) else str(R.string.settings_sat_and_sun)
+    val note = if (AppLook.weekend == WeekendChoice.AUTO) {
+        str(R.string.settings_weekend_auto_note, days) + " " + str(R.string.settings_weekend_note)
+    } else {
+        str(R.string.settings_weekend_note)
+    }
+    ChoiceChips(choices, AppLook.weekend, note) { AppLook.chooseWeekend(context, it) }
+}
+
+/** One row of chips where exactly one is chosen, with a line under it saying what the choice does. */
+@Composable
+private fun <T> ChoiceChips(choices: List<Pair<T, String>>, current: T, note: String, onPick: (T) -> Unit) {
     Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -309,19 +349,14 @@ private fun LanguageChips() {
                         .clip(CHIP)
                         .background(if (on) chosenFill else AppTheme.colors.card)
                         .then(if (on) Modifier else Modifier.border(1.dp, AppTheme.colors.separator, CHIP))
-                        .selectable(selected = on, role = Role.RadioButton, onClick = { if (!on) changeLanguage(context, tag) })
+                        .selectable(selected = on, role = Role.RadioButton, onClick = { if (!on) onPick(tag) })
                         .heightIn(min = 48.dp)
                         .padding(horizontal = 16.dp)
                         .wrapContentHeight(),
                 )
             }
         }
-        Text(
-            str(R.string.settings_language_note),
-            style = OkType.small,
-            color = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.padding(top = 10.dp, start = 2.dp),
-        )
+        Text(note, style = OkType.small, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = 10.dp, start = 2.dp))
     }
 }
 

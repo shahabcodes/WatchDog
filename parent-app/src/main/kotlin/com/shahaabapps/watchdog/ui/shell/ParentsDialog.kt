@@ -38,7 +38,7 @@ internal fun ParentsDialog(
     var confirm by remember { mutableStateOf<ParentInfo?>(null) }
     confirm?.let { p ->
         ConfirmDialog(
-            title = "Remove ${p.email.ifBlank { "this parent" }}?",
+            title = p.email.ifBlank { null }?.let { str(R.string.pc_remove_x_q, it) } ?: str(R.string.pc_remove_this_parent),
             message = str(R.string.p_x_s_phone_will_be_asked_to_approve, state.childName, state.childName),
             confirmText = str(R.string.p_ask_to_remove),
             onConfirm = { onRemove(p.uid); confirm = null },

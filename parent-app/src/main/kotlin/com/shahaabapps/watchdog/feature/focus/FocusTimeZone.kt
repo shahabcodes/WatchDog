@@ -32,7 +32,7 @@ import java.time.ZoneId
 @Composable
 internal fun TimeZoneRow(zones: ChildZones, childName: String, onSetZone: (String) -> Unit) {
     var picking by remember { mutableStateOf(false) }
-    val who = childName.ifBlank { "your child" }
+    val who = childName.ifBlank { str(R.string.pb_your_child) }
     CupertinoCard(modifier = Modifier.tourTarget("focus.zone"), onClick = { picking = true }) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(str(R.string.p_time_zone), style = MaterialTheme.typography.bodyLarge)

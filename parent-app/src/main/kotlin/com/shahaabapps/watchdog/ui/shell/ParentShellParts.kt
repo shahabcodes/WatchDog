@@ -43,6 +43,7 @@ internal class ShellMenu(
     val waiting: Map<String, Int>,
     val toggle: () -> Unit,
     val entries: (KidView) -> List<MenuEntry>,
+    val find: () -> Unit,
 )
 
 /** The menu's entries, for the child whose Apps, Inbox and Map it opens. */
@@ -125,7 +126,7 @@ internal fun deviceSwitchOf(
 /** The open menu over the page. Apps, Inbox and Map open for [selectedKid]; each of those pages has its own row to pick another. */
 @Composable
 internal fun BoxScope.ShellMenuCard(menu: ShellMenu, selectedKid: KidView) {
-    MenuCard(open = menu.open, entries = menu.entries(selectedKid), onClose = menu.toggle)
+    MenuCard(open = menu.open, entries = menu.entries(selectedKid), onClose = menu.toggle, onFind = menu.find)
 }
 
 /** Over the screens: pairing and merge dialogs, and the sync or signed-out pill at the bottom. */

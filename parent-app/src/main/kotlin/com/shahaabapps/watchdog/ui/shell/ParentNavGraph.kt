@@ -13,6 +13,8 @@ import com.shahaabapps.watchdog.feature.childlocks.ChildLocksScreen
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
 import com.shahaabapps.watchdog.feature.diagnostics.DiagnosticsScreen
+import com.shahaabapps.watchdog.feature.find.FindScreen
+import com.shahaabapps.watchdog.feature.find.FindTarget
 import com.shahaabapps.watchdog.feature.geofence.GeofenceScreen
 import com.shahaabapps.watchdog.feature.guide.AppGuideChapterScreen
 import com.shahaabapps.watchdog.feature.guide.AppGuideIndexScreen
@@ -75,7 +77,36 @@ internal fun NavGraphBuilder.parentNavGraph(
     overviewRoute(navController, children, selection, switchTab)
     childRoutes(navController, viewModel, selection, switchTab)
     guideRoutes(navController, selection.selectedKid.name, guide)
+    findRoute(navController, selection, switchTab, guide.startWalkthrough)
     accountRoutes(navController, viewModel, children, linkState, guide.startWalkthrough)
+}
+
+/** "Find anything", from the Menu: a found thing opens for the child the Menu was on. */
+private fun NavGraphBuilder.findRoute(
+    navController: NavHostController,
+    selection: KidSelection,
+    switchTab: (String) -> Unit,
+    startTour: () -> Unit,
+) {
+    composable(FIND_ROUTE) {
+        val child = selection.currentChildId
+        FindScreen(
+            childName = selection.selectedKid.name,
+            onBack = { navController.popBackStack() },
+            onOpen = { target ->
+                // The search page leaves the stack, so Back from the found page leads where the Menu was.
+                when (target) {
+                    is FindTarget.ChildTab -> switchTab("${target.tab}/$child")
+                    is FindTarget.ChildPage -> navController.navigate("${target.page}/$child") { popUpTo(FIND_ROUTE) { inclusive = true } }
+                    is FindTarget.Page -> navController.navigate(target.route) { popUpTo(FIND_ROUTE) { inclusive = true } }
+                    FindTarget.Tour -> {
+                        navController.popBackStack()
+                        startTour()
+                    }
+                }
+            },
+        )
+    }
 }
 
 /** Home: every child at once. */

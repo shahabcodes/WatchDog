@@ -70,9 +70,13 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Not now", "\"Not now\" turns the request down; it doesn't snooze it. Tap \"Undo\" within a few seconds to take it " +
                 "back. Your child is told kindly and can ask again later."),
             step("From a notification", "\"Yes, approve\" on the notification opens the options in Okiddo. \"Not now\" answers straight " +
-                "away, with Undo. The bell keeps answered asks and closed apps under \"Today\" and \"Earlier\"."),
-            step("Place history", "\"TODAY\" and \"EARLIER\" list arrivals and departures. \"Clear all\" deletes this history straight " +
-                "away, for every parent."),
+                "away, with Undo. The bell keeps answered asks and closed apps " +
+                "under \"Morning\", \"Afternoon\" and \"Evening\" for today, then \"Earlier\"."),
+            step(
+                "Place history",
+                "Today's parts and \"Earlier\" list arrivals and departures. \"Clear all\" deletes this history straight " +
+                    "away, for every parent.",
+            ),
         ),
         tip = "Safety alerts, such as protection being turned off or fake GPS, arrive only as phone notifications. They don't appear on " +
             "this screen.",

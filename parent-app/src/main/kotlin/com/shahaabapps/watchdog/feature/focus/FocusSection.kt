@@ -97,7 +97,7 @@ private fun FocusSummaryRow(icon: ImageVector, tint: Color, title: String, windo
 @Composable
 private fun ZoneNote(zones: ChildZones, childName: String) {
     if (zones.home.isBlank()) return
-    val who = childName.ifBlank { "your child" }
+    val who = childName.ifBlank { str(R.string.pb_your_child) }
     Column {
         Text(
             str(R.string.p_times_are_x_s_time_x, who, zoneCity(zones.home)),
@@ -150,7 +150,12 @@ private fun DayStrip(settings: FocusSettings) {
             drawRect(STRIP_NOW, topLeft = Offset(x - 1.dp.toPx(), 0f), size = Size(2.dp.toPx(), size.height))
         }
         Row(Modifier.fillMaxWidth().padding(top = 5.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf("4 AM", "Noon", "8 PM", "4 AM").forEach {
+            listOf(
+                "4 ${str(R.string.time_am)}",
+                str(R.string.time_noon_label),
+                "8 ${str(R.string.time_pm)}",
+                "4 ${str(R.string.time_am)}",
+            ).forEach {
                 Text(it, style = OkType.small.copy(fontSize = 12.sp), color = AppTheme.colors.secondaryLabel)
             }
         }

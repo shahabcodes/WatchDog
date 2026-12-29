@@ -1,0 +1,195 @@
+package com.shahaabapps.watchdog.feature.find
+
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
+
+/** Where a found thing opens. A tab is one of a child's main pages; a page stacks on top. */
+internal sealed interface FindTarget {
+    data class ChildTab(val tab: String) : FindTarget
+    data class ChildPage(val page: String) : FindTarget
+    data class Page(val route: String) : FindTarget
+    data object Tour : FindTarget
+}
+
+/** One thing "Find anything" can lead to. [words] are extra words people may type, never shown. */
+internal class FindItem(
+    val icon: ImageVector,
+    val title: String,
+    val detail: String,
+    val target: FindTarget,
+    val words: String,
+    /** Listed before anything is typed. */
+    val often: Boolean = false,
+)
+
+/** Everything that can be found, for the child called [name]. */
+@Suppress("LongMethod") // One line per place: a list, not logic.
+internal fun findItems(name: String): List<FindItem> {
+    val phone = str(R.string.find_x_s_phone, name)
+    val settings = str(R.string.p_settings)
+    val family = str(R.string.p_family)
+    return listOf(
+        FindItem(
+            OkIcons.Clock, str(R.string.find_time_limit), phone,
+            FindTarget.ChildTab("screentime"), "limit minutes hour screen time daily", true,
+        ),
+        FindItem(OkIcons.Lock, str(R.string.find_close_an_app), phone, FindTarget.ChildTab("screentime"), "block stop lock ban close"),
+        FindItem(
+            OkIcons.Moon, str(R.string.find_bedtime), str(R.string.p_rules), FindTarget.ChildPage("rules"), "sleep night rest bed", true,
+        ),
+        FindItem(
+            OkIcons.School, str(R.string.find_school_time), str(R.string.p_rules),
+            FindTarget.ChildPage("rules"), "school class lesson focus study",
+        ),
+        FindItem(
+            OkIcons.Box, str(R.string.find_new_apps), str(R.string.p_rules),
+            FindTarget.ChildPage("installguard"), "install download play store new", true,
+        ),
+        FindItem(
+            OkIcons.Shield, str(R.string.find_protection), str(R.string.p_rules),
+            FindTarget.ChildPage("rules"), "uninstall remove safe protect pin",
+        ),
+        FindItem(
+            OkIcons.Edit, str(R.string.find_own_rules, name), str(R.string.find_made_on_their_phone),
+            FindTarget.ChildPage("childlocks"), "child added self own",
+        ),
+        FindItem(
+            OkIcons.Bell, str(R.string.find_answer_a_request), str(R.string.p_inbox),
+            FindTarget.ChildPage("alerts"), "ask asks permission approve deny waiting more time", true,
+        ),
+        FindItem(
+            OkIcons.Route, str(R.string.find_where), str(R.string.p_map), FindTarget.ChildTab("map"), "where location map gps find trip",
+        ),
+        FindItem(
+            OkIcons.Pin, str(R.string.find_tell_me_when), str(R.string.p_map),
+            FindTarget.ChildTab("map"), "place arrive leave home school alert geofence", true,
+        ),
+        FindItem(
+            OkIcons.Phone, str(R.string.find_phone_battery), phone,
+            FindTarget.ChildPage("phone"), "offline charge usb internet battery signal temperature",
+        ),
+        FindItem(
+            OkIcons.Camera, str(R.string.find_screenshots), phone, FindTarget.ChildPage("watched"), "screenshot picture see screen watch",
+        ),
+        FindItem(
+            OkIcons.Wifi, str(R.string.find_check_connection), phone, FindTarget.ChildPage("verify"), "connection test check working sync",
+        ),
+        FindItem(
+            OkIcons.User, str(R.string.find_name_and_picture), family,
+            FindTarget.Page("manage"), "photo rename profile avatar name picture",
+        ),
+        FindItem(OkIcons.Plus, str(R.string.p_add_a_child), family, FindTarget.Page("add"), "new phone link pair connect child", true),
+        FindItem(
+            OkIcons.Users, str(R.string.find_parents), family,
+            FindTarget.Page("manage"), "mother father guardian parent leave remove invite",
+        ),
+        FindItem(
+            OkIcons.Sync, str(R.string.find_new_phone), family,
+            FindTarget.Page("manage"), "lost broken replace restore reset bring rules back",
+        ),
+        FindItem(
+            OkIcons.Globe, str(R.string.settings_language), settings,
+            FindTarget.Page("settings"), "english arabic language عربي عربية", true,
+        ),
+        FindItem(
+            OkIcons.Letters, str(R.string.find_bigger_text), settings,
+            FindTarget.Page("settings"), "font size large read glasses text", true,
+        ),
+        FindItem(
+            OkIcons.Calendar, str(R.string.find_weekend_days), settings, FindTarget.Page("settings"), "friday saturday sunday week weekend",
+        ),
+        FindItem(
+            OkIcons.Sun, str(R.string.find_dark_or_light), settings,
+            FindTarget.Page("settings"), "theme night mode colour color dark light",
+        ),
+        FindItem(
+            OkIcons.Layers, str(R.string.find_map_style), settings, FindTarget.Page("settings"), "satellite 3d bright muted map style",
+        ),
+        FindItem(
+            OkIcons.Key, str(R.string.find_two_step), settings,
+            FindTarget.Page("security"), "authenticator code security 2fa mfa backup two factor",
+        ),
+        FindItem(
+            OkIcons.Lock, str(R.string.find_change_password), settings, FindTarget.Page("password"), "security login account password",
+        ),
+        FindItem(
+            OkIcons.Book, str(R.string.find_guide), str(R.string.find_short_chapters),
+            FindTarget.Page("guide"), "help how manual learn support guide",
+        ),
+        FindItem(
+            OkIcons.Tour, str(R.string.find_tour), str(R.string.find_on_the_real_screens),
+            FindTarget.Tour, "tour show walk through learn start",
+        ),
+        FindItem(
+            OkIcons.Log, str(R.string.find_help_report), str(R.string.find_a_log),
+            FindTarget.Page("diagnostics"), "bug error problem support report log",
+        ),
+        FindItem(OkIcons.Leave, str(R.string.find_sign_out), settings, FindTarget.Page("settings"), "logout leave account sign out"),
+        FindItem(
+            OkIcons.Trash, str(R.string.find_delete_account), settings,
+            FindTarget.Page("deleteAccount"), "remove erase close delete account",
+        ),
+    )
+}
+
+private val ARABIC_MARKS = Regex("[\u064B-\u0652\u0640]")
+private val NOT_A_LETTER = Regex("[^\\p{L}\\p{N} ]")
+
+/** Lower case, without Arabic vowel marks, with the letters people swap written one way. */
+internal fun plainWords(text: String): List<String> =
+    text.lowercase()
+        .replace(ARABIC_MARKS, "")
+        .replace(Regex("[\u0623\u0625\u0622]"), "\u0627")
+        .replace('\u0629', '\u0647')
+        .replace('\u0649', '\u064A')
+        .replace(NOT_A_LETTER, " ")
+        .split(' ')
+        .filter { it.isNotEmpty() }
+
+private const val TITLE_SCORE = 3.0
+private const val WORD_SCORE = 1.5
+private const val NEAR_SCORE = 0.6
+private const val NEAR_MIN = 4
+private const val ORDER_STEP = 0.001
+
+/**
+ * What [query] finds, best first. Every typed word must start a word of the
+ * title or of the hidden words, or be one letter away from one.
+ */
+internal fun hunt(query: String, items: List<FindItem>): List<FindItem> {
+    val typed = plainWords(query)
+    if (typed.isEmpty()) return emptyList()
+    return items.mapIndexedNotNull { i, item ->
+        val title = plainWords(item.title)
+        val rest = plainWords(item.words + " " + item.detail)
+        var score = 0.0
+        for (word in typed) {
+            score += when {
+                title.any { it.startsWith(word) || (word.length >= NEAR_MIN && it.startsWith("\u0627\u0644$word")) } -> TITLE_SCORE
+                rest.any { it.startsWith(word) } -> WORD_SCORE
+                word.length >= NEAR_MIN && (title + rest).any { it.length >= NEAR_MIN && near(it, word) } -> NEAR_SCORE
+                else -> return@mapIndexedNotNull null
+            }
+        }
+        (score - i * ORDER_STEP) to item
+    }.sortedByDescending { it.first }.map { it.second }
+}
+
+/** True when [word] is the start of [target] with one letter wrong, missing, extra or swapped. */
+internal fun near(target: String, word: String): Boolean {
+    val t = target.take(word.length + 1)
+    for (cut in listOf(t, t.dropLast(1))) {
+        if (cut.isNotEmpty() && oneEdit(cut, word)) return true
+    }
+    return false
+}
+
+private fun oneEdit(a: String, b: String): Boolean {
+    if (kotlin.math.abs(a.length - b.length) > 1) return false
+    var i = 0
+    while (i < a.length && i < b.length && a[i] == b[i]) i++
+    return a.drop(i + 1) == b.drop(i + 1) || a.drop(i) == b.drop(i + 1) || a.drop(i + 1) == b.drop(i) ||
+        (i + 1 < a.length && i + 1 < b.length && a[i] == b[i + 1] && a[i + 1] == b[i] && a.drop(i + 2) == b.drop(i + 2))
+}

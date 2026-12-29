@@ -71,7 +71,7 @@ internal fun ConnectedChildScreen(childName: String?, onContinue: () -> Unit, on
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "${childName?.ifBlank { null } ?: "Your child"} is connected",
+                childName?.ifBlank { null }?.let { str(R.string.pc_x_is_connected, it) } ?: str(R.string.pc_your_child_is_connected),
                 style = OkType.headline,
                 color = Color.White,
                 textAlign = TextAlign.Center,

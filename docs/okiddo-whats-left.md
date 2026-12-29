@@ -20,27 +20,25 @@ Nothing is merged to `main`, deployed or released.
 - [x] Part 4c, Arabic: about 1,440 texts moved to `strings.xml` in both apps and the shared parts, `values-ar` for all of them, a Language choice in Settings (Auto, English, العربية), right-to-left with Back and Next turned round. `app_name` is the same in every language
 - [x] Part 4d, Message home and I need help: built in both apps, the server rule and the push function written and tested locally. The two tiles stay hidden on the child's phone until the rule and function are deployed (see "Needs a yes")
 
+- [x] "What's left", first pass: Inbox by morning, afternoon and evening; the dog animations replaced by plain icons and a spinner; "Find anything" in the Menu; a Parents section on Family; Text size and Weekend in Settings; I need help opens that child's Map and asks the child's phone for a fresh location; the Map's tool rail with Style, the "where" card, larger pins and place labels
+- [x] Arabic, second pass: about 230 more texts moved out of the code (sentences are whole, not glued from pieces), day names and AM/PM follow the language, the App guide and the tour are in Arabic (`res/raw/guide_ar.json`, 551 texts), and the Okiddo Kids setup cards are in Arabic (watched folder, words only)
+
 ## Left to build
 
 - [ ] Arabic, the rest
-  - [ ] The App guide and the tour (about 700 texts) are still English only
-  - [ ] Okiddo Kids: the closed screens, the setup list, "My rules" and install blocking are in watched folders and were not touched; they stay English
-  - [ ] Text put together from pieces is still English in places: "Both are out", "15m left", "0 saved", "Emma's phone"
+  - [ ] Okiddo Kids: the closed screens, "My rules" and install blocking are in watched folders and still English
+  - [ ] The small pictures inside the guide still have English words ("Ring", "Bedtime", "Approve")
   - [ ] Push texts written on the server (older app versions) and the changelog are English
   - [ ] No Arabic font is bundled: the phone's own Arabic font is used. The handoff's font is a web font with no licence file, so it was not added
-  - [ ] Counted words ("3 devices", "2 screenshots") use one form; Arabic needs several
+  - [ ] Counted words use one form ("2 أجهزة"); Arabic needs several. Short times ("15m left", "2h 5m") and "km" are still Latin
   - [ ] Okiddo Kids has no language choice of its own: it follows the phone's language
-- [ ] Okiddo Kids setup list in the prototype's shape ("1 left to turn on", Why and Fix): it lives in a watched folder
+  - [ ] A place saved without a name gets the default name in the app's language at that moment
+- [ ] Okiddo Kids setup list in the prototype's shape ("1 left to turn on", Why and Fix): the layout was not changed, only its words
 - [ ] The screenshot viewer, bedtime editor, history sheet and place editors got the new sheet colours and shapes only, not a new layout
-- [ ] The old dog animations (Inbox empty state, loading paw) are still there
-- [ ] I need help opens Okiddo on Home (the map with every child), not straight on that child
-- [ ] After I need help, the child's phone does not send a fresh location at once; parents see the last one
-- [ ] Map: header text, one tool rail with Style, the bottom sheet, larger markers and place labels
-- [ ] Inbox: history grouped by morning and afternoon
-- [ ] Settings: Text size and Weekend do not exist yet
-- [ ] Menu: "Find anything"
-- [ ] Family: a Parents section
-- [ ] One app's page: the time slider and fold-out rows (the page must still fit one small screen)
+- [ ] One app's page: the time slider was built and taken out again, because with it the page no longer fits one small screen (its test failed by 24dp). Fold-out rows are not built
+- [ ] Find anything does not search app names
+- [ ] Weekend in Settings only sets the days for new school times; it does not move ones already saved
+- [ ] Family: the other parents show once the server answers (not seen locally: the test server has no functions)
 
 ## Left to check
 
@@ -55,6 +53,9 @@ Nothing is merged to `main`, deployed or released.
 - [ ] Give, Ring, See screen and Close with a device chosen, pressed on a phone
 - [ ] Nothing in Part 4b, 4c or 4d was seen on a phone running Okiddo Kids: there is no child test phone. Pairing, the blue question pages, the ring page, the profile page and the two message tiles are untested there
 - [ ] Message home end to end (child sends, push arrives, phone rings for help): only the server rule, the function's loading and the parent's Inbox were tested
+- [ ] The second Arabic pass on a phone: only Home, Family, Find, the guide index, one chapter and the first tour step were looked at
+- [ ] I need help opening the child's Map, and the fresh location after it: not run (no child test phone)
+- [ ] The new Map tools, Find, Family and Settings chips in dark: Family, Find, Menu and Settings were looked at; the Map was not
 - [ ] Arabic on every page: only Home, a child's page, the Menu and Settings were looked at. Two-factor cannot be captured
 - [ ] Dark mode on the Part 4b pages (only Home, child page, Give time and Family were looked at in dark)
 - [ ] Verify, Connected and the Paywall were restyled but not opened

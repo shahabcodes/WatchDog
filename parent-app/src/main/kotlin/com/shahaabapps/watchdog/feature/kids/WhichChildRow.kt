@@ -99,7 +99,7 @@ private fun ChildTile(child: ChildChoice, selected: Boolean, stacked: Boolean, a
                         .size(12.dp)
                         .clip(CircleShape)
                         .background(WAITING)
-                        .semantics { contentDescription = "$asks waiting" },
+                        .semantics { contentDescription = str(R.string.pb_x_waiting, asks) },
                 )
             }
         }

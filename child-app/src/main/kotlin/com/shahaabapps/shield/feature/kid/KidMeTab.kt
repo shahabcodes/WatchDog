@@ -87,7 +87,10 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
                 Text(child.profile.name.ifBlank { "Me" }, color = NAVY, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text(
                     if (child.linkedParents.isEmpty()) str(R.string.k_connected_to_your_family)
-                    else "Connected to ${child.linkedParents.size} parent${if (child.linkedParents.size == 1) "" else "s"}",
+                    else str(
+                        if (child.linkedParents.size == 1) R.string.kc_connected_to_x_parent else R.string.kc_connected_to_x_parents,
+                        child.linkedParents.size,
+                    ),
                     color = MUTED, fontSize = 13.sp,
                 )
             }

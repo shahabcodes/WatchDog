@@ -4,16 +4,26 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.ChildLocation
@@ -32,11 +44,20 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceEvent
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.TrailPoint
+import com.shahaabapps.core.ui.components.OkChoiceDot
+import com.shahaabapps.core.ui.components.OkSheet
+import com.shahaabapps.core.ui.components.OkSmallButton
+import com.shahaabapps.core.ui.components.softShadow
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.util.CoordinatesPill
+import com.shahaabapps.watchdog.util.MapStyle
 import com.shahaabapps.watchdog.util.OpenFreeMapController
 import java.time.LocalDate
 
@@ -223,7 +244,7 @@ internal fun BoxScope.MapSideButtons(
     bottomLane: Dp,
     onFitDay: () -> Unit,
     onRecenterDay: () -> Unit,
-    onGoToChild: () -> Unit,
+    live: MapLiveTools,
 ) {
     if (historyMode) {
         Column(
@@ -237,13 +258,76 @@ internal fun BoxScope.MapSideButtons(
             MapRoundButton(Icons.Filled.MyLocation, str(R.string.p_recenter), onRecenterDay, label = str(R.string.p_find))
         }
     } else {
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = Spacing.lg, bottom = bottomLane + 72.dp)
-                .tourTarget("map.recenter"),
+        // One rail on the right: Style, then Places.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = Spacing.md, bottom = bottomLane + live.above),
         ) {
-            MapRoundButton(Icons.Filled.MyLocation, str(R.string.p_go_to_current_location), onGoToChild, label = str(R.string.p_find))
+            MapRoundButton(OkIcons.Layers, str(R.string.map_style_change), live.onStyle, label = str(R.string.map_style))
+            Box(Modifier.tourTarget("map.places")) {
+                MapRoundButton(OkIcons.Pin, live.placesLabel, live.onPlaces, label = str(R.string.p_places))
+            }
+        }
+    }
+}
+
+/** The live map's rail: what its two buttons do, and how far above the bottom lane it sits ([above]). */
+internal class MapLiveTools(val above: Dp, val placesLabel: String, val onStyle: () -> Unit, val onPlaces: () -> Unit)
+
+/** The card under the live map: whose place this is, the exact position, and a button that flies back to them. */
+@Composable
+internal fun MapWhereCard(name: String, lat: Double, lng: Double, onFind: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .softShadow(10.dp, WHERE_SHAPE)
+            .clip(WHERE_SHAPE)
+            .background(AppTheme.colors.card)
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(AppTheme.colors.accent.copy(alpha = 0.12f)),
+        ) {
+            Icon(OkIcons.Pin, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(name, style = OkType.label, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            CoordinatesPill(lat, lng, onMap = false, flat = true)
+        }
+        OkSmallButton(
+            str(R.string.map_find_x, name),
+            onClick = onFind,
+            filled = true,
+            modifier = Modifier.padding(start = 8.dp).tourTarget("map.recenter"),
+        )
+    }
+}
+
+private val WHERE_SHAPE = RoundedCornerShape(22.dp)
+
+/** The map's looks, one to a row; the chosen one is ticked. Settings shows the same choice. */
+@Composable
+internal fun MapStyleSheet(selected: MapStyle, onPick: (MapStyle) -> Unit, onDismiss: () -> Unit) {
+    OkSheet(str(R.string.map_style_title), onDismiss) {
+        MapStyle.entries.forEach { style ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .selectable(selected = style == selected, role = Role.RadioButton) { onPick(style) }
+                    .heightIn(min = 60.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(style.label, style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
+                    Text(style.description, style = OkType.small, color = AppTheme.colors.secondaryLabel)
+                }
+                OkChoiceDot(style == selected)
+            }
         }
     }
 }

@@ -64,7 +64,8 @@ internal fun headline(children: List<Whereabouts>): String {
     return when {
         children.isEmpty() -> ""
         known.isEmpty() -> if (children.size == 1) str(R.string.p_finding_x, children[0].name) else str(R.string.p_finding_everyone)
-        known.size == 1 -> if (allInBed) str(R.string.p_x_is_in_bed, known[0].name) else "${known[0].name} is ${where(known[0])}"
+        known.size == 1 ->
+            if (allInBed) str(R.string.p_x_is_in_bed, known[0].name) else str(R.string.pb_x_is_x, known[0].name, where(known[0]))
         allInBed -> str(R.string.p_everyone_is_in_bed)
         else -> familyHeadline(known, out)
     }
@@ -74,7 +75,8 @@ internal fun headline(children: List<Whereabouts>): String {
 private fun familyHeadline(known: List<Whereabouts>, out: List<Whereabouts>): String {
     return when {
         out.isEmpty() -> if (known.size == 2) str(R.string.p_both_are_home) else str(R.string.p_everyone_is_home)
-        known.all { where(it) == where(known[0]) } -> "${if (known.size == 2) "Both are" else "Everyone is"} ${where(known[0])}"
+        known.all { where(it) == where(known[0]) } ->
+            if (known.size == 2) str(R.string.pb_both_are_x, where(known[0])) else str(R.string.pb_everyone_is_x, where(known[0]))
         known.size == 2 -> str(R.string.p_x_is_x_x_is_x, known[0].name, where(known[0]), known[1].name, where(known[1]))
         out.size == known.size -> str(R.string.p_nobody_is_home_yet)
         out.size == 1 -> str(R.string.p_x_is_x_the_others_are_home, out[0].name, where(out[0]))
@@ -84,9 +86,9 @@ private fun familyHeadline(known: List<Whereabouts>, out: List<Whereabouts>): St
 
 /** "home", "at Grandma's", "out". The street they are near is on their card: it is too long for a headline. */
 private fun where(where: Whereabouts): String = when {
-    where.home -> "home"
-    where.place != null -> "at ${where.place}"
-    else -> "out"
+    where.home -> str(R.string.pb_where_home)
+    where.place != null -> str(R.string.pb_where_at_x, where.place)
+    else -> str(R.string.pb_where_out)
 }
 
 /** What closes a child's apps right now. */
@@ -112,12 +114,12 @@ internal fun cardLines(where: Whereabouts, focus: FocusNow?, leftMinutes: Int?, 
             FocusKind.QUIET -> str(R.string.p_quiet_time)
             FocusKind.CLOSED -> str(R.string.p_apps_closed)
         }
-        return CardLines(what, "until ${clock(focus.untilMinute)}")
+        return CardLines(what, str(R.string.pb_until_x, clock(focus.untilMinute)))
     }
     val third = when {
         hasLimits == null || leftMinutes == null -> ""
         !hasLimits -> str(R.string.p_no_limits)
-        leftMinutes > 0 -> "${duration(leftMinutes)} left"
+        leftMinutes > 0 -> str(R.string.pb_x_left, duration(leftMinutes))
         else -> str(R.string.p_no_time_left)
     }
     return CardLines(placeLine(where), third)
@@ -162,7 +164,7 @@ internal fun clock(minuteOfDay: Int): String {
 
 /** What an ask was for, after the child's name: "asked for 15 more minutes of YouTube". */
 internal fun askSentence(ask: TimeRequest): String {
-    val app = ask.appLabel.ifBlank { "an app" }
+    val app = ask.appLabel.ifBlank { str(R.string.pb_an_app) }
     if (ask.givenByParent) return str(R.string.p_got_x_more_minutes_of_x, ask.minutes, app)
     return when (ask.kind) {
         RequestKind.MORE_TIME -> str(R.string.p_asked_for_x_more_minutes_of_x, ask.minutes, app)
@@ -177,7 +179,7 @@ internal fun askSentence(ask: TimeRequest): String {
 
 /** A waiting ask as a question: "15 more minutes?". */
 internal fun askTitle(ask: TimeRequest): String {
-    val app = ask.appLabel.ifBlank { "an app" }
+    val app = ask.appLabel.ifBlank { str(R.string.pb_an_app) }
     return when (ask.kind) {
         RequestKind.MORE_TIME -> str(R.string.p_x_more_minutes, ask.minutes)
         RequestKind.UNLOCK_APP -> str(R.string.p_open_x, app)

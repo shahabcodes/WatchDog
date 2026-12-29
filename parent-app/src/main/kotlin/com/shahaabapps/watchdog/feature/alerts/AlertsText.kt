@@ -75,13 +75,17 @@ internal fun quickApproveLabel(quickMinutes: Int): String =
     if (quickMinutes > 0) str(R.string.p_approve_x, AskText.duration(quickMinutes)) else str(R.string.p_approve)
 
 internal fun liftHoursMessage(appLabel: String): String =
-    "${appLabel.ifBlank { "The app" }} will work at any time. Its daily limit, if it has one, stays."
+    str(R.string.pb_x_will_work_at_any_time, appLabel.ifBlank { str(R.string.p_the_app) })
 
-internal fun allowInstallMessage(appLabel: String, phone: String, appPackage: String): String =
-    "${appLabel.ifBlank { "The app" }} can then be installed from outside the Play Store" +
-        (if (phone.isNotBlank()) " on $phone" else "") +
-        str(R.string.p_only_allow_apps_you_trust) +
-        (if (appPackage.isNotBlank()) "\n\n$appPackage" else "")
+internal fun allowInstallMessage(appLabel: String, phone: String, appPackage: String): String {
+    val app = appLabel.ifBlank { str(R.string.p_the_app) }
+    val where = if (phone.isNotBlank()) {
+        str(R.string.pb_x_can_then_be_installed_on_x, app, phone)
+    } else {
+        str(R.string.pb_x_can_then_be_installed, app)
+    }
+    return where + str(R.string.p_only_allow_apps_you_trust) + (if (appPackage.isNotBlank()) "\n\n$appPackage" else "")
+}
 
 /** "Arrived at Home" for a saved place; a clearly different phrase for an unknown one. */
 internal fun placeAlertTitle(entered: Boolean, known: Boolean, placeName: String?): String = when {
@@ -118,7 +122,7 @@ internal fun answeredDetail(
 ): String {
     val until = approved && grantUntilMillis > 0 && !isShortGrant(grantUntilMillis, respondedAtMillis)
     return listOf(
-        if (given) "Given" else answeredDecision(approved, grantUntilMillis, respondedAtMillis),
+        if (given) str(R.string.pb_given) else answeredDecision(approved, grantUntilMillis, respondedAtMillis),
         if (until) "" else timeLabel(respondedAtMillis),
         phone,
     ).filter { it.isNotBlank() }.joinToString(" · ")
@@ -163,6 +167,40 @@ internal fun <T> groupByToday(
     zone: ZoneId = ZoneId.systemDefault(),
     atMillis: (T) -> Long,
 ): Map<Boolean, List<T>> = rows.groupBy { millisToDate(atMillis(it), zone) == today }
+
+/** The part of the day a moment falls in: before noon, before five, or after. */
+internal enum class DayPart {
+    MORNING,
+    AFTERNOON,
+    EVENING,
+    ;
+
+    val label: String
+        get() = when (this) {
+            MORNING -> str(R.string.inbox_morning)
+            AFTERNOON -> str(R.string.inbox_afternoon)
+            EVENING -> str(R.string.inbox_evening)
+        }
+}
+
+private const val NOON_HOUR = 12
+private const val EVENING_HOUR = 17
+
+internal fun dayPart(millis: Long, zone: ZoneId = ZoneId.systemDefault()): DayPart {
+    val hour = Instant.ofEpochMilli(millis).atZone(zone).hour
+    return when {
+        hour < NOON_HOUR -> DayPart.MORNING
+        hour < EVENING_HOUR -> DayPart.AFTERNOON
+        else -> DayPart.EVENING
+    }
+}
+
+/** One day's rows under "Evening", "Afternoon" and "Morning", in the order the rows come in. */
+internal fun <T> groupByDayPart(
+    rows: List<T>,
+    zone: ZoneId = ZoneId.systemDefault(),
+    atMillis: (T) -> Long,
+): List<Pair<DayPart, List<T>>> = rows.groupBy { dayPart(atMillis(it), zone) }.toList()
 
 internal fun millisToDate(millis: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
     Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
@@ -214,7 +252,7 @@ internal fun agoLabel(millis: Long, now: Long): String {
     if (millis <= 0) return ""
     val m = ((now - millis) / MINUTE_MS).coerceAtLeast(0)
     return when {
-        m < 1 -> "just now"
+        m < 1 -> str(R.string.pb_just_now)
         m < MINUTES_PER_HOUR -> str(R.string.p_x_min_ago, m)
         m < AGO_HOURS * MINUTES_PER_HOUR -> str(R.string.p_x_h_ago, m / MINUTES_PER_HOUR)
         else -> timeLabel(millis)

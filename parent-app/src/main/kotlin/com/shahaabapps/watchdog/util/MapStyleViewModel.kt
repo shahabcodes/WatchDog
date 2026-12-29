@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -17,9 +18,14 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class MapStyleViewModel @Inject constructor(
-    themePreferences: ThemePreferences,
+    private val themePreferences: ThemePreferences,
 ) : ViewModel() {
     val style: StateFlow<MapStyle> = themePreferences.mapStyleName
         .map { MapStyle.from(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapStyle.DEFAULT)
+
+    /** Chosen on the Map's Style button; Settings shows the same choice. */
+    fun choose(style: MapStyle) {
+        viewModelScope.launch { themePreferences.setMapStyleName(style.name) }
+    }
 }

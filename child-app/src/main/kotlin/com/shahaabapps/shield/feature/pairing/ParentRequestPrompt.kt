@@ -174,7 +174,7 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
     val removal by viewModel.removal.collectAsStateWithLifecycle()
     val rm = removal
     if (request == null && rm != null) {
-        val who = rm.email.ifBlank { "a parent" }
+        val who = rm.email.ifBlank { str(R.string.kc_a_parent_lower) }
         val by = rm.requestedByEmail.ifBlank { str(R.string.k_another_parent) }
         SkyAsk(
             title = str(R.string.k_remove_x_as_a_parent, who),

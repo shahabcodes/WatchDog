@@ -104,7 +104,7 @@ class UsageViewModel @Inject constructor(
         _notices.trySend(RuleNotice(message, undo))
     }
 
-    private val whoName: String get() = child.value?.name ?: "your child"
+    private val whoName: String get() = child.value?.name ?: str(R.string.pa_your_child)
     private val couldNotSave = str(R.string.p_couldnt_save_check_your_connection)
 
     init {

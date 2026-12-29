@@ -64,10 +64,11 @@ private const val ON_MAP_EDGE = 0.4f
  * A point's latitude and longitude as a small pill. A tap opens it in Google
  * Maps; holding copies the numbers. [onMap]: drawn over a map picture under a
  * dark scrim (white on glass); otherwise a raised pill in the app's colours.
+ * [flat]: plain text inside a card, with no pill of its own.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun CoordinatesPill(lat: Double, lng: Double, onMap: Boolean, modifier: Modifier = Modifier) {
+fun CoordinatesPill(lat: Double, lng: Double, onMap: Boolean, modifier: Modifier = Modifier, flat: Boolean = false) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val text = coordinatesText(lat, lng)
@@ -98,13 +99,17 @@ fun CoordinatesPill(lat: Double, lng: Double, onMap: Boolean, modifier: Modifier
     ) {
         Surface(
             shape = CircleShape,
-            color = if (onMap) Color.White.copy(alpha = ON_MAP_FILL) else MaterialTheme.colorScheme.surface,
+            color = when {
+                flat -> Color.Transparent
+                onMap -> Color.White.copy(alpha = ON_MAP_FILL)
+                else -> MaterialTheme.colorScheme.surface
+            },
             border = if (onMap) BorderStroke(1.dp, Color.White.copy(alpha = ON_MAP_EDGE)) else null,
-            shadowElevation = if (onMap) 0.dp else 4.dp,
+            shadowElevation = if (onMap || flat) 0.dp else 4.dp,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = if (onMap) 6.dp else 10.dp),
+                modifier = Modifier.padding(horizontal = if (flat) 0.dp else 12.dp, vertical = if (onMap || flat) 6.dp else 10.dp),
             ) {
                 Text(
                     text,

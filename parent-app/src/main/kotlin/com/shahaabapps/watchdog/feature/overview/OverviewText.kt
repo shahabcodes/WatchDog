@@ -13,18 +13,17 @@ internal fun addedLocksTitle(count: Int): String =
 
 /** Subtitle of the "Added on the phone" row: the first restriction names, then who can remove them. */
 internal fun addedLocksSubtitle(names: List<String>): String =
-    names.take(LOCKS_LISTED).joinToString(", ") +
-        (if (names.size > LOCKS_LISTED) " and more" else "") +
+    names.take(LOCKS_LISTED).joinToString(", ").let { if (names.size > LOCKS_LISTED) str(R.string.pa_x_and_more, it) else it } +
         if (names.size == 1) str(R.string.p_only_you_can_remove_it) else str(R.string.p_only_you_can_remove_them)
 
 /** One-line summary on the Dashboard's "Phone details" row: battery, tracking mode and permissions. */
 internal fun phoneDetailsSummary(batteryPercent: Int, charging: Boolean, trackingMode: TrackingMode, missingPerms: Int): String =
     buildList {
-        if (batteryPercent > 0) add("$batteryPercent% battery" + if (charging) str(R.string.p_charging_2) else "")
-        add(trackingLabel(trackingMode) + " tracking")
+        if (batteryPercent > 0) add(str(R.string.pa_x_battery, batteryPercent) + if (charging) str(R.string.p_charging_2) else "")
+        add(str(R.string.pa_x_tracking, trackingLabel(trackingMode)))
         add(
             when (missingPerms) {
-                0 -> "permissions OK"
+                0 -> str(R.string.pa_permissions_ok)
                 1 -> str(R.string.p_t_1_permission_missing)
                 else -> str(R.string.p_x_permissions_missing, missingPerms)
             },

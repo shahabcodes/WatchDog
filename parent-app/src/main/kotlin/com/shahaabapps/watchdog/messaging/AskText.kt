@@ -76,7 +76,7 @@ object AskText {
 
     /** The widget's line under the child's name: "asks for 15 more minutes on YouTube". */
     fun asks(kind: RequestKind, appLabel: String, minutes: Int): String {
-        val app = appLabel.trim().ifBlank { "an app" }
+        val app = appLabel.trim().ifBlank { str(R.string.pc_an_app_lower) }
         return when (kind) {
             RequestKind.MORE_TIME -> when {
                 minutes <= 0 -> if (appLabel.isBlank()) str(
@@ -109,8 +109,9 @@ object AskText {
 
     /** "15 min", "1 hour", "1 h 30 min". */
     fun duration(minutes: Int): String = when {
-        minutes < MINUTES_PER_HOUR -> "$minutes min"
-        minutes % MINUTES_PER_HOUR == 0 -> if (minutes == MINUTES_PER_HOUR) "1 hour" else "${minutes / MINUTES_PER_HOUR} hours"
+        minutes < MINUTES_PER_HOUR -> str(R.string.pc_x_min_plain, minutes)
+        minutes == MINUTES_PER_HOUR -> str(R.string.pc_1_hour)
+        minutes % MINUTES_PER_HOUR == 0 -> str(R.string.pc_x_hours, minutes / MINUTES_PER_HOUR)
         else -> str(R.string.p_x_h_x_min, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
     }
 

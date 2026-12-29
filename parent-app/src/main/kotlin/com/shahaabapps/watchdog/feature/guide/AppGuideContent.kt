@@ -25,7 +25,7 @@ data class GuideSection(val label: String, val chapterIds: List<String>)
 /** Everything the App guide says, in reading order. Copy matches the shipping UI labels. */
 object AppGuideContent {
 
-    val chapters: List<GuideChapter> = startChapters + rulesChapters
+    val chapters: List<GuideChapter> = (startChapters + rulesChapters).map(GuideWords::of)
 
     /** The index's groups, in display order. Every chapter appears exactly once. */
     val sections: List<GuideSection> = listOf(
@@ -38,7 +38,7 @@ object AppGuideContent {
         GuideSection("Family & account", listOf("alerts", "manage_children", "settings", "security", "diagnostics")),
         GuideSection("Your child's side", listOf("child_view")),
         GuideSection("Help", listOf("troubleshooting")),
-    )
+    ).map { it.copy(label = GuideWords.of(it.label)) }
 
     private val byId: Map<String, GuideChapter> = chapters.associateBy { it.id }
 
@@ -51,5 +51,5 @@ object AppGuideContent {
 
     /** Replaces `{child}` with the child's name, or "your child" when none is selected. */
     fun personalise(text: String, childName: String?): String =
-        text.replace("{child}", childName?.trim()?.ifBlank { null } ?: "your child")
+        text.replace("{child}", childName?.trim()?.ifBlank { null } ?: GuideWords.of("your child"))
 }

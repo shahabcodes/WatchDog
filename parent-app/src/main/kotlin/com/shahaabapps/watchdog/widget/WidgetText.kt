@@ -27,7 +27,7 @@ internal fun ago(millis: Long, now: Long = System.currentTimeMillis()): String {
     if (millis <= 0L) return str(R.string.p_a_while_ago)
     val m = ((now - millis) / MINUTE_MS).coerceAtLeast(0)
     return when {
-        m < 1 -> "just now"
+        m < 1 -> str(R.string.pb_just_now)
         m < MINUTES_PER_HOUR -> str(R.string.p_x_m_ago, m)
         m < MINUTES_PER_DAY -> str(R.string.p_x_h_ago_2, m / MINUTES_PER_HOUR)
         else -> str(R.string.p_x_d_ago_2, m / MINUTES_PER_DAY)
@@ -101,7 +101,7 @@ internal fun fitName(name: String, max: Int): String {
 internal fun isBatteryLow(child: WidgetChild): Boolean = child.batteryPercent <= LOW_BATTERY_PERCENT && !child.charging
 
 internal fun batteryDescription(child: WidgetChild): String =
-    "Battery ${child.batteryPercent}%" + if (child.charging) str(R.string.p_charging_2) else ""
+    str(R.string.pb_battery_x, child.batteryPercent) + if (child.charging) str(R.string.p_charging_2) else ""
 
 // ---------------------------------------------------------------- new apps
 

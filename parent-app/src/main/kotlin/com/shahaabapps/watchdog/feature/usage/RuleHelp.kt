@@ -21,7 +21,7 @@ internal enum class RuleHelp(val title: String) {
 
 /** The one short line under a box's title. */
 internal fun ruleHelpLine(help: RuleHelp, appLabel: String): String {
-    val app = appLabel.ifBlank { "this app" }
+    val app = appLabel.ifBlank { str(R.string.pa_this_app) }
     return when (help) {
         RuleHelp.ACCESS -> str(R.string.p_whether_x_can_be_opened, app)
         RuleHelp.SCREENSHOTS -> str(R.string.p_taken_only_while_the_app_is_on)

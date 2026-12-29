@@ -12,6 +12,8 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -146,6 +148,14 @@ class LocationSyncWorker(
 
         /** Battery temperature readings above 100 °C are bogus. */
         private const val MAX_TEMP_TENTHS = 1000
+
+        private const val NOW_NAME = "location-now"
+
+        /** Sends one fresh location now, as soon as there is a connection: after "I need help". */
+        fun sendNow(context: Context) {
+            val request = OneTimeWorkRequestBuilder<LocationSyncWorker>().build()
+            WorkManager.getInstance(context).enqueueUniqueWork(NOW_NAME, ExistingWorkPolicy.REPLACE, request)
+        }
 
         /** Registers the periodic backstop (keeps any existing schedule). */
         fun schedule(context: Context) {

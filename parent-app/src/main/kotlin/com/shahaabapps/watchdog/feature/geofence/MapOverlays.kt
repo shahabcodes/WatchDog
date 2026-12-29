@@ -85,8 +85,8 @@ internal fun rememberMapPalette(): MapPalette {
         MapPalette(
             accent = accent,
             placePx = 36.dp.toPx(),
-            childPx = 40.dp.toPx(),
-            labelPx = 12.sp.toPx(),
+            childPx = 55.dp.toPx(),
+            labelPx = 13.sp.toPx(),
             vertexPx = 18.dp.toPx(),
             routeCorePx = 4.dp.toPx(),
             routeCasingPx = 6.dp.toPx(),

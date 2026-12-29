@@ -43,13 +43,13 @@ object PermissionNavigator {
     }
 
     fun label(permission: String): String = when (permission) {
-        "location" -> "Location — set to \"Allow all the time\""
-        "accessibility" -> "Accessibility for Okiddo Kids"
-        "admin" -> "Uninstall protection for Okiddo Kids"
-        "usageAccess" -> "Usage access for Okiddo Kids"
-        "notifications" -> "Notifications for Okiddo Kids"
-        "battery" -> "Unrestricted battery for Okiddo Kids"
-        "fullScreenAlarm" -> "Full-screen alarm for Okiddo Kids"
+        "location" -> str(R.string.kc_location_allow_all_the_time)
+        "accessibility" -> str(R.string.kc_accessibility_for_okiddo_kids)
+        "admin" -> str(R.string.kc_uninstall_protection_for_okiddo_kids)
+        "usageAccess" -> str(R.string.kc_usage_access_for_okiddo_kids)
+        "notifications" -> str(R.string.kc_notifications_for_okiddo_kids)
+        "battery" -> str(R.string.kc_unrestricted_battery_for_okiddo_kids)
+        "fullScreenAlarm" -> str(R.string.kc_full_screen_alarm_for_okiddo_kids)
         "storage" -> str(R.string.k_file_access_for_okiddo_kids_to)
         else -> str(R.string.k_the_requested_permission)
     }

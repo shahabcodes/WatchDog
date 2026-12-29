@@ -32,7 +32,7 @@ private const val NO_TRIP_KM = 0.05
 internal fun agoLabel(ageMs: Long): String {
     val mins = ageMs / MINUTE_MS
     return when {
-        mins < 1 -> "just now"
+        mins < 1 -> str(R.string.pb_just_now)
         mins < MINUTES_PER_HOUR -> str(R.string.p_x_min_ago, mins)
         mins < MINUTES_PER_DAY -> str(R.string.p_x_h_ago, mins / MINUTES_PER_HOUR)
         else -> str(R.string.p_x_d_ago, mins / MINUTES_PER_DAY)
@@ -58,15 +58,16 @@ internal fun categoryName(key: String): String =
 
 /** "a school" — what the placing banner says a tap will drop. */
 internal fun categoryLabel(key: String): String = when (key) {
-    "place", "" -> "a place"
-    else -> "a ${PlaceIcons.nameFor(key).lowercase()}"
+    "place", "" -> str(R.string.pb_a_place)
+    else -> str(R.string.pb_a_x, PlaceIcons.nameFor(key).lowercase())
 }
 
 internal fun placingHint(area: Boolean, selectedIcon: String): String =
     if (area) str(R.string.p_tap_points_to_outline_an_area_3_or) else str(R.string.p_tap_the_map_to_drop_x, categoryLabel(selectedIcon))
 
 /** "3 points" while outlining an area. */
-internal fun pointsLabel(count: Int): String = "$count point${if (count == 1) "" else "s"}"
+internal fun pointsLabel(count: Int): String =
+    if (count == 1) str(R.string.pb_1_point) else str(R.string.pb_x_points, count)
 
 internal fun triggerFor(enter: Boolean, exit: Boolean): GeofenceTrigger = when {
     enter && exit -> GeofenceTrigger.ENTER_EXIT
@@ -86,7 +87,7 @@ internal fun alertToggleTitle(childName: String?, arrive: Boolean): String {
 
 internal fun radiusLabel(radius: Float): String = str(R.string.p_size_x_m_around_the_pin, radius.toInt())
 
-internal fun radiusDescription(radius: Float): String = "${radius.toInt()} metres"
+internal fun radiusDescription(radius: Float): String = str(R.string.pb_x_metres, radius.toInt())
 
 /** "Area · 5 points" or "150 m radius", under a place in the list. */
 internal fun placeDetail(geofence: Geofence): String =
@@ -94,17 +95,20 @@ internal fun placeDetail(geofence: Geofence): String =
     else str(R.string.p_x_m_radius, geofence.radiusMeters.toInt())
 
 /** "Arrived at School" / "Left School", by the saved name, else the event's, else "a place". */
-internal fun placeEventTitle(entered: Boolean, savedName: String?, eventName: String): String =
-    "${if (entered) "Arrived at" else "Left"} ${savedName ?: eventName.ifBlank { "a place" }}"
+internal fun placeEventTitle(entered: Boolean, savedName: String?, eventName: String): String {
+    val place = savedName ?: eventName.ifBlank { str(R.string.pb_a_place) }
+    return if (entered) str(R.string.p_arrived_at_x, place) else str(R.string.p_left_x, place)
+}
 
 /**
  * The Today sheet's header: "3 places · 4.2 km", "Stayed at 1 place" when they
  * barely moved (no "0.0 km"), or that there were no trips.
  */
 internal fun daySummary(placesCount: Int, distanceKm: Double, dateLabel: String): String {
-    val places = "$placesCount place${if (placesCount == 1) "" else "s"}"
+    val places = if (placesCount == 1) str(R.string.pb_1_place) else str(R.string.pb_x_places, placesCount)
     return when {
-        placesCount == 0 && distanceKm < NO_TRIP_KM -> "No trips ${if (dateLabel == "Today") "yet today" else "this day"}"
+        placesCount == 0 && distanceKm < NO_TRIP_KM ->
+            if (dateLabel == str(R.string.p_today)) str(R.string.pb_no_trips_yet_today) else str(R.string.pb_no_trips_this_day)
         distanceKm < SHOWN_KM -> str(R.string.p_stayed_at_x, places)
         else -> "$places · ${"%.1f".format(distanceKm)} km"
     }
@@ -134,7 +138,7 @@ internal fun dayDigest(stops: List<TravelStopItem>, time: (Long) -> String = { t
     val chrono = recorded.sortedBy { it.stop.arrivalMillis }
     val first = chrono.first()
     val last = chrono.last()
-    fun name(it: TravelStopItem) = it.placeName ?: it.address ?: "a stop"
+    fun name(it: TravelStopItem) = it.placeName ?: it.address ?: str(R.string.pb_a_stop)
     return if (chrono.size == 1) {
         "${name(first)} · ${time(first.stop.arrivalMillis)}"
     } else {
@@ -186,4 +190,4 @@ internal fun minuteLabel(min: Int): String {
 
 /** "Today", else "Mon, Mar 3". */
 internal fun dateLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String =
-    if (date == today) "Today" else date.format(playbackDateFormatter)
+    if (date == today) str(R.string.p_today) else date.format(playbackDateFormatter)

@@ -31,7 +31,7 @@ fun possessive(name: String): String = "$name's"
 /** "Emma's phone", or "Emma's phones" when the rules reach several. */
 fun phoneOf(child: ChildLabel?): String =
     if (child == null) str(R.string.p_your_childs_phone)
-    else "${possessive(child.name)} ${if (child.phones > 1) "phones" else "phone"}"
+    else str(if (child.phones > 1) R.string.pa_x_s_phones else R.string.p_x_s_phone, child.name)
 
 /** "1h 30m" / "45m" / "2h". */
 fun formatDuration(minutes: Int): String {
@@ -50,22 +50,22 @@ fun formatDuration(minutes: Int): String {
  */
 fun ruleSavedMessage(appLabel: String, rule: AppRule, childName: String?): String {
     val app = appLabel.ifBlank { rule.packageName }
-    val who = childName?.ifBlank { null } ?: "your child"
+    val who = childName?.ifBlank { null } ?: str(R.string.pa_your_child)
     if (rule.blocked) return str(R.string.p_x_closed_for_x, app, who)
     val parts = buildList {
-        if (rule.watchEverySeconds > 0) add("with screenshots")
+        if (rule.watchEverySeconds > 0) add(str(R.string.pa_with_screenshots))
         rule.dailyLimitMinutes?.let { add(str(R.string.p_limited_to_x_a_day, formatDuration(it))) }
         if (rule.schedule.isNotEmpty()) add(if (rule.scheduleBlocks) str(R.string.p_off_at_set_times) else str(
             R.string.p_allowed_only_at_set_times,
         ))
         if (rule.noFloating) add(str(R.string.p_floating_player_off))
-        if (rule.checkPictures) add("pictures checked")
+        if (rule.checkPictures) add(str(R.string.pa_pictures_checked))
         if (rule.closeWhenHidden) add(str(R.string.p_no_private_browsing))
     }
-    return if (parts.isEmpty()) str(R.string.p_x_allowed_for_x, app, who) else "$app ${joinParts(parts)} for $who"
+    return if (parts.isEmpty()) str(R.string.p_x_allowed_for_x, app, who) else str(R.string.pa_x_x_for_x, app, joinParts(parts), who)
 }
 
 private fun joinParts(parts: List<String>): String = when (parts.size) {
     1 -> parts[0]
-    else -> parts.dropLast(1).joinToString(", ") + " and " + parts.last()
+    else -> str(R.string.pa_x_and_x, parts.dropLast(1).joinToString(", "), parts.last())
 }

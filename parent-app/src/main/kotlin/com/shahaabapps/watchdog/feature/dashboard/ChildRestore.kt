@@ -7,6 +7,8 @@ import com.shahaabapps.core.firebase.callSafely
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.PairingCodec
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
@@ -46,7 +48,7 @@ internal class ChildRestore(
         val pairing = PairingCodec.decode(contents)
         val newKey = pairing?.childPublicKey
         if (pairing == null || newKey == null) {
-            _state.value = ReconnectState.Error("That QR code isn't a valid pairing code. Scan the QR (not the typed code).")
+            _state.value = ReconnectState.Error(str(R.string.pc_that_qr_isnt_valid_scan_the_qr))
             return
         }
         val me = authRepository.currentUserIdOrNull() ?: return
@@ -55,13 +57,11 @@ internal class ChildRestore(
             // Without the old key the restored phone couldn't read its places and rules.
             val ring = e2eeManager.ringForRestore(oldChildId, me)
             if (ring == null) {
-                _state.value = ReconnectState.Error(
-                    "Couldn't read this child's encryption key on this phone. Open the child's page once, then try again.",
-                )
+                _state.value = ReconnectState.Error(str(R.string.pc_couldnt_read_childs_key))
                 return@launch
             }
             if (!e2eeManager.handRingToRestoredChild(oldChildId, me, newKey, ring)) {
-                _state.value = ReconnectState.Error("Couldn't prepare the restore. Check the internet connection.")
+                _state.value = ReconnectState.Error(str(R.string.pc_couldnt_prepare_restore))
                 return@launch
             }
             val data = hashMapOf(
@@ -75,7 +75,7 @@ internal class ChildRestore(
                 onSuccess = { r -> ReconnectState.Success(restoreWaitMinutes(r.getData(), System.currentTimeMillis())) },
                 onFailure = {
                     runCatching { e2eeManager.cancelRingHandoff(oldChildId, me) }
-                    ReconnectState.Error(it.message ?: "Couldn't restore this phone.")
+                    ReconnectState.Error(it.message ?: str(R.string.pc_couldnt_restore_this_phone))
                 },
             )
         }
@@ -107,7 +107,7 @@ internal class ChildRestore(
                     .callSafely(name = "cancelRestore", data = hashMapOf("childId" to childId))
             }.fold(
                 onSuccess = { ReconnectState.Idle },
-                onFailure = { ReconnectState.Error(it.message ?: "Couldn't cancel the restore.") },
+                onFailure = { ReconnectState.Error(it.message ?: str(R.string.pc_couldnt_cancel_restore)) },
             )
         }
     }

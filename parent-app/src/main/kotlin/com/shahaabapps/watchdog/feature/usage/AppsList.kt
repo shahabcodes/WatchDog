@@ -121,7 +121,7 @@ private fun AppsHeader(state: UsageUiState, child: ChildLabel?, embedded: Boolea
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f).semantics {
                     heading()
-                    contentDescription = child?.let { "${possessive(it.name)} apps" } ?: str(R.string.p_apps)
+                    contentDescription = child?.let { str(R.string.pa_x_s_apps, it.name) } ?: str(R.string.p_apps)
                 },
             )
             ShowMeHowButton(FeatureGuides.APPS)
@@ -187,7 +187,7 @@ private fun AppsControls(state: UsageUiState, child: ChildLabel?, actions: AppsL
         }
         // Only while something is still loading: the list never looks finished before it is.
         val count = appCountLabel(state.listLoading, state.rows.size, state.rulesLoading)
-        if ("Loading" in count) {
+        if (!state.listLoading && state.rulesLoading) {
             Text(
                 count,
                 style = OkType.small,

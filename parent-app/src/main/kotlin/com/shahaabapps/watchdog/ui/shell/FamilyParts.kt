@@ -65,6 +65,9 @@ internal data class FamilyCard(
 /** One of a child's devices on their Family page: its own name, and whether it is reachable with its battery. */
 internal data class DeviceLine(val id: String, val label: String, val line: String, val online: Boolean)
 
+/** A parent on the Family page: "You", or their email, and whose parent they are. */
+internal data class ParentLine(val title: String, val line: String, val open: (() -> Unit)?)
+
 internal class FamilyActions(
     val onOpen: (String) -> Unit,
     val onAdd: () -> Unit,
@@ -76,7 +79,7 @@ private const val PER_ROW = 3
 
 /** Family: a card for each child's phone, "Add a child", then the tour and Settings. */
 @Composable
-internal fun FamilyList(cards: List<FamilyCard>, actions: FamilyActions) {
+internal fun FamilyList(cards: List<FamilyCard>, parents: List<ParentLine>, actions: FamilyActions) {
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
@@ -123,6 +126,15 @@ internal fun FamilyList(cards: List<FamilyCard>, actions: FamilyActions) {
             style = OkType.small,
             color = AppTheme.colors.secondaryLabel,
         )
+        if (parents.isNotEmpty()) {
+            FamilyHeading(str(R.string.p_parents))
+            FamilyGroup {
+                parents.forEach { p ->
+                    if (p.open != null) FamilyRow(OkIcons.User, p.title, p.line, p.open) else ShareRow(OkIcons.User, p.title, p.line)
+                }
+            }
+            Text(str(R.string.family_parents_note), style = OkType.small, color = AppTheme.colors.secondaryLabel)
+        }
         FamilyGroup {
             FamilyRow(OkIcons.Tour, str(R.string.p_show_me_how_it_works), str(R.string.p_a_short_tour_on_the_real_screens), actions.onTour)
             FamilyRow(OkIcons.Settings, str(R.string.p_settings), str(R.string.p_appearance_map_style_account), actions.onSettings)
@@ -395,7 +407,7 @@ internal fun KidPage(state: KidPageState, onBack: () -> Unit, onOpenDevice: (Str
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text("${state.devices.size} devices", style = OkType.small, color = AppTheme.colors.secondaryLabel)
+                Text(str(R.string.family_x_devices, state.devices.size), style = OkType.small, color = AppTheme.colors.secondaryLabel)
             }
         }
         FamilyHeading(str(R.string.p_devices))

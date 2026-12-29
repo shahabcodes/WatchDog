@@ -216,7 +216,7 @@ class RingController @Inject constructor(
                 R.string.k_snooze_x_m,
                 SNOOZE_MINUTES,
             ), servicePendingIntent(GeofenceSyncService.ACTION_RING_SNOOZE, REQUEST_SNOOZE))
-            .addAction(0, "Dismiss", servicePendingIntent(GeofenceSyncService.ACTION_RING_DISMISS, REQUEST_DISMISS))
+            .addAction(0, str(R.string.kc_dismiss), servicePendingIntent(GeofenceSyncService.ACTION_RING_DISMISS, REQUEST_DISMISS))
         runCatching { notificationManager().notify(RING_NOTIFICATION_ID, builder.build()) }
     }
 

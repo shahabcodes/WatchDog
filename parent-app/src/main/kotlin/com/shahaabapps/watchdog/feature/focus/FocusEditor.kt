@@ -54,6 +54,7 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
+import com.shahaabapps.watchdog.ui.AppLook
 import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 
@@ -79,15 +80,20 @@ fun FocusEditor(
     LaunchedEffect(dirty) { onDirtyChange(dirty) }
     val save = { onSave(initial.copy(bedtime = bedtime, school = school)) }
     val longOnes = listOfNotNull(
-        ("Bedtime" to bedtime).takeIf { isLongWindow(bedtime) },
-        ("School" to school).takeIf { isLongWindow(school) },
+        (str(R.string.p_bedtime) to bedtime).takeIf { isLongWindow(bedtime) },
+        (str(R.string.p_school) to school).takeIf { isLongWindow(school) },
     )
     if (confirmLong) {
         val (name, window) = longOnes.firstOrNull() ?: ("" to bedtime)
         ConfirmDialog(
             title = str(R.string.p_block_apps_for_x_hours_a_day, windowMinutes(window) / MINUTES_PER_HOUR),
-            message = "$name runs from ${clock(window.startMinute)} to ${clock(window.endMinute)}, so " +
-                "${childName.ifBlank { "your child" }}'s apps would be closed most of the day.",
+            message = str(
+                R.string.pb_x_runs_from_x_to_x,
+                name,
+                clock(window.startMinute),
+                clock(window.endMinute),
+                childName.ifBlank { str(R.string.pb_your_child) },
+            ),
             confirmText = str(R.string.p_save_anyway),
             cancelText = str(R.string.p_change_times),
             onConfirm = { confirmLong = false; save() },
@@ -108,8 +114,7 @@ fun FocusEditor(
             ShowMeHowButton(FeatureGuides.FOCUS)
         }
         Text(
-            "Apps are closed on ${childName.ifBlank { "your child" }}'s phone during these hours. Phone calls still work, " +
-                "plus any apps you allow for each one.",
+            str(R.string.pb_apps_are_closed_on_x_s_phone, childName.ifBlank { str(R.string.pb_your_child) }),
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.secondaryLabel,
         )
@@ -128,7 +133,7 @@ fun FocusEditor(
             tint = SCHOOL_TINT,
             title = str(R.string.p_school),
             window = school,
-            defaults = DEFAULTS.school,
+            defaults = DEFAULTS.school.copy(days = AppLook.schoolDays()),
             installedApps = installedApps,
             onChange = { school = it },
             modifier = Modifier.tourTarget("focus.school"),

@@ -162,8 +162,10 @@ fun ScreenshotSection(
     if (confirmDeleteAll) {
         ConfirmDialog(
             title = str(R.string.p_delete_all_screenshots),
-            message = "This removes all ${shots.size} screenshot${if (shots.size == 1) "" else "s"} from this device. This can't be " +
-                "undone.",
+            message = str(
+                if (shots.size == 1) R.string.pa_this_removes_all_x_screenshot else R.string.pa_this_removes_all_x_screenshots,
+                shots.size,
+            ),
             confirmText = str(R.string.p_delete_all),
             onConfirm = {
                 viewModel.deleteAll()
@@ -236,7 +238,7 @@ private fun Thumbnail(shot: LocalShot, onClick: () -> Unit) {
                 .height(210.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(AppTheme.colors.separator.copy(alpha = 0.3f))
-                .clickable(onClickLabel = "Open", onClick = onClick),
+                .clickable(onClickLabel = str(R.string.pa_open_it), onClick = onClick),
         ) {
             AsyncImage(
                 model = shot.file,

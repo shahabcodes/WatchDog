@@ -163,7 +163,7 @@ internal fun hoursAskBody(hours: String, blocks: Boolean, phone: String = ""): S
 internal fun phoneHoursText(rule: AppRule?): String {
     fun text(windows: List<TimeWindow>) = hoursText(windows.map { it.startMinuteOfDay to it.endMinuteOfDay })
     return listOfNotNull(
-        rule?.lockedHours?.takeIf { it.isNotEmpty() }?.let { "closed ${text(it)}" },
+        rule?.lockedHours?.takeIf { it.isNotEmpty() }?.let { str(R.string.pa_closed_x, text(it)) },
         rule?.lockedAllowedHours?.takeIf { it.isNotEmpty() }?.let { str(R.string.p_open_only_x_2, text(it)) },
     ).joinToString("; ")
 }
@@ -197,13 +197,15 @@ internal fun usedTodayLabel(minutesToday: Int): String =
 internal fun appCountLabel(loading: Boolean, count: Int, rulesLoading: Boolean = false): String = when {
     loading -> ""
     // The rules are still on their way: an app without a chip isn't one without a rule yet.
-    rulesLoading -> "${if (count == 1) "1 app" else "$count apps"} · Loading rules…"
-    else -> if (count == 1) "1 app" else "$count apps"
+    rulesLoading -> str(R.string.pa_x_loading_rules, appsCount(count))
+    else -> appsCount(count)
 }
+
+private fun appsCount(count: Int): String = if (count == 1) str(R.string.pa_t_1_app) else str(R.string.pa_x_apps, count)
 
 /** "2 apps · 14 screenshots today". */
 internal fun watchedSubtitle(apps: Int, shotsToday: Int): String =
-    "${if (apps == 1) "1 app" else "$apps apps"} · " +
+    "${appsCount(apps)} · " +
         if (shotsToday == 1) str(R.string.p_t_1_screenshot_today) else str(R.string.p_x_screenshots_today, shotsToday)
 
 /** Why a filtered or searched list is empty, and what to do (null with no filter or search). */
@@ -244,7 +246,8 @@ internal fun appRowLine(
         row.blocked -> str(R.string.p_closed)
         else -> null
     }
-    val installed = "installed ${dateLabel(row.app.installedAtMillis)}".takeIf { showInstalled && row.app.installedAtMillis > 0 }
+    val installed = str(R.string.pa_installed_x, dateLabel(row.app.installedAtMillis))
+        .takeIf { showInstalled && row.app.installedAtMillis > 0 }
     return (listOfNotNull(state) + usedToday(row, limit.takeIf { !allowed }) + listOfNotNull(installed)).joinToString(", ")
 }
 
@@ -254,14 +257,14 @@ private fun usedToday(row: AppRow, limit: Int?): List<String> {
     val used = when {
         !row.usageKnown -> null
         row.minutes <= 0 -> str(R.string.p_not_used_today)
-        else -> "${formatDuration(row.minutes)} today"
+        else -> str(R.string.pa_x_today, formatDuration(row.minutes))
     }
     val left = when {
         limit == null || !row.usageKnown -> null
         row.minutes >= limit -> str(R.string.p_time_is_up_2)
-        else -> "${formatDuration(limit - row.minutes)} left"
+        else -> str(R.string.pa_x_left, formatDuration(limit - row.minutes))
     }
-    val hours = "set hours".takeIf { row.rule?.schedule?.isNotEmpty() == true || row.rule?.hasPhoneHours == true }
+    val hours = str(R.string.pa_set_hours).takeIf { row.rule?.schedule?.isNotEmpty() == true || row.rule?.hasPhoneHours == true }
     return listOfNotNull(used, left, hours)
 }
 

@@ -99,8 +99,7 @@ private fun ApproveSupervisedDialog(
         onConfirm = { onApprove(every) },
     ) {
         Text(
-            "${request.appLabel.ifBlank { "The app" }} will be opened with screenshots: you get " +
-                "screenshots of it while it's in use. You can change this in Apps any time.",
+            str(R.string.pb_x_will_be_opened_with_screenshots, request.appLabel.ifBlank { str(R.string.p_the_app) }),
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
         )

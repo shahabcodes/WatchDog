@@ -112,7 +112,7 @@ class DashboardViewModel @Inject constructor(
     fun onQrScanned(contents: String?) {
         val pairing = PairingCodec.decode(contents)
         if (pairing == null) {
-            _linkState.value = LinkState.Error("That QR code isn't a valid pairing code.")
+            _linkState.value = LinkState.Error(str(R.string.pc_that_qr_isnt_valid))
             return
         }
         linkWith(pairing.code, pairing.childPublicKey)
@@ -121,7 +121,7 @@ class DashboardViewModel @Inject constructor(
     fun onManualCode(code: String) = linkWith(code.trim())
 
     fun onImageDecodeFailed() {
-        _linkState.value = LinkState.Error("No QR code found in that image.")
+        _linkState.value = LinkState.Error(str(R.string.pc_no_qr_in_image))
     }
 
     private fun linkWith(code: String, childPublicKey: String? = null) {
@@ -199,7 +199,7 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { e2eeManager.pinChildKey(pairing.childId, key) }
                 .onSuccess { _verifyState.value = VerifyState.Success }
-                .onFailure { _verifyState.value = VerifyState.Error("Couldn't verify. Try again.") }
+                .onFailure { _verifyState.value = VerifyState.Error(str(R.string.pc_couldnt_verify_try_again)) }
         }
     }
 
@@ -265,7 +265,7 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             _mergeState.value = when (val r = kidSync.merge(keepFrom, others, name)) {
                 is AppResult.Success -> MergeState.Done(name)
-                is AppResult.Failure -> MergeState.Error(r.error.message ?: "Couldn't merge these phones.")
+                is AppResult.Failure -> MergeState.Error(r.error.message ?: str(R.string.pc_couldnt_merge_phones))
             }
         }
     }
@@ -274,7 +274,7 @@ class DashboardViewModel @Inject constructor(
     fun unmergePhone(childId: String) {
         viewModelScope.launch {
             when (val r = childRepository.unmergeChild(childId)) {
-                is AppResult.Failure -> _mergeState.value = MergeState.Error(r.error.message ?: "Couldn't separate this phone.")
+                is AppResult.Failure -> _mergeState.value = MergeState.Error(r.error.message ?: str(R.string.pc_couldnt_separate_phone))
                 is AppResult.Success -> Unit
             }
         }
@@ -307,6 +307,9 @@ class DashboardViewModel @Inject constructor(
     val parentsDialog: StateFlow<ParentsDialog?> = parents.state
 
     val myUid: String? get() = authRepository.currentUserIdOrNull()
+
+    /** Every parent of this family's children, for the Family page. */
+    internal val familyParents = FamilyParents(viewModelScope, childRepository, { myUid }, { authRepository.currentUserEmail() })
 
     /** Renames a child (all of its phones); [done] gets null on success, else why not. */
     fun renameChild(childId: String, name: String, done: (String?) -> Unit) {

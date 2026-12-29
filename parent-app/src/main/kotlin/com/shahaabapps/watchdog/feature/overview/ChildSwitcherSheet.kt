@@ -90,10 +90,10 @@ internal fun ChildSwitcherSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
-                    Avatar(name = name.ifBlank { "Child" }, photoUrl = null, size = 40.dp, childId = kidKeyOf(id))
+                    Avatar(name = name.ifBlank { str(R.string.p_child) }, photoUrl = null, size = 40.dp, childId = kidKeyOf(id))
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        name.ifBlank { "Child" },
+                        name.ifBlank { str(R.string.p_child) },
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -103,7 +103,7 @@ internal fun ChildSwitcherSheet(
                     val asks = pendingCounts[id] ?: 0
                     if (asks > 0) {
                         Text(
-                            if (asks == 1) "1 ask" else "$asks asks",
+                            if (asks == 1) str(R.string.pa_t_1_ask) else str(R.string.pa_x_asks, asks),
                             color = Color.White,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,

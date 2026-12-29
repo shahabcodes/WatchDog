@@ -73,7 +73,7 @@ internal fun ManageChildrenScreen(
     separate?.let { phone ->
         val kid = kidOf[phone.childId]
         val label = phoneLabel(phone, kid?.phones.orEmpty())
-        val kidName = kid?.name ?: "the child"
+        val kidName = kid?.name ?: str(R.string.pc_the_child)
         ConfirmDialog(
             title = str(R.string.p_separate_this_phone),
             message = str(R.string.p_x_shows_as_its_own_child_again_it, label, kidName),
@@ -137,7 +137,8 @@ internal fun ManageChildrenScreen(
     }
     deletingPicture?.let { child ->
         ConfirmDialog(
-            title = "Delete ${child.profile.name.ifBlank { "this child" }}'s picture?",
+            title = child.profile.name.ifBlank { null }?.let { str(R.string.pc_delete_x_s_picture, it) }
+                ?: str(R.string.pc_delete_this_childs_picture),
             message = str(R.string.p_the_picture_is_deleted_from_okiddo),
             confirmText = str(R.string.p_delete),
             onConfirm = { photos.remove(child.childId); deletingPicture = null },
@@ -154,7 +155,7 @@ internal fun ManageChildrenScreen(
 
     confirm?.let { child ->
         ConfirmDialog(
-            title = "Remove ${child.profile.name.ifBlank { "this child" }}?",
+            title = child.profile.name.ifBlank { null }?.let { str(R.string.pc_remove_x_q, it) } ?: str(R.string.pc_remove_this_child),
             message = str(R.string.p_this_unlinks_your_account_from),
             confirmText = str(R.string.p_remove),
             onConfirm = { onRemove(child.childId); confirm = null },
@@ -190,7 +191,7 @@ internal fun ManageChildrenScreen(
     val characterVm: ChildCharacterViewModel = hiltViewModel()
     pictureOf?.let { child ->
         PictureSheet(
-            childName = child.profile.name.ifBlank { "Child" },
+            childName = child.profile.name.ifBlank { str(R.string.p_child) },
             hasPhoto = child.childId in pictures,
             onCharacter = { pictureOf = null; characterOf = child },
             onPhoto = {
@@ -204,7 +205,7 @@ internal fun ManageChildrenScreen(
     }
     characterOf?.let { child ->
         CharacterSheet(
-            childName = child.profile.name.ifBlank { "Child" },
+            childName = child.profile.name.ifBlank { str(R.string.p_child) },
             childKey = child.kidKey,
             current = childCharacterOf(child.kidKey),
             hasPhoto = child.childId in pictures,
@@ -217,13 +218,20 @@ internal fun ManageChildrenScreen(
     if (open != null) {
         val kid = kidOf[open.childId]
         val merged = kid?.merged == true
-        val name = open.profile.name.ifBlank { "Child" }
-        val online = if (deviceOnline(open.device.lastSeenMillis, now)) "online" else "offline"
+        val name = open.profile.name.ifBlank { str(R.string.p_child) }
+        val online = deviceOnline(open.device.lastSeenMillis, now)
         ChildPage(
             state = ChildPageState(
                 name = name,
                 key = open.kidKey,
-                line = if (kid != null && merged) "${phoneLabel(open, kid.phones)}, $online" else str(R.string.p_phone_is_x, online),
+                line = when {
+                    kid != null && merged -> str(
+                        if (online) R.string.pc_x_online else R.string.pc_x_offline,
+                        phoneLabel(open, kid.phones),
+                    )
+                    online -> str(R.string.pc_phone_is_online)
+                    else -> str(R.string.pc_phone_is_offline)
+                },
                 device = if (kid != null && merged) phoneLabel(open, kid.phones) else "phone",
                 hasPhoto = open.childId in pictures,
                 mergedInto = kid?.takeIf { merged }?.name,
@@ -235,7 +243,7 @@ internal fun ManageChildrenScreen(
             actions = ChildPageActions(
                 onPicture = { pictureOf = open },
                 onRename = { renaming = open },
-                onParents = { viewModel.openParents(open.childId, open.profile.name.ifBlank { "your child" }) },
+                onParents = { viewModel.openParents(open.childId, open.profile.name.ifBlank { str(R.string.pc_your_child_lower) }) },
                 onVerify = { onVerify(open.childId) },
                 onRestoreScan = { launchReconnectScan(open.childId) },
                 onRestoreGallery = { launchReconnectFromGallery(open.childId) },
@@ -278,7 +286,14 @@ internal fun ManageChildrenScreen(
             val kid = kids.firstOrNull { it.key == key }
             if (kid != null && kid.merged) openKey = key else openId = kid?.phoneIds?.firstOrNull()
         }
-        FamilyList(cards, FamilyActions(onOpen = open, onAdd = onAdd, onTour = onTour, onSettings = onSettings))
+        val familyParents by viewModel.familyParents.state.collectAsStateWithLifecycle()
+        LaunchedEffect(kids.map { it.phoneIds.first() }) { viewModel.familyParents.load(kids.map { it.phoneIds.first() }) }
+        val parents = parentLines(
+            familyParents.orEmpty(),
+            nameOf = { phone -> kidOf[phone]?.name },
+            open = { phone -> viewModel.openParents(phone, kidOf[phone]?.name ?: str(R.string.p_your_child)) },
+        )
+        FamilyList(cards, parents, FamilyActions(onOpen = open, onAdd = onAdd, onTour = onTour, onSettings = onSettings))
     }
 }
 

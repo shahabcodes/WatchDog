@@ -235,7 +235,7 @@ internal fun missingPermissionCount(
 private val LocalFirstMissingPerm = staticCompositionLocalOf<String?> { null }
 
 /** "Leo's phone", for the note under a sent request. */
-private val LocalPhoneName = staticCompositionLocalOf { "the phone" }
+private val LocalPhoneName = staticCompositionLocalOf { str(R.string.pa_the_phone) }
 
 @Composable
 private fun PermRow(
@@ -311,7 +311,9 @@ private fun RequestButton(title: String, requested: Boolean, spotlight: Boolean,
             .then(if (spotlight) Modifier.tourTarget("home.permRequest") else Modifier)
             .clip(RoundedCornerShape(8.dp))
             .clickable(enabled = !requested, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = if (requested) "$title requested" else str(R.string.p_request_x, title.lowercase()) }
+            .semantics {
+                contentDescription = if (requested) str(R.string.pa_x_requested, title) else str(R.string.p_request_x, title.lowercase())
+            }
             .heightIn(min = 48.dp)
             .wrapContentHeight()
             .padding(horizontal = 8.dp),

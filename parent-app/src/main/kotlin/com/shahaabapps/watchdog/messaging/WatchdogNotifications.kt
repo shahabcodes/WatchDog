@@ -282,21 +282,26 @@ internal object WatchdogNotifications {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(requestIntent(context, childId, requestId, ACTION_VIEW))
-            .addAction(0, "Approve", requestIntent(context, childId, requestId, ACTION_APPROVE))
+            .addAction(0, str(R.string.p_approve), requestIntent(context, childId, requestId, ACTION_APPROVE))
             .addAction(0, str(R.string.p_not_now), requestIntent(context, childId, requestId, ACTION_REJECT))
             .addExtras(askExtras(childId, appPackage))
             .build()
         SafeNotify.show(context, requestId.hashCode(), notification)
     }
 
-    /** "Leo needs help": rings until it is opened or swiped away. A tap opens Okiddo on the map. */
+    /** "Leo needs help": rings until it is opened or swiped away. A tap opens that child on the Map. */
     fun showHelp(context: Context, childId: String, title: String, body: String) {
         ensureChannel(context)
         val intent = Intent(context, MainActivity::class.java)
+            .setAction("help:$childId")
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (childId.isNotBlank()) {
+            intent.putExtra(WatchdogMessagingService.EXTRA_CHILD_ID, childId)
+            intent.putExtra(WatchdogMessagingService.EXTRA_ACTION, WatchdogMessagingService.ACTION_OPEN_MAP)
+        }
         val pending = PendingIntent.getActivity(
             context,
-            0,
+            ("help:$childId").hashCode(),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

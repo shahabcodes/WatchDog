@@ -14,6 +14,8 @@ import com.shahaabapps.core.model.GeofenceEvent
 import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.ui.components.Celebrations
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.usage.ChildLabel
 import com.shahaabapps.watchdog.feature.usage.toChildLabel
 import com.shahaabapps.watchdog.util.MIN_POLYGON_POINTS
@@ -82,7 +84,7 @@ class GeofenceViewModel @Inject constructor(
             geofenceRepository.saveGeofence(
                 childId,
                 Geofence(
-                    name = name.ifBlank { "Place" },
+                    name = name.ifBlank { str(R.string.pb_place) },
                     latitude = latitude,
                     longitude = longitude,
                     radiusMeters = radiusMeters,
@@ -109,7 +111,7 @@ class GeofenceViewModel @Inject constructor(
             geofenceRepository.saveGeofence(
                 childId,
                 Geofence(
-                    name = name.ifBlank { "Area" },
+                    name = name.ifBlank { str(R.string.pb_area) },
                     latitude = centerLat,
                     longitude = centerLon,
                     radiusMeters = radius,

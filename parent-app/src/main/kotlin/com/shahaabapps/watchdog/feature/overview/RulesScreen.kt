@@ -41,7 +41,6 @@ import com.shahaabapps.watchdog.feature.protection.ProtectionViewModel
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupCard
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupSheet
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupViewModel
-import com.shahaabapps.watchdog.feature.usage.possessive
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 
 /**
@@ -96,7 +95,7 @@ fun RulesScreen(
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics {
                     heading()
-                    if (childName.isNotBlank()) contentDescription = "${possessive(childName)} rules"
+                    if (childName.isNotBlank()) contentDescription = str(R.string.pa_x_s_rules, childName)
                 },
             )
             WhichChildRow(children, selectedChildId, onSelectChild)

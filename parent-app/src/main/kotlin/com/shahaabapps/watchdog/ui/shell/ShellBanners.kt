@@ -103,7 +103,7 @@ internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modi
             justSynced = false
         }
     }
-    val who = childName.ifBlank { "your child" }
+    val who = childName.ifBlank { str(R.string.pc_your_child_lower) }
     val text = when {
         pending && justSaved && !online -> str(R.string.p_saved_will_reach_x_s_phone_when, who)
         pending && online -> str(R.string.p_syncing)

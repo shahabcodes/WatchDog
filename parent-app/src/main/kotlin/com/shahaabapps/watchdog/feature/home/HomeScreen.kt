@@ -192,16 +192,10 @@ fun HomeScreen(
             onGive = { keys, only, apps, minutes ->
                 sheet = HomeSheet.NONE
                 val name = whoLabel(keys, kids).replaceFirstChar { it.uppercase() }
-                val what = apps.singleOrNull()?.label ?: "every app"
-                val has = if (keys.size > 1) "have" else "has"
+                val what = apps.singleOrNull()?.label ?: str(R.string.pb_every_app)
+                val given = if (keys.size > 1) R.string.pb_x_have_x_more_minutes_of_x else R.string.pb_x_has_x_more_minutes_of_x
                 viewModel.giveTime(keys, only, apps, minutes) { ok ->
-                    val text = if (ok) str(
-                        R.string.p_x_x_x_more_minutes_of_x,
-                        name,
-                        has,
-                        minutes,
-                        what,
-                    ) else str(R.string.p_that_didnt_go_through_try_again)
+                    val text = if (ok) str(given, name, minutes, what) else str(R.string.p_that_didnt_go_through_try_again)
                     Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
                 }
             },

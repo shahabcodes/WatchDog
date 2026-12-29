@@ -10,6 +10,7 @@ import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.watchdog.ui.AppLook
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,7 +71,7 @@ class QuickSetupViewModel @Inject constructor(
     /** Writes [answers] for the child. [onDone] hears whether all of it went through. */
     fun use(answers: QuickAnswers, onDone: (Boolean) -> Unit) {
         val s = state.value ?: return onDone(false)
-        val plan = quickPlan(answers, s.installed, s.rules, s.focus, System.currentTimeMillis())
+        val plan = quickPlan(answers, s.installed, s.rules, s.focus, System.currentTimeMillis(), AppLook.schoolDays())
         Diag.info("quicksetup", "use rules=${plan.rules.size} focus=${plan.focus != null} ask=${plan.askBeforeNewApps}")
         write(s.childId, plan.rules, plan.focus, plan.askBeforeNewApps, onDone)
     }

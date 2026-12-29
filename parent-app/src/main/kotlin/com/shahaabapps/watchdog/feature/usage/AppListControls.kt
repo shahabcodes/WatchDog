@@ -178,6 +178,8 @@ internal fun RuleChip(
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    /** One of several equal chips sharing a row: little room at its sides. */
+    tight: Boolean = false,
 ) {
     val shape = RoundedCornerShape(16.dp)
     val fill = if (selected) MaterialTheme.colorScheme.onBackground else AppTheme.colors.card
@@ -191,7 +193,7 @@ internal fun RuleChip(
             .background(fill)
             .then(if (selected) Modifier else Modifier.border(1.5.dp, AppTheme.colors.strongLine, shape))
             .selectable(selected = selected, enabled = enabled, role = Role.Checkbox, onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = if (tight) 4.dp else 16.dp),
     ) {
         Text(label, style = OkType.label.copy(fontSize = 15.sp), color = ink, maxLines = 1)
     }

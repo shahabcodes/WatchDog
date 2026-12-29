@@ -36,11 +36,14 @@ import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.shield.MINUTES_PER_DAY
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.profile.ProfileViewModel
 import com.shahaabapps.shield.minuteOfDay
 import com.shahaabapps.shield.ui.isAppDark
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 // Smaller pieces of the child's Home tab.
 
@@ -73,12 +76,6 @@ internal fun NotNowNote() {
 
 private const val NOTE_ICON_LIGHT = 0.7f
 private const val NOTE_ICON_DARK = 0.12f
-
-/** Whether bedtime is on right now: Home turns to its night sky. */
-internal fun bedtimeNow(focus: FocusSettings): Boolean {
-    val now = LocalDateTime.now()
-    return focus.bedtime.activeAt(minuteOfDay(now.hour, now.minute), now.dayOfWeek.value)
-}
 
 @Composable
 internal fun MiniStat(value: String, label: String, modifier: Modifier = Modifier) {
@@ -123,19 +120,47 @@ internal fun ScreenTimeRing(usedMinutes: Int?, capMinutes: Int) {
     }
 }
 
-internal fun activeFocusLabel(focus: FocusSettings): String? {
-    val now = LocalDateTime.now()
+/** The kinds of rest time Home can be in. [OWN_SCHOOL] and [QUIET] are ones the child added. */
+internal enum class RestKind { CLOSED, BEDTIME, SCHOOL, OWN_SCHOOL, QUIET }
+
+/** A rest time that is on right now, and the minute of the day it ends. */
+internal class KidRest(val kind: RestKind, val untilMinute: Int)
+
+/** The rest time that is on at [now], if any: a parent's "Close apps" first, then School, Bedtime and the child's own. */
+internal fun restNow(
+    focus: FocusSettings,
+    now: LocalDateTime = LocalDateTime.now(),
+    nowMillis: Long = System.currentTimeMillis(),
+): KidRest? {
     val minute = minuteOfDay(now.hour, now.minute)
     val iso = now.dayOfWeek.value
     fun on(w: FocusWindow) = w.activeAt(minute, iso)
+    fun rest(kind: RestKind, w: FocusWindow) = KidRest(kind, w.endMinute)
     return when {
-        focus.closedAt(System.currentTimeMillis()) -> str(R.string.k_your_parent_closed_your_apps_for)
-        on(focus.school) -> str(R.string.k_school_focus_time_is_on_right_now)
-        on(focus.bedtime) -> str(R.string.k_bedtime_is_on_wind_down)
-        focus.schoolTimes.any(::on) -> str(R.string.k_school_focus_time_is_on_right_now)
-        focus.quietTimes.any(::on) -> str(R.string.k_your_quiet_time_is_on_wind_down)
-        else -> null
+        focus.closedAt(nowMillis) -> {
+            val until = Instant.ofEpochMilli(focus.closedUntilMillis).atZone(ZoneId.systemDefault())
+            KidRest(RestKind.CLOSED, minuteOfDay(until.hour, until.minute))
+        }
+        on(focus.school) -> rest(RestKind.SCHOOL, focus.school)
+        on(focus.bedtime) -> rest(RestKind.BEDTIME, focus.bedtime)
+        else -> focus.schoolTimes.firstOrNull(::on)?.let { rest(RestKind.OWN_SCHOOL, it) }
+            ?: focus.quietTimes.firstOrNull(::on)?.let { rest(RestKind.QUIET, it) }
     }
+}
+
+/**
+ * The minute of the day Bedtime starts, when it is on for that night and starts within the
+ * next twelve hours; null otherwise (off, already on, or too far away to mention).
+ */
+internal fun bedtimeSoon(focus: FocusSettings, now: LocalDateTime = LocalDateTime.now()): Int? {
+    val bed = focus.bedtime
+    if (!bed.enabled) return null
+    val minute = minuteOfDay(now.hour, now.minute)
+    val away = (bed.startMinute - minute + MINUTES_PER_DAY) % MINUTES_PER_DAY
+    if (away == 0 || away >= MINUTES_PER_DAY / 2) return null
+    // It starts today, or after midnight on tomorrow's day.
+    val startDay = if (bed.startMinute > minute) now.dayOfWeek else now.dayOfWeek.plus(1)
+    return bed.startMinute.takeIf { startDay.value in bed.days }
 }
 
 /** Asks the child's name when the profile has none; saving it hides the card. */

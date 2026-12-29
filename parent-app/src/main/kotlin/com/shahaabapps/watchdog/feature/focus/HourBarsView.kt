@@ -107,7 +107,15 @@ internal fun HoursModeSwitch(custom: Boolean, onChange: (Boolean) -> Unit) {
  * until then an exact minute is drawn as it is.
  */
 @Composable
-internal fun HourBars(start: Int, end: Int, hint: String, onChange: (Int, Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun HourBars(
+    start: Int,
+    end: Int,
+    hint: String,
+    onChange: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier,
+    /** What the two ends are called in the bubble ("Bedtime 9 PM"); without it, "From" and "Until". */
+    ends: EndWords? = null,
+) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val haptics = LocalHapticFeedback.current
     val now by rememberUpdatedState(start to end)
@@ -125,7 +133,7 @@ internal fun HourBars(start: Int, end: Int, hint: String, onChange: (Int, Int) -
         ) {
             BarRows(start, end, rtl, band)
             EndsForTalkBack(start, end, onChange, Modifier.matchParentSize())
-            bubble?.let { TimeBubble(it, start, end, Modifier.matchParentSize()) }
+            bubble?.let { TimeBubble(it, bubbleWords(it.pull == Pull.Start, start, end, ends), Modifier.matchParentSize()) }
         }
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().heightIn(min = 41.dp)) {
             Text(
@@ -270,8 +278,7 @@ private fun BarRows(start: Int, end: Int, rtl: Boolean, band: TrackBand) {
 
 /** The time of the end being pulled, floating above the row under the finger. Sighted help only. */
 @Composable
-private fun TimeBubble(bubble: Bubble, start: Int, end: Int, modifier: Modifier = Modifier) {
-    val words = if (bubble.pull == Pull.Start) str(R.string.ph_from_x, clock(start)) else str(R.string.p_until_x, clock(end))
+private fun TimeBubble(bubble: Bubble, words: String, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(12.dp)
     Box(
         modifier = modifier.clearAndSetSemantics { }.layout { measurable, constraints ->
@@ -301,6 +308,13 @@ private fun TimeBubble(bubble: Bubble, start: Int, end: Int, modifier: Modifier 
             )
         }
     }
+}
+
+/** What the bubble says for the end being pulled: "Bedtime 9 PM", or "From 9:00 PM" for bars with unnamed ends. */
+private fun bubbleWords(pullsStart: Boolean, start: Int, end: Int, ends: EndWords?): String = when {
+    ends == null -> if (pullsStart) str(R.string.ph_from_x, clock(start)) else str(R.string.p_until_x, clock(end))
+    pullsStart -> str(ends.startAt, shortClock(start))
+    else -> str(ends.endAt, shortClock(end))
 }
 
 /**

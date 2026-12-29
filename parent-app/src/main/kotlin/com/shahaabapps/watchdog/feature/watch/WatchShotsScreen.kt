@@ -2,23 +2,25 @@ package com.shahaabapps.watchdog.feature.watch
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,23 +30,31 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.shahaabapps.core.ui.components.ConfirmDialog
-import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.OkButton
+import com.shahaabapps.core.ui.components.OkEmpty
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.screenshot.CaptureState
 import com.shahaabapps.watchdog.feature.screenshot.LocalShot
+import com.shahaabapps.watchdog.feature.screenshot.ScreenshotViewModel
 import com.shahaabapps.watchdog.feature.screenshot.ScreenshotViewer
-import com.shahaabapps.watchdog.ui.Anim
-import com.shahaabapps.watchdog.ui.AnimatedEmpty
 import java.io.File
 
 internal fun keyOf(e: WatchEntry) = "${e.packageName}/${e.capturedAtMillis}"
@@ -56,6 +66,73 @@ private sealed class DeleteAsk(val entries: List<WatchEntry>) {
     class All(entries: List<WatchEntry>, val app: String?) : DeleteAsk(entries)
 }
 
+/** Which screenshots the page shows. */
+private enum class ShotKind { ALL, YOURS, ITSELF }
+
+/** How many screenshots stand side by side in "Taken by you". */
+private const val GRID_COLUMNS = 3
+
+/** "See the screen now", and under it how that is going: on its way, or why it failed (tap to try again). */
+@Composable
+private fun SeeNow(capture: CaptureState, onSee: () -> Unit, onRetry: () -> Unit) {
+    Column {
+        val working = capture is CaptureState.Working
+        OkButton(
+            str(if (working) R.string.py_looking_at_the_screen else R.string.py_see_the_screen_now),
+            onClick = onSee,
+            icon = OkIcons.Camera,
+            enabled = !working,
+            big = false,
+        )
+        val error = capture as? CaptureState.Error
+        if (error != null) {
+            Text(
+                error.message + " " + str(R.string.p_tap_to_try_again),
+                style = OkType.small,
+                color = AppTheme.colors.destructive,
+                modifier = Modifier.padding(top = Spacing.sm).clickable(role = Role.Button, onClick = onRetry),
+            )
+        } else if (capture is CaptureState.Working) {
+            val grey = AppTheme.colors.secondaryLabel
+            Text(capture.message, style = OkType.small, color = grey, modifier = Modifier.padding(top = Spacing.sm))
+        }
+    }
+}
+
+/** One row of "Taken by you": up to three screenshots, each with its time under it. */
+@Composable
+private fun MineRow(shots: List<LocalShot>, onOpen: (LocalShot) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+        shots.forEach { shot ->
+            val time = timeOf(shot.capturedAtMillis)
+            val day = dayOf(shot.capturedAtMillis)
+            Column(Modifier.weight(1f)) {
+                AsyncImage(
+                    model = shot.file,
+                    contentDescription = str(R.string.p_screenshot_from_x, "$day $time"),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(SHOT_RATIO)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(AppTheme.colors.separator.copy(alpha = 0.3f))
+                        .clickable(onClickLabel = str(R.string.pa_open_it)) { onOpen(shot) },
+                )
+                Text(
+                    if (day == str(R.string.p_today)) time else "$day, $time",
+                    style = OkType.small.copy(fontSize = 14.5.sp),
+                    color = AppTheme.colors.secondaryLabel,
+                    modifier = Modifier.padding(top = 7.dp),
+                )
+            }
+        }
+        repeat(GRID_COLUMNS - shots.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+/** A phone's screen, narrow side to long side. */
+private const val SHOT_RATIO = 9f / 19.5f
+
 /**
  * Screenshots of supervised apps, grouped by visit, newest first. Long-press a
  * screenshot to select it; then tap others (in any visit) or a visit's checkbox.
@@ -63,9 +140,17 @@ private sealed class DeleteAsk(val entries: List<WatchEntry>) {
 @Composable
 fun WatchShotsScreen(
     onBack: () -> Unit,
+    /** The child's name, for the title "Leo's screen"; without it the page is called "Screenshots". */
+    childName: String? = null,
     viewModel: WatchShotsViewModel = hiltViewModel(),
+    shotVm: ScreenshotViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // The ones the parent asked for with "See the screen now"; the rest were taken while a watched app was open.
+    val mine by shotVm.shots.collectAsStateWithLifecycle()
+    val capture by shotVm.captureState.collectAsStateWithLifecycle()
+    var kind by rememberSaveable { mutableStateOf(ShotKind.ALL) }
+    var viewingMine by remember { mutableStateOf<Int?>(null) }
     /** The shot open in the viewer, by its file. */
     var viewing by remember { mutableStateOf<File?>(null) }
     var selected by remember { mutableStateOf(setOf<String>()) }
@@ -89,7 +174,9 @@ fun WatchShotsScreen(
         GuardianHeader(
             title = when {
                 selecting -> str(R.string.pa_x_selected, selected.size)
-                else -> state.selectedApp?.let(::labelOf) ?: str(R.string.p_screenshots)
+                else -> state.selectedApp?.let(::labelOf)
+                    ?: childName?.let { str(R.string.py_x_s_screen, it) }
+                    ?: str(R.string.p_screenshots)
             },
             onBack = if (selecting) null else onBack,
         ) {
@@ -110,37 +197,53 @@ fun WatchShotsScreen(
                 }
             }
         }
-        Text(
-            if (selecting) str(R.string.p_tap_screenshots_or_a_visits_box_to) else str(R.string.p_taken_at_random_moments),
-            style = OkType.small,
-            color = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.padding(horizontal = Spacing.lg),
-        )
-        if (!selecting && showAppFilter(state.apps.size, state.selectedApp != null)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                AppChip(str(R.string.p_all_apps), state.selectedApp == null) { viewModel.select(null) }
-                state.apps.forEach { pkg -> AppChip(labelOf(pkg), state.selectedApp == pkg) { viewModel.select(pkg) } }
+        val showMine = kind != ShotKind.ITSELF && state.selectedApp == null && mine.isNotEmpty()
+        val showVisits = kind != ShotKind.YOURS && state.sessions.isNotEmpty()
+        LazyColumn(
+            contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            if (selecting) {
+                item(key = "how") {
+                    val grey = AppTheme.colors.secondaryLabel
+                    Text(str(R.string.p_tap_screenshots_or_a_visits_box_to), style = OkType.small, color = grey)
+                }
+            } else {
+                item(key = "see") { SeeNow(capture, onSee = shotVm::request, onRetry = { shotVm.clearCaptureState(); shotVm.request() }) }
+                item(key = "kinds") {
+                    val gap = Arrangement.spacedBy(Spacing.sm)
+                    Row(horizontalArrangement = gap, modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                        AppChip(str(R.string.p_all), kind == ShotKind.ALL && state.selectedApp == null) {
+                            kind = ShotKind.ALL
+                            viewModel.select(null)
+                        }
+                        AppChip(str(R.string.py_taken_by_you), kind == ShotKind.YOURS) {
+                            kind = ShotKind.YOURS
+                            viewModel.select(null)
+                        }
+                        AppChip(str(R.string.py_taken_by_itself), kind == ShotKind.ITSELF && state.selectedApp == null) {
+                            kind = ShotKind.ITSELF
+                            viewModel.select(null)
+                        }
+                        // One chip for each app that has screenshots, after the three kinds.
+                        if (showAppFilter(state.apps.size, state.selectedApp != null)) {
+                            state.apps.forEach { pkg ->
+                                AppChip(labelOf(pkg), state.selectedApp == pkg) {
+                                    kind = ShotKind.ITSELF
+                                    viewModel.select(pkg)
+                                }
+                            }
+                        }
+                    }
+                }
             }
-        }
-        if (state.sessions.isEmpty()) {
-            CupertinoCard(modifier = Modifier.padding(Spacing.lg)) {
-                AnimatedEmpty(
-                    anim = Anim.CAMERA,
-                    title = str(R.string.p_no_screenshots_yet),
-                    body = str(R.string.p_they_arrive_while_your_child_uses),
-                )
+            if (showMine && !selecting) {
+                items(mine.chunked(GRID_COLUMNS), key = { "mine/${it.first().capturedAtMillis}" }) { row ->
+                    MineRow(row) { shot -> viewingMine = mine.indexOf(shot) }
+                }
             }
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-            ) {
+            if (showVisits) {
                 items(state.sessions, key = { "${it.packageName}/${it.endMillis}" }) { session ->
                     SessionCard(
                         session = session,
@@ -157,9 +260,23 @@ fun WatchShotsScreen(
                         onDeleteVisit = { confirm = DeleteAsk.Visit(session.entries) },
                     )
                 }
-                item(key = "kept") { KeptNote(Modifier.fillMaxWidth()) }
             }
+            if (!showMine && !showVisits) {
+                item(key = "none") {
+                    OkEmpty(str(R.string.py_no_screenshots), body = str(R.string.py_take_one_or_open_an_app_with), icon = OkIcons.Camera)
+                }
+            }
+            item(key = "kept") { KeptNote(Modifier.fillMaxWidth()) }
         }
+    }
+
+    viewingMine?.let { start ->
+        ScreenshotViewer(
+            shots = mine,
+            startIndex = start.coerceIn(0, (mine.size - 1).coerceAtLeast(0)),
+            onClose = { viewingMine = null },
+            onDelete = { shotVm.delete(it) },
+        )
     }
 
     viewing?.let { file ->

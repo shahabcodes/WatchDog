@@ -1,42 +1,22 @@
 package com.shahaabapps.core.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.shahaabapps.core.ui.R
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 
 /**
- * A centered iOS-style confirmation dialog (Browse Safe `dialog_alert`): a 14dp
- * card with a status circle, bold title, body, and a split Cancel / Confirm row.
+ * A question before something is done, as the design asks it: a sheet rising from
+ * the bottom with the question as its title, one line about what will happen, the
+ * action as a full-width button (red when it can't be undone, else blue) and under
+ * it a soft button that leaves things as they are. A drag down, a tap outside and
+ * Back all mean [onDismiss].
  */
 @Composable
 fun ConfirmDialog(
@@ -48,82 +28,43 @@ fun ConfirmDialog(
     cancelText: String = str(R.string.ui_cancel),
     destructive: Boolean = true,
 ) {
-    val tint = if (destructive) AppTheme.colors.destructive else AppTheme.colors.accent
-    val tintBg = if (destructive) AppTheme.colors.blockedBackground else AppTheme.colors.allowedBackground
+    OkSheetFrame(onDismiss) {
+        SheetStack {
+            OkSheetTitle(title)
+            if (message.isNotBlank()) {
+                Text(message, style = OkType.body, color = AppTheme.colors.secondaryLabel, modifier = Modifier.fillMaxWidth())
+            }
+            if (destructive) {
+                OkDangerButton(confirmText, onConfirm)
+            } else {
+                CupertinoPrimaryButton(confirmText, onConfirm, big = false)
+            }
+            OkSoftButton(cancelText, onDismiss)
+        }
+    }
+}
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = AppTheme.colors.card,
-            tonalElevation = 0.dp,
-            shadowElevation = 12.dp,
-            modifier = Modifier.width(300.dp),
-        ) {
-            Column(modifier = Modifier.padding(top = 24.dp)) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(tintBg),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Filled.Warning, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 0.dp).padding(top = 14.dp),
-                )
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AppTheme.colors.secondaryLabel,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 20.dp),
-                )
-                HorizontalDivider(color = AppTheme.colors.separator)
-                Row(modifier = Modifier.height(52.dp).fillMaxWidth()) {
-                    DialogButton(
-                        text = cancelText,
-                        color = AppTheme.colors.accent,
-                        bold = false,
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(AppTheme.colors.separator))
-                    DialogButton(
-                        text = confirmText,
-                        color = tint,
-                        bold = true,
-                        onClick = onConfirm,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+/**
+ * A sheet's parts one under the other, each as wide as the sheet, 16 dp apart as
+ * the design's sheet lays them out. A part with nothing in it takes no gap.
+ */
+@Composable
+internal fun SheetStack(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier.fillMaxWidth()) { measurables, constraints ->
+        val gap = SHEET_GAP.roundToPx()
+        val placed = measurables
+            .map { it.measure(constraints.copy(minWidth = constraints.maxWidth, minHeight = 0)) }
+            .filter { it.height > 0 }
+        val height = placed.sumOf { it.height } + gap * (placed.size - 1).coerceAtLeast(0)
+        layout(constraints.maxWidth, height) {
+            var y = 0
+            placed.forEach {
+                it.placeRelative(0, y)
+                y += it.height + gap
             }
         }
     }
 }
 
-@Composable
-private fun DialogButton(
-    text: String,
-    color: Color,
-    bold: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier.fillMaxHeight().clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            color = color,
-            fontSize = 16.sp,
-            fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
-        )
-    }
-}
+/** Between a sheet's parts: title, words, buttons. */
+private val SHEET_GAP = 16.dp

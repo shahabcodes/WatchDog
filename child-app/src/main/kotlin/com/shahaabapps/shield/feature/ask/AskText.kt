@@ -1,6 +1,7 @@
 package com.shahaabapps.shield.feature.ask
 
 import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.MILLIS_PER_MINUTE
@@ -29,6 +30,46 @@ internal fun kidAskSummary(r: TimeRequest): String {
         RequestKind.SUPERVISED_ACCESS -> str(R.string.k_to_use_x_while_your_parent_sees, app)
         RequestKind.LIFT_HOURS -> str(R.string.k_to_use_x_at_any_time, app)
         RequestKind.ALLOW_INSTALL -> str(R.string.k_to_install_x, app)
+    }
+}
+
+/** The asks whose "yes" gives time or opens an app for a while (the others change a rule for good). */
+private val TIME_GIVING = setOf(RequestKind.MORE_TIME, RequestKind.UNLOCK_APP, RequestKind.EXTEND_BEDTIME, RequestKind.USE_IN_SCHOOL)
+
+private const val DEFAULT_EXTRA_MINUTES = 15
+private const val DEFAULT_UNLOCK_MINUTES = 60
+
+/**
+ * The newest ask that is approved in [now] and was not approved in [before]; null when [before]
+ * is not known yet (so what was approved before the app opened is never announced again).
+ */
+internal fun newlyGranted(before: List<TimeRequest>?, now: List<TimeRequest>): TimeRequest? {
+    if (before == null) return null
+    val was = before.filter { it.status == RequestStatus.APPROVED }.map { it.id }.toSet()
+    return now.firstOrNull { it.status == RequestStatus.APPROVED && it.kind in TIME_GIVING && it.id !in was }
+}
+
+/** How many minutes an approved ask gives, counted the way the phone applies it. */
+internal fun grantedMinutes(r: TimeRequest): Int {
+    val from = if (r.respondedAtMillis > 0) r.respondedAtMillis else r.createdAtMillis
+    val asked = when {
+        r.minutes > 0 -> r.minutes
+        r.kind == RequestKind.MORE_TIME || r.kind == RequestKind.EXTEND_BEDTIME -> DEFAULT_EXTRA_MINUTES
+        else -> DEFAULT_UNLOCK_MINUTES
+    }
+    if (r.grantUntilMillis <= 0L || from <= 0L) return asked
+    return ((r.grantUntilMillis - from + MILLIS_PER_MINUTE / 2) / MILLIS_PER_MINUTE).toInt().coerceAtLeast(1)
+}
+
+/** "Sent just now", "Sent 5 min ago": when a waiting ask went out. */
+internal fun sentAgo(createdAtMillis: Long, now: Long = System.currentTimeMillis()): String {
+    if (createdAtMillis <= 0L) return str(R.string.kv_sent_just_now)
+    val mins = ((now - createdAtMillis) / MILLIS_PER_MINUTE).coerceAtLeast(0L)
+    return when {
+        mins < 1 -> str(R.string.kv_sent_just_now)
+        mins < MINUTES_PER_HOUR -> str(R.string.kv_sent_x_min_ago, mins)
+        mins < MINUTES_PER_DAY -> str(R.string.kv_sent_x_h_ago, mins / MINUTES_PER_HOUR)
+        else -> str(R.string.kv_sent_x_d_ago, mins / MINUTES_PER_DAY)
     }
 }
 

@@ -21,15 +21,13 @@ import com.shahaabapps.shield.feature.status.SetupList
 @Composable
 internal fun KidSetupPage(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.groupedBackground)
-            .verticalScroll(rememberScrollState()),
-    ) {
+    Column(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+        // The header stays put: only the list under it scrolls, so nothing slides under the status bar.
         GuardianHeader(title = str(R.string.kp_setup), onBack = onBack)
         SetupList(
             modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
             onDone = onBack,

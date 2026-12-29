@@ -1,0 +1,311 @@
+package com.shahaabapps.watchdog.feature.security
+
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.OkSkyBack
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.auth.BrandMark
+import com.shahaabapps.watchdog.feature.auth.authSky
+
+// The two-step pages in Settings: the blue sky with its picture, and the sheet that rides up over its bottom edge.
+
+/** How far the sheet rides up over the sky, and how tall the sky is while the keyboard is up. */
+private val SHEET_OVERLAP = 24.dp
+private val SKY_TYPING = 96.dp
+private val SHEET = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+
+/**
+ * One two-step page: [sky] is the picture on the blue, [sheet] the words and buttons under it.
+ * The sky folds away while the keyboard is up, so the field and its button stay in view.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun MfaStage(
+    skyHeight: Dp,
+    onBack: () -> Unit,
+    centered: Boolean = false,
+    sky: @Composable BoxScope.() -> Unit,
+    sheet: @Composable ColumnScope.() -> Unit,
+) {
+    val typing = WindowInsets.isImeVisible
+    val tall by animateDpAsState(if (typing) SKY_TYPING else skyHeight, label = "mfaSky")
+    Box(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground).imePadding()) {
+        Box(Modifier.fillMaxWidth().height(tall).authSky(AppTheme.colors.dark)) {
+            if (!typing) sky()
+            OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
+        }
+        Column(
+            horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .padding(top = tall - SHEET_OVERLAP)
+                .fillMaxSize()
+                .clip(SHEET)
+                .background(AppTheme.colors.groupedBackground)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 26.dp),
+            content = sheet,
+        )
+    }
+}
+
+/** The mark alone on the sky, clear of the sheet's top edge. */
+@Composable
+internal fun BoxScope.MarkArt() {
+    BrandMark(size = 112.dp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp))
+}
+
+/** "Password" and "Code": the first key in its place, the second place still empty, and the mark between them. */
+@Composable
+internal fun BoxScope.TwoKeysArt() {
+    // The picture keeps its left-to-right order in every language.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 42.dp),
+        ) {
+            KeySlot(OkIcons.Lock, str(R.string.p_password), filled = true)
+            BrandMark(size = 96.dp, modifier = Modifier.offset(y = 10.dp))
+            KeySlot(OkIcons.Key, str(R.string.py_code), filled = false)
+        }
+    }
+}
+
+/** A place for a key: a dashed square. The one that has its key is brighter. */
+@Composable
+private fun KeySlot(icon: ImageVector, label: String, filled: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(84.dp)
+                .drawBehind {
+                    val corner = CornerRadius(24.dp.toPx())
+                    if (filled) drawRoundRect(Color.White.copy(alpha = SLOT_FILL), cornerRadius = corner)
+                    drawRoundRect(
+                        Color.White.copy(alpha = SLOT_EDGE),
+                        cornerRadius = corner,
+                        style = Stroke(
+                            width = 3.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 7.dp.toPx())),
+                        ),
+                    )
+                },
+        ) {
+            val tint = Color.White.copy(alpha = if (filled) 1f else SLOT_EMPTY)
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(34.dp))
+        }
+        Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+private const val SLOT_FILL = 0.18f
+private const val SLOT_EDGE = 0.95f
+private const val SLOT_EMPTY = 0.55f
+
+/** An envelope with an amber seal, for "Verify your email first". */
+@Composable
+internal fun BoxScope.EnvelopeArt() {
+    Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp).size(width = 150.dp, height = 105.dp)) {
+        // The prototype's drawing: 120 wide, 84 tall.
+        val k = size.width / ENVELOPE_WIDE
+        fun at(x: Float, y: Float) = Offset(x * k, y * k)
+        drawRect(Color.White, topLeft = at(4f, 6f), size = Size(112f * k, 72f * k))
+        val back = Path().apply {
+            moveTo(4f * k, 78f * k); lineTo(48f * k, 40f * k); lineTo(72f * k, 40f * k); lineTo(116f * k, 78f * k); close()
+        }
+        drawPath(back, ENVELOPE_BACK)
+        val flap = Path().apply { moveTo(4f * k, 6f * k); lineTo(60f * k, 50f * k); lineTo(116f * k, 6f * k); close() }
+        drawPath(flap, ENVELOPE_FLAP)
+        val seal = Path().apply {
+            moveTo(60f * k, 38f * k); lineTo(69f * k, 47f * k); lineTo(60f * k, 56f * k); lineTo(51f * k, 47f * k); close()
+        }
+        drawPath(seal, AMBER)
+    }
+}
+
+private const val ENVELOPE_WIDE = 120f
+private val ENVELOPE_BACK = Color(0xFFE4E0FA)
+private val ENVELOPE_FLAP = Color(0xFFCFC9EC)
+private val AMBER = Color(0xFFFFB01F)
+private val GOOD = Color(0xFF19A373)
+
+/** How many backup codes a full set has: one white mark around the smile for each. */
+private const val CODES_IN_A_SET = 10
+private const val FULL_TURN = 360f
+private const val SPENT_ALPHA = 0.26f
+private const val SPENT_SCALE = 0.74f
+
+/**
+ * Two-step sign-in is on: the mark with a green tick, and around it one white mark for each
+ * backup code of the set; the ones already used are pale. Nothing is drawn around it until the
+ * count has loaded.
+ */
+@Composable
+internal fun BoxScope.CodesRingArt(remaining: Int?) {
+    Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp).size(RING_BOX), contentAlignment = Alignment.Center) {
+        if (remaining != null) {
+            Canvas(Modifier.fillMaxSize()) {
+                val reach = RING_REACH.toPx()
+                repeat(CODES_IN_A_SET) { i ->
+                    val on = i < remaining
+                    val wide = MARK_WIDE.toPx() * if (on) 1f else SPENT_SCALE
+                    val tall = MARK_TALL.toPx() * if (on) 1f else SPENT_SCALE
+                    rotate(i * FULL_TURN / CODES_IN_A_SET, center) {
+                        drawRoundRect(
+                            Color.White.copy(alpha = if (on) 1f else SPENT_ALPHA),
+                            topLeft = Offset(center.x - wide / 2f, center.y - reach - tall / 2f),
+                            size = Size(wide, tall),
+                            cornerRadius = CornerRadius(wide / 2f),
+                        )
+                    }
+                }
+            }
+        }
+        BrandMark(size = 72.dp)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .offset(x = 26.dp, y = 22.dp)
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(Color.White)
+                .padding(2.dp)
+                .clip(CircleShape)
+                .background(GOOD),
+        ) {
+            Icon(OkIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+        }
+    }
+}
+
+private val RING_BOX = 212.dp
+private val RING_REACH = 86.dp
+private val MARK_WIDE = 14.dp
+private val MARK_TALL = 26.dp
+
+/** How many steps turning two-step sign-in on has: connect, code, save. */
+private const val WIRE_STEPS = 3
+private const val WIRE_WIDE = 390f
+private val WIRE_MARK_TOP = 6.dp
+
+/**
+ * The three steps on the sky: a white line that dips where the parent is, the mark sitting on it there,
+ * and the steps' names under it. [step] counts from 0; the ones before it show a tick.
+ */
+@Composable
+internal fun BoxScope.MfaWire(step: Int) {
+    val names = listOf(str(R.string.py_step_connect), str(R.string.py_code), str(R.string.py_step_save))
+    BoxWithConstraints(Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp).fillMaxWidth().height(150.dp)) {
+        val wide = maxWidth
+        // The prototype puts the steps at 68, 195 and 322 of 390.
+        val at = listOf(68f / WIRE_WIDE, 195f / WIRE_WIDE, 322f / WIRE_WIDE)
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val here = at[if (rtl) WIRE_STEPS - 1 - step else step]
+        val markX by animateDpAsState(wide * here - 56.dp, label = "mfaWireMark")
+        Canvas(Modifier.fillMaxSize()) {
+            val k = size.width / WIRE_WIDE
+            val x = here * WIRE_WIDE
+            val line = Path().apply {
+                moveTo(-6f * k, 104f * k)
+                quadraticTo(x / 2f * k, 122f * k, x * k, 122f * k)
+                quadraticTo((x + 396f) / 2f * k, 122f * k, 396f * k, 104f * k)
+            }
+            drawPath(line, Color.White.copy(alpha = 0.95f), style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round))
+        }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(Modifier.fillMaxSize()) {
+                BrandMark(size = 112.dp, modifier = Modifier.offset { IntOffset(markX.roundToPx(), WIRE_MARK_TOP.roundToPx()) })
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 127.dp)) {
+            names.forEachIndexed { i, name ->
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val fill = when {
+                        i < step -> Color.White
+                        i == step -> WIRE_NOW
+                        else -> Color.White.copy(alpha = 0.28f)
+                    }
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
+                        if (i < step) {
+                            Icon(OkIcons.Check, contentDescription = null, tint = WIRE_TICK, modifier = Modifier.size(13.dp))
+                        } else {
+                            Text(
+                                "${i + 1}",
+                                color = if (i == step) WIRE_INK else Color.White,
+                                fontSize = 13.sp,
+                                lineHeight = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    Text(name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+private val WIRE_NOW = Color(0xFFFFC23D)
+private val WIRE_TICK = Color(0xFF1B5BE0)
+private val WIRE_INK = Color(0xFF14213D)

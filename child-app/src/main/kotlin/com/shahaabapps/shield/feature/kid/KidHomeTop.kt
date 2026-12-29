@@ -41,6 +41,7 @@ import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.feature.rules.clock
 import kotlin.math.absoluteValue
 
 // The top of the child's Home: their character on a sunny sky, then how long they can play.
@@ -68,28 +69,53 @@ internal fun kidColorOf(childId: String): ChildColor = ChildColor.at(childId.has
 internal fun kidCharacterOf(childId: String): ChildCharacter =
     ChildCharacter.entries[childId.hashCode().absoluteValue % ChildCharacter.entries.size]
 
-/** What the big line on Home says. [big] is null when there is no number to show. */
-internal data class PlayTime(val headline: String, val big: String?, val sub: String?)
+/** What the big line on Home says. [big] is null when there is no number to show; [wide] draws it smaller, for words. */
+internal data class PlayTime(val headline: String, val big: String?, val sub: String?, val wide: Boolean = false)
 
 /**
- * How long the child can still play today: what is left across the apps with a
- * daily limit. During a focus time it says that instead, with no number; before
- * today's numbers load it shows a dash, never a made-up time.
+ * How long the child can still play today: what is left across the apps with a daily limit, and
+ * under it when Bedtime starts ([bedtimeAt], a minute of the day, when that is soon). During a
+ * rest time ([rest]) it names it and says until when instead; before today's numbers load it shows
+ * a dash, never a made-up time.
  */
-internal fun playTime(state: KidUiState, activeFocus: String?): PlayTime {
+internal fun playTime(state: KidUiState, rest: KidRest?, bedtimeAt: Int? = null): PlayTime {
     val limited = state.apps.filter { it.limitMinutes != null && !it.blocked }
     return when {
-        activeFocus != null -> PlayTime(activeFocus, null, null)
+        rest != null -> restTime(rest)
         state.loading -> PlayTime(str(R.string.k_you_can_play_for), NOT_LOADED, null)
         limited.isEmpty() -> PlayTime(str(R.string.k_screen_time_today), formatDur(state.totalMinutes), str(
             R.string.k_no_daily_limits_on_your_apps,
         ))
         else -> {
             val left = limited.sumOf { ((it.limitMinutes ?: 0) - it.minutes).coerceAtLeast(0) }
-            PlayTime(str(R.string.k_you_can_play_for), formatDur(left), str(R.string.k_x_used_today, formatDur(state.totalMinutes)))
+            val sub = when {
+                left == 0 -> str(R.string.kv_all_used_for_today)
+                bedtimeAt != null -> str(R.string.kv_bedtime_is_at_x, shortClock(bedtimeAt))
+                else -> str(R.string.kv_left_today)
+            }
+            PlayTime(str(R.string.k_you_can_play_for), formatDur(left), sub)
         }
     }
 }
+
+/** A rest time that is on now: its name, "until 7 AM", and one true line about it. */
+private fun restTime(rest: KidRest): PlayTime {
+    val headline = when (rest.kind) {
+        RestKind.CLOSED -> str(R.string.kv_apps_are_closed)
+        RestKind.BEDTIME -> str(R.string.k_bedtime)
+        RestKind.SCHOOL, RestKind.OWN_SCHOOL -> str(R.string.kw_school_time)
+        RestKind.QUIET -> str(R.string.kv_quiet_time)
+    }
+    val sub = when (rest.kind) {
+        RestKind.CLOSED, RestKind.BEDTIME -> str(R.string.kv_calls_still_work)
+        RestKind.SCHOOL -> str(R.string.kv_time_saved_for_later)
+        RestKind.OWN_SCHOOL, RestKind.QUIET -> str(R.string.kv_you_set_this_one)
+    }
+    return PlayTime(headline, str(R.string.kv_until_x, shortClock(rest.untilMinute)), sub, wide = true)
+}
+
+/** "9 PM" on the hour, "9:30 PM" otherwise. */
+internal fun shortClock(minuteOfDay: Int): String = clock(minuteOfDay).replace(":00", "")
 
 /** The apps shown on Home: those with a limit first, then the most used. */
 internal fun homeApps(apps: List<KidApp>): List<KidApp> =
@@ -101,6 +127,7 @@ internal fun homeAppLine(app: KidApp, nowMillis: Long): String {
     return when {
         app.allowedUntilMillis > nowMillis -> str(R.string.k_open_for_now)
         app.blocked -> str(R.string.k_closed)
+        app.closedByHours -> str(R.string.kv_closed_now)
         limit == null -> str(R.string.k_open)
         app.minutes >= limit -> str(R.string.k_time_is_up)
         else -> str(R.string.kc_x_left, formatDur(limit - app.minutes))
@@ -204,7 +231,10 @@ internal fun PlayTimeBlock(time: PlayTime, modifier: Modifier = Modifier) {
             color = kidColors.muted,
             textAlign = TextAlign.Center,
         )
-        time.big?.let { Text(it, style = OkType.bigNumber, letterSpacing = BIG_TIGHT, color = kidColors.ink) }
+        time.big?.let {
+            val style = if (time.wide) OkType.bigNumber.copy(fontSize = 44.sp, lineHeight = 47.sp) else OkType.bigNumber
+            Text(it, style = style, letterSpacing = BIG_TIGHT, color = kidColors.ink, textAlign = TextAlign.Center)
+        }
         time.sub?.let {
             Text(it, style = OkType.body, color = kidColors.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
         }
@@ -213,9 +243,19 @@ internal fun PlayTimeBlock(time: PlayTime, modifier: Modifier = Modifier) {
 
 private val BIG_TIGHT = (-0.05).em
 
+/** Whether [app]'s time for today is used up (and no parent has let it through for now). */
+internal fun homeAppTimeUp(app: KidApp, nowMillis: Long): Boolean {
+    val limit = app.limitMinutes ?: return false
+    return !app.blocked && !app.closedByHours && app.minutes >= limit && app.allowedUntilMillis <= nowMillis
+}
+
+/** Whether [app] is closed right now: closed by a parent or out of time, and not let through for now. */
+internal fun homeAppClosed(app: KidApp, nowMillis: Long): Boolean =
+    app.allowedUntilMillis <= nowMillis && (app.blocked || app.closedByHours || homeAppTimeUp(app, nowMillis))
+
 /** "My apps" with a link to every rule, then up to eight apps and what is left of each. */
 @Composable
-internal fun HomeApps(apps: List<KidApp>, nowMillis: Long, onAllApps: () -> Unit, onRules: () -> Unit) {
+internal fun HomeApps(apps: List<KidApp>, nowMillis: Long, onRules: () -> Unit, onApp: (KidApp) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
         KidLabel(str(R.string.k_my_apps), size = 20.sp) {
             Text(
@@ -236,9 +276,8 @@ internal fun HomeApps(apps: List<KidApp>, nowMillis: Long, onAllApps: () -> Unit
                 iconBase64 = app.iconBase64,
                 line = homeAppLine(app, nowMillis),
                 modifier = tile,
-                dim = app.blocked && app.allowedUntilMillis <= nowMillis,
-                onClickLabel = str(R.string.k_see_my_apps),
-                onClick = onAllApps,
+                dim = homeAppClosed(app, nowMillis),
+                onClick = { onApp(app) },
             )
         }
     }

@@ -5,8 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
@@ -28,7 +31,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.icons.OkIcons
@@ -57,18 +59,24 @@ private fun minutesLabel(minutes: Int): String =
     if (minutes == ONE_HOUR) str(R.string.kz_1_hour) else str(R.string.kc_x_min, minutes)
 
 /**
- * "Ask for more time": pick how long and which app, then send. It opens on the
- * app whose time is up, or on "Every app" when none is.
+ * "Ask for more time": pick how long and which app, then send. It opens on [first]
+ * when that app can be asked for, else on the app whose time is up, or on "Every app".
  */
 @Composable
 internal fun AskTimeSheet(
     apps: List<KidApp>,
+    first: KidApp? = null,
     onSend: (minutes: Int, app: KidApp?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var minutes by remember { mutableIntStateOf(DEFAULT_ASK_MINUTES) }
     val choices = remember(apps) { askableApps(apps) }
-    var app by remember { mutableStateOf(choices.firstOrNull { it.minutes >= (it.limitMinutes ?: Int.MAX_VALUE) }) }
+    var app by remember {
+        mutableStateOf(
+            choices.firstOrNull { it.packageName == first?.packageName }
+                ?: choices.firstOrNull { it.minutes >= (it.limitMinutes ?: Int.MAX_VALUE) },
+        )
+    }
     val now = remember { System.currentTimeMillis() }
     OkSheet(str(R.string.k_ask_for_more_time), onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -84,9 +92,14 @@ internal fun AskTimeSheet(
                 val tiles: List<KidApp?> = choices + null
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.selectableGroup()) {
                     tileRows(tiles).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+                        // Every tile in a row is as tall as the tallest ("Every app" has no second line).
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        ) {
                             row.forEach { a ->
-                                AppChoice(a, if (a == null) null else homeAppLine(a, now), app == a, Modifier.weight(1f)) { app = a }
+                                val line = if (a == null) null else homeAppLine(a, now)
+                                AppChoice(a, line, app == a, Modifier.weight(1f).fillMaxHeight()) { app = a }
                             }
                         }
                     }
@@ -161,7 +174,7 @@ private fun AppChoice(app: KidApp?, line: String?, selected: Boolean, modifier: 
         if (app == null) {
             KidIconBox(OkIcons.Grid, KidHues.Violet, size = 44.dp, fill = if (isAppDark) kidColors.track else kidColors.card)
         } else {
-            AppIcon(base64 = app.iconBase64, label = app.label, size = 44.dp)
+            KidAppIcon(app.iconBase64, app.label, size = 44.dp)
         }
         Text(
             app?.label ?: str(R.string.kz_every_app),

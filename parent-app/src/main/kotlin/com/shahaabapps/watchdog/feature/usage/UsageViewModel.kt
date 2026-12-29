@@ -89,6 +89,10 @@ class UsageViewModel @Inject constructor(
     private val filter = MutableStateFlow(AppFilter.ALL)
     /** Today's watched-app screenshots stored on this phone; refreshed as new ones arrive. */
     private val shotsToday = MutableStateFlow(0)
+    private val _shotsTodayByApp = MutableStateFlow<Map<String, Int>?>(null)
+
+    /** Today's screenshots kept on this phone, counted per app (by package); null until they have been counted. */
+    val shotsTodayByApp: StateFlow<Map<String, Int>?> = _shotsTodayByApp
 
     /** Whose apps these are: shown in the title and the rule page so a rule isn't set on the wrong child. */
     val child: StateFlow<ChildLabel?> = childRepository.observeChild(childId)
@@ -115,8 +119,9 @@ class UsageViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             val start = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
             val uid = authRepository.currentUserIdOrNull() ?: return@launch
-            shotsToday.value = LocalWatchStore
-                .list(context, uid, childId).count { it.capturedAtMillis >= start && it.file != null }
+            val today = LocalWatchStore.list(context, uid, childId).filter { it.capturedAtMillis >= start && it.file != null }
+            shotsToday.value = today.size
+            _shotsTodayByApp.value = today.groupingBy { it.packageName }.eachCount()
         }
     }
 
@@ -239,6 +244,18 @@ class UsageViewModel @Inject constructor(
     fun openRule(packageName: String) { savedStateHandle[KEY_EDITING_APP] = packageName }
 
     fun closeRule() { savedStateHandle[KEY_EDITING_APP] = null }
+
+    /**
+     * Fifteen more minutes of [app] today, without being asked: the same gift as
+     * Give time on Home. The line at the foot of the app's page says whether it went through.
+     */
+    internal fun giveNow(app: InstalledApp) {
+        viewModelScope.launch {
+            val label = app.label.ifBlank { app.packageName }
+            val given = requestRepository.give(childId, app.packageName, label, GIVE_NOW_MINUTES) is AppResult.Success
+            notify(if (given) str(R.string.py_x_has_15_more_minutes_of_x, whoName, label) else str(R.string.py_couldnt_give_the_time))
+        }
+    }
 
     /**
      * Apps the parent let through for now (an approved ask still running), by
@@ -370,5 +387,6 @@ class UsageViewModel @Inject constructor(
         const val KEY_EDITING_APP = "editingApp"
         const val STOP_AFTER_MS = 5_000L
         const val SHOTS_WAIT_MS = 8_000L
+        const val GIVE_NOW_MINUTES = 15
     }
 }

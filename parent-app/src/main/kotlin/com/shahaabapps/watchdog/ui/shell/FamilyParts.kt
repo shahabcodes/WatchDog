@@ -5,18 +5,23 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
@@ -89,11 +94,14 @@ internal class FamilyActions(
     val onAdd: () -> Unit,
     val onTour: () -> Unit,
     val onSettings: () -> Unit,
+    val onWidgets: () -> Unit,
+    /** Opens the chapter guide; null where the shell gives no way to it, and then the row is left out. */
+    val onGuide: (() -> Unit)? = null,
 )
 
 private const val PER_ROW = 3
 
-/** Family: a card for each child, "Add a child", the parents, then the tour and Settings. */
+/** Family: a card for each child, "Add a child", the parents, then the tour, Settings, widgets and the guide. */
 @Composable
 internal fun FamilyList(cards: List<FamilyCard>, parents: List<ParentLine>, actions: FamilyActions) {
     Column(
@@ -154,10 +162,12 @@ internal fun FamilyList(cards: List<FamilyCard>, parents: List<ParentLine>, acti
         FamilyGroup {
             FamilyRow(OkIcons.Tour, str(R.string.p_show_me_how_it_works), str(R.string.p_a_short_tour_on_the_real_screens), actions.onTour)
             FamilyRow(OkIcons.Settings, str(R.string.p_settings), str(R.string.px_language_text_size_account), actions.onSettings)
+            FamilyRow(OkIcons.Widget, str(R.string.py_widgets), str(R.string.py_asks_map_and_new_apps), actions.onWidgets)
+            actions.onGuide?.let {
+                FamilyRow(OkIcons.Book, str(R.string.px_guide), str(R.string.px_every_screen_in_short_chapters), it)
+            }
         }
-        // What the pictures can't say: how a parent joins, and what to do after a reinstall.
-        if (parents.isNotEmpty()) FamilyNote(str(R.string.family_parents_note))
-        FamilyNote(str(R.string.p_okiddo_kids_reinstalled_on_a))
+        if (cards.isNotEmpty()) FamilyNote(str(R.string.py_tap_a_child_to_open_their_page))
     }
 }
 
@@ -165,6 +175,43 @@ internal fun FamilyList(cards: List<FamilyCard>, parents: List<ParentLine>, acti
 internal fun Modifier.pageWash(wash: Color, height: Dp = PAGE_WASH): Modifier = drawBehind {
     val end = height.toPx()
     drawRect(Brush.verticalGradient(listOf(wash, wash.copy(alpha = 0f)), endY = end), size = Size(size.width, end))
+}
+
+/**
+ * A page under a header whose [bottom] buttons sit at the foot of the screen while the rest is short,
+ * and follow it once the page is long enough to scroll.
+ */
+@Composable
+internal fun PinnedPage(
+    modifier: Modifier = Modifier,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    bottomInset: Dp = 24.dp,
+    bottom: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        Column(
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = bottomInset),
+        ) {
+            Column(
+                horizontalAlignment = horizontalAlignment,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+                content = content,
+            )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                content = bottom,
+            )
+        }
+    }
 }
 
 /** A section's name on the page itself, over its cards. */
@@ -464,8 +511,9 @@ internal data class ChildPageState(
     val restoreWaiting: Boolean,
     /** The first child, whose rows the guides point at. */
     val first: Boolean,
-    /** What this device is called in the rows about it: "this phone", or its own name when the child has several. */
-    val device: String = "phone",
+    /** This device by its own name ("Pixel 7a"), and how it is doing ("Online, 62% battery"). */
+    val device: String,
+    val deviceLine: String,
 )
 
 internal class ChildPageActions(
@@ -473,19 +521,22 @@ internal class ChildPageActions(
     val onRename: () -> Unit,
     val onParents: () -> Unit,
     val onVerify: () -> Unit,
-    val onRestoreScan: () -> Unit,
-    val onRestoreGallery: () -> Unit,
-    val onCancelRestore: () -> Unit,
+    /** Opens "Bring rules back": the page that scans the code, or shows the wait. */
+    val onRestore: () -> Unit,
     val onMerge: () -> Unit,
     val onSeparate: () -> Unit,
     /** Pairs one more device; the app then asks whose it is. */
     val onAddDevice: () -> Unit = {},
+    /** Opens the page about this device (battery, permissions); null where the shell gives no way to it. */
+    val onPhone: (() -> Unit)? = null,
 )
 
-/** One child's phone: picture, name, parents, the connection, restoring, merging and removing. */
+/** One child's phone: picture, name, parents, the connection, then the device itself, restoring, joining and removing. */
 @Composable
 internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack: () -> Unit, onRemove: () -> Unit) {
     fun Modifier.tour(id: String) = if (state.first) tourTarget(id) else this
+    // A full page over Family: no Menu button on it.
+    HideMenu()
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         GuardianHeader(title = state.name, onBack = onBack)
         Column(
@@ -493,8 +544,8 @@ internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack:
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(top = 6.dp, bottom = LocalBottomBarInset.current + 16.dp),
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
         ) {
             ChildHead(state.name, state.key, state.line, actions.onPicture)
             FamilyGroup {
@@ -511,27 +562,28 @@ internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack:
                     OkIcons.Code, str(R.string.p_check_the_connection), str(R.string.p_make_sure_nobody_is_in_between), actions.onVerify,
                 )
             }
-            FamilyGroup(title = if (state.mergedInto != null) state.device else str(R.string.px_device)) {
-                if (state.restoreWaiting) {
-                    FamilyRow(
-                        OkIcons.Clock, str(R.string.p_restore_waiting), str(R.string.p_tap_to_stop_it), actions.onCancelRestore,
-                        Modifier.tourTarget("manage.restoreWaiting"), danger = true,
-                    )
-                }
-                if (state.mergedInto == null) {
-                    FamilyRow(
-                        OkIcons.Plus, str(R.string.p_add_another_device), str(R.string.px_a_tablet_or_a_second_phone),
-                        actions.onAddDevice,
-                    )
+            FamilyGroup(title = str(R.string.px_device)) {
+                val phone = actions.onPhone
+                if (phone != null) {
+                    FamilyRow(OkIcons.Phone, state.device, state.deviceLine, phone)
+                } else {
+                    FamilyFactRow(OkIcons.Phone, state.device, state.deviceLine)
                 }
                 FamilyRow(
-                    OkIcons.Sync, str(R.string.p_bring_rules_back), str(R.string.p_after_a_reset_or_a_reinstall_scan),
-                    actions.onRestoreScan,
-                    Modifier.tour("menu.restoreScan"),
+                    OkIcons.Plus, str(R.string.p_add_another_device), str(R.string.px_a_tablet_or_a_second_phone),
+                    actions.onAddDevice,
                 )
+                // One row for bringing rules back: its page scans the code, takes a screenshot of it, and shows a wait.
                 FamilyRow(
-                    OkIcons.Picture, str(R.string.p_bring_rules_back_from_a_screenshot), str(R.string.p_choose_a_photo_of_the_code),
-                    actions.onRestoreGallery, Modifier.tour("menu.restoreGallery"),
+                    OkIcons.Refresh,
+                    str(R.string.p_bring_rules_back),
+                    str(if (state.restoreWaiting) R.string.py_waiting_tap_to_see_or_stop_it else R.string.py_after_a_reset_or_a_reinstall),
+                    actions.onRestore,
+                    Modifier
+                        .tour("menu.restoreScan")
+                        .tour("menu.restoreGallery")
+                        .then(if (state.restoreWaiting) Modifier.tourTarget("manage.restoreWaiting") else Modifier),
+                    danger = state.restoreWaiting,
                 )
                 if (state.mergedInto != null) {
                     FamilyRow(
@@ -552,28 +604,26 @@ internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack:
 
 /** The top of a child's page: their face with a "+" that opens their picture, their name and one line about the phone. */
 @Composable
-private fun ChildHead(name: String, key: String, line: String, onPicture: (() -> Unit)?) {
+private fun ChildHead(name: String, key: String, line: String, onPicture: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         val label = str(R.string.p_x_s_picture, name)
         Box(
-            if (onPicture == null) Modifier else Modifier
+            Modifier
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onPicture)
                 .semantics { contentDescription = label },
         ) {
             ChildFace(name, key, size = 92.dp)
-            if (onPicture != null) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(32.dp)
-                        .border(3.dp, AppTheme.colors.groupedBackground, BADGE)
-                        .clip(BADGE)
-                        .background(AppTheme.colors.accent),
-                ) {
-                    Icon(OkIcons.Plus, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(32.dp)
+                    .border(3.dp, AppTheme.colors.groupedBackground, BADGE)
+                    .clip(BADGE)
+                    .background(AppTheme.colors.accent),
+            ) {
+                Icon(OkIcons.Plus, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
             }
         }
         Column {
@@ -588,39 +638,35 @@ private fun ChildHead(name: String, key: String, line: String, onPicture: (() ->
     }
 }
 
-/** What a child with several devices shows on Family: each device, and the way to add one more. */
+/** What a child with several devices shows on Family: each device, and what the devices share. */
 internal class KidPageState(val name: String, val key: String, val devices: List<DeviceLine>)
 
 /**
- * One child with several devices: each device by its own name with whether it is
- * reachable and its battery, then "Add another device". A device's row opens
- * that device's own page (connection, bringing rules back, separating, removing).
+ * One child with several devices: the devices side by side with the child between them, "Leo has two
+ * devices", then what they share. A device opens its own page (connection, bringing rules back, adding
+ * a device, separating, removing). [onSeparate] takes the two apart again; it is null when there are
+ * more than two, where each device is separated on its own page.
  */
 @Composable
-internal fun KidPage(state: KidPageState, onBack: () -> Unit, onOpenDevice: (String) -> Unit, onAddDevice: () -> Unit) {
+internal fun KidPage(state: KidPageState, onBack: () -> Unit, onOpenDevice: (String) -> Unit, onSeparate: (() -> Unit)?) {
+    // "Both" reads better than "every" while there are exactly two.
+    val two = state.devices.size == 2
+    HideMenu()
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
-        GuardianHeader(title = state.name, onBack = onBack)
-        Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(top = 6.dp, bottom = LocalBottomBarInset.current + 16.dp),
+        GuardianHeader(title = str(R.string.p_devices), onBack = onBack)
+        PinnedPage(
+            bottom = { if (onSeparate != null) OkDangerButton(str(R.string.py_separate_them), onSeparate) },
         ) {
-            ChildHead(state.name, state.key, str(R.string.family_x_devices, state.devices.size), onPicture = null)
-            FamilyGroup(title = str(R.string.p_devices)) {
-                state.devices.forEach { device ->
-                    FamilyRow(OkIcons.Phone, device.label, device.line, { onOpenDevice(device.id) })
-                }
-                FamilyRow(
-                    OkIcons.Plus, str(R.string.p_add_another_device), str(R.string.p_a_phone_or_a_tablet_for_x, state.name),
-                    onAddDevice,
-                )
-            }
-            // "Both" reads better than "every" while there are exactly two.
-            val two = state.devices.size == 2
-            FamilyGroup(title = str(R.string.p_what_they_share)) {
+            DeviceStage(state, onOpenDevice)
+            val count = state.devices.size
+            Text(
+                if (two) str(R.string.py_x_has_two_devices, state.name) else str(R.string.py_x_has_x_devices, state.name, count),
+                style = OkType.headline.copy(fontSize = 28.sp, lineHeight = 31.sp),
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().semantics { heading() },
+            )
+            FamilyGroup {
                 FamilyFactRow(
                     OkIcons.Rules,
                     str(if (two) R.string.px_the_same_rules_on_both else R.string.p_the_same_rules_on_every_device),
@@ -637,6 +683,51 @@ internal fun KidPage(state: KidPageState, onBack: () -> Unit, onOpenDevice: (Str
                 )
             }
         }
+    }
+}
+
+/** The devices on a pale blue card, two to a row, with the child's face between the first two. */
+@Composable
+private fun DeviceStage(state: KidPageState, onOpenDevice: (String) -> Unit) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().clip(Shapes.listCard).background(AppTheme.colors.selected).padding(10.dp),
+    ) {
+        state.devices.chunked(2).forEachIndexed { index, row ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.height(IntrinsicSize.Min),
+            ) {
+                DeviceTile(row[0], onOpenDevice, Modifier.weight(1f).fillMaxHeight())
+                if (index == 0) ChildFace(state.name, state.key, size = 56.dp) else Spacer(Modifier.width(56.dp))
+                if (row.size > 1) DeviceTile(row[1], onOpenDevice, Modifier.weight(1f).fillMaxHeight()) else Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** One device on the stage: its picture, its own name, and whether it is reachable with its battery. Opens its page. */
+@Composable
+private fun DeviceTile(device: DeviceLine, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        modifier = modifier
+            .clip(DEVICE_TILE)
+            .background(AppTheme.colors.card)
+            .clickable(role = Role.Button, onClickLabel = str(R.string.p_open_x_2, device.label), onClick = { onOpen(device.id) })
+            .heightIn(min = 104.dp)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+    ) {
+        Icon(OkIcons.Phone, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(32.dp))
+        Text(device.label, style = DEVICE_NAME, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
+        Text(
+            device.line,
+            style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 18.sp),
+            color = AppTheme.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -664,6 +755,8 @@ private val FIGURE_WIDTH = 118.dp
 private val FIGURE_ABOVE = 12.dp
 private val PHOTO_DROP = 6.dp
 private val BADGE = RoundedCornerShape(11.dp)
+private val DEVICE_TILE = RoundedCornerShape(20.dp)
+private val DEVICE_NAME = OkType.label.copy(fontSize = 15.5.sp, lineHeight = 19.sp)
 
 /** How far down a page its pale blue top fades out. */
 private val PAGE_WASH = 230.dp

@@ -34,12 +34,14 @@ object InstallGuide {
 
     /** The steps for the screen as it is: with the guard off, only how to turn it on. */
     fun stepsFor(enabled: Boolean): List<TourStep> =
-        if (enabled) steps else listOf(steps.first().let { it.copy(text = it.text + " Once it's on, tap ? at the top for the rest.") })
+        if (enabled) steps else listOf(steps.first().let { it.copy(text = it.text + REST_LATER) })
+
+    private const val REST_LATER = " Once it's on, tap \"Show me how\" at the bottom for the rest."
 
     val steps: List<TourStep> = listOf(
         step(
             "installs.enable", "Turn it on",
-            "Switch on \"Block apps from outside the Play Store\". Okiddo Kids then stops the apps you pick from being " +
+            "Switch on \"Check them first\". Okiddo Kids then stops the apps you pick from being " +
                 "installed or updated from outside the Play Store. Play Store installs and updates aren't affected.",
         ),
         step(
@@ -49,7 +51,7 @@ object InstallGuide {
         ),
         step(
             "installs.search", "Find the app",
-            "Search by name or package, or sort the list. These are the apps on your child's phone.",
+            "Search by name or package. These are the apps on your child's phone, the ones you picked first.",
         ),
         step(
             "installs.app", "Block its updates",
@@ -58,8 +60,8 @@ object InstallGuide {
         ),
         step(
             "installs.addByName", "Not on their phone yet?",
-            "Type its package name, like com.android.chrome, and tap \"Block this package\". If it gets " +
-                "installed from outside the Play Store, it stays closed.",
+            "Tap \"Add by package name\", type its name, like com.android.chrome, and tap \"Add\". " +
+                "It joins the apps you picked, before it is ever installed.",
         ),
         step(
             "installs.note", "What your child sees",

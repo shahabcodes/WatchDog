@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -72,25 +71,24 @@ import com.shahaabapps.watchdog.util.MapStyle
 import kotlinx.coroutines.launch
 
 /**
- * The sheets of adding a place: "What do you want to add?", then naming a new
- * place (half-height, so its radius circle stays visible) or a drawn area.
+ * Adding a place: the "Add a place" sheet, then the page of the new place or of
+ * the area just drawn (prototype: the same page a saved place has).
  * [onLeaveToday] switches to Live so the map is tappable to place.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddPlaceSheets(
     draft: PlaceDraft,
-    childName: String?,
-    /** The map's look, for the small map at the top of the area sheet. */
+    /** The map's look, for the still map at the top of the new place's page. */
     mapStyle: MapStyle,
     onLeaveToday: () -> Unit,
-    /** A Today stop's New place sheet closed unsaved: back to Today, where it came from. */
+    /** A Today stop's new place closed unsaved: back to Today, where it came from. */
     onBackToToday: () -> Unit,
     onSaveCircle:
     (name: String, lat: Double, lng: Double, radius: Float, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit,
     onSaveArea: (name: String, points: List<GeoPoint>, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit,
 ) {
-    // "What do you want to add?" sheet (compact picker on the map)
+    // "Add a place" sheet (compact picker on the map)
     if (draft.showCategorySheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         MapSheet(onDismiss = { draft.showCategorySheet = false }, sheetState = sheetState) {
@@ -106,25 +104,23 @@ internal fun AddPlaceSheets(
         }
     }
 
-    // Circle naming sheet
+    // The new place's page
     val center = draft.pending
     if (draft.showCircleSheet && center != null) {
-        // Opens half-height over a light scrim, so the place and its radius circle
-        // stay visible while the slider moves; drag up for the rest.
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-        MapSheet(
-            onDismiss = {
+        MapPage(
+            title = str(R.string.p_new_place),
+            onBack = {
                 val back = draft.fromToday
                 draft.dismissCircleSheet()
                 if (back) onBackToToday()
             },
-            sheetState = sheetState,
-            scrim = Color.Black.copy(alpha = LIGHT_SCRIM),
         ) {
             CircleEditor(
+                lat = center.first,
+                lng = center.second,
+                mapStyle = mapStyle,
                 initialIcon = draft.selectedIcon,
                 initialName = draft.pendingName ?: categoryName(draft.selectedIcon),
-                childName = childName,
                 radius = draft.pendingRadius,
                 onRadiusChange = { draft.pendingRadius = it },
                 onSave = { name, radius, trigger, icon, active ->
@@ -135,12 +131,10 @@ internal fun AddPlaceSheets(
         }
     }
 
-    // Area naming sheet
+    // The drawn area's page
     if (draft.showAreaSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        MapSheet(onDismiss = { draft.showAreaSheet = false }, sheetState = sheetState) {
+        MapPage(title = str(R.string.p_new_place), onBack = { draft.showAreaSheet = false }) {
             AreaEditor(
-                childName = childName,
                 area = draft.area,
                 mapStyle = mapStyle,
                 onSave = { name, trigger, icon, active ->
@@ -152,11 +146,8 @@ internal fun AddPlaceSheets(
     }
 }
 
-/** The dim behind the new-place sheet: light, so the place and its circle stay in view. */
-private const val LIGHT_SCRIM = 0.12f
-
 /** How many place types sit side by side in "Add a place". */
-private const val TYPE_COLUMNS = 4
+private const val TYPE_COLUMNS = 5
 
 /** "Add a place": the place types to drop a pin, then drawing an area instead. */
 @Composable
@@ -203,6 +194,7 @@ private fun CategorySheet(
             text = str(R.string.pe_draw_an_area_instead),
             onClick = onPickArea,
             modifier = Modifier.tourTarget("add.area"),
+            icon = OkIcons.FullScreen,
         )
     }
 }

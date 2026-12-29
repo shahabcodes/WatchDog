@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.billing
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,12 +77,12 @@ fun PaywallScreen(viewModel: PaywallViewModel) {
         return
     }
 
-    Column(Modifier.fillMaxSize().authSky()) {
+    Column(Modifier.fillMaxSize().authSky(AppTheme.colors.dark)) {
         // The family on the sky: one in the middle, in front of the two beside them.
         Box(Modifier.fillMaxWidth().weight(1f).statusBarsPadding().clipToBounds()) {
-            Figure(ChildCharacter.LEO, wide = 158.dp, across = (-99).dp, down = 6.dp)
-            Figure(ChildCharacter.EMMA, wide = 158.dp, across = 99.dp, down = 6.dp)
-            Figure(ChildCharacter.SARA, wide = 188.dp, across = 0.dp, down = 0.dp)
+            Figure(ChildCharacter.LEO.picture, wide = 158.dp, across = (-99).dp, down = 6.dp)
+            Figure(ChildCharacter.EMMA.picture, wide = 158.dp, across = 99.dp, down = 6.dp)
+            Figure(com.shahaabapps.core.ui.R.drawable.ok_grownup_nadia, wide = 188.dp, across = 0.dp, down = 0.dp)
         }
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -153,9 +154,9 @@ fun PaywallScreen(viewModel: PaywallViewModel) {
 
 /** One of the family standing on the sky: [across] from the middle, [down] past its bottom edge. */
 @Composable
-private fun BoxScope.Figure(who: ChildCharacter, wide: Dp, across: Dp, down: Dp) {
+private fun BoxScope.Figure(@DrawableRes picture: Int, wide: Dp, across: Dp, down: Dp) {
     Image(
-        painter = painterResource(who.picture),
+        painter = painterResource(picture),
         contentDescription = null,
         modifier = Modifier.align(Alignment.BottomCenter).offset(x = across, y = down).size(wide),
     )

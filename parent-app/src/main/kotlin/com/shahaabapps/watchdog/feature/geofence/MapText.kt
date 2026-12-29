@@ -1,8 +1,8 @@
 package com.shahaabapps.watchdog.feature.geofence
 
+import com.shahaabapps.core.model.ChildLocation
 import com.shahaabapps.core.model.GeoMath
 import com.shahaabapps.core.model.Geofence
-import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.TravelStop
 import com.shahaabapps.core.ui.text.amPm
@@ -11,6 +11,9 @@ import com.shahaabapps.core.ui.text.shortDistance
 import com.shahaabapps.core.ui.text.shortDuration
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.home.Whereabouts
+import com.shahaabapps.watchdog.feature.home.headline
+import com.shahaabapps.watchdog.feature.home.isHomePlace
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
@@ -49,28 +52,9 @@ internal fun freshnessLabel(ageMs: Long): String =
         agoLabel(ageMs),
     ) else str(R.string.p_updated_x, agoLabel(ageMs))
 
-/** "2 min ago" for an event at [millis]; blank when unknown. */
-internal fun relativeTime(millis: Long, now: Long = System.currentTimeMillis()): String {
-    if (millis <= 0) return ""
-    return agoLabel(now - millis)
-}
-
 /** A starting name for a new place of this type ("" for Other, so the parent names it). */
 internal fun categoryName(key: String): String =
     if (key == "place") "" else PlaceIcons.nameFor(key)
-
-/** "a school" — what the placing banner says a tap will drop. */
-internal fun categoryLabel(key: String): String = when (key) {
-    "place", "" -> str(R.string.pb_a_place)
-    else -> str(R.string.pb_a_x, PlaceIcons.nameFor(key).lowercase())
-}
-
-internal fun placingHint(area: Boolean, selectedIcon: String): String =
-    if (area) str(R.string.p_tap_points_to_outline_an_area_3_or) else str(R.string.p_tap_the_map_to_drop_x, categoryLabel(selectedIcon))
-
-/** "3 points" while outlining an area. */
-internal fun pointsLabel(count: Int): String =
-    if (count == 1) str(R.string.pb_1_point) else str(R.string.pb_x_points, count)
 
 internal fun triggerFor(enter: Boolean, exit: Boolean): GeofenceTrigger = when {
     enter && exit -> GeofenceTrigger.ENTER_EXIT
@@ -78,24 +62,7 @@ internal fun triggerFor(enter: Boolean, exit: Boolean): GeofenceTrigger = when {
     else -> GeofenceTrigger.ENTER
 }
 
-/** "Tell me when Leo arrives" / "… leaves" ("they" before the name is known). */
-internal fun alertToggleTitle(childName: String?, arrive: Boolean): String {
-    val who = childName?.ifBlank { null }
-    return if (arrive) {
-        if (who != null) str(R.string.p_tell_me_when_x_arrives, who) else str(R.string.p_tell_me_when_they_arrive)
-    } else {
-        if (who != null) str(R.string.p_tell_me_when_x_leaves, who) else str(R.string.p_tell_me_when_they_leave)
-    }
-}
-
-internal fun radiusLabel(radius: Float): String = str(R.string.p_size_x_m_around_the_pin, radius.toInt())
-
 internal fun radiusDescription(radius: Float): String = str(R.string.pb_x_metres, radius.toInt())
-
-/** "Area · 5 points" or "150 m radius", under a place in the list. */
-internal fun placeDetail(geofence: Geofence): String =
-    if (geofence.shape == GeofenceShape.POLYGON) str(R.string.p_area_x_points, geofence.points.size)
-    else str(R.string.p_x_m_radius, geofence.radiusMeters.toInt())
 
 /** Under a place in the list: which messages it sends ("Tells you when a child arrives or leaves"), or "No messages". */
 internal fun placeMessagesLine(geofence: Geofence): String {
@@ -136,41 +103,31 @@ internal fun placesButtonDescription(count: Int): String =
 /** Distances under this would read "0.0 km", so they aren't shown. */
 private const val SHOWN_KM = 0.1
 
-/** "12 min · 3.1 km" travel between an older stop and the newer one above it. */
+/** "3.1 km in 12m": the way between an older stop and the next one. */
 internal fun legLabel(newer: TravelStop, older: TravelStop): String {
     val meters = GeoMath.distanceMeters(
         older.latitude, older.longitude, newer.latitude, newer.longitude,
     )
     val gapMin = ((newer.arrivalMillis - older.departureMillis) / MINUTE_MS).coerceAtLeast(0)
     val dist = shortDistance(meters.toDouble())
-    return "↕ ${durationShort(gapMin)} · $dist"
-}
-
-/** "Home 7:50 → Office 16:05" endpoints of the day (null when no recorded stops). */
-internal fun dayDigest(stops: List<TravelStopItem>, time: (Long) -> String = { timeLabel(it) }): String? {
-    val recorded = stops.filter { !it.current }
-    if (recorded.isEmpty()) return null
-    val chrono = recorded.sortedBy { it.stop.arrivalMillis }
-    val first = chrono.first()
-    val last = chrono.last()
-    fun name(it: TravelStopItem) = it.placeName ?: it.address ?: str(R.string.pb_a_stop)
-    return if (chrono.size == 1) {
-        "${name(first)} · ${time(first.stop.arrivalMillis)}"
-    } else {
-        "${name(first)} ${time(first.stop.arrivalMillis)} → ${name(last)} ${time(last.stop.arrivalMillis)}"
-    }
+    return str(R.string.py_x_in_x, dist, durationShort(gapMin))
 }
 
 /** A stop's name in the timeline. */
 internal fun stopTitle(item: TravelStopItem): String =
     item.placeName ?: item.address ?: if (item.current) str(R.string.p_current_location) else str(R.string.p_stop)
 
-/** "2:10 PM – 3:05 PM · 55m", or "Here now" for where they are. */
+/** "2:10 PM to 3:05 PM, 55m", or "Here now" for where they are. */
 internal fun stopDetail(item: TravelStopItem, time: (Long) -> String = { timeLabel(it) }): String =
     if (item.current) {
         str(R.string.p_here_now)
     } else {
-        "${time(item.stop.arrivalMillis)} – ${time(item.stop.departureMillis)} · ${durationShort(item.stop.durationMinutes)}"
+        str(
+            R.string.py_x_to_x_x,
+            time(item.stop.arrivalMillis),
+            time(item.stop.departureMillis),
+            durationShort(item.stop.durationMinutes),
+        )
     }
 
 /** "1h 30m" / "45m" / "2h". */
@@ -198,3 +155,82 @@ internal fun minuteLabel(min: Int): String {
 /** "Today", else "Mon, Mar 3". */
 internal fun dateLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String =
     if (date == today) str(R.string.p_today) else date.format(playbackDateFormatter)
+
+/**
+ * Where a child is, from their last position and the saved places: the nearest
+ * active place whose circle holds them (as Home and their own page work it out),
+ * else the street they are [near]. Until the places have loaded ([places] null)
+ * the place this phone [remembered] for them stands in.
+ */
+internal fun whereaboutsOf(
+    name: String,
+    location: ChildLocation?,
+    places: List<Geofence>?,
+    remembered: String?,
+    near: String?,
+): Whereabouts {
+    if (location == null) return Whereabouts(name, known = false)
+    val inside = places
+        ?.filter { it.active }
+        ?.mapNotNull { g ->
+            val d = GeoMath.distanceMeters(location.latitude, location.longitude, g.latitude, g.longitude)
+            if (d <= g.radiusMeters) g to d else null
+        }
+        ?.minByOrNull { it.second }
+        ?.first
+    val placeName = if (places != null) inside?.name?.ifBlank { str(R.string.p_a_saved_place) } else remembered
+    val home = if (inside != null) isHomePlace(inside.name, inside.icon) else placeName?.let { isHomePlace(it, "") } == true
+    return Whereabouts(name, known = true, place = placeName, home = home, near = near)
+}
+
+/**
+ * The live map's headline (prototype "Leo is home"): Home's own sentence for one
+ * child, or the street they are near when they are at no saved place.
+ */
+internal fun liveHeadline(where: Whereabouts): String =
+    if (where.atNoSavedPlace() && where.near != null) {
+        str(R.string.p_near_x, where.near)
+    } else {
+        headline(listOf(where))
+    }
+
+/** Found, but at no saved place and not at home. */
+private fun Whereabouts.atNoSavedPlace(): Boolean = known && place == null && !home
+
+/**
+ * The replay's headline (prototype "On the way to football" / "Home"): the stop
+ * the moment [tMs] falls in, or that they were on the way between two.
+ */
+internal fun momentHeadline(stops: List<TravelStopItem>, tMs: Long): String {
+    val at = stops.firstOrNull { !it.current && tMs in it.stop.arrivalMillis..it.stop.departureMillis }
+        ?: stops.firstOrNull { it.current && tMs >= it.stop.arrivalMillis }
+    val place = at?.placeName ?: at?.address
+    return when {
+        at == null -> str(R.string.py_on_the_way)
+        place == null -> str(R.string.p_stop)
+        isHomePlace(place, at.placeIcon.orEmpty()) -> str(R.string.p_home)
+        else -> str(R.string.p_at_x, place)
+    }
+}
+
+/**
+ * A line of "Latest arrivals" (prototype "Leo got home", "Leo left school",
+ * "Emma arrived at Grandma's"). Without the child's name it stays "Arrived at
+ * School" / "Left School".
+ */
+internal fun arrivalLine(childName: String?, entered: Boolean, savedName: String?, eventName: String, home: Boolean): String {
+    val who = childName?.ifBlank { null } ?: return placeEventTitle(entered, savedName, eventName)
+    val place = savedName?.ifBlank { null } ?: eventName.ifBlank { str(R.string.pb_a_place) }
+    return when {
+        entered && home -> str(R.string.py_x_got_home, who)
+        entered -> str(R.string.py_x_arrived_at_x, who, place)
+        else -> str(R.string.py_x_left_x, who, place)
+    }
+}
+
+/** When something happened: the clock time today ("4:46 PM"), else the day ("Mon, Mar 3"), so an old line isn't read as today's. */
+internal fun eventTime(millis: Long, zone: ZoneId = ZoneId.systemDefault(), today: LocalDate = LocalDate.now(zone)): String {
+    if (millis <= 0) return ""
+    val day = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
+    return if (day == today) timeLabel(millis, zone) else day.format(playbackDateFormatter)
+}

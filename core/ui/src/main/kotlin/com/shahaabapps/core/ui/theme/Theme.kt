@@ -94,6 +94,7 @@ private fun cupertinoColors(dark: Boolean): CupertinoColors {
             selected = Palette.SelectedDark,
             strongLine = Palette.StrongLineDark,
             wash = Palette.WashDark,
+            softButton = Palette.SurfaceVariantDark,
         )
     } else base.copy(
         soft = Palette.SurfaceVariantLight,
@@ -101,6 +102,7 @@ private fun cupertinoColors(dark: Boolean): CupertinoColors {
         selected = Palette.SelectedLight,
         strongLine = Palette.StrongLineLight,
         wash = Palette.WashLight,
+        softButton = Palette.SoftButtonLight,
     )
 }
 

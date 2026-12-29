@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -88,8 +89,6 @@ fun ParentShell(
     // onboarding (we only arrived here from the empty/first-run state).
     var justConnected by rememberSaveable { mutableStateOf(false) }
     var sawEmpty by rememberSaveable { mutableStateOf(false) }
-    // "Show me how it works" on the connected screen starts the walk-through once the shell is up.
-    var pendingTour by rememberSaveable { mutableStateOf(false) }
     // "Set the first rules" on the connected screen opens that child's Rules with Quick setup, once the shell is up.
     var pendingRules by rememberSaveable { mutableStateOf<String?>(null) }
     // Only a family really read as empty counts: while it loads the list is empty too,
@@ -155,12 +154,6 @@ fun ParentShell(
                         sawEmpty = false
                         viewModel.clearLinkState()
                     },
-                    onTour = {
-                        pendingTour = true
-                        justConnected = false; sawEmpty = false
-                        sawEmpty = false
-                        viewModel.clearLinkState()
-                    },
                 )
             }
         }
@@ -191,8 +184,11 @@ fun ParentShell(
     val currentChildId = routeChildId ?: lastChildId
     LaunchedEffect(currentChildId) { LastChild.set(shellContext, currentChildId) }
     // The Menu pill shows on Home, Family and on a child's page, Map, Apps, Rules and Inbox.
-    val showChrome = route == HOME_ROUTE || route == "manage" || currentTab == INBOX_ROUTE || currentTab == RULES_ROUTE ||
+    // A full page (Bedtime, School, or one a page draws in its own place and reports with HideMenu) has none.
+    val chrome = remember { ShellChrome() }
+    val mainPage = route == HOME_ROUTE || route == "manage" || currentTab == INBOX_ROUTE || currentTab == RULES_ROUTE ||
         Tab.entries.any { it.route == currentTab }
+    val showChrome = mainPage && !isFocusPageRoute(route) && chrome.fullPages == 0
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(route) { menuOpen = false }
 
@@ -265,13 +261,12 @@ fun ParentShell(
         QuickSetupAsk.childId = id
         switchTab("$RULES_ROUTE/$id")
     }
-    LaunchedEffect(pendingTour, showMfaOffNotice) {
+    LaunchedEffect(showMfaOffNotice) {
         val onHome = navController.currentDestination?.route?.let(::isHomeRoute) ?: true
         val firstTime = !tourAutoShown && !guidePrefs.walkthroughSeen && deepLink == null &&
             !showMfaOffNotice && onHome
-        if (pendingTour || firstTime) {
+        if (firstTime) {
             tourAutoShown = true
-            pendingTour = false
             startWalkthrough()
         }
     }
@@ -351,7 +346,6 @@ fun ParentShell(
             val phone = phoneToOpen(kid)
             menuEntries(
                 route = route,
-                childName = kid.name,
                 waiting = waitingByPhone[kid.phoneIds.first()] ?: 0,
                 goHome = { navController.popBackStack(HOME_ROUTE, inclusive = false) },
                 openTab = { tab -> switchTab("${tab.route}/$phone") },
@@ -361,7 +355,20 @@ fun ParentShell(
             )
         },
     )
+    val shellNav = ShellNav(
+        openBedtime = { navController.navigate(focusPageRoute(currentChildId, BEDTIME_PAGE)) { launchSingleTop = true } },
+        openSchool = { navController.navigate(focusPageRoute(currentChildId, SCHOOL_PAGE)) { launchSingleTop = true } },
+        openPlaces = { switchTab("${Tab.MAP.route}/$currentChildId") },
+        openApps = { switchTab("${Tab.SCREENTIME.route}/$currentChildId") },
+        openGuide = { navController.navigate("guide") { launchSingleTop = true } },
+        startTour = startWalkthrough,
+        openSettings = { navController.navigate("settings") { launchSingleTop = true } },
+        openFamily = { navController.navigate("manage") { launchSingleTop = true } },
+    )
     CompositionLocalProvider(
+        LocalShellChrome provides chrome,
+        LocalShellNav provides shellNav,
+        LocalCurrentKidKey provides selectedKid.key,
         LocalDeviceSwitch provides deviceSwitchOf(selectedKid, currentChildId, currentTab, switchTab),
         LocalTour provides tour,
         LocalChildPhotos provides childPhotos,
@@ -376,12 +383,15 @@ fun ParentShell(
                 // avoids double-padding the screens that add their own header insets.
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
-                    if (showChrome) ShellBottomBar(menu)
+                    // Home, a child's page and the Map end in a white sheet; the other pages in the page's own grey.
+                    val white = route == HOME_ROUTE || currentTab == Tab.OVERVIEW.route || currentTab == Tab.MAP.route
+                    if (showChrome) ShellBottomBar(menu, if (white) AppTheme.colors.card else AppTheme.colors.groupedBackground)
                 },
             ) { padding ->
                 // The tab bar floats: screens run on behind it (no band of background
                 // above the pill cutting the list off) and pad their own lists by its height.
-                CompositionLocalProvider(LocalBottomBarInset provides padding.calculateBottomPadding()) {
+                val bar = padding.calculateBottomPadding()
+                CompositionLocalProvider(LocalBottomBarInset provides if (bar > 0.dp) bar + MENU_CLEAR else bar) {
                     Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                         NavHost(
                             navController = navController,
@@ -403,7 +413,7 @@ fun ParentShell(
                                 guide = GuideActions(startWalkthrough, exitGuide, showFeatureGuide),
                             )
                         }
-                        ShellOverlays(viewModel, linkState, children, kids, selectedKid)
+                        ShellOverlays(viewModel, linkState, children, kids, selectedKid, onMap = currentTab == Tab.MAP.route)
                         if (showChrome) ShellMenuCard(menu, selectedKid)
                     }
                 }

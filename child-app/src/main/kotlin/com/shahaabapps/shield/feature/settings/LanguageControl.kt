@@ -31,7 +31,7 @@ internal fun LanguageControl() {
     Column {
         SegmentedChoice(choices, current) { if (it != current) changeLanguage(context, it) }
         Text(
-            str(R.string.kl_language_note),
+            str(R.string.kv_language_note),
             color = kidColors.muted,
             fontSize = 15.sp,
             lineHeight = 20.sp,

@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.guide
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.HorizontalDivider
@@ -41,10 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -59,7 +54,6 @@ import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.dashReveal
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.theme.LighthouseColors
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
@@ -121,41 +115,39 @@ fun AppGuideIndexScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = Spacing.lg,
-                end = Spacing.lg,
-                top = Spacing.sm,
+                start = 20.dp,
+                end = 20.dp,
+                top = 6.dp,
                 bottom = Spacing.xl + bottomInset,
             ),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "search") {
                 CupertinoTextField(value = query, onValueChange = { query = it }, placeholder = str(R.string.px_what_do_you_need))
             }
             if (query.isBlank()) {
-                item(key = "tour") {
-                    TourCard(onClick = { onOpenChapter(firstChapter) }, modifier = Modifier.dashReveal())
+                // Every chapter in one grid, in the guide's own order.
+                item(key = "chapters") {
+                    GuideSectionBlock(
+                        label = null,
+                        rows = AppGuideContent.sections.flatMap { section ->
+                            section.chapterIds.mapNotNull { id -> AppGuideContent.chapter(id)?.let { it to it.tagline } }
+                        },
+                        opened = opened,
+                        onOpen = onOpenChapter,
+                        modifier = Modifier.dashReveal(),
+                        tiles = true,
+                    )
                 }
                 if (onStartWalkthrough != null) {
                     item(key = "walkthrough") {
-                        TextButton(onClick = onStartWalkthrough) {
+                        TextButton(onClick = onStartWalkthrough, modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 GuideWords.of("Or show me on the real screens"),
                                 color = AppTheme.colors.accent,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
-                    }
-                }
-                AppGuideContent.sections.forEachIndexed { si, section ->
-                    item(key = section.label) {
-                        GuideSectionBlock(
-                            label = section.label,
-                            rows = section.chapterIds.mapNotNull { id -> AppGuideContent.chapter(id)?.let { it to it.tagline } },
-                            opened = opened,
-                            onOpen = onOpenChapter,
-                            modifier = Modifier.dashReveal(delayMillis = (si + 1) * 40),
-                            tiles = true,
-                        )
                     }
                 }
             } else {
@@ -186,50 +178,10 @@ fun AppGuideIndexScreen(
     }
 }
 
-/** The navy "Read all chapters" card at the top of the index, styled like Home's banners. */
-@Composable
-private fun TourCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(LighthouseColors.NavyDeep)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Spacing.md, vertical = 14.dp),
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_okiddo_mark),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(48.dp),
-        )
-        Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(GuideWords.of("Read all chapters"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Text(
-                GuideWords.fill("{1} short chapters, start to finish", AppGuideContent.chapters.size),
-                color = LighthouseColors.Subtitle,
-                fontSize = 13.sp,
-            )
-        }
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(36.dp).clip(CircleShape).background(AppTheme.colors.gold),
-        ) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = AppTheme.colors.onGold,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-/** A DashSection-style uppercase label above one card of chapter rows. */
+/** Chapters as tiles or as one card of rows, under an uppercase label when there is one. */
 @Composable
 private fun GuideSectionBlock(
-    label: String,
+    label: String?,
     rows: List<Pair<GuideChapter, String>>,
     opened: Set<String>,
     onOpen: (String) -> Unit,
@@ -237,8 +189,8 @@ private fun GuideSectionBlock(
     /** Two tiles to a row (the index) rather than a list (search results, which show the matching line). */
     tiles: Boolean = false,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        GuideSectionLabel(label)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(if (tiles) 10.dp else Spacing.sm)) {
+        if (label != null) GuideSectionLabel(label)
         if (tiles) {
             rows.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -59,7 +59,12 @@ import java.util.Date
 
 /** "Added on the phone": restrictions the child added in Shield, which only a parent removes. */
 @Composable
-fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltViewModel()) {
+fun ChildLocksScreen(
+    onBack: () -> Unit,
+    /** The child's name, for the title "Leo's own rules"; without it the page is called "Added on the phone". */
+    childName: String? = null,
+    viewModel: ChildLocksViewModel = hiltViewModel(),
+) {
     val locks by viewModel.locks.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     var removing by remember { mutableStateOf<PhoneLock?>(null) }
@@ -70,7 +75,8 @@ fun ChildLocksScreen(onBack: () -> Unit, viewModel: ChildLocksViewModel = hiltVi
             .background(AppTheme.colors.groupedBackground)
             .navigationBarsPadding(),
     ) {
-        GuardianHeader(title = str(R.string.p_added_on_the_phone), onBack = onBack)
+        val title = childName?.let { str(R.string.find_own_rules, it) } ?: str(R.string.p_added_on_the_phone)
+        GuardianHeader(title = title, onBack = onBack)
         val list = locks
         if (list == null) {
             LoadingView()

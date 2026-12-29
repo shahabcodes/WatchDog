@@ -9,16 +9,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -51,16 +55,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.shahaabapps.core.model.ChildAccount
-import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.shortDuration
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Brand
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.shield.MINUTES_PER_HOUR
+import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.DeviceAdmin
 import com.shahaabapps.shield.enforcement.EnforcementPermissions
 import com.shahaabapps.shield.enforcement.ProtectionLocalStore
@@ -267,6 +273,14 @@ internal fun KidLeaf(icon: ImageVector, hue: KidHue, title: String, sub: String?
     }
 }
 
+/** Two leaves side by side, both as tall as the taller one. Each gets the modifier that shares the width. */
+@Composable
+internal fun KidLeafPair(content: @Composable RowScope.(Modifier) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        content(Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
 /** A quiet note under a list: an icon and a sentence on the soft fill. */
 @Composable
 internal fun KidNote(icon: ImageVector, hue: KidHue, text: String, modifier: Modifier = Modifier) {
@@ -301,7 +315,7 @@ internal fun KidMiniButton(text: String, onClick: () -> Unit, modifier: Modifier
     }
 }
 
-/** One app as a tile: its icon, its name and what is left of it. [dim] greys the name of a closed app. */
+/** One app as a tile: its icon, its name and what is left of it. [dim] greys a closed app; [eye] marks one with screenshots. */
 @Composable
 internal fun KidAppTile(
     label: String,
@@ -309,12 +323,28 @@ internal fun KidAppTile(
     line: String,
     modifier: Modifier = Modifier,
     dim: Boolean = false,
+    eye: Boolean = false,
     onClickLabel: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val tap = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.clip(Shapes.card).then(tap)) {
-        AppIcon(base64 = iconBase64, label = label, size = 62.dp, modifier = if (dim) Modifier.alpha(DIM_ICON) else Modifier)
+        Box {
+            KidAppIcon(iconBase64, label, size = 62.dp, dim = dim)
+            if (eye) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 5.dp, y = (-5).dp)
+                        .size(EYE_BADGE)
+                        .clip(CircleShape)
+                        .background(kidColors.card),
+                ) {
+                    Icon(OkIcons.Eye, contentDescription = null, tint = KidHues.Green.ink, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
         Text(
             label,
             color = if (dim) kidColors.muted else kidColors.ink,
@@ -350,7 +380,6 @@ private val MINI_INK = Color(0xFF14213D)
 private const val LABEL_LINE = 1.25f
 private const val ICON_BOX_CORNER = 0.34f
 private const val ICON_IN_BOX = 0.55f
-private const val DIM_ICON = 0.45f
 private const val TILES_PER_ROW = 4
 
 /** Shown in place of a number that hasn't loaded yet (never "0", which reads as a real count). */
@@ -368,3 +397,15 @@ internal fun KidLoadingCard(label: String) {
 }
 
 internal fun formatDur(min: Int): String = shortDuration(min)
+
+/** A time in full, as My time writes it: "45 min", "2 h", "2 h 40 min". */
+internal fun longDur(min: Int): String {
+    val m = min.coerceAtLeast(0)
+    val hours = m / MINUTES_PER_HOUR
+    val rest = m % MINUTES_PER_HOUR
+    return when {
+        hours == 0 -> str(R.string.kv_dur_min, rest)
+        rest == 0 -> str(R.string.kv_dur_h, hours)
+        else -> str(R.string.kv_dur_h_min, hours, rest)
+    }
+}

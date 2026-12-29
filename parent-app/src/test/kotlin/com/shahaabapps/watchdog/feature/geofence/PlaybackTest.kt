@@ -60,44 +60,10 @@ class PlaybackTest {
     }
 
     @Test
-    fun `stop ticks sit where each stop falls in the day, and stepping moves between them`() {
-        val stops = listOf(stop("b", 750, 800), stop("a", 250, 300), stop("now", 900, 900, current = true))
-        val fractions = stopTimelineFractions(stops, startMs = 0, rangeMs = 1_000)
-        assertEquals(listOf(0.25f, 0.75f), fractions)
-        assertEquals(emptyList<Float>(), stopTimelineFractions(stops, startMs = 0, rangeMs = 0))
-        assertEquals(listOf(0f), stopTimelineFractions(listOf(stop("x", -50, 0)), startMs = 0, rangeMs = 100))
-
-        assertEquals(0.25f, previousStopFraction(fractions, 0.5f))
-        assertEquals(0.25f, previousStopFraction(fractions, 0.75f))
-        assertEquals(0f, previousStopFraction(fractions, 0.25f))
-        assertEquals(0.75f, nextStopFraction(fractions, 0.5f))
-        assertEquals(0.75f, nextStopFraction(fractions, 0.25f))
-        assertEquals(1f, nextStopFraction(fractions, 0.75f))
-    }
-
-    @Test
     fun `playback time follows the progress through the day`() {
         assertEquals(1_000L, playbackTime(1_000, 0f, 600))
         assertEquals(1_300L, playbackTime(1_000, 0.5f, 600))
         assertEquals(1_600L, playbackTime(1_000, 1f, 600))
-    }
-
-    @Test
-    fun `near names the place being visited, else one arrived at within ten minutes`() {
-        val stops = listOf(
-            stop("home", 0, 30 * min, place = "Home"),
-            stop("cafe", 60 * min, 70 * min),
-            stop("school", 120 * min, 180 * min, place = "School"),
-            stop("now", 200 * min, 200 * min, place = "Park", current = true),
-        )
-        assertEquals("Home", nearPlaceName(stops, 10 * min))
-        assertEquals("School", nearPlaceName(stops, 150 * min))
-        // Between stops, close to School's arrival.
-        assertEquals("School", nearPlaceName(stops, 112 * min))
-        // Visiting a stop that isn't a saved place: the nearest saved arrival, if close.
-        assertNull(nearPlaceName(stops, 65 * min))
-        // The live "now" row never counts.
-        assertNull(nearPlaceName(stops, 200 * min))
     }
 
     @Test

@@ -49,4 +49,24 @@ class MapFramingTest {
         assertEquals("?", childInitialOf("   "))
         assertEquals("?", childInitialOf(null))
     }
+
+    @Test fun pinsAtTheSameSpotStandSideBySide() {
+        // Two children in one place: each moves half its room away from the middle, 8 px apart.
+        val xs = spreadPins(listOf(PinSpot(100f, 50f, 30f), PinSpot(100f, 50f, 40f)), sameLine = 90f, gap = 8f)
+        assertEquals(listOf(56f, 134f), xs)
+    }
+
+    @Test fun pinsWithRoomKeepTheirPlace() {
+        val apart = listOf(PinSpot(100f, 50f, 30f), PinSpot(300f, 50f, 30f))
+        assertEquals(listOf(100f, 300f), spreadPins(apart, sameLine = 90f, gap = 8f))
+        // One above the other: their names don't meet, so neither moves.
+        val stacked = listOf(PinSpot(100f, 50f, 30f), PinSpot(110f, 400f, 30f))
+        assertEquals(listOf(100f, 110f), spreadPins(stacked, sameLine = 90f, gap = 8f))
+    }
+
+    @Test fun pinsKeepTheOrderGivenWhenSpread() {
+        // The pin further right stays right, whatever order they were given in.
+        val xs = spreadPins(listOf(PinSpot(120f, 0f, 30f), PinSpot(100f, 0f, 30f)), sameLine = 90f, gap = 10f)
+        assertEquals(listOf(145f, 75f), xs)
+    }
 }

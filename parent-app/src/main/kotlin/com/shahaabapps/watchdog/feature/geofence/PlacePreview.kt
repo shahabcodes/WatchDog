@@ -109,7 +109,7 @@ internal fun PlacePreview(
         modifier
             .fillMaxWidth()
             .height(PREVIEW_HEIGHT)
-            .clip(Shapes.tile)
+            .clip(Shapes.listCard)
             .background(AppTheme.colors.soft)
             .clearAndSetSemantics { },
     ) {
@@ -160,7 +160,7 @@ private fun DrawScope.drawPin(at: Offset, accent: Color, icon: Painter) {
     }
 }
 
-private val PREVIEW_HEIGHT = 150.dp
+private val PREVIEW_HEIGHT = 200.dp
 
 /** The band OpenFreeMapSnapshot draws below the picture and cuts off. */
 private val SNAPSHOT_CROP = 22.dp

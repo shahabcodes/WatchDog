@@ -1,63 +1,63 @@
 package com.shahaabapps.watchdog.feature.security
 
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.firebase.auth.TotpEnrollment
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
-import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.OkField
 import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.Shapes
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.ui.OtpInput
 import com.shahaabapps.watchdog.util.SecureScreen
+import com.shahaabapps.watchdog.util.copySensitive
+
+/** How tall the sky is on each page, from the top of the screen. */
+private val SKY_OVERVIEW = 286.dp
+private val SKY_EMAIL = 276.dp
+private val SKY_PASSWORD = 206.dp
+private val SKY_WIRE = 214.dp
 
 @Composable
 fun MfaScreen(
@@ -65,259 +65,318 @@ fun MfaScreen(
     viewModel: MfaViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     // QR codes, setup keys and backup codes: keep them out of screenshots/Recents.
     SecureScreen()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.groupedBackground),
+    // Connecting the authenticator is two pages over one step: the code to scan, then the six numbers.
+    var typingCode by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.step) { if (state.step != MfaStep.ENROLL) typingCode = false }
+
+    // Back goes one page back inside a step. From the first page, and from the backup codes
+    // (shown once), it leaves, as before.
+    val leaves = state.step == MfaStep.OVERVIEW || state.step == MfaStep.CODES
+    val back: () -> Unit = when {
+        leaves -> onBack
+        state.step == MfaStep.ENROLL && typingCode -> { { typingCode = false } }
+        state.step == MfaStep.REAUTH_CODE && state.useBackupCode -> viewModel::toggleBackupCode
+        else -> viewModel::cancel
+    }
+    BackHandler(enabled = !leaves, onBack = back)
+
+    when (state.step) {
+        MfaStep.OVERVIEW -> OverviewPage(state, viewModel, back)
+        MfaStep.VERIFY_EMAIL -> VerifyEmailPage(state, viewModel, back)
+        MfaStep.REAUTH -> PasswordPage(state, viewModel, back)
+        MfaStep.REAUTH_CODE -> if (state.useBackupCode) BackupCodePage(state, viewModel, back) else ReauthCodePage(state, viewModel, back)
+        MfaStep.ENROLL -> if (typingCode) {
+            MfaCodePage(
+                state = CodePageState(
+                    title = str(R.string.py_type_the_code_it_shows),
+                    line = str(R.string.py_step_2_of_3_its_in_your),
+                    error = state.error,
+                    code = state.code,
+                    busy = state.busy,
+                ),
+                onBack = back,
+                onCode = viewModel::onCode,
+                onComplete = viewModel::confirmEnroll,
+            )
+        } else {
+            ConnectPage(state, back, onAdded = { typingCode = true })
+        }
+        MfaStep.CODES -> CodesPage(state, viewModel, back)
+    }
+}
+
+/** Off: "Add a second key". On: how many backup codes are left, new ones, and turning it off. */
+@Composable
+private fun OverviewPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit) {
+    MfaStage(
+        skyHeight = SKY_OVERVIEW,
+        onBack = onBack,
+        sky = { if (state.enrolled) CodesRingArt(state.codeStatus?.remaining) else TwoKeysArt() },
     ) {
-        GuardianHeader(title = str(R.string.px_two_step_sign_in), onBack = onBack)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            when (state.step) {
-                MfaStep.OVERVIEW -> {
-                    StepTitle(str(if (state.enrolled) R.string.px_two_step_sign_in_is_on else R.string.px_add_a_second_key))
-                    Text(
-                        str(if (state.enrolled) R.string.px_after_your_password_okiddo_asks else R.string.px_your_password_is_the_first),
-                        style = OkType.body,
-                        color = AppTheme.colors.secondaryLabel,
-                    )
-                    state.info?.let { InfoText(it) }
-                    state.error?.let { ErrorText(it) }
-                    if (state.enrolled) {
-                        BackupCodesCard(state.codeStatus)
-                        OkSoftButton(str(R.string.p_get_new_backup_codes), viewModel::startRegenerate)
-                        Text(
-                            str(R.string.px_turn_it_off),
-                            style = OkType.button.copy(fontSize = 17.sp),
-                            color = AppTheme.colors.destructive,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(Shapes.secondButton)
-                                .clickable(role = Role.Button, onClick = viewModel::startDisable)
-                                .heightIn(min = 48.dp)
-                                .wrapContentHeight(),
-                        )
-                    } else {
-                        CupertinoPrimaryButton(text = str(R.string.px_turn_it_on), onClick = viewModel::startEnable)
-                    }
-                }
+        StepTitle(str(if (state.enrolled) R.string.px_two_step_sign_in_is_on else R.string.px_add_a_second_key))
+        Lead(str(if (state.enrolled) R.string.px_after_your_password_okiddo_asks else R.string.px_your_password_is_the_first))
+        state.info?.let { InfoText(it) }
+        state.error?.let { ErrorText(it) }
+        if (state.enrolled) {
+            BackupCodesCard(state.codeStatus)
+            OkSoftButton(str(R.string.p_get_new_backup_codes), viewModel::startRegenerate)
+            QuietButton(str(R.string.px_turn_it_off), viewModel::startDisable, danger = true)
+        } else {
+            CupertinoPrimaryButton(text = str(R.string.px_turn_it_on), onClick = viewModel::startEnable)
+        }
+    }
+}
 
-                MfaStep.VERIFY_EMAIL -> {
-                    StepTitle(str(R.string.p_verify_your_email_first))
-                    Text(
-                        str(R.string.pa_two_factor_needs_a_verified_email, state.email.ifBlank { str(R.string.pa_your_email) }),
-                        style = OkType.body,
-                        color = AppTheme.colors.secondaryLabel,
-                    )
-                    state.info?.let { InfoText(it) }
-                    state.error?.let { ErrorText(it) }
-                    if (state.verificationSent) {
-                        // Once the link is sent, "I've verified" is the main thing to press and sending again the quiet one.
-                        CupertinoPrimaryButton(
-                            text = str(R.string.px_ive_verified_it),
-                            onClick = viewModel::checkedVerification,
-                            enabled = !state.busy,
-                        )
-                        OkSoftButton(str(R.string.px_send_the_link_again), viewModel::sendVerificationEmail, enabled = !state.busy)
-                    } else {
-                        CupertinoPrimaryButton(
-                            text = str(R.string.p_send_verification_email),
-                            onClick = viewModel::sendVerificationEmail,
-                            enabled = !state.busy,
-                        )
-                    }
-                    CancelLink(viewModel::cancel)
-                }
+@Composable
+private fun VerifyEmailPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit) {
+    MfaStage(skyHeight = SKY_EMAIL, onBack = onBack, centered = true, sky = { EnvelopeArt() }) {
+        StepTitle(str(R.string.p_verify_your_email_first), centered = true)
+        Lead(
+            str(R.string.py_two_step_needs_an_email_that_is, state.email.ifBlank { str(R.string.pa_your_email) }),
+            centered = true,
+        )
+        state.info?.let { InfoText(it) }
+        state.error?.let { ErrorText(it) }
+        if (state.verificationSent) {
+            // Once the link is sent, "I've verified" is the main thing to press and sending again the quiet one.
+            CupertinoPrimaryButton(text = str(R.string.px_ive_verified_it), onClick = viewModel::checkedVerification, enabled = !state.busy)
+            OkSoftButton(str(R.string.px_send_the_link_again), viewModel::sendVerificationEmail, enabled = !state.busy)
+        } else {
+            CupertinoPrimaryButton(
+                text = str(R.string.p_send_verification_email),
+                onClick = viewModel::sendVerificationEmail,
+                enabled = !state.busy,
+            )
+        }
+    }
+}
 
-                MfaStep.REAUTH -> {
-                    StepTitle(str(R.string.p_confirm_your_password))
-                    Text(
-                        str(R.string.p_for_your_security_re_enter_your),
-                        style = OkType.body,
-                        color = AppTheme.colors.secondaryLabel,
-                    )
-                    OkField(str(R.string.p_password), state.password, viewModel::onPassword, password = true)
-                    state.error?.let { ErrorText(it) }
-                    CupertinoPrimaryButton(
-                        text = str(R.string.p_t_continue),
-                        onClick = viewModel::submitReauth,
-                        enabled = state.password.isNotEmpty() && !state.busy,
-                    )
-                    CancelLink(viewModel::cancel)
-                }
+/** The password again, before anything about two-step sign-in changes. */
+@Composable
+private fun PasswordPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit) {
+    MfaStage(skyHeight = SKY_PASSWORD, onBack = onBack, sky = { MarkArt() }) {
+        StepTitle(str(R.string.p_confirm_your_password))
+        Lead(
+            str(
+                when (state.intent) {
+                    MfaIntent.DISABLE -> R.string.py_for_your_security_before_two_step_off
+                    MfaIntent.REGENERATE -> R.string.py_for_your_security_before_new_codes
+                    MfaIntent.ENABLE, null -> R.string.py_for_your_security_before_two_step_on
+                },
+            ),
+        )
+        OkField(str(R.string.p_password), state.password, viewModel::onPassword, password = true, isError = state.error != null)
+        state.error?.let { ErrorText(it) }
+        CupertinoPrimaryButton(
+            text = str(R.string.p_t_continue),
+            onClick = viewModel::submitReauth,
+            enabled = state.password.isNotEmpty() && !state.busy,
+        )
+    }
+}
 
-                MfaStep.REAUTH_CODE -> {
-                    if (state.useBackupCode) {
-                        StepTitle(str(R.string.p_use_a_backup_code))
-                        Text(
-                            str(R.string.p_lost_your_authenticator_enter_one_2),
-                            style = OkType.body,
-                            color = AppTheme.colors.secondaryLabel,
-                        )
-                        OutlinedTextField(
-                            value = state.backupCode,
-                            onValueChange = viewModel::onBackupCode,
-                            singleLine = true,
-                            label = { Text(str(R.string.p_backup_code)) },
-                            placeholder = { Text("XXXXX-XXXXX") },
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Ascii,
-                                capitalization = KeyboardCapitalization.Characters,
-                                autoCorrectEnabled = false,
-                            ),
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
-                            shape = Shapes.field,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        state.error?.let { ErrorText(it) }
-                        CupertinoPrimaryButton(
-                            text = str(R.string.p_turn_off_two_factor),
-                            onClick = viewModel::submitReauthCode,
-                            enabled = state.backupCode.isNotBlank() && !state.busy,
-                        )
-                        TextLink(str(R.string.p_use_my_authenticator_instead), viewModel::toggleBackupCode)
-                    } else {
-                        StepTitle(str(R.string.p_enter_your_6_digit_code))
-                        Text(
-                            str(R.string.p_enter_the_6_digit_code_from_your),
-                            style = OkType.body,
-                            color = AppTheme.colors.secondaryLabel,
-                        )
-                        OtpInput(
-                            value = state.code,
-                            onValueChange = viewModel::onCode,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        state.error?.let { ErrorText(it) }
-                        CupertinoPrimaryButton(
-                            text = str(R.string.p_t_continue),
-                            onClick = viewModel::submitReauthCode,
-                            enabled = state.code.length == 6 && !state.busy,
-                        )
-                        TextLink(str(R.string.p_lost_your_authenticator_use_a), viewModel::toggleBackupCode)
-                    }
-                    CancelLink(viewModel::cancel)
-                }
+/** The six numbers, when the account already has two steps: before new codes, or before turning it off. */
+@Composable
+private fun ReauthCodePage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit) {
+    MfaCodePage(
+        state = CodePageState(
+            title = str(R.string.px_enter_your_6_digit_code),
+            line = str(
+                when (state.intent) {
+                    MfaIntent.DISABLE -> R.string.py_then_two_step_sign_in_turns_off
+                    MfaIntent.REGENERATE -> R.string.py_then_you_get_ten_new_backup_codes
+                    MfaIntent.ENABLE, null -> R.string.px_its_in_your_authenticator_app
+                },
+            ),
+            error = state.error,
+            code = state.code,
+            busy = state.busy,
+        ),
+        onBack = onBack,
+        onCode = viewModel::onCode,
+        onComplete = viewModel::submitReauthCode,
+        // A backup code here turns two-step sign-in off, so it is offered on the way to turning it off.
+        below = if (state.intent == MfaIntent.DISABLE) {
+            { QuietButton(str(R.string.px_use_a_backup_code), viewModel::toggleBackupCode) }
+        } else {
+            null
+        },
+    )
+}
 
-                MfaStep.CODES -> {
-                    val allCodes = state.backupCodes.joinToString("\n")
-                    StepTitle(str(R.string.p_save_your_backup_codes))
-                    Text(
-                        str(R.string.px_each_one_signs_you_in_once),
-                        style = OkType.body,
-                        color = AppTheme.colors.secondaryLabel,
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        state.backupCodes.chunked(2).forEach { pair ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                                pair.forEach { c -> BackupCodeChip(c, Modifier.weight(1f)) }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OkSoftButton(
-                            str(R.string.p_copy_all),
-                            {
-                                com.shahaabapps.watchdog.util.copySensitive(context, str(R.string.p_backup_codes), allCodes)
-                                Toast.makeText(context, str(R.string.p_backup_codes_copied), Toast.LENGTH_SHORT).show()
-                            },
-                            Modifier.weight(1f),
-                        )
-                        OkSoftButton(
-                            str(R.string.p_share_save),
-                            {
-                                val send = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, str(R.string.pa_okiddo_backup_codes))
-                                    putExtra(Intent.EXTRA_TEXT, str(R.string.pa_okiddo_two_factor_backup_codes) + "\n\n$allCodes")
-                                }
-                                context.startActivity(Intent.createChooser(send, str(R.string.p_save_backup_codes)))
-                            },
-                            Modifier.weight(1f),
-                        )
-                    }
-                    CupertinoPrimaryButton(text = str(R.string.p_ive_saved_them), onClick = viewModel::doneWithCodes)
-                }
+/** Lost the authenticator: one of the ten codes turns two-step sign-in off. */
+@Composable
+private fun BackupCodePage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit) {
+    MfaStage(skyHeight = SKY_PASSWORD, onBack = onBack, sky = { MarkArt() }) {
+        StepTitle(str(R.string.px_type_one_of_your_ten_codes))
+        Lead(str(R.string.px_each_code_works_once))
+        OkField(
+            str(R.string.p_backup_code), state.backupCode, viewModel::onBackupCode,
+            placeholder = "XXXXX-XXXXX", isError = state.error != null, keyboardType = KeyboardType.Ascii,
+        )
+        state.error?.let { ErrorText(it) }
+        Lead(str(R.string.px_this_turns_two_step_sign_in_off))
+        CupertinoPrimaryButton(
+            text = str(R.string.px_turn_it_off),
+            onClick = viewModel::submitReauthCode,
+            enabled = state.backupCode.isNotBlank() && !state.busy,
+        )
+    }
+}
 
-                MfaStep.ENROLL -> {
-                    StepTitle(str(R.string.p_scan_this_code))
-                    Text(
-                        str(R.string.p_open_google_authenticator_add),
-                        style = OkType.body,
-                        color = AppTheme.colors.secondaryLabel,
-                    )
-                    state.enrollment?.let { enr ->
-                        CupertinoCard {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(Spacing.md),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                            ) {
-                                QrImage(content = enr.otpauthUrl, modifier = Modifier.size(220.dp))
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(AppTheme.colors.groupedBackground)
-                                        .clickable { com.shahaabapps.watchdog.util.copySensitive(context, str(
-                                            R.string.p_t_2fa_key,
-                                        ), enr.sharedKey) }
-                                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                                ) {
-                                    Text(
-                                        enr.sharedKey,
-                                        style = OkType.body,
-                                        fontFamily = FontFamily.Monospace,
-                                    )
-                                    Icon(
-                                        Icons.Filled.ContentCopy,
-                                        contentDescription = str(R.string.p_copy_key),
-                                        tint = AppTheme.colors.accent,
-                                        modifier = Modifier.padding(start = Spacing.sm).size(18.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Text(str(R.string.p_enter_the_6_digit_code), style = OkType.body, color = AppTheme.colors.secondaryLabel)
-                    OtpInput(
-                        value = state.code,
-                        onValueChange = viewModel::onCode,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    state.error?.let { ErrorText(it) }
-                    CupertinoPrimaryButton(
-                        text = str(R.string.p_verify_turn_on),
-                        onClick = viewModel::confirmEnroll,
-                        enabled = state.code.length == 6 && !state.busy,
-                    )
-                    CancelLink(viewModel::cancel)
+/** Step 1 of 3: the code to scan, or the key to type, and a way to open an authenticator on this phone. */
+@Composable
+private fun ConnectPage(state: MfaUiState, onBack: () -> Unit, onAdded: () -> Unit) {
+    val context = LocalContext.current
+    var showKey by rememberSaveable { mutableStateOf(false) }
+    MfaStage(skyHeight = SKY_WIRE, onBack = onBack, sky = { MfaWire(0) }) {
+        StepTitle(str(if (showKey) R.string.py_or_type_in_this_key else R.string.p_scan_this_code))
+        Lead(str(if (showKey) R.string.py_in_your_authenticator_app_choose else R.string.py_use_google_authenticator_or_a))
+        state.error?.let { ErrorText(it) }
+        val enrollment = state.enrollment
+        if (enrollment != null) {
+            ConnectCard(enrollment, showKey, onFlip = { showKey = !showKey })
+            Lead(str(R.string.py_is_that_app_on_this_phone), centered = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OkSoftButton(str(R.string.py_open_the_app), { openAuthenticator(context, enrollment.otpauthUrl) }, Modifier.weight(1f))
+                OkSoftButton(
+                    str(R.string.py_copy_the_key),
+                    {
+                        showKey = true
+                        copySensitive(context, str(R.string.p_t_2fa_key), enrollment.sharedKey)
+                        Toast.makeText(context, str(R.string.py_key_copied), Toast.LENGTH_SHORT).show()
+                    },
+                    Modifier.weight(1f),
+                )
+            }
+            CupertinoPrimaryButton(text = str(R.string.py_i_added_it), onClick = onAdded)
+        }
+    }
+}
+
+/** The QR code on its white card; a tap turns it over to the setup key, and back. */
+@Composable
+private fun ColumnScope.ConnectCard(enrollment: TotpEnrollment, showKey: Boolean, onFlip: () -> Unit) {
+    val said = str(if (showKey) R.string.py_setup_key_tap_to_see_the_qr_code else R.string.py_qr_code_tap_to_see_the_key)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+        modifier = Modifier
+            .align(Alignment.CenterHorizontally)
+            .size(CONNECT_CARD)
+            .clip(CARD)
+            .background(AppTheme.colors.card)
+            .clickable(role = Role.Button, onClick = onFlip)
+            .semantics { contentDescription = said }
+            .padding(14.dp),
+    ) {
+        if (showKey) {
+            Text(str(R.string.py_setup_key), style = SMALL, color = AppTheme.colors.secondaryLabel)
+            enrollment.sharedKey.chunked(KEY_GROUP).chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    pair.forEach { group -> KeyGroup(group) }
+                }
+            }
+            Text(str(R.string.py_show_qr_code), style = SMALL, color = AppTheme.colors.accent)
+        } else {
+            // The code itself is always dark on white, so every scanner reads it.
+            QrImage(content = enrollment.otpauthUrl, modifier = Modifier.size(170.dp))
+        }
+    }
+}
+
+/** Four letters of the setup key in their own box. */
+@Composable
+private fun KeyGroup(text: String) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .width(76.dp)
+            .height(32.dp)
+            .clip(shape)
+            .background(AppTheme.colors.groupedBackground)
+            .border(1.5.dp, AppTheme.colors.strongLine, shape),
+    ) {
+        Text(text, style = KEY_TEXT, color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
+    }
+}
+
+/** Hands the setup link to an authenticator app on this phone, if there is one that takes it. */
+private fun openAuthenticator(context: Context, otpauthUrl: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(otpauthUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure {
+        Toast.makeText(context, str(R.string.py_no_authenticator_app_on_this_phone), Toast.LENGTH_LONG).show()
+    }
+}
+
+/** Step 3 of 3: the ten backup codes, shown once. */
+@Composable
+private fun CodesPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val allCodes = state.backupCodes.joinToString("\n")
+    MfaStage(skyHeight = SKY_WIRE, onBack = onBack, sky = { MfaWire(2) }) {
+        StepTitle(str(R.string.p_save_your_backup_codes))
+        Lead(str(R.string.px_each_one_signs_you_in_once))
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            state.backupCodes.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                    pair.forEach { c -> BackupCodeChip(c, Modifier.weight(1f)) }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OkSoftButton(
+                str(R.string.p_copy_all),
+                {
+                    copySensitive(context, str(R.string.p_backup_codes), allCodes)
+                    Toast.makeText(context, str(R.string.p_backup_codes_copied), Toast.LENGTH_SHORT).show()
+                },
+                Modifier.weight(1f),
+            )
+            OkSoftButton(
+                str(R.string.p_share_save),
+                {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, str(R.string.pa_okiddo_backup_codes))
+                        putExtra(Intent.EXTRA_TEXT, str(R.string.pa_okiddo_two_factor_backup_codes) + "\n\n$allCodes")
+                    }
+                    context.startActivity(Intent.createChooser(send, str(R.string.p_save_backup_codes)))
+                },
+                Modifier.weight(1f),
+            )
+        }
+        CupertinoPrimaryButton(text = str(R.string.p_ive_saved_them), onClick = viewModel::doneWithCodes)
     }
 }
 
 /** The name of a step, as the page's heading. */
 @Composable
-private fun StepTitle(text: String) {
+private fun StepTitle(text: String, centered: Boolean = false) {
     Text(
         text,
         style = OkType.headline.copy(fontSize = 28.sp, lineHeight = 31.sp),
         color = MaterialTheme.colorScheme.onBackground,
+        textAlign = if (centered) TextAlign.Center else null,
         modifier = Modifier.semantics { heading() },
+    )
+}
+
+/** The line under a title, in second text. */
+@Composable
+private fun Lead(text: String, centered: Boolean = false) {
+    Text(
+        text,
+        style = OkType.body,
+        color = AppTheme.colors.secondaryLabel,
+        textAlign = if (centered) TextAlign.Center else null,
+        modifier = if (centered) Modifier.fillMaxWidth() else Modifier,
     )
 }
 
@@ -341,3 +400,11 @@ private fun BackupCodeChip(code: String, modifier: Modifier = Modifier) {
         )
     }
 }
+
+private val CONNECT_CARD = 206.dp
+private val CARD = RoundedCornerShape(26.dp)
+private val SMALL = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 19.sp)
+private val KEY_TEXT = OkType.label.copy(fontSize = 15.sp, lineHeight = 16.sp)
+
+/** The setup key is read in groups of four. */
+private const val KEY_GROUP = 4

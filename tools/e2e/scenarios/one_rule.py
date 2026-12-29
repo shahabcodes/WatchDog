@@ -61,7 +61,7 @@ def _open_app_rule(ctx: Context, label: str) -> Device:
 def _tile(dev: Device, title: str) -> Node:
     """The tile titled [title] on the rule page: the clickable box around its name.
 
-    "No floating player" and "Private browsing" switch in one tap (and save at once); their
+    "No floating video" and "Private browsing" switch in one tap (and save at once); their
     box is checked when on. The others open a small box.
     """
     name = dev.scroll_to(Sel(text=title), max_swipes=6)
@@ -133,7 +133,7 @@ def block_one_rule(ctx: Context) -> None:
     expect_blocked(ctx, pkg, Sel(text_regex=r" is closed$"))
 
     dev = _open_app_rule(ctx, label)
-    dev.tap(dev.scroll_to(Sel(text="Remove rule"), max_swipes=12))
+    dev.tap(dev.scroll_to(Sel(text="Remove every rule for this app"), max_swipes=12))
     dev.wait_for(Sel(text="Remove rule?"))
     dev.tap(dev.find_all(Sel(text_regex=r"^Remove( rule)?$"))[-1])
     _gone(ctx, before, f"childLocks/{doc_id}")
@@ -162,12 +162,12 @@ def keep_the_rest(ctx: Context) -> None:
     child.home()
 
     dev = _open_app_rule(ctx, label)
-    floating = _tile(dev, "No floating player")
-    assert floating.checked, f"'No floating player' shows off\n{dev.describe_screen()}"
+    floating = _tile(dev, "No floating video")
+    assert floating.checked, f"'No floating video' shows off\n{dev.describe_screen()}"
     assert _pictures_on(dev), f"'Check pictures' shows off\n{dev.describe_screen()}"
     # One tap switches the tile off, and the change saves at once (there is no Save).
-    dev.tap(_tile(dev, "No floating player"))
-    wait_until(lambda: not _tile(dev, "No floating player").checked, ctx.t(10), 1.0, "'No floating player' to turn off")
+    dev.tap(_tile(dev, "No floating video"))
+    wait_until(lambda: not _tile(dev, "No floating video").checked, ctx.t(10), 1.0, "'No floating video' to turn off")
     assert _pictures_on(dev), f"'Check pictures' shows off\n{dev.describe_screen()}"
     _gone(ctx, before, f"childLocks {first} and {second}")
     dev.back()
@@ -175,7 +175,7 @@ def keep_the_rest(ctx: Context) -> None:
     # The parent's own rule now carries the picture check: Watch Dog still shows it on.
     dev = _open_app_rule(ctx, label)
     assert _pictures_on(dev), f"the picture check was lost on save\n{dev.describe_screen()}"
-    assert not _tile(dev, "No floating player").checked, "'No floating player' came back"
+    assert not _tile(dev, "No floating video").checked, "'No floating video' came back"
     dev.back()
 
 

@@ -9,6 +9,7 @@ import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -70,6 +71,10 @@ private val RING_PAPER = Brush.verticalGradient(listOf(Color(0xFFFFD65C), Color(
 private val OKAY_PAPER = Brush.verticalGradient(listOf(Color(0xFFD9F7EB), Color(0xFFA9E9D0)))
 private val OKAY_GREEN = Color(0xFF1FAF73)
 private val SNOOZE_FILL = Color(0x1A14213D)
+
+/** One ring spreads and fades in this long, slowing towards the end (a look only: the alarm's own timing is elsewhere). */
+private const val RING_MS = 1800
+private val RING_EASE = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 
 /** The picture at the top is this big where there is room for it. */
 private val BEACON_SIZE = 250.dp
@@ -200,7 +205,7 @@ private fun RingScreen(
         }
 
         Text(
-            if (acknowledged) str(R.string.k_they_know_youre_okay) else str(R.string.k_your_family_is_looking_for_you),
+            if (acknowledged) str(R.string.k_they_know_youre_okay) else str(R.string.kv_your_family_is_ringing_you),
             color = INK,
             fontSize = 34.sp,
             fontWeight = OkWeight.Title,
@@ -242,7 +247,7 @@ private fun Beacon(ringing: Boolean) {
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                animation = tween(durationMillis = RING_MS, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
             ),
             label = "rippleProgress",
@@ -258,8 +263,9 @@ private fun Beacon(ringing: Boolean) {
     ) {
         val scale = maxWidth / BEACON_SIZE
         if (ringing && !reduceMotion) {
-            Ripple(progress, scale)
-            Ripple((progress + 0.5f) % 1f, scale)
+            // Two rings half a turn apart, each slowing as it spreads.
+            Ripple(RING_EASE.transform(progress), scale)
+            Ripple(RING_EASE.transform((progress + 0.5f) % 1f), scale)
         } else if (ringing) {
             // Reduced motion: a single still ring.
             Box(

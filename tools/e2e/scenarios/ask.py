@@ -16,14 +16,14 @@ from harness.waits import now_ms, wait_until
 
 
 def _ask_from_block_screen(ctx: Context, pkg: str, label: str) -> tuple[str, dict[str, Any]]:
-    """Blocks [pkg], taps "Ask to allow it", returns the new PENDING request."""
+    """Blocks [pkg], taps "Ask to open it", returns the new PENDING request."""
     before = delete_new_docs(ctx, ctx.paths.requests)
     seed_rule(ctx, pkg, label, blocked=True)
     expect_blocked(ctx, pkg, Sel(text=f"{label} is closed"))
-    ctx.child.tap(Sel(text="Ask to allow it"))
+    ctx.child.tap(Sel(text="Ask to open it"))
     # S/enforcement/BlockContent.kt: the waiting status replaces the asks until an answer.
-    ctx.child.wait_for(Sel(text="Sent to your parent"))
-    ctx.child.wait_for(Sel(text="Cancel ask"))
+    ctx.child.wait_for(Sel(text="Sent to your parents"))
+    ctx.child.wait_for(Sel(text="Cancel"))
 
     def pending() -> tuple[str, dict[str, Any]] | None:
         for doc_id, d in new_docs(ctx, ctx.paths.requests, before):
@@ -54,7 +54,7 @@ def ask_approve(ctx: Context) -> None:
     """Ask -> parent approves -> the app opens on the child; blocked again once the grant ends."""
     pkg, label = target_app(ctx)
     doc_id, _ = _ask_from_block_screen(ctx, pkg, label)
-    _answer_in_bell(ctx, label, Sel(text_regex=r"^Approve"))
+    _answer_in_bell(ctx, label, Sel(text_regex=r"^Allow"))
     data = wait_until(lambda: (d := _status(ctx, doc_id)).get("status") == "APPROVED" and d, ctx.t(20), 1.0,
                       "the request to be APPROVED")
     ctx.note(f"approved, grantUntilMillis={data.get('grantUntilMillis')}")
@@ -73,7 +73,7 @@ def ask_not_now(ctx: Context) -> None:
     doc_id, _ = _ask_from_block_screen(ctx, pkg, label)
     _answer_in_bell(ctx, label, Sel(text="Not now"))
     wait_until(lambda: _status(ctx, doc_id).get("status") == "DENIED", ctx.t(30), 1.0, "the request to be DENIED")
-    ctx.child.wait_for(Sel(text="Your parent said not now. You can ask again if you need to."), timeout=20)
+    ctx.child.wait_for(Sel(text="Not right now"), timeout=20)
     wait_until(lambda: ctx.child.has_notification(CHILD_PACKAGE, "Not right now"), ctx.t(20), 1.0,
                "Shield's 'Not right now' notification")
 

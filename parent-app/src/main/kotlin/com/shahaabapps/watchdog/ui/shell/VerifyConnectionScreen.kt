@@ -6,13 +6,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +35,6 @@ import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.QrImageDecoder
@@ -93,14 +89,30 @@ internal fun VerifyConnectionScreen(
     val name = children.firstOrNull { it.childId == childId }?.profile?.name.orEmpty()
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         GuardianHeader(title = str(R.string.p_check_the_connection), onBack = onBack)
-        Column(
+        val reconcileBusy by viewModel.reconcileBusy.collectAsStateWithLifecycle()
+        PinnedPage(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+            bottom = {
+                OkSoftButton(
+                    str(R.string.p_pick_a_screenshot_of_the_code),
+                    onClick = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                )
+                // Recovery path: if encrypted data (location/history) won't load, for example
+                // after this phone was reinstalled and its key changed, ask the child's phone
+                // to share the key again, without a scan.
+                Text(
+                    str(if (reconcileBusy) R.string.p_asked_the_childs_phone_to_share else R.string.p_place_or_history_stuck_on_unknown),
+                    style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 19.sp),
+                    color = AppTheme.colors.secondaryLabel,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                )
+                OkSoftButton(
+                    if (reconcileBusy) str(R.string.p_reconnecting) else str(R.string.p_connect_again),
+                    onClick = { viewModel.reconcileSecureLink(childId) },
+                    enabled = !reconcileBusy,
+                )
+            },
         ) {
             Text(
                 if (name.isBlank()) str(R.string.px_scan_the_code_on_their_phone) else str(R.string.px_scan_the_code_on_x_s_phone, name),
@@ -123,35 +135,6 @@ internal fun VerifyConnectionScreen(
                 onRequestPermission = { cameraPermLauncher.launch(Manifest.permission.CAMERA) },
                 onDecoded = { viewModel.verifyKeyFromQr(it, expectedChildId = childId) },
             )
-            OkSoftButton(
-                str(R.string.p_pick_a_screenshot_of_the_code),
-                onClick = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            )
-
-            // Recovery path: if encrypted data (location/history) won't load, for example
-            // after this phone was reinstalled and its key changed, ask the child's phone
-            // to share the key again, without a scan.
-            val reconcileBusy by viewModel.reconcileBusy.collectAsStateWithLifecycle()
-            Text(
-                str(R.string.p_place_or_history_stuck_on_unknown),
-                style = OkType.small,
-                color = AppTheme.colors.secondaryLabel,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = Spacing.sm),
-            )
-            OkSoftButton(
-                if (reconcileBusy) str(R.string.p_reconnecting) else str(R.string.p_connect_again),
-                onClick = { viewModel.reconcileSecureLink(childId) },
-                enabled = !reconcileBusy,
-            )
-            if (reconcileBusy) {
-                Text(
-                    str(R.string.p_asked_the_childs_phone_to_share),
-                    style = OkType.small,
-                    color = AppTheme.colors.secondaryLabel,
-                    textAlign = TextAlign.Center,
-                )
-            }
         }
     }
 }

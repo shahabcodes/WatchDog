@@ -42,6 +42,8 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.geofence.arrivalLine
+import com.shahaabapps.watchdog.feature.home.isHomePlace
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.BellLog
 import com.shahaabapps.watchdog.messaging.homeMessageText
@@ -90,13 +92,18 @@ private fun AlertRow(item: AlertItem, childKey: String) {
     FeedLine(
         // An arrival leads with the child's face, as in the prototype's Inbox.
         lead = { Avatar(LocalAsker.current, null, Modifier.padding(horizontal = 3.dp), size = 38.dp, childId = childKey) },
-        title = placeAlertTitle(entered, item.known, item.placeName),
+        // "Leo got home", "Leo left School"; a place that isn't saved keeps its own words.
+        title = if (item.known && item.placeName != null) {
+            arrivalLine(LocalAsker.current, entered, item.placeName, "", home = isHomePlace(item.placeName, ""))
+        } else {
+            placeAlertTitle(entered, item.known, item.placeName)
+        },
         detail = listOf(item.phone),
         time = timeLabel(event.timestampMillis),
     )
 }
 
-/** An answered ask: what was asked, app first, then what was decided and when ("Not now · 2:09 PM"). */
+/** An answered ask: what was asked, app first, what was decided under it, and when at the end. */
 @Composable
 private fun AnsweredRow(request: TimeRequest, icon: String?) {
     val approved = request.status == RequestStatus.APPROVED
@@ -108,8 +115,12 @@ private fun AnsweredRow(request: TimeRequest, icon: String?) {
         },
         title = AskText.cardTitle(request.kind, request.appLabel, request.minutes),
         detail = listOf(
-            answeredDetail(approved, request.grantUntilMillis, request.respondedAtMillis, request.phone, request.givenByParent),
+            answeredDetail(
+                approved, request.grantUntilMillis, request.respondedAtMillis, request.phone, request.givenByParent,
+                withTime = false,
+            ),
         ),
+        time = answeredTime(approved, request.grantUntilMillis, request.respondedAtMillis),
     )
 }
 
@@ -125,7 +136,7 @@ private fun MessageRow(message: HomeMessage) {
     )
 }
 
-/** "Chrome — tried to open" (blocked, and why). */
+/** "Leo tried Chrome, 3 times" (blocked), and why under it. */
 @Composable
 private fun BlockedRow(attempt: BellLog.Attempt, icon: String?) {
     FeedLine(
@@ -133,11 +144,8 @@ private fun BlockedRow(attempt: BellLog.Attempt, icon: String?) {
             if (attempt.label.isNotBlank()) AppTile(icon, attempt.label, Icons.Filled.Block, highlight = false)
             else StatusTile(Icons.Filled.Block, highlight = false)
         },
-        title = blockedTitle(attempt.label, attempt.reason),
-        detail = listOf(
-            attempt.reason,
-            attemptsLabel(attempt.count, attempt.reason),
-        ),
+        title = triedLine(LocalAsker.current, attempt.label, attempt.reason, attempt.count),
+        detail = listOf(attempt.reason),
         time = timeLabel(attempt.atMillis),
     )
 }

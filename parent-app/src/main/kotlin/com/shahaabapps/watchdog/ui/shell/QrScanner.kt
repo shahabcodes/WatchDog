@@ -1,5 +1,11 @@
 package com.shahaabapps.watchdog.ui.shell
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -24,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -55,7 +62,7 @@ internal fun QrScanner(
         modifier = modifier
             .size(226.dp)
             .clip(RoundedCornerShape(34.dp))
-            .background(Color(0xFF14213D)),
+            .background(if (AppTheme.colors.dark) Color(0xFF2F56B8) else Color(0xFF14213D)),
         contentAlignment = Alignment.Center,
     ) {
         if (hasCamera) {
@@ -67,6 +74,9 @@ internal fun QrScanner(
                 factory = { ctx ->
                     CompoundBarcodeView(ctx).apply {
                         setStatusText("")
+                        // The page draws its own amber line: the library's red one and its dark frame are off.
+                        viewFinder.setLaserVisibility(false)
+                        viewFinder.setMaskColor(android.graphics.Color.TRANSPARENT)
                         this.barcodeView.decoderFactory =
                             DefaultDecoderFactory(listOf(BarcodeFormat.QR_CODE))
                         decodeContinuous(object : BarcodeCallback {
@@ -122,8 +132,26 @@ internal fun QrScanner(
     }
 }
 
-/** The amber line across the middle of the scanner. */
+/** How far the line travels above and below the middle, and how long one way takes. */
+private const val SCAN_REACH_DP = 82f
+private const val SCAN_ONE_WAY_MILLIS = 1300
+
+/** The amber line that sweeps up and down the scanner. */
 @Composable
 private fun ScanLine() {
-    Box(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(4.dp).background(Color(0xFFFFB01F)))
+    val sweep = rememberInfiniteTransition(label = "scanLine")
+    val at by sweep.animateFloat(
+        initialValue = -SCAN_REACH_DP,
+        targetValue = SCAN_REACH_DP,
+        animationSpec = infiniteRepeatable(tween(SCAN_ONE_WAY_MILLIS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "scanLineAt",
+    )
+    Box(
+        Modifier
+            .padding(horizontal = 18.dp)
+            .fillMaxWidth()
+            .height(4.dp)
+            .graphicsLayer { translationY = at.dp.toPx() }
+            .background(Color(0xFFFFB01F)),
+    )
 }

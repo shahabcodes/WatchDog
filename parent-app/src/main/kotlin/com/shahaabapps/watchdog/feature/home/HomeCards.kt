@@ -163,10 +163,11 @@ private fun WideCard(card: ChildCardText, onOpen: (String) -> Unit, modifier: Mo
             }
         }
         if (photo) {
-            ChildFigure(card.key, WIDE_FIGURE, Modifier.align(Alignment.CenterStart).padding(start = 8.dp).offset(y = FIGURE_ABOVE / 2))
+            val at = Modifier.align(Alignment.CenterStart).padding(start = 8.dp).offset(y = FIGURE_ABOVE / 2)
+            ChildFigure(card.key, WIDE_FIGURE, at, dim = card.asleep)
         } else {
             val standing = Modifier.align(Alignment.BottomStart).padding(start = 8.dp).clip(Shapes.childCard)
-            ChildFigure(card.key, WIDE_FIGURE, standing, fade = false)
+            ChildFigure(card.key, WIDE_FIGURE, standing, fade = false, dim = card.asleep)
         }
     }
 }
@@ -210,7 +211,7 @@ private fun TallCard(card: ChildCardText, slim: Boolean, onOpen: (String) -> Uni
                 }
             }
         }
-        Box(Modifier.align(Alignment.TopCenter)) { ChildFigure(card.key, figure) }
+        Box(Modifier.align(Alignment.TopCenter)) { ChildFigure(card.key, figure, dim = card.asleep) }
         // The mark sits on the card's top corner, a little over its edge.
         if (card.asking && slim) AskMark(small = false, Modifier.align(Alignment.TopEnd).padding(top = above - 9.dp, end = 5.dp))
     }
@@ -227,7 +228,9 @@ private fun SmallCard(card: ChildCardText, wide: Boolean, onOpen: (String) -> Un
             .padding(start = 9.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
     ) {
         Box {
-            ChildFace(card.name, card.key, size = 54.dp)
+            // The face stands on a pale round ground, not on the child's own colour again.
+            val ground = Color.White.copy(alpha = if (AppTheme.colors.dark) FACE_GROUND_DARK else FACE_GROUND)
+            ChildFace(card.name, card.key, size = 54.dp, ground = ground)
             if (card.asking) AskMark(small = true, Modifier.align(Alignment.TopStart).offset(x = 31.5.dp, y = (-11).dp))
         }
         Spacer(Modifier.width(10.dp))
@@ -350,6 +353,8 @@ private val ASK_INK = Color(0xFF14213D)
 private const val DEVICE_TIME_LINE = 1.25f
 private const val GRADIENT_END = 0.72f
 private const val SECOND_ALPHA = 0.82f
+private const val FACE_GROUND = 0.62f
+private const val FACE_GROUND_DARK = 0.14f
 private const val LONG_NAME = 9
 private const val LONG_NAME_SCALE = 0.86f
 private const val SLIM_FROM = 3

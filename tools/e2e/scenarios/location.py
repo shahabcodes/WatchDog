@@ -93,7 +93,7 @@ def ring(ctx: Context) -> None:
                       ctx.t(20), 1.0, "live/ring active")
     assert data.get("message") == "E2E ring test", f"ring message not sent: {data}"
     child = ctx.child
-    child.wait_for(Sel(text="Your family is looking for you"), timeout=40)
+    child.wait_for(Sel(text="Your family is ringing you"), timeout=40)
     child.wait_for(Sel(text="E2E ring test"))
     child.tap(Sel(text="I'm okay, stop ringing"))
     child.wait_for(Sel(text="They know you're okay"))
@@ -142,7 +142,7 @@ def geofence(ctx: Context) -> None:
     _move_until(ctx, PLACE, before, place_id, "ENTER")
     select_child(ctx, ctx.cfg.child_name)
     dev = open_bell(ctx)
-    dev.wait_for(Sel(text_contains=f"Arrived at {name}"), timeout=30)  # W/feature/alerts/AlertsText.kt:83
+    dev.wait_for(Sel(text_contains=f"arrived at {name}"), timeout=30)  # W/feature/alerts/AlertsText.kt:83
     dev.back()  # the Inbox has no Back arrow
     _move_until(ctx, AWAY, before, place_id, "EXIT")
     dev = open_bell(ctx)

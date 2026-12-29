@@ -120,3 +120,92 @@ families of 1 and 3 to 6 children, two-step pages, Arabic on the restyled screen
 - [ ] Pull requests, merging to `main`, and any release (the release also waits for the reviewer)
 - [ ] A legal check of the name Okiddo (see handoff section 9)
 - [ ] A native speaker reading the Arabic
+
+## Seventh pass: controls and alignment taken from the prototype
+
+After the sixth pass the instruction was to match every screen's controls and alignment to the prototype and not keep the older layout. Each area was gone through again with the prototype as the rule. The limits that stayed: the engine (blocking, location, encryption, Firebase, sign-in, package names) is unchanged, no button is shown for something that is not built, nothing is shown that is not true, and Okiddo Kids gains no way to weaken a restriction.
+
+### What behaves differently now
+
+- Confirmations and small dialogs open as sheets from the bottom, in both apps.
+- Rules: the switches save at once. Turning off "Needs a PIN to remove" or "Lock the phone settings" asks first.
+- Sign-in: "Forgot password?" is on the sign-in page; the two-step code is typed on a keypad.
+- Adding a child: the scan page has two buttons and the code is typed on its own page; the connected page has two buttons.
+- Family: a child's picture, two-step sign-in, "Bring rules back" and What's new are pages of their own.
+- Map: Places, a new place and the day's history are full pages with a back arrow; children standing together are drawn side by side.
+- Okiddo Kids Home: the app tiles open the app, or ask when it is closed; at bedtime the button asks to stay up 15 minutes; Me has a text size control.
+- Okiddo Kids closed screens: new wording ("Ask to open it", "Sent to your parents"), the settings cover and the PIN page are redrawn. The PIN page now has dots and a keypad; the check, the limits and the lock-out are the same code as before.
+- The Menu button no longer covers the last control on a page.
+
+### In the prototype, not built
+
+
+**Round two: pages about one child (parent app)**
+
+- Hours: the app's form (from / to, days) stays under the row; the prototype's "Half hours | Custom" bars and per-day hours:
+- "Today's places" ribbon with "Replay": here, the day's stops live in the Map's view model
+- "− 15 min", "Open the apps for one more hour" at bedtime: , no call exists Device chips: feature\kids
+- Not changed this round. "Starting with the phone":
+
+**Family and account (parent app), round two**
+
+- parents as 3D characters (2: a parent has no picture); child ages (2: no age in the app).
+- ten characters (2: the app has eight); the third preview "widget" (2: no widget-shaped avatar renderer to reuse).
+- whole cell (2: nothing in the app matches a character to a photo).
+- the "eyes closed" character (2: no such asset; the brand mark stands there).
+- (3: a drawn sample of another app's screen with a made-up code).
+
+**Getting in (parent app), round two: the prototype wins**
+
+- "Sample: 000000 is a wrong code..." is the prototype's own hint.
+- "They tapped Approve" (the app moves on by itself).
+
+**Home, its sheets, the Menu and the shell: round two**
+
+- "Open apps" during bedtime ("It is bedtime. They open for one more hour"): no call opens apps for an hour inside
+- The four bullet lines under "What Omar gets" (bedtime times, counts of limits and closed apps): the page is not
+- Find's "Do it now" tiles opening Home's sheets directly, and child chips on Find: they need a new `FindTarget`
+
+**Round two — Okiddo Kids: the closed screens**
+
+- stops it), ``.
+- Second button "Ask to use it with screenshots" on a used-up limit (a condition in `secondAskFor`: forbidden).
+- The prototype puts the not-now card in place of the ask buttons for an hour -> the app keeps the buttons under the
+- No second button in the prototype -> the app offers "Ask to use it with screenshots" (which buttons exist).
+- A page of its own (mint paper, headphones, "Quiet time", no ask). The app shows the Bedtime page: the reason is
+- The full block page with "Open YouTube full screen" and "Go to home screen" (a new button on a cover: forbidden).
+- "Enter the PIN" (a new button on a cover: forbidden).
+- Overlays over a supervised app (new behaviour).
+- The ringing parent's face (no sender in the ring) -> a bell.
+- The child's own face -> a green tick (the picture is loaded outside the composable).
+- Back arrow in the header (a new button).
+
+**Okiddo Kids, everyday pages: round two**
+
+- ``, `[still]` still different with the limit (1 engine, 2 no existing call, 3 truth, 4 restrictions stay visible, 5 not my file).
+- r0c0 Phone home screen: "This phone is supervised" card on the launcher (limit 2: the launcher is not ours).
+- the "evenings in a row" strip with stars (limit 2: no such data)
+- "My colour" (limit 1: the colour is the parent app's)
+- "What's new" (limit 3: the only change notes are written for parents); the version stays as a grey line
+
+**Okiddo Kids, starting out: round two**
+
+- The asking parent's own face in the circle: the phone only knows an e-mail. The "people" icon stays. Limit 3.
+- Back arrow in the bar: nothing exists that takes the phone back to "Who is this phone for?" from here. Limit 2.
+
+**Map and Inbox (parent app): round two**
+
+- "On the way to football" (where the trip ends): limit 2, a trip has no destination until the stop exists.
+- Alert rows ("USB debugging is on", "How to fix") and the "Alerts" chip: limit 1/5, the gaps are worked out in
+
+**Rules (parent app), round two**
+
+- [ ] "Both" chip and "Not the same for both" / "Leo 9 PM, Emma 8 PM".: every view model of Rules is bound to
+- [ ] "Show me how" plays a finger over the bars in the prototype; here it starts the guide's steps for this page.
+
+### Not seen on a phone in this pass
+
+- Dark mode and Arabic for the redrawn pages.
+- The sign-up, two-step set-up, bring-rules-back and add-a-device pages (they need a new account or a second phone).
+- The settings cover and the PIN page on the child phone.
+- The e2e harness has had its labels updated but has not been run since.

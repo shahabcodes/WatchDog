@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -41,7 +42,7 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
+import com.shahaabapps.watchdog.ui.shell.HideMenu
 
 /*
  * The rows, sheets' choices and inner pages of Rules, drawn as the design has
@@ -238,6 +239,8 @@ internal fun ShowHowPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun RulesSubPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    // A full page: no Menu button floats over it.
+    HideMenu()
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         GuardianHeader(title = title, onBack = onBack)
@@ -248,8 +251,8 @@ internal fun RulesSubPage(title: String, onBack: () -> Unit, content: @Composabl
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                // Room under the last button for the Menu button, which floats over the page.
-                .padding(top = 6.dp, bottom = 96.dp + LocalBottomBarInset.current),
+                .padding(top = 6.dp, bottom = 24.dp)
+                .navigationBarsPadding(),
             content = content,
         )
     }

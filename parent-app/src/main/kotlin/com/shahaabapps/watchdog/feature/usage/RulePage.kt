@@ -20,9 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
+import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.ui.shell.Hue
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 
 /** What an app's rule page can do. */
@@ -37,40 +41,50 @@ internal class RulePageActions(
     /** Removes the set hours the child added to the app in Shield. */
     val onRemovePhoneHours: (page: RulePageState.Ready) -> Unit,
     val onUndo: (RuleNotice) -> Unit,
+    /** Gives the child 15 more minutes of the app today, at once. */
+    val onGiveNow: (page: RulePageState.Ready) -> Unit = {},
 )
 
-/** What is open on the page: a row folded open in place (times, pictures, screenshots), or a dialog over it. */
-internal enum class RuleBoxKind { CUSTOM_LIMIT, TIMES, PICTURES, SCREENSHOTS, REMOVE }
+/** What is open over the page: a dialog or a sheet. */
+internal enum class RuleBoxKind { CUSTOM_LIMIT, PICTURES, REMOVE }
+
+/** Who an app's page is for, and what this phone holds of the app. */
+internal class RulePageChild(
+    /** "Emma": whose phone the rule goes to. */
+    val name: String,
+    /** The child's key, for the face on the cover. */
+    val key: String? = null,
+    /** Today's screenshots of this app kept on this phone; null until they have been counted. */
+    val shotsToday: Int? = null,
+)
 
 /**
- * One app's rule on a page of its own: a sentence saying what is set, the access
- * choice, the time a day (chips, and a bar to drag), and short rows for the rest,
- * which fold open in place. Each change saves as it is made (the line under the
- * rows says so, and offers Undo). Nothing can be changed until the rule has really
+ * One app's rule on a page of its own, which scrolls: the cover, the Open card with
+ * a sentence saying what is set, the time a day (five chips, and a bar to drag),
+ * "Hours" and "Screenshots and safety" as rows that fold open in place, then what
+ * else can be done with the app. Each change saves as it is made (the line at the
+ * foot says so, and offers Undo). Nothing can be changed until the rule has really
  * loaded.
  */
 @Composable
 internal fun RulePage(
     page: RulePageState,
-    /** "Emma's phone": whose phone the rule goes to. */
-    childPhone: String,
-    /** The child's key, for the colour of the cover. */
-    childKey: String? = null,
+    child: RulePageChild,
     /** The child asked to remove this app's hours (shown as a banner with Remove / Not now). */
     hoursAsk: TimeRequest?,
-    /** What the last change did, shown under the tiles for a moment. */
+    /** What the last change did, shown at the foot for a moment. */
     notice: RuleNotice?,
     actions: RulePageActions,
 ) {
     Column(Modifier.fillMaxSize().background(AppTheme.colors.card).verticalScroll(rememberScrollState())) {
         when (page) {
             is RulePageState.Loading -> {
-                RuleCover(RuleCoverState(page.app, childPhone, childKey), actions.onBack)
+                RuleCover(RuleCoverState(page.app, child.name, child.key), actions.onBack)
                 RuleSheet { RuleLoading() }
             }
             RulePageState.Missing -> LaunchedEffect(Unit) { actions.onBack() }
             // A page per app: nothing of one app's page carries over to the next.
-            is RulePageState.Ready -> key(page.app.packageName) { RuleReady(page, childPhone to childKey, hoursAsk, notice, actions) }
+            is RulePageState.Ready -> key(page.app.packageName) { RuleReady(page, child, hoursAsk, notice, actions) }
         }
     }
 }
@@ -79,11 +93,11 @@ internal fun RulePage(
 @Composable
 private fun RuleSheet(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.lg)
-            .padding(bottom = Spacing.md + LocalBottomBarInset.current),
+            .padding(horizontal = 20.dp)
+            .padding(bottom = Spacing.lg + LocalBottomBarInset.current),
         content = content,
     )
 }
@@ -91,8 +105,7 @@ private fun RuleSheet(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun RuleReady(
     page: RulePageState.Ready,
-    /** "Emma's phone" and the child's key. */
-    child: Pair<String, String?>,
+    child: RulePageChild,
     hoursAsk: TimeRequest?,
     notice: RuleNotice?,
     actions: RulePageActions,
@@ -102,6 +115,8 @@ private fun RuleReady(
     val start = remember(page.rule, page.newApp, page.newAppsBlocked) { page.start }
     var draft by remember(start) { mutableStateOf(start) }
     var box by remember { mutableStateOf<RuleBoxKind?>(null) }
+    var hoursOpen by remember { mutableStateOf(false) }
+    var safetyOpen by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf<RuleHelp?>(null) }
     // A change saves at once. While the app awaits review, any choice (even the
     // one already shown) is the parent's decision, so it saves too.
@@ -111,28 +126,16 @@ private fun RuleReady(
         if (differs || page.reviewing) actions.onSave(page, next) { draft = start }
     }
     val label = page.app.label.ifBlank { page.app.packageName }
-    // One thing open at a time: tapping the open row folds it shut.
-    val toggle: (RuleBoxKind) -> Unit = { box = if (box == it) null else it }
-    val fold: @Composable (RuleBoxKind) -> Unit = { kind ->
-        RuleFold(
-            kind = kind,
-            page = page,
-            draft = draft,
-            onClose = { box = null },
-            onChange = change,
-            onHelp = { help = it },
-            onViewShots = actions.onViewShots,
-        )
-    }
+    val usable = draft.access != Access.BLOCKED
 
     val phoneHours = phoneHoursText(page.rule)
     RuleCover(
         RuleCoverState(
             app = page.app,
-            childPhone = child.first,
-            childKey = child.second,
-            usage = coverUsage(page.minutesToday, draft.limit.takeIf { draft.access != Access.BLOCKED }),
-            tone = coverTone(draft.access == Access.BLOCKED, page.minutesToday, draft.limit),
+            childName = child.name,
+            childKey = child.key,
+            usage = coverUsage(page.minutesToday, draft.limit.takeIf { usable }),
+            tone = coverTone(!usable, page.minutesToday, draft.limit),
         ),
         actions.onBack,
     )
@@ -145,48 +148,69 @@ private fun RuleReady(
                 onKeep = { actions.onKeepHours(hoursAsk) },
                 phone = phoneHours,
             )
-        } else if (phoneHours.isNotBlank()) {
-            PhoneHoursBanner(hours = phoneHours, onRemove = { actions.onRemovePhoneHours(page) })
         }
         OpenCard(
             access = draft.access,
             sentence = ruleSentence(label, draft, page.reviewing, phoneHours),
             onPick = {
                 // What was folded open may not apply any more.
-                box = null
+                hoursOpen = false
+                safetyOpen = false
                 change(draft.copy(access = it))
             },
             onHelp = { help = RuleHelp.ACCESS },
             modifier = Modifier.tourTarget("rule.block"),
         )
-        if (draft.access == Access.WATCHED) {
-            val open = box == RuleBoxKind.SCREENSHOTS
-            ScreenshotsRow(value = screenshotsValue(draft.watchEvery), open = open, onClick = { toggle(RuleBoxKind.SCREENSHOTS) })
-            if (open) fold(RuleBoxKind.SCREENSHOTS)
-        }
         LimitChips(
             limit = draft.limit,
-            enabled = draft.access != Access.BLOCKED,
+            enabled = usable,
             onPick = { change(draft.copy(limit = it)) },
-            onCustom = { box = RuleBoxKind.CUSTOM_LIMIT },
-            onHelp = { help = RuleHelp.LIMIT },
             modifier = Modifier.tourTarget("rule.limit"),
         )
         // The same save as the chips: the bar is another way to pick the time.
-        LimitSlider(
-            limit = draft.limit,
-            enabled = draft.access != Access.BLOCKED,
-            onSet = { change(draft.copy(limit = it)) },
+        LimitSlider(limit = draft.limit, enabled = usable, onSet = { change(draft.copy(limit = it)) })
+        // Where the design says the child made the rule stricter on the phone: the hours added there, with their Remove.
+        if (hoursAsk == null && phoneHours.isNotBlank()) {
+            PhoneHoursBanner(hours = phoneHours, onRemove = { actions.onRemovePhoneHours(page) })
+        }
+        FoldRow(
+            icon = OkIcons.Sun,
+            hue = Hue.YELLOW,
+            title = str(R.string.py_hours),
+            value = hoursValue(draft.windows, draft.scheduleBlocks),
+            open = hoursOpen && usable,
+            enabled = usable,
+            onClick = { hoursOpen = !hoursOpen },
+            onHelp = { help = RuleHelp.TIMES },
+            modifier = Modifier.tourTarget("rule.hours"),
         )
-        RuleTiles(
-            draft = draft,
-            hasRule = page.rule != null,
-            open = box,
-            onOpen = toggle,
-            onChange = change,
-            onHelp = { help = it },
-            fold = fold,
+        if (hoursOpen && usable) {
+            TimesBox(
+                appLabel = page.app.label,
+                windows = draft.windows,
+                blocks = draft.scheduleBlocks,
+                onDone = { windows, blocks ->
+                    change(draft.copy(windows = windows, scheduleBlocks = blocks))
+                    hoursOpen = false
+                },
+                onHelp = { help = RuleHelp.TIMES },
+            )
+        }
+        FoldRow(
+            icon = OkIcons.Eye,
+            hue = Hue.GREEN,
+            title = str(R.string.py_screenshots_and_safety),
+            value = safetyValue(draft),
+            open = safetyOpen && usable,
+            enabled = usable,
+            onClick = { safetyOpen = !safetyOpen },
+            onHelp = { help = RuleHelp.SCREENSHOTS },
         )
+        if (safetyOpen && usable) {
+            SafetyFold(draft = draft, onChange = change, onHelp = { help = it }, onPictures = { box = RuleBoxKind.PICTURES })
+        }
+        MoreRows(moreRows(page, child, usable, actions) { box = RuleBoxKind.CUSTOM_LIMIT })
+        if (page.rule != null) RemoveLink(onClick = { box = RuleBoxKind.REMOVE })
         if (page.reviewing) {
             CupertinoPrimaryButton(text = keepReviewLabel(draft.access), onClick = { actions.onSave(page, draft) { draft = start } })
         }
@@ -202,4 +226,36 @@ private fun RuleReady(
         onRemove = actions.onRemove,
     )
     help?.let { RuleHelpBox(help = it, watchEverySeconds = draft.watchEvery, onDismiss = { help = null }) }
+}
+
+/**
+ * The rows at the foot of the page: 15 minutes now (an app with a saved time a day
+ * that is open), the app's screenshots, and any other time a day than the bar reaches.
+ */
+private fun moreRows(
+    page: RulePageState.Ready,
+    child: RulePageChild,
+    usable: Boolean,
+    actions: RulePageActions,
+    onOtherTime: () -> Unit,
+): List<MoreRow> = buildList {
+    val timed = page.rule?.let { !it.blocked && it.dailyLimitMinutes != null } == true
+    if (timed && usable) {
+        add(
+            MoreRow(OkIcons.Plus, str(R.string.py_15_minutes_now), str(R.string.py_x_can_use_it_right_away, child.name)) {
+                actions.onGiveNow(page)
+            },
+        )
+    }
+    add(
+        MoreRow(
+            icon = OkIcons.Screen,
+            title = str(R.string.py_screenshots_of_this_app),
+            line = child.shotsToday?.let { str(R.string.py_x_today, it) }.orEmpty(),
+            onClick = { actions.onViewShots(page.app.packageName) },
+        ),
+    )
+    if (usable) {
+        add(MoreRow(OkIcons.Clock, str(R.string.py_another_time_a_day), str(R.string.py_up_to_10_hours_in_5_minute_steps), onOtherTime))
+    }
 }

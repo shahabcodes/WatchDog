@@ -3,6 +3,8 @@ package com.shahaabapps.core.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
@@ -17,6 +19,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -53,7 +56,14 @@ fun OkField(
     keyboardType: KeyboardType = if (password) KeyboardType.Password else KeyboardType.Text,
 ) {
     var shown by rememberSaveable { mutableStateOf(false) }
-    val edge = if (isError) AppTheme.colors.destructive else AppTheme.colors.strongLine
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    // The design's field: a firm thin grey line, and a 2 dp blue one while it is typed in.
+    val edge = when {
+        isError -> BorderStroke(1.5.dp, AppTheme.colors.destructive)
+        focused -> BorderStroke(2.dp, AppTheme.colors.primary)
+        else -> BorderStroke(1.5.dp, AppTheme.colors.strongLine)
+    }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(
             label,
@@ -65,8 +75,13 @@ fun OkField(
             onValueChange = onValueChange,
             singleLine = true,
             isError = isError,
-            textStyle = OkType.body,
-            placeholder = if (placeholder.isEmpty()) null else ({ Text(placeholder, color = AppTheme.colors.secondaryLabel) }),
+            interactionSource = interaction,
+            textStyle = OkType.body.copy(fontSize = 17.sp),
+            placeholder = if (placeholder.isEmpty()) {
+                null
+            } else {
+                { Text(placeholder, style = OkType.body.copy(fontSize = 17.sp), color = AppTheme.colors.secondaryLabel) }
+            },
             visualTransformation = if (password && !shown) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             trailingIcon = if (!password) {
@@ -98,7 +113,7 @@ fun OkField(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 54.dp)
-                .border(BorderStroke(1.5.dp, edge), Shapes.field)
+                .border(edge, Shapes.field)
                 .semantics { contentDescription = label },
         )
     }

@@ -80,7 +80,7 @@ def shared_rule(ctx: Context) -> None:
         phone.child.home()
 
     dev = _open_app_rule(ctx, label)
-    dev.tap(dev.scroll_to(Sel(text="Remove rule"), max_swipes=12))
+    dev.tap(dev.scroll_to(Sel(text="Remove every rule for this app"), max_swipes=12))
     dev.wait_for(Sel(text="Remove rule?"))
     dev.tap(dev.find_all(Sel(text_regex=r"^Remove( rule)?$"))[-1])
     wait_until(lambda: ctx.fs.get(paths2.app_rule_hashed(pkg)) is None and ctx.fs.get(paths2.app_rule(pkg)) is None,

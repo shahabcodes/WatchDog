@@ -16,7 +16,7 @@ from harness.runner import Context, test
 from harness.uitree import Sel
 from harness.waits import wait_until
 
-CAPTURE = Sel(text="Capture")
+CAPTURE = Sel(text="See the screen now")  # TODO(e2e): check on a phone after the Screenshots page was rebuilt
 # W/feature/screenshot/ScreenshotSection.kt: "Screenshot from <day and time>".
 THUMB = Sel(desc_regex=r"^Screenshot from ")
 ERROR = Sel(text_contains="Couldn't")

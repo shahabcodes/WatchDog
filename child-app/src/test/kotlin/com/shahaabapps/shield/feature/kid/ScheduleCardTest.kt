@@ -1,14 +1,14 @@
 package com.shahaabapps.shield.feature.kid
 
 import android.app.Application
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.core.ui.theme.AppTheme
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,20 +22,21 @@ class ScheduleCardTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun show(focus: FocusSettings?, onRules: () -> Unit = {}) =
-        compose.setContent { AppTheme { ScheduleCard(focus = focus, onRules = onRules) } }
+    private fun show(focus: FocusSettings?) = compose.setContent { AppTheme { ScheduleCard(focus = focus) } }
 
     @Test
     fun beforeTheyLoadItSaysLoadingNotNone() {
         show(null)
         compose.onNodeWithText("Loading…").assertIsDisplayed()
-        compose.onNodeWithText("No focus times yet.").assertDoesNotExist()
+        compose.onNodeWithText("Off").assertDoesNotExist()
     }
 
     @Test
-    fun saysWhenThereAreNoFocusTimes() {
+    fun aTimeThatIsNotOnSaysOff() {
         show(FocusSettings())
-        compose.onNodeWithText("No focus times yet.").assertIsDisplayed()
+        compose.onNodeWithText("Bedtime").assertIsDisplayed()
+        compose.onNodeWithText("School").assertIsDisplayed()
+        compose.onAllNodesWithText("Off").assertCountEquals(2)
     }
 
     @Test
@@ -47,24 +48,16 @@ class ScheduleCardTest {
             ),
         )
         compose.onNodeWithText("School").assertIsDisplayed()
-        compose.onNodeWithText("8:00 AM – 3:30 PM · Weekdays").assertIsDisplayed()
+        compose.onNodeWithText("8:00 AM to 3:30 PM, weekdays").assertIsDisplayed()
         compose.onNodeWithText("Bedtime").assertIsDisplayed()
-        compose.onNodeWithText("9:00 PM – 7:00 AM · Every day").assertIsDisplayed()
+        compose.onNodeWithText("9:00 PM to 7:00 AM, every day").assertIsDisplayed()
     }
 
     @Test
     fun showsTimesTheChildAdded() {
         val lunch = FocusWindow(enabled = true, startMinute = 12 * 60, endMinute = 13 * 60, days = setOf(6, 7))
         show(FocusSettings(quietTimes = listOf(lunch)))
-        compose.onNodeWithText("Quiet time (you added)").assertIsDisplayed()
-        compose.onNodeWithText("12:00 PM – 1:00 PM · Weekends").assertIsDisplayed()
-    }
-
-    @Test
-    fun seeAllRulesOpensRules() {
-        var opened = 0
-        show(FocusSettings()) { opened++ }
-        compose.onNodeWithText("See all rules").performClick()
-        assertEquals(1, opened)
+        compose.onNodeWithText("Quiet time, yours").assertIsDisplayed()
+        compose.onNodeWithText("12:00 PM to 1:00 PM, weekends").assertIsDisplayed()
     }
 }

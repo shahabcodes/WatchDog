@@ -62,6 +62,7 @@ fun UsageScreen(
     val allowedUntil by viewModel.allowedUntil.collectAsStateWithLifecycle()
     val child by viewModel.child.collectAsStateWithLifecycle()
     val hoursAsks by viewModel.hoursAsks.collectAsStateWithLifecycle()
+    val shotsByApp by viewModel.shotsTodayByApp.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val pageNotice = ruleNotices(viewModel, snackbarHostState)
 
@@ -123,8 +124,11 @@ fun UsageScreen(
                 val packageName = (current as? RulePageState.Ready)?.app?.packageName
                 RulePage(
                     page = current,
-                    childPhone = phoneOf(child),
-                    childKey = child?.kidKey,
+                    child = RulePageChild(
+                        name = child?.name ?: str(R.string.p_your_child),
+                        key = child?.kidKey,
+                        shotsToday = shotsByApp?.let { counts -> packageName?.let { counts[it] ?: 0 } },
+                    ),
                     hoursAsk = (current as? RulePageState.Ready)?.let { ready ->
                         hoursAsks[packageName]?.takeIf { ready.rule?.schedule?.isNotEmpty() == true || ready.rule?.hasPhoneHours == true }
                     },
@@ -152,6 +156,7 @@ fun UsageScreen(
                             pageNotice.value = null
                             notice.undo?.invoke()
                         },
+                        onGiveNow = { ready -> viewModel.giveNow(ready.app) },
                     ),
                 )
             }

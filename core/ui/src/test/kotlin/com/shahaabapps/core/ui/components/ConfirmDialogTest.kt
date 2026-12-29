@@ -11,9 +11,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
+// Native graphics: a sheet sits in a layer whose matrix Robolectric's legacy graphics can't invert, so taps never reach it.
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ConfirmDialogTest {
     @get:Rule
     val compose = createComposeRule()

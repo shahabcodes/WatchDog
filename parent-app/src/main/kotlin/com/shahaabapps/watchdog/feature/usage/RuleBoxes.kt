@@ -4,8 +4,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -28,17 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.AppDialog
-import com.shahaabapps.core.ui.components.CupertinoTextButton
-import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
-import com.shahaabapps.watchdog.R
 
 private val FOLD_SHAPE = RoundedCornerShape(22.dp)
 
@@ -93,31 +84,6 @@ internal fun BoxLabel(text: String) {
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = Spacing.xs),
     )
-}
-
-/** With screenshots: how often one is taken, and the way to the ones already taken. Picking a rate folds it shut. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun ScreenshotsBox(
-    watchEverySeconds: Int,
-    canView: Boolean,
-    onPick: (Int) -> Unit,
-    onView: () -> Unit,
-    onHelp: () -> Unit,
-) {
-    RuleBox(title = str(R.string.p_screenshots), onHelp = onHelp, line = ruleHelpLine(RuleHelp.SCREENSHOTS, "")) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.selectableGroup()) {
-            WATCH_OPTIONS.forEach { (seconds, label) ->
-                RuleChip(
-                    selected = watchEverySeconds == seconds,
-                    onClick = { onPick(seconds) },
-                    label = label,
-                    modifier = Modifier.semantics { role = Role.RadioButton },
-                )
-            }
-        }
-        if (canView) CupertinoTextButton(text = str(R.string.p_view_screenshots), onClick = onView)
-    }
 }
 
 /** The longer explanation behind a "?" (or a held tile). */

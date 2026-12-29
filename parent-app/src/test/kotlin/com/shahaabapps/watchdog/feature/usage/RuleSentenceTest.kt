@@ -78,11 +78,11 @@ class RuleSentenceTest {
     fun `supervised and the switches are listed`() {
         val all = draft(access = Access.WATCHED).copy(noFloating = true, closeWhenHidden = true, checkPictures = true)
         assertEquals(
-            "Chrome: open all day, with screenshots, no floating player, no private browsing, pictures checked.",
+            "Chrome: open all day, with screenshots, no floating video, no private tabs, pictures checked.",
             ruleSentence("Chrome", all),
         )
         assertEquals("Chrome: 2 hours a day, with screenshots.", ruleSentence("Chrome", draft(access = Access.WATCHED, limit = 120)))
-        assertEquals("Chrome: open all day, no floating player.", ruleSentence("Chrome", draft().copy(noFloating = true)))
+        assertEquals("Chrome: open all day, no floating video.", ruleSentence("Chrome", draft().copy(noFloating = true)))
     }
 
     @Test

@@ -15,10 +15,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -34,6 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
@@ -95,8 +94,9 @@ fun CupertinoSwitch(
 }
 
 /**
- * The app's main action: a filled, full-width blue button, 60 dp tall, the same
- * on every screen.
+ * The app's main action: a filled, full-width blue button, 60 dp tall with 21 dp
+ * corners and 18 sp words. With [big] false it is the design's plain button, the
+ * one in sheets and on setup steps: 54 dp tall, 18 dp corners, 17 sp words.
  */
 @Composable
 fun CupertinoPrimaryButton(
@@ -104,6 +104,7 @@ fun CupertinoPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    big: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -115,24 +116,27 @@ fun CupertinoPrimaryButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 60.dp)
+            .heightIn(min = if (big) 60.dp else 54.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(Shapes.mainButton)
+            .clip(if (big) Shapes.mainButton else Shapes.secondButton)
             .background(if (enabled) AppTheme.colors.primary else AppTheme.colors.primary.copy(alpha = 0.4f))
-            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 15.dp),
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = if (big) 15.dp else 13.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             color = AppTheme.colors.onPrimary,
-            style = OkType.button,
+            style = if (big) OkType.button else OkType.button.copy(fontSize = 17.sp),
             textAlign = TextAlign.Center,
         )
     }
 }
 
-/** A borderless iOS-style text button (e.g. "Cancel", "Skip"). */
+/**
+ * A button that is only words, under the main one: "Not now", "Skip". As tall as a
+ * plain button (54 dp), 17 sp bold in the second-text colour, centred.
+ */
 @Composable
 fun CupertinoTextButton(
     text: String,
@@ -140,22 +144,21 @@ fun CupertinoTextButton(
     modifier: Modifier = Modifier,
     destructive: Boolean = false,
 ) {
-    val color = if (destructive) AppTheme.colors.destructive else AppTheme.colors.accent
+    val color = if (destructive) AppTheme.colors.destructive else AppTheme.colors.secondaryLabel
     Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .clickable(onClick = onClick),
+            .heightIn(min = 54.dp)
+            .clip(Shapes.secondButton)
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
         Text(
             text = text,
             color = color,
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier
-                .fillMaxWidth()
-                .wrapContentHeight()
-                .padding(vertical = 12.dp),
+            style = OkType.button.copy(fontSize = 17.sp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 13.dp),
         )
     }
 }

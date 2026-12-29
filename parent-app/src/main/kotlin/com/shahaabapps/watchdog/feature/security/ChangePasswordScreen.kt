@@ -12,12 +12,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,7 +40,7 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.ui.OtpInput
+import com.shahaabapps.watchdog.ui.shell.PinnedPage
 
 @Composable
 fun ChangePasswordScreen(
@@ -52,76 +49,63 @@ fun ChangePasswordScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+    // The six numbers have their own page, with the number keys, like every other place that asks for them.
+    if (state.step == ChangePasswordStep.CODE) {
+        MfaCodePage(
+            state = CodePageState(
+                title = str(R.string.p_enter_your_6_digit_code),
+                line = str(R.string.p_its_in_your_authenticator_app),
+                error = state.error,
+                code = state.code,
+                busy = state.busy,
+            ),
+            onBack = onBack,
+            onCode = viewModel::onCode,
+            onComplete = viewModel::submitCode,
+        )
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(AppTheme.colors.groupedBackground),
     ) {
         GuardianHeader(title = str(R.string.p_change_password), onBack = onBack)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            when (state.step) {
-                ChangePasswordStep.FORM -> {
-                    OkField(str(R.string.p_current_password), state.current, viewModel::onCurrent, password = true)
-                    BrandBox()
-                    OkField(
-                        str(R.string.p_new_password), state.newPassword, viewModel::onNew,
-                        password = true, isError = state.newProblem != null,
-                    )
-                    PasswordChips(state.newPassword, state.newProblem)
-                    OkField(
-                        str(R.string.p_new_password_again), state.confirm, viewModel::onConfirm,
-                        password = true, isError = state.mismatch,
-                    )
-                    if (state.mismatch) {
-                        Text(str(R.string.p_passwords_dont_match), style = OkType.small, color = AppTheme.colors.destructive)
-                    }
-                    state.error?.let {
-                        Text(it, style = OkType.body, color = AppTheme.colors.destructive)
-                    }
+        // The button stays at the foot of the page, under whatever the fields need.
+        PinnedPage(
+            bottom = {
+                if (state.step == ChangePasswordStep.DONE) {
+                    CupertinoPrimaryButton(text = str(R.string.p_done), onClick = onBack)
+                } else {
                     CupertinoPrimaryButton(
                         text = if (state.busy) str(R.string.p_changing) else str(R.string.p_change_password),
                         onClick = viewModel::submit,
                         enabled = state.canSubmit,
                     )
                 }
-
-                ChangePasswordStep.CODE -> {
-                    Text(str(R.string.p_enter_your_6_digit_code), style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
-                    Text(
-                        str(R.string.p_its_in_your_authenticator_app),
-                        style = OkType.body,
-                        color = AppTheme.colors.secondaryLabel,
-                    )
-                    OtpInput(
-                        value = state.code,
-                        onValueChange = viewModel::onCode,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    state.error?.let {
-                        Text(it, style = OkType.body, color = AppTheme.colors.destructive)
-                    }
-                    CupertinoPrimaryButton(
-                        text = str(R.string.p_t_continue),
-                        onClick = viewModel::submitCode,
-                        enabled = state.code.length == 6 && !state.busy,
-                    )
+            },
+        ) {
+            if (state.step == ChangePasswordStep.DONE) {
+                Text(str(R.string.p_password_changed), style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
+                Text(str(R.string.p_use_your_new_password_next_time), style = OkType.body, color = AppTheme.colors.secondaryLabel)
+            } else {
+                OkField(str(R.string.p_current_password), state.current, viewModel::onCurrent, password = true)
+                BrandBox()
+                OkField(
+                    str(R.string.p_new_password), state.newPassword, viewModel::onNew,
+                    password = true, isError = state.newProblem != null,
+                )
+                PasswordChips(state.newPassword, state.newProblem)
+                OkField(
+                    str(R.string.p_new_password_again), state.confirm, viewModel::onConfirm,
+                    password = true, isError = state.mismatch,
+                )
+                if (state.mismatch) {
+                    Text(str(R.string.p_passwords_dont_match), style = OkType.small, color = AppTheme.colors.destructive)
                 }
-
-                ChangePasswordStep.DONE -> {
-                    Text(str(R.string.p_password_changed), style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
-                    Text(
-                        str(R.string.p_use_your_new_password_next_time),
-                        style = OkType.body,
-                        color = AppTheme.colors.secondaryLabel,
-                    )
-                    CupertinoPrimaryButton(text = str(R.string.p_done), onClick = onBack)
+                state.error?.let {
+                    Text(it, style = OkType.body, color = AppTheme.colors.destructive)
                 }
             }
         }

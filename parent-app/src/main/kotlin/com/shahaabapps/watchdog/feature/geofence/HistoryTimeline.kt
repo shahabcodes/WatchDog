@@ -6,21 +6,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -45,7 +41,6 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import java.time.Instant
@@ -55,79 +50,84 @@ import java.time.ZoneOffset
 /** Distances under this would read "0.0 km", so the summary in words is shown instead. */
 private const val SHOWN_DISTANCE_KM = 0.1
 
+/** The day's time window, and the pickers that change either end. */
+internal class DayWindow(val fromMinute: Int, val toMinute: Int, val onPickFrom: () -> Unit, val onPickTo: () -> Unit)
+
 /**
- * The day in stops (prototype "The day in stops"): how far they went in large,
- * then one card with every stop in the order it happened and the way between.
+ * The day in stops (prototype "The day in stops"), a page of its own: how far
+ * they went in large, then one card with every stop in the order it happened and
+ * the way between. Tapping a stop goes back to the map at that stop.
  */
 @Composable
-internal fun DayStops(
+internal fun DayStopsPage(
+    childName: String,
     dateLabel: String,
     placesCount: Int,
     distanceKm: Double,
     stops: List<TravelStopItem>,
     accent: Color,
-    onFocus: (Double, Double) -> Unit,
+    window: DayWindow,
+    onBack: () -> Unit,
+    onStop: (TravelStopItem) -> Unit,
     onSaveAsPlace: (Double, Double, String?) -> Unit,
 ) {
     val ordered = remember(stops) { chronologicalStops(stops) }
     // The same numbers as the markers on the map.
     val numbers = remember(stops) { numberStops(stops) }
-    val digest = remember(stops) { dayDigest(stops) }
-    Column(modifier = Modifier.padding(top = Spacing.md)) {
+    MapPage(str(R.string.py_xs_day, childName), onBack) {
         DayTotal(dateLabel, placesCount, distanceKm)
-        if (digest != null) {
-            Text(
-                digest,
-                style = OkType.small,
-                color = AppTheme.colors.secondaryLabel,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
         if (ordered.isEmpty()) {
-            Text(
-                str(R.string.p_no_stops_recorded_for_this_window),
-                style = OkType.body,
-                color = AppTheme.colors.secondaryLabel,
-                modifier = Modifier.padding(top = Spacing.sm),
-            )
+            Text(str(R.string.p_no_stops_recorded_for_this_window), style = OkType.body, color = AppTheme.colors.secondaryLabel)
         } else {
-            StopsCard(ordered, numbers, accent, onFocus, onSaveAsPlace)
+            StopsCard(ordered, numbers, accent, onStop, onSaveAsPlace)
+        }
+        // The app's own: the part of the day shown, from one time to another.
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            MapMiniButton(
+                str(R.string.py_from_x, minuteLabel(window.fromMinute)),
+                onClick = window.onPickFrom,
+                onClickLabel = str(R.string.p_pick_a_time),
+            )
+            MapMiniButton(
+                str(R.string.py_to_x, minuteLabel(window.toMinute)),
+                onClick = window.onPickTo,
+                onClickLabel = str(R.string.p_pick_a_time),
+            )
         }
     }
 }
 
-/** Every stop of the day in one card, earliest first; it scrolls when the day is long. */
+/** Every stop of the day in one card, earliest first. */
 @Composable
 private fun StopsCard(
     ordered: List<TravelStopItem>,
     numbers: Map<String, Int>,
     accent: Color,
-    onFocus: (Double, Double) -> Unit,
+    onStop: (TravelStopItem) -> Unit,
     onSaveAsPlace: (Double, Double, String?) -> Unit,
 ) {
-    Surface(shape = Shapes.listCard, color = AppTheme.colors.card, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        LazyColumn(
-            modifier = Modifier.heightIn(max = 260.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            itemsIndexed(ordered, key = { _, stopItem -> stopItem.stop.id }) { i, item ->
-                StopRow(
-                    item = item,
-                    accent = accent,
-                    number = numbers[item.stop.id],
-                    onSaveAsPlace = if (item.placeName == null && !item.current) {
-                        { onSaveAsPlace(item.stop.latitude, item.stop.longitude, item.address) }
-                    } else {
-                        null
-                    },
-                    onClick = { onFocus(item.stop.latitude, item.stop.longitude) },
-                )
-                // The way from this stop to the next one.
-                val next = ordered.getOrNull(i + 1)
-                if (!item.current && next != null && !next.current) LegRow(legLabel(next.stop, item.stop))
-            }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(Shapes.listCard)
+            .background(AppTheme.colors.card)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        ordered.forEachIndexed { i, item ->
+            StopRow(
+                item = item,
+                accent = accent,
+                number = numbers[item.stop.id],
+                onSaveAsPlace = if (item.placeName == null && !item.current) {
+                    { onSaveAsPlace(item.stop.latitude, item.stop.longitude, item.address) }
+                } else {
+                    null
+                },
+                onClick = { onStop(item) },
+            )
+            // The way from this stop to the next one.
+            val next = ordered.getOrNull(i + 1)
+            if (!item.current && next != null && !next.current) LegRow(legLabel(next.stop, item.stop))
         }
     }
 }
@@ -149,7 +149,8 @@ private fun DayTotal(dateLabel: String, placesCount: Int, distanceKm: Double) {
             modifier = Modifier.alignByBaseline(),
         )
         Text(
-            "$places, $dateLabel",
+            // "4 places, today"; a date keeps its capitals.
+            "$places, ${if (dateLabel == str(R.string.p_today)) dateLabel.lowercase() else dateLabel}",
             style = OkType.small.copy(fontSize = 15.sp),
             color = AppTheme.colors.secondaryLabel,
             maxLines = 1,
@@ -193,7 +194,7 @@ private fun StopRow(
             )
             Text(
                 stopDetail(item),
-                style = OkType.small,
+                style = OkType.small.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Normal),
                 color = if (item.current) accent else AppTheme.colors.secondaryLabel,
             )
         }
@@ -209,7 +210,7 @@ private fun LegRow(leg: String) {
     val line = AppTheme.colors.strongLine
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(31.dp),
+        horizontalArrangement = Arrangement.spacedBy(27.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 17.dp),
     ) {
         Canvas(modifier = Modifier.size(width = 4.dp, height = 36.dp)) {
@@ -221,7 +222,7 @@ private fun LegRow(leg: String) {
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())),
             )
         }
-        Text(leg, style = OkType.small, color = AppTheme.colors.secondaryLabel)
+        Text(leg, style = OkType.small.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Normal), color = AppTheme.colors.secondaryLabel)
     }
 }
 

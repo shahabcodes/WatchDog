@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
-import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -53,13 +52,16 @@ import com.shahaabapps.watchdog.ui.LottieAnim
  * "Leo is connected": shown once, right after the first child is paired. The
  * child stands on their own colour; the sheet says what comes next.
  * [childKey] picks the colour and the picture; without it the first child's are used.
+ * The design has two buttons here, so the tour is not offered (it stays on Home's "?"):
+ * [onTour] is no longer used and goes once the shell stops passing it.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 internal fun ConnectedChildScreen(
     childName: String?,
     onRules: () -> Unit,
     onContinue: () -> Unit,
-    onTour: () -> Unit,
+    onTour: () -> Unit = {},
     childKey: String? = null,
 ) {
     val key = childKey.orEmpty()
@@ -122,8 +124,6 @@ internal fun ConnectedChildScreen(
                     textAlign = TextAlign.Center,
                 )
                 CupertinoPrimaryButton(str(R.string.pq_set_the_first_rules), onClick = onRules)
-                // Not in the design: it starts the walk-through the app already has.
-                OkSoftButton(str(R.string.p_show_me_how_it_works), onClick = onTour)
                 Text(
                     str(R.string.pq_later_go_home),
                     style = OkType.button.copy(fontSize = 17.sp),

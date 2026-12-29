@@ -32,8 +32,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "when such an app opens. Apps that hide their screen, such as banking apps, show \"This app hides its screen\" " +
                 "instead."),
             step("See the screenshots", "These apps are marked with an eye. Tap \"Apps with screenshots\" at the top of Apps, or " +
-                "\"View screenshots\" in an app's rule, to see them by visit. They stay on the server for 3 days and on your phone for " +
-                "14."),
+                "\"Screenshots of this app\" in an app's rule, to see them by visit. They stay on the server for 3 days and on your " +
+                "phone for 14."),
             step("Time a day", "Tap \"15m\", \"30m\", \"1h\", \"2h\" or \"3h\" as the most time per day, \"No limit\", or \"Other…\" " +
                 "for any other time."),
             step("Times", "Tap \"Times\" and choose \"Only allow during\" or \"Block during\", then tap " +
@@ -167,8 +167,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "picked. Leave it off to block only the apps you pick."),
             step("Choose apps", "Flip the switch next to each app. You can search by name or package, and sort with \"Selected first\", " +
                 "\"Name A–Z\", \"Name Z–A\" or \"Package\"."),
-            step("Add by package name", "For an app that isn't on the phone yet, type its package name (for example com.android.chrome). " +
-                "Then tap \"Allow this package\" or \"Block this package\"."),
+            step("Add by package name", "For an app that isn't on the phone yet, tap \"Add by package name\", type its package name " +
+                "(for example com.android.chrome), then tap \"Add\"."),
             step("What Okiddo Kids needs", "Only Accessibility on your child's phone, which Okiddo Kids' setup already turns on. " +
                 "It needs no access to files."),
         ),
@@ -221,8 +221,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "on your child's phone, and every parent is told."),
             step("Reinstalled Okiddo Kids?", "Don't add the phone as a new child. On that phone, open Okiddo Kids and tap " +
                 "\"This phone was here before\" to show its QR code."),
-            step("Restore it", "In Okiddo, open Family, tap the child, then \"Bring rules back\" (or \"Bring rules back from a " +
-                "screenshot\") and scan that code. Your child keeps their places, rules and history, and Okiddo Kids restarts once."),
+            step("Restore it", "In Okiddo, open Family, tap the child, then \"Bring rules back\", and scan that code (or tap \"Pick a " +
+                "screenshot of the code\"). Your child keeps their places, rules and history, and Okiddo Kids restarts once."),
             step("Restore waiting", "If another parent also looks after this child, the restore waits 30 minutes. During that time, any " +
                 "parent can open the child in Family and tap \"Restore waiting\" to stop it."),
             step("Remove a child", "Tap a child, then \"Remove {child}\" at the bottom, and \"Remove\" " +
@@ -265,8 +265,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Turn on", "Tap \"Turn it on\". If asked, tap \"Send verification email\", tap the link " +
                 "in the email, then \"I've verified it\". Re-enter your password and tap \"Continue\"."),
             step("Link your authenticator", "Scan the QR code with Google Authenticator or a similar " +
-                "app, or tap \"Copy key\" to copy the setup key. Enter the 6-digit code and tap \"Verify " +
-                "& turn on\"."),
+                "app, or tap \"Copy the key\" to copy the setup key. Tap \"I added it\", then enter the " +
+                "6-digit code."),
             step("Save your backup codes", "You get 10 backup codes, shown only this once. Use \"Copy all\" or \"Share / save\" to keep " +
                 "them somewhere safe, then tap \"I've saved them\"."),
             step("Manage backup codes", "Once it is on, the page shows how many backup codes you have " +

@@ -3,22 +3,28 @@ package com.shahaabapps.watchdog.ui.shell
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.ChildColor
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
+import com.shahaabapps.watchdog.feature.home.mapHeight
 import com.shahaabapps.watchdog.feature.kids.AnotherPhoneDialog
 import com.shahaabapps.watchdog.feature.kids.DeviceChoice
 import com.shahaabapps.watchdog.feature.kids.DeviceSwitchState
@@ -51,7 +57,6 @@ internal class ShellMenu(
 @Suppress("LongParameterList")
 internal fun menuEntries(
     route: String?,
-    childName: String,
     waiting: Int,
     goHome: () -> Unit,
     openTab: (Tab) -> Unit,
@@ -65,36 +70,34 @@ internal fun menuEntries(
             R.string.p_map_and_children,
         ), OkIcons.Home, ChildColor.BLUE, current = screen == HOME_ROUTE, open = goHome),
         MenuEntry(str(R.string.p_apps), str(
-            R.string.p_x_s_limits,
-            childName,
+            R.string.py_time_and_limits,
         ), OkIcons.Grid, ChildColor.VIOLET, current = screen == Tab.SCREENTIME.route) {
             openTab(Tab.SCREENTIME)
         },
         MenuEntry(str(R.string.p_rules), str(
-            R.string.p_x_s_bedtime,
-            childName,
+            R.string.py_bedtime_school,
         ), OkIcons.Moon, ChildColor.VIOLET, current = screen == RULES_ROUTE) {
             openScreen(rules)
         },
         MenuEntry(str(R.string.p_inbox), str(
             R.string.p_asks_and_alerts,
         ), OkIcons.Bell, ChildColor.CORAL, badge = waiting) { openScreen(inbox) },
-        MenuEntry(str(R.string.p_map), str(
-            R.string.p_where_x_went,
-            childName,
+        // The Map page, by what the Menu calls it: where they went.
+        MenuEntry(str(R.string.py_history), str(
+            R.string.py_where_they_went,
         ), OkIcons.Route, ChildColor.BLUE, current = screen == Tab.MAP.route) {
             openTab(Tab.MAP)
         },
-        MenuEntry(str(R.string.p_family), str(R.string.p_children_and_parents), OkIcons.Users, ChildColor.CORAL) { openScreen("manage") },
+        MenuEntry(str(R.string.p_family), str(R.string.py_people_pictures), OkIcons.Users, ChildColor.CORAL) { openScreen("manage") },
         MenuEntry(str(R.string.p_settings), str(R.string.p_account_and_help), OkIcons.Settings, color = null) { openScreen("settings") },
     )
 }
 
 /** The Menu pill. A child's devices are switched at the top of their own pages, not here. */
 @Composable
-internal fun ShellBottomBar(menu: ShellMenu) {
+internal fun ShellBottomBar(menu: ShellMenu, page: Color) {
     Column {
-        MenuPill(open = menu.open, waiting = menu.waiting.values.sum(), onToggle = menu.toggle)
+        MenuPill(open = menu.open, waiting = menu.waiting.values.sum(), onToggle = menu.toggle, page = page)
         // Back closes the open menu first.
         BackHandler(enabled = menu.open, onBack = menu.toggle)
     }
@@ -129,7 +132,11 @@ internal fun BoxScope.ShellMenuCard(menu: ShellMenu, selectedKid: KidView) {
     MenuCard(open = menu.open, entries = menu.entries(selectedKid), onClose = menu.toggle, onFind = menu.find)
 }
 
-/** Over the screens: pairing and merge dialogs, and the sync or signed-out pill at the bottom. */
+/**
+ * Over the screens: pairing and merge dialogs, the signed-out note at the bottom,
+ * and the sync note. The sync note stands where Home's map meets its cards, on
+ * every page; on the Map ([onMap]) it sits under the top controls.
+ */
 @Composable
 internal fun BoxScope.ShellOverlays(
     viewModel: DashboardViewModel,
@@ -137,6 +144,7 @@ internal fun BoxScope.ShellOverlays(
     children: List<ChildAccount>,
     kids: List<KidView>,
     selectedKid: KidView,
+    onMap: Boolean = false,
 ) {
     // A newly paired phone: a new child, or another phone of one already here?
     val ls = linkState
@@ -162,14 +170,19 @@ internal fun BoxScope.ShellOverlays(
     if (sessionExpired) {
         SignedOutBanner(
             onSignIn = { viewModel.signOut() },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md + LocalBottomBarInset.current),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomBarInset.current),
         )
     } else {
-        SyncPill(
-            pending = syncPending,
-            online = online,
-            childName = selectedKid.name,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.md + LocalBottomBarInset.current),
-        )
+        val place = if (onMap) {
+            Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = SYNC_FROM_TOP)
+        } else {
+            val line = mapHeight(LocalConfiguration.current.screenHeightDp.dp, kids.size) - SYNC_ABOVE_CARDS
+            Modifier.align(Alignment.TopCenter).height(line).wrapContentHeight(Alignment.Bottom)
+        }
+        SyncPill(pending = syncPending, online = online, childName = selectedKid.name, modifier = place)
     }
 }
+
+/** How far above Home's cards the sync note ends, and how far under the status bar it starts on the Map. */
+private val SYNC_ABOVE_CARDS = 30.dp
+private val SYNC_FROM_TOP = 98.dp

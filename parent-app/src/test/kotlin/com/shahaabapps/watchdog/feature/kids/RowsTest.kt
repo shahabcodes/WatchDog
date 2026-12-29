@@ -46,7 +46,8 @@ class RowsTest {
         assertEquals("3 devices", familyCardLine(devices = 3, online = false, restoreWaiting = false))
         assertEquals("Online", familyCardLine(devices = 1, online = true, restoreWaiting = false))
         assertEquals("Restore waiting", familyCardLine(devices = 2, online = true, restoreWaiting = true))
-        assertEquals("Online · 82%", deviceStateLine(online = true, batteryPercent = 82))
+        assertEquals("Online, 82% battery", deviceStateLine(online = true, batteryPercent = 82))
+        assertEquals("Online", deviceStateLine(online = true, batteryPercent = 0))
         assertEquals("Offline", deviceStateLine(online = false, batteryPercent = 82))
     }
 

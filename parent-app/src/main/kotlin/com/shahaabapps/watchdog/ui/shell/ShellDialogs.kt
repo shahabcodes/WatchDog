@@ -103,3 +103,13 @@ internal fun ConfirmSheet(
         OkSoftButton(keepText, onDismiss)
     }
 }
+
+/** Something to be told, in a sheet: what happened, and one soft button that closes it. */
+@Composable
+internal fun NoticeSheet(title: String, message: String, onDismiss: () -> Unit, closeText: String = str(R.string.p_close)) {
+    OkSheet(title, onDismiss) {
+        Text(message, style = OkType.body, color = AppTheme.colors.secondaryLabel)
+        Spacer(Modifier.height(16.dp))
+        OkSoftButton(closeText, onDismiss)
+    }
+}

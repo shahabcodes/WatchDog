@@ -29,8 +29,9 @@ class GiveTimeTest {
 
     @Test
     fun theButtonSaysExactlyWhatItWillDo() {
-        assertEquals("Give Leo 15 min of YouTube", giveLabel("Leo", 15, "YouTube"))
-        assertEquals("Give Leo 15 min", giveLabel("Leo", 15, null))
+        assertEquals("Give Leo 15 min", giveLabel("Leo", 15))
+        assertEquals("Give both 1 hour", giveLabel("both", 60))
+        assertEquals("Give Leo 30 min on the Pixel 7a", giveLabel("Leo", 30, "Pixel 7a"))
         assertEquals("Time is up", leftLine(TimedApp("c", "Games", 0)))
         assertEquals("40m left", leftLine(TimedApp("b", "YouTube", 40)))
     }
@@ -61,9 +62,10 @@ class GiveTimeTest {
     }
 
     @Test
-    fun theCloseButtonSaysWhoAndHowLong() {
-        assertEquals("Close Leo's apps for 30 min", closeLabel("Leo", CloseFor.HALF_HOUR))
-        assertEquals("Close everyone's apps until morning", closeLabel("everyone", CloseFor.MORNING))
+    fun theCloseButtonSaysWho() {
+        assertEquals("Close Leo's apps", closeLabel("Leo", one = true))
+        assertEquals("Close the apps for both", closeLabel("both", one = false))
+        assertEquals("Close the apps for everyone", closeLabel("everyone", one = false))
     }
 
     @Test

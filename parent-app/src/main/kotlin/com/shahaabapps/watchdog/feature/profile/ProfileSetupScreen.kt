@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -54,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.OkField
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -202,19 +205,37 @@ private fun DateRow(
     onClick: () -> Unit,
 ) {
     val formatter = remember { SimpleDateFormat("MMMM d, yyyy", Locale.getDefault()) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(str(R.string.p_date_of_birth), style = OkType.small, color = MaterialTheme.colorScheme.onSurface)
+    // The same name line and box as the field above it: 15 sp / 600, 7 dp under it, 54 dp tall, 17 sp inside.
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(
-            text = dateOfBirthMillis?.let { formatter.format(Date(it)) } ?: str(R.string.p_choose_a_date),
-            style = OkType.body,
-            color = if (dateOfBirthMillis == null) AppTheme.colors.secondaryLabel else MaterialTheme.colorScheme.onSurface,
+            str(R.string.p_date_of_birth),
+            style = OkType.small.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 54.dp)
                 .clip(Shapes.field)
                 .background(AppTheme.colors.card)
-                .border(BorderStroke(1.5.dp, AppTheme.colors.separator), Shapes.field)
+                .border(BorderStroke(1.5.dp, AppTheme.colors.strongLine), Shapes.field)
                 .clickable(role = Role.Button, onClick = onClick)
-                .padding(16.dp),
-        )
+                .padding(horizontal = 16.dp),
+        ) {
+            Text(
+                text = dateOfBirthMillis?.let { formatter.format(Date(it)) } ?: str(R.string.p_choose_a_date),
+                style = OkType.body.copy(fontSize = 17.sp),
+                color = if (dateOfBirthMillis == null) AppTheme.colors.secondaryLabel else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            // The small calendar at the end of the box, as a date box has in the design.
+            Icon(
+                OkIcons.Calendar,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }

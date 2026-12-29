@@ -40,6 +40,15 @@ private fun cachedIcon(key: String): ImageBitmap? = iconCache[key]
 @Synchronized
 private fun cacheIcon(key: String, value: ImageBitmap) { iconCache[key] = value }
 
+/** An icon as far as it is known: [settled] once there is nothing more to wait for. */
+private class IconState(val image: ImageBitmap?, val settled: Boolean)
+
+/** What can be shown at once: the cached icon, or the letter when there is no icon to decode. */
+private fun iconNow(base64: String?): IconState {
+    val cached = base64?.let { cachedIcon(it) }
+    return IconState(cached, settled = cached != null || base64 == null)
+}
+
 /**
  * Renders an app's icon from a Base64 image (as reported by the child), falling
  * back to a coloured monogram of the app's first letter.
@@ -52,21 +61,23 @@ fun AppIcon(
     size: Dp = 40.dp,
 ) {
     // Reuse an already-decoded icon instantly; otherwise decode once off the main
-    // thread and cache it. The monogram shows until the bitmap is ready.
+    // thread and cache it. While it is being decoded the square stays empty: the
+    // letter is only for an app with no icon, or one whose icon can't be read.
     // produceState keeps its previous value when the key changes, so a reused slot
     // (a row now showing a different app) must reset first, or it keeps showing
     // the previous app's icon.
-    val image by produceState<ImageBitmap?>(initialValue = base64?.let { cachedIcon(it) }, base64) {
-        value = base64?.let { cachedIcon(it) }
-        if (value != null || base64 == null) return@produceState
-        value = withContext(Dispatchers.Default) {
+    val state by produceState(initialValue = iconNow(base64), base64) {
+        value = iconNow(base64)
+        if (value.settled || base64 == null) return@produceState
+        val decoded = withContext(Dispatchers.Default) {
             runCatching {
                 val bytes = Base64.decode(base64, Base64.NO_WRAP)
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
             }.getOrNull()
         }?.also { cacheIcon(base64, it) }
+        value = IconState(decoded, settled = true)
     }
-    val bmp = image
+    val bmp = state.image
     if (bmp != null) {
         Image(
             bitmap = bmp,
@@ -81,11 +92,13 @@ fun AppIcon(
                 .background(AppTheme.colors.accent.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = label.trim().firstOrNull()?.uppercase() ?: "?",
-                color = AppTheme.colors.accent,
-                style = MaterialTheme.typography.titleMedium,
-            )
+            if (state.settled) {
+                Text(
+                    text = label.trim().firstOrNull()?.uppercase() ?: "?",
+                    color = AppTheme.colors.accent,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
         }
     }
 }

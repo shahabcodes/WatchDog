@@ -23,6 +23,7 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.shield.enforcement.GrantPass
+import com.shahaabapps.shield.feature.kid.KidBars
 import com.shahaabapps.shield.feature.kid.KidShell
 import com.shahaabapps.shield.feature.pairing.PairingScreen
 import com.shahaabapps.shield.feature.pairing.ParentRequestPrompt
@@ -96,7 +97,8 @@ private fun ChildAppRoot(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // The pairing screen is always cream; everything else follows Shield's theme.
-    SystemBarIcons(lightBackground = state is ChildAppState.Pairing || !isAppDark)
+    // Home's night sky at Bedtime is dark even in the light theme.
+    SystemBarIcons(lightBackground = state is ChildAppState.Pairing || (!isAppDark && !KidBars.nightHome))
 
     when (val current = state) {
         // "Setting up Shield…" only before this phone was ever set up; after that a

@@ -2,12 +2,14 @@ package com.shahaabapps.watchdog.feature.overview
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,10 +22,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,10 +36,15 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.AlertSettings
+import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.PIN_MAX_LEN
 import com.shahaabapps.core.model.PIN_MIN_LEN
 import com.shahaabapps.core.model.ProtectionSettings
+import com.shahaabapps.core.ui.components.ConfirmDialog
+import com.shahaabapps.core.ui.components.CupertinoSwitch
+import com.shahaabapps.core.ui.components.OkSkeleton
+import com.shahaabapps.core.ui.components.OkSkeletonCard
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -58,10 +66,14 @@ import com.shahaabapps.watchdog.feature.focus.HueGreen
 import com.shahaabapps.watchdog.feature.focus.HueViolet
 import com.shahaabapps.watchdog.feature.focus.HueYellow
 import com.shahaabapps.watchdog.feature.focus.ListCard
+import com.shahaabapps.watchdog.feature.focus.LongWindowDialog
 import com.shahaabapps.watchdog.feature.focus.OpenRow
 import com.shahaabapps.watchdog.feature.focus.RuleDivider
 import com.shahaabapps.watchdog.feature.focus.RuleRow
 import com.shahaabapps.watchdog.feature.focus.RulesFocusCard
+import com.shahaabapps.watchdog.feature.focus.isLongWindow
+import com.shahaabapps.watchdog.feature.focus.windowOf
+import com.shahaabapps.watchdog.feature.focus.withWindowSwitched
 import com.shahaabapps.watchdog.feature.focus.zoneCity
 import com.shahaabapps.watchdog.feature.installguard.InstallGuardViewModel
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
@@ -72,11 +84,13 @@ import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupCard
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupSheet
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupViewModel
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
+import com.shahaabapps.watchdog.ui.shell.LocalShellNav
 
 /**
  * A child's rules in one place: bedtime and school, what keeps Shield on the
- * phone, and anything the child added on the phone. Each opens the same sheet
- * as on the child's own page. Rules for apps are on Apps.
+ * phone, and anything the child added on the phone. The four switches on the
+ * page save at once, through the same save as the pages and sheets they belong
+ * to; everything else opens its own page or sheet. Rules for apps are on Apps.
  */
 @Composable
 fun RulesScreen(
@@ -86,6 +100,8 @@ fun RulesScreen(
     onSelectChild: (String) -> Unit,
     onOpenInstallGuard: () -> Unit,
     onOpenChildLocks: () -> Unit,
+    /** Opens the child's places from the "Places" row; without it the shell's own way there is used. */
+    onPlaces: (() -> Unit)? = null,
     viewModel: OverviewViewModel = hiltViewModel(),
     childLocksViewModel: ChildLocksViewModel = hiltViewModel(),
 ) {
@@ -102,6 +118,7 @@ fun RulesScreen(
     val installGuard by installVm.loadedGuard.collectAsStateWithLifecycle()
     // An inner page drawn in place of Rules: Bedtime, School or Tell me when.
     var page by rememberSaveable { mutableStateOf<String?>(null) }
+    val openPlaces = onPlaces ?: LocalShellNav.current.openPlaces
     var showZoneSheet by remember { mutableStateOf(false) }
     val quickVm: QuickSetupViewModel = hiltViewModel()
     LaunchedEffect(selectedChildId) { quickVm.show(selectedChildId) }
@@ -128,6 +145,76 @@ fun RulesScreen(
     val saveProtection: ProtectionSave = { uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts ->
         protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked)
     }
+    // A switch of "Keep the app on their phone", saved at once: only that switch changes, the PIN stays as it is.
+    val setKeep: (Boolean, Boolean) -> Unit = { blocked, lock ->
+        val now = protection
+        val tell = protectionAlerts
+        if (now != null && tell != null) {
+            protectionVm.save(blocked, now.blockNewApps, lock, now.multiWindowBlock, null, tell, now.newAppsBlocked)
+        }
+    }
+    // Switching one of the two OFF takes protection away, so it is asked about first:
+    // true for the PIN, false for the lock.
+    var askOff by remember { mutableStateOf<Boolean?>(null) }
+    val keepActions = KeepActions(
+        setPin = { on ->
+            val now = protection
+            when {
+                now == null -> Unit
+                !on -> askOff = true
+                // Needing a PIN with none set: the PIN is typed first, and its Save switches this on.
+                !now.hasPin -> openPart(ProtectionPart.Pin)
+                else -> setKeep(true, now.lockSettings)
+            }
+        },
+        setLock = { on ->
+            if (on) {
+                protection?.let { setKeep(it.uninstallBlocked, true) }
+            } else {
+                askOff = false
+            }
+        },
+        changePin = { openPart(ProtectionPart.Pin) },
+    )
+    askOff?.let { pin ->
+        val title = if (pin) R.string.py_rules_let_anyone_remove_it_from_x else R.string.py_rules_unlock_the_settings_on_x
+        val what = when (pin) {
+            true -> R.string.py_rules_removing_it_will_not_need_your_pin
+            false -> R.string.py_rules_the_pages_that_switch_it_off_will_open
+        }
+        ConfirmDialog(
+            title = str(title, phoneOf(childName)),
+            message = str(what),
+            confirmText = str(R.string.py_rules_turn_it_off),
+            cancelText = str(R.string.py_rules_keep_it_on),
+            onConfirm = {
+                askOff = null
+                // Saved only here, and only the one switch that was asked about.
+                protection?.let { now -> if (pin) setKeep(false, now.lockSettings) else setKeep(now.uninstallBlocked, false) }
+            },
+            onDismiss = { askOff = null },
+        )
+    }
+    // Bedtime or School switched on Rules, saved at once as its page would save it. A window that
+    // would close the phone most of the day is asked about first, as on the page.
+    var askLong by remember { mutableStateOf<Pair<FocusKind, FocusSettings>?>(null) }
+    val switchWindow: (FocusKind, Boolean) -> Unit = { kind, on ->
+        val saved = focus
+        // Null while unread, and when the times can't be opened on this phone: no switch is drawn then, and nothing is saved.
+        if (saved != null && !focusSealed) {
+            val next = withWindowSwitched(saved, kind, on)
+            if (isLongWindow(windowOf(next, kind))) askLong = kind to next else focusVm.save(next)
+        }
+    }
+    askLong?.let { (kind, next) ->
+        LongWindowDialog(
+            name = str(if (kind == FocusKind.Bedtime) R.string.p_bedtime else R.string.p_school),
+            window = windowOf(next, kind),
+            childName = childName,
+            onConfirm = { askLong = null; focusVm.save(next) },
+            onDismiss = { askLong = null },
+        )
+    }
     val scroll = rememberScrollState()
     when (page) {
         PAGE_BEDTIME -> FocusWindowPage(FocusKind.Bedtime, focusVm, focus, childName, onDismiss = { page = null })
@@ -137,10 +224,8 @@ fun RulesScreen(
             initialAlerts = protectionAlerts,
             childName = childName,
             onClose = { page = null },
-            onSave = { uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts ->
-                saveProtection(uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts)
-                page = null
-            },
+            // Each switch is saved as it is turned; the page stays open.
+            onSave = saveProtection,
         )
     }
     if (page != null) return
@@ -169,17 +254,23 @@ fun RulesScreen(
             if (quick?.fresh == true && quick?.childId == selectedChildId) {
                 QuickSetupCard(childName, onOpen = { showQuickSetup = true })
             }
-            RulesFocusCard(
+            // Still being read: grey blocks stand where the cards will be, so nothing is shown as off
+            // before it is known. Sealed times never arrive, so they don't count.
+            val reading = (focus == null && !focusSealed) || protection == null || protectionAlerts == null
+            if (reading) RulesLoading()
+            if (!reading) RulesFocusCard(
                 settings = focus,
                 onOpenBedtime = { page = PAGE_BEDTIME },
                 onOpenSchool = { page = PAGE_SCHOOL },
+                onSwitch = switchWindow,
                 modifier = Modifier.tourTarget("home.focusCard"),
             )
-            Column(Modifier.tourTarget("home.protection")) {
+            if (!reading) Column(Modifier.tourTarget("home.protection")) {
                 RulesHeading(str(R.string.px_keep_the_app_on_their_phone))
-                KeepCard(protection, state.permissions?.adminActive, childName, openPart)
+                // No switch before both the settings and the alerts are in: a save sends both.
+                KeepCard(protection.takeIf { protectionAlerts != null }, state.permissions?.adminActive, childName, keepActions)
             }
-            Column {
+            if (!reading) Column {
                 RulesHeading(str(R.string.px_apps_and_alerts))
                 AppsAndAlertsCard(
                     protection = protection,
@@ -191,6 +282,9 @@ fun RulesScreen(
                         openPart = openPart,
                         openInstalls = onOpenInstallGuard,
                         openAlerts = { page = PAGE_ALERTS },
+                        openPlaces = openPlaces,
+                        // Counted only once the child's data is in; "0 saved" before that would not be true.
+                        placesCount = state.placesCount.takeIf { !state.loading },
                         openZone = { showZoneSheet = true },
                     ),
                 )
@@ -199,9 +293,8 @@ fun RulesScreen(
         // Restrictions the child added in Shield (only a parent removes them).
         val added = phoneLocks.orEmpty()
         if (added.isNotEmpty()) PhoneLocksSection(added, onOpenChildLocks)
-        // Still being read: the rows say "Checking…", and this says why. Sealed times never arrive, so they don't count.
-        val reading = (focus == null && !focusSealed) || protection == null || protectionAlerts == null
-        if (reading) {
+        val focusMissing = focus == null && !focusSealed
+        if (focusMissing || protection == null || protectionAlerts == null) {
             Text(
                 str(R.string.px_getting_the_real_settings),
                 style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp),
@@ -249,6 +342,34 @@ private const val PAGE_BEDTIME = "bedtime"
 private const val PAGE_SCHOOL = "school"
 private const val PAGE_ALERTS = "alerts"
 
+/** How many rows the loading list shows, and how wide their two lines are. */
+private const val LOADING_ROWS = 4
+private const val LOADING_LINE_1 = 0.58f
+private const val LOADING_LINE_2 = 0.82f
+
+/** Rules while its settings are being read: two card-sized blocks and a list of four rows, all grey, as the design has them. */
+@Composable
+private fun RulesLoading() {
+    OkSkeletonCard()
+    OkSkeletonCard()
+    ListCard(Modifier.clearAndSetSemantics { }) {
+        repeat(LOADING_ROWS) { row ->
+            if (row > 0) RuleDivider()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp),
+            ) {
+                OkSkeleton(Modifier.size(44.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    OkSkeleton(Modifier.fillMaxWidth(LOADING_LINE_1).height(14.dp), radius = 5.dp)
+                    OkSkeleton(Modifier.fillMaxWidth(LOADING_LINE_2).height(12.dp), radius = 5.dp)
+                }
+            }
+        }
+    }
+}
+
 /** A section's name on Rules: "Keep the app on their phone". */
 @Composable
 private fun RulesHeading(text: String) {
@@ -266,17 +387,22 @@ private class RulesActions(
     val openInstalls: () -> Unit,
     val openAlerts: () -> Unit,
     val openZone: () -> Unit,
+    val openPlaces: () -> Unit,
+    val placesCount: Int?,
 )
+
+/** What the rows of "Keep the app on their phone" do: the two switches save at once. */
+private class KeepActions(val setPin: (Boolean) -> Unit, val setLock: (Boolean) -> Unit, val changePin: () -> Unit)
 
 /**
  * "Keep the app on their phone": whether removing it needs a PIN, whether the
- * phone's settings are locked, and changing the PIN. Each row opens the sheet
- * where it is changed and saved. [adminActive] is the phone's real state (null
- * while unknown): the setting can be on here before the phone has switched it
- * on, and the row says so. Nothing is shown as off before it has been read.
+ * phone's settings are locked, and changing the PIN. The two switches save at
+ * once. [adminActive] is the phone's real state (null while unknown): the
+ * setting can be on here before the phone has switched it on, and the row says
+ * so. No switch is drawn before the settings have been read.
  */
 @Composable
-private fun KeepCard(protection: ProtectionSettings?, adminActive: Boolean?, childName: String, openPart: (ProtectionPart) -> Unit) {
+private fun KeepCard(protection: ProtectionSettings?, adminActive: Boolean?, childName: String, actions: KeepActions) {
     val blocked = protection?.uninstallBlocked
     val waiting = blocked == true && adminActive == false
     ListCard {
@@ -289,26 +415,16 @@ private fun KeepCard(protection: ProtectionSettings?, adminActive: Boolean?, chi
                 waiting -> str(R.string.p_waiting_for_x_to_switch_it_on, phoneOf(childName))
                 else -> pinWords(blocked)
             },
-            modifier = Modifier.clickable(role = Role.Button) { openPart(ProtectionPart.Keep) },
             iconOff = blocked == false,
-        ) {
-            when {
-                blocked == null -> StatusChip("…", AppTheme.colors.secondaryLabel)
-                waiting -> StatusChip(str(R.string.p_not_active_yet), AppTheme.colors.warn)
-                else -> OnOffChip(blocked)
-            }
-        }
+        ) { SwitchOrDots(blocked, str(R.string.px_needs_a_pin_to_remove), actions.setPin) }
         RuleDivider()
         RuleRow(
             icon = OkIcons.Lock,
             hue = HueBlue,
             title = str(R.string.px_lock_the_phone_settings),
             subtitle = protection?.let { lockWords(it.lockSettings) } ?: str(R.string.p_checking),
-            modifier = Modifier.clickable(role = Role.Button) { openPart(ProtectionPart.Keep) },
             iconOff = protection?.lockSettings == false,
-        ) {
-            if (protection == null) StatusChip("…", AppTheme.colors.secondaryLabel) else OnOffChip(protection.lockSettings)
-        }
+        ) { SwitchOrDots(protection?.lockSettings, str(R.string.px_lock_the_phone_settings), actions.setLock) }
         if (protection?.uninstallBlocked == true && protection.hasPin) {
             RuleDivider()
             OpenRow(
@@ -316,16 +432,20 @@ private fun KeepCard(protection: ProtectionSettings?, adminActive: Boolean?, chi
                 hue = HueBlue,
                 title = str(R.string.px_change_the_pin),
                 subtitle = str(R.string.px_x_to_x_digits, PIN_MIN_LEN, PIN_MAX_LEN),
-                onClick = { openPart(ProtectionPart.Pin) },
+                onClick = actions.changePin,
             )
         }
     }
 }
 
-/** "On" in green or "Off" in grey, at the end of a row whose sheet holds the switch. */
+/** A row's switch, named [name] for TalkBack; "…" in its place until [checked] has been read. */
 @Composable
-private fun OnOffChip(on: Boolean) {
-    StatusChip(str(if (on) R.string.p_on else R.string.p_off), if (on) AppTheme.colors.success else AppTheme.colors.secondaryLabel)
+private fun SwitchOrDots(checked: Boolean?, name: String, onChange: (Boolean) -> Unit) {
+    if (checked == null) {
+        StatusChip("…", AppTheme.colors.secondaryLabel)
+    } else {
+        CupertinoSwitch(checked = checked, onCheckedChange = onChange, modifier = Modifier.semantics { contentDescription = name })
+    }
 }
 
 /** "Apps and alerts": new apps, downloaded files, pop-ups, alerts and the home time zone, each with what is set now. */
@@ -370,6 +490,18 @@ private fun AppsAndAlertsCard(
             title = str(R.string.find_tell_me_when),
             subtitle = alerts?.let { str(R.string.px_x_of_x_alerts_on, alertsOn(it), ALERT_COUNT) } ?: checking,
             onClick = actions.openAlerts,
+        )
+        RuleDivider()
+        OpenRow(
+            icon = OkIcons.Pin,
+            hue = HueCoral,
+            title = str(R.string.p_places),
+            subtitle = when (val count = actions.placesCount) {
+                null -> checking
+                1 -> str(R.string.pa_t_1_saved)
+                else -> str(R.string.pa_x_saved, count)
+            },
+            onClick = actions.openPlaces,
         )
         RuleDivider()
         val who = childName.ifBlank { str(R.string.pb_your_child) }

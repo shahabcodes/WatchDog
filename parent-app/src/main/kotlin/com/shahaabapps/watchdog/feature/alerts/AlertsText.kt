@@ -7,16 +7,10 @@ import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.HIDDEN_CLOSED
 import com.shahaabapps.watchdog.messaging.PICTURE_CLOSED
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
-import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 import com.shahaabapps.watchdog.util.MINUTE_MS
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Calendar
-import java.util.Locale
-import java.util.TimeZone
 
 // Plain text and choices for the bell (no Compose), so they can be unit tested.
 
@@ -51,9 +45,6 @@ internal fun canApproveForGood(kind: RequestKind, appPackage: String): Boolean =
 /** The lengths of time always offered, in minutes. */
 private val USUAL_DURATIONS = listOf(15, 30, 60, 120)
 
-/** Asks answered within this many hours read "3 h ago"; older ones show the clock time. */
-private const val AGO_HOURS = 6
-
 /** The lengths of time offered: what was asked for (if anything) and the usual few, shortest first. */
 internal fun approveDurations(askedMinutes: Int): List<Int> {
     val asked = askedMinutes.takeIf { it > 0 }
@@ -72,7 +63,49 @@ internal fun approveConfirmText(choice: Grant): String = when (choice) {
 
 /** The request card's main button: "Approve 30 min" when one tap grants time. */
 internal fun quickApproveLabel(quickMinutes: Int): String =
-    if (quickMinutes > 0) str(R.string.p_approve_x, AskText.duration(quickMinutes)) else str(R.string.p_approve)
+    if (quickMinutes > 0) str(R.string.py_allow_x, AskText.duration(quickMinutes)) else str(R.string.py_look)
+
+/** A waiting ask in a sentence, as the prototype's card says it: "Leo asks for 15 more minutes of YouTube". */
+internal fun askLine(asker: String, kind: RequestKind, appLabel: String, minutes: Int): String {
+    val app = appLabel.ifBlank { str(R.string.pb_an_app) }
+    return when (kind) {
+        RequestKind.MORE_TIME -> str(R.string.py_x_asks_for_x_more_minutes_of_x, asker, minutes, app)
+        RequestKind.UNLOCK_APP -> str(R.string.py_x_asks_to_open_x, asker, app)
+        RequestKind.EXTEND_BEDTIME -> str(R.string.py_x_asks_to_stay_up_x_more_minutes, asker, minutes)
+        RequestKind.USE_IN_SCHOOL -> str(R.string.py_x_asks_to_use_x_during_school, asker, app)
+        RequestKind.SUPERVISED_ACCESS -> str(R.string.py_x_asks_to_use_x_with_screenshots, asker, app)
+        RequestKind.LIFT_HOURS -> str(R.string.py_x_asks_to_use_x_outside_its_hours, asker, app)
+        RequestKind.ALLOW_INSTALL -> str(R.string.py_x_asks_to_install_x, asker, app)
+    }
+}
+
+/** Under an ask: how long ago, and on which device when it says ("3 min ago, on Tablet"). */
+internal fun askWhen(createdAtMillis: Long, now: Long, phone: String): String =
+    listOf(
+        agoLabel(createdAtMillis, now).replaceFirstChar { it.uppercase() },
+        if (phone.isBlank()) "" else str(R.string.pg_on_x, phone),
+    ).filter { it.isNotBlank() }.joinToString(", ")
+
+/**
+ * A closed-app row as the prototype words it: "Leo tried TikTok", "Leo tried
+ * TikTok, 3 times". Rows that are not a plain try (an update, a picture, a
+ * private screen, an app without a name) keep [blockedTitle].
+ */
+internal fun triedLine(asker: String, label: String, reason: String, count: Int): String {
+    val plainTry = label.isNotBlank() && reason != WatchdogMessagingService.UPDATED_OUTSIDE &&
+        reason != PICTURE_CLOSED && reason != HIDDEN_CLOSED
+    return when {
+        !plainTry -> blockedTitle(label, reason)
+        count > 1 -> str(R.string.py_x_tried_x_x_times, asker, label, count)
+        else -> str(R.string.py_x_tried_x, asker, label)
+    }
+}
+
+/** The time at the end of an answered ask's row; blank when its line already says "until 9:00 PM". */
+internal fun answeredTime(approved: Boolean, grantUntilMillis: Long, respondedAtMillis: Long): String {
+    val until = approved && grantUntilMillis > 0 && !isShortGrant(grantUntilMillis, respondedAtMillis)
+    return if (until || respondedAtMillis <= 0) "" else timeLabel(respondedAtMillis)
+}
 
 internal fun liftHoursMessage(appLabel: String): String =
     str(R.string.pb_x_will_work_at_any_time, appLabel.ifBlank { str(R.string.p_the_app) })
@@ -119,11 +152,13 @@ internal fun answeredDetail(
     phone: String = "",
     /** Time a parent gave without being asked: nothing was approved, so it says "Given". */
     given: Boolean = false,
+    /** False where the row shows the time at its end (see [answeredTime]). */
+    withTime: Boolean = true,
 ): String {
     val until = approved && grantUntilMillis > 0 && !isShortGrant(grantUntilMillis, respondedAtMillis)
     return listOf(
         if (given) str(R.string.pb_given) else answeredDecision(approved, grantUntilMillis, respondedAtMillis),
-        if (until) "" else timeLabel(respondedAtMillis),
+        if (until || !withTime) "" else timeLabel(respondedAtMillis),
         phone,
     ).filter { it.isNotBlank() }.joinToString(" · ")
 }
@@ -201,63 +236,6 @@ internal fun <T> groupByDayPart(
     zone: ZoneId = ZoneId.systemDefault(),
     atMillis: (T) -> Long,
 ): List<Pair<DayPart, List<T>>> = rows.groupBy { dayPart(atMillis(it), zone) }.toList()
-
-internal fun millisToDate(millis: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
-    Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
-
-private val clockFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val timeFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val dateFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault())
-
-internal fun clockLabel(minuteOfDay: Int): String =
-    LocalTime.of(minuteOfDay / MINUTES_PER_HOUR, minuteOfDay % MINUTES_PER_HOUR).format(clockFmt)
-
-/** The next time today/tomorrow matching [minuteOfDay], as wall-clock millis. */
-internal fun minuteOfDayToFutureMillis(
-    minuteOfDay: Int,
-    now: Long = System.currentTimeMillis(),
-    zone: TimeZone = TimeZone.getDefault(),
-): Long {
-    val c = Calendar.getInstance(zone)
-    c.timeInMillis = now
-    c.set(Calendar.HOUR_OF_DAY, minuteOfDay / MINUTES_PER_HOUR)
-    c.set(Calendar.MINUTE, minuteOfDay % MINUTES_PER_HOUR)
-    c.set(Calendar.SECOND, 0)
-    c.set(Calendar.MILLISECOND, 0)
-    if (c.timeInMillis <= now) c.add(Calendar.DAY_OF_YEAR, 1)
-    return c.timeInMillis
-}
-
-/** The minute of the day an hour from [now]: where the "until" time picker starts. */
-internal fun minuteOfDayInAnHour(now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): Int {
-    val c = Calendar.getInstance(zone)
-    c.timeInMillis = now
-    c.add(Calendar.HOUR_OF_DAY, 1)
-    return c.get(Calendar.HOUR_OF_DAY) * MINUTES_PER_HOUR + c.get(Calendar.MINUTE)
-}
-
-/** "2:09 PM" today, "Mar 3, 2:09 PM" on another day; blank when unknown. */
-internal fun timeLabel(
-    millis: Long,
-    today: LocalDate = LocalDate.now(),
-    zone: ZoneId = ZoneId.systemDefault(),
-): String {
-    if (millis <= 0) return ""
-    val zdt = Instant.ofEpochMilli(millis).atZone(zone)
-    return if (zdt.toLocalDate() == today) zdt.format(timeFmt) else zdt.format(dateFmt)
-}
-
-/** "just now", "2 min ago", "3 h ago", then the clock time. */
-internal fun agoLabel(millis: Long, now: Long): String {
-    if (millis <= 0) return ""
-    val m = ((now - millis) / MINUTE_MS).coerceAtLeast(0)
-    return when {
-        m < 1 -> str(R.string.pb_just_now)
-        m < MINUTES_PER_HOUR -> str(R.string.p_x_min_ago, m)
-        m < AGO_HOURS * MINUTES_PER_HOUR -> str(R.string.p_x_h_ago, m / MINUTES_PER_HOUR)
-        else -> timeLabel(millis)
-    }
-}
 
 /** The Inbox's title: what waits for an answer. "Inbox" until the asks have arrived. */
 internal fun inboxTitle(waiting: Int, loaded: Boolean): String = when {

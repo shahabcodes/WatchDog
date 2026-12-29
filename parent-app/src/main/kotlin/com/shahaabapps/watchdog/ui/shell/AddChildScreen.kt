@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.ui.shell
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -102,10 +103,24 @@ internal fun AddChildScreen(
         }
     }
 
-    AddChildPage(onBack) {
-        if (linkState is LinkState.AwaitingApproval) {
+    // Typing the code is a page of its own, behind the second button: the scan page keeps the design's two.
+    var typing by rememberSaveable { mutableStateOf(false) }
+    val approving = linkState is LinkState.AwaitingApproval
+    BackHandler(enabled = typing && !approving) { typing = false }
+    // Back goes one page back: from "Approve" (which cancels the pairing) and from the typed code to the scanner.
+    val back: (() -> Unit)? = when {
+        approving -> ({ viewModel.clearLinkState() })
+        typing -> ({ typing = false })
+        else -> onBack
+    }
+    AddChildPage(back) {
+        if (approving) {
             // Code accepted; nothing is linked until the child's phone approves.
-            Approving(onCancel = { viewModel.clearLinkState() })
+            Approving()
+            return@AddChildPage
+        }
+        if (typing) {
+            TypeTheCode(linkState, onConnect = { viewModel.onManualCode(it) })
             return@AddChildPage
         }
         PageHeadline(str(R.string.px_point_this_at_their_phone))
@@ -128,43 +143,61 @@ internal fun AddChildScreen(
             str(R.string.p_pick_a_screenshot_of_the_code),
             onClick = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         )
-        // Okiddo Kids also shows the code as text ("Or enter this code"): type it here.
-        var typedCode by rememberSaveable { mutableStateOf("") }
-        val cleanCode = typedCode.uppercase().filter { it.isLetterOrDigit() }
-        Text(
-            str(R.string.p_cant_scan_type_the_8_character),
-            style = OkType.small,
-            color = AppTheme.colors.secondaryLabel,
-            textAlign = TextAlign.Center,
-        )
-        OutlinedTextField(
-            value = typedCode,
-            onValueChange = { typedCode = it.take(MAX_TYPED) },
-            placeholder = { Text(str(R.string.p_abcd_efgh)) },
-            singleLine = true,
-            shape = Shapes.field,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Characters,
-                autoCorrectEnabled = false,
-                imeAction = ImeAction.Go,
-            ),
-            keyboardActions = KeyboardActions(
-                onGo = { if (cleanCode.length == CODE_LENGTH) viewModel.onManualCode(cleanCode) },
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        CupertinoPrimaryButton(
-            str(R.string.p_connect_with_the_code),
-            onClick = { viewModel.onManualCode(cleanCode) },
-            enabled = cleanCode.length == CODE_LENGTH,
-        )
-        Text(
-            str(R.string.px_each_code_works_once_and_lasts, CODE_MINUTES.toString()),
-            style = OkType.small,
-            color = AppTheme.colors.secondaryLabel,
-            textAlign = TextAlign.Center,
-        )
+        // The design's second button moves on by hand ("It scanned"); the app moves on by itself, so this one opens the typed code.
+        CupertinoPrimaryButton(str(R.string.py_type_the_code), onClick = { typing = true })
+        CodeLifeNote()
     }
+}
+
+/** "Each code works once and lasts 10 minutes." */
+@Composable
+private fun CodeLifeNote() {
+    Text(
+        str(R.string.px_each_code_works_once_and_lasts, CODE_MINUTES.toString()),
+        style = OkType.small,
+        color = AppTheme.colors.secondaryLabel,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** Okiddo Kids also shows the code as text ("Or enter this code"): it is typed here. */
+@Composable
+private fun ColumnScope.TypeTheCode(linkState: LinkState, onConnect: (String) -> Unit) {
+    var typedCode by rememberSaveable { mutableStateOf("") }
+    val cleanCode = typedCode.uppercase().filter { it.isLetterOrDigit() }
+    PageHeadline(str(R.string.py_type_the_code))
+    Text(
+        str(R.string.p_cant_scan_type_the_8_character),
+        style = OkType.body,
+        color = AppTheme.colors.secondaryLabel,
+        textAlign = TextAlign.Center,
+    )
+    if (linkState is LinkState.Error) {
+        Text(linkState.message, style = OkType.body, color = AppTheme.colors.destructive, textAlign = TextAlign.Center)
+    }
+    OutlinedTextField(
+        value = typedCode,
+        onValueChange = { typedCode = it.take(MAX_TYPED) },
+        placeholder = { Text(str(R.string.p_abcd_efgh)) },
+        singleLine = true,
+        shape = Shapes.field,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Characters,
+            autoCorrectEnabled = false,
+            imeAction = ImeAction.Go,
+        ),
+        keyboardActions = KeyboardActions(
+            onGo = { if (cleanCode.length == CODE_LENGTH) onConnect(cleanCode) },
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.weight(1f))
+    CupertinoPrimaryButton(
+        str(R.string.p_connect_with_the_code),
+        onClick = { onConnect(cleanCode) },
+        enabled = cleanCode.length == CODE_LENGTH,
+    )
+    CodeLifeNote()
 }
 
 /**
@@ -238,7 +271,7 @@ private fun PageHeadline(text: String) {
 
 /** The code was read: now the child's phone has to say yes. The three steps show where the pairing is. */
 @Composable
-private fun ColumnScope.Approving(onCancel: () -> Unit) {
+private fun Approving() {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier.size(88.dp).clip(RoundedCornerShape(30.dp)).background(AppTheme.colors.selected),
@@ -257,8 +290,7 @@ private fun ColumnScope.Approving(onCancel: () -> Unit) {
         PairingStep(str(R.string.px_approve_on_their_phone), STEP_NOW, reached = true)
         PairingStep(str(R.string.px_turn_on_what_it_needs), AppTheme.colors.separator, reached = false)
     }
-    Spacer(Modifier.weight(1f))
-    OkSoftButton(str(R.string.p_cancel), onClick = onCancel)
+    // The design's "They tapped Approve" moves on by hand; the app moves on by itself. Back cancels.
 }
 
 /** One step of pairing: a dot in its colour, then its name; firmer once reached. */

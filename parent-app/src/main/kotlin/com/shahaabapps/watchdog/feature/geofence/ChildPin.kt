@@ -13,8 +13,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.shahaabapps.watchdog.util.OpenFreeMapController
 import kotlin.math.roundToInt
 
@@ -50,10 +52,95 @@ private const val INITIAL_TEXT_SCALE = 0.95f
 /** The picture's radius, as a share of the pin's: the same as the gradient disc. */
 private const val PHOTO_RADIUS = 0.86f
 
-/** The name tag's padding and gap under the disc, as shares of the label text size. */
-private const val TAG_PAD_X = 0.6f
-private const val TAG_PAD_Y = 0.3f
-private const val TAG_GAP = 0.35f
+/** The name tag (prototype `.kp8 b`): 11 dp at the sides, 6 dp above and below, 11 dp corners, 5 dp under the disc. */
+private val TAG_PAD_X = 11.dp
+private val TAG_PAD_Y = 6.dp
+private val TAG_CORNER = 11.dp
+private val TAG_GAP = 5.dp
+
+/** A letter's width as a share of the label's text size: enough to guess a name tag's width without measuring. */
+private const val LETTER_WIDTH = 0.58f
+
+/** Half the room a pin takes sideways, in px: its disc or its name tag, whichever is wider. */
+internal fun pinHalfWidthPx(name: String?, diameterPx: Float, labelTextPx: Float, tagPadXPx: Float): Float {
+    val tag = if (name.isNullOrBlank()) 0f else name.length * labelTextPx * LETTER_WIDTH + tagPadXPx * 2f
+    return maxOf(diameterPx, tag) / 2f
+}
+
+/** The room left between two pins set side by side. */
+private val PIN_GAP = 8.dp
+
+/** A child on the live map. [main] is the child the page is about: their pin pulses, and dims when the fix is old. */
+internal class MapPin(val id: String, val lat: Double, val lng: Double, val who: PinIdentity, val main: Boolean = false)
+
+/**
+ * Where each of [pins] is drawn on the screen (null when the map can't place it):
+ * where the child is, except that children standing together are set side by
+ * side so no face or name covers another (see [spreadPins]).
+ */
+internal fun Density.pinSpots(
+    controller: OpenFreeMapController,
+    pins: List<MapPin>,
+    diameterPx: Float,
+    labelTextPx: Float,
+): List<Offset?> {
+    val at = pins.map { controller.toScreen(it.lat, it.lng) }
+    val shown = at.indices.filter { at[it] != null }
+    val tagHeight = labelTextPx + TAG_PAD_Y.toPx() * 2f + TAG_GAP.toPx()
+    val xs = spreadPins(
+        shown.map { i ->
+            val o = at[i] ?: Offset.Zero
+            PinSpot(o.x, o.y, pinHalfWidthPx(pins[i].who.name, diameterPx, labelTextPx, TAG_PAD_X.toPx()))
+        },
+        sameLine = diameterPx + tagHeight,
+        gap = PIN_GAP.toPx(),
+    )
+    return at.mapIndexed { i, o -> o?.let { Offset(xs[shown.indexOf(i)], it.y) } }
+}
+
+/** The child whose pin (face or name tag) a tap at [tapLat], [tapLng] landed on, if any; the last drawn wins. */
+internal fun Density.pinTapped(
+    controller: OpenFreeMapController,
+    pins: List<MapPin>,
+    tapLat: Double,
+    tapLng: Double,
+    diameterPx: Float,
+    labelTextPx: Float,
+): String? {
+    val tap = controller.toScreen(tapLat, tapLng) ?: return null
+    val spots = pinSpots(controller, pins, diameterPx, labelTextPx)
+    val r = diameterPx / 2f
+    val below = r + labelTextPx + TAG_PAD_Y.toPx() * 2f + TAG_GAP.toPx()
+    return pins.indices.lastOrNull { i ->
+        val o = spots[i] ?: return@lastOrNull false
+        val half = pinHalfWidthPx(pins[i].who.name, diameterPx, labelTextPx, TAG_PAD_X.toPx())
+        tap.x in (o.x - half)..(o.x + half) && tap.y in (o.y - r)..(o.y + below)
+    }?.let { pins[it].id }
+}
+
+/** Every child on the live map, each at its spot from [pinSpots]; [pulse] and [faded] apply to the main pin. */
+internal fun DrawScope.drawChildPins(
+    controller: OpenFreeMapController,
+    pins: List<MapPin>,
+    diameterPx: Float,
+    labelTextPx: Float,
+    pulse: Float,
+    faded: Boolean,
+) {
+    val spots = pinSpots(controller, pins, diameterPx, labelTextPx)
+    pins.forEachIndexed { i, pin ->
+        drawChildPin(
+            controller,
+            pin.lat, pin.lng,
+            who = pin.who,
+            diameterPx = diameterPx,
+            labelTextPx = labelTextPx,
+            pulse = if (pin.main) pulse else 0f,
+            faded = pin.main && faded,
+            spot = spots[i],
+        )
+    }
+}
 
 /**
  * The child's live location as their avatar: a gradient disc (the same colours
@@ -70,8 +157,10 @@ fun DrawScope.drawChildPin(
     labelTextPx: Float,
     pulse: Float = 0f,
     faded: Boolean = false,
+    /** Where to draw it when pins standing together were moved apart; else where the map puts [lat], [lng]. */
+    spot: Offset? = null,
 ) {
-    val o = controller.toScreen(lat, lng) ?: return
+    val o = spot ?: controller.toScreen(lat, lng) ?: return
     val r = diameterPx / 2f
     val alpha = if (faded) FADED_ALPHA else 1f
     val main = who.colors.firstOrNull() ?: DefaultPinColor
@@ -89,7 +178,7 @@ fun DrawScope.drawChildPin(
         drawPinInitial(who.initial, o, r, alpha)
     }
     if (who.name.isNullOrBlank()) return
-    drawNameTag(who.name, Offset(o.x, o.y + r + labelTextPx * TAG_GAP), labelTextPx, alpha)
+    drawNameTag(who.name, Offset(o.x, o.y + r + TAG_GAP.toPx()), labelTextPx, alpha)
 }
 
 /** [photo] cropped to a circle of [radius] around [o]. */
@@ -143,8 +232,8 @@ private fun DrawScope.drawNameTag(name: String, topCenter: Offset, labelTextPx: 
         isFakeBoldText = true
         isAntiAlias = true
     }
-    val padX = labelTextPx * TAG_PAD_X
-    val padY = labelTextPx * TAG_PAD_Y
+    val padX = TAG_PAD_X.toPx()
+    val padY = TAG_PAD_Y.toPx()
     val textW = labelPaint.measureText(name)
     val boxH = labelTextPx + padY * 2f
     val top = topCenter.y
@@ -152,13 +241,13 @@ private fun DrawScope.drawNameTag(name: String, topCenter: Offset, labelTextPx: 
         color = Color.Black.copy(alpha = 0.14f * alpha),
         topLeft = Offset(topCenter.x - textW / 2f - padX, top + 2f),
         size = Size(textW + padX * 2f, boxH),
-        cornerRadius = CornerRadius(boxH / 2f),
+        cornerRadius = CornerRadius(TAG_CORNER.toPx()),
     )
     drawRoundRect(
         color = TagFill.copy(alpha = alpha),
         topLeft = Offset(topCenter.x - textW / 2f - padX, top),
         size = Size(textW + padX * 2f, boxH),
-        cornerRadius = CornerRadius(boxH / 2f),
+        cornerRadius = CornerRadius(TAG_CORNER.toPx()),
     )
     val baseline = top + boxH / 2f - (labelPaint.descent() + labelPaint.ascent()) / 2f
     drawContext.canvas.nativeCanvas.drawText(name, topCenter.x, baseline, labelPaint)

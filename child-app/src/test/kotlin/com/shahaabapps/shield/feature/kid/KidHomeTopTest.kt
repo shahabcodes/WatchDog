@@ -56,11 +56,20 @@ class KidHomeTopTest {
     }
 
     @Test
-    fun duringAFocusTimeItSaysSoWithNoNumber() {
+    fun duringARestTimeItNamesItAndSaysUntilWhen() {
         val state = KidUiState(apps = listOf(app("A", 10, limit = 60)), loading = false)
-        val time = playTime(state, "Bedtime is on — wind down")
-        assertEquals("Bedtime is on — wind down", time.headline)
-        assertNull(time.big)
+        val time = playTime(state, KidRest(RestKind.BEDTIME, untilMinute = 7 * 60))
+        assertEquals("Bedtime", time.headline)
+        assertEquals("until 7 AM", time.big)
+    }
+
+    @Test
+    fun underTheTimeLeftItSaysWhenBedtimeStarts() {
+        val state = KidUiState(apps = listOf(app("A", 10, limit = 60)), loading = false)
+        assertEquals("Bedtime is at 9 PM", playTime(state, null, bedtimeAt = 21 * 60).sub)
+        assertEquals("left today", playTime(state, null).sub)
+        val used = KidUiState(apps = listOf(app("A", 60, limit = 60)), loading = false)
+        assertEquals("All used for today", playTime(used, null, bedtimeAt = 21 * 60).sub)
     }
 
     @Test

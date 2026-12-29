@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.settings
 
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,14 +21,13 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,10 +38,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.IsoDays
-import com.shahaabapps.core.ui.components.AboutSection
-import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.CupertinoSegmentedControl
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.OkSoftButton
@@ -56,13 +55,13 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
-import com.shahaabapps.watchdog.ui.AnimationCredits
 import com.shahaabapps.watchdog.ui.AppLook
 import com.shahaabapps.watchdog.ui.WeekendChoice
 import com.shahaabapps.watchdog.ui.shell.ConfirmSheet
 import com.shahaabapps.watchdog.ui.shell.FamilyGroup
 import com.shahaabapps.watchdog.ui.shell.FamilyRow
 import com.shahaabapps.watchdog.ui.shell.GroupTitle
+import com.shahaabapps.watchdog.ui.shell.NoticeSheet
 import com.shahaabapps.watchdog.util.MapStyle
 
 @Composable
@@ -74,6 +73,8 @@ fun SettingsScreen(
     onOpenDiagnostics: () -> Unit = {},
     onOpenGuide: () -> Unit = {},
     onReadGuide: () -> Unit = {},
+    /** Opens the subscription page; null where there is none to open (not the Google Play version), and then the row is left out. */
+    onOpenSubscription: (() -> Unit)? = null,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val mode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -82,6 +83,20 @@ fun SettingsScreen(
     val sendingReset by viewModel.sendingReset.collectAsStateWithLifecycle()
     var confirmReset by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
+    val twoStep by viewModel.twoStep.collectAsStateWithLifecycle()
+    // Coming back from the two-step pages, the line under their row is read again.
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshTwoStep()
+        onPauseOrDispose { }
+    }
+    // "What's new" is its own page, opened from Help and from the version line at the foot.
+    var whatsNew by rememberSaveable { mutableStateOf(false) }
+    if (whatsNew) {
+        BackHandler { whatsNew = false }
+        WhatsNewScreen(onBack = { whatsNew = false })
+        return
+    }
+    val version = appVersion()
 
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         GuardianHeader(title = str(R.string.p_settings), onBack = onBack) { ShowMeHowButton(FeatureGuides.SETTINGS) }
@@ -128,7 +143,7 @@ fun SettingsScreen(
             if (viewModel.email != null) {
                 FamilyGroup(title = str(R.string.p_account)) {
                     FamilyRow(
-                        OkIcons.Key, str(R.string.px_two_step_sign_in), str(R.string.p_protect_sign_in_with_an), onOpenSecurity,
+                        OkIcons.Key, str(R.string.px_two_step_sign_in), twoStepLine(twoStep), onOpenSecurity,
                         Modifier.tourTarget("settings.twoFactor"),
                     )
                     FamilyRow(
@@ -145,6 +160,15 @@ fun SettingsScreen(
                 }
             }
 
+            if (onOpenSubscription != null) {
+                FamilyGroup(title = str(R.string.py_subscription)) {
+                    FamilyRow(
+                        OkIcons.Star, str(R.string.py_okiddo_subscription), str(R.string.py_for_the_google_play_version),
+                        onOpenSubscription,
+                    )
+                }
+            }
+
             FamilyGroup(title = str(R.string.p_help)) {
                 // The walk-through first; the chapter guide stays as the reference.
                 FamilyRow(
@@ -154,6 +178,11 @@ fun SettingsScreen(
                 FamilyRow(
                     OkIcons.Book, str(R.string.px_guide), str(R.string.px_every_screen_in_short_chapters), onReadGuide,
                     Modifier.tourTarget("settings.readGuide"),
+                )
+                FamilyRow(
+                    OkIcons.Gift, str(com.shahaabapps.core.ui.R.string.ui_whats_new),
+                    version?.let { str(com.shahaabapps.core.ui.R.string.ui_version_x, it) }.orEmpty(),
+                    { whatsNew = true },
                 )
                 FamilyRow(
                     OkIcons.Log, str(R.string.px_help_report), str(R.string.px_a_log_for_fixing_problems), onOpenDiagnostics,
@@ -178,12 +207,7 @@ fun SettingsScreen(
                 )
             }
 
-            AboutSection(
-                appName = str(R.string.p_okiddo),
-                tagline = str(R.string.p_parental_controls_for_your_family),
-                modifier = Modifier.tourTarget("settings.about"),
-                credits = { AnimationCredits() },
-            )
+            VersionLine(version, onWhatsNew = { whatsNew = true }, modifier = Modifier.tourTarget("settings.about"))
         }
     }
 
@@ -213,18 +237,40 @@ fun SettingsScreen(
     WeekendMoveDialogs(viewModel)
 
     resetMessage?.let { message ->
-        AppDialog(
-            onDismiss = viewModel::clearResetMessage,
-            title = str(R.string.p_password_reset),
-            icon = Icons.Filled.LockReset,
-            dismissText = "OK",
-        ) {
-            Text(
-                message,
-                textAlign = TextAlign.Center,
-                color = AppTheme.colors.secondaryLabel,
-            )
-        }
+        NoticeSheet(title = str(R.string.p_password_reset), message = message, onDismiss = viewModel::clearResetMessage)
+    }
+}
+
+/** The installed version's name, as the phone reports it; null if it cannot be read. */
+@Composable
+private fun appVersion(): String? {
+    val context = LocalContext.current
+    return remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() }
+}
+
+/** "On, 7 backup codes left", "On", "Off"; nothing until it has been read. */
+private fun twoStepLine(line: TwoStepLine?): String = when {
+    line == null -> ""
+    !line.on -> str(R.string.py_off)
+    line.codesLeft != null -> str(R.string.py_on_x_backup_codes_left, line.codesLeft)
+    else -> str(R.string.py_on)
+}
+
+/** The foot of Settings: "Okiddo 0.1.409 · What's new", where the last two words open that page. */
+@Composable
+private fun VersionLine(version: String?, onWhatsNew: () -> Unit, modifier: Modifier = Modifier) {
+    val name = listOfNotNull(str(R.string.p_okiddo), version).joinToString(" ")
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(Shapes.secondButton)
+            .clickable(role = Role.Button, onClick = onWhatsNew)
+            .padding(vertical = 10.dp),
+    ) {
+        val whatsNew = str(com.shahaabapps.core.ui.R.string.ui_whats_new)
+        Text("$name · ", style = VERSION_TEXT, color = AppTheme.colors.secondaryLabel)
+        Text(whatsNew, style = VERSION_TEXT, fontWeight = FontWeight.Bold, color = AppTheme.colors.accent)
     }
 }
 
@@ -338,4 +384,5 @@ private fun changeLanguage(context: Context, tag: String) {
 }
 
 private val CHIP = RoundedCornerShape(16.dp)
+private val VERSION_TEXT = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 19.sp)
 private val CHIP_TEXT = OkType.small.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)

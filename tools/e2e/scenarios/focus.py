@@ -57,7 +57,7 @@ def school(ctx: Context) -> None:
     pkg, _label = target_app(ctx)
     seed_focus(ctx, bedtime=focus_window(False), school=focus_window(True))
     expect_blocked(ctx, pkg, Sel(text="School time"))
-    ctx.child.wait_for(Sel(text="Ask to use this app"))
+    ctx.child.wait_for(Sel(text="Ask to use it at school"))
 
 
 @test("focus_allowlisted_app_opens", needs=("child",))

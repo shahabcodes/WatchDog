@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,28 +67,56 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-// The signed-out screens are always on-brand: these are the prototype's light values.
-/** The main button. */
-internal val NAVY = Color(0xFF2468EE)
+// The signed-out screens in the prototype's own values, light and dark.
+@Composable
+private fun pick(light: Long, dark: Long): Color = Color(if (AppTheme.colors.dark) dark else light)
 
-/** Links and "Show". */
-internal val AUTH_LINK = Color(0xFF1B5BE0)
-internal val TITLE_INK = Color(0xFF14213D)
+/** The main button. */
+internal val NAVY: Color
+    @Composable get() = pick(0xFF2468EE, 0xFF3F7DF4)
+
+/** Links. */
+internal val AUTH_LINK: Color
+    @Composable get() = pick(0xFF1B5BE0, 0xFF9CC1FF)
+
+/** "Show" and "Hide" at the end of a password field. */
+internal val AUTH_SHOW: Color
+    @Composable get() = pick(0xFF1B5BE0, 0xFFBDD4FC)
+internal val TITLE_INK: Color
+    @Composable get() = pick(0xFF14213D, 0xFFF3F7FF)
 
 /** Second text. */
-internal val LABEL = Color(0xFF5B6780)
-internal val AUTH_PAGE = Color(0xFFF5F8FD)
-internal val AUTH_SOFT = Color(0xFFEDF2F9)
-internal val AUTH_LINE = Color(0xFFE7ECF4)
-internal val AUTH_LINE2 = Color(0xFFCBD5E4)
+internal val LABEL: Color
+    @Composable get() = pick(0xFF5B6780, 0xFFB4C0DA)
+internal val AUTH_PAGE: Color
+    @Composable get() = pick(0xFFF5F8FD, 0xFF0E1730)
+
+/** Fields, keys and the boxes that are typed or signed in. */
+internal val AUTH_CARD: Color
+    @Composable get() = pick(0xFFFFFFFF, 0xFF17223F)
+internal val AUTH_SOFT: Color
+    @Composable get() = pick(0xFFEDF2F9, 0xFF22305A)
+internal val AUTH_LINE: Color
+    @Composable get() = pick(0xFFE7ECF4, 0xFF27365F)
+internal val AUTH_LINE2: Color
+    @Composable get() = pick(0xFFCBD5E4, 0xFF4A5E92)
+
+/** "Strong", "Signed": green words on the page. */
+internal val AUTH_GOOD_TEXT: Color
+    @Composable get() = pick(0xFF137A56, 0xFF7BE3C4)
+internal val AUTH_BAD: Color
+    @Composable get() = pick(0xFFC4321F, 0xFFFFA99C)
+
+/** The dark ink that stays dark on amber and on the pale tiles, whatever the theme. */
+internal val INK_ON_PALE = Color(0xFF14213D)
 internal val AUTH_GOOD = Color(0xFF137A56)
-internal val AUTH_BAD = Color(0xFFC4321F)
 internal val AUTH_AMBER = Color(0xFFFFB01F)
 private val BAD_EDGE = Color(0xFFE0463A)
 private val SUN = Color(0xFFFFC22E)
@@ -116,7 +145,11 @@ internal fun skyBrush(colors: List<Color>, stops: List<Float>): Brush = object :
 private const val SKY_MID_STOP = 0.62f
 
 /** The blue sky behind the mark, at the top of every signed-out screen. */
-internal val AUTH_SKY = skyBrush(listOf(Color(0xFF1F5FE6), Color(0xFF3B82F6), Color(0xFF7CC6FF)), listOf(0f, SKY_MID_STOP, 1f))
+private val AUTH_SKY = skyBrush(listOf(Color(0xFF1F5FE6), Color(0xFF3B82F6), Color(0xFF7CC6FF)), listOf(0f, SKY_MID_STOP, 1f))
+private val AUTH_SKY_DARK = skyBrush(listOf(Color(0xFF101B38), Color(0xFF1E2F60), Color(0xFF35529A)), listOf(0f, SKY_MID_STOP, 1f))
+
+/** The sky for the theme: a night blue in the dark one. */
+internal fun authSkyBrush(dark: Boolean): Brush = if (dark) AUTH_SKY_DARK else AUTH_SKY
 
 private val BUBBLE = Color(0x21FFFFFF)
 private val BUBBLE_BIG = 180.dp
@@ -125,21 +158,25 @@ private val BUBBLE_BIG_UP = 50.dp
 private val BUBBLE_SMALL_UP = 49.dp
 
 /** The sky with its two pale circles rising from the bottom edge. */
-internal fun Modifier.authSky(): Modifier = this
+internal fun Modifier.authSky(dark: Boolean): Modifier = this
     .clipToBounds()
-    .background(AUTH_SKY)
+    .background(authSkyBrush(dark))
     .drawBehind {
         val middle = size.width / HALF
         drawCircle(BUBBLE, radius = BUBBLE_BIG.toPx(), center = Offset(middle, size.height - BUBBLE_BIG_UP.toPx()))
         drawCircle(BUBBLE, radius = BUBBLE_SMALL.toPx(), center = Offset(middle, size.height - BUBBLE_SMALL_UP.toPx()))
     }
 
+/** How wide the closed eyes are drawn, in the mark's own units. */
+private const val EYE_STROKE = 0.17f
+private const val SUN_EYE_STROKE = 0.14f
+
 /**
  * The mark: a head, a small sun and a wide smile, drawn so it stays sharp at any size.
  * [size] is the width of its box; the drawing itself fills about four fifths of it.
  */
 @Composable
-internal fun BrandMark(size: Dp, modifier: Modifier = Modifier) {
+internal fun BrandMark(size: Dp, modifier: Modifier = Modifier, eyesClosed: Boolean = false) {
     Canvas(modifier.size(width = size, height = size * (2.6f / 2.7f))) {
         // The prototype's drawing: a box from -1.35,-1.3 that is 2.7 wide and 2.6 tall.
         val u = this.size.width / 2.7f
@@ -150,8 +187,22 @@ internal fun BrandMark(size: Dp, modifier: Modifier = Modifier) {
             cubicTo(ox - 0.72f * u, oy + 0.98f * u, ox + 0.70f * u, oy + 1.02f * u, ox + 0.94f * u, oy + 0.10f * u)
         }
         drawPath(smile, Color.White, style = Stroke(width = 0.37f * u, cap = StrokeCap.Round))
-        drawCircle(Color.White, radius = 0.36f * u, center = Offset(ox - 0.36f * u, oy - 0.36f * u))
-        drawCircle(SUN, radius = 0.235f * u, center = Offset(ox + 0.44f * u, oy - 0.14f * u))
+        if (eyesClosed) {
+            // It does not look while a password is typed: two closed lids in place of the head and the sun.
+            val lid = Path().apply {
+                moveTo(ox - 0.68f * u, oy - 0.40f * u)
+                quadraticTo(ox - 0.36f * u, oy - 0.10f * u, ox - 0.04f * u, oy - 0.40f * u)
+            }
+            val sunLid = Path().apply {
+                moveTo(ox + 0.22f * u, oy - 0.18f * u)
+                quadraticTo(ox + 0.44f * u, oy + 0.02f * u, ox + 0.66f * u, oy - 0.18f * u)
+            }
+            drawPath(lid, Color.White, style = Stroke(width = EYE_STROKE * u, cap = StrokeCap.Round))
+            drawPath(sunLid, SUN, style = Stroke(width = SUN_EYE_STROKE * u, cap = StrokeCap.Round))
+        } else {
+            drawCircle(Color.White, radius = 0.36f * u, center = Offset(ox - 0.36f * u, oy - 0.36f * u))
+            drawCircle(SUN, radius = 0.235f * u, center = Offset(ox + 0.44f * u, oy - 0.14f * u))
+        }
     }
 }
 
@@ -193,10 +244,12 @@ internal fun LhField(
     keyboardType: KeyboardType = KeyboardType.Text,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     isError: Boolean = false,
+    onFocus: ((Boolean) -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    if (onFocus != null) LaunchedEffect(focused) { onFocus(focused) }
     val shape = RoundedCornerShape(18.dp)
     val edge = when {
         isError -> BorderStroke(2.5.dp, BAD_EDGE)
@@ -216,7 +269,7 @@ internal fun LhField(
             .fillMaxWidth()
             .heightIn(min = 58.dp)
             .clip(shape)
-            .background(Color.White)
+            .background(AUTH_CARD)
             .border(edge, shape),
         decorationBox = { inner ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 17.dp)) {
@@ -251,6 +304,7 @@ internal fun FieldTick(on: Boolean) {
 /**
  * A password field with "Show" at its end. With [matches] set it is the second
  * password: the tick shows once both are the same, in place of "Show".
+ * [onHiding] hears whether a hidden password is being typed (the mark closes its eyes).
  */
 @Composable
 internal fun LhPasswordField(
@@ -259,8 +313,11 @@ internal fun LhPasswordField(
     placeholder: String = "",
     isError: Boolean = false,
     matches: Boolean? = null,
+    onHiding: ((Boolean) -> Unit)? = null,
 ) {
     var visible by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    if (onHiding != null) LaunchedEffect(focused, visible) { onHiding(focused && !visible) }
     val says = if (visible) str(R.string.p_hide_password) else str(R.string.p_show_password)
     LhField(
         value = value,
@@ -269,13 +326,14 @@ internal fun LhPasswordField(
         keyboardType = KeyboardType.Password,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         isError = isError,
+        onFocus = { focused = it },
         trailing = {
             if (matches != null) {
                 FieldTick(matches)
             } else {
                 Text(
                     if (visible) str(com.shahaabapps.core.ui.R.string.ui_hide) else str(com.shahaabapps.core.ui.R.string.ui_show),
-                    color = AUTH_LINK,
+                    color = AUTH_SHOW,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,

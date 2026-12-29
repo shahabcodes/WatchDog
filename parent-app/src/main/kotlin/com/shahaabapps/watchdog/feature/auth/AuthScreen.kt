@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,17 +40,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.firebase.auth.PasswordRule
 import com.shahaabapps.core.ui.components.OkSkyBack
 import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.watchdog.R
 
@@ -98,20 +96,22 @@ fun AuthScreen(
     // Creating an account is three short steps over the same form: e-mail, password, agree.
     var step by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(state.mode) { if (!state.isSignUp) step = 0 }
+    // The mark closes its eyes while a hidden password is typed.
+    var hiding by remember { mutableStateOf(false) }
 
     // "Send it again" clears the note for a moment; stay on "Check your inbox" while it sends.
     var sentBefore by remember { mutableStateOf(false) }
-    var lastNote by remember { mutableStateOf<String?>(null) }
     val forgotSent = state.isForgot && (state.infoMessage != null || (sentBefore && state.isSubmitting))
-    LaunchedEffect(forgotSent, state.infoMessage) {
-        sentBefore = forgotSent
-        state.infoMessage?.let { lastNote = it }
-    }
+    LaunchedEffect(forgotSent) { sentBefore = forgotSent }
 
+    // Back goes one page back, as in the design: code -> sign in, backup code -> code, inbox -> sign in.
     val back: () -> Unit = {
         when {
-            state.mode == AuthMode.FORGOT -> viewModel.setMode(AuthMode.SIGN_IN)
-            state.isSignUp && !state.mfaRequired && step > 0 -> step -= 1
+            state.mfaRequired && state.useBackupCode -> viewModel.toggleBackupCode()
+            state.mfaRequired -> viewModel.cancelMfa()
+            forgotSent -> viewModel.setMode(AuthMode.SIGN_IN)
+            state.isForgot -> { viewModel.setMode(AuthMode.SIGN_IN); onBack() }
+            state.isSignUp && step > 0 -> step -= 1
             else -> onBack()
         }
     }
@@ -121,7 +121,7 @@ fun AuthScreen(
         state.mfaRequired && !state.useBackupCode -> MfaCodeScreen(state, viewModel, onBack = back, modifier = modifier)
         state.mfaRequired -> AuthStage(SKY, back, modifier, sky = { StageMark() }) { BackupCodeStep(state, viewModel) }
         forgotSent -> AuthStage(SKY_FORGOT, back, modifier, centered = true, sky = { Envelope() }) {
-            ForgotSent(note = state.infoMessage ?: lastNote, sending = state.isSubmitting, onAgain = viewModel::submit)
+            ForgotSent(email = state.email, sending = state.isSubmitting, onAgain = viewModel::submit)
         }
         state.isSignUp -> AuthStage(
             SKY_SIGN_UP,
@@ -131,7 +131,9 @@ fun AuthScreen(
         ) {
             SignUpStep(state, viewModel, step, agreed, onAgreed = { agreed = it }, onStep = { step = it })
         }
-        else -> AuthStage(SKY, back, modifier, sky = { StageMark() }) { SignInForm(state, viewModel) }
+        else -> AuthStage(SKY, back, modifier, sky = { StageMark(eyesClosed = hiding) }) {
+            SignInForm(state, viewModel, onHiding = { hiding = it })
+        }
     }
 }
 
@@ -153,7 +155,7 @@ private fun AuthStage(
     val typing = WindowInsets.isImeVisible
     val tall by animateDpAsState(if (typing) SKY_TYPING else skyHeight, label = "authSky")
     Box(modifier.fillMaxSize().background(AUTH_PAGE).imePadding()) {
-        Box(Modifier.fillMaxWidth().height(tall).authSky()) {
+        Box(Modifier.fillMaxWidth().height(tall).authSky(AppTheme.colors.dark)) {
             if (!typing) sky()
             OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
         }
@@ -175,46 +177,68 @@ private fun AuthStage(
 
 /** The mark on the sky, a little left of the middle, clear of the sheet's top edge. */
 @Composable
-private fun BoxScope.StageMark() {
-    BrandMark(size = 126.dp, modifier = Modifier.align(Alignment.BottomCenter).offset(x = (-5).dp).padding(bottom = 36.dp))
+private fun BoxScope.StageMark(eyesClosed: Boolean = false) {
+    BrandMark(
+        size = 126.dp,
+        modifier = Modifier.align(Alignment.BottomCenter).offset(x = (-5).dp).padding(bottom = 36.dp),
+        eyesClosed = eyesClosed,
+    )
 }
 
-/** Sign in, and the e-mail form that asks for a reset link. */
+/**
+ * Sign in. "Forgot password?" sends the reset link to the e-mail already typed
+ * here, as in the design: there is no page of its own to ask for it again. While
+ * it sends the link reads "Sending a link"; if it fails the reason is said under
+ * the e-mail.
+ */
 @Composable
-private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel) {
+private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel, onHiding: (Boolean) -> Unit) {
     val forgot = state.isForgot
-    SheetTitle(if (forgot) str(R.string.p_reset_password) else str(R.string.p_welcome_back))
-    Mut(if (forgot) str(R.string.p_well_email_you_a_secure_reset_link) else str(R.string.p_sign_in_to_check_in_on_your_family))
-    EmailField(state, viewModel, error = if (forgot) state.errorMessage else null)
-    if (!forgot) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FieldLabel(str(R.string.p_password))
-            LhPasswordField(value = state.password, onValueChange = viewModel::onPasswordChange, isError = state.errorMessage != null)
-            state.errorMessage?.let { FieldError(it) }
-        }
-        AuthLink(
-            str(R.string.p_forgot_password),
-            onClick = { viewModel.setMode(AuthMode.FORGOT) },
-            modifier = Modifier.align(Alignment.End).offset(y = (-6).dp),
+    // "Forgot password?" was tapped before an e-mail was typed.
+    var needEmail by remember { mutableStateOf(false) }
+    SheetTitle(str(R.string.p_welcome_back))
+    Mut(str(R.string.p_sign_in_to_check_in_on_your_family))
+    EmailField(state, viewModel, error = if (forgot) state.errorMessage else null, required = needEmail)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FieldLabel(str(R.string.p_password))
+        LhPasswordField(
+            value = state.password,
+            onValueChange = viewModel::onPasswordChange,
+            isError = !forgot && state.errorMessage != null,
+            onHiding = onHiding,
         )
+        if (!forgot) state.errorMessage?.let { FieldError(it) }
     }
-    state.infoMessage?.let { InfoNote(it) }
-    AuthButton(
-        text = if (forgot) str(R.string.p_send_reset_link) else str(R.string.p_sign_in),
-        enabled = state.canSubmit,
-        loading = state.isSubmitting,
-        onClick = viewModel::submit,
+    val sendingLink = forgot && state.isSubmitting
+    AuthLink(
+        if (sendingLink) str(R.string.py_sending_a_link) else str(R.string.p_forgot_password),
+        onClick = {
+            if (state.email.isEmpty() || state.emailInvalid) {
+                needEmail = true
+            } else if (!state.isSubmitting) {
+                viewModel.setMode(AuthMode.FORGOT)
+                viewModel.submit()
+            }
+        },
+        modifier = Modifier.align(Alignment.End).offset(y = (-6).dp),
     )
-    if (forgot) {
-        AuthLinkLine(str(R.string.p_already_have_an_account), str(R.string.p_sign_in)) { viewModel.setMode(AuthMode.SIGN_IN) }
-    } else {
-        AuthLinkLine(str(R.string.px_auth_new_here), str(R.string.p_create_an_account)) { viewModel.setMode(AuthMode.SIGN_UP) }
-    }
+    AuthButton(
+        text = str(R.string.p_sign_in),
+        // What sign-in itself needs, also after a reset link could not be sent.
+        enabled = state.copy(mode = AuthMode.SIGN_IN).canSubmit,
+        loading = state.isSubmitting && !forgot,
+        onClick = {
+            if (forgot) viewModel.setMode(AuthMode.SIGN_IN)
+            viewModel.submit()
+        },
+    )
+    AuthLinkLine(str(R.string.px_auth_new_here), str(R.string.p_create_an_account)) { viewModel.setMode(AuthMode.SIGN_UP) }
 }
 
 /** The e-mail field with its name, the tick once it reads as an address, and what is wrong with it. */
 @Composable
-private fun EmailField(state: AuthUiState, viewModel: AuthViewModel, error: String?) {
+private fun EmailField(state: AuthUiState, viewModel: AuthViewModel, error: String?, required: Boolean = false) {
+    val wrong = state.emailInvalid || (required && state.email.isEmpty())
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
         FieldLabel(str(R.string.p_email))
         LhField(
@@ -222,25 +246,11 @@ private fun EmailField(state: AuthUiState, viewModel: AuthViewModel, error: Stri
             onValueChange = viewModel::onEmailChange,
             placeholder = "you@example.com",
             keyboardType = KeyboardType.Email,
-            isError = state.emailInvalid || error != null,
+            isError = wrong || error != null,
             trailing = { FieldTick(state.email.isNotEmpty() && !state.emailInvalid) },
         )
-        if (state.emailInvalid) FieldError(str(R.string.p_enter_a_valid_email_like_you))
+        if (wrong) FieldError(str(R.string.py_that_email_doesnt_look_right))
         error?.let { FieldError(it) }
-    }
-}
-
-/** A plain confirmation on a green tint. */
-@Composable
-private fun InfoNote(text: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color(0xFFE4F1EA))
-            .padding(14.dp),
-    ) {
-        Text(text, color = Color(0xFF145C3B), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -296,6 +306,7 @@ private fun ColumnScope.SignUpStep(
         else -> {
             val says = str(R.string.p_im_the_parent_or_guardian_and)
             SheetTitle(str(R.string.px_sign_here))
+            // "Terms" and "Privacy Policy" are plain words: the app has no page or address for them yet.
             Mut(says)
             SignBox(signed = agreed, says = says, onChange = onAgreed)
             state.errorMessage?.let { FieldError(it) }
@@ -311,10 +322,10 @@ private fun ColumnScope.SignUpStep(
 
 /** "Check your inbox", after a reset link was asked for. */
 @Composable
-private fun ColumnScope.ForgotSent(note: String?, sending: Boolean, onAgain: () -> Unit) {
+private fun ColumnScope.ForgotSent(email: String, sending: Boolean, onAgain: () -> Unit) {
     val context = LocalContext.current
     SheetTitle(str(R.string.p_check_your_inbox), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-    Mut(note ?: str(R.string.p_if_an_account_exists_for_that), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+    Mut(str(R.string.py_we_sent_a_link_to_x, email), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     AuthButton(
         text = str(R.string.px_reset_open_email),
         enabled = true,

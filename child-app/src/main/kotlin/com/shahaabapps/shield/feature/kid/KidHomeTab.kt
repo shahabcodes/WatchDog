@@ -1,5 +1,7 @@
 package com.shahaabapps.shield.feature.kid
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,8 +45,8 @@ import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.ProtectionStatusViewModel
 import com.shahaabapps.shield.enforcement.SetupChecks
 import com.shahaabapps.shield.feature.ask.AskViewModel
-import com.shahaabapps.shield.feature.ask.askedAgo
 import com.shahaabapps.shield.feature.ask.kidAskSummary
+import com.shahaabapps.shield.feature.ask.sentAgo
 import com.shahaabapps.shield.feature.message.MessageHomeTiles
 import com.shahaabapps.shield.ui.isAppDark
 import java.time.LocalTime
@@ -61,11 +63,12 @@ internal fun KidHome(
     onSeeApps: () -> Unit,
     onRules: () -> Unit,
     onFinishSetup: () -> Unit,
+    onPicture: () -> Unit,
 ) {
     val askVm: AskViewModel = hiltViewModel()
     val pendingAsk by askVm.pending.collectAsStateWithLifecycle()
     val answeredNo by askVm.recentNo.collectAsStateWithLifecycle()
-    val activeFocus = activeFocusLabel(state.focus)
+    val rest = restNow(state.focus)
     val context = LocalContext.current
     val protectionVm: ProtectionStatusViewModel = hiltViewModel()
     val protection by protectionVm.settings.collectAsStateWithLifecycle()
@@ -75,23 +78,27 @@ internal fun KidHome(
         setupSteps = SetupChecks.pendingSteps(context, uninstallWanted)
         onPauseOrDispose { }
     }
+    // The sheet to ask for more time, and the app it opens on (null: the one whose time is up, or every app).
     var choosingTime by remember { mutableStateOf(false) }
+    var timeFor by remember { mutableStateOf<KidApp?>(null) }
+    // A closed app that was tapped: its sheet says why and offers the asks.
+    var closedApp by remember { mutableStateOf<String?>(null) }
 
     val photo by hiltViewModel<KidPhotoViewModel>().photo.collectAsStateWithLifecycle()
     val now = remember { System.currentTimeMillis() }
-    var character by remember { mutableStateOf(KidPicture.character(context, child.childId)) }
-    var choosingPicture by remember { mutableStateOf(false) }
+    val character = remember { KidPicture.character(context, child.childId) }
     val hasTimeLimit = state.apps.any { it.limitMinutes != null } ||
         state.focus.bedtime.enabled || state.focus.school.enabled || state.focus.quietTimes.isNotEmpty() ||
         state.focus.schoolTimes.isNotEmpty()
+    val night = rest?.kind == RestKind.BEDTIME
 
     Column(modifier = Modifier.fillMaxSize().background(CARD).verticalScroll(rememberScrollState())) {
         KidHero(
             kidGreeting(LocalTime.now().hour, child.profile.name),
             KidLook(child.childId, character, photo),
-            onChangePicture = { choosingPicture = true },
+            onChangePicture = onPicture,
             // Night at bedtime, and whenever the app is dark.
-            night = isAppDark || bedtimeNow(state.focus),
+            night = isAppDark || night,
         )
         // The sheet rises over the bottom of the picture.
         Column(
@@ -103,23 +110,36 @@ internal fun KidHome(
                 modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = LocalKidMenuInset.current + 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                PlayTimeBlock(playTime(state, activeFocus))
+                PlayTimeBlock(playTime(state, rest, bedtimeSoon(state.focus)))
 
-                // Ask for more time: only when a time limit actually applies.
                 val waiting = pendingAsk
                 if (waiting == null) answeredNo?.let { NotNowNote() }
-                if (waiting != null) {
-                    AskWaiting(
+                when {
+                    waiting != null -> AskWaiting(
                         title = str(R.string.k_you_asked_x, kidAskSummary(waiting)),
-                        line = str(R.string.kz_x_they_can_say, askedAgo(waiting.createdAtMillis)),
+                        line = str(R.string.kz_x_they_can_say, sentAgo(waiting.createdAtMillis)),
                         onCancel = { askVm.cancel(waiting.id) },
                     )
-                } else if (hasTimeLimit) {
-                    OkButton(str(R.string.k_ask_for_more_time), onClick = { choosingTime = true })
+                    // At Bedtime the ask is to stay up a little, as on the closed-app screen.
+                    night -> OkButton(
+                        str(R.string.kw_ask_to_stay_up_x_minutes, STAY_UP_MINUTES),
+                        onClick = { askVm.askStayUp(STAY_UP_MINUTES) },
+                    )
+                    // School and the child's own quiet time have nothing to ask for here.
+                    rest != null && rest.kind != RestKind.CLOSED -> Unit
+                    // Ask for more time: only when a time limit actually applies.
+                    hasTimeLimit -> OkButton(str(R.string.k_ask_for_more_time), onClick = { timeFor = null; choosingTime = true })
                 }
 
                 if (!state.loading && state.apps.isNotEmpty()) {
-                    HomeApps(homeApps(state.apps), now, onAllApps = onSeeApps, onRules = onRules)
+                    HomeApps(homeApps(state.apps), now, onRules = onRules) { app ->
+                        when {
+                            homeAppTimeUp(app, now) -> { timeFor = app; choosingTime = true }
+                            homeAppClosed(app, now) -> closedApp = app.packageName
+                            // An open app opens; its own rules still apply inside it.
+                            !openApp(context, app.packageName) -> onSeeApps()
+                        }
+                    }
                 }
 
                 // Message home and I need help (drawn only once the server side is live).
@@ -145,18 +165,13 @@ internal fun KidHome(
             }
         }
     }
-    if (choosingPicture) {
-        KidPictureSheet(
-            childId = child.childId,
-            current = character,
-            hasPhoto = photo != null,
-            onPick = { KidPicture.pick(context, child.childId, it); character = it },
-            onDismiss = { choosingPicture = false },
-        )
+    closedApp?.let { pkg ->
+        KidAppSheet(pkg, state.apps, onDismiss = { closedApp = null }, onUnknown = { closedApp = null; onSeeApps() })
     }
     if (choosingTime) {
         AskTimeSheet(
             apps = state.apps,
+            first = timeFor,
             onSend = { minutes, app ->
                 askVm.askMoreTime(minutes, app?.packageName.orEmpty(), app?.label.orEmpty())
                 choosingTime = false
@@ -164,6 +179,16 @@ internal fun KidHome(
             onDismiss = { choosingTime = false },
         )
     }
+}
+
+/** The minutes "Ask to stay up" asks for: the same as the closed-app screen. */
+private const val STAY_UP_MINUTES = 15
+
+/** Opens [packageName] as the phone's home screen would. False when it has nothing to open. */
+private fun openApp(context: Context, packageName: String): Boolean {
+    if (packageName.isBlank()) return false
+    val launch = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
+    return runCatching { context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 }
 
 /** A waiting ask: an amber light, what was asked and when, and "Cancel". */

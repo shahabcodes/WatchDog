@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.geofence
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -8,26 +7,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -42,10 +32,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
@@ -53,118 +43,76 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
-import com.shahaabapps.core.ui.theme.inkOn
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.feature.guide.FeatureGuides
-import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
-import java.time.LocalDate
 
-/** What the top of the map says: a quiet line over the headline (prototype "Move, turn and zoom" / "Leo is home"). */
-internal class MapTitle(val small: String, val headline: String)
+/**
+ * What the top of the map says: a quiet line over the headline (prototype "Move,
+ * turn and zoom" / "Leo is home"). [headline] is read while drawing, so a replay
+ * that moves it repaints the words alone.
+ */
+internal class MapTitle(val small: String, val headline: () -> String)
 
 /** Outlining an area: how many corners so far, and what Undo and Finish do. */
 internal class AreaDraft(val points: Int, val onUndo: () -> Unit, val onFinish: () -> Unit)
 
+/** Adding a place: what is being placed, and what the bar's search and x do. */
+internal class PlacingBar(
+    /** The outline so far, or null while dropping a pin. */
+    val area: AreaDraft?,
+    val near: Pair<Double, Double>?,
+    val onPickAddress: (AddressHit) -> Unit,
+    val onCancel: () -> Unit,
+)
+
 /**
- * The top of the map (prototype "Live" / "Replay the day"): on a fade of the page
- * colour, the headline with Live / Today and the guide under it, whose map this
- * is, then Today's day and time pickers or (live) the placing bar and how fresh
- * the location is. The [rail] of tools runs down the end edge beside it.
+ * The top of the map (prototype "Live" / "Replay the day"): the headline across
+ * the page on a fade of the page colour ([night]: of the dark map), and under it
+ * the [rail] of tools down the end edge with, beside it, [chips] (who else to
+ * show) and the bar shown while a place is being added.
  */
 @Composable
 internal fun MapTopControls(
     title: MapTitle,
-    /** The row that picks whose map this is (nothing for one child). */
-    whichChild: @Composable () -> Unit,
+    /** The map is drawn dark: the fade and the words follow it, as in the prototype's "Dark map". */
+    night: Boolean,
+    /** Under the headline: the other children and, in the replay, the way back to Live. */
+    chips: @Composable () -> Unit,
     /** Style, Places, Add and Fit, down the end edge. */
     rail: @Composable () -> Unit,
     showBack: Boolean,
     onBack: () -> Unit,
-    historyMode: Boolean,
-    onLive: () -> Unit,
-    onHistory: () -> Unit,
-    mode: DrawMode,
-    area: AreaDraft,
-    date: LocalDate,
-    fromMinute: Int,
-    toMinute: Int,
-    onPickDate: () -> Unit,
-    onPickFrom: () -> Unit,
-    onPickTo: () -> Unit,
-    placing: Boolean,
-    near: Pair<Double, Double>?,
-    onPickAddress: (AddressHit) -> Unit,
-    onCancelPlacing: () -> Unit,
-    locationAgeMs: Long?,
+    /** The bar for the place being added; null when none is. */
+    placing: PlacingBar?,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxWidth()) {
-        HeaderFade()
-        Row(modifier = Modifier.statusBarsPadding().fillMaxWidth().padding(top = 12.dp)) {
-            Column(
-                modifier = Modifier.weight(1f).padding(start = Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                MapHeadline(title)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    if (showBack) {
-                        Surface(shape = CircleShape, color = AppTheme.colors.card, shadowElevation = 4.dp) {
-                            IconButton(onClick = onBack) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = str(R.string.p_back),
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
-                        }
+        HeaderFade(night)
+        Column(modifier = Modifier.statusBarsPadding().fillMaxWidth().padding(top = 12.dp)) {
+            MapHeadline(title, night)
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.weight(1f).padding(start = 14.dp, top = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (placing != null) {
+                        PlacingBanner(area = placing.area, near = placing.near, onPick = placing.onPickAddress, onCancel = placing.onCancel)
                     }
-                    Box(Modifier.tourTarget("map.mode")) {
-                        ModeToggle(historyMode = historyMode, onLive = onLive, onHistory = onHistory)
-                    }
-                    Spacer(Modifier.weight(1f))
-                    ShowMeHowButton(if (historyMode) FeatureGuides.TODAY else FeatureGuides.MAP, onMap = true)
-                }
-                whichChild()
-                if (historyMode) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().tourTarget("today.pickers"),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    ) {
-                        SelectorPill(dateLabel(date), onPickDate, Modifier.weight(1f))
-                        SelectorPill(minuteLabel(fromMinute), onPickFrom, Modifier.weight(1f))
-                        SelectorPill(minuteLabel(toMinute), onPickTo, Modifier.weight(1f))
-                    }
-                } else {
-                    if (placing) {
-                        PlacingBanner(
-                            area = area.takeIf { mode != DrawMode.PIN },
-                            near = near,
-                            onPick = onPickAddress,
-                            onCancel = onCancelPlacing,
-                        )
-                    }
-                    if (locationAgeMs != null) {
-                        // An old fix is called out (amber) so it isn't mistaken for where they are now.
-                        Box(Modifier.tourTarget("map.fresh")) {
-                            if (locationAgeMs > OUTDATED_FIX_MS) {
-                                HintPill(text = freshnessLabel(locationAgeMs), color = AppTheme.colors.warn)
-                            } else {
-                                HintPill(text = freshnessLabel(locationAgeMs))
-                            }
-                        }
+                    Column(Modifier.padding(start = 4.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (showBack) MapChip(str(R.string.p_back), onBack, icon = OkIcons.Back)
+                        chips()
                     }
                 }
+                Box(Modifier.padding(start = Spacing.sm, end = 12.dp, top = 4.dp)) { rail() }
             }
-            Box(Modifier.padding(start = Spacing.sm, end = 12.dp)) { rail() }
         }
     }
 }
 
-/** The page colour fading out down the map, so the headline and the clock stay readable. */
+/** The page colour fading out down the map, so the headline stays readable. */
 @Composable
-private fun HeaderFade() {
-    val base = if (AppTheme.colors.dark) FADE_DARK else Color.White
+private fun HeaderFade(night: Boolean) {
+    val base = if (night) FADE_DARK else Color.White
     Box(
         Modifier
             .fillMaxWidth()
@@ -173,8 +121,8 @@ private fun HeaderFade() {
             .background(
                 Brush.verticalGradient(
                     0f to base,
-                    FADE_SOLID_UNTIL to base,
-                    FADE_THIN_AT to base.copy(alpha = FADE_THIN),
+                    (if (night) FADE_SOLID_UNTIL_DARK else FADE_SOLID_UNTIL) to base,
+                    FADE_THIN_AT to base.copy(alpha = if (night) FADE_THIN_DARK else FADE_THIN),
                     1f to base.copy(alpha = 0f),
                 ),
             ),
@@ -183,33 +131,80 @@ private fun HeaderFade() {
     Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(base))
 }
 
-private val HEADER_FADE = 132.dp
+private val HEADER_FADE = 108.dp
 private val FADE_DARK = Color(0xFF0E1730)
 private const val FADE_SOLID_UNTIL = 0.55f
+private const val FADE_SOLID_UNTIL_DARK = 0.5f
 private const val FADE_THIN_AT = 0.74f
 private const val FADE_THIN = 0.86f
+private const val FADE_THIN_DARK = 0.8f
 
-/** "Move, turn and zoom" over whose map it is, or the child and day over the day in a line. */
+/** The headline's ink on the light fade and on the dark one (prototype `.hd8`). */
+private val HEAD_INK = Color(0xFF14213D)
+private val HEAD_SMALL = Color(0xFF4C5D7A)
+private val HEAD_SMALL_NIGHT = Color(0xFFCFE0FD)
+
+/** "Move, turn and zoom" over where the child is, or the child and day over what they were doing. */
 @Composable
-private fun MapHeadline(title: MapTitle) {
-    Column(Modifier.padding(start = 6.dp).semantics(mergeDescendants = true) { heading() }) {
+private fun MapHeadline(title: MapTitle, night: Boolean) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).semantics(mergeDescendants = true) { heading() }) {
         Text(
             title.small,
             style = OkType.body.copy(fontSize = 15.5.sp, lineHeight = 20.sp),
-            color = AppTheme.colors.secondaryLabel,
+            color = if (night) HEAD_SMALL_NIGHT else HEAD_SMALL,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            title.headline,
-            style = OkType.pageTitle.copy(fontSize = 25.sp, lineHeight = 27.sp),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+            title.headline(),
+            style = OkType.pageTitle.copy(fontSize = 25.sp, lineHeight = 26.sp),
+            color = if (night) Color.White else HEAD_INK,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp),
         )
     }
 }
+
+/**
+ * A white chip on the map (prototype `.sib8.mp`): 44 dp tall, a child's face or
+ * an icon, then a word. Under the headline it shows another child or goes back.
+ */
+@Composable
+internal fun MapChip(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    faceKey: String? = null,
+    icon: ImageVector? = null,
+    onClickLabel: String? = null,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        modifier = modifier
+            .height(44.dp)
+            .pressBounce(interaction)
+            .softShadow(4.dp, CHIP_SHAPE)
+            .clip(CHIP_SHAPE)
+            .background(Color.White)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClickLabel = onClickLabel,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(start = if (faceKey != null) 5.dp else 12.dp, end = 14.dp),
+    ) {
+        if (faceKey != null) ChildFace(name = "", childKey = faceKey, size = 34.dp)
+        if (icon != null) Icon(icon, contentDescription = null, tint = HEAD_INK, modifier = Modifier.size(20.dp))
+        Text(text, style = OkType.label.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = HEAD_INK, maxLines = 1)
+    }
+}
+
+private val CHIP_SHAPE = RoundedCornerShape(17.dp)
 
 /** What the rail's buttons do. [fitDescription] says what Fit does here: fit the day, or find the child. */
 internal class MapRailTools(
@@ -219,13 +214,11 @@ internal class MapRailTools(
     val onPlaces: () -> Unit,
     val onAdd: () -> Unit,
     val onFit: () -> Unit,
-    val onRecenter: () -> Unit,
 )
 
 /**
  * The tools down the map's end edge (prototype: Style, Places, Add, Fit), each a
- * white square with its name under it. Today also keeps "Find", which goes back
- * to the child.
+ * white square with its name under it.
  */
 @Composable
 internal fun MapRail(historyMode: Boolean, tools: MapRailTools, modifier: Modifier = Modifier) {
@@ -241,99 +234,14 @@ internal fun MapRail(historyMode: Boolean, tools: MapRailTools, modifier: Modifi
         Box(Modifier.tourTarget("map.add")) {
             MapRoundButton(OkIcons.Plus, str(R.string.p_add_a_place), tools.onAdd, label = str(R.string.px_add))
         }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = if (historyMode) Modifier.tourTarget("today.fit") else Modifier,
-        ) {
+        Box(if (historyMode) Modifier.tourTarget("today.fit") else Modifier) {
             MapRoundButton(OkIcons.FullScreen, tools.fitDescription, tools.onFit, label = str(R.string.p_fit))
-            if (historyMode) {
-                MapRoundButton(Icons.Filled.MyLocation, str(R.string.p_recenter), tools.onRecenter, label = str(R.string.p_find))
-            }
         }
     }
 }
 
 /** The pin's red on the map's tools and beside the coordinates, as the prototype draws it. */
 internal val PIN_RED = Color(0xFFE8513B)
-
-/** Live / Today, as a two-part pill. */
-@Composable
-private fun ModeToggle(historyMode: Boolean, onLive: () -> Unit, onHistory: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = AppTheme.colors.card,
-        border = BorderStroke(1.dp, AppTheme.colors.cardBorder),
-        shadowElevation = 3.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            ModeSegment(str(R.string.p_live), !historyMode, onLive)
-            ModeSegment(str(R.string.p_today), historyMode, onHistory)
-        }
-    }
-}
-
-@Composable
-private fun ModeSegment(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) AppTheme.colors.accentFill else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-            color = if (selected) AppTheme.colors.onAccent else AppTheme.colors.secondaryLabel,
-        )
-    }
-}
-
-@Composable
-private fun HintPill(text: String, color: Color = Color.Black.copy(alpha = 0.55f)) {
-    Surface(shape = RoundedCornerShape(50), color = color) {
-        Text(
-            text = text,
-            // The default pill is translucent black: white. The amber one is light in
-            // dark mode, where white text on it was unreadable.
-            color = if (color.alpha < 1f) Color.White else inkOn(color),
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = 6.dp),
-        )
-    }
-}
-
-/** One of Today's pickers (the day, from, to): a small white button; the words may wrap, never cut. */
-@Composable
-private fun SelectorPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .softShadow(4.dp, PILL_SHAPE)
-            .clip(PILL_SHAPE)
-            .background(AppTheme.colors.card)
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 44.dp)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-    ) {
-        Text(
-            text,
-            style = OkType.label.copy(fontSize = 14.sp, lineHeight = 17.sp),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-private val PILL_SHAPE = RoundedCornerShape(16.dp)
 
 /**
  * A tool on the map: a white rounded square with its icon and, under it, its
@@ -365,12 +273,12 @@ internal fun MapRoundButton(
             Text(
                 label,
                 style = OkType.label.copy(fontSize = 14.5.sp, lineHeight = 19.sp),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = HEAD_INK,
                 maxLines = 1,
                 modifier = Modifier
                     .padding(top = 4.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(AppTheme.colors.card.copy(alpha = LABEL_PLATE))
+                    .background(Color.White.copy(alpha = LABEL_PLATE))
                     .padding(horizontal = 7.dp, vertical = 1.dp)
                     .clearAndSetSemantics { },
             )

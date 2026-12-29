@@ -18,13 +18,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,6 +43,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,6 +55,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.pressBounce
@@ -77,15 +84,31 @@ internal class MenuEntry(
 /**
  * The one way to get around: a pill at the bottom of every main page. It opens
  * the menu and, while that is open, closes it. [waiting] is how many asks wait
- * for an answer.
+ * for an answer. The page fades into its own colour ([page]) behind the pill,
+ * so words scrolling under it do not show right behind it.
  */
 @Composable
-internal fun MenuPill(open: Boolean, waiting: Int, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MenuPill(open: Boolean, waiting: Int, onToggle: () -> Unit, modifier: Modifier = Modifier, page: Color = Color.Unspecified) {
     val interaction = remember { MutableInteractionSource() }
     // Dark on a light page, light on a dark one, so it stands off both.
     val fill = MaterialTheme.colorScheme.onBackground
     val ink = MaterialTheme.colorScheme.background
-    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 10.dp, top = 6.dp), contentAlignment = Alignment.Center) {
+    val bars = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val fade = Modifier.drawBehind {
+        // Under the open menu the page is dimmed instead.
+        if (open || page == Color.Unspecified) return@drawBehind
+        val top = size.height - FADE_HEIGHT.toPx()
+        drawRect(
+            Brush.verticalGradient(0f to Color.Transparent, FADE_FULL_AT to page, startY = top, endY = size.height),
+            topLeft = Offset(0f, top),
+            size = Size(size.width, FADE_HEIGHT.toPx()),
+        )
+    }
+    Box(
+        // 24 dp from the bottom of the screen, and never closer than 10 dp to the phone's own navigation bar.
+        modifier.fillMaxWidth().then(fade).padding(bottom = maxOf(PILL_FROM_BOTTOM, bars + 10.dp), top = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         Box {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -162,7 +185,11 @@ internal fun BoxScope.MenuCard(
         open,
         enter = fadeIn(tween(FADE_MS)) + if (still) fadeIn() else scaleIn(tween(GROW_MS), initialScale = SMALL, transformOrigin = origin),
         exit = fadeOut(tween(FADE_MS)) + if (still) fadeOut() else scaleOut(tween(FADE_MS), targetScale = SMALL, transformOrigin = origin),
-        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp).padding(bottom = LocalBottomBarInset.current + 8.dp),
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(horizontal = 16.dp)
+            // Before the pill is measured the inset is 0: never a negative padding.
+            .padding(bottom = (LocalBottomBarInset.current - MENU_CLEAR + 8.dp).coerceAtLeast(0.dp)),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(9.dp),
@@ -293,6 +320,9 @@ private val TILE_GREEN = Color(0xFFDBF6EC)
 private val TILE_YELLOW = Color(0xFFFFF0CC)
 private val BADGE = Color(0xFFE8513B)
 private val TILE_SECOND = Color(0xFF46526B)
+private val FADE_HEIGHT = 112.dp
+private val PILL_FROM_BOTTOM = 24.dp
+private const val FADE_FULL_AT = 0.62f
 private const val MAX_COUNT = 9
 private const val FADE_MS = 160
 private const val GROW_MS = 240

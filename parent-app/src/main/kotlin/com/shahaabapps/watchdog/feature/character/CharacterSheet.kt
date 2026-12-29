@@ -54,7 +54,7 @@ fun CharacterSheet(
     OkSheet(str(R.string.p_x_s_picture, childName), onDismiss) {
         CharacterStage(current, childColorOf(childKey))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp).selectableGroup()) {
-            ChildCharacter.entries.chunked(PER_ROW).forEach { row ->
+            ChildCharacter.entries.chunked(CHARACTERS_PER_ROW).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { character ->
                         val label = str(R.string.p_character_x, character.ordinal + 1)
@@ -80,7 +80,7 @@ fun CharacterSheet(
 
 /** The chosen character, large, on the child's own colour with two pale rings behind. */
 @Composable
-private fun CharacterStage(character: ChildCharacter, color: ChildColor) {
+internal fun CharacterStage(character: ChildCharacter, color: ChildColor) {
     Box(
         contentAlignment = Alignment.BottomCenter,
         modifier = Modifier
@@ -103,7 +103,7 @@ private fun CharacterStage(character: ChildCharacter, color: ChildColor) {
 
 /** One character to choose: a white tile with a thin edge; the chosen one is pale blue with a blue edge. */
 @Composable
-private fun CharacterTile(character: ChildCharacter, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun CharacterTile(character: ChildCharacter, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val edge = if (selected) {
         Modifier.border(3.dp, AppTheme.colors.accent, TILE)
     } else {
@@ -128,7 +128,7 @@ private fun CharacterTile(character: ChildCharacter, selected: Boolean, onClick:
     }
 }
 
-private const val PER_ROW = 4
+internal const val CHARACTERS_PER_ROW = 4
 private val TILE = RoundedCornerShape(22.dp)
 private const val TILE_ASPECT = 1f / 1.02f
 private val STAGE_HEIGHT = 236.dp

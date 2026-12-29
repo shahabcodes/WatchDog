@@ -6,11 +6,14 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.R
 
@@ -118,3 +121,12 @@ object OkType {
     val label = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 20.sp)
     val small = TextStyle(fontFamily = FigtreeFamily, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 18.sp)
 }
+
+/**
+ * This style with the design's letter spacing, [em] of the type size (titles are
+ * drawn a little tighter). Left alone in a right-to-left language: tightening
+ * pulls joined Arabic letters apart.
+ */
+@Composable
+fun TextStyle.tracked(em: Float): TextStyle =
+    if (LocalLayoutDirection.current == LayoutDirection.Rtl) this else copy(letterSpacing = em.em)

@@ -64,8 +64,17 @@ import com.shahaabapps.watchdog.feature.focus.RulesSubPage
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 
-/** One part of Protection, shown alone in its own sheet or page. Without a part, a sheet shows all of it (the guide walks through that). */
-internal enum class ProtectionPart { Keep, Pin, NewApps, Popups, Alerts }
+/**
+ * One part of Protection, shown alone in its own sheet or page. Without a part,
+ * a sheet shows all of it (the guide walks through that). The PIN sheet has a
+ * Save button; the two choices and the alerts save each tap at once.
+ */
+internal enum class ProtectionPart {
+    Pin, NewApps, Popups, Alerts;
+
+    /** True for a part with no draft: a tap is sent as it is made. */
+    val atOnce: Boolean get() = this != Pin
+}
 
 /** Everything Save sends, changed or not. [newPin] is null to keep the PIN there is. */
 internal typealias ProtectionSave = (
@@ -156,7 +165,8 @@ internal fun ProtectionEditorSheet(
 
 /**
  * "Tell me when" as a page with a back arrow: the six alerts of the Protection
- * editor, saved by the same Save, with the same question before changes are dropped.
+ * editor. Each switch is sent as it is turned, by the same save as the sheet's,
+ * so there is nothing to keep or drop on the way out.
  */
 @Composable
 internal fun ProtectionAlertsPage(
@@ -166,10 +176,7 @@ internal fun ProtectionAlertsPage(
     onClose: () -> Unit,
     onSave: ProtectionSave,
 ) {
-    var dirty by remember { mutableStateOf(false) }
-    var askDiscard by remember { mutableStateOf(false) }
-    if (askDiscard) DiscardProtection(onDiscard = { askDiscard = false; dirty = false; onClose() }, onKeep = { askDiscard = false })
-    RulesSubPage(title = str(R.string.find_tell_me_when), onBack = { if (dirty) askDiscard = true else onClose() }) {
+    RulesSubPage(title = str(R.string.find_tell_me_when), onBack = onClose) {
         // Not read yet: no switch is drawn, so none is shown off before its time.
         if (initial == null || initialAlerts == null) {
             LoadingView(label = str(R.string.p_loading_the_settings))
@@ -180,13 +187,7 @@ internal fun ProtectionAlertsPage(
             style = OkType.body,
             color = AppTheme.colors.secondaryLabel,
         )
-        ProtectionEditor(
-            part = ProtectionPart.Alerts,
-            initialAlerts = initialAlerts,
-            initial = initial,
-            onDirtyChange = { dirty = it },
-            onSave = onSave,
-        )
+        ProtectionEditor(part = ProtectionPart.Alerts, initialAlerts = initialAlerts, initial = initial, onSave = onSave)
     }
 }
 
@@ -230,10 +231,15 @@ private fun ColumnScope.ProtectionEditor(
     /** Installs from outside the Play Store (its own screen), offered with the new-apps choice. */
     onOpenInstallGuard: (() -> Unit)? = null,
 ) {
-    var blocked by remember { mutableStateOf(initial.uninstallBlocked) }
+    // The PIN sheet is for a PIN that will be needed: it opens with the switch on,
+    // from "Change the PIN" and from turning the switch on with no PIN set yet.
+    val startBlocked = initial.uninstallBlocked || part == ProtectionPart.Pin
+    var blocked by remember { mutableStateOf(startBlocked) }
     var lockSettings by remember { mutableStateOf(initial.lockSettings) }
     var alerts by remember { mutableStateOf(initialAlerts) }
     var pin by remember { mutableStateOf("") }
+    // Typed a second time, so a slip of the finger is not saved as a PIN nobody knows.
+    var pinAgain by remember { mutableStateOf("") }
     var blockNewApps by remember { mutableStateOf(initial.blockNewApps) }
     var newAppsBlocked by remember { mutableStateOf(initial.newAppsBlocked) }
     var multiWindowBlock by remember { mutableStateOf(initial.multiWindowBlock) }
@@ -246,18 +252,25 @@ private fun ColumnScope.ProtectionEditor(
     val pinValid = pin.length in PIN_MIN_LEN..PIN_MAX_LEN && pin.all { it.isDigit() }
     // Save is allowed if protection is off, or a valid PIN is already kept, or a
     // valid new PIN has been entered.
-    val canSave = !blocked || (!resetting && hasExistingPin) || (resetting && pinValid)
-    val dirty = blocked != initial.uninstallBlocked || lockSettings != initial.lockSettings ||
-        alerts != initialAlerts || pin.isNotEmpty() || blockNewApps != initial.blockNewApps ||
+    val canSave = !blocked || (!resetting && hasExistingPin) || (resetting && pinValid && pin == pinAgain)
+    val atOnce = part?.atOnce == true
+    val dirty = blocked != startBlocked || lockSettings != initial.lockSettings ||
+        alerts != initialAlerts || pin.isNotEmpty() || pinAgain.isNotEmpty() || blockNewApps != initial.blockNewApps ||
         newAppsBlocked != initial.newAppsBlocked || multiWindowBlock != initial.multiWindowBlock
-    LaunchedEffect(dirty) { onDirtyChange(dirty) }
+    // A part that saves each tap has no draft, so nothing to ask about on the way out.
+    LaunchedEffect(dirty, atOnce) { onDirtyChange(dirty && !atOnce) }
+    // On the alerts page the switches follow what is really saved: if a save did not go through, the switch goes back.
+    if (part == ProtectionPart.Alerts) LaunchedEffect(initialAlerts) { alerts = initialAlerts }
+    // One tap of a part that saves at once: only that part changes; the rest, and the PIN, stay as they are saved.
+    val saveNow: (Boolean, Boolean, MultiWindowBlock, AlertSettings) -> Unit = { block, closed, windows, tell ->
+        onSave(initial.uninstallBlocked, block, closed, initial.lockSettings, windows, null, tell)
+    }
     val all = part == null
-    val keep = all || part == ProtectionPart.Keep
     // The PIN is typed in its own sheet, or under the switch that needs it.
-    val showPin = part == ProtectionPart.Pin || (keep && blocked && resetting)
+    val showPin = part == ProtectionPart.Pin || (all && blocked && resetting)
 
     PartHeading(part)
-    if (keep) {
+    if (all) {
         KeepRows(blocked, lockSettings, onBlocked = { blocked = it }, onLock = { lockSettings = it }) {
             if (blocked && !resetting) {
                 // A PIN is already set — offer to change it rather than revealing it.
@@ -267,13 +280,14 @@ private fun ColumnScope.ProtectionEditor(
                     hue = HueBlue,
                     title = str(R.string.px_change_the_pin),
                     subtitle = str(R.string.px_x_to_x_digits, PIN_MIN_LEN, PIN_MAX_LEN),
-                    onClick = { resetting = true; pin = "" },
+                    onClick = { resetting = true; pin = ""; pinAgain = "" },
                 )
             }
         }
     }
     if (showPin) {
-        PinField(pin, pinValid) { if (it.length <= PIN_MAX_LEN && it.all { c -> c.isDigit() }) pin = it }
+        val digits: (String) -> Boolean = { it.length <= PIN_MAX_LEN && it.all { c -> c.isDigit() } }
+        PinFields(pin, pinAgain, pinValid, onPin = { if (digits(it)) pin = it }, onAgain = { if (digits(it)) pinAgain = it })
         // In the PIN sheet, closing the sheet is what keeps the PIN there is.
         if (hasExistingPin && part != ProtectionPart.Pin) {
             Text(
@@ -281,7 +295,7 @@ private fun ColumnScope.ProtectionEditor(
                 style = OkType.label,
                 color = AppTheme.colors.accent,
                 modifier = Modifier
-                    .clickable(role = Role.Button) { resetting = false; pin = "" }
+                    .clickable(role = Role.Button) { resetting = false; pin = ""; pinAgain = "" }
                     .heightIn(min = 48.dp)
                     .padding(vertical = 12.dp),
             )
@@ -292,7 +306,11 @@ private fun ColumnScope.ProtectionEditor(
         NewAppsPicker(
             blockNewApps = blockNewApps,
             newAppsBlocked = newAppsBlocked,
-            onChoose = { block, closed -> blockNewApps = block; if (block) newAppsBlocked = closed },
+            onChoose = { block, closed ->
+                blockNewApps = block
+                if (block) newAppsBlocked = closed
+                if (atOnce) saveNow(block, if (block) closed else initial.newAppsBlocked, initial.multiWindowBlock, initialAlerts)
+            },
             // One place for new apps in the full sheet; on Rules it is a row of its own.
             onOpenInstallGuard = onOpenInstallGuard.takeIf { all },
             modifier = Modifier.tourTarget("prot.newApps"),
@@ -300,13 +318,22 @@ private fun ColumnScope.ProtectionEditor(
     }
     if (all || part == ProtectionPart.Popups) {
         if (all) SheetPartLabel(str(R.string.px_pop_ups_and_split_screen))
-        MultiWindowBlockPicker(multiWindowBlock, Modifier.tourTarget("prot.popups")) { multiWindowBlock = it }
+        MultiWindowBlockPicker(multiWindowBlock, Modifier.tourTarget("prot.popups")) {
+            multiWindowBlock = it
+            if (atOnce) saveNow(initial.blockNewApps, initial.newAppsBlocked, it, initialAlerts)
+        }
     }
     if (all || part == ProtectionPart.Alerts) {
         if (all) SheetPartLabel(str(R.string.find_tell_me_when))
-        AlertSwitches(alerts, Modifier.tourTarget("prot.alerts")) { alerts = it }
+        AlertSwitches(alerts, Modifier.tourTarget("prot.alerts")) {
+            alerts = it
+            if (atOnce) saveNow(initial.blockNewApps, initial.newAppsBlocked, initial.multiWindowBlock, it)
+        }
     }
-    if (!canSave) {
+    // Nothing more to send: every tap of this part was saved as it was made.
+    if (atOnce) return
+    // The PIN itself is missing or too short; two PINs that differ are named under the second field.
+    if (!canSave && !pinValid) {
         Text(
             str(R.string.p_set_a_removal_pin_of_x_to_x_digits, PIN_MIN_LEN, PIN_MAX_LEN),
             color = AppTheme.colors.destructive,
@@ -316,6 +343,8 @@ private fun ColumnScope.ProtectionEditor(
     CupertinoPrimaryButton(
         text = str(if (part == ProtectionPart.Pin) R.string.px_save_the_pin else R.string.p_save),
         enabled = canSave,
+        // The plain button of sheets: 54 tall.
+        big = false,
         modifier = Modifier.tourTarget("prot.save"),
         onClick = {
             // Only send a new PIN when the parent actually entered one; otherwise
@@ -331,7 +360,6 @@ private fun ColumnScope.ProtectionEditor(
 private fun PartHeading(part: ProtectionPart?) {
     val title = when (part) {
         null -> str(R.string.p_protection)
-        ProtectionPart.Keep -> str(R.string.px_keep_the_app_on_their_phone)
         ProtectionPart.Pin -> str(R.string.px_set_a_grown_up_pin)
         ProtectionPart.NewApps -> str(R.string.px_when_a_new_app_is_installed)
         ProtectionPart.Popups -> str(R.string.px_pop_ups_and_split_screen)
@@ -355,29 +383,43 @@ private fun PartHeading(part: ProtectionPart?) {
     }
 }
 
-/** The new PIN: its name, the masked field, and what is wrong with it while it is too short. */
+/** The new PIN, typed twice: each masked field under its name, and what is wrong while it is too short or the two differ. */
 @Composable
-private fun PinField(pin: String, valid: Boolean, onChange: (String) -> Unit) {
+private fun PinFields(pin: String, again: String, valid: Boolean, onPin: (String) -> Unit, onAgain: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        PinField(str(R.string.px_pin), pin, str(R.string.px_at_least_x_digits, PIN_MIN_LEN), onPin) {
+            if (pin.isNotEmpty() && !valid) PinProblem(str(R.string.p_enter_x_to_x_digits, PIN_MIN_LEN, PIN_MAX_LEN))
+        }
+        PinField(str(R.string.py_rules_pin_again), again, "", onAgain) {
+            // Said once the second one is as long as the first, or longer: not at every digit on the way.
+            val differs = again.isNotEmpty() && again.length >= pin.length && again != pin
+            if (differs) PinProblem(str(R.string.py_rules_the_two_pins_are_not_the_same))
+        }
+    }
+}
+
+/** One masked field under its name, with what is wrong with it below. */
+@Composable
+private fun PinField(name: String, value: String, placeholder: String, onChange: (String) -> Unit, problem: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(
-            str(R.string.px_pin),
+            name,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface,
         )
         CupertinoTextField(
-            value = pin,
+            value = value,
             onValueChange = onChange,
-            placeholder = str(R.string.px_at_least_x_digits, PIN_MIN_LEN),
+            placeholder = placeholder,
             keyboardType = KeyboardType.NumberPassword,
             // Masked: a child looking at this phone mustn't read the PIN.
             isPassword = true,
         )
-        if (pin.isNotEmpty() && !valid) {
-            Text(
-                str(R.string.p_enter_x_to_x_digits, PIN_MIN_LEN, PIN_MAX_LEN),
-                color = AppTheme.colors.destructive,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
+        problem()
     }
+}
+
+@Composable
+private fun PinProblem(words: String) {
+    Text(words, color = AppTheme.colors.destructive, style = MaterialTheme.typography.bodySmall)
 }

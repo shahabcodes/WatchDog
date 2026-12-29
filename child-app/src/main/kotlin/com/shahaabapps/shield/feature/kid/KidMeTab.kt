@@ -23,9 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,14 +52,19 @@ private val NAVY: Color @Composable get() = kidColors.ink
 private val MUTED: Color @Composable get() = kidColors.muted
 
 @Composable
-internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> Unit, onSetup: () -> Unit) {
+internal fun KidMe(
+    child: ChildAccount,
+    onSettings: () -> Unit,
+    onRules: () -> Unit,
+    onSetup: () -> Unit,
+    onPicture: () -> Unit,
+) {
     val setup = rememberSetupStatus()
     val stepsLeft = rememberSetupStepsLeft()
     // Either check finding a step off is enough to warn.
     val unfinished = !setup.complete || (stepsLeft ?: 0) > 0
     val context = LocalContext.current
-    var character by remember { mutableStateOf(KidPicture.character(context, child.childId)) }
-    var choosingPicture by remember { mutableStateOf(false) }
+    val character = remember { KidPicture.character(context, child.childId) }
     val photo by hiltViewModel<KidPhotoViewModel>().photo.collectAsStateWithLifecycle()
     Column(
         modifier = Modifier
@@ -76,7 +79,7 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
         MeCard(
             name = child.profile.name.ifBlank { str(R.string.k_me) },
             look = KidLook(child.childId, character, photo),
-            onPicture = { choosingPicture = true },
+            onPicture = onPicture,
         )
         SupervisedByCard(linkedParentIds = child.linkedParents)
         Text(
@@ -103,7 +106,7 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
             }
             Text(str(R.string.kz_screenshot_shows), color = MUTED, fontSize = 15.sp, lineHeight = 20.sp)
         }
-        // Setup, the rules and Settings. Unfinished setup shows in the warning colour.
+        // Setup, the rules and Settings.
         val setupLine = when {
             stepsLeft == null -> null
             stepsLeft == 1 -> str(R.string.kp_setup_step_left)
@@ -112,29 +115,14 @@ internal fun KidMe(child: ChildAccount, onSettings: () -> Unit, onRules: () -> U
             unfinished -> null
             else -> str(R.string.kq_all_on)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
-            val half = Modifier.weight(1f)
-            if (unfinished) {
-                KidLeaf(OkIcons.Alert, KidHues.Coral, str(R.string.kp_setup), setupLine, onSetup, half)
-            } else {
-                KidLeaf(OkIcons.Shield, KidHues.Green, str(R.string.kp_setup), setupLine, onSetup, half)
-            }
-            KidLeaf(OkIcons.Rules, KidHues.Blue, str(R.string.k_all_my_rules), str(R.string.kz_set_for_this_phone), onRules, half)
+        KidLeafPair {
+            KidLeaf(OkIcons.Shield, KidHues.Green, str(R.string.kp_setup), setupLine, onSetup, it)
+            KidLeaf(OkIcons.Rules, KidHues.Blue, str(R.string.k_all_my_rules), str(R.string.kz_set_for_this_phone), onRules, it)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
-            val half = Modifier.weight(1f)
-            KidLeaf(OkIcons.Settings, KidHues.Neutral, str(R.string.k_settings), str(R.string.kz_look_secure_code), onSettings, half)
-            Box(half)
+        KidLeafPair {
+            KidLeaf(OkIcons.Settings, KidHues.Neutral, str(R.string.k_settings), str(R.string.kz_look_secure_code), onSettings, it)
+            Box(it)
         }
-    }
-    if (choosingPicture) {
-        KidPictureSheet(
-            childId = child.childId,
-            current = character,
-            hasPhoto = photo != null,
-            onPick = { KidPicture.pick(context, child.childId, it); character = it },
-            onDismiss = { choosingPicture = false },
-        )
     }
 }
 

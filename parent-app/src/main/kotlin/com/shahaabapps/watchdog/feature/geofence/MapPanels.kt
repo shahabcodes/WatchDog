@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.geofence
 
-import android.graphics.PointF
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,11 +20,9 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.ui.IconEmpty
-import com.shahaabapps.watchdog.util.OpenFreeMapController
 import kotlinx.coroutines.delay
-import org.maplibre.android.camera.CameraUpdateFactory
 
-// Panels over the map: the waiting-for-a-fix card, and framing above a sheet.
+// Panels over the map: the waiting-for-a-fix card.
 
 /**
  * No location yet: a card over the map, once [show] has held for a moment, so it
@@ -50,30 +47,4 @@ internal fun WaitingForFixCard(show: Boolean, modifier: Modifier = Modifier) {
             )
         }
     }
-}
-
-/** Where [showAboveSheet] puts the point: this far down the map view. */
-private const val ABOVE_SHEET_FRACTION = 0.25f
-private const val ABOVE_SHEET_ANIMATION_MS = 500
-
-/**
- * Moves the camera so [lat]/[lng] sits in the upper part of the screen, above a
- * half-height sheet, keeping the zoom.
- */
-internal fun showAboveSheet(controller: OpenFreeMapController, lat: Double, lng: Double) {
-    val map = controller.map ?: return
-    val point = controller.toScreen(lat, lng) ?: return
-    // The camera target projects to the middle of the map view, giving its size.
-    val target0 = map.cameraPosition.target ?: return
-    val mid = controller.toScreen(target0.latitude, target0.longitude) ?: return
-    val height = mid.y * 2f
-    if (height <= 0f) return
-    // Shift the camera so the point lands a quarter of the way down, horizontally centered.
-    val target = map.projection.fromScreenLocation(
-        PointF(point.x, mid.y + (point.y - height * ABOVE_SHEET_FRACTION)),
-    )
-    map.animateCamera(
-        CameraUpdateFactory.newLatLng(target),
-        ABOVE_SHEET_ANIMATION_MS,
-    )
 }

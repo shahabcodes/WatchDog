@@ -25,7 +25,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
@@ -36,7 +38,6 @@ import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.home.duration
 import com.shahaabapps.watchdog.feature.home.timeLeft
@@ -82,10 +83,10 @@ fun DeviceSwitch(modifier: Modifier = Modifier) {
     if (state.devices.size < 2) return
     val scrolls = state.devices.size > 2
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(AppTheme.colors.soft)
             .then(if (scrolls) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
             .padding(5.dp)
@@ -94,31 +95,32 @@ fun DeviceSwitch(modifier: Modifier = Modifier) {
     ) {
         state.devices.forEach { device ->
             val selected = device.id == state.selectedId
-            val shape = RoundedCornerShape(17.dp)
+            val shape = RoundedCornerShape(19.dp)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = (if (scrolls) Modifier.widthIn(min = 150.dp) else Modifier.weight(1f))
-                    .heightIn(min = 54.dp)
+                    .heightIn(min = 58.dp)
                     .then(if (selected) Modifier.softShadow(4.dp, shape) else Modifier)
                     .clip(shape)
                     .background(if (selected) AppTheme.colors.card else AppTheme.colors.soft)
                     .selectable(selected = selected, role = Role.Tab) { if (!selected) state.onSelect(device.id) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
             ) {
                 Icon(
                     OkIcons.Phone,
                     contentDescription = null,
-                    tint = if (selected) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
-                    modifier = Modifier.size(22.dp),
+                    tint = if (selected) MaterialTheme.colorScheme.onSurface else AppTheme.colors.secondaryLabel,
+                    modifier = Modifier.size(26.dp),
                 )
-                Column(Modifier.padding(start = 9.dp)) {
+                Column(Modifier.padding(start = 10.dp)) {
                     Text(
                         device.label,
-                        style = OkType.label.copy(fontWeight = OkWeight.Title),
+                        style = OkType.label.copy(fontSize = 16.5.sp),
                         color = if (selected) MaterialTheme.colorScheme.onSurface else AppTheme.colors.secondaryLabel,
                     )
                     if (device.line.isNotEmpty()) {
-                        Text(device.line, style = OkType.small, color = AppTheme.colors.secondaryLabel, maxLines = 1)
+                        val line = OkType.small.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Normal)
+                        Text(device.line, style = line, color = AppTheme.colors.secondaryLabel, maxLines = 1)
                     }
                 }
             }

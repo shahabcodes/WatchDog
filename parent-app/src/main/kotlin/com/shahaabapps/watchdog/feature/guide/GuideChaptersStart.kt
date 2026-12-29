@@ -64,8 +64,8 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "signs you in, so there is no button to tap. Lost your authenticator? Tap \"Use a backup " +
                 "code\", type one of your ten codes and tap \"Sign in\". This turns two-step sign-in off " +
                 "so you can set it up again."),
-            step("Forgot your password?", "On Sign in, tap \"Forgot password?\", then \"Send reset " +
-                "link\". \"Check your inbox\" confirms the email was sent, with \"Open email\" and " +
+            step("Forgot your password?", "On Sign in, type your email and tap \"Forgot password?\". " +
+                "\"Check your inbox\" confirms the email was sent, with \"Open email\" and " +
                 "\"Send it again\"."),
         ),
         tip = "No verification email is sent at sign-up. The first time you pair a child, Okiddo asks you to verify your email and " +
@@ -163,7 +163,7 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Ring", "Tap \"Ring\", pick a ready message or write your own if you like, then tap " +
                 "\"Ring {child}\". Their phone plays a loud alarm, even on silent, and shows your " +
                 "message."),
-            step("What they see", "Your child sees \"Your family is looking for you\" with \"I'm okay, stop ringing\" and \"Snooze 5 " +
+            step("What they see", "Your child sees \"Your family is ringing you\" with \"I'm okay, stop ringing\" and \"Snooze 5 " +
                 "minutes\". The volume or power button also stops it."),
             step("Places", "On a child's page, tap \"Places\" to open the Map for them. It doesn't ask the phone for a new location."),
             step("Refresh", "Swipe down on Home to ask for a fresh, precise location. The spinner stops after about a " +
@@ -242,7 +242,7 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "when {child} leaves\", then tap \"Save place\"."),
             step("Draw an area", "Tap \"Add\" → \"Draw an area instead\", then tap at least 3 points " +
                 "around the edge. \"Undo\" takes the last point back. Tap \"Finish\", name the area, and " +
-                "tap \"Save area\"."),
+                "tap \"Save\"."),
             step("Manage places", "Tap the \"Places\" button to open the list. Tap a place to fly to it, " +
                 "or tap ⋮ for \"Edit\" or \"Delete\". \"Latest arrivals\" lists the latest arrivals and " +
                 "departures."),

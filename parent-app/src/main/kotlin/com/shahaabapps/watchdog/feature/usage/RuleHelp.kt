@@ -13,11 +13,11 @@ internal enum class RuleHelp(val title: String) {
     ACCESS(str(R.string.p_open)),
     SCREENSHOTS(str(R.string.p_screenshots)),
     LIMIT(str(R.string.p_time_a_day)),
-    TIMES(str(R.string.p_times)),
-    FLOATING(str(R.string.p_no_floating_player)),
-    PRIVATE(str(R.string.p_private_browsing)),
+    TIMES(str(R.string.py_hours)),
+    FLOATING(str(R.string.py_no_floating_video)),
+    PRIVATE(str(R.string.py_no_private_tabs)),
     PICTURES(str(R.string.p_check_pictures)),
-    REMOVE(str(R.string.p_remove_rule)),
+    REMOVE(str(R.string.py_remove_every_rule_for_this_app)),
 }
 
 /** The one short line under a box's title. */

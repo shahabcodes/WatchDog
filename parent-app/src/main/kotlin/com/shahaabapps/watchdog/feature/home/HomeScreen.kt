@@ -70,6 +70,7 @@ import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.MapStyleViewModel
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -92,6 +93,8 @@ data class HomeKid(
 class HomeActions(
     /** A child's own page, by their phone. */
     val openChild: (phoneId: String) -> Unit,
+    /** A child's Apps, by their phone: where a time limit is set. */
+    val openApps: (phoneId: String) -> Unit,
     val openMap: () -> Unit,
     /** The Inbox on one ask, with the answer already chosen. */
     val answerAsk: (phoneId: String, requestId: String, allow: Boolean) -> Unit,
@@ -143,7 +146,14 @@ fun HomeScreen(
     // A position from last time shows at once, with a note until the latest arrives.
     val catchingUp = kids.any { live[it.key]?.remembered == true }
     val openKid: (String) -> Unit = { key -> kids.firstOrNull { it.key == key }?.let { actions.openChild(it.phoneId) } }
-    val top = mapHeight(LocalConfiguration.current.screenHeightDp.dp)
+    // The same three reasons HomeNotice draws a card for.
+    val notice = kids.any { live[it.key]?.asks.orEmpty().isNotEmpty() } || firstGap(kids, live) != null ||
+        !remember { AppGuidePrefs(context) }.walkthroughSeen
+    val top = mapHeight(LocalConfiguration.current.screenHeightDp.dp, kids.size, notice)
+    // When the oldest remembered position was taken, if that was today.
+    val rememberedAt = kids.mapNotNull { kid -> live[kid.key]?.takeIf { it.remembered }?.location?.timestampMillis }
+        .filter { it > 0 }
+        .minOrNull()
 
     PullToRefreshBox(isRefreshing = locating, onRefresh = viewModel::locate, modifier = modifier.fillMaxSize()) {
         Column(
@@ -156,7 +166,7 @@ fun HomeScreen(
                 Box(Modifier.tourTarget("fam.map")) { HomeMap(onMap, kids.size, mapStyle, top + SHEET_OVERLAP, actions.openMap, openKid) }
                 HomeTop(greeting(LocalTime.now().hour, parentName), headline(whereabouts), actions)
                 if (catchingUp) {
-                    CatchingUpNote(Modifier.align(Alignment.BottomCenter).padding(bottom = SHEET_OVERLAP + 30.dp))
+                    CatchingUpNote(rememberedAt, Modifier.align(Alignment.BottomCenter).padding(bottom = SHEET_OVERLAP + 30.dp))
                 }
             }
             // The sheet of cards rises over the bottom of the map.
@@ -169,7 +179,7 @@ fun HomeScreen(
                     .clip(SHEET_SHAPE)
                     .background(AppTheme.colors.card)
                     .padding(horizontal = 16.dp)
-                    .padding(top = 9.dp, bottom = LocalBottomBarInset.current + 12.dp),
+                    .padding(top = 9.dp, bottom = LocalBottomBarInset.current + 26.dp),
             ) {
                 Box(
                     Modifier
@@ -200,6 +210,10 @@ fun HomeScreen(
             kids = kids,
             live = live,
             onDismiss = { sheet = HomeSheet.NONE },
+            onSetLimit = { phone ->
+                sheet = HomeSheet.NONE
+                actions.openApps(phone)
+            },
             onGive = { keys, only, apps, minutes ->
                 sheet = HomeSheet.NONE
                 val name = whoLabel(keys, kids).replaceFirstChar { it.uppercase() }
@@ -296,8 +310,15 @@ private fun HelpButton(description: String, onClick: () -> Unit) {
     }
 }
 
+/** "From 6:02 PM. Getting the latest": the positions shown are from [atMillis]; without a time today, "From last time". */
 @Composable
-private fun CatchingUpNote(modifier: Modifier = Modifier) {
+private fun CatchingUpNote(atMillis: Long?, modifier: Modifier = Modifier) {
+    val at = atMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()) }?.takeIf { it.toLocalDate() == LocalDate.now() }
+    val words = if (at == null) {
+        str(R.string.p_from_last_time_getting_the_latest)
+    } else {
+        str(R.string.py_from_x_getting_the_latest, clock(at.hour * MINUTES_PER_HOUR + at.minute))
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -310,7 +331,7 @@ private fun CatchingUpNote(modifier: Modifier = Modifier) {
         // A small blue square on its corner: the mark of something still arriving.
         Box(Modifier.padding(3.dp).size(18.dp).rotate(NOTE_MARK_TURN).clip(RoundedCornerShape(3.dp)).background(NOTE_MARK))
         Text(
-            str(R.string.p_from_last_time_getting_the_latest),
+            words,
             style = OkType.small.copy(fontSize = 14.5.sp),
             color = Color.White,
         )

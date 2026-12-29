@@ -53,7 +53,10 @@ private const val STOP_PIN_ALPHA = 0.95f
 private const val STOP_PIN_SCALE = 0.85f
 
 /** The playback dot, as a share of the child's pin size. */
-private const val PLAYBACK_DOT_SCALE = 0.5f
+private const val PLAYBACK_DOT_SCALE = 0.42f
+
+/** The child's face at the replayed moment, larger than on the live map as in the prototype. */
+private const val PLAYBACK_PIN_SCALE = 1.3f
 
 /** Stroke widths of an area being drawn: its outline once closed, and the line before that. */
 private const val DRAFT_AREA_STROKE_PX = 5f
@@ -85,8 +88,8 @@ internal fun rememberMapPalette(): MapPalette {
         MapPalette(
             accent = accent,
             placePx = 36.dp.toPx(),
-            childPx = 55.dp.toPx(),
-            labelPx = 13.sp.toPx(),
+            childPx = 66.dp.toPx(),
+            labelPx = 14.5.sp.toPx(),
             vertexPx = 18.dp.toPx(),
             routeCorePx = 4.dp.toPx(),
             routeCasingPx = 6.dp.toPx(),
@@ -132,7 +135,7 @@ internal fun DrawScope.drawSavedPlaces(
  * Playback at time [t]: the path split at the dot (road ahead blue, travelled
  * green), broken across dead-zone GAPS (no signal/GPS) so a tunnel doesn't render
  * as a false straight line — a dashed grey connector marks each gap instead —
- * plus the numbered stops and the moving dot.
+ * plus the numbered stops and the child at that moment.
  */
 internal fun DrawScope.drawPlayback(
     controller: OpenFreeMapController,
@@ -142,6 +145,8 @@ internal fun DrawScope.drawPlayback(
     stops: List<TravelStopItem>,
     stopNumbers: Map<String, Int>,
     palette: MapPalette,
+    /** The child whose day it is: their face marks the moment, with the time as its tag (prototype). Null: a plain dot. */
+    who: PinIdentity? = null,
 ) {
     val cur = positionAt(trail, t)
     segments.forEach { seg ->
@@ -168,7 +173,31 @@ internal fun DrawScope.drawPlayback(
             casingWidthPx = palette.routeCasingPx,
         )
     }
-    // Dashed connectors across the gaps between segments.
+    drawGapConnectors(controller, segments, palette)
+    stops.forEach { s ->
+        val n = stopNumbers[s.stop.id]
+        if (n != null) {
+            drawNumberedMarker(
+                controller,
+                s.stop.latitude,
+                s.stop.longitude,
+                palette.accent.copy(alpha = STOP_PIN_ALPHA),
+                palette.placePx * STOP_PIN_SCALE,
+                n,
+            )
+        }
+    }
+    cur?.let { (la, ln) ->
+        if (who != null) {
+            drawChildPin(controller, la, ln, who.copy(name = timeLabel(t)), palette.childPx * PLAYBACK_PIN_SCALE, palette.labelPx)
+        } else {
+            drawLiveDot(controller, la, ln, RouteGreen, palette.childPx * PLAYBACK_DOT_SCALE)
+        }
+    }
+}
+
+/** Dashed connectors across the gaps between [segments]. */
+private fun DrawScope.drawGapConnectors(controller: OpenFreeMapController, segments: List<List<TrailPoint>>, palette: MapPalette) {
     for (i in 0 until segments.size - 1) {
         val a = segments[i].last()
         val b = segments[i + 1].first()
@@ -185,20 +214,6 @@ internal fun DrawScope.drawPlayback(
             )
         }
     }
-    stops.forEach { s ->
-        val n = stopNumbers[s.stop.id]
-        if (n != null) {
-            drawNumberedMarker(
-                controller,
-                s.stop.latitude,
-                s.stop.longitude,
-                palette.accent.copy(alpha = STOP_PIN_ALPHA),
-                palette.placePx * STOP_PIN_SCALE,
-                n,
-            )
-        }
-    }
-    cur?.let { (la, ln) -> drawLiveDot(controller, la, ln, RouteGreen, palette.childPx * PLAYBACK_DOT_SCALE) }
 }
 
 /** The place being added: a pin with its radius, or the area's outline and corners so far. */

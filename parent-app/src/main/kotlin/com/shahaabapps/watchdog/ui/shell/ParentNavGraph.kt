@@ -1,6 +1,11 @@
 package com.shahaabapps.watchdog.ui.shell
 
+import android.content.Intent
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -8,6 +13,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.theme.LighthouseType
+import com.shahaabapps.watchdog.BuildConfig
+import com.shahaabapps.watchdog.billing.Subscription
 import com.shahaabapps.watchdog.feature.alerts.AlertsScreen
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksScreen
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
@@ -15,6 +22,9 @@ import com.shahaabapps.watchdog.feature.dashboard.LinkState
 import com.shahaabapps.watchdog.feature.diagnostics.DiagnosticsScreen
 import com.shahaabapps.watchdog.feature.find.FindScreen
 import com.shahaabapps.watchdog.feature.find.FindTarget
+import com.shahaabapps.watchdog.feature.focus.FocusKind
+import com.shahaabapps.watchdog.feature.focus.FocusViewModel
+import com.shahaabapps.watchdog.feature.focus.FocusWindowPage
 import com.shahaabapps.watchdog.feature.geofence.GeofenceScreen
 import com.shahaabapps.watchdog.feature.guide.AppGuideChapterScreen
 import com.shahaabapps.watchdog.feature.guide.AppGuideIndexScreen
@@ -94,11 +104,11 @@ private fun NavGraphBuilder.findRoute(
             childName = selection.selectedKid.name,
             onBack = { navController.popBackStack() },
             onOpen = { target ->
-                // The search page leaves the stack, so Back from the found page leads where the Menu was.
+                // The search page stays on the stack: Back from the found page returns to what was found.
                 when (target) {
                     is FindTarget.ChildTab -> switchTab("${target.tab}/$child")
-                    is FindTarget.ChildPage -> navController.navigate("${target.page}/$child") { popUpTo(FIND_ROUTE) { inclusive = true } }
-                    is FindTarget.Page -> navController.navigate(target.route) { popUpTo(FIND_ROUTE) { inclusive = true } }
+                    is FindTarget.ChildPage -> navController.navigate("${target.page}/$child") { launchSingleTop = true }
+                    is FindTarget.Page -> navController.navigate(target.route) { launchSingleTop = true }
                     FindTarget.Tour -> {
                         navController.popBackStack()
                         startTour()
@@ -134,6 +144,7 @@ private fun NavGraphBuilder.homeRoute(
             kids = kids,
             actions = HomeActions(
                 openChild = { phone -> switchTab("${Tab.OVERVIEW.route}/$phone") },
+                openApps = { phone -> switchTab("${Tab.SCREENTIME.route}/$phone") },
                 openMap = { switchTab("${Tab.MAP.route}/${selection.currentChildId}") },
                 // The Inbox opens on the ask with the answer chosen, as a notification's Approve does.
                 answerAsk = { phone, requestId, allow ->
@@ -175,6 +186,8 @@ private fun NavGraphBuilder.overviewRoute(
             onVerifyConnection = { navController.navigate("verify/$currentChildId") },
             onOpenPhone = { navController.navigate("phone/$currentChildId") { launchSingleTop = true } },
             onBack = { navController.popBackStack(HOME_ROUTE, inclusive = false) },
+            onOpenChildLocks = { navController.navigate("childlocks/$currentChildId") },
+            onOpenShots = { navController.navigate("watched/$currentChildId") { launchSingleTop = true } },
             onOpenApp = { pkg ->
                 switchTab("${Tab.SCREENTIME.route}/$currentChildId" + if (pkg.isBlank()) "" else "?app=${Uri.encode(pkg)}")
             },
@@ -196,7 +209,7 @@ private fun NavGraphBuilder.childRoutes(
 ) {
     val currentChildId = selection.currentChildId
     composable("childlocks/{childId}", childArg) {
-        ChildLocksScreen(onBack = { navController.popBackStack() })
+        ChildLocksScreen(onBack = { navController.popBackStack() }, childName = selection.selectedKid.name)
     }
     composable(
         "installguard/{childId}?guide={guide}",
@@ -248,7 +261,7 @@ private fun NavGraphBuilder.childRoutes(
         "watched/{childId}?app={app}",
         childArg + navArgument("app") { type = NavType.StringType; nullable = true; defaultValue = null },
     ) {
-        WatchShotsScreen(onBack = { navController.popBackStack() })
+        WatchShotsScreen(onBack = { navController.popBackStack() }, childName = selection.selectedKid.name)
     }
 }
 
@@ -281,6 +294,13 @@ private fun NavGraphBuilder.guideRoutes(navController: NavHostController, childN
         )
     }
     composable("settings") {
+        // The Google Play version only: the plan is managed on Google Play's own page, as the subscribe screen does.
+        val context = LocalContext.current
+        val manage: (() -> Unit)? = if (BuildConfig.SUBSCRIPTION_REQUIRED) {
+            { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Subscription.MANAGE_URL))) } }
+        } else {
+            null
+        }
         SettingsScreen(
             onBack = { navController.popBackStack() },
             onOpenSecurity = { navController.navigate("security") },
@@ -289,6 +309,7 @@ private fun NavGraphBuilder.guideRoutes(navController: NavHostController, childN
             onOpenDiagnostics = { navController.navigate("diagnostics") },
             onOpenGuide = guide.startWalkthrough,
             onReadGuide = { navController.navigate("guide") { launchSingleTop = true } },
+            onOpenSubscription = manage,
         )
     }
 }
@@ -322,6 +343,7 @@ private fun NavGraphBuilder.accountRoutes(
             onVerify = { navController.navigate("verify/$it") },
             onTour = startTour,
             onSettings = { navController.navigate("settings") { launchSingleTop = true } },
+            onPhone = { phone -> navController.navigate("phone/$phone") { launchSingleTop = true } },
         )
     }
     composable("add") {
@@ -365,5 +387,13 @@ private fun NavGraphBuilder.rulesRoute(navController: NavHostController, selecti
             onOpenInstallGuard = { navController.navigate("installguard/$currentChildId") },
             onOpenChildLocks = { navController.navigate("childlocks/$currentChildId") },
         )
+    }
+    // Bedtime and School as pages of their own (LocalShellNav opens them): the same editor, with no Menu button.
+    listOf(BEDTIME_PAGE to FocusKind.Bedtime, SCHOOL_PAGE to FocusKind.School).forEach { (page, kind) ->
+        composable("$RULES_ROUTE/{childId}/$page", childArg) {
+            val focusVm: FocusViewModel = hiltViewModel()
+            val focus by focusVm.settings.collectAsStateWithLifecycle()
+            FocusWindowPage(kind, focusVm, focus, selection.selectedKid.name, onDismiss = { navController.popBackStack() })
+        }
     }
 }

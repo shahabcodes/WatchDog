@@ -6,60 +6,9 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 
 /**
- * The choice folded open in the page, drawn where its row is. Each one folds shut
- * once its choice is made; the page keeps only one open.
+ * What opens over the page, if anything: a daily limit that isn't on the bar, how
+ * strict the picture check is (a sheet), or the question before every rule is removed.
  */
-@Composable
-internal fun RuleFold(
-    kind: RuleBoxKind,
-    page: RulePageState.Ready,
-    draft: RuleDraft,
-    onClose: () -> Unit,
-    onChange: (RuleDraft) -> Unit,
-    onHelp: (RuleHelp) -> Unit,
-    onViewShots: (packageName: String) -> Unit,
-) {
-    when (kind) {
-        RuleBoxKind.TIMES -> TimesBox(
-            appLabel = page.app.label,
-            windows = draft.windows,
-            blocks = draft.scheduleBlocks,
-            onDone = { windows, blocks ->
-                onChange(draft.copy(windows = windows, scheduleBlocks = blocks))
-                onClose()
-            },
-            onHelp = { onHelp(RuleHelp.TIMES) },
-        )
-        RuleBoxKind.PICTURES -> PicturesBox(
-            on = draft.checkPictures,
-            level = draft.pictureLevel,
-            holdMinutes = draft.pictureHold,
-            onDone = { on, level, hold ->
-                onChange(draft.copy(checkPictures = on, pictureLevel = level, pictureHold = hold))
-                onClose()
-            },
-            onHelp = { onHelp(RuleHelp.PICTURES) },
-        )
-        RuleBoxKind.SCREENSHOTS -> ScreenshotsBox(
-            watchEverySeconds = draft.watchEvery,
-            // Only once the app really is supervised are there screenshots to see.
-            canView = page.rule?.watched == true,
-            onPick = {
-                onChange(draft.copy(watchEvery = it))
-                onClose()
-            },
-            onView = {
-                onClose()
-                onViewShots(page.app.packageName)
-            },
-            onHelp = { onHelp(RuleHelp.SCREENSHOTS) },
-        )
-        // These two are dialogs over the page.
-        RuleBoxKind.CUSTOM_LIMIT, RuleBoxKind.REMOVE -> Unit
-    }
-}
-
-/** The dialog over the page, if any: a daily limit that isn't a chip, or the question before a rule is removed. */
 @Composable
 internal fun RuleDialogs(
     box: RuleBoxKind?,
@@ -71,12 +20,22 @@ internal fun RuleDialogs(
 ) {
     when (box) {
         RuleBoxKind.CUSTOM_LIMIT -> CustomLimitDialog(
-            initialMinutes = draft.limit ?: 45,
+            initialMinutes = draft.limit ?: DEFAULT_CUSTOM_LIMIT,
             onDismiss = onClose,
             onConfirm = {
                 onChange(draft.copy(limit = it))
                 onClose()
             },
+        )
+        RuleBoxKind.PICTURES -> PicturesSheet(
+            appLabel = page.app.label.ifBlank { str(R.string.pa_this_app) },
+            level = draft.pictureLevel,
+            holdMinutes = draft.pictureHold,
+            onDone = { level, hold ->
+                onChange(draft.copy(pictureLevel = level, pictureHold = hold))
+                onClose()
+            },
+            onDismiss = onClose,
         )
         RuleBoxKind.REMOVE -> ConfirmDialog(
             title = str(R.string.p_remove_rule_2),
@@ -88,7 +47,9 @@ internal fun RuleDialogs(
             },
             onDismiss = onClose,
         )
-        // The others fold open in the page itself.
-        else -> Unit
+        null -> Unit
     }
 }
+
+/** Where "Another time a day" starts when the app has no limit yet. */
+private const val DEFAULT_CUSTOM_LIMIT = 45

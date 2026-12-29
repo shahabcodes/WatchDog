@@ -3,17 +3,16 @@ package com.shahaabapps.shield
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,20 +34,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.shield.ui.PageButton
+import com.shahaabapps.shield.ui.PageButtonKind
 
 /**
  * What Shield collects through a sensitive permission and what it is used for,
@@ -58,23 +60,50 @@ import com.shahaabapps.core.ui.theme.Shapes
 object Disclosures {
 
     // The words are read each time they are shown: the language can change while the app runs.
-    enum class Kind(@StringRes private val titleRes: Int, @StringRes private val bodyRes: Int) {
+    // [closing]: the text ends in a sentence of its own that the sheet sets in bold.
+    enum class Kind(@StringRes private val titleRes: Int, @StringRes private val bodyRes: Int, val closing: Boolean) {
         ACCESSIBILITY(
             R.string.k_okiddo_kids_and_accessibility,
             R.string.k_okiddo_kids_uses_androids,
+            closing = true,
         ),
         USAGE(
             R.string.k_okiddo_kids_and_app_usage,
             R.string.k_okiddo_kids_reads_which_apps_are,
+            closing = false,
         ),
         LOCATION(
             R.string.k_okiddo_kids_and_location,
             R.string.k_okiddo_kids_collects_this_phones,
+            closing = true,
         ),
         ;
 
         val title: String get() = str(titleRes)
         val body: String get() = str(bodyRes)
+    }
+
+    /**
+     * A disclosure's words as the sheet lays them out: the first sentence, the
+     * sentences after it as a list, and the [last] one in bold. Only where the
+     * text is cut differs from [Kind.body]; every word and its order stay.
+     */
+    data class Parts(val lead: String, val points: List<String>, val last: String?) {
+        /** The sentences in order, as one text again. */
+        val whole: String get() = (listOf(lead) + points + listOfNotNull(last)).joinToString(" ")
+    }
+
+    private val SENTENCE_END = Regex("(?<=[.!?\u061F])\\s+")
+
+    /** [body] cut at its sentences. With [closing] (and a sentence to spare) the last one stands alone. */
+    fun parts(body: String, closing: Boolean): Parts {
+        val sentences = body.trim().split(SENTENCE_END).filter { it.isNotBlank() }
+        val alone = closing && sentences.size > 2
+        return Parts(
+            lead = sentences.firstOrNull().orEmpty(),
+            points = sentences.drop(1).let { if (alone) it.dropLast(1) else it },
+            last = if (alone) sentences.last() else null,
+        )
     }
 
     private const val PREFS = "disclosures"
@@ -155,21 +184,26 @@ fun DisclosureSheet(
         },
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, bottom = 30.dp),
         ) {
-            if (kind != null) DisclosureBadge(kind)
+            if (kind != null) {
+                Spacer(Modifier.height(2.dp))
+                DisclosureBadge(kind)
+                Spacer(Modifier.height(12.dp))
+            }
             Text(
                 title,
-                style = OkType.sheetTitle,
+                style = OkType.sheetTitle.copy(letterSpacing = SHEET_TITLE_TRACKING.em),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(body, style = OkType.body, color = AppTheme.colors.secondaryLabel)
+            Spacer(Modifier.height(16.dp))
+            if (kind != null) DisclosureWords(Disclosures.parts(body, kind.closing)) else DisclosureLead(body)
+            Spacer(Modifier.height(16.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
@@ -179,27 +213,53 @@ fun DisclosureSheet(
     }
 }
 
+@Composable
+private fun DisclosureLead(text: String) {
+    Text(text, style = OkType.body, color = AppTheme.colors.secondaryLabel)
+}
+
+/** The words of a disclosure: the first sentence in grey, the rest as a list with amber marks, the last in bold. */
+@Composable
+private fun DisclosureWords(parts: Disclosures.Parts) {
+    DisclosureLead(parts.lead)
+    if (parts.points.isNotEmpty()) {
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            parts.points.forEach { point ->
+                Row {
+                    // A 9 dp amber diamond, 5 dp in and 7 dp down; the words start 26 dp in.
+                    Box(
+                        Modifier
+                            .padding(start = 5.dp, top = 7.dp, end = 12.dp)
+                            .size(9.dp)
+                            .rotate(DIAMOND_TURN)
+                            .background(POINT_MARK),
+                    )
+                    Text(
+                        point,
+                        style = OkType.body.copy(fontSize = 15.5.sp, lineHeight = 22.sp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+    parts.last?.let {
+        Spacer(Modifier.height(16.dp))
+        Text(it, style = OkType.body.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
 /** One of a disclosure sheet's buttons: blue when [filled], soft grey-blue otherwise. [share] is its part of the row. */
 @Composable
 fun RowScope.DisclosureButton(text: String, filled: Boolean, onClick: () -> Unit, share: Float = 1f) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .weight(share)
-            .fillMaxHeight()
-            .heightIn(min = 54.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (filled) AppTheme.colors.primary else AppTheme.colors.soft)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 14.dp),
-    ) {
-        Text(
-            text,
-            style = OkType.button.copy(fontSize = 17.sp),
-            color = if (filled) AppTheme.colors.onPrimary else MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-    }
+    PageButton(
+        text = text,
+        kind = if (filled) PageButtonKind.Primary else PageButtonKind.Soft,
+        modifier = Modifier.weight(share).fillMaxHeight(),
+        onClick = onClick,
+    )
 }
 
 /** The permission's picture in a tinted square: green for what protects, blue for the clock. */
@@ -228,6 +288,10 @@ private fun DisclosureBadge(kind: Disclosures.Kind) {
         Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(42.dp))
     }
 }
+
+private const val SHEET_TITLE_TRACKING = -0.03
+private const val DIAMOND_TURN = 45f
+private val POINT_MARK = Color(0xFFFFC23D)
 
 /** "Agree" is wider than "Not now": 1.55 parts to 1. */
 private const val AGREE_SHARE = 1.55f

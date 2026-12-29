@@ -87,7 +87,7 @@ def sideloaded_open(ctx: Context) -> None:
     seed_install_guard(ctx, [pkg])
     # S/enforcement/BlockText.kt blockMessage (install guard)
     expect_blocked(ctx, pkg, Sel(text_contains="didn't come from the Play Store"))
-    dev.wait_for(Sel(text="Ask to allow it"))
+    dev.wait_for(Sel(text="Ask to open it"))
 
 
 @test("install_guard_blocks_update_in_installer", needs=())

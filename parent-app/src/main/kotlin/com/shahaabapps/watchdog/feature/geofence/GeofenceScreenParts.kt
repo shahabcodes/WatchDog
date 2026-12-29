@@ -24,7 +24,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -39,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.ChildLocation
@@ -53,7 +53,6 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
-import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
@@ -189,60 +188,56 @@ internal fun HistoryPickerDialogs(
     }
 }
 
-/** "Places": the saved places and recent arrivals / departures. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** "Places": the page of saved places and the latest arrivals and departures. */
 @Composable
-internal fun PlacesListSheet(
+internal fun PlacesPage(
     geofences: List<Geofence>,
     events: List<GeofenceEvent>,
-    /** The child shown: their face leads each arrival. */
+    /** The child shown: their name and face lead each arrival. */
+    childName: String?,
     faceKey: String?,
-    onDismiss: () -> Unit,
-    onDelete: (String) -> Unit,
-    onEdit: (Geofence) -> Unit,
-    onFocus: (Geofence) -> Unit,
+    onBack: () -> Unit,
+    /** A place was tapped: its own page. */
+    onOpen: (Geofence) -> Unit,
     /** "Add a place": the same sheet the map's Add opens. */
     onAdd: () -> Unit,
     loaded: Boolean = true,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    MapSheet(onDismiss, sheetState) {
-        TourLayer()
+    MapPage(str(R.string.p_places), onBack) {
         PlacesList(
             geofences = geofences,
             events = events,
+            childName = childName,
             faceKey = faceKey,
-            onDelete = onDelete,
-            onEdit = onEdit,
-            onFocus = onFocus,
+            onOpen = onOpen,
             onAdd = onAdd,
             loaded = loaded,
         )
     }
 }
 
-/** Editing a saved place: name, radius, icon and alerts. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The page of a saved place, headed by its name: still map, name, size, icon and alerts. */
 @Composable
-internal fun EditPlaceSheet(
+internal fun EditPlacePage(
     geofence: Geofence,
-    childName: String?,
     mapStyle: MapStyle,
-    onDismiss: () -> Unit,
-    /** Deleting was confirmed: the same delete the Places list runs, with the place's id. */
+    onBack: () -> Unit,
+    /** Deleting was confirmed, with the place's id. */
     onDelete: (String) -> Unit,
     onSave: (name: String, radius: Float, icon: String, trigger: GeofenceTrigger, active: Boolean) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    // "Delete" asks first, with the same question the Places list asks.
+    // "Delete" asks first.
     var confirmDelete by remember { mutableStateOf(false) }
-    if (confirmDelete) {
-        DeletePlaceConfirm(geofence, onConfirm = { confirmDelete = false; onDelete(geofence.id) }, onDismiss = { confirmDelete = false })
-    }
-    MapSheet(onDismiss, sheetState) {
+    MapPage(geofence.name.ifBlank { str(R.string.p_new_place) }, onBack) {
+        if (confirmDelete) {
+            DeletePlaceConfirm(
+                geofence,
+                onConfirm = { confirmDelete = false; onDelete(geofence.id) },
+                onDismiss = { confirmDelete = false },
+            )
+        }
         EditGeofenceEditor(
             geofence = geofence,
-            childName = childName,
             mapStyle = mapStyle,
             onDelete = { confirmDelete = true },
             onSave = onSave,
@@ -306,28 +301,67 @@ private const val CREDIT_PLATE = 0.86f
 /** The top corners of the panel under the map. */
 internal val PANEL_SHAPE = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
+/** What the panel under the live map shows and does. */
+internal class LivePanel(
+    val name: String,
+    /** The last position, or null while none has arrived: the numbers and "Find" are then left out. */
+    val at: Pair<Double, Double>?,
+    /** How old that position is; null when unknown. */
+    val ageMs: Long?,
+    /** The phone was just asked for a new position. */
+    val refreshing: Boolean,
+    val onRefresh: () -> Unit,
+    val onFind: () -> Unit,
+    /** Opens the replay of the day. */
+    val onToday: () -> Unit,
+)
+
 /**
  * Under the live map (prototype "Live"): the page colour rising over the map with
- * the exact position and a button that flies back to the child. It runs down
- * behind the Menu.
+ * the exact position (and how old it is), then "Refresh", "Find Leo" and the way
+ * to the day's replay. It runs down behind the Menu.
  */
 @Composable
-internal fun MapLivePanel(name: String, lat: Double, lng: Double, onFind: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MapLivePanel(panel: LivePanel, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
         MapCredit()
         Surface(shape = PANEL_SHAPE, color = AppTheme.colors.groupedBackground, modifier = Modifier.fillMaxWidth()) {
             Column(
                 Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = LocalBottomBarInset.current + 14.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Icon(OkIcons.Pin, contentDescription = null, tint = PIN_RED, modifier = Modifier.size(19.dp))
-                    CoordinatesPill(lat, lng, onMap = false, flat = true)
+                panel.at?.let { (lat, lng) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Icon(OkIcons.Pin, contentDescription = null, tint = PIN_RED, modifier = Modifier.size(19.dp))
+                        CoordinatesPill(lat, lng, onMap = false, flat = true)
+                        if (panel.ageMs != null) {
+                            // An old fix is called out (amber) so it isn't mistaken for where they are now.
+                            Text(
+                                freshnessLabel(panel.ageMs),
+                                style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 18.sp),
+                                color = if (panel.ageMs > OUTDATED_FIX_MS) AppTheme.colors.warn else AppTheme.colors.secondaryLabel,
+                                textAlign = TextAlign.End,
+                                maxLines = 2,
+                                modifier = Modifier.weight(1f).tourTarget("map.fresh"),
+                            )
+                        }
+                    }
                 }
-                MapMiniButton(
-                    str(R.string.map_find_x, name),
-                    onClick = onFind,
-                    modifier = Modifier.padding(top = 4.dp).tourTarget("map.recenter"),
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    MapMiniButton(
+                        str(R.string.p_refresh),
+                        onClick = panel.onRefresh,
+                        ink = if (panel.refreshing) AppTheme.colors.secondaryLabel else MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (panel.at != null) {
+                        MapMiniButton(
+                            str(R.string.map_find_x, panel.name),
+                            onClick = panel.onFind,
+                            modifier = Modifier.tourTarget("map.recenter"),
+                        )
+                    }
+                    // The app's own: the only way from the map to the day's replay.
+                    MapMiniButton(str(R.string.p_today), onClick = panel.onToday, modifier = Modifier.tourTarget("map.mode"))
+                }
             }
         }
     }
@@ -349,10 +383,12 @@ internal fun MapStyleSheet(selected: MapStyle, onPick: (MapStyle) -> Unit, onDis
                     .heightIn(min = 60.dp)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(style.label, style = OkType.label.copy(fontSize = 16.5.sp), color = MaterialTheme.colorScheme.onSurface)
-                    Text(style.description, style = OkType.small, color = AppTheme.colors.secondaryLabel)
-                }
+                Text(
+                    style.label,
+                    style = OkType.label.copy(fontSize = 16.5.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
                 OkChoiceDot(chosen)
             }
         }

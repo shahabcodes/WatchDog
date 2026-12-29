@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.icons.Chevron
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
@@ -95,7 +95,7 @@ fun CupertinoListRow(
     Column {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(ROW_GAP),
             modifier = modifier
                 .fillMaxWidth()
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -104,9 +104,14 @@ fun CupertinoListRow(
         ) {
             if (leadingIcon != null) {
                 // The design's row icon: a line icon on a pale blue square.
+                // It stands 7 dp in from the row's start, with 7 dp more before the gap, as the design's does.
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(AppTheme.colors.selected),
+                    modifier = Modifier
+                        .padding(horizontal = ICON_MARGIN)
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(AppTheme.colors.selected),
                 ) {
                     Icon(leadingIcon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(24.dp))
                 }
@@ -137,7 +142,8 @@ fun CupertinoListRow(
         if (showDivider) {
             HorizontalDivider(
                 color = AppTheme.colors.separator,
-                modifier = Modifier.padding(start = Spacing.md),
+                // The design's line: from under the words (past the icon's square) to the card's inner edge.
+                modifier = Modifier.padding(start = Spacing.md + if (leadingIcon != null) LINE_START else 0.dp, end = Spacing.md),
             )
         }
     }
@@ -146,13 +152,22 @@ fun CupertinoListRow(
 /** A row in a card is 66 dp or more, as the design's rows are. */
 private val ROW_HEIGHT = 66.dp
 
-/** An iOS-style chevron shape placeholder spacer used as a trailing disclosure. */
+/** Between a row's icon, its words and what ends it. */
+private val ROW_GAP = 14.dp
+
+/** On each side of a row's icon square. */
+private val ICON_MARGIN = 7.dp
+
+/** Where the line between two rows starts, from the row's own start: past the 44 dp icon and its gap. */
+private val LINE_START = 60.dp
+
+/** The chevron ending a row that opens something: 18 dp, in the second-text colour, turned round in right-to-left. */
 @Composable
 fun CupertinoDisclosure(modifier: Modifier = Modifier) {
     Icon(
-        imageVector = Icons.Filled.KeyboardArrowRight,
+        imageVector = OkIcons.Chevron,
         contentDescription = null,
         tint = AppTheme.colors.secondaryLabel,
-        modifier = modifier,
+        modifier = modifier.size(18.dp),
     )
 }

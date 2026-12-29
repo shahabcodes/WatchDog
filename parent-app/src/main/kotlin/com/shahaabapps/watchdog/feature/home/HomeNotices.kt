@@ -50,8 +50,9 @@ internal fun AskCard(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxWidth()) {
-        Notice(AppTheme.colors.notice, NOTICE_SECOND, icon = null, iconTint = Color.Unspecified, askTitle(ask), askDetail(ask, childName)) {
-            OkSmallButton(str(R.string.p_no), onClick = { onAnswer(false) })
+        val fill = if (AppTheme.colors.dark) AppTheme.colors.notice else ASK_FILL
+        Notice(fill, NOTICE_SECOND, icon = null, iconTint = Color.Unspecified, askTitle(ask), askDetail(ask, childName)) {
+            OkSmallButton(str(R.string.p_no), onClick = { onAnswer(false) }, fill = AppTheme.colors.card)
             OkSmallButton(str(R.string.p_allow), onClick = { onAnswer(true) }, filled = true)
         }
         if (more > 0) {
@@ -113,7 +114,7 @@ internal fun gapWhose(gap: DeviceGap): String =
 @Composable
 internal fun GapCard(gap: ProtectionGap, whose: String, onFix: () -> Unit, modifier: Modifier = Modifier) {
     Notice(
-        AppTheme.colors.blockedBackground,
+        if (AppTheme.colors.dark) AppTheme.colors.blockedBackground else WARN_FILL,
         WARN_SECOND,
         // USB debugging has its own mark; every warning is drawn in amber on the pale red card.
         if (gap == ProtectionGap.USB_DEBUGGING) OkIcons.Usb else OkIcons.Alert,
@@ -121,21 +122,21 @@ internal fun GapCard(gap: ProtectionGap, whose: String, onFix: () -> Unit, modif
         gapTitle(gap),
         whose,
         modifier,
-    ) { OkSmallButton(str(R.string.p_how_to_fix), onClick = onFix) }
+    ) { OkSmallButton(str(R.string.p_how_to_fix), onClick = onFix, fill = AppTheme.colors.card) }
 }
 
 /** Shown while nothing needs an answer and the walk-through has not been taken. */
 @Composable
 internal fun TipCard(onShow: () -> Unit, modifier: Modifier = Modifier) {
     Notice(
-        AppTheme.colors.selected,
+        if (AppTheme.colors.dark) AppTheme.colors.selected else TIP_FILL,
         TIP_SECOND,
         OkIcons.Tour,
         if (AppTheme.colors.dark) WARN_MARK_DARK else WARN_MARK,
         str(R.string.p_new_here),
         str(R.string.p_see_how_it_works_in_one_minute),
         modifier,
-    ) { OkSmallButton(str(R.string.p_show_me), onClick = onShow) }
+    ) { OkSmallButton(str(R.string.p_show_me), onClick = onShow, fill = AppTheme.colors.card) }
 }
 
 /** One notice on Home: a title, a line under it, and its buttons at the end. */
@@ -179,6 +180,9 @@ private fun Notice(
 }
 
 private val FontWeightBold = androidx.compose.ui.text.font.FontWeight.Bold
+private val ASK_FILL = Color(0xFFFFF2CF)
+private val WARN_FILL = Color(0xFFFFE9E3)
+private val TIP_FILL = Color(0xFFE3EEFF)
 private val NOTICE_SECOND = Color(0xFF6B5A2B)
 private val WARN_SECOND = Color(0xFF7A4A40)
 private val TIP_SECOND = Color(0xFF46526B)

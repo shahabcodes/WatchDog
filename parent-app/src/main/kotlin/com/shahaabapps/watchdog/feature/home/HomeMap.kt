@@ -199,14 +199,23 @@ internal fun HomeMap(
 
 /**
  * How tall the map stands above the sheet of cards: nearly half the screen,
- * less on a short phone so the cards and the first notice still fit.
+ * less on a short phone so the cards and the first notice still fit, and less
+ * again for five or six [children], whose cards take a third row.
  */
-internal fun mapHeight(screenHeight: Dp): Dp = maxOf(MIN_MAP, minOf(screenHeight * MAP_SHARE, screenHeight - BELOW_MAP))
+internal fun mapHeight(screenHeight: Dp, children: Int = 1, notice: Boolean = false): Dp {
+    val below = if (children in THREE_ROWS) BELOW_MAP + THIRD_ROW else BELOW_MAP
+    // A notice stands between the cards and the four actions: the map gives way, so the actions stay above the Menu button.
+    val room = if (notice) NOTICE_ROOM else 0.dp
+    return maxOf(MIN_MAP, minOf(screenHeight * MAP_SHARE, screenHeight - below) - room)
+}
 
 /** How far the sheet's rounded top rises over the bottom of the map. */
 internal val SHEET_OVERLAP = 34.dp
 private val MIN_MAP = 200.dp
 private val BELOW_MAP = 512.dp
+private val THIRD_ROW = 86.dp
+private val NOTICE_ROOM = 56.dp
+private val THREE_ROWS = 5..6
 private val SNAPSHOT_CROP = 22.dp
 private val FACE = 72.dp
 private val FACE_SMALL = 60.dp

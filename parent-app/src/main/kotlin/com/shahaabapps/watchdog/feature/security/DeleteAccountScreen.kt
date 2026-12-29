@@ -31,6 +31,7 @@ import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.ui.OtpInput
 import com.shahaabapps.watchdog.ui.shell.FamilyFactRow
 import com.shahaabapps.watchdog.ui.shell.FamilyGroup
+import com.shahaabapps.watchdog.ui.shell.PinnedPage
 
 @Composable
 fun DeleteAccountScreen(
@@ -45,6 +46,45 @@ fun DeleteAccountScreen(
             .background(AppTheme.colors.groupedBackground),
     ) {
         GuardianHeader(title = str(R.string.p_delete_account), onBack = onBack)
+        if (state.step == DeleteAccountStep.FORM) {
+            // The red button stays at the foot of the page, under the fields.
+            PinnedPage(
+                bottom = {
+                    OkDangerButton(
+                        text = if (state.busy) str(R.string.p_deleting) else str(R.string.p_delete_my_account),
+                        onClick = viewModel::submit,
+                        enabled = state.canSubmit,
+                    )
+                },
+            ) {
+                Text(
+                    str(R.string.p_this_cant_be_undone),
+                    style = OkType.headline.copy(fontSize = 28.sp, lineHeight = 31.sp),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    str(R.string.px_your_account_your_sign_in_and),
+                    style = OkType.body,
+                    color = AppTheme.colors.secondaryLabel,
+                )
+                // What happens to each child, said once for each case.
+                FamilyGroup {
+                    FamilyFactRow(
+                        OkIcons.User, str(R.string.px_children_only_you_look_after), str(R.string.px_deleted_too_with_rules_history),
+                    )
+                    FamilyFactRow(
+                        OkIcons.Users, str(R.string.px_children_another_parent_also), str(R.string.px_they_stay_with_that_parent),
+                    )
+                }
+                OkField(str(R.string.p_your_password), state.password, viewModel::onPassword, password = true)
+                OkField(str(R.string.p_type_x_to_confirm, DeleteAccount.WORD), state.typed, viewModel::onTyped)
+                state.error?.let {
+                    Text(it, style = OkType.body, color = AppTheme.colors.destructive)
+                }
+            }
+            return@Column
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -54,38 +94,7 @@ fun DeleteAccountScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (state.step) {
-                DeleteAccountStep.FORM -> {
-                    Text(
-                        str(R.string.p_this_cant_be_undone),
-                        style = OkType.headline.copy(fontSize = 28.sp, lineHeight = 31.sp),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        str(R.string.px_your_account_your_sign_in_and),
-                        style = OkType.body,
-                        color = AppTheme.colors.secondaryLabel,
-                    )
-                    // What happens to each child, said once for each case.
-                    FamilyGroup {
-                        FamilyFactRow(
-                            OkIcons.User, str(R.string.px_children_only_you_look_after), str(R.string.px_deleted_too_with_rules_history),
-                        )
-                        FamilyFactRow(
-                            OkIcons.Users, str(R.string.px_children_another_parent_also), str(R.string.px_they_stay_with_that_parent),
-                        )
-                    }
-                    OkField(str(R.string.p_your_password), state.password, viewModel::onPassword, password = true)
-                    OkField(str(R.string.p_type_x_to_confirm, DeleteAccount.WORD), state.typed, viewModel::onTyped)
-                    state.error?.let {
-                        Text(it, style = OkType.body, color = AppTheme.colors.destructive)
-                    }
-                    OkDangerButton(
-                        text = if (state.busy) str(R.string.p_deleting) else str(R.string.p_delete_my_account),
-                        onClick = viewModel::submit,
-                        enabled = state.canSubmit,
-                    )
-                }
+                DeleteAccountStep.FORM -> Unit
 
                 DeleteAccountStep.CODE -> {
                     Text(str(R.string.p_enter_your_6_digit_code), style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)

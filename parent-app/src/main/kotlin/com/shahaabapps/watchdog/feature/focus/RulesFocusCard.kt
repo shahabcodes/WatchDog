@@ -24,12 +24,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.FocusWindow
+import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -54,14 +57,16 @@ private val STRIP_NOW = Color(0xFFE8513B)
 
 /**
  * The card at the top of Rules: the day at a glance, then Bedtime and School,
- * each opening its own page. Before the times have been read the strip is empty
- * and the rows say so; nothing is shown as off.
+ * each opening its own page and each with its switch, which saves at once
+ * through [onSwitch]. Before the times have been read the strip is empty, the
+ * rows say so and no switch is drawn; nothing is shown as off.
  */
 @Composable
 fun RulesFocusCard(
     settings: FocusSettings?,
     onOpenBedtime: () -> Unit,
     onOpenSchool: () -> Unit,
+    onSwitch: (FocusKind, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -74,39 +79,49 @@ fun RulesFocusCard(
     ) {
         RulesDayStrip(settings)
         Column {
-            WindowRow(bedtimeLook(), settings?.bedtime, onOpenBedtime)
-            WindowRow(schoolLook(), settings?.school, onOpenSchool)
+            WindowRow(bedtimeLook(), settings?.bedtime, onOpenBedtime) { onSwitch(FocusKind.Bedtime, it) }
+            WindowRow(schoolLook(), settings?.school, onOpenSchool) { onSwitch(FocusKind.School, it) }
         }
     }
 }
 
-/** Bedtime or School: its icon, its name, its hours, and whether it is on. A tap opens its page. */
+/**
+ * Bedtime or School: its icon, its name and its hours open its page; the switch
+ * at the end turns it on or off. Until the window has been read there is "…"
+ * where the switch will be.
+ */
 @Composable
-private fun WindowRow(look: WindowLook, window: FocusWindow?, onOpen: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
-            .clickable(role = Role.Button, onClick = onOpen)
-            .heightIn(min = 62.dp)
-            .padding(vertical = 4.dp),
-    ) {
-        HueIcon(look.icon, look.hue, off = window?.enabled == false)
-        RowWords(
-            look.title,
-            when {
-                window == null -> str(R.string.p_checking)
-                window.enabled -> str(R.string.pa_x_to_x, shortClock(window.startMinute), shortClock(window.endMinute))
-                else -> str(R.string.p_tap_to_set_a_schedule)
-            },
-            Modifier.weight(1f),
-        )
-        StatusChip(
-            text = when (window?.enabled) { null -> "…"; true -> str(R.string.p_on); false -> str(R.string.p_off) },
-            color = if (window?.enabled == true) AppTheme.colors.success else AppTheme.colors.secondaryLabel,
-        )
+private fun WindowRow(look: WindowLook, window: FocusWindow?, onOpen: () -> Unit, onSwitch: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(15.dp))
+                .clickable(role = Role.Button, onClick = onOpen)
+                .heightIn(min = 62.dp),
+        ) {
+            HueIcon(look.icon, look.hue, off = window?.enabled == false)
+            RowWords(
+                look.title,
+                when {
+                    window == null -> str(R.string.p_checking)
+                    window.enabled -> str(R.string.pa_x_to_x, shortClock(window.startMinute), shortClock(window.endMinute))
+                    else -> str(R.string.p_off)
+                },
+                Modifier.weight(1f),
+            )
+        }
+        if (window == null) {
+            StatusChip("…", AppTheme.colors.secondaryLabel)
+        } else {
+            CupertinoSwitch(
+                checked = window.enabled,
+                onCheckedChange = onSwitch,
+                modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = look.title },
+            )
+        }
     }
 }
 

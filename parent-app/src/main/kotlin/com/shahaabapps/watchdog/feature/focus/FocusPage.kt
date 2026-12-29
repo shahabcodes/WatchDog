@@ -162,15 +162,35 @@ private fun WindowPageEditor(
         if (on) custom = !onHalfHours(next.startMinute, next.endMinute)
         change(next)
     }
-    if (window.enabled) DaysAndApps(look, window, installedApps, change, onCard = false)
+    // Days and apps stand on the page whether the window is on or off, as the design has them.
+    DaysAndApps(look, window, installedApps, change, onCard = false)
     CupertinoPrimaryButton(
         // The button says what saving will do, in words.
         text = pageSaveWords(bedtime, window),
         // A window over about 16 hours closes the phone nearly all day: ask first.
         onClick = { if (isLongWindow(window)) confirmLong = true else save() },
         modifier = Modifier.padding(top = 4.dp).tourTarget(SAVE_STEP),
+        // The page's plain button, 54 tall, as the design's "Done".
+        big = false,
     )
 }
+
+/**
+ * [settings] with one window switched on or off, as that window's page would
+ * save it: a window never really set comes on with the usual times and days, and
+ * one set before keeps its own. For the switches on Rules, which save at once.
+ */
+internal fun withWindowSwitched(settings: FocusSettings, kind: FocusKind, on: Boolean): FocusSettings {
+    val bedtime = kind == FocusKind.Bedtime
+    val before = if (bedtime) settings.bedtime else settings.school
+    val defaults = if (bedtime) DEFAULTS.bedtime else DEFAULTS.school.copy(days = AppLook.schoolDays())
+    val turned = if (on) switchedOn(before, defaults) else before.copy(enabled = false)
+    return if (bedtime) settings.copy(bedtime = turned) else settings.copy(school = followWeekend(before, turned, AppLook.schoolDays()))
+}
+
+/** The window of [settings] that [kind] names. */
+internal fun windowOf(settings: FocusSettings, kind: FocusKind): FocusWindow =
+    if (kind == FocusKind.Bedtime) settings.bedtime else settings.school
 
 /** The guide's steps for this page's hours and its Save button, shown here and not on Home, where the guide was written for. */
 private fun pageSteps(target: String): List<TourStep> =

@@ -244,6 +244,8 @@ internal class SummaryActions(
     val openPhone: () -> Unit,
     val openPlaces: () -> Unit,
     val openBedtime: () -> Unit,
+    /** Shows the last seven days, further down the page. */
+    val openWeek: () -> Unit = openApps,
 )
 
 /**
@@ -300,17 +302,20 @@ internal fun ChildSummarySheet(
                 if (closed) OkIcons.Sun else OkIcons.Moon,
                 (if (closed) yellow else violet).fill(dark), (if (closed) yellow else violet).ink(dark), actions.closeApps, part,
             )
-            OkActionTile(str(R.string.p_see_screen), OkIcons.Screen, green.fill(dark), green.ink(dark), actions.seeScreen, part)
-            OkActionTile(str(R.string.p_phone), OkIcons.Phone, blue.fill(dark), blue.ink(dark), actions.openPhone, part)
+            val see = part.tourTarget("shot.capture")
+            OkActionTile(str(R.string.p_see_screen), OkIcons.Screen, green.fill(dark), green.ink(dark), actions.seeScreen, see)
+            val phone = part.tourTarget("home.phone")
+            OkActionTile(str(R.string.p_phone), OkIcons.Phone, blue.fill(dark), blue.ink(dark), actions.openPhone, phone)
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             val places = if (placesCount == 1) str(R.string.pa_t_1_saved) else str(R.string.pa_x_saved, placesCount)
             val tile = Modifier.weight(1f).fillMaxHeight()
             val week = weekMinutes?.let(::duration) ?: "…"
             LinkTile(str(R.string.p_places), places, OkIcons.Pin, Hue.CORAL, actions.openPlaces, tile.tourTarget("home.locate"))
-            val bed = tile.tourTarget("home.focus")
+            // The tile says when bedtime starts, which the walk-through also points at.
+            val bed = tile.tourTarget("home.focus").tourTarget("home.bedtime")
             LinkTile(str(R.string.p_bedtime), bedtime ?: "…", OkIcons.Moon, Hue.VIOLET, actions.openBedtime, bed)
-            LinkTile(str(R.string.p_this_week), week, OkIcons.Chart, Hue.BLUE, actions.openApps, tile)
+            LinkTile(str(R.string.p_this_week), week, OkIcons.Chart, Hue.BLUE, actions.openWeek, tile)
         }
     }
 }

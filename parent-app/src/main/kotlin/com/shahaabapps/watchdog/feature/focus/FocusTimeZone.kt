@@ -69,7 +69,7 @@ internal fun HomeZoneSheet(zones: ChildZones, onPick: (String) -> Unit, onDismis
             Text(str(R.string.px_bedtime_school_and_limits_follow_it), style = OkType.body, color = AppTheme.colors.secondaryLabel)
             if (zones.phone.isNotBlank()) {
                 Text(
-                    str(R.string.p_use_the_phones_zone_x_x, zoneCity(zones.phone), zoneOffsetLabel(zones.phone)),
+                    str(R.string.p_use_the_phones_zone_x_x, zoneCity(zones.phone), zoneGmtLabel(zones.phone)),
                     style = OkType.label,
                     color = AppTheme.colors.accent,
                     modifier = Modifier
@@ -85,7 +85,7 @@ internal fun HomeZoneSheet(zones: ChildZones, onPick: (String) -> Unit, onDismis
                     val id = shown[i]
                     PickRow(
                         title = zoneCity(id),
-                        subtitle = "${zoneOffsetLabel(id)} · ${id.substringBefore('/')}",
+                        subtitle = zoneGmtLabel(id),
                         selected = id == zones.home,
                         onClick = { onPick(id) },
                     )

@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +32,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -56,6 +58,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.core.ui.theme.tracked
 
 // The redesign's shared controls. Nothing here is smaller than 48 dp to touch.
 
@@ -79,6 +82,8 @@ fun Modifier.pressBounce(interaction: MutableInteractionSource, enabled: Boolean
 /**
  * The main button with an icon: 60 dp tall, blue, saying exactly what it will do
  * ("Ring Leo"). Without an icon use [CupertinoPrimaryButton], which looks the same.
+ * With [big] false it is the design's plain button: 54 dp tall, 18 dp corners, 17 sp
+ * words ("Save" in a sheet, "Continue" on a setup step).
  */
 @Composable
 fun OkButton(
@@ -87,6 +92,7 @@ fun OkButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    big: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val fill = AppTheme.colors.primary
@@ -95,29 +101,44 @@ fun OkButton(
         horizontalArrangement = Arrangement.Center,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 60.dp)
+            .heightIn(min = if (big) 60.dp else 54.dp)
             .pressBounce(interaction, enabled)
-            .clip(Shapes.mainButton)
+            .clip(if (big) Shapes.mainButton else Shapes.secondButton)
             .background(if (enabled) fill else fill.copy(alpha = DISABLED))
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 15.dp),
+            .padding(horizontal = 20.dp, vertical = if (big) 15.dp else 13.dp),
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, tint = AppTheme.colors.onPrimary, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(9.dp))
         }
-        Text(text, style = OkType.button, color = AppTheme.colors.onPrimary, textAlign = TextAlign.Center)
+        Text(
+            text,
+            style = if (big) OkType.button else OkType.button.copy(fontSize = 17.sp),
+            color = AppTheme.colors.onPrimary,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
-/** A quieter button beside or inside a card: "No", "How to fix", "Not now". At least 48 dp tall. */
+/**
+ * A quieter button beside or inside a card: "No", "How to fix", "Look". At least 48 dp tall,
+ * 15 sp bold. Soft grey-blue unless [filled] (blue); on a tinted notice card pass the
+ * card's white as [fill], as the design does there.
+ */
 @Composable
 fun OkSmallButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     filled: Boolean = false,
+    fill: Color = Color.Unspecified,
 ) {
+    val ground = when {
+        filled -> AppTheme.colors.primary
+        fill != Color.Unspecified -> fill
+        else -> AppTheme.colors.soft
+    }
     val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(16.dp)
     Box(
@@ -126,13 +147,13 @@ fun OkSmallButton(
             .defaultMinSize(minWidth = 56.dp, minHeight = 48.dp)
             .pressBounce(interaction)
             .clip(shape)
-            .background(if (filled) AppTheme.colors.primary else AppTheme.colors.card)
+            .background(ground)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 15.dp, vertical = 10.dp),
     ) {
         Text(
             text,
-            style = OkType.label,
+            style = OkType.label.copy(fontSize = 15.sp, lineHeight = 19.sp),
             color = if (filled) AppTheme.colors.onPrimary else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
         )
@@ -206,13 +227,13 @@ fun OkActionTile(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(54.dp).clip(RoundedCornerShape(19.dp)).background(fill),
+            modifier = Modifier.size(60.dp).clip(RoundedCornerShape(21.dp)).background(fill),
         ) {
-            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(28.dp))
+            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(31.dp))
         }
         Text(
             label,
-            style = OkType.small.copy(fontSize = 14.sp, fontWeight = OkWeight.Label),
+            style = OkType.small.copy(fontSize = 15.sp, fontWeight = OkWeight.Label).tracked(TILE_TRACKING),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,
@@ -225,19 +246,52 @@ fun OkActionTile(
  * A sheet rising from the bottom, with its title: one question and one button.
  * It opens at its full height and closes on a drag down, a tap outside or Back.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OkSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    OkSheetFrame(onDismiss) {
+        OkSheetTitle(title, Modifier.padding(bottom = 16.dp))
+        content()
+    }
+}
+
+/** A sheet's title: 25 sp, at the start edge, 30 dp under the sheet's top. */
+@Composable
+internal fun OkSheetTitle(title: String, modifier: Modifier = Modifier) {
+    Text(
+        title,
+        style = OkType.sheetTitle.tracked(SHEET_TITLE_TRACKING),
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.fillMaxWidth().semantics { heading() },
+    )
+}
+
+/**
+ * The design's sheet without a title: 30 dp top corners, the grey handle 10 dp from
+ * the top, 20 dp at the sides, 30 dp above the first line and under the last.
+ * [dismissible] false keeps it open against a drag, a tap outside and Back.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun OkSheetFrame(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissible: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = if (dismissible) ANY_VALUE else STAY_OPEN,
+        ),
         shape = Shapes.sheet,
         containerColor = AppTheme.colors.card,
         scrimColor = SHEET_SCRIM,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissible),
         dragHandle = {
             Box(
                 Modifier
-                    .padding(top = 10.dp, bottom = 9.dp)
+                    .padding(top = 10.dp, bottom = 15.dp)
                     .size(width = 40.dp, height = 5.dp)
                     .clip(CircleShape)
                     .background(AppTheme.colors.strongLine),
@@ -246,24 +300,26 @@ fun OkSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnSco
     ) {
         // A sheet taller than the screen (many children, several devices) scrolls instead of losing its button.
         Column(
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 20.dp),
-        ) {
-            Text(
-                title,
-                style = OkType.sheetTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 6.dp, bottom = 16.dp).semantics { heading() },
-            )
-            content()
-            Spacer(Modifier.height(4.dp))
-        }
+                .padding(bottom = 30.dp),
+            content = content,
+        )
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+private val ANY_VALUE: (SheetValue) -> Boolean = { true }
+
+@OptIn(ExperimentalMaterial3Api::class)
+private val STAY_OPEN: (SheetValue) -> Boolean = { it != SheetValue.Hidden }
+
+private const val SHEET_TITLE_TRACKING = -0.03f
+private const val TILE_TRACKING = -0.018f
 
 private val SHADOW = Color(0xFF5B7BB5)
 private const val PRESSED_SCALE = 0.96f

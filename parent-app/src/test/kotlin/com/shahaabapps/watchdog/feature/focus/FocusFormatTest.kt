@@ -38,6 +38,15 @@ class FocusFormatTest {
     }
 
     @Test
+    fun zoneGmtLabelIsShortAndDropsEmptyMinutes() {
+        assertEquals("GMT", zoneGmtLabel("UTC"))
+        assertEquals("GMT+4", zoneGmtLabel("Asia/Dubai"))
+        assertEquals("GMT+5:30", zoneGmtLabel("Asia/Kolkata"))
+        assertEquals("GMT-5", zoneGmtLabel("America/Bogota"))
+        assertEquals("", zoneGmtLabel("Not/AZone"))
+    }
+
+    @Test
     fun zoneOffsetLabelShowsUtcOffset() {
         assertEquals("UTC", zoneOffsetLabel("UTC"))
         assertEquals("UTC+04:00", zoneOffsetLabel("Asia/Dubai"))

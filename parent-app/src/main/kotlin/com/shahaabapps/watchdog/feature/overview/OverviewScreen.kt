@@ -2,7 +2,6 @@ package com.shahaabapps.watchdog.feature.overview
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,15 +19,18 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.LocalChildPhotos
@@ -43,22 +45,28 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.character.CharacterSheet
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
+import com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
-import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.home.CloseAppsSheet
 import com.shahaabapps.watchdog.feature.home.HomeKid
 import com.shahaabapps.watchdog.feature.home.HomeLive
 import com.shahaabapps.watchdog.feature.home.HomePhone
+import com.shahaabapps.watchdog.feature.home.RingSheet
 import com.shahaabapps.watchdog.feature.home.Whereabouts
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.feature.home.isHomePlace
 import com.shahaabapps.watchdog.feature.home.placeLine
+import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.protection.PendingAppsViewModel
 import com.shahaabapps.watchdog.feature.protection.ProtectionViewModel
+import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupSheet
+import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupViewModel
 import com.shahaabapps.watchdog.feature.screenshot.ScreenshotSection
 import com.shahaabapps.watchdog.feature.screenshot.ScreenshotViewModel
+import com.shahaabapps.watchdog.feature.usage.UsageViewModel
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
+import com.shahaabapps.watchdog.ui.shell.LocalShellNav
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,6 +92,10 @@ fun OverviewScreen(
     kidKeyOf: (String) -> String = { it },
     /** Every phone of the child a phone id belongs to. */
     phonesOf: (String) -> List<String> = { listOf(it) },
+    /** Opens the rules the child made on the phone; null leaves the row out. */
+    onOpenChildLocks: (() -> Unit)? = null,
+    /** Opens the page of every screenshot; null leaves "See all" out. */
+    onOpenShots: (() -> Unit)? = null,
     viewModel: OverviewViewModel = hiltViewModel(),
 ) {
     val keyVerified by viewModel.keyVerified.collectAsStateWithLifecycle()
@@ -104,7 +116,6 @@ fun OverviewScreen(
     // so a GPS fix only recomposes the hero, not the whole dashboard.
     val weekly by viewModel.weekly.collectAsStateWithLifecycle()
     val weekMinutes = remember(weekly) { weekly.map { it.minutes } }
-    val trackingMode by viewModel.trackingMode.collectAsStateWithLifecycle()
     val protectionVm: ProtectionViewModel = hiltViewModel()
     val protection by protectionVm.settings.collectAsStateWithLifecycle()
     val pendingVm: PendingAppsViewModel = hiltViewModel()
@@ -125,6 +136,19 @@ fun OverviewScreen(
     val screenshotVm: ScreenshotViewModel = hiltViewModel()
     val characterVm: ChildCharacterViewModel = hiltViewModel()
     val scope = rememberCoroutineScope()
+    val shellNav = LocalShellNav.current
+    // The same rows, and the same switch, as the Apps list.
+    val usageVm: UsageViewModel = hiltViewModel()
+    val apps by usageVm.uiState.collectAsStateWithLifecycle()
+    val allowedUntil by usageVm.allowedUntil.collectAsStateWithLifecycle()
+    // What a switch did, with no list to show a snackbar over.
+    LaunchedEffect(usageVm) { usageVm.notices.collect { say(it.message) } }
+    val locksVm: ChildLocksViewModel = hiltViewModel()
+    val ownRules by locksVm.locks.collectAsStateWithLifecycle()
+    val quickVm: QuickSetupViewModel = hiltViewModel()
+    LaunchedEffect(selectedId) { quickVm.show(selectedId) }
+    val quick by quickVm.state.collectAsStateWithLifecycle()
+    var showQuickSetup by rememberSaveable { mutableStateOf(false) }
     // The walk-through opens the children and Focus sheets for their steps, and
     // pages through the dashboard to find cards further down.
     TourScene("home.sheet") { showChildSheet = it }
@@ -142,9 +166,9 @@ fun OverviewScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .background(AppTheme.colors.groupedBackground),
-            contentPadding = PaddingValues(bottom = Spacing.sm + LocalBottomBarInset.current),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                // One white sheet from the summary down, as the cover's sheet is.
+                .background(AppTheme.colors.card),
+            contentPadding = PaddingValues(bottom = Spacing.lg + LocalBottomBarInset.current),
         ) {
             // The cover in the child's colour, and the summary sheet that rises over it.
             item(key = "hero") {
@@ -201,7 +225,9 @@ fun OverviewScreen(
                             },
                             openPhone = onOpenPhone,
                             openPlaces = onOpenMap,
-                            openBedtime = { showFocusSheet = true },
+                            // Bedtime is a page of its own; the old sheet only opens for the walk-through's steps.
+                            openBedtime = shellNav.openBedtime,
+                            openWeek = { scope.launch { listState.scrollToKey("week") } },
                         ),
                         // Rises over the foot of the cover without leaving a gap below itself.
                         modifier = Modifier.layout { measurable, constraints ->
@@ -212,22 +238,7 @@ fun OverviewScreen(
                     )
                 }
             }
-            // Under the cover, which runs to the top of the screen in the child's colour.
-            if (!keyVerified) {
-                item(key = "verify") {
-                    VerifyConnectionBanner(
-                        childName = state.childName,
-                        onVerify = onVerifyConnection,
-                        modifier = Modifier
-                            .padding(horizontal = Spacing.md)
-                            .tourTarget("home.verify"),
-                    )
-                }
-            }
-            // What needs the parent on the child's phone, under one heading: missing
-            // protections and location problems (two different card styles before;
-            // location showed even when all was well).
-            // Loading: no "offline" warning and 0m screen time from data that hasn't come yet.
+            // Loading: no "offline" warning and no screen time from data that hasn't come yet.
             if (state.loading) {
                 item(key = "loading") {
                     PawLoading(
@@ -236,74 +247,80 @@ fun OverviewScreen(
                     )
                 }
             }
-            if (!state.loading) state.permissions?.let { perms ->
-                val gaps = protectionGaps(perms, uninstallWanted)
-                if (gaps.isNotEmpty()) {
-                    item(key = "protectionIncomplete") {
-                        Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.protectionIncomplete")) {
-                            ProtectionIncompleteCard(
-                                childName = state.childName,
-                                gaps = gaps,
-                                onRequest = { viewModel.requestPermission(it) },
-                            )
-                        }
+            // Apps: the five that matter most today, each with its switch.
+            if (!apps.loading && apps.rows.isNotEmpty()) {
+                item(key = "apps") {
+                    ChildApps(apps = apps, allowedUntil = allowedUntil, onOpenApp = onOpenApp, onSetOpen = usageVm::setOpen)
+                }
+            }
+            // Needs a look: what is missing on the child's phone, and new apps waiting for the parent.
+            val gaps = if (state.loading) emptyList() else state.permissions?.let { protectionGaps(it, uninstallWanted) }.orEmpty()
+            if (!keyVerified || gaps.isNotEmpty() || pendingApps.isNotEmpty()) {
+                item(key = "look") { SheetLabel(str(R.string.px_needs_a_look), Modifier.padding(horizontal = SHEET_SIDE)) }
+            }
+            if (!keyVerified) {
+                item(key = "verify") {
+                    VerifyConnectionBanner(
+                        childName = state.childName,
+                        onVerify = onVerifyConnection,
+                        modifier = Modifier.padding(horizontal = SHEET_SIDE).padding(bottom = SECTION_GAP).tourTarget("home.verify"),
+                    )
+                }
+            }
+            if (gaps.isNotEmpty()) {
+                item(key = "protectionIncomplete") {
+                    Box(Modifier.padding(horizontal = SHEET_SIDE).padding(bottom = SECTION_GAP).tourTarget("home.protectionIncomplete")) {
+                        ProtectionIncompleteCard(
+                            childName = state.childName,
+                            gaps = gaps,
+                            onRequest = { viewModel.requestPermission(it) },
+                        )
+                    }
+                }
+            }
+            // New apps to review.
+            if (pendingApps.isNotEmpty()) {
+                item(key = "pending") {
+                    Box(Modifier.padding(horizontal = SHEET_SIDE).padding(bottom = SECTION_GAP).tourTarget("home.pendingApps")) {
+                        PendingAppsCard(
+                            apps = pendingApps,
+                            newAppsBlocked = protection?.let { it.blockNewApps && it.newAppsBlocked } == true,
+                            onKeepSupervised = { pendingVm.keepSupervised(it) },
+                            onAllow = { pendingVm.allow(it) },
+                            onBlock = { pendingVm.keepBlocked(it) },
+                        )
                     }
                 }
             }
             if (!state.loading) item(key = "locationHealth") { LocationHealthSection(viewModel, state, onOpenPhone) }
-            // Screen time today.
-            if (!state.loading) item(key = "screentime") {
-                Box(Modifier.padding(horizontal = Spacing.lg).dashReveal()) {
-                    ScreenTimeCard(
-                        totalMinutes = state.screenTimeMinutes,
-                        yesterdayMinutes = if (weekly.size >= 2) weekly[weekly.lastIndex - 1].minutes else null,
-                        weekMinutes = weekMinutes,
-                        apps = state.topApps,
-                    )
-                }
-            }
-            // New-apps review (conditional alert) — kept near the top so it's seen.
-            if (pendingApps.isNotEmpty()) {
-                item(key = "pending") {
-                    Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.pendingApps")) {
-                        DashSection(str(R.string.p_new_apps_to_review)) {
-                            PendingAppsCard(
-                                apps = pendingApps,
-                                newAppsBlocked = protection?.let { it.blockNewApps && it.newAppsBlocked } == true,
-                                onKeepSupervised = { pendingVm.keepSupervised(it) },
-                                onAllow = { pendingVm.allow(it) },
-                                onBlock = { pendingVm.keepBlocked(it) },
-                            )
-                        }
-                    }
-                }
-            }
-            // Screen capture.
-            item(key = "screen") {
-                Box(Modifier.padding(horizontal = Spacing.lg)) {
-                    DashSection(str(R.string.p_screenshots), guide = FeatureGuides.SCREENSHOTS) {
-                        ScreenshotSection()
-                    }
-                }
-            }
-            // This week.
-            if (weekly.any { it.minutes > 0 }) {
+            // Last 7 days: today against yesterday in a sentence, then the week's bars.
+            if (!state.loading) {
                 item(key = "week") {
-                    Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.week")) {
-                        DashSection(str(R.string.p_this_week)) {
-                            WeeklyTrendChart(weekly)
-                        }
+                    Column(Modifier.padding(horizontal = SHEET_SIDE).tourTarget("home.week")) {
+                        SheetLabel(str(R.string.py_last_7_days))
+                        val yesterday = if (weekly.size >= 2) weekly[weekly.lastIndex - 1].minutes else null
+                        SheetSentence(weekSentence(state.screenTimeMinutes, yesterday), Modifier.padding(bottom = Spacing.sm))
+                        if (weekly.any { it.minutes > 0 }) WeeklyTrendChart(weekly)
                     }
                 }
             }
-            // Battery, temperature, tracking mode and permissions: one row to the Phone screen.
-            item(key = "phone") {
-                val missingPerms = state.permissions
-                    ?.let { missingPermissionCount(it, showStorage = false, uninstallWanted = uninstallWanted) } ?: 0
-                PhoneDetailsSection(state, trackingMode, missingPerms, onOpenPhone)
+            // Screenshots: the latest few in a strip.
+            item(key = "screen") {
+                ScreenshotSection(onSeeAll = onOpenShots, modifier = Modifier.padding(horizontal = SHEET_SIDE))
             }
-            // Next scheduled downtime banner.
-            item(key = "bedtime") { Box(Modifier.padding(horizontal = Spacing.lg)) { BedtimeBanner(focus = focus) } }
+            // More: the child's own rules, Locate now, Name and picture, Quick setup.
+            item(key = "more") {
+                ChildMore(
+                    childName = childName,
+                    ownRules = ownRules?.size,
+                    actions = MoreActions(
+                        openOwnRules = onOpenChildLocks,
+                        locate = { viewModel.refresh() },
+                        nameAndPicture = { showCharacterSheet = true },
+                        quickSetup = quick?.let { { showQuickSetup = true } },
+                    ),
+                )
+            }
         }
         // Once scrolled, a solid strip behind the status bar: cards slid under the
         // clock and icons. At the top the map stays full-bleed behind it.
@@ -315,7 +332,7 @@ fun OverviewScreen(
                 Modifier
                     .fillMaxWidth()
                     .windowInsetsTopHeight(WindowInsets.statusBars)
-                    .background(AppTheme.colors.groupedBackground),
+                    .background(AppTheme.colors.card),
             )
         }
     }
@@ -372,12 +389,29 @@ fun OverviewScreen(
     }
 
     if (showRingSheet) {
+        // The same sheet as Home's Ring, for this one child and the device shown.
         RingSheet(
+            kids = listOf(HomeKid(kidKeyOf(selectedId), childName, selectedId, listOf(HomePhone(selectedId, "")))),
             onDismiss = { showRingSheet = false },
-            onRing = { message ->
+            onRing = { _, message, _ ->
                 viewModel.ringDevice(message)
                 showRingSheet = false
             },
+        )
+    }
+
+    val quickState = quick
+    if (showQuickSetup && quickState != null) {
+        val done: (Boolean) -> Unit = { ok ->
+            say(if (ok) str(R.string.p_x_s_first_rules_are_set, childName) else str(R.string.p_some_of_it_didnt_go_through_check))
+        }
+        QuickSetupSheet(
+            childName = childName,
+            state = quickState,
+            siblings = childNames.filter { it.first != selectedId }.map { ChildChoice(it.first, kidKeyOf(it.first), it.second) },
+            onUse = { answers -> showQuickSetup = false; quickVm.use(answers, done) },
+            onCopy = { other -> showQuickSetup = false; quickVm.copyFrom(other.id, done) },
+            onDismiss = { showQuickSetup = false },
         )
     }
 
@@ -401,6 +435,9 @@ private suspend fun LazyListState.scrollToKey(key: Any) {
         animateScrollToItem(index)
     }
 }
+
+/** The room under a card of "Needs a look". */
+private val SECTION_GAP = 12.dp
 
 /** Past this many pixels the cover's colour has left the status bar. */
 private const val COVER_SCROLL = 500

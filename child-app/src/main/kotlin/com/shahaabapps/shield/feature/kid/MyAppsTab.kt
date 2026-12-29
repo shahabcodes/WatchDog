@@ -5,13 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,36 +23,45 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
-import com.shahaabapps.shield.feature.ask.askedAgo
+import com.shahaabapps.shield.feature.ask.sentAgo
 
-/** One app's tile on "My apps": the app, the short line under it, and whether it is closed right now. */
-internal class MyAppTile(val app: MyApp, val line: String, val closed: Boolean)
+/** One app's tile on "My apps": the app, the short line under it, whether it is closed right now, and its eye. */
+internal class MyAppTile(val app: MyApp, val line: String, val closed: Boolean, val eye: Boolean = false)
 
 /**
- * The apps a parent has a rule for, as tiles: closed ones (closed by the parent, new and
- * waiting, or out of time today) apart from the ones that are open now.
+ * Every app the child has: those a parent has a rule for and those used today. Closed ones
+ * (closed by a parent, outside their hours, new and waiting, or out of time today) are apart
+ * from the ones that are open now, and each says the same thing as its tile on Home.
  */
 internal fun myAppTiles(state: MyAppsState, today: List<KidApp>, nowMillis: Long): List<MyAppTile> {
     val usage = today.associateBy { it.packageName }
-    val closed = state.blocked.map { MyAppTile(it, if (it.asked) str(R.string.kz_asked) else str(R.string.k_closed), closed = true) }
-    val shut = closed.map { it.app.packageName }.toSet()
-    val open = (state.restricted + state.supervised)
-        .distinctBy { it.packageName }
-        .filter { it.packageName !in shut }
-        .map { app ->
-            val used = usage[app.packageName]
-            val limit = used?.limitMinutes
-            val timeUp = used != null && limit != null && used.minutes >= limit && used.allowedUntilMillis <= nowMillis
-            MyAppTile(app, used?.let { homeAppLine(it, nowMillis) } ?: str(R.string.k_open), closed = timeUp)
+    val shut = state.blocked.map { it.packageName }.toSet()
+    val watched = state.supervised.map { it.packageName }.toSet()
+    val ruled = (state.blocked + state.restricted + state.supervised).distinctBy { it.packageName }.map { app ->
+        val used = usage[app.packageName]
+        val closedToday = used != null && homeAppClosed(used, nowMillis)
+        val letThrough = used != null && used.allowedUntilMillis > nowMillis
+        val closed = closedToday || (app.packageName in shut && !letThrough)
+        val line = when {
+            closed && app.asked -> str(R.string.kz_asked)
+            closed && !closedToday -> str(R.string.k_closed)
+            used != null -> homeAppLine(used, nowMillis)
+            else -> str(R.string.k_open)
         }
-    return (closed + open).sortedBy { it.app.label.lowercase() }
+        MyAppTile(app, line, closed, eye = app.packageName in watched)
+    }
+    val listed = ruled.map { it.app.packageName }.toSet()
+    // Apps with no rule that were used today: open, as Home shows them.
+    val others = today.filter { it.packageName.isNotBlank() && it.packageName !in listed }.map {
+        MyAppTile(MyApp(it.packageName, it.label, it.iconBase64, detail = ""), homeAppLine(it, nowMillis), homeAppClosed(it, nowMillis))
+    }
+    return (ruled + others).sortedBy { it.app.label.lowercase() }
 }
 
 /** "My apps": which apps are open now and which are closed. Tapping one says why, and offers the asks. */
@@ -64,7 +73,7 @@ internal fun KidMyApps(
     viewModel: MyAppsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val now = remember { System.currentTimeMillis() }
+    val now = remember(today) { System.currentTimeMillis() }
     val tiles = myAppTiles(state, today, now)
     // Kept by package, so the sheet follows the app as its ask is sent or answered.
     var openPackage by remember { mutableStateOf<String?>(null) }
@@ -84,16 +93,38 @@ internal fun KidMyApps(
         } else {
             AppGroup(str(R.string.kz_open_now), tiles.filter { !it.closed }) { openPackage = it.app.packageName }
             AppGroup(str(R.string.k_closed), tiles.filter { it.closed }) { openPackage = it.app.packageName }
-            if (state.supervised.isNotEmpty()) KidNote(OkIcons.Eye, KidHues.Green, str(R.string.kz_eye_note))
+            if (tiles.any { it.eye }) KidNote(OkIcons.Eye, KidHues.Green, str(R.string.kz_eye_note))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
-            val half = Modifier.weight(1f)
-            KidLeaf(OkIcons.Rules, KidHues.Blue, str(R.string.k_all_my_rules), str(R.string.kz_everything_they_set), onRules, half)
-            KidLeaf(OkIcons.Plus, KidHues.Blue, str(R.string.kz_my_own_rule), str(R.string.kz_only_stricter), onOwnRule, half)
+        KidLeafPair {
+            KidLeaf(OkIcons.Rules, KidHues.Blue, str(R.string.k_all_my_rules), str(R.string.kz_everything_they_set), onRules, it)
+            KidLeaf(OkIcons.Plus, KidHues.Blue, str(R.string.kz_my_own_rule), str(R.string.kz_only_stricter), onOwnRule, it)
         }
     }
     tiles.firstOrNull { it.app.packageName == openPackage }?.let { tile ->
         AppSheet(tile, state, viewModel, onDismiss = { openPackage = null })
+    }
+}
+
+/**
+ * The sheet of one app, for a page other than My apps (Home's closed tiles). [onUnknown] is
+ * called when the app turns out not to be listed once the lists have loaded.
+ */
+@Composable
+internal fun KidAppSheet(
+    packageName: String,
+    today: List<KidApp>,
+    onDismiss: () -> Unit,
+    onUnknown: () -> Unit,
+    viewModel: MyAppsViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    if (state.loading) return
+    val now = remember(today) { System.currentTimeMillis() }
+    val tile = myAppTiles(state, today, now).firstOrNull { it.app.packageName == packageName }
+    if (tile == null) {
+        LaunchedEffect(packageName) { onUnknown() }
+    } else {
+        AppSheet(tile, state, viewModel, onDismiss)
     }
 }
 
@@ -110,6 +141,7 @@ private fun AppGroup(title: String, tiles: List<MyAppTile>, onOpen: (MyAppTile) 
                 line = tile.line,
                 modifier = modifier,
                 dim = tile.closed,
+                eye = tile.eye,
                 onClick = { onOpen(tile) },
             )
         }
@@ -128,7 +160,7 @@ private fun AppSheet(tile: MyAppTile, state: MyAppsState, viewModel: MyAppsViewM
     OkSheet(app.label, onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                AppIcon(base64 = app.iconBase64, label = app.label, size = 60.dp)
+                KidAppIcon(app.iconBase64, app.label, size = 60.dp)
                 Column {
                     Text(
                         if (waiting) str(R.string.kx_asked_your_parent) else tile.line,
@@ -136,12 +168,8 @@ private fun AppSheet(tile: MyAppTile, state: MyAppsState, viewModel: MyAppsViewM
                         fontSize = 16.5.sp,
                         fontWeight = FontWeight.Bold,
                     )
-                    Text(
-                        if (waiting) askedAgo(asked?.askedAtMillis ?: 0L) else app.detail,
-                        color = kidColors.muted,
-                        fontSize = 15.sp,
-                        lineHeight = 20.sp,
-                    )
+                    val under = if (waiting) sentAgo(asked?.askedAtMillis ?: 0L) else app.detail
+                    if (under.isNotBlank()) Text(under, color = kidColors.muted, fontSize = 15.sp, lineHeight = 20.sp)
                 }
             }
             when {

@@ -11,15 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -37,9 +31,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.ui.components.CupertinoListRow
+import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.LoadingView
-import com.shahaabapps.core.ui.components.SectionHeader
+import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -49,10 +45,13 @@ import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.focus.HueBlue
 import com.shahaabapps.watchdog.feature.focus.HueGreen
 import com.shahaabapps.watchdog.feature.focus.HueYellow
 import com.shahaabapps.watchdog.feature.focus.ListCard
+import com.shahaabapps.watchdog.feature.focus.OpenRow
 import com.shahaabapps.watchdog.feature.focus.RuleDivider
+import com.shahaabapps.watchdog.feature.focus.ShowHowPill
 import com.shahaabapps.watchdog.feature.focus.SwitchRuleRow
 import kotlinx.coroutines.delay
 
@@ -64,9 +63,7 @@ fun InstallGuardScreen(
 ) {
     val loaded by viewModel.loadedGuard.collectAsStateWithLifecycle()
     val apps by viewModel.installedApps.collectAsStateWithLifecycle()
-    val childName by viewModel.childName.collectAsStateWithLifecycle()
     InstallGuardContent(
-        childName = childName,
         guard = loaded ?: InstallGuard(),
         loaded = loaded != null,
         startGuide = startGuide,
@@ -89,12 +86,11 @@ fun InstallGuardContent(
     onEnabled: (Boolean) -> Unit,
     onAllowlist: (Boolean) -> Unit,
     onToggle: (String, Boolean) -> Unit,
-    /** Whose phone this is ("Leo"), or null before it's known. */
-    childName: String? = null,
 ) {
     var query by remember { mutableStateOf("") }
-    var sort by remember { mutableStateOf(AppSort.SELECTED_FIRST) }
-    var newPackage by remember { mutableStateOf("") }
+    // The picked apps come first, as the design lists them.
+    val sort = AppSort.SELECTED_FIRST
+    var addingByName by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     TourScroller(listState)
 
@@ -141,15 +137,7 @@ fun InstallGuardContent(
     Column(
         modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground),
     ) {
-        GuardianHeader(title = str(R.string.p_apps_from_downloaded_files), onBack = onBack) {
-            IconButton(onClick = runGuide) {
-                Icon(
-                    Icons.AutoMirrored.Filled.HelpOutline,
-                    contentDescription = str(R.string.p_show_me_how),
-                    tint = AppTheme.colors.accent,
-                )
-            }
-        }
+        GuardianHeader(title = str(R.string.p_apps_from_downloaded_files), onBack = onBack)
 
         LazyColumn(
             state = listState,
@@ -157,17 +145,12 @@ fun InstallGuardContent(
             contentPadding = PaddingValues(top = Spacing.sm, bottom = Spacing.xl),
         ) {
             item(key = "lead") {
-                Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        str(R.string.px_apps_from_anywhere_but_the_play_store),
-                        style = OkType.body.copy(fontSize = 17.sp, lineHeight = 24.sp),
-                        color = AppTheme.colors.secondaryLabel,
-                    )
-                    // Whose phone, as the other pages of Rules say it.
-                    childName?.trim()?.ifBlank { null }?.let {
-                        Text(str(R.string.px_for_x, it), style = OkType.body, color = AppTheme.colors.secondaryLabel)
-                    }
-                }
+                Text(
+                    str(R.string.px_apps_from_anywhere_but_the_play_store),
+                    style = OkType.body.copy(fontSize = 17.sp, lineHeight = 24.sp),
+                    color = AppTheme.colors.secondaryLabel,
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                )
             }
             if (!loaded) {
                 // Not read yet: no switch is drawn, so none is shown off before its time.
@@ -205,23 +188,20 @@ fun InstallGuardContent(
 
             if (loaded && guard.enabled) {
                 item(key = "listHeader") {
-                    Column(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
-                        SectionHeader(
-                            text = if (guard.allowlist) str(R.string.p_allowed_to_install) else str(R.string.p_blocked_from_installing),
-                            modifier = Modifier.padding(start = Spacing.md, bottom = Spacing.xs),
-                        )
-                        SearchField(
-                            value = query,
-                            onValueChange = { query = it },
-                            modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.sm).tourTarget("installs.search"),
-                        )
-                        SortPills(selected = sort, onSelect = { sort = it })
-                    }
+                    SearchField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.lg)
+                            .padding(top = Spacing.sm, bottom = Spacing.md)
+                            .tourTarget("installs.search"),
+                    )
                 }
 
                 if (visibleApps.isEmpty()) {
                     item(key = "empty") {
-                        RowCard(top = true, bottom = true, horizontal = true) {
+                        RowCard(top = true, horizontal = true) {
                             CupertinoListRow(
                                 title = if (apps.isEmpty()) str(R.string.p_no_apps_reported_yet) else str(R.string.p_no_matches),
                                 subtitle = if (apps.isEmpty()) {
@@ -235,9 +215,10 @@ fun InstallGuardContent(
                     }
                 } else {
                     items(visibleApps, key = { it.packageName }) { app ->
+                        // One card down to "Add by package name", which rounds its end.
                         val first = app === visibleApps.first()
-                        val last = app === visibleApps.last()
-                        RowCard(top = first, bottom = last, horizontal = true, modifier = Modifier.animateItem()) {
+                        RowCard(top = first, horizontal = true, modifier = Modifier.animateItem()) {
+                            if (!first) RuleDivider()
                             Box(
                                 if (app === visibleApps.first()) Modifier.tourTarget("installs.app") else Modifier,
                             ) {
@@ -253,44 +234,31 @@ fun InstallGuardContent(
                     }
                 }
 
-                if (typedPackages.isNotEmpty()) {
-                    item(key = "typedHeader") {
-                        SectionHeader(
-                            str(R.string.p_added_by_package_name),
-                            modifier = Modifier.padding(start = Spacing.lg + Spacing.md, top = Spacing.md, bottom = Spacing.xs),
+                // Packages added by name that are not on the phone: listed with the apps, so they can be taken off again.
+                items(typedPackages, key = { "typed_$it" }) { pkg ->
+                    RowCard(horizontal = true) {
+                        RuleDivider()
+                        AppToggleRow(
+                            icon = null,
+                            label = pkg,
+                            sub = null,
+                            checked = true,
+                            onCheckedChange = { onToggle(pkg, it) },
                         )
-                    }
-                    items(typedPackages, key = { "typed_$it" }) { pkg ->
-                        RowCard(horizontal = true) {
-                            AppToggleRow(
-                                icon = null,
-                                label = pkg,
-                                sub = null,
-                                checked = true,
-                                onCheckedChange = { onToggle(pkg, it) },
-                            )
-                        }
                     }
                 }
 
                 item(key = "addByName") {
-                    Column(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md).tourTarget("installs.addByName")) {
-                        OutlinedTextField(
-                            value = newPackage,
-                            onValueChange = { newPackage = it.trim() },
-                            singleLine = true,
-                            label = { Text(str(R.string.p_add_a_package_name)) },
-                            placeholder = { Text("com.android.chrome") },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                    RowCard(bottom = true, horizontal = true) {
+                        RuleDivider()
+                        OpenRow(
+                            icon = OkIcons.Edit,
+                            hue = HueBlue,
+                            title = str(R.string.py_rules_add_by_package_name),
+                            subtitle = str(R.string.py_rules_for_an_app_not_on_the_phone_yet),
+                            onClick = { addingByName = true },
+                            modifier = Modifier.tourTarget("installs.addByName"),
                         )
-                        TextButton(
-                            onClick = {
-                                if (newPackage.isNotBlank()) { onToggle(newPackage.trim(), true); newPackage = "" }
-                            },
-                            enabled = newPackage.isNotBlank(),
-                            modifier = Modifier.align(Alignment.End),
-                        ) { Text(if (guard.allowlist) str(R.string.p_allow_this_package) else str(R.string.p_block_this_package)) }
                     }
                 }
 
@@ -313,6 +281,41 @@ fun InstallGuardContent(
                     )
                 }
             }
+            // The live guide for this page, under everything else, as the design places "Show me how".
+            if (loaded) {
+                item(key = "guide") {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm)) {
+                        ShowHowPill(onClick = runGuide)
+                    }
+                }
+            }
+        }
+    }
+    if (addingByName) {
+        AddByNameSheet(onAdd = { onToggle(it, true); addingByName = false }, onDismiss = { addingByName = false })
+    }
+}
+
+/** "Add by package name": the name of an app that is not on the phone yet, typed, and Add. */
+@Composable
+private fun AddByNameSheet(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    OkSheet(title = str(R.string.py_rules_add_by_package_name), onDismiss = onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(
+                    str(R.string.py_rules_package_name),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                CupertinoTextField(value = name, onValueChange = { name = it.trim() }, placeholder = "com.example.app")
+            }
+            CupertinoPrimaryButton(
+                text = str(R.string.py_rules_add),
+                onClick = { onAdd(name.trim()) },
+                enabled = name.isNotBlank(),
+                big = false,
+            )
         }
     }
 }

@@ -11,6 +11,7 @@ and the comparison is printed. Okiddo Kids is never force-stopped.
 """
 from __future__ import annotations
 
+import os
 import sys
 import time
 import traceback
@@ -32,7 +33,7 @@ from harness.seed import (  # noqa: E402
 from harness.uitree import Sel  # noqa: E402
 from harness.waits import WaitTimeout, pause  # noqa: E402
 
-APP_SHOTS = Path(r"D:\FMS\design-prototypes\compare\app")
+APP_SHOTS = Path(os.environ.get("CAPTURE_OUT") or r"D:\FMS\design-prototypes\compare\app")  # CAPTURE_OUT: other folder
 CLOSED_1 = "when-something-is-closed-1"
 CLOSED_2 = "when-something-is-closed-2"
 EVERY_DAY_1 = "every-day-1"
@@ -86,8 +87,8 @@ def time_used_up(ctx: Context) -> None:
     ctx.child.wait_for(Sel(text="Ask for 15 more minutes"))
     shot(ctx, CLOSED_1, "r0c0")
     seed_ask(ctx, "MORE_TIME", pkg, label, minutes=15)
-    ctx.child.wait_for(Sel(text="Sent to your parent"), timeout=20)
-    ctx.child.wait_for(Sel(text="Cancel ask"))
+    ctx.child.wait_for(Sel(text="Sent to your parents"), timeout=20)
+    ctx.child.wait_for(Sel(text="Cancel"))
     shot(ctx, CLOSED_1, "r0c1")
     leave(ctx)
     kids_home(ctx, EVERY_DAY_1, "r0c2")
@@ -100,7 +101,7 @@ def not_now(ctx: Context) -> None:
     seed_rule(ctx, pkg, label, blocked=True)
     expect_blocked(ctx, pkg, Sel(text=f"{label} is closed"))
     seed_ask(ctx, "UNLOCK_APP", pkg, label, status="DENIED")
-    ctx.child.wait_for(Sel(text="Your parent said not now. You can ask again if you need to."), timeout=20)
+    ctx.child.wait_for(Sel(text="Not right now"), timeout=20)
     shot(ctx, CLOSED_1, "r0c2-notnow")
     leave(ctx)
 
@@ -144,7 +145,7 @@ def school(ctx: Context) -> None:
     keep_app_made_docs_out(ctx)
     seed_focus(ctx, bedtime=focus_window(False), school=focus_window(True))
     expect_blocked(ctx, pkg, Sel(text="School time"))
-    ctx.child.wait_for(Sel(text="Ask to use this app"))
+    ctx.child.wait_for(Sel(text="Ask to use it at school"))
     shot(ctx, CLOSED_1, "r1c1")
     leave(ctx)
 

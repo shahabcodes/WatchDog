@@ -21,7 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,7 +33,6 @@ import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.messaging.AskText
 
 /**
  * An ask waiting for an answer (prototype "Inbox"): a card in the child's colour
@@ -62,29 +61,36 @@ internal fun RequestCard(
             .background(Brush.linearGradient(listOf(tint.from(dark), lerp(tint.from(dark), tint.to(dark), ASK_BLEND))))
             .padding(bottom = 13.dp),
     ) {
+        // The top of the card opens the other answers (other lengths, for good), as the prototype's opens the ask.
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(13.dp),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(horizontal = 14.dp, vertical = 13.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 84.dp)
+                .then(
+                    if (onOptions != null) {
+                        Modifier.clickable(onClickLabel = str(R.string.p_other_options), role = Role.Button, onClick = onOptions)
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(horizontal = 14.dp, vertical = 13.dp),
         ) {
             Box(Modifier.clip(CircleShape).background(Color.White.copy(alpha = FACE_PLATE))) {
                 Avatar(asker, null, size = 58.dp, childId = childKey)
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    AskText.cardTitle(request.kind, request.appLabel, request.minutes),
+                    askLine(asker, request.kind, request.appLabel, request.minutes),
                     style = OkType.label.copy(fontSize = 17.sp, lineHeight = 21.sp),
                     fontWeight = OkWeight.Title,
                     color = ink,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    listOfNotNull(
-                        asker,
-                        request.phone.ifBlank { null }?.let { str(R.string.pg_on_x, it) },
-                        agoLabel(request.createdAtMillis, now).ifBlank { null },
-                    ).joinToString(" · "),
+                    askWhen(request.createdAtMillis, now, request.phone),
                     style = OkType.small.copy(fontSize = 14.5.sp),
                     color = if (dark) AppTheme.colors.secondaryLabel else ASK_SECOND,
                     maxLines = 1,
@@ -96,20 +102,6 @@ internal fun RequestCard(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 13.dp)) {
             AskButton(str(R.string.p_not_now), if (dark) AppTheme.colors.card else Color.White, ink, onNotNow, Modifier.weight(1f))
             AskButton(approveLabel, AppTheme.colors.primary, AppTheme.colors.onPrimary, onApprove, Modifier.weight(APPROVE_WIDTH))
-        }
-        if (onOptions != null) {
-            Text(
-                str(R.string.p_other_options),
-                color = if (dark) ink else AppTheme.colors.accent,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(top = 3.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onOptions)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-            )
         }
     }
 }

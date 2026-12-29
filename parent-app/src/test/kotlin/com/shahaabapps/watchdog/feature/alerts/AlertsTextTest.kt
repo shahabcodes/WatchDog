@@ -54,8 +54,38 @@ class AlertsTextTest {
         assertEquals("Allow with screenshots", approveConfirmText(Grant.Supervised))
         assertEquals("Approve", approveConfirmText(Grant.For(15)))
         assertEquals("Approve", approveConfirmText(Grant.Until))
-        assertEquals("Approve 30 min", quickApproveLabel(30))
-        assertEquals("Approve", quickApproveLabel(0))
+        assertEquals("Allow 30 min", quickApproveLabel(30))
+        assertEquals("Look", quickApproveLabel(0))
+    }
+
+    @Test
+    fun `a waiting ask reads as a sentence about the child`() {
+        assertEquals("Leo asks for 15 more minutes of YouTube", askLine("Leo", RequestKind.MORE_TIME, "YouTube", 15))
+        assertEquals("Leo asks to open an app", askLine("Leo", RequestKind.UNLOCK_APP, "", 0))
+        assertEquals("Leo asks to stay up 30 more minutes", askLine("Leo", RequestKind.EXTEND_BEDTIME, "", 30))
+        assertEquals("Leo asks to install Roblox", askLine("Leo", RequestKind.ALLOW_INSTALL, "Roblox", 0))
+        val now = 1_700_000_000_000L
+        assertEquals("3 min ago, on Tablet", askWhen(now - 3 * 60_000L, now, "Tablet"))
+        assertEquals("Just now", askWhen(now, now, ""))
+    }
+
+    @Test
+    fun `a closed app that was tried names the child and counts the tries`() {
+        assertEquals("Leo tried Chrome", triedLine("Leo", "Chrome", "Daily limit reached", 1))
+        assertEquals("Leo tried Chrome, 3 times", triedLine("Leo", "Chrome", "Blocked", 3))
+        // Not a plain try: the row keeps its own words.
+        assertEquals("Chrome — updated", triedLine("Leo", "Chrome", WatchdogMessagingService.UPDATED_OUTSIDE, 2))
+        assertEquals("Tried to open a closed app", triedLine("Leo", "", "Blocked", 1))
+    }
+
+    @Test
+    fun `an answered row keeps its time for the end of the row`() {
+        val at = 1_700_000_000_000L
+        assertEquals("Not now", answeredDetail(approved = false, grantUntilMillis = 0L, respondedAtMillis = at, withTime = false))
+        assertEquals(timeLabel(at), answeredTime(approved = false, grantUntilMillis = 0L, respondedAtMillis = at))
+        // "Approved until 9:00 PM" already says when.
+        assertEquals("", answeredTime(approved = true, grantUntilMillis = at + 6 * 60 * 60_000L, respondedAtMillis = at))
+        assertEquals("", answeredTime(approved = false, grantUntilMillis = 0L, respondedAtMillis = 0L))
     }
 
     @Test

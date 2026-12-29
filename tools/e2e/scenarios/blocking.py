@@ -26,7 +26,7 @@ def block_rule(ctx: Context) -> None:
     seed_rule(ctx, pkg, label, blocked=True)
     expect_blocked(ctx, pkg, Sel(text=f"{label} is closed"))
     ctx.child.wait_for(Sel(text=f"Your parent closed {label}. You can ask them for it below."))
-    ctx.child.wait_for(Sel(text="Ask to allow it"))
+    ctx.child.wait_for(Sel(text="Ask to open it"))
     ctx.child.tap(Sel(text="Go to home screen"))
     wait_until(lambda: not ctx.child.top_component()[1].endswith("BlockActivity"), 10, 0.5, "block screen to close")
 
@@ -60,7 +60,7 @@ def block_attempt(ctx: Context) -> None:
     # W/feature/alerts/AlertsText.kt blockedTitle - "<label> — tried to open", a row of the child's Inbox
     select_child(ctx, ctx.cfg.child_name)
     dev = open_bell(ctx)
-    dev.wait_for(Sel(text_contains=f"{label} — tried to open"), timeout=60)
+    dev.wait_for(Sel(text_contains=f"tried {label}"), timeout=60)
 
 
 @test("daily_limit_used_up_blocks", needs=("child",))
@@ -81,7 +81,7 @@ def set_hours_block(ctx: Context) -> None:
     expect_blocked(ctx, pkg, Sel(text=f"Your parent closes {label} at this time of day."))
     # A plain block, not "That's all your ... for today" (an hours block once got the daily-limit screen).
     ctx.child.wait_for(Sel(text=f"{label} is closed"))
-    ctx.child.wait_for(Sel(text="Ask to allow it"))
+    ctx.child.wait_for(Sel(text="Ask to open it"))
     ctx.child.wait_for(Sel(text="Ask to remove the set hours"))
 
 
@@ -207,7 +207,7 @@ def check_pictures(ctx: Context) -> None:
         # (Shield's checker with them) each time it reads the screen.
         wait_until(lambda: dev.top_component()[1].endswith(BLOCK_ACTIVITY), ctx.t(30), 1.0, "the app to be closed")
         dev.wait_for(Sel(text_contains="because of a picture on screen"))
-        assert not dev.find_all(Sel(text="Ask to allow it")), "a picture block offers nothing to ask for"
+        assert not dev.find_all(Sel(text="Ask to open it")), "a picture block offers nothing to ask for"
         dev.tap(Sel(text="Go to home screen"))
     finally:
         dev.adb.shell(f"settings delete global {PICTURE_THRESHOLD}")
@@ -287,7 +287,7 @@ def hidden_screen(ctx: Context) -> None:
         # No UI dumps while waiting (see check_pictures above).
         wait_until(lambda: dev.top_component()[1].endswith(BLOCK_ACTIVITY), ctx.t(45), 1.0, "the app to be closed")
         dev.wait_for(Sel(text_contains="hid its screen from Okiddo Kids"))
-        assert not dev.find_all(Sel(text="Ask to allow it")), "a hidden-screen block offers nothing to ask for"
+        assert not dev.find_all(Sel(text="Ask to open it")), "a hidden-screen block offers nothing to ask for"
         dev.tap(Sel(text="Go to home screen"))
         # With the screen shown again the app stays open.
         dev.adb.shell(f"run-as {FLOATER} rm -f files/secure")

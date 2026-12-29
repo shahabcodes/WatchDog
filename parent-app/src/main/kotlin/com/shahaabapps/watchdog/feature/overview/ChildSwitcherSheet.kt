@@ -210,7 +210,7 @@ private fun ChildTile(
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(9.dp),
     ) {
-        ChildFace(name, childKey, size = 50.dp)
+        ChildFace(name, childKey, size = 50.dp, ground = Color.White.copy(alpha = if (dark) FACE_GROUND_DARK else FACE_GROUND))
         Text(
             name,
             style = OkType.sheetTitle.copy(fontSize = 17.5.sp, lineHeight = 21.sp, letterSpacing = (-0.02).em),
@@ -237,3 +237,5 @@ private fun ChildTile(
 private val RING_OUT = 4.5.dp
 private val TILE_INK = Color(0xFF14213D)
 private const val GRADIENT_END = 0.6f
+private const val FACE_GROUND = 0.62f
+private const val FACE_GROUND_DARK = 0.14f

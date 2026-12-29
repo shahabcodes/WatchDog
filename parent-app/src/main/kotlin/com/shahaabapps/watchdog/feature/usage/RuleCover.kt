@@ -18,13 +18,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.InstalledApp
@@ -35,25 +39,27 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.overview.coverBrush
 
-/** What the cover's colour says about the app right now. */
-internal enum class CoverTone(val from: Color, val to: Color) {
+/** What the cover's colour says about the app right now: deep at the top, paler toward the foot. */
+@Suppress("MagicNumber") // A table of the design's colours.
+internal enum class CoverTone(val colors: List<Color>) {
     /** Open, with time left or no limit. */
-    OPEN(OPEN_TOP, OPEN_FOOT),
+    OPEN(listOf(Color(0xFF1C4FBF), Color(0xFF2D6BEA), Color(0xFF7FAEFF))),
     /** Today's time is used up. */
-    TIME_UP(UP_TOP, UP_FOOT),
+    TIME_UP(listOf(Color(0xFFB8322E), Color(0xFFDD4B44), Color(0xFFF59088))),
     /** Closed outright. */
-    CLOSED(CLOSED_TOP, CLOSED_FOOT),
+    CLOSED(listOf(Color(0xFF24262C), Color(0xFF3A3D45), Color(0xFF6B6F7A))),
 }
 
 /** What the top of an app's page says. */
 internal class RuleCoverState(
     val app: InstalledApp?,
-    /** "Emma's phone": rules are per child, so the cover says whose. */
-    val childPhone: String,
-    /** The child's key, for their face on the chip; null shows the words alone. */
+    /** "Emma": rules are per child, so the cover says whose. */
+    val childName: String,
+    /** The child's key, for their face on the chip; null shows the name alone. */
     val childKey: String?,
-    /** "Used 42m today, 18m left"; "–" until today's use has arrived. */
+    /** "42m used today, 18m left"; "–" until today's use has arrived. */
     val usage: String = "–",
     val tone: CoverTone = CoverTone.OPEN,
 )
@@ -67,23 +73,41 @@ internal fun coverTone(blocked: Boolean, minutesToday: Int?, limit: Int?): Cover
 
 /**
  * The top of an app's page, edge to edge and under the status bar: Back and whose
- * phone it is, then the app and today's use, on a colour that says how it stands.
- * The page's white sheet rises over its foot.
+ * app it is, then the app's icon (76, ringed in white) beside its name and today's
+ * use, on a colour that says how it stands, with two pale discs of light. The page's
+ * white sheet rises over its foot.
  */
 @Composable
 internal fun RuleCover(state: RuleCoverState, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(state.tone.from, state.tone.to)))) {
-        CoverTop(state, onBack, Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp))
-        // The top of the page's white sheet, with its handle, drawn over the cover's foot.
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(COVER_FOOT)
-                .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
-                .background(AppTheme.colors.card),
-        ) {
-            Box(Modifier.size(width = 42.dp, height = 5.dp).clip(CircleShape).background(AppTheme.colors.separator))
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Box(
+        modifier.fillMaxWidth().clipToBounds().drawBehind {
+            drawRect(coverBrush(state.tone.colors, size))
+            // Two pale discs of light at the end side, one inside the other.
+            val centre = Offset(if (rtl) DISC_IN.toPx() else size.width - DISC_IN.toPx(), DISC_DOWN.toPx())
+            drawCircle(DISC_FAR, radius = DISC_FAR_RADIUS.toPx(), center = centre)
+            drawCircle(DISC_NEAR, radius = DISC_NEAR_RADIUS.toPx(), center = centre)
+        },
+    ) {
+        Column {
+            CoverTop(state, onBack, Modifier.statusBarsPadding().padding(top = 6.dp, bottom = 10.dp))
+            // The top of the page's white sheet, with its handle, drawn over the cover's foot.
+            Box(
+                contentAlignment = Alignment.TopCenter,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(COVER_FOOT)
+                    .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
+                    .background(AppTheme.colors.card),
+            ) {
+                Box(
+                    Modifier
+                        .padding(top = 9.dp)
+                        .size(width = 42.dp, height = 5.dp)
+                        .clip(CircleShape)
+                        .background(AppTheme.colors.strongLine),
+                )
+            }
         }
     }
 }
@@ -91,17 +115,16 @@ internal fun RuleCover(state: RuleCoverState, onBack: () -> Unit, modifier: Modi
 @Composable
 private fun CoverTop(state: RuleCoverState, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
+                    .background(GLASS)
                     .clickable(role = Role.Button, onClickLabel = str(R.string.p_back), onClick = onBack),
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).clip(CircleShape).background(GLASS)) {
-                    Icon(OkIcons.Back, contentDescription = str(R.string.p_back), tint = Color.White, modifier = Modifier.size(22.dp))
-                }
+                Icon(OkIcons.Back, contentDescription = str(R.string.p_back), tint = Color.White, modifier = Modifier.size(22.dp))
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -112,9 +135,9 @@ private fun CoverTop(state: RuleCoverState, onBack: () -> Unit, modifier: Modifi
                     .background(GLASS)
                     .padding(start = 5.dp, end = 15.dp),
             ) {
-                state.childKey?.let { ChildFace(state.childPhone, it, size = 36.dp) }
+                state.childKey?.let { ChildFace(state.childName, it, size = 36.dp) }
                 Text(
-                    str(R.string.pg_on_x, state.childPhone),
+                    state.childName,
                     style = OkType.label.copy(fontSize = 15.sp),
                     color = Color.White,
                     maxLines = 1,
@@ -124,14 +147,19 @@ private fun CoverTop(state: RuleCoverState, onBack: () -> Unit, modifier: Modifi
             }
         }
         val app = state.app ?: return@Column
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 10.dp)) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(58.dp).clip(RoundedCornerShape(17.dp)).background(Color.White),
+                modifier = Modifier.size(ICON_RINGED).clip(RoundedCornerShape(25.dp)).background(RING),
             ) {
-                AppIcon(base64 = app.icon, label = app.label, size = 48.dp)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(ICON_SIZE).clip(RoundedCornerShape(21.dp)).background(Color.White),
+                ) {
+                    AppIcon(base64 = app.icon, label = app.label, size = ICON_SIZE)
+                }
             }
-            Column(Modifier.padding(start = 16.dp).semantics(mergeDescendants = true) { heading() }) {
+            Column(Modifier.padding(start = 12.dp).semantics(mergeDescendants = true) { heading() }) {
                 Text(
                     app.label.ifBlank { app.packageName },
                     style = OkType.pageTitle.copy(fontSize = 31.sp, lineHeight = 33.sp),
@@ -139,30 +167,41 @@ private fun CoverTop(state: RuleCoverState, onBack: () -> Unit, modifier: Modifi
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(state.usage, style = COVER_USAGE, color = Color.White)
+                Text(state.usage, style = COVER_USAGE, color = Color.White, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
 }
 
-/** The rounded top of the page's sheet, at the cover's foot. */
-private val COVER_FOOT = 22.dp
+/** The rounded top of the page's sheet, at the cover's foot: the sheet's own 26 of room above its first line. */
+private val COVER_FOOT = 26.dp
+private val ICON_SIZE = 76.dp
+
+/** The icon with its 4 dp white ring. The name starts 16 from the icon, so 12 from the ring. */
+private val ICON_RINGED = 84.dp
 private val COVER_USAGE = OkType.small.copy(fontSize = 15.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
 private val GLASS = Color(0x38FFFFFF)
-private val OPEN_TOP = Color(0xFF3F7DF4)
-private val OPEN_FOOT = Color(0xFF1F5FE0)
-private val UP_TOP = Color(0xFFE9575C)
-private val UP_FOOT = Color(0xFFD23A40)
-private val CLOSED_TOP = Color(0xFF3A3D45)
-private val CLOSED_FOOT = Color(0xFF24262C)
+private val RING = Color(0xE6FFFFFF)
+private val DISC_FAR = Color(0x26FFFFFF)
+private val DISC_NEAR = Color(0x2BFFFFFF)
+private val DISC_FAR_RADIUS = 165.dp
+private val DISC_NEAR_RADIUS = 115.dp
 
-/** "Used 42m today, 18m left": today's use against the daily [limit] of an app that is not blocked. */
+/** Where both discs are centred: in from the end edge, and down from the top. */
+private val DISC_IN = 105.dp
+private val DISC_DOWN = 211.dp
+
+/**
+ * "42m used today, 18m left": today's use against the daily [limit] of an app that is not closed
+ * (pass null for one that is, or that has no limit).
+ */
 internal fun coverUsage(minutesToday: Int?, limit: Int?): String {
     if (minutesToday == null) return "–"
+    val used = if (minutesToday == 0) str(R.string.p_not_used_today) else str(R.string.py_x_used_today, formatDuration(minutesToday))
     val left = when {
         limit == null -> null
         minutesToday >= limit -> str(R.string.p_time_is_up_2)
         else -> str(R.string.pa_x_left, formatDuration(limit - minutesToday))
     }
-    return listOfNotNull(usedTodayLabel(minutesToday), left).joinToString(", ")
+    return listOfNotNull(used, left).joinToString(", ")
 }

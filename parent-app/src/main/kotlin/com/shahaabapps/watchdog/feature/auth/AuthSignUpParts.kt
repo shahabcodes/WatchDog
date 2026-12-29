@@ -1,10 +1,12 @@
 package com.shahaabapps.watchdog.feature.auth
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,7 +30,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,11 +40,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -85,7 +94,18 @@ internal fun StepWire(step: Int, modifier: Modifier = Modifier) {
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Box(Modifier.fillMaxSize()) {
-                BrandMark(size = 112.dp, modifier = Modifier.offset { IntOffset(markX.roundToPx(), MARK_TOP.roundToPx()) })
+                // It sits a little bigger on the password step, as in the prototype.
+                val grow by animateFloatAsState(if (step == 1) PASSWORD_STEP_SCALE else 1f, label = "wireMarkScale")
+                BrandMark(
+                    size = 112.dp,
+                    modifier = Modifier
+                        .offset { IntOffset(markX.roundToPx(), MARK_TOP.roundToPx()) }
+                        .graphicsLayer {
+                            scaleX = grow
+                            scaleY = grow
+                            transformOrigin = TransformOrigin(MARK_ORIGIN_X, MARK_ORIGIN_Y)
+                        },
+                )
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 127.dp)) {
@@ -102,11 +122,11 @@ internal fun StepWire(step: Int, modifier: Modifier = Modifier) {
                     }
                     Box(Modifier.size(22.dp).clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
                         if (i < step) {
-                            Icon(OkIcons.Check, contentDescription = null, tint = AUTH_LINK, modifier = Modifier.size(13.dp))
+                            Icon(OkIcons.Check, contentDescription = null, tint = DONE_TICK, modifier = Modifier.size(13.dp))
                         } else {
                             Text(
                                 "${i + 1}",
-                                color = if (i == step) TITLE_INK else Color.White,
+                                color = if (i == step) INK_ON_PALE else Color.White,
                                 fontSize = 13.sp,
                                 lineHeight = 13.sp,
                                 fontWeight = FontWeight.Bold,
@@ -154,7 +174,7 @@ internal fun PasswordRules(pw: String) {
             says,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (pw.isNotEmpty() && problem == null) AUTH_GOOD else TITLE_INK,
+            color = if (pw.isNotEmpty() && problem == null) AUTH_GOOD_TEXT else TITLE_INK,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             names.forEachIndexed { i, name ->
@@ -186,50 +206,101 @@ private const val REQUIRED_RULES = 3
 private const val SIGNATURE = "M30 82C46 34 62 22 68 38 74 58 46 96 60 96 78 96 82 58 95 58 104 58 90 92 105 90 119 88 121 54 " +
     "134 58 143 62 129 88 144 88 161 88 164 42 178 36 189 32 175 92 191 90 207 88 208 62 221 64 231 66 221 90 237 88 258 84 270 72 300 68"
 
+/** Where the pen rests before signing and after, in the signature's own box. */
+private val PEN_START = Offset(31f, 86f)
+private val PEN_END = Offset(314f, 71f)
+
+/** The drag starts 9% in and is done 80% of the width later; this much of it signs. */
+private const val DRAG_LEAD = 0.09f
+private const val DRAG_SPAN = 0.8f
+private const val DRAG_DONE = 0.985f
+private const val DRAG_NEARLY = 0.86f
+private const val SIGNATURE_WIDTH = 330f
+private const val SIGNATURE_HEIGHT = 132f
+private const val SIGNATURE_STROKE = 3.6f
+
 /**
- * Where the parent signs to agree: a dotted line in a white box. A tap signs it
- * (the edge turns green and the signature is drawn); another tap clears it.
+ * Where the parent signs to agree: a dotted line in a white box with a pen on it.
+ * Sliding the pen along the line writes the signature; a tap signs it too. Signed,
+ * the edge turns green; another tap clears it.
  */
 @Composable
 internal fun SignBox(signed: Boolean, says: String, onChange: (Boolean) -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     val signature = remember { PathParser().parsePathString(SIGNATURE).toPath() }
+    val measure = remember(signature) { PathMeasure().apply { setPath(signature, false) } }
+    // How much of the signature the pen has written so far, 0 to 1.
+    var written by remember { mutableFloatStateOf(0f) }
+    val shown = if (signed) 1f else written
+    val line = AUTH_LINE2
+    val ink = TITLE_INK
+    val goodText = AUTH_GOOD_TEXT
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White)
-            .border(if (signed) BorderStroke(2.5.dp, AUTH_GOOD) else BorderStroke(1.5.dp, AUTH_LINE2), shape)
-            .toggleable(value = signed, role = Role.Checkbox, onValueChange = onChange)
-            .semantics { contentDescription = says }
-            .padding(bottom = 11.dp),
-    ) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(330f / 132f)) {
-            val k = size.width / 330f
-            drawLine(
-                AUTH_LINE2,
-                start = Offset(24f * k, 104f * k),
-                end = Offset(306f * k, 104f * k),
-                strokeWidth = 2.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 7.dp.toPx())),
-                cap = StrokeCap.Round,
-            )
-            if (signed) {
-                scale(k, k, pivot = Offset.Zero) {
-                    drawPath(signature, TITLE_INK, style = Stroke(width = 4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            .background(AUTH_CARD)
+            .border(if (signed) BorderStroke(2.5.dp, AUTH_GOOD) else BorderStroke(1.5.dp, line), shape)
+            .toggleable(value = signed, role = Role.Checkbox, onValueChange = { written = 0f; onChange(it) })
+            .pointerInput(signed) {
+                if (signed) return@pointerInput
+                detectHorizontalDragGestures(
+                    onDragEnd = { if (written > DRAG_NEARLY) onChange(true) else written = 0f },
+                    onDragCancel = { written = 0f },
+                ) { change, _ ->
+                    val along = ((change.position.x / size.width - DRAG_LEAD) / DRAG_SPAN).coerceIn(0f, 1f)
+                    written = maxOf(written, along)
+                    if (written >= DRAG_DONE) onChange(true)
                 }
+            }
+            .semantics { contentDescription = says },
+    ) {
+        // The signature is always written left to right.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(SIGNATURE_WIDTH / SIGNATURE_HEIGHT)) {
+                val k = maxWidth / SIGNATURE_WIDTH
+                Canvas(Modifier.fillMaxSize()) {
+                    val px = size.width / SIGNATURE_WIDTH
+                    drawLine(
+                        line,
+                        start = Offset(24f * px, 104f * px),
+                        end = Offset(306f * px, 104f * px),
+                        strokeWidth = 2.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 6.dp.toPx())),
+                        cap = StrokeCap.Round,
+                    )
+                    if (shown > 0f) {
+                        val part = Path()
+                        measure.getSegment(0f, measure.length * shown, part, true)
+                        scale(px, px, pivot = Offset.Zero) {
+                            drawPath(part, ink, style = Stroke(width = SIGNATURE_STROKE, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        }
+                    }
+                }
+                // The pen: its tip on the line's start, on what is being written, or at the signature's end.
+                val tip = when {
+                    signed -> PEN_END
+                    written > 0f -> measure.getPosition(measure.length * written)
+                    else -> PEN_START
+                }
+                Icon(
+                    OkIcons.Edit,
+                    contentDescription = null,
+                    tint = AUTH_LINK,
+                    modifier = Modifier.offset(x = k * tip.x, y = k * tip.y - PEN_SIZE).size(PEN_SIZE),
+                )
             }
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp),
-            modifier = Modifier.clearAndSetSemantics { },
+            modifier = Modifier.heightIn(min = 36.dp).padding(bottom = 11.dp).clearAndSetSemantics { },
         ) {
-            if (signed) Icon(OkIcons.Check, contentDescription = null, tint = AUTH_GOOD, modifier = Modifier.size(20.dp))
+            if (signed) Icon(OkIcons.Check, contentDescription = null, tint = goodText, modifier = Modifier.size(20.dp))
             Text(
-                if (signed) str(R.string.px_signed_tap_to_clear) else str(R.string.px_tap_the_line_to_sign),
-                color = if (signed) AUTH_GOOD else LABEL,
+                if (signed) str(R.string.px_signed_tap_to_clear) else str(R.string.py_slide_the_pen_along_the_line),
+                color = if (signed) goodText else LABEL,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -237,4 +308,11 @@ internal fun SignBox(signed: Boolean, says: String, onChange: (Boolean) -> Unit)
     }
 }
 
+private val PEN_SIZE = 26.dp
 private val MARK_TOP = 17.dp
+private val DONE_TICK = Color(0xFF1B5BE0)
+private const val PASSWORD_STEP_SCALE = 1.16f
+
+/** The mark grows from its feet: the middle of its width, nine tenths down. */
+private const val MARK_ORIGIN_X = 0.5f
+private const val MARK_ORIGIN_Y = 0.9f

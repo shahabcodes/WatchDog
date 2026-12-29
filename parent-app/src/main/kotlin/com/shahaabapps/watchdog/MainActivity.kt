@@ -10,10 +10,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,19 +23,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.common.Diag
-import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.CelebrationHost
 import com.shahaabapps.core.ui.text.AppText
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.billing.PaywallScreen
 import com.shahaabapps.watchdog.billing.PaywallViewModel
 import com.shahaabapps.watchdog.feature.auth.AuthFlow
+import com.shahaabapps.watchdog.feature.auth.BrandMark
+import com.shahaabapps.watchdog.feature.auth.authSky
 import com.shahaabapps.watchdog.feature.profile.ProfileSetupScreen
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
 import com.shahaabapps.watchdog.ui.LargeTextScope
@@ -211,9 +219,24 @@ private fun ParentAppRoot(
     }
 }
 
+/** Opening: the sky, the white mark a little above the middle and the name under it. */
 @Composable
 private fun LoadingScreen() {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        AppLoader(size = 46.dp)
+    BoxWithConstraints(Modifier.fillMaxSize().authSky(dark = AppTheme.colors.dark)) {
+        val middle = maxHeight / 2
+        BrandMark(OPENING_MARK, Modifier.align(Alignment.TopCenter).padding(top = (middle - OPENING_MARK_ABOVE).coerceAtLeast(0.dp)))
+        Text(
+            str(R.string.py_okiddo),
+            color = androidx.compose.ui.graphics.Color.White,
+            fontSize = 50.sp,
+            lineHeight = 54.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-0.06).em,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = middle + OPENING_NAME_BELOW),
+        )
     }
 }
+
+private val OPENING_MARK = 210.dp
+private val OPENING_MARK_ABOVE = 190.dp
+private val OPENING_NAME_BELOW = 44.dp

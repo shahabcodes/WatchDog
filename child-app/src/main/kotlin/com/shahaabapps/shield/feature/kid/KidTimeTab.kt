@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.Shapes
@@ -48,8 +48,10 @@ private val NAVY: Color @Composable get() = kidColors.ink
 private val MUTED: Color @Composable get() = kidColors.muted
 
 @Composable
-internal fun KidTime(state: KidUiState, onRules: () -> Unit = {}) {
+internal fun KidTime(state: KidUiState) {
     var week by remember { mutableStateOf(false) }
+    // What was used today, and the apps with a limit or closed by a parent (so the list says so here too).
+    val rows = state.apps.filter { it.minutes > 0 || it.limitMinutes != null || it.blocked }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -65,11 +67,11 @@ internal fun KidTime(state: KidUiState, onRules: () -> Unit = {}) {
             KidSeg(str(R.string.k_last_7_days), week, Modifier.weight(1f)) { week = true }
         }
         if (!week) {
-            BigTime(if (state.loading) NOT_LOADED else formatDur(state.totalMinutes), str(R.string.kz_so_far_today))
+            BigTime(if (state.loading) NOT_LOADED else longDur(state.totalMinutes), str(R.string.kz_so_far_today))
             if (state.loading) {
                 // Not loaded yet is not "nothing tracked".
                 KidLoadingCard(str(R.string.k_loading_your_time))
-            } else if (state.apps.isEmpty()) {
+            } else if (rows.isEmpty()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -84,21 +86,21 @@ internal fun KidTime(state: KidUiState, onRules: () -> Unit = {}) {
                     Text(str(R.string.k_your_apps_show_up_here_as_you_use), color = MUTED, fontSize = 16.sp)
                 }
             } else {
-                AppBar(state.apps)
-                val most = state.apps.maxOf { it.minutes }.coerceAtLeast(1)
+                AppBar(rows)
+                val most = rows.maxOf { it.minutes }.coerceAtLeast(1)
                 KidCard {
-                    state.apps.forEachIndexed { index, app -> TimeRow(app, most, divider = index > 0) }
+                    rows.forEachIndexed { index, app -> TimeRow(app, most, divider = index > 0) }
                 }
             }
         } else if (state.loading) {
             BigTime(NOT_LOADED, str(R.string.kz_this_week_small))
             KidLoadingCard(str(R.string.k_loading_your_week))
         } else {
-            BigTime(formatDur(state.weekly.sumOf { it.minutes }), str(R.string.kz_this_week_small))
+            BigTime(longDur(state.weekly.sumOf { it.minutes }), str(R.string.kz_this_week_small))
             WeekBars(state.weekly)
         }
         // Bedtime and school, so the day is predictable.
-        ScheduleCard(focus = state.focus.takeUnless { state.loading }, onRules = onRules)
+        ScheduleCard(focus = state.focus.takeUnless { state.loading })
     }
 }
 
@@ -118,14 +120,26 @@ private fun BigTime(value: String, words: String) {
     }
 }
 
-/** One strip for today, a piece for each app as wide as its share. */
+/**
+ * One strip for today, a piece for each app as wide as its share and in that app's own colour
+ * (the colour its icon is mostly made of). It says which apps the time went to, not how much is left.
+ */
 @Composable
 private fun AppBar(apps: List<KidApp>) {
     val used = apps.filter { it.minutes > 0 }
     if (used.isEmpty()) return
+    // Null until every icon is read: the strip keeps its place and is drawn once, in its real colours.
+    val tints by produceState<List<Color>?>(initialValue = null, used) {
+        var spare = 0
+        value = used.map { app ->
+            app.iconBase64?.let { readKidIcon(it).tint } ?: SPARE_COLORS[spare++ % SPARE_COLORS.size]
+        }
+    }
     Row(Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(8.dp))) {
-        used.forEachIndexed { index, app ->
-            Box(Modifier.weight(app.minutes.toFloat()).fillMaxHeight().background(APP_COLORS[index % APP_COLORS.size]))
+        tints?.let { colors ->
+            used.forEachIndexed { index, app ->
+                Box(Modifier.weight(app.minutes.toFloat()).fillMaxHeight().background(colors.getOrElse(index) { SPARE_COLORS.last() }))
+            }
         }
     }
 }
@@ -139,13 +153,13 @@ private fun TimeRow(app: KidApp, most: Int, divider: Boolean) {
     val line = when {
         app.allowedUntilMillis > 0L -> {
             val until = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(app.allowedUntilMillis))
-            str(R.string.k_x_allowed_until_x, formatDur(app.minutes), until)
+            str(R.string.k_x_allowed_until_x, longDur(app.minutes), until)
         }
         // The block screen's words ("YouTube is closed for now"), not "blocked".
         app.blocked -> OFF_FOR_NOW.replaceFirstChar { it.uppercaseChar() }
         left == null -> null
         left == 0 -> str(R.string.kz_all_used_today)
-        else -> str(R.string.kz_x_left_of_x, formatDur(left), formatDur(limit ?: 0))
+        else -> str(R.string.kz_x_left_of_x, longDur(left), longDur(limit ?: 0))
     }
     Column {
         if (divider) HorizontalDivider(color = kidColors.line, modifier = Modifier.padding(start = 60.dp))
@@ -154,7 +168,7 @@ private fun TimeRow(app: KidApp, most: Int, divider: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(vertical = 10.dp),
         ) {
-            AppIcon(base64 = app.iconBase64, label = app.label, size = 46.dp)
+            KidAppIcon(app.iconBase64, app.label, size = 46.dp)
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -168,7 +182,7 @@ private fun TimeRow(app: KidApp, most: Int, divider: Boolean) {
                         modifier = Modifier.weight(1f),
                     )
                     // Always show the minutes so the list adds up to the total above.
-                    Text(formatDur(app.minutes), color = MUTED, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                    Text(longDur(app.minutes), color = MUTED, fontWeight = FontWeight.Medium, fontSize = 15.sp, maxLines = 1)
                 }
                 Box(
                     Modifier
@@ -258,18 +272,17 @@ private val LABEL_ROOM = 26.dp
 private val AVERAGE_ROOM = 48.dp
 private val AVERAGE_HALF = 10.dp
 private val DASH = 5.dp
-private const val WEEK_FLOOR_MINUTES = 60
+/** The tallest bar stands for at least this much, so a few minutes still show as a bar. */
+private const val WEEK_FLOOR_MINUTES = 15
 private val BLUE = Color(0xFF2F7BFF)
 private val NO_LIMIT = Color(0xFFA9BBD6)
 private val BAR_TRACK = Color(0xFFE7ECF4)
 
-/** The pieces of today's strip, in order: the design's app colours. */
-private val APP_COLORS = listOf(
-    Color(0xFFF0453A),
+/** For an app with no icon, or an icon with no colour of its own. No red: red would read as "used up". */
+private val SPARE_COLORS = listOf(
     Color(0xFF7A5AF0),
     Color(0xFF3B82F6),
-    Color(0xFF1FA855),
     Color(0xFF0FA874),
-    Color(0xFF4E9F3D),
     Color(0xFF6CB51A),
+    Color(0xFFA9BBD6),
 )

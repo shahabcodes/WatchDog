@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -27,8 +29,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -37,17 +45,41 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.R
+import com.shahaabapps.core.ui.icons.BackArrow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.Palette
 import com.shahaabapps.core.ui.theme.Shapes
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
-/** The blue sky behind the first screens: sign-in, pairing, "connected". The same in light and dark. */
-val OkSky = Brush.verticalGradient(listOf(Color(0xFF1E55D8), Color(0xFF5C9BF7)))
+/**
+ * The blue sky behind the first screens: sign-in, pairing, "connected". The same in
+ * light and dark. The design's three blues, deepest at the top; white words belong in
+ * the top half only (on the lightest blue at the bottom they fall under 3:1).
+ */
+val OkSky: Brush = object : ShaderBrush() {
+    // The design's `linear-gradient(168deg, …)`: nearly straight down, leaning a little to the end side.
+    override fun createShader(size: Size): Shader {
+        val turn = Math.toRadians(SKY_ANGLE)
+        val across = sin(turn).toFloat()
+        val down = -cos(turn).toFloat()
+        val half = (abs(size.width * across) + abs(size.height * down)) / 2f
+        val middle = Offset(size.width / 2f, size.height / 2f)
+        return LinearGradientShader(
+            from = Offset(middle.x - across * half, middle.y - down * half),
+            to = Offset(middle.x + across * half, middle.y + down * half),
+            colors = SKY_BLUES,
+        )
+    }
+}
 
-/** Second text on the sky. White at 86% on the lightest blue is above 4.5:1 for large and bold text only, so keep it 15 sp or more. */
+private val SKY_BLUES = listOf(Color(0xFF2C6BF5), Color(0xFF4FA6FF), Color(0xFF7CC6FF))
+private const val SKY_ANGLE = 168.0
+
+/** Second text on the sky: for the top of the sky, 15 sp or more. */
 val OkSkySecond = Color(0xFFE6EEFF)
 
 /**
@@ -101,28 +133,48 @@ fun OkSkyBack(onBack: () -> Unit, modifier: Modifier = Modifier) {
             .background(Color.White.copy(alpha = SKY_BUTTON))
             .clickable(role = Role.Button, onClick = onBack),
     ) {
-        Icon(OkIcons.Back, contentDescription = str(R.string.ui_back), tint = Color.White, modifier = Modifier.size(24.dp))
+        Icon(OkIcons.BackArrow, contentDescription = str(R.string.ui_back), tint = Color.White, modifier = Modifier.size(22.dp))
     }
 }
 
 /** A full-width second button under the main one: soft grey-blue, dark words. "Send it again", "Not now". */
 @Composable
-fun OkSoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val fill = if (AppTheme.colors.dark) AppTheme.colors.soft else Palette.SoftButtonLight
-    WideButton(text, onClick, modifier, enabled, fill, MaterialTheme.colorScheme.onSurface)
+fun OkSoftButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: ImageVector? = null,
+) {
+    WideButton(text, onClick, modifier, enabled, AppTheme.colors.softButton, MaterialTheme.colorScheme.onSurface, icon)
 }
 
 /** A full-width button for something that can't be undone: red, white words. "Delete my account". */
 @Composable
-fun OkDangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    WideButton(text, onClick, modifier, enabled, DANGER, Color.White)
+fun OkDangerButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: ImageVector? = null,
+) {
+    WideButton(text, onClick, modifier, enabled, DANGER, Color.White, icon)
 }
 
 @Composable
-private fun WideButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, fill: Color, ink: Color) {
+private fun WideButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    fill: Color,
+    ink: Color,
+    icon: ImageVector?,
+) {
     val interaction = remember { MutableInteractionSource() }
-    Box(
-        contentAlignment = Alignment.Center,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
@@ -130,9 +182,13 @@ private fun WideButton(text: String, onClick: () -> Unit, modifier: Modifier, en
             .clip(Shapes.secondButton)
             .background(if (enabled) fill else fill.copy(alpha = DISABLED))
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
+            .padding(horizontal = 20.dp, vertical = 13.dp),
     ) {
         val words = if (enabled) ink else ink.copy(alpha = DISABLED_INK)
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = words, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(9.dp))
+        }
         Text(text, style = OkType.button.copy(fontSize = 17.sp), color = words, textAlign = TextAlign.Center)
     }
 }

@@ -16,15 +16,20 @@ import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.ui.components.Celebrations
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.home.Whereabouts
+import com.shahaabapps.watchdog.feature.overview.DashboardMemory
+import com.shahaabapps.watchdog.feature.travel.AddressResolver
 import com.shahaabapps.watchdog.feature.usage.ChildLabel
 import com.shahaabapps.watchdog.feature.usage.toChildLabel
 import com.shahaabapps.watchdog.util.MIN_POLYGON_POINTS
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -37,6 +42,7 @@ class GeofenceViewModel @Inject constructor(
     private val geofenceRepository: GeofenceRepository,
     private val deviceRepository: DeviceRepository,
     childRepository: ChildRepository,
+    private val addressResolver: AddressResolver,
 ) : ViewModel() {
 
     val childId: String = checkNotNull(savedStateHandle["childId"])
@@ -64,8 +70,42 @@ class GeofenceViewModel @Inject constructor(
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
-            com.shahaabapps.watchdog.feature.overview.DashboardMemory.location(childId),
+            DashboardMemory.location(childId),
         )
+
+    /**
+     * Where the child is in words, for the map's headline: at home, at a saved place,
+     * or near a street. Null until their name is known. Read only: the same facts
+     * Home's cards are written from.
+     */
+    internal val whereabouts: StateFlow<Whereabouts?> =
+        combine(child, childLocation, geofences, placesLoaded, addressResolver.addresses) { who, location, places, loaded, addresses ->
+            val name = who?.name?.ifBlank { null } ?: return@combine null
+            if (location != null) addressResolver.request(location.latitude, location.longitude)
+            whereaboutsOf(
+                name = name,
+                location = location,
+                places = places.takeIf { loaded },
+                remembered = DashboardMemory.place(childId)?.name,
+                near = location?.let { addresses[addressResolver.keyOf(it.latitude, it.longitude)] },
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _refreshing = MutableStateFlow(false)
+
+    /** True for a moment after [refreshLocation], while the phone is asked. */
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
+    /** "Refresh": asks the child's phone for a new position, as pulling down on their page does; the map follows by itself. */
+    fun refreshLocation() {
+        if (_refreshing.value) return
+        viewModelScope.launch {
+            _refreshing.value = true
+            runCatching { deviceRepository.requestLocation(childId) }
+            delay(REFRESH_SPINNER_MS)
+            _refreshing.value = false
+        }
+    }
 
     fun ringDevice(message: String) {
         viewModelScope.launch { deviceRepository.sendRing(childId, message) }
@@ -155,5 +195,10 @@ class GeofenceViewModel @Inject constructor(
             geofenceRepository.deleteGeofence(childId, geofenceId)
             Celebrations.deleted()
         }
+    }
+
+    private companion object {
+        /** How long "Refresh" stays quiet after a tap, so the phone isn't asked twice in a row. */
+        const val REFRESH_SPINNER_MS = 1_200L
     }
 }

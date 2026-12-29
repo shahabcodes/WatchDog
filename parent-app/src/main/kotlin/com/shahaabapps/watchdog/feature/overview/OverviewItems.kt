@@ -2,10 +2,9 @@ package com.shahaabapps.watchdog.feature.overview
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -21,17 +20,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.FocusSettings
-import com.shahaabapps.core.model.TrackingMode
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoCard
-import com.shahaabapps.core.ui.components.CupertinoDisclosure
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
-import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.childlocks.PhoneLock
 import com.shahaabapps.watchdog.feature.focus.ChildZones
@@ -53,18 +49,17 @@ internal fun LocationHealthSection(viewModel: OverviewViewModel, state: Overview
         locStatus,
     )
     if (health.needsAttention) {
-        Box(Modifier.padding(horizontal = Spacing.lg)) {
-            DashSection(str(R.string.p_location)) {
-                LocationHealthCard(
-                    online = state.online,
-                    lastSeenMillis = state.lastSeenMillis,
-                    locationTimestampMillis = healthLoc?.timestampMillis ?: 0L,
-                    perms = state.permissions,
-                    status = locStatus,
-                    // One line here; each problem with its fix is on the Phone screen.
-                    onOpenDetails = onOpenPhone,
-                )
-            }
+        Column(Modifier.padding(horizontal = SHEET_SIDE)) {
+            SheetLabel(str(R.string.p_location))
+            LocationHealthCard(
+                online = state.online,
+                lastSeenMillis = state.lastSeenMillis,
+                locationTimestampMillis = healthLoc?.timestampMillis ?: 0L,
+                perms = state.permissions,
+                status = locStatus,
+                // One line here; each problem with its fix is on the Phone screen.
+                onOpenDetails = onOpenPhone,
+            )
         }
     }
 }
@@ -83,38 +78,6 @@ internal fun PhoneLocksSection(added: List<PhoneLock>, onOpenChildLocks: () -> U
                 )
             }
         }
-    }
-}
-
-/**
- * Battery, temperature, tracking mode and permissions live on the Phone screen
- * (they made the dashboard about seven screens long): one row leading there.
- */
-@Composable
-internal fun PhoneDetailsSection(state: OverviewUiState, trackingMode: TrackingMode, missingPerms: Int, onOpenPhone: () -> Unit) {
-    Box(Modifier.padding(horizontal = Spacing.lg).tourTarget("home.phone")) {
-        DashSection(phoneOf(state.childName).replaceFirstChar { it.uppercase() }) {
-            CupertinoCard {
-                CupertinoListRow(
-                    title = str(R.string.p_phone_details),
-                    subtitle = phoneDetailsSummary(state.batteryPercent, state.charging, trackingMode, missingPerms),
-                    leadingIcon = Icons.Filled.PhoneAndroid,
-                    showDivider = false,
-                    onClick = onOpenPhone,
-                    trailing = { CupertinoDisclosure() },
-                )
-            }
-        }
-    }
-}
-
-/** The Ring sheet: a message, then "Ring now". */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun RingSheet(onDismiss: () -> Unit, onRing: (message: String) -> Unit) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        RingEditor(onRing = onRing)
     }
 }
 

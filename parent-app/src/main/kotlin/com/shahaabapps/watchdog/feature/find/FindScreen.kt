@@ -2,12 +2,16 @@ package com.shahaabapps.watchdog.feature.find
 
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -86,6 +90,8 @@ internal fun FindScreen(
         ) {
             item(key = "field") { FindField(query) { query = it } }
             if (query.isBlank()) {
+                item(key = "now-title") { Heading(str(R.string.py_do_it_now)) }
+                item(key = "now") { NowTiles(remember(childName) { findNow(childName) }, onOpen) }
                 item(key = "often-title") { Heading(str(R.string.find_often)) }
                 item(key = "often") { FoundCard(items.filter { it.often }, onOpen) }
             } else {
@@ -113,6 +119,43 @@ private fun NothingFound(onOpen: (FindTarget) -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         IconEmpty(OkIcons.Stars, str(R.string.find_nothing), str(R.string.find_try_one_word))
         OkSoftButton(str(R.string.find_open_the_guide), onClick = { onOpen(FindTarget.Page("guide")) })
+    }
+}
+
+/** "Do it now": two tiles a row, each a picture over a few words. */
+@Composable
+private fun NowTiles(tiles: List<FindNow>, onOpen: (FindTarget) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        tiles.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                pair.forEach { tile -> NowTile(tile, Modifier.weight(1f).fillMaxHeight()) { onOpen(tile.target) } }
+                // An odd one keeps its half of the row.
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun NowTile(tile: FindNow, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier
+            .heightIn(min = 92.dp)
+            .clip(shape)
+            .background(AppTheme.colors.card)
+            .border(1.5.dp, AppTheme.colors.strongLine, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+    ) {
+        Icon(tile.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(32.dp))
+        Text(
+            tile.title,
+            style = OkType.label.copy(fontSize = 16.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = 10.dp),
+        )
     }
 }
 

@@ -2,7 +2,6 @@ package com.shahaabapps.shield.feature.pairing
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -26,12 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -45,11 +43,13 @@ import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.child.ParentRemoval
 import com.shahaabapps.core.firebase.child.ParentRequest
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
-import com.shahaabapps.core.ui.components.OkSky
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.ui.PageButton
+import com.shahaabapps.shield.ui.PageButtonKind
+import com.shahaabapps.shield.ui.StartSky
 import com.shahaabapps.shield.ui.serverWords
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,6 +88,11 @@ class ParentRequestViewModel @Inject constructor(
         (if (childId == null) flowOf(emptyList()) else childRepository.observeParentRemovals(childId))
             .map { list -> list.sortedBy { it.expiresAtMillis }.firstOrNull() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Whether a parent already looks after this phone: the one asking would be another. Read only. */
+    val supervised: StateFlow<Boolean> =
+        (if (childId == null) flowOf(false) else childRepository.observeChild(childId).map { it?.isLinked == true })
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
@@ -175,6 +180,7 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
     val keyChange by viewModel.keyChange.collectAsStateWithLifecycle()
     val dismissed by viewModel.dismissed.collectAsStateWithLifecycle()
     val removal by viewModel.removal.collectAsStateWithLifecycle()
+    val supervised by viewModel.supervised.collectAsStateWithLifecycle()
     val rm = removal
     if (request == null && rm != null) {
         val who = rm.email.ifBlank { str(R.string.kc_a_parent_lower) }
@@ -209,7 +215,11 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
     val r = request ?: return
     val who = r.email.ifBlank { str(R.string.k_a_parent) }
     SkyAsk(
-        title = str(R.string.k_can_a_parent_look_after_this_phone),
+        title = if (supervised) {
+            str(R.string.kv_can_another_parent_look_after_this_phone_too)
+        } else {
+            str(R.string.k_can_a_parent_look_after_this_phone)
+        },
         body = str(R.string.k_x_scanned_your_code_they_will_see, who),
         error = error,
         yes = str(R.string.k_yes_approve),
@@ -239,7 +249,7 @@ private fun SkyAsk(
         onDismissRequest = { },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false),
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(OkSky).systemBarsPadding()) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(StartSky).systemBarsPadding()) {
             // As tall as the page at least, so the question sits at the bottom; taller, it scrolls.
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -253,8 +263,10 @@ private fun SkyAsk(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(168.dp)
+                        // 168 across, with the white ring 6 wide around it.
+                        .size(180.dp)
                         .border(6.dp, Color.White.copy(alpha = RING_ALPHA), CircleShape)
+                        .padding(6.dp)
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.2f)),
                 ) {
@@ -263,7 +275,7 @@ private fun SkyAsk(
                 Spacer(Modifier.weight(1f).heightIn(min = 14.dp))
                 Text(
                     title,
-                    style = OkType.headline.copy(fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 36.sp),
+                    style = OkType.headline.copy(fontSize = 34.sp, lineHeight = 36.sp, letterSpacing = TITLE_TRACKING.em),
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { heading() },
@@ -289,39 +301,17 @@ private fun SkyAsk(
                     )
                 }
                 Spacer(Modifier.height(28.dp))
-                SkyAnswer(yes, filled = true, enabled = enabled, onClick = onYes)
+                PageButton(yes, PageButtonKind.White, enabled = enabled, onClick = onYes)
                 Spacer(Modifier.height(14.dp))
-                SkyAnswer(no, filled = false, enabled = enabled, onClick = onNo)
+                PageButton(no, PageButtonKind.Ghost, enabled = enabled, onClick = onNo)
             }
         }
     }
 }
 
-@Composable
-private fun SkyAnswer(text: String, filled: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 54.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (filled) Color.White else Color.White.copy(alpha = GHOST_ALPHA))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-    ) {
-        Text(
-            text,
-            style = OkType.button.copy(fontSize = 17.sp),
-            color = if (filled) SKY_INK else Color.White,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-private val SKY_INK = Color(0xFF14213D)
 private val ERROR_INK = Color(0xFFC4321F)
 
-/** From the top of the page to the round picture. */
-private val FACE_TOP = 130.dp
+/** From under the status bar to the picture's ring: 130 px from the top of the prototype's phone, less its 46 px bar and the 6 px ring. */
+private val FACE_TOP = 78.dp
 private const val RING_ALPHA = 0.8f
-private const val GHOST_ALPHA = 0.16f
+private const val TITLE_TRACKING = -0.028

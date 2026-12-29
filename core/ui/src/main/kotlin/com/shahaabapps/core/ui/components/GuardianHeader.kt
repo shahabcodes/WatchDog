@@ -28,12 +28,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.R
+import com.shahaabapps.core.ui.icons.BackArrow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.theme.tracked
 
 /**
  * The header of an inner page: a plain back arrow at the start, the page's name
@@ -67,7 +69,7 @@ fun GuardianHeader(
     ) {
         Text(
             title,
-            style = OkType.label.copy(fontSize = 19.sp, lineHeight = 23.sp),
+            style = OkType.label.copy(fontSize = 19.sp, lineHeight = 23.sp).tracked(TITLE_TRACKING),
             fontWeight = OkWeight.Title,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
@@ -89,7 +91,7 @@ fun GuardianHeader(
                     .clickable(role = Role.Button, onClick = onBack),
             ) {
                 Icon(
-                    OkIcons.Back,
+                    OkIcons.BackArrow,
                     contentDescription = str(R.string.ui_back),
                     tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(22.dp),
@@ -101,6 +103,9 @@ fun GuardianHeader(
 }
 
 private val SIDE = 56.dp
+
+/** The design draws its titles a little tight. */
+private const val TITLE_TRACKING = -0.028f
 
 /** How far under the header its pale blue fades out. */
 private val FADE = 160.dp

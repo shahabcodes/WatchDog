@@ -115,10 +115,12 @@ class DevicesTest {
 
     @Test
     fun buttonsSayWhichDevice() {
-        assertEquals("Ring Leo", ringLabel("Leo", null))
-        assertEquals("Ring Leo's Pixel 7a", ringLabel("Leo", "Pixel 7a"))
+        assertEquals("Ring Leo's phone", ringLabel("Leo", null))
+        assertEquals("Ring Leo", ringLabel("Leo", null, merged = true))
+        assertEquals("Ring Leo's Pixel 7a", ringLabel("Leo", "Pixel 7a", merged = true))
         assertEquals("Give Leo 15 min on each", giveLabel("Leo", 15, null, onEach = true))
-        assertTrue(closeNote(2).startsWith("It closes the apps on every device."))
+        assertTrue(closeNote(2).startsWith("On both devices. Calls and messages"))
+        assertTrue(closeNote(3).startsWith("It closes the apps on every device."))
         assertTrue(closeNote(1).startsWith("Calls and messages"))
     }
 
@@ -129,5 +131,6 @@ class DevicesTest {
         assertEquals("Leo and Emma", whoLabel(setOf("leo", "emma"), kids))
         assertEquals("everyone", whoLabel(setOf("leo", "emma", "omar"), kids))
         assertEquals("Leo", whoLabel(setOf("leo"), listOf(kid(1))))
+        assertEquals("both", whoLabel(setOf("leo", "emma"), kids.take(2)))
     }
 }

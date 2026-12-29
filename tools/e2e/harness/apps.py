@@ -30,11 +30,11 @@ MENU_OPEN = Sel(text="Close")
 # and the page stays in the tree under the open menu.
 PARENT_MENU: dict[str, Sel] = {
     "Home": Sel(text="Map and children"),
-    "Apps": Sel(text_regex=r"'s limits$"),
-    "Rules": Sel(text_regex=r"'s bedtime$"),
+    "Apps": Sel(text="Time and limits"),
+    "Rules": Sel(text="Bedtime, school"),
     "Inbox": Sel(text="Asks and alerts"),
-    "Map": Sel(text_regex=r"^Where .* went$"),
-    "Family": Sel(text="Children and parents"),
+    "Map": Sel(text="Where they went"),
+    "Family": Sel(text="People, pictures"),
 }
 # The pages the Menu leads to (what the bottom tabs "Dashboard", "Map", "Apps" became).
 PARENT_TABS = tuple(PARENT_MENU)

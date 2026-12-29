@@ -57,7 +57,7 @@ internal fun findItems(name: String): List<FindItem> {
         ),
         FindItem(
             OkIcons.Bell, str(R.string.find_answer_a_request), str(R.string.p_inbox),
-            FindTarget.ChildPage("alerts"), "ask asks permission approve deny waiting more time", true,
+            FindTarget.ChildPage("alerts"), "ask asks permission approve deny waiting more time",
         ),
         FindItem(
             OkIcons.Route, str(R.string.find_where), str(R.string.p_map), FindTarget.ChildTab("map"), "where location map gps find trip",
@@ -131,6 +131,27 @@ internal fun findItems(name: String): List<FindItem> {
             OkIcons.Trash, str(R.string.find_delete_account), settings,
             FindTarget.Page("deleteAccount"), "remove erase close delete account",
         ),
+    )
+}
+
+/** One "Do it now" tile: a picture, a few words, and the page where that is done. */
+internal class FindNow(val icon: ImageVector, val title: String, val target: FindTarget)
+
+/**
+ * What is done most, for the child called [name]. Each tile opens the page that
+ * has the button: the child's own page for time, closing, ringing and the screen.
+ */
+internal fun findNow(name: String): List<FindNow> {
+    val page = FindTarget.ChildTab("overview")
+    val map = FindTarget.ChildTab("map")
+    return listOf(
+        FindNow(OkIcons.Clock, str(R.string.p_give_time), page),
+        FindNow(OkIcons.Moon, str(R.string.p_close_apps), page),
+        FindNow(OkIcons.Bell, str(R.string.p_ring), page),
+        FindNow(OkIcons.Camera, str(R.string.p_see_screen), page),
+        FindNow(OkIcons.Pin, str(R.string.py_where_is_x, name), map),
+        FindNow(OkIcons.Route, str(R.string.py_replay_the_day), map),
+        FindNow(OkIcons.Tour, str(R.string.p_quick_setup), page),
     )
 }
 

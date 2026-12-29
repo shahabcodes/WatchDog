@@ -4,18 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -26,31 +17,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
-import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.OkDangerButton
 import com.shahaabapps.core.ui.components.OkField
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.MapStyle
 
-/** The new-place sheet: name, size (drawn live on the map), icon and alerts. */
+/**
+ * The page of a new place (prototype "Edit a place", before it is saved): its
+ * still map, name, size, icon and alerts, then Save. Back leaves without saving.
+ */
 @Composable
 internal fun CircleEditor(
+    lat: Double,
+    lng: Double,
+    mapStyle: MapStyle,
     initialIcon: String = "place",
     initialName: String = "",
-    childName: String?,
     radius: Float,
     onRadiusChange: (Float) -> Unit,
     onSave: (name: String, radius: Float, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit,
@@ -59,29 +50,21 @@ internal fun CircleEditor(
     var icon by remember { mutableStateOf(initialIcon) }
     var notifyEnter by remember { mutableStateOf(true) }
     var notifyExit by remember { mutableStateOf(true) }
-    val save = { onSave(name, radius, triggerFor(notifyEnter, notifyExit), icon, notifyEnter || notifyExit) }
-    EditorColumn {
-        // Save sits by the title so it's reachable while the sheet is half-height.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            EditorTitle(str(R.string.p_new_place), Modifier.weight(1f))
-            TextButton(onClick = save, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(str(R.string.p_save), fontWeight = FontWeight.Bold)
-            }
-        }
-        OkField(str(R.string.p_name), name, { name = it }, placeholder = str(R.string.p_e_g_school))
-        // Size before the icon: it's what the parent watches on the map above the sheet.
-        SizePicker(radius = radius, onChange = onRadiusChange)
-        IconPicker(selected = icon, onSelect = { icon = it })
-        AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it }, childName)
-        CupertinoPrimaryButton(text = str(R.string.p_save_place), onClick = save)
-    }
+    PlacePreview(lat, lng, radius, emptyList(), icon, mapStyle)
+    NameField(name) { name = it }
+    SizePicker(radius = radius, onChange = onRadiusChange)
+    IconPicker(selected = icon, onSelect = { icon = it })
+    AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it })
+    PageButton(
+        str(R.string.p_save),
+        onClick = { onSave(name, radius, triggerFor(notifyEnter, notifyExit), icon, notifyEnter || notifyExit) },
+    )
 }
 
-/** The sheet for naming a drawn area. */
+/** The page of an area just drawn: its still map, name, icon and alerts, then Save. */
 @Composable
 internal fun AreaEditor(
-    childName: String?,
-    /** The corners just drawn (lat, lng), for the small map at the top. */
+    /** The corners just drawn (lat, lng), for the still map at the top. */
     area: List<Pair<Double, Double>>,
     mapStyle: MapStyle,
     onSave: (name: String, trigger: GeofenceTrigger, icon: String, active: Boolean) -> Unit,
@@ -90,24 +73,21 @@ internal fun AreaEditor(
     var icon by remember { mutableStateOf("place") }
     var notifyEnter by remember { mutableStateOf(true) }
     var notifyExit by remember { mutableStateOf(true) }
-    EditorColumn {
-        EditorTitle(str(R.string.p_new_area))
-        areaMiddle(area)?.let { (lat, lng) -> PlacePreview(lat, lng, 0f, area, icon, mapStyle) }
-        OkField(str(R.string.p_name), name, { name = it }, placeholder = str(R.string.p_e_g_neighbourhood))
-        IconPicker(selected = icon, onSelect = { icon = it })
-        AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it }, childName)
-        CupertinoPrimaryButton(
-            text = str(R.string.p_save_area),
-            onClick = { onSave(name, triggerFor(notifyEnter, notifyExit), icon, notifyEnter || notifyExit) },
-        )
-    }
+    areaMiddle(area)?.let { (lat, lng) -> PlacePreview(lat, lng, 0f, area, icon, mapStyle) }
+    NameField(name) { name = it }
+    DrawnAreaNote()
+    IconPicker(selected = icon, onSelect = { icon = it })
+    AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it })
+    PageButton(
+        str(R.string.p_save),
+        onClick = { onSave(name, triggerFor(notifyEnter, notifyExit), icon, notifyEnter || notifyExit) },
+    )
 }
 
-/** Editing a saved place: its name, size (circles only), icon and alerts. */
+/** The page of a saved place: its still map, name, size (circles only), icon and alerts, then Delete and Save. */
 @Composable
 internal fun EditGeofenceEditor(
     geofence: Geofence,
-    childName: String?,
     mapStyle: MapStyle,
     /** "Delete" was tapped; the caller asks "are you sure" before anything is removed. */
     onDelete: () -> Unit,
@@ -122,28 +102,32 @@ internal fun EditGeofenceEditor(
     var notifyExit by remember {
         mutableStateOf(geofence.active && geofence.trigger != GeofenceTrigger.ENTER)
     }
-    EditorColumn {
-        // The place's own name heads its sheet, as in the prototype.
-        EditorTitle(geofence.name.ifBlank { str(R.string.p_new_place) })
-        val area = remember(geofence.points) { geofence.points.map { it.latitude to it.longitude } }
-        PlacePreview(geofence.latitude, geofence.longitude, radius, area, icon, mapStyle)
-        OkField(str(R.string.p_name), name, { name = it }, placeholder = str(R.string.p_e_g_school))
-        if (geofence.shape == GeofenceShape.CIRCLE) {
-            SizePicker(radius = radius, onChange = { radius = it })
-        } else {
-            Text(
-                str(R.string.p_this_is_a_drawn_area_its_shape),
-                style = OkType.small,
-                color = AppTheme.colors.secondaryLabel,
-            )
-        }
-        IconPicker(selected = icon, onSelect = { icon = it })
-        AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it }, childName)
-        DeleteAndSave(
-            onDelete = onDelete,
-            onSave = { onSave(name, radius, icon, triggerFor(notifyEnter, notifyExit), notifyEnter || notifyExit) },
-        )
+    val area = remember(geofence.points) { geofence.points.map { it.latitude to it.longitude } }
+    PlacePreview(geofence.latitude, geofence.longitude, radius, area, icon, mapStyle)
+    NameField(name) { name = it }
+    if (geofence.shape == GeofenceShape.CIRCLE) {
+        SizePicker(radius = radius, onChange = { radius = it })
+    } else {
+        DrawnAreaNote()
     }
+    IconPicker(selected = icon, onSelect = { icon = it })
+    AlertToggles(notifyEnter, notifyExit, { notifyEnter = it }, { notifyExit = it })
+    DeleteAndSave(
+        onDelete = onDelete,
+        onSave = { onSave(name, radius, icon, triggerFor(notifyEnter, notifyExit), notifyEnter || notifyExit) },
+    )
+}
+
+/** "Name", with the prototype's examples in the empty field. */
+@Composable
+private fun NameField(name: String, onChange: (String) -> Unit) {
+    OkField(str(R.string.p_name), name, onChange, placeholder = str(R.string.py_home_school_swimming))
+}
+
+/** Under the name of a drawn area: its shape can't be changed, only drawn again. */
+@Composable
+private fun DrawnAreaNote() {
+    Text(str(R.string.p_this_is_a_drawn_area_its_shape), style = OkType.body, color = AppTheme.colors.secondaryLabel)
 }
 
 /** The foot of the edit sheet: Delete beside Save, as in the prototype. */
@@ -171,28 +155,3 @@ private fun areaMiddle(area: List<Pair<Double, Double>>): Pair<Double, Double>? 
     if (area.isEmpty()) null else {
         (area.maxOf { it.first } + area.minOf { it.first }) / 2 to (area.maxOf { it.second } + area.minOf { it.second }) / 2
     }
-
-/** A place sheet's body: its parts one under another, scrolling when the sheet is short. */
-@Composable
-private fun EditorColumn(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg)
-            .padding(bottom = Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        content = content,
-    )
-}
-
-@Composable
-private fun EditorTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        style = OkType.sheetTitle,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 2,
-        modifier = modifier.padding(top = 6.dp).semantics { heading() },
-    )
-}

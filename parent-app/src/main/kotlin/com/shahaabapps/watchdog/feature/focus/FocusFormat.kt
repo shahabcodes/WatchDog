@@ -76,6 +76,21 @@ internal fun zoneOffsetLabel(id: String): String {
     return if (off.totalSeconds == 0) "UTC" else "UTC" + off.id
 }
 
+/** A zone's distance from Greenwich as the design writes it: "GMT+5:30", "GMT-3", and "GMT" at none. Blank for an unknown zone. */
+internal fun zoneGmtLabel(id: String): String {
+    val seconds = (zoneOffset(id) ?: return "").totalSeconds
+    val minutes = kotlin.math.abs(seconds) / SECONDS_PER_MINUTE
+    val sign = if (seconds < 0) "-" else "+"
+    val past = minutes % MINUTES_PER_HOUR
+    return when {
+        seconds == 0 -> "GMT"
+        past == 0 -> "GMT$sign${minutes / MINUTES_PER_HOUR}"
+        else -> "GMT$sign${minutes / MINUTES_PER_HOUR}:%02d".format(Locale.US, past)
+    }
+}
+
+private const val SECONDS_PER_MINUTE = 60
+
 /** Zone ids worth offering in the picker: real regions, no Etc/ or SystemV/, no old spellings; sorted. */
 internal fun pickableZones(ids: Collection<String>): List<String> =
     ids.filter { it.contains('/') && !it.startsWith("Etc/") && !it.startsWith("SystemV/") && it !in OLD_ZONE_NAMES }

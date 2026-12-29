@@ -25,6 +25,17 @@ internal const val RULES_ROUTE = "rules"
 /** "Find anything", opened from the Menu. */
 internal const val FIND_ROUTE = "find"
 
+/** Bedtime and School as pages of their own, under a child's Rules ("rules/<childId>/bedtime"). */
+internal const val BEDTIME_PAGE = "bedtime"
+internal const val SCHOOL_PAGE = "school"
+
+/** The route of a child's Bedtime or School page. It stays a "rules" screen, so the guide on the page still runs. */
+internal fun focusPageRoute(childId: String, page: String): String = "$RULES_ROUTE/$childId/$page"
+
+/** A child's Bedtime or School page: a full page, with no Menu button. */
+internal fun isFocusPageRoute(route: String?): Boolean =
+    route != null && tabOfRoute(route) == RULES_ROUTE && (route.endsWith("/$BEDTIME_PAGE") || route.endsWith("/$SCHOOL_PAGE"))
+
 /** Home itself, or one child's own page: where the walk-through may start. */
 internal fun isHomeRoute(route: String): Boolean = route == HOME_ROUTE || tabOfRoute(route) == Tab.OVERVIEW.route
 

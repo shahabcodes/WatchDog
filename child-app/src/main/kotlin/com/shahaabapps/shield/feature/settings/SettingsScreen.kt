@@ -84,16 +84,16 @@ fun SettingsScreen(
     }
     val removalLocked = adminActive && SetupChecks.uninstallWanted(context, protection.uninstallBlocked)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.groupedBackground)
-            .verticalScroll(rememberScrollState()),
-    ) {
+    Column(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+        // The header stays put: only the page under it scrolls.
         GuardianHeader(title = str(R.string.k_settings), onBack = onBack)
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 KidLabel(str(R.string.kz_look))
@@ -102,6 +102,8 @@ fun SettingsScreen(
             KidCard(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp), spacing = 8.dp) {
                 KidLabel(str(R.string.kl_language))
                 LanguageControl()
+                KidLabel(str(R.string.kv_text_size))
+                TextSizeControl()
             }
             KidCard {
                 KidRow(
@@ -178,14 +180,6 @@ private fun SecureCodePage(content: String?, onBack: () -> Unit) {
                     Text(str(R.string.k_preparing), color = QR_WAIT, fontSize = 15.sp)
                 }
             }
-            // How the parent gets to their scanner.
-            Text(
-                str(R.string.k_in_okiddo_tap_verify_on_this_child),
-                color = kidColors.muted,
-                fontSize = 15.sp,
-                lineHeight = 20.sp,
-                textAlign = TextAlign.Center,
-            )
         }
         OkButton(
             str(R.string.k_done),
@@ -197,6 +191,14 @@ private fun SecureCodePage(content: String?, onBack: () -> Unit) {
 
 private const val QR_PIXELS = 520
 private val QR_WAIT = Color(0xFF5B6780)
+
+/** Normal or Large, for the words on Okiddo Kids' own pages. */
+@Composable
+private fun TextSizeControl() {
+    val context = LocalContext.current
+    val choices = listOf(false to str(R.string.kv_text_normal), true to str(R.string.kv_text_large))
+    SegmentedChoice(choices, KidTextSize.large) { KidTextSize.choose(context, it) }
+}
 
 /** Auto / Light / Dark, as a segmented switch. */
 @Composable

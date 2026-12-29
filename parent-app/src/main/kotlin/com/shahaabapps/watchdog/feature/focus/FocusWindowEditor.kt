@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -47,11 +45,7 @@ import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.DAYS_PER_WEEK
-import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
-
-/** One tap on minus or plus moves a time this far; tap the time itself for an exact minute. */
-private const val STEP_MINUTES = 15
 
 /**
  * How one window looks: its icon and the icon's colours, the colour of its
@@ -65,15 +59,36 @@ internal class WindowLook(
     val title: String,
     @StringRes val hours: Int,
     @StringRes val pullHint: Int,
+    val ends: EndWords,
 )
 
+/**
+ * What a window's two ends are called: on their cards ("Bedtime", "Wake up")
+ * and, with the time, in the bubble over the bars ("Bedtime 9 PM").
+ */
+internal class EndWords(@StringRes val start: Int, @StringRes val end: Int, @StringRes val startAt: Int, @StringRes val endAt: Int)
+
 /** Bedtime: the moon, violet. */
-internal fun bedtimeLook(): WindowLook =
-    WindowLook(OkIcons.Moon, HueViolet, BEDTIME_TINT, str(R.string.p_bedtime), R.string.pe_closed_x_to_x, R.string.px_pull_bedtime)
+internal fun bedtimeLook(): WindowLook = WindowLook(
+    icon = OkIcons.Moon,
+    hue = HueViolet,
+    tint = BEDTIME_TINT,
+    title = str(R.string.p_bedtime),
+    hours = R.string.pe_closed_x_to_x,
+    pullHint = R.string.px_pull_bedtime,
+    ends = EndWords(R.string.p_bedtime, R.string.py_rules_wake_up, R.string.py_rules_bedtime_x, R.string.py_rules_wake_up_x),
+)
 
 /** School: the school, blue. */
-internal fun schoolLook(): WindowLook =
-    WindowLook(OkIcons.School, HueBlue, SCHOOL_TINT, str(R.string.p_school), R.string.pe_school_x_to_x, R.string.px_pull_school)
+internal fun schoolLook(): WindowLook = WindowLook(
+    icon = OkIcons.School,
+    hue = HueBlue,
+    tint = SCHOOL_TINT,
+    title = str(R.string.p_school),
+    hours = R.string.pe_school_x_to_x,
+    pullHint = R.string.px_pull_school,
+    ends = EndWords(R.string.py_rules_starts, R.string.py_rules_ends, R.string.py_rules_school_starts_x, R.string.py_rules_school_ends_x),
+)
 
 /** A time as the design writes it: "9 PM", and "9:10 PM" when it is not on the hour. */
 internal fun shortClock(minute: Int): String = clock(minute).replace(":00", "")
@@ -125,7 +140,7 @@ internal fun WindowEditor(
 
 /**
  * A window's hours: "Half hours" or "Custom", the hours in words, then the bars
- * or the exact times. With [onShowHow], "Show me how" stands under the bars.
+ * or the two ends with their wheels. With [onShowHow], "Show me how" stands under the bars.
  */
 @Composable
 internal fun HoursPanel(
@@ -136,33 +151,21 @@ internal fun HoursPanel(
     onChange: (FocusWindow) -> Unit,
     onShowHow: (() -> Unit)? = null,
 ) {
-    var pickStart by remember { mutableStateOf(false) }
-    var pickEnd by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         HoursModeSwitch(custom, onCustomChange)
         WindowHours(look, window)
         if (custom) {
-            CustomTimes(window, onChange, onPickStart = { pickStart = true }, onPickEnd = { pickEnd = true })
+            EndsCard(look, window, onChange)
         } else {
-            HourBars(window.startMinute, window.endMinute, str(look.pullHint), onChange = { from, until ->
-                onChange(window.copy(startMinute = from, endMinute = until))
-            })
+            HourBars(
+                start = window.startMinute,
+                end = window.endMinute,
+                hint = str(look.pullHint),
+                onChange = { from, until -> onChange(window.copy(startMinute = from, endMinute = until)) },
+                ends = look.ends,
+            )
             if (onShowHow != null) ShowHowPill(onShowHow, Modifier.align(Alignment.CenterHorizontally))
         }
-    }
-    if (pickStart) {
-        TimePickerDialog(
-            initialMinute = window.startMinute,
-            onDismiss = { pickStart = false },
-            onConfirm = { onChange(window.copy(startMinute = it)); pickStart = false },
-        )
-    }
-    if (pickEnd) {
-        TimePickerDialog(
-            initialMinute = window.endMinute,
-            onDismiss = { pickEnd = false },
-            onConfirm = { onChange(window.copy(endMinute = it)); pickEnd = false },
-        )
     }
 }
 
@@ -179,7 +182,11 @@ internal fun CallsNote(window: FocusWindow, modifier: Modifier = Modifier, cente
     )
 }
 
-/** The days a window is on, and the apps that stay open in it. [onCard] is false on a page, where the days stand on the page itself. */
+/**
+ * The days a window is on, and the apps that stay open in it. On a page
+ * ([onCard] false) the apps are tiles to tap, there on the page; inside a card
+ * they are a row that opens the same tiles.
+ */
 @Composable
 internal fun DaysAndApps(
     look: WindowLook,
@@ -194,6 +201,14 @@ internal fun DaysAndApps(
         val next = window.days.toMutableSet().apply { if (!add(day)) remove(day) }
         onChange(window.copy(days = next))
     })
+    if (!onCard) {
+        PartLabel(str(R.string.pe_tap_the_apps_that_stay_open), onCard = false)
+        AppTiles(installedApps, window.allowedPackages, look.tint) { name ->
+            val next = window.allowedPackages.toMutableSet().apply { if (!add(name)) remove(name) }
+            onChange(window.copy(allowedPackages = next))
+        }
+        return
+    }
     PartLabel(str(R.string.p_allowed_apps), onCard)
     AllowedAppsRow(count = window.allowedPackages.size, onCard = onCard, onClick = { pickApps = true })
     if (pickApps) {
@@ -207,9 +222,6 @@ internal fun DaysAndApps(
         )
     }
 }
-
-/** [minute] moved by [by] minutes, wrapping round midnight. */
-internal fun stepped(minute: Int, by: Int): Int = Math.floorMod(minute + by, MINUTES_PER_DAY)
 
 /**
  * The whole row is the switch, so TalkBack reads "Bedtime, switch, off" and
@@ -253,70 +265,8 @@ private fun WindowHours(look: WindowLook, window: FocusWindow) {
     }
 }
 
-/** "Custom": From and Until to the exact minute, by minus and plus or the time picker. */
-@Composable
-private fun CustomTimes(window: FocusWindow, onChange: (FocusWindow) -> Unit, onPickStart: () -> Unit, onPickEnd: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        TimeStepper(
-            words = StepWords(str(R.string.p_from), str(R.string.pe_from_earlier), str(R.string.pe_from_later)),
-            minute = window.startMinute,
-            onStep = { onChange(window.copy(startMinute = stepped(window.startMinute, it))) },
-            onPick = onPickStart,
-            modifier = Modifier.weight(1f),
-        )
-        TimeStepper(
-            words = StepWords(str(R.string.p_until), str(R.string.pe_until_earlier), str(R.string.pe_until_later)),
-            minute = window.endMinute,
-            onStep = { onChange(window.copy(endMinute = stepped(window.endMinute, it))) },
-            onPick = onPickEnd,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
 /** An end's words: its name, and what earlier and later are called for TalkBack. */
 internal class StepWords(val label: String, val earlier: String, val later: String)
-
-/**
- * A time with minus and plus under it. The buttons sit below the time, not
- * beside it, so two steppers fit side by side on a narrow phone and in large text.
- */
-@Composable
-private fun TimeStepper(words: StepWords, minute: Int, onStep: (Int) -> Unit, onPick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.clip(Shapes.field).background(AppTheme.colors.soft).padding(4.dp)) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClick = onPick)
-                .heightIn(min = 48.dp)
-                .padding(vertical = 6.dp)
-                .clearAndSetSemantics { contentDescription = str(R.string.p_x_x_change, words.label, clock(minute)) },
-        ) {
-            Text(words.label, style = OkType.small, color = AppTheme.colors.secondaryLabel)
-            Text(clock(minute), style = OkType.cardNumber, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            StepButton(OkIcons.Minus, words.earlier, { onStep(-STEP_MINUTES) }, Modifier.weight(1f))
-            StepButton(OkIcons.Plus, words.later, { onStep(STEP_MINUTES) }, Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun StepButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(AppTheme.colors.card)
-            .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
-    }
-}
 
 /** The name of a part: "Days". Bigger on a page than inside a card. */
 @Composable
@@ -332,7 +282,8 @@ private fun PartLabel(text: String, onCard: Boolean) {
 @Composable
 private fun DayPicker(days: Set<Int>, onCard: Boolean, onToggle: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-        for (day in 1..DAYS_PER_WEEK) {
+        // The week is read from Sunday, as the design has it. A day's number stays Monday = 1.
+        for (day in listOf(DAYS_PER_WEEK) + (1 until DAYS_PER_WEEK)) {
             val on = day in days
             // A checkbox per day for TalkBack: it read "T" twice and never said on or off.
             Box(

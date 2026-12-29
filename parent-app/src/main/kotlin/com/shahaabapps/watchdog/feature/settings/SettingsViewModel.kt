@@ -21,8 +21,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** Two-step sign-in as Settings says it: off, or on with the backup codes left ([codesLeft] is null while that is unknown). */
+data class TwoStepLine(val on: Boolean, val codesLeft: Int?)
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -81,6 +85,21 @@ class SettingsViewModel @Inject constructor(
 
     fun signOut() {
         viewModelScope.launch { authRepository.signOut() }
+    }
+
+    private val _twoStep = MutableStateFlow<TwoStepLine?>(null)
+    /** What Settings says under "Two-step sign-in"; null until it has been read, so nothing is guessed. Read-only. */
+    val twoStep: StateFlow<TwoStepLine?> = _twoStep.asStateFlow()
+
+    /** Reads whether two-step sign-in is on, and then how many backup codes are left. Called each time Settings shows. */
+    fun refreshTwoStep() {
+        val on = authRepository.isMfaEnrolled()
+        _twoStep.update { before -> TwoStepLine(on, before?.codesLeft?.takeIf { on }) }
+        if (!on) return
+        viewModelScope.launch {
+            val left = (authRepository.backupCodeStatus() as? AppResult.Success)?.data?.remaining
+            if (left != null && authRepository.isMfaEnrolled()) _twoStep.value = TwoStepLine(on = true, codesLeft = left)
+        }
     }
 
     private val _weekendOffer = MutableStateFlow<WeekendOffer?>(null)

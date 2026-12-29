@@ -64,6 +64,8 @@ data class CupertinoColors(
     val strongLine: Color = separator,
     /** The pale blue behind an inner page's header, fading into the page under it. */
     val wash: Color = groupedBackground,
+    /** The fill of a soft button or bar ("Not now", "Keep it"): a shade under [soft] in light, [soft] in dark. */
+    val softButton: Color = soft,
 ) {
     /** The old name of [primary], still read by screens that haven't been redrawn. */
     val gold: Color get() = primary

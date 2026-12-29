@@ -1,13 +1,13 @@
 package com.shahaabapps.watchdog.feature.geofence
 
-import com.shahaabapps.core.model.GeoPoint
+import com.shahaabapps.core.model.ChildLocation
 import com.shahaabapps.core.model.Geofence
-import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.TravelStop
+import com.shahaabapps.watchdog.feature.home.Whereabouts
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -30,8 +30,6 @@ class MapTextTest {
         assertEquals("5 min ago", agoLabel(5 * min))
         assertEquals("2 h ago", agoLabel(130 * min))
         assertEquals("3 d ago", agoLabel(3 * 1440 * min))
-        assertEquals("", relativeTime(0L, now = 10 * min))
-        assertEquals("4 min ago", relativeTime(6 * min, now = 10 * min))
     }
 
     @Test
@@ -51,34 +49,14 @@ class MapTextTest {
     }
 
     @Test
-    fun `alert toggles name the child when known`() {
-        assertEquals("Tell me when Leo arrives", alertToggleTitle("Leo", arrive = true))
-        assertEquals("Tell me when Leo leaves", alertToggleTitle("Leo", arrive = false))
-        assertEquals("Tell me when they arrive", alertToggleTitle(" ", arrive = true))
-        assertEquals("Tell me when they leave", alertToggleTitle(null, arrive = false))
-    }
-
-    @Test
-    fun `place types name the new place and the placing hint`() {
+    fun `place types name the new place`() {
         assertEquals("School", categoryName("school"))
         assertEquals("", categoryName("place"))
-        assertEquals("a school", categoryLabel("school"))
-        assertEquals("a friend's house", categoryLabel("friends"))
-        assertEquals("a place", categoryLabel("place"))
-        assertEquals("a place", categoryLabel(""))
-        assertEquals("Tap the map to drop a home", placingHint(area = false, selectedIcon = "home"))
-        assertEquals("Tap points to outline an area (3 or more)", placingHint(area = true, selectedIcon = "home"))
     }
 
     @Test
-    fun `sizes and points read plainly`() {
-        assertEquals("1 point", pointsLabel(1))
-        assertEquals("3 points", pointsLabel(3))
-        assertEquals("Size: 150 m around the pin", radiusLabel(150.7f))
+    fun `sizes read plainly`() {
         assertEquals("150 metres", radiusDescription(150.2f))
-        assertEquals("200 m radius", placeDetail(Geofence(radiusMeters = 200f)))
-        val area = Geofence(shape = GeofenceShape.POLYGON, points = List(4) { GeoPoint(0.0, 0.0) })
-        assertEquals("Area · 4 points", placeDetail(area))
     }
 
     @Test
@@ -99,29 +77,10 @@ class MapTextTest {
     }
 
     @Test
-    fun `the digest runs from the first stop to the last`() {
-        val time = { ms: Long -> "t${ms / min}" }
-        assertNull(dayDigest(listOf(item(0, 0, current = true)), time))
-        assertEquals("Home · t5", dayDigest(listOf(item(5 * min, 9 * min, place = "Home")), time))
-        assertEquals(
-            "Home t5 → Main St t60",
-            dayDigest(
-                listOf(
-                    item(60 * min, 70 * min, address = "Main St"),
-                    item(5 * min, 9 * min, place = "Home"),
-                    item(80 * min, 80 * min, current = true),
-                ),
-                time,
-            ),
-        )
-        assertEquals("a stop · t1", dayDigest(listOf(item(min, 2 * min)), time))
-    }
-
-    @Test
     fun `timeline rows name each stop and how long it was`() {
         val time = { ms: Long -> "t${ms / min}" }
         assertEquals("Here now", stopDetail(item(0, 0, current = true), time))
-        assertEquals("t10 – t100 · 1h 30m", stopDetail(item(10 * min, 100 * min), time))
+        assertEquals("t10 to t100, 1h 30m", stopDetail(item(10 * min, 100 * min), time))
         assertEquals("Current location", stopTitle(item(0, 0, current = true)))
         assertEquals("Stop", stopTitle(item(0, 0)))
         assertEquals("Main St", stopTitle(item(0, 0, address = "Main St")))
@@ -133,9 +92,9 @@ class MapTextTest {
         val older = TravelStop(latitude = 0.0, longitude = 0.0, arrivalMillis = 0, departureMillis = 10 * min)
         val near = TravelStop(latitude = 0.001, longitude = 0.0, arrivalMillis = 22 * min)
         val far = TravelStop(latitude = 0.1, longitude = 0.0, arrivalMillis = 5 * min)
-        assertEquals("↕ 12m · 111 m", legLabel(near, older))
+        assertEquals("111 m in 12m", legLabel(near, older))
         // Overlapping times count as no gap.
-        assertTrue(legLabel(far, older).startsWith("↕ 0m · 11.1 km"))
+        assertTrue(legLabel(far, older).startsWith("11.1 km in 0m"))
     }
 
     @Test
@@ -149,5 +108,58 @@ class MapTextTest {
         val today = LocalDate.of(2026, 3, 10)
         assertEquals("Today", dateLabel(today, today))
         assertTrue(dateLabel(today.minusDays(1), today) != "Today")
+    }
+
+    @Test
+    fun `the child is at the nearest saved place that holds them`() {
+        val here = ChildLocation(latitude = 1.0, longitude = 1.0)
+        val home = Geofence(name = "Home", latitude = 1.0, longitude = 1.0, icon = "home")
+        val school = Geofence(name = "School", latitude = 1.0005, longitude = 1.0, icon = "school")
+        val off = Geofence(name = "Park", latitude = 1.0, longitude = 1.0, active = false)
+        assertEquals(Whereabouts("Leo", known = false), whereaboutsOf("Leo", null, listOf(home), null, null))
+        assertEquals(
+            Whereabouts("Leo", known = true, place = "Home", home = true, near = "Main St"),
+            whereaboutsOf("Leo", here, listOf(school, home, off), null, "Main St"),
+        )
+        // A place that is switched off doesn't count; nor does one too far away.
+        val far = Geofence(name = "Gym", latitude = 2.0, longitude = 2.0)
+        assertEquals(Whereabouts("Leo", known = true, near = "Main St"), whereaboutsOf("Leo", here, listOf(off, far), null, "Main St"))
+        // Until the places have loaded, the place remembered from last time stands in.
+        assertEquals(Whereabouts("Leo", known = true, place = "School"), whereaboutsOf("Leo", here, null, "School", null))
+        assertFalse(whereaboutsOf("Leo", here, emptyList(), "School", null).home)
+    }
+
+    @Test
+    fun `the live headline says where the child is in words`() {
+        assertEquals("Leo is home", liveHeadline(Whereabouts("Leo", known = true, place = "Home", home = true, near = "Main St")))
+        assertEquals("Leo is at School", liveHeadline(Whereabouts("Leo", known = true, place = "School")))
+        assertEquals("Near Main St", liveHeadline(Whereabouts("Leo", known = true, near = "Main St")))
+        assertEquals("Leo is out", liveHeadline(Whereabouts("Leo", known = true)))
+        assertEquals("Finding Leo…", liveHeadline(Whereabouts("Leo", known = false)))
+    }
+
+    @Test
+    fun `the replay headline names the stop of the moment, or the way between two`() {
+        val stops = listOf(
+            item(0, 30 * min, place = "Home"),
+            item(60 * min, 70 * min, address = "Main St"),
+            item(90 * min, 95 * min),
+            item(120 * min, 120 * min, place = "School", current = true),
+        )
+        assertEquals("Home", momentHeadline(stops, 10 * min))
+        assertEquals("On the way", momentHeadline(stops, 45 * min))
+        assertEquals("At Main St", momentHeadline(stops, 65 * min))
+        assertEquals("Stop", momentHeadline(stops, 92 * min))
+        assertEquals("At School", momentHeadline(stops, 130 * min))
+    }
+
+    @Test
+    fun `arrivals name the child, and coming home reads as home`() {
+        assertEquals("Leo got home", arrivalLine("Leo", true, "Home", "Old", home = true))
+        assertEquals("Leo arrived at School", arrivalLine("Leo", true, "School", "Old", home = false))
+        assertEquals("Leo left Home", arrivalLine("Leo", false, "Home", "Old", home = true))
+        assertEquals("Leo left a place", arrivalLine("Leo", false, null, "", home = false))
+        // Before the child's name is known, the line stays about the place alone.
+        assertEquals("Arrived at School", arrivalLine(null, true, "School", "", home = false))
     }
 }

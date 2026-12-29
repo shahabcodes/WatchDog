@@ -7,6 +7,8 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Every screen's controls and alignment now follow the Okiddo prototype: confirmations open as sheets from the bottom, Rules switches save at once (turning a protection off asks first), the two-step code and the Okiddo Kids PIN are typed on a keypad, Places and the day's history are full pages, and the Menu button no longer covers the last control on a page.
+- Okiddo Kids: Home's app tiles open the app or ask for it, bedtime offers "Ask to stay up 15 minutes", and Me has a text size control.
 - Every screen of the Okiddo prototype was compared with both apps and the differences fixed: buttons, switches, fields, rows and headers use the design's sizes and colours; Home, Give time, a child's page, Apps, Map, Inbox, Rules, Family, Settings and sign-in follow its layout. Bedtime and School are pages of their own with hour bars coloured by time of day. Okiddo Kids' Home, My time, My apps, Me, pairing and closed screens follow the design; a closed screen shows the closed app's icon.
 - Okiddo Kids: the Menu, My apps and Setup no longer keep the old language after it is changed.
 - Bedtime and school hours are drawn as four rows of bars from 6 AM; tap a bar or pull an end. If a child's saved times can't be opened on this phone yet, the editor says so and saves nothing, so the real times are never replaced.

@@ -5,10 +5,11 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,7 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -38,14 +38,14 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.OkWeight
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -66,11 +66,11 @@ internal fun limitStop(limit: Int?): Int =
 /** The daily limit a [stop] of the bar stands for; null at its end, for no limit. */
 internal fun stopLimit(stop: Int): Int? = if (stop >= NO_LIMIT_STOP) null else (stop.coerceAtLeast(0) + 1) * SLIDER_STEP
 
-/** The page counts on this height to keep to one screen. */
-private val SLIDER_HEIGHT = 48.dp
-private val VALUE_WIDTH = 104.dp
-private val TRACK_HEIGHT = 44.dp
-private val TRACK_RADIUS = 18.dp
+private val TRACK_HEIGHT = 62.dp
+private val TRACK_RADIUS = 22.dp
+private val BIG_VALUE =
+    OkType.pageTitle.copy(fontSize = 30.sp, lineHeight = 35.sp, fontWeight = FontWeight(790), letterSpacing = (-0.04).em)
+private val A_DAY = OkType.small.copy(fontSize = 15.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
 private val MIN_FILL = 30.dp
 private val GRIP_WIDTH = 7.dp
 private val GRIP_HEIGHT = 30.dp
@@ -79,7 +79,7 @@ private val MARK_WIDTH = 2.dp
 
 /** The bar is ruled into this many parts. */
 private const val PARTS = 8
-private const val OFF_ALPHA = 0.58f
+private const val OFF_ALPHA = 0.45f
 private val TRACK = Color(0xFFE3EAF5)
 private val MARK = Color(0x1A14213D)
 private val MARK_DARK = Color(0x1AFFFFFF)
@@ -87,28 +87,26 @@ private val FILL = listOf(Color(0xFF8FC0FF), Color(0xFF4F95FF))
 private val FILL_DARK = listOf(Color(0xFF2B57AE), Color(0xFF3F7DF4))
 
 /**
- * The daily limit as a bar to drag, under its chips: "1h 30m a day", then the bar,
- * which fills from the start side and ends at "No limit". The time follows the
- * finger and is saved once, when the finger lifts (or at once on a tap).
+ * The daily limit as a bar to drag, under its chips: the time in large figures with
+ * "a day" beside it, then the bar on a line of its own, which fills from the start
+ * side and ends at "No limit". The time follows the finger and is saved once, when
+ * the finger lifts (or at once on a tap).
  */
 @Composable
 internal fun LimitSlider(limit: Int?, enabled: Boolean, onSet: (Int?) -> Unit, modifier: Modifier = Modifier) {
     // The stop under the finger while it drags; null when the bar shows the rule itself.
     var dragged by remember { mutableStateOf<Int?>(null) }
     val stop = dragged ?: limitStop(limit)
-    // The rule's own time when nothing is dragged: one set under "Other" may be past the bar's end.
+    // The rule's own time when nothing is dragged: one set as "Another time" may be past the bar's end.
     val shown = if (dragged == null) limit else stopLimit(stop)
     val commit: (Int) -> Unit = { to ->
         dragged = null
         if (to != limitStop(limit)) onSet(stopLimit(to))
     }
     val spoken = shown?.let { str(R.string.pa_x_a_day, spokenDuration(it)) } ?: str(R.string.p_no_limit)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        modifier = modifier
+    Column(
+        modifier
             .fillMaxWidth()
-            .height(SLIDER_HEIGHT)
             .alpha(if (enabled) 1f else OFF_ALPHA)
             .clearAndSetSemantics {
                 contentDescription = str(R.string.p_time_a_day)
@@ -124,22 +122,31 @@ internal fun LimitSlider(limit: Int?, enabled: Boolean, onSet: (Int?) -> Unit, m
                 }
             },
     ) {
-        Text(
-            shown?.let { str(R.string.pa_x_a_day, formatDuration(it)) } ?: str(R.string.p_no_limit),
-            style = OkType.label,
-            fontWeight = OkWeight.Title,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(VALUE_WIDTH),
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                shown?.let { formatDuration(it) } ?: str(R.string.p_no_limit),
+                style = BIG_VALUE,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                modifier = Modifier.alignByBaseline(),
+            )
+            if (shown != null) {
+                Text(
+                    str(R.string.py_a_day),
+                    style = A_DAY,
+                    color = AppTheme.colors.secondaryLabel,
+                    maxLines = 1,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+        }
         SliderTrack(
             stop = stop,
             enabled = enabled,
             onDrag = { dragged = it },
             onDone = commit,
             onCancel = { dragged = null },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.padding(top = 8.dp).fillMaxWidth(),
         )
     }
 }

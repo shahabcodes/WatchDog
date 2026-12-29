@@ -8,10 +8,13 @@ import com.shahaabapps.core.firebase.request.observeActiveGrants
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.firebase.usage.screenTimeMinutes
+import com.shahaabapps.core.model.BlockAttemptReason
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.shield.DAYS_PER_WEEK
 import com.shahaabapps.shield.enforcement.ChildZone
 import com.shahaabapps.shield.enforcement.PhoneLocks
+import com.shahaabapps.shield.enforcement.RuleEvaluator
+import com.shahaabapps.shield.enforcement.TrustedClock
 import com.shahaabapps.shield.feature.retrying
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +27,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
+import java.util.Calendar
+import java.util.TimeZone
 import javax.inject.Inject
 
 /** One app's screen time today, for the child's "My time" list. */
@@ -36,6 +41,8 @@ data class KidApp(
     /** Allowed by the parent until then, despite its rule (0 = not). */
     val allowedUntilMillis: Long = 0L,
     val packageName: String = "",
+    /** Its rule's set hours close it right now (worked out the way the phone decides, for showing only). */
+    val closedByHours: Boolean = false,
 )
 
 data class KidDay(val label: String, val minutes: Int, val isToday: Boolean)
@@ -87,10 +94,12 @@ class KidViewModel @Inject constructor(
                 val known = apps.map { it.packageName }.toSet()
                 val total = screenTimeMinutes(usage, known)
                 val ruleByPkg = rules.associateBy { it.packageName }
+                // The clock and zone the phone itself decides with.
+                val clock = Calendar.getInstance(TimeZone.getTimeZone(ChildZone.zone())).apply { timeInMillis = TrustedClock.now() }
                 val appList = apps.mapNotNull { app ->
                     val m = usage[app.packageName] ?: 0
                     val rule = ruleByPkg[app.packageName]
-                    if (m > 0 || rule?.blocked == true || rule?.dailyLimitMinutes != null) {
+                    if (m > 0 || rule != null) {
                         KidApp(
                             label = app.label.ifBlank { app.packageName },
                             iconBase64 = app.icon,
@@ -99,6 +108,7 @@ class KidViewModel @Inject constructor(
                             blocked = rule?.blocked == true,
                             allowedUntilMillis = allowedUntil[app.packageName] ?: 0L,
                             packageName = app.packageName,
+                            closedByHours = RuleEvaluator.evaluate(rule, m, clock).kind == BlockAttemptReason.HOURS,
                         )
                     } else {
                         null

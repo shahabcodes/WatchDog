@@ -197,12 +197,11 @@ internal fun AlertToggles(
     exit: Boolean,
     onEnter: (Boolean) -> Unit,
     onExit: (Boolean) -> Unit,
-    childName: String?,
 ) {
     CupertinoCard {
         Column {
             AlertToggleRow(
-                title = alertToggleTitle(childName, arrive = true),
+                title = str(R.string.py_when_a_child_arrives),
                 subtitle = str(R.string.pe_after_3_minutes_inside),
                 checked = enter,
                 onChange = onEnter,
@@ -210,7 +209,7 @@ internal fun AlertToggles(
                 showDivider = true,
             )
             AlertToggleRow(
-                title = alertToggleTitle(childName, arrive = false),
+                title = str(R.string.py_when_a_child_leaves),
                 subtitle = str(R.string.pe_after_2_minutes_outside),
                 checked = exit,
                 onChange = onExit,

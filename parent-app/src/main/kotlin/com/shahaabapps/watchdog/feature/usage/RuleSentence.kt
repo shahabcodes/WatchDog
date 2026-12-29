@@ -85,8 +85,8 @@ private fun parentSentence(appLabel: String, draft: RuleDraft, reviewing: Boolea
         times?.let { add(it) }
         if (isEmpty()) add(str(R.string.p_open_all_day))
         if (draft.access == Access.WATCHED) add(str(R.string.pa_with_screenshots))
-        if (draft.noFloating) add(str(R.string.p_no_floating_player_2))
-        if (draft.closeWhenHidden) add(str(R.string.p_no_private_browsing))
+        if (draft.noFloating) add(str(R.string.py_no_floating_video_lc))
+        if (draft.closeWhenHidden) add(str(R.string.py_no_private_tabs_lc))
         if (draft.checkPictures) add(str(R.string.pa_pictures_checked))
     }
     return if (parts.size == 1 && draft.limit == null && times == null) {

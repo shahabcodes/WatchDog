@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.OkSkyBack
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 import kotlinx.coroutines.delay
@@ -106,29 +107,38 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
         viewModel.onMfaCodeChange(digits)
         if (digits.length == TOTP_CODE_LENGTH) viewModel.submitMfa()
     }
-    BoxWithConstraints(modifier.fillMaxSize().background(AUTH_SKY)) {
+    val dark = AppTheme.colors.dark
+    // What the page says: asking, checking, or asking again after a wrong code.
+    val wrong = state.errorMessage
+    val title = when {
+        wrong != null -> str(R.string.py_lets_try_again)
+        state.isSubmitting -> str(R.string.py_checking_your_code)
+        else -> str(R.string.px_enter_your_6_digit_code)
+    }
+    val under = wrong ?: if (state.isSubmitting) str(R.string.py_one_moment) else str(R.string.px_its_in_your_authenticator_app)
+    BoxWithConstraints(modifier.fillMaxSize().background(authSkyBrush(dark))) {
         // The keys shrink on a short phone, as in the prototype: between 44 and 58 dp.
         val keyHeight = ((maxHeight - 560.dp) * 0.2f).coerceIn(44.dp, 58.dp)
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxWidth().weight(1f).authSky()) {
+            Box(Modifier.fillMaxWidth().weight(1f).authSky(dark)) {
                 Column(
                     Modifier
                         .fillMaxSize()
                         .statusBarsPadding()
-                        .padding(start = 22.dp, end = 22.dp, top = 68.dp, bottom = 24.dp),
+                        .padding(start = 22.dp, end = 22.dp, top = 60.dp, bottom = 24.dp),
                 ) {
                     Text(
-                        str(R.string.px_enter_your_6_digit_code),
+                        title,
                         style = OkType.sheetTitle.copy(fontSize = 28.sp, lineHeight = 31.sp),
                         color = Color.White,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        state.errorMessage ?: str(R.string.px_its_in_your_authenticator_app),
-                        color = if (state.errorMessage != null) Color(0xFFFFE0DA) else Color.White.copy(alpha = 0.92f),
+                        under,
+                        color = if (wrong != null) Color(0xFFFFE0DA) else Color.White.copy(alpha = 0.92f),
                         fontSize = 16.5.sp,
                         lineHeight = 22.sp,
-                        fontWeight = if (state.errorMessage != null) FontWeight.SemiBold else FontWeight.Normal,
+                        fontWeight = if (wrong != null) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                     Spacer(Modifier.weight(1f))
@@ -154,16 +164,17 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
                     onPaste = { clipboardText(context).takeIf { it.any(Char::isDigit) }?.let(type) },
                     onDelete = { viewModel.onMfaCodeChange(code.dropLast(1)) },
                 )
+                // Back (the round button on the sky) leaves this step for the sign-in page.
                 QuietButton(str(R.string.px_use_a_backup_code)) { viewModel.toggleBackupCode() }
-                AuthLink(
-                    str(R.string.p_use_a_different_account),
-                    onClick = { viewModel.cancelMfa() },
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
             }
         }
     }
 }
+
+/** The edge of the tile that takes the next number, and the ring that counts down: the prototype's own values. */
+private val TILE_EDGE = Color(0xFF2468EE)
+private val RING_ORANGE = Color(0xFFFF9A2E)
+private val RING_STROKE = 3.3.dp
 
 /** The six blues of the tiles, first to last. */
 private val TILE_BLUES = listOf(
@@ -202,7 +213,7 @@ private fun CodeTile(digit: Char?, current: Boolean, blue: Color, width: Dp) {
             .then(
                 when {
                     digit != null -> Modifier.background(lerp(blue, Color.White, 0.16f))
-                    current -> Modifier.background(Color.White).border(BorderStroke(3.dp, NAVY), shape)
+                    current -> Modifier.background(Color.White).border(BorderStroke(3.dp, TILE_EDGE), shape)
                     else -> Modifier
                         .background(Color.White.copy(alpha = 0.72f))
                         .border(BorderStroke(2.dp, Color.White.copy(alpha = 0.9f)), shape)
@@ -212,7 +223,7 @@ private fun CodeTile(digit: Char?, current: Boolean, blue: Color, width: Dp) {
         if (digit != null) {
             Text(digit.toString(), color = Color.White, fontSize = 31.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
         } else {
-            Box(Modifier.size(width = 16.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(TITLE_INK.copy(alpha = 0.28f)))
+            Box(Modifier.size(width = 16.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(INK_ON_PALE.copy(alpha = 0.28f)))
         }
     }
 }
@@ -227,18 +238,19 @@ private fun NextCodeLine() {
             delay(MILLIS_PER_SECOND)
         }
     }
+    val track = AUTH_LINE2
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Canvas(Modifier.size(20.dp)) {
-            val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+            val stroke = Stroke(width = RING_STROKE.toPx(), cap = StrokeCap.Round)
             val inset = stroke.width / 2f
             val box = Size(size.width - stroke.width, size.height - stroke.width)
-            drawArc(AUTH_LINE2, 0f, FULL_TURN, useCenter = false, topLeft = Offset(inset, inset), size = box, style = stroke)
+            drawArc(track, 0f, FULL_TURN, useCenter = false, topLeft = Offset(inset, inset), size = box, style = stroke)
             drawArc(
-                AUTH_AMBER,
+                RING_ORANGE,
                 startAngle = QUARTER_TURN_BACK,
                 sweepAngle = FULL_TURN * left / TOTP_PERIOD_SECONDS,
                 useCenter = false,
@@ -313,7 +325,7 @@ private fun NumberKey(
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(bottom = 3.dp)
             .clip(shape)
-            .background(Color.White)
+            .background(AUTH_CARD)
             .border(BorderStroke(1.dp, AUTH_LINE), shape),
         contentAlignment = Alignment.Center,
     ) {
@@ -358,16 +370,7 @@ internal fun ColumnScope.BackupCodeStep(state: AuthUiState, viewModel: AuthViewM
         loading = state.isSubmitting,
         onClick = viewModel::submitMfa,
     )
-    AuthLink(
-        str(R.string.p_use_my_authenticator_instead),
-        onClick = { viewModel.toggleBackupCode() },
-        modifier = Modifier.align(Alignment.CenterHorizontally),
-    )
-    AuthLink(
-        str(R.string.p_use_a_different_account),
-        onClick = { viewModel.cancelMfa() },
-        modifier = Modifier.align(Alignment.CenterHorizontally),
-    )
+    // Back (the round button on the sky) returns to the authenticator code.
 }
 
 /** Letters and numbers a backup code shows on the ticket: two groups of five. */
@@ -408,7 +411,7 @@ private fun CodeTicket(value: String, onValueChange: (String) -> Unit, isError: 
                         .fillMaxWidth()
                         .height(78.dp)
                         .clip(shape)
-                        .background(Color.White)
+                        .background(AUTH_CARD)
                         .border(edge, shape)
                         .padding(horizontal = 12.dp),
                 ) {
@@ -447,13 +450,14 @@ private fun CodeTicket(value: String, onValueChange: (String) -> Unit, isError: 
 /** The dashed tear down the middle of the ticket. */
 @Composable
 private fun TicketTear() {
+    val line = AUTH_LINE2
     Box(
         Modifier
             .width(12.dp)
             .height(78.dp)
             .drawBehind {
                 drawLine(
-                    AUTH_LINE2,
+                    line,
                     start = Offset(size.width / 2f, 0f),
                     end = Offset(size.width / 2f, size.height),
                     strokeWidth = 2.dp.toPx(),

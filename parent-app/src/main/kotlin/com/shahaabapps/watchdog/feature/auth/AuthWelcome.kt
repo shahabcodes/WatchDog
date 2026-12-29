@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.auth
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -36,7 +38,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.ChildCharacter
 import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.R
+
+private val WORDMARK_BLUE = Color(0xFF1B5BE0)
 
 /** The sheet's share of the welcome page: the sky takes the rest. */
 private val WELCOME_SHEET = 300.dp
@@ -46,12 +51,12 @@ private val WELCOME_OVERLAP = 26.dp
 @Composable
 internal fun WelcomeScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(AUTH_PAGE)) {
-        Box(Modifier.fillMaxWidth().height(maxHeight - WELCOME_SHEET).authSky()) {
-            // Two at the back, two in front, as in the prototype.
-            Figure(ChildCharacter.OMAR, wide = 236.dp, across = (-88).dp, up = 118.dp)
-            Figure(ChildCharacter.SARA, wide = 236.dp, across = 84.dp, up = 126.dp)
-            Figure(ChildCharacter.EMMA, wide = 216.dp, across = (-82).dp, up = 8.dp)
-            Figure(ChildCharacter.LEO, wide = 216.dp, across = 86.dp, up = 14.dp)
+        Box(Modifier.fillMaxWidth().height(maxHeight - WELCOME_SHEET).authSky(AppTheme.colors.dark)) {
+            // The parents at the back, the children in front, as in the prototype.
+            Figure(com.shahaabapps.core.ui.R.drawable.ok_grownup_dad, wide = 236.dp, across = (-88).dp, up = 118.dp)
+            Figure(com.shahaabapps.core.ui.R.drawable.ok_grownup_nadia, wide = 236.dp, across = 84.dp, up = 126.dp)
+            Figure(ChildCharacter.EMMA.picture, wide = 216.dp, across = (-82).dp, up = 8.dp)
+            Figure(ChildCharacter.LEO.picture, wide = 216.dp, across = 86.dp, up = 14.dp)
         }
         Column(
             modifier = Modifier
@@ -89,9 +94,9 @@ internal fun WelcomeScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
 
 /** One of the family standing on the sky: [across] from the middle, [up] from the sky's bottom edge. */
 @Composable
-private fun BoxScope.Figure(who: ChildCharacter, wide: Dp, across: Dp, up: Dp) {
+private fun BoxScope.Figure(@DrawableRes picture: Int, wide: Dp, across: Dp, up: Dp) {
     Image(
-        painter = painterResource(who.picture),
+        painter = painterResource(picture),
         contentDescription = null,
         modifier = Modifier.align(Alignment.BottomCenter).offset(x = across, y = -up).size(wide),
     )
@@ -107,7 +112,7 @@ private fun Wordmark() {
             append(drawn.dropLast(1))
             withStyle(SpanStyle(color = AUTH_AMBER)) { append(drawn.takeLast(1)) }
         },
-        color = AUTH_LINK,
+        color = if (AppTheme.colors.dark) Color.White else WORDMARK_BLUE,
         fontSize = 46.sp,
         lineHeight = 46.sp,
         fontWeight = FontWeight.ExtraBold,

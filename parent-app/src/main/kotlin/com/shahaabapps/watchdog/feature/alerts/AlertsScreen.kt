@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -53,10 +53,9 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.feature.guide.FeatureGuides
-import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.WhichChildRow
 import com.shahaabapps.watchdog.feature.overview.PendingAsksViewModel
@@ -174,44 +173,44 @@ private fun AlertsScreenContent(
         )
     }
 
+    // The walk-through pages down to "Clear the list", which closes the history.
+    val listState = rememberLazyListState()
+    TourScroller(listState)
+    val side = Modifier.padding(horizontal = Spacing.lg)
     Box(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .padding(horizontal = Spacing.lg),
-        ) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             // Header: what waits for the parent, then whose Inbox this is. The Menu and
             // the phone's Back lead away, as on the other pages the Menu opens.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(top = Spacing.sm, bottom = Spacing.md),
-            ) {
-                Text(
-                    inboxTitle(requests.size + waitingElsewhere, loaded),
-                    style = OkType.pageTitle,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 2,
-                    modifier = Modifier.weight(1f).padding(end = 14.dp).tourTarget("alerts.title").semantics { heading() },
-                )
-                ShowMeHowButton(FeatureGuides.BELL)
-            }
-            Box(Modifier.padding(bottom = Spacing.md)) { whichChild() }
+            Text(
+                inboxTitle(requests.size + waitingElsewhere, loaded),
+                style = OkType.pageTitle,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 2,
+                modifier = side
+                    .fillMaxWidth()
+                    .heightIn(min = 50.dp)
+                    .padding(top = Spacing.sm, bottom = Spacing.md)
+                    .tourTarget("alerts.title")
+                    .semantics { heading() },
+            )
+            Box(side.padding(bottom = Spacing.md)) { whichChild() }
 
-            if (allHistory.isEmpty() && requests.isEmpty()) {
-                if (loaded) EmptyAlerts(name) else LoadingView()
+            if (allHistory.isEmpty() && requests.isEmpty() && !loaded) {
+                LoadingView()
             } else {
                 val grouped = groupByToday(history, LocalDate.now()) { it.atMillis }
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                     contentPadding = PaddingValues(bottom = Spacing.xl + LocalBottomBarInset.current),
                 ) {
-                    if (requests.isNotEmpty()) {
+                    // Asks show under "All" and "Asks", as the prototype's do.
+                    if (filter == InboxFilter.ALL || filter == InboxFilter.ASKS) {
                         items(requests, key = { it.childId + "/" + it.id }) { req ->
                             val quick = AskText.quickApproveMinutes(req.kind, req.minutes)
                             RequestCard(
-                                modifier = if (req === requests.first()) Modifier.tourTarget("alerts.request") else Modifier,
+                                modifier = side.then(if (req === requests.first()) Modifier.tourTarget("alerts.request") else Modifier),
                                 request = req,
                                 childKey = childKey,
                                 now = now,
@@ -222,38 +221,41 @@ private fun AlertsScreenContent(
                             )
                         }
                     }
-                    if (allHistory.isNotEmpty()) {
-                        // "Earlier", then the chips that pick what the history shows.
-                        item(key = "earlier") { EarlierHeading() }
-                        item(key = "filters") {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                                items(InboxFilter.entries, key = { it.name }) { f ->
-                                    RuleChip(selected = filter == f, onClick = { filter = f }, label = f.label)
-                                }
+                    // "Earlier", then the chips that pick what the history shows; they run to both edges.
+                    item(key = "earlier") { EarlierHeading(side) }
+                    item(key = "filters") {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = 2.dp),
+                        ) {
+                            items(InboxFilter.entries, key = { it.name }) { f ->
+                                RuleChip(selected = filter == f, onClick = { filter = f }, label = f.label)
                             }
                         }
                     }
-                    if (allHistory.isNotEmpty() && history.isEmpty()) {
+                    if (history.isEmpty()) {
                         item(key = "none") {
-                            EmptyCard(str(R.string.px_nothing_here), str(R.string.px_asks_closed_apps_arrivals_land_here))
+                            EmptyCard(str(R.string.px_nothing_here), str(R.string.px_asks_closed_apps_arrivals_land_here), side)
                         }
                     }
                     // Today is split by time of day, newest part first. The walk-through
                     // points at the newest group of history.
                     val parts = grouped[true]?.let { groupByDayPart(it) { row -> row.atMillis } }.orEmpty()
                     parts.forEachIndexed { i, (part, rows) ->
-                        item(key = "part-${part.name}") { PartLabel(part.label) }
+                        item(key = "part-${part.name}") { PartLabel(part.label, side) }
                         item(key = "rows-${part.name}") {
-                            FeedCard(rows, icons, childKey, if (i == 0) Modifier.tourTarget("alerts.history") else Modifier)
+                            FeedCard(rows, icons, childKey, side.then(if (i == 0) Modifier.tourTarget("alerts.history") else Modifier))
                         }
                     }
                     grouped[false]?.let { earlier ->
                         val first = grouped[true] == null
-                        item { PartLabel(str(R.string.px_before_today)) }
-                        item { FeedCard(earlier, icons, childKey, if (first) Modifier.tourTarget("alerts.history") else Modifier) }
+                        item { PartLabel(str(R.string.px_before_today), side) }
+                        item {
+                            FeedCard(earlier, icons, childKey, side.then(if (first) Modifier.tourTarget("alerts.history") else Modifier))
+                        }
                     }
                     // "Clear the list" closes the history, as in the prototype.
-                    if (history.isNotEmpty()) item(key = "clear") { ClearTheList { confirmClear = true } }
+                    if (history.isNotEmpty()) item(key = "clear") { ClearTheList(side) { confirmClear = true } }
                 }
             }
         }
@@ -270,32 +272,32 @@ private fun AlertsScreenContent(
 
 /** "Earlier": the heading over the history and its chips. */
 @Composable
-private fun EarlierHeading() {
+private fun EarlierHeading(modifier: Modifier = Modifier) {
     Text(
         str(R.string.p_earlier),
         style = OkType.sheetTitle.copy(fontSize = 20.sp, lineHeight = 25.sp),
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(top = Spacing.sm).semantics { heading() },
+        modifier = modifier.padding(top = Spacing.sm).semantics { heading() },
     )
 }
 
 /** "Afternoon", "Morning": the small grey name over one part of the history. */
 @Composable
-private fun PartLabel(text: String) {
+private fun PartLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         style = OkType.label.copy(fontSize = 15.5.sp),
         color = AppTheme.colors.secondaryLabel,
-        modifier = Modifier.padding(top = Spacing.sm).semantics { heading() },
+        modifier = modifier.padding(top = Spacing.sm).semantics { heading() },
     )
 }
 
 /** "Clear the list", in grey words under the last card; it asks first. */
 @Composable
-private fun ClearTheList(onClear: () -> Unit) {
+private fun ClearTheList(modifier: Modifier = Modifier, onClear: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .tourTarget("alerts.clear")
@@ -318,17 +320,10 @@ private fun ClearHistoryDialog(name: String, onConfirm: () -> Unit, onDismiss: (
     )
 }
 
-@Composable
-private fun EmptyAlerts(name: String) {
-    val who = name.ifBlank { str(R.string.p_your_child) }
-    // The child's own words stay: this Inbox is one child's, the prototype's is the family's.
-    EmptyCard(str(R.string.px_nothing_here), str(R.string.p_nothing_for_x_yet_youll_see_here, who, who))
-}
-
 /** The empty state on a card: stars, a title and a line under it. */
 @Composable
-private fun EmptyCard(title: String, body: String) {
-    Surface(shape = RoundedCornerShape(26.dp), color = AppTheme.colors.card, modifier = Modifier.fillMaxWidth()) {
+private fun EmptyCard(title: String, body: String, modifier: Modifier = Modifier) {
+    Surface(shape = RoundedCornerShape(26.dp), color = AppTheme.colors.card, modifier = modifier.fillMaxWidth()) {
         IconEmpty(icon = OkIcons.Stars, title = title, body = body, modifier = Modifier.padding(20.dp))
     }
 }

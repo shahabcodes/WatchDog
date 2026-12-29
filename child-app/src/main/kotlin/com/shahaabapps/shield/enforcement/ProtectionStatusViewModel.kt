@@ -8,6 +8,7 @@ import com.shahaabapps.core.firebase.protection.ProtectionRepository
 import com.shahaabapps.core.model.ProtectionSettings
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.ui.serverWords
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -36,7 +37,7 @@ class ProtectionStatusViewModel @Inject constructor(
     suspend fun verifyPin(pin: String): String? =
         when (val r = protectionRepository.verifyRemovalPin(pin)) {
             is AppResult.Success -> null
-            // Offline errors already read "No internet connection…" (callSafely).
-            is AppResult.Failure -> r.error.message ?: str(R.string.kw_incorrect_pin)
+            // Said in the app's language when the reason is known; else the error's own words.
+            is AppResult.Failure -> serverWords(r.error) ?: r.error.message ?: str(R.string.kw_incorrect_pin)
         }
 }

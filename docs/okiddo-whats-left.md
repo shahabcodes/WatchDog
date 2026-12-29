@@ -26,18 +26,20 @@ Nothing is merged to `main`, deployed or released.
 - [x] Arabic, third pass: Okiddo Kids' closed screens, "My rules", "Make my own rule" and install blocking (watched folders, words only); counted words take the right form ("جهازان", "3 أجهزة", "11 جهازاً"); short times ("15 د"), AM/PM, km and the System, Light, Dark labels follow the language; the words inside the guide's pictures are translated
 - [x] "What's left", third pass: Noto Sans Arabic is bundled (licence in `docs/legal/fonts`) and stacked behind Figtree when the app is in Arabic; a child's own rules, picture-check levels and the end of the picture-block message are translated in both apps; the edit-place sheet has Delete beside Save and a still map on top; the day sheet has the date chip and the child's face on the strip; Find lists an app once per device; "No floating player" and "Private browsing" are switches
 - [x] "What's left", fourth pass: Okiddo Kids' Setup is a page of its own with Done, opened from a row on Me and from Home's "Finish setup" card; the bedtime and school editor has the pull-the-bars hour picker ("Half hours"), with the exact times under "Custom"; Weekend also moves a switched-off school time when it was really saved, and a school time never set takes the new school days when switched on; notification channel names follow the language on phones that already have the app; Okiddo Kids' covers follow the chosen language's reading direction
+- [x] "What's left", fifth pass: the Focus times editor does not open, and nothing saves, when a child's saved times cannot be opened on this phone (Quick setup, Weekend and merging phones hold back the same way); hour bars in the prototype's four rows from 6 AM, with tap and a time bubble; the connected page offers "Set the first rules" (Quick setup); pushes and errors written by the server can be said by the apps in their own language (the server adds ids beside its English words; not deployed); Okiddo Kids takes the Arabic font and channel names at once, and its Appearance labels and greeting comma are translated
 
 ## Left to build
 
-- [ ] Push texts written on the server for older app versions, and the changelog, are English
-- [ ] On Okiddo Kids, after changing the language the Arabic font comes in when the app next starts fresh; on Android 9 the phone's own Arabic font is used
-- [ ] On Okiddo Kids, channel names change the next time each kind of notification is prepared, not at once
-- [ ] A place saved without a name gets the default name in the app's language at that moment
-- [ ] Hour bars are one row from midnight to midnight (the prototype has four rows from 6 AM), and a tap alone does not move an end
-- [ ] New-pin sheet has no still map on top (it is half height and the live map shows above it)
-- [ ] One app's page: the slider goes to 3 hours, as in the prototype; longer times are under "Other"
-- [ ] Family: the other parents show once the server answers (not seen locally: the test server has no functions)
-- [ ] Found while doing this, not fixed: if a child's bedtime settings cannot be opened on this phone (keys not shared yet), the Focus times editor shows the defaults and Save would write them over the real ones. Fixing it needs `FocusRepository` to say "could not open" instead of handing back defaults
+- [ ] The changelog is English
+- [ ] On Android 9 the phone's own Arabic font is used (two typefaces cannot be stacked there)
+- [ ] Hour bars: no spring animation, no keyboard arrows; in Arabic each row runs from the right (the prototype keeps it left to right)
+- [ ] `tools/e2e`: three bottom-bar checks in the visual audit need a Menu version; `upgrade` and the `Refresh`/`Locate` steps are marked TODO
+
+## Differs from the prototype on purpose
+
+- A place saved without a name keeps the default name in the language the app had then (the name is stored, and the child's phone and alerts use it)
+- The new-pin sheet has no still map: it is half height and the live map with the pin shows above it
+- One app's page: the slider goes to 3 hours, as in the prototype; longer times are under "Other"
 
 ## Left to check
 

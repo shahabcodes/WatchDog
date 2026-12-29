@@ -7,6 +7,10 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Bedtime and school hours are drawn as four rows of bars from 6 AM; tap a bar or pull an end. If a child's saved times can't be opened on this phone yet, the editor says so and saves nothing, so the real times are never replaced.
+- After connecting a child, "Set the first rules" opens Quick setup.
+- Alerts and error messages that came from the server in English are now said in the app's language (after the next server update).
+- Okiddo Kids: changing the language also changes the font and the notification channel names at once.
 - Bedtime and school times can be set by pulling across a row of bars, one for each half hour; the exact times are under Custom. Changing Weekend also moves a school time that is switched off, and a school time never set takes the new school days when it is switched on.
 - Okiddo Kids: Setup is a page of its own with a Done button, opened from Me and from Home's "Finish setup" card; an unfinished step shows in red at the top of Me. The covers over closed apps read right to left in Arabic. In both apps, notification channel names follow the language.
 - Arabic now has its own typeface, Noto Sans Arabic, in the same weights as the rest of the app (Android 10 and newer). A child's own rules, the picture-check levels and the end of the "a picture closed this app" message are in Arabic too.

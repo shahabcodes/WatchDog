@@ -31,8 +31,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.text.shortDuration
 import com.shahaabapps.core.ui.theme.Brand
-import com.shahaabapps.shield.MINUTES_PER_HOUR
 import com.shahaabapps.shield.enforcement.DeviceAdmin
 import com.shahaabapps.shield.enforcement.EnforcementPermissions
 import com.shahaabapps.shield.enforcement.ProtectionLocalStore
@@ -130,12 +130,4 @@ internal fun KidLoadingCard(label: String) {
     }
 }
 
-internal fun formatDur(min: Int): String {
-    val h = min / MINUTES_PER_HOUR
-    val m = min % MINUTES_PER_HOUR
-    return when {
-        h > 0 && m > 0 -> "${h}h ${m}m"
-        h > 0 -> "${h}h"
-        else -> "${m}m"
-    }
-}
+internal fun formatDur(min: Int): String = shortDuration(min)

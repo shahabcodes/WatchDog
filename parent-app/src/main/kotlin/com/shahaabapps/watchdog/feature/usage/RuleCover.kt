@@ -114,7 +114,7 @@ private fun CoverTop(state: RuleCoverState, onBack: () -> Unit, modifier: Modifi
             ) {
                 state.childKey?.let { ChildFace(state.childPhone, it, size = 30.dp) }
                 Text(
-                    "on ${state.childPhone}",
+                    str(R.string.pg_on_x, state.childPhone),
                     style = OkType.small.copy(fontWeight = OkWeight.Label),
                     color = Color.White,
                     maxLines = 1,

@@ -123,7 +123,11 @@ private fun Modifier.childCard(card: ChildCardText, small: Boolean, onOpen: (Str
     val color = childColorOf(card.key)
     val dark = AppTheme.colors.dark
     val from = color.from(dark)
-    val times = if (card.deviceTimes.isEmpty()) card.third else card.deviceTimes.joinToString(" and ") + " left"
+    val times = if (card.deviceTimes.isEmpty()) {
+        card.third
+    } else {
+        str(R.string.pa_x_left, card.deviceTimes.reduce { all, next -> str(R.string.pa_x_and_x, all, next) })
+    }
     val spoken = listOf(card.name, card.second, times, if (card.asking) str(
         R.string.p_asking_for_something,
     ) else "").filter { it.isNotBlank() }

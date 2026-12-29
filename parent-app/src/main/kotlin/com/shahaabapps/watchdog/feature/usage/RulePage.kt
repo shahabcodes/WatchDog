@@ -19,13 +19,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.TimeRequest
-import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
-import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
-import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 
 /** What an app's rule page can do. */
@@ -42,14 +39,15 @@ internal class RulePageActions(
     val onUndo: (RuleNotice) -> Unit,
 )
 
-/** The small box open over the page. */
+/** What is open on the page: a row folded open in place (times, pictures, screenshots), or a dialog over it. */
 internal enum class RuleBoxKind { CUSTOM_LIMIT, TIMES, PICTURES, SCREENSHOTS, REMOVE }
 
 /**
  * One app's rule on a page of its own: a sentence saying what is set, the access
- * choice, and six small tiles for the rest. Each change saves as it is made (the
- * line under the tiles says so, and offers Undo). Nothing can be changed until the
- * rule has really loaded.
+ * choice, the time a day (chips, and a bar to drag), and short rows for the rest,
+ * which fold open in place. Each change saves as it is made (the line under the
+ * rows says so, and offers Undo). Nothing can be changed until the rule has really
+ * loaded.
  */
 @Composable
 internal fun RulePage(
@@ -113,6 +111,19 @@ private fun RuleReady(
         if (differs || page.reviewing) actions.onSave(page, next) { draft = start }
     }
     val label = page.app.label.ifBlank { page.app.packageName }
+    // One thing open at a time: tapping the open row folds it shut.
+    val toggle: (RuleBoxKind) -> Unit = { box = if (box == it) null else it }
+    val fold: @Composable (RuleBoxKind) -> Unit = { kind ->
+        RuleFold(
+            kind = kind,
+            page = page,
+            draft = draft,
+            onClose = { box = null },
+            onChange = change,
+            onHelp = { help = it },
+            onViewShots = actions.onViewShots,
+        )
+    }
 
     val phoneHours = phoneHoursText(page.rule)
     RuleCover(
@@ -140,12 +151,18 @@ private fun RuleReady(
         OpenCard(
             access = draft.access,
             sentence = ruleSentence(label, draft, page.reviewing, phoneHours),
-            onPick = { change(draft.copy(access = it)) },
+            onPick = {
+                // What was folded open may not apply any more.
+                box = null
+                change(draft.copy(access = it))
+            },
             onHelp = { help = RuleHelp.ACCESS },
             modifier = Modifier.tourTarget("rule.block"),
         )
         if (draft.access == Access.WATCHED) {
-            ScreenshotsRow(value = screenshotsValue(draft.watchEvery), onClick = { box = RuleBoxKind.SCREENSHOTS })
+            val open = box == RuleBoxKind.SCREENSHOTS
+            ScreenshotsRow(value = screenshotsValue(draft.watchEvery), open = open, onClick = { toggle(RuleBoxKind.SCREENSHOTS) })
+            if (open) fold(RuleBoxKind.SCREENSHOTS)
         }
         LimitChips(
             limit = draft.limit,
@@ -155,12 +172,20 @@ private fun RuleReady(
             onHelp = { help = RuleHelp.LIMIT },
             modifier = Modifier.tourTarget("rule.limit"),
         )
+        // The same save as the chips: the bar is another way to pick the time.
+        LimitSlider(
+            limit = draft.limit,
+            enabled = draft.access != Access.BLOCKED,
+            onSet = { change(draft.copy(limit = it)) },
+        )
         RuleTiles(
             draft = draft,
             hasRule = page.rule != null,
-            onOpen = { box = it },
+            open = box,
+            onOpen = toggle,
             onChange = change,
             onHelp = { help = it },
+            fold = fold,
         )
         if (page.reviewing) {
             CupertinoPrimaryButton(text = keepReviewLabel(draft.access), onClick = { actions.onSave(page, draft) { draft = start } })
@@ -168,72 +193,13 @@ private fun RuleReady(
         RuleFooter(notice = notice, onUndo = actions.onUndo, modifier = Modifier.tourTarget("rule.save"))
     }
 
-    RuleBoxes(
+    RuleDialogs(
         box = box,
         page = page,
         draft = draft,
-        onBox = { box = it },
+        onClose = { box = null },
         onChange = change,
-        onHelp = { help = it },
-        actions = actions,
+        onRemove = actions.onRemove,
     )
     help?.let { RuleHelpBox(help = it, watchEverySeconds = draft.watchEvery, onDismiss = { help = null }) }
-}
-
-/** The box open over the page, if any. Each holds one choice and closes once it is made. */
-@Composable
-private fun RuleBoxes(
-    box: RuleBoxKind?,
-    page: RulePageState.Ready,
-    draft: RuleDraft,
-    onBox: (RuleBoxKind?) -> Unit,
-    onChange: (RuleDraft) -> Unit,
-    onHelp: (RuleHelp) -> Unit,
-    actions: RulePageActions,
-) {
-    val label = page.app.label
-    val close = { onBox(null) }
-    when (box) {
-        null -> Unit
-        RuleBoxKind.CUSTOM_LIMIT -> CustomLimitDialog(
-            initialMinutes = draft.limit ?: 45,
-            onDismiss = close,
-            onConfirm = { onChange(draft.copy(limit = it)); close() },
-        )
-        RuleBoxKind.TIMES -> TimesBox(
-            appLabel = label,
-            windows = draft.windows,
-            blocks = draft.scheduleBlocks,
-            onDone = { windows, blocks -> onChange(draft.copy(windows = windows, scheduleBlocks = blocks)); close() },
-            onHelp = { onHelp(RuleHelp.TIMES) },
-            onDismiss = close,
-        )
-        RuleBoxKind.PICTURES -> PicturesBox(
-            on = draft.checkPictures,
-            level = draft.pictureLevel,
-            holdMinutes = draft.pictureHold,
-            onDone = { on, level, hold ->
-                onChange(draft.copy(checkPictures = on, pictureLevel = level, pictureHold = hold))
-                close()
-            },
-            onHelp = { onHelp(RuleHelp.PICTURES) },
-            onDismiss = close,
-        )
-        RuleBoxKind.SCREENSHOTS -> ScreenshotsBox(
-            watchEverySeconds = draft.watchEvery,
-            // Only once the app really is supervised are there screenshots to see.
-            canView = page.rule?.watched == true,
-            onPick = { onChange(draft.copy(watchEvery = it)); close() },
-            onView = { close(); actions.onViewShots(page.app.packageName) },
-            onHelp = { onHelp(RuleHelp.SCREENSHOTS) },
-            onDismiss = close,
-        )
-        RuleBoxKind.REMOVE -> ConfirmDialog(
-            title = str(R.string.p_remove_rule_2),
-            message = str(R.string.pa_this_clears_the_limit_and_schedule, label.ifBlank { str(R.string.pa_this_app) }),
-            confirmText = str(R.string.p_remove),
-            onConfirm = { close(); actions.onRemove(page) },
-            onDismiss = close,
-        )
-    }
 }

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.watchdog.feature.guide.GuideWords
 
 /** A circular geofence around a School pin, and a drawn 4-point area. */
 @Composable
@@ -187,7 +188,7 @@ internal fun ActivityArt(reduced: Boolean) {
     WhiteCard(width = 240.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Screen time today",
+                GuideWords.of("Screen time today"),
                 color = Muted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,

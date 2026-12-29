@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Arabic. Not yet read by a native speaker. app_name is the same in every language. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="widget_map_desc">مكان طفلك على خريطة مباشرة</string>
     <string name="widget_apps_desc">التطبيقات التي ثبّتها أطفالك مؤخراً</string>
     <string name="widget_requests_desc">طلبات أطفالك، مع «موافقة» و«ليس الآن»</string>
@@ -55,11 +55,11 @@
     <string name="p_x_explicit_picture">%1$s — صورة صريحة</string>
     <string name="p_x_updated">%1$s — تم التحديث</string>
     <string name="p_x_tried_to_open">%1$s — محاولة فتح</string>
-    <string name="p_tried_x_times">%1$s محاولة</string>
-    <string name="p_x_min_ago">قبل %1$s دقيقة</string>
+    <string name="p_tried_x_times" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{محاولة واحدة} two{محاولتان} few{{10} محاولات} many{{10} محاولة} other{{10} محاولة}}</string>
+    <string name="p_x_min_ago" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{قبل دقيقة واحدة} two{قبل دقيقتين} few{قبل {10} دقائق} many{قبل {10} دقيقة} other{قبل {10} دقيقة}}</string>
     <string name="p_x_h_ago">قبل %1$s ساعة</string>
     <string name="p_one_thing_needs_you">أمر واحد يحتاج إليك</string>
-    <string name="p_x_things_need_you">%1$s أمور تحتاج إليك</string>
+    <string name="p_x_things_need_you" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{أمر واحد تحتاج إليك} two{أمران تحتاج إليك} few{{10} أمور تحتاج إليك} many{{10} أمراً تحتاج إليك} other{{10} أمراً تحتاج إليك}}</string>
     <string name="p_all_caught_up">لا شيء ينتظرك</string>
     <string name="p_inbox">الوارد</string>
     <string name="p_all">الكل</string>
@@ -182,19 +182,17 @@
     <string name="p_done">تم</string>
     <string name="p_no_apps_yet_open_okiddo_kids_on">لا تطبيقات بعد. افتح Okiddo Kids على هاتف الطفل لتظهر تطبيقاته هنا.</string>
     <string name="p_pick_a_time">اختر وقتاً</string>
-    <string name="p_block_apps_for_x_hours_a_day">إغلاق التطبيقات %1$s ساعة في اليوم؟</string>
+    <string name="p_block_apps_for_x_hours_a_day" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{إغلاق التطبيقات ساعة واحدة في اليوم؟} two{إغلاق التطبيقات ساعتين في اليوم؟} few{إغلاق التطبيقات {10} ساعات في اليوم؟} many{إغلاق التطبيقات {10} ساعة في اليوم؟} other{إغلاق التطبيقات {10} ساعة في اليوم؟}}</string>
     <string name="p_save_anyway">حفظ على أي حال</string>
     <string name="p_change_times">تغيير الأوقات</string>
     <string name="p_focus_times">أوقات التركيز</string>
     <string name="p_bedtime">وقت النوم</string>
     <string name="p_school">المدرسة</string>
     <string name="p_save">حفظ</string>
-    <string name="p_start">البداية</string>
-    <string name="p_end">النهاية</string>
     <string name="p_allowed_apps">التطبيقات المسموحة</string>
     <string name="p_none_everything_is_closed">لا شيء — كل شيء مغلق</string>
     <string name="p_t_1_app_stays_usable">يبقى تطبيق واحد متاحاً</string>
-    <string name="p_x_apps_stay_usable">يبقى %1$s تطبيق متاحاً</string>
+    <string name="p_x_apps_stay_usable" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{يبقى تطبيق واحد متاحاً} two{يبقى تطبيقان متاحين} few{تبقى {10} تطبيقات متاحة} many{يبقى {10} تطبيقاً متاحاً} other{يبقى {10} تطبيق متاحاً}}</string>
     <string name="p_x_allowed_apps">%1$s · التطبيقات المسموحة</string>
     <string name="p_every_day">كل يوم</string>
     <string name="p_weekdays">أيام الأسبوع</string>
@@ -212,7 +210,6 @@
     <string name="p_childs_time_zone">المنطقة الزمنية للطفل</string>
     <string name="p_use_the_phones_zone_x_x">استخدام منطقة الهاتف: %1$s (%2$s)</string>
     <string name="p_search_city">ابحث عن مدينة</string>
-    <string name="p_what_do_you_want_to_add">ماذا تريد أن تضيف؟</string>
     <string name="p_draw_area">رسم منطقة</string>
     <string name="p_or_search_an_address">أو ابحث عن عنوان</string>
     <string name="p_search">بحث</string>
@@ -234,7 +231,6 @@
     <string name="p_previous_stop">التوقف السابق</string>
     <string name="p_next_stop">التوقف التالي</string>
     <string name="p_no_stops_recorded_for_this_window">لا توقفات مسجلة في هذه الفترة. اختر يوماً آخر أو وسّع الفترة الزمنية.</string>
-    <string name="p_save_as_place">+ حفظ كمكان</string>
     <string name="p_live">مباشر</string>
     <string name="p_add_a_place">إضافة مكان</string>
     <string name="p_the_map_cant_load_right_now">تعذّر تحميل الخريطة الآن</string>
@@ -264,7 +260,6 @@
     <string name="p_here_now">هنا الآن</string>
     <string name="p_new_place">مكان جديد</string>
     <string name="p_e_g_school">مثلاً: المدرسة</string>
-    <string name="p_type">النوع</string>
     <string name="p_save_place">حفظ المكان</string>
     <string name="p_new_area">منطقة جديدة</string>
     <string name="p_e_g_neighbourhood">مثلاً: الحي</string>
@@ -326,8 +321,8 @@
     <string name="p_open_x_apps">فتح تطبيقات %1$s</string>
     <string name="p_for_how_long">لأي مدة؟</string>
     <string name="p_it_closes_the_apps_on_every_device">"يغلق التطبيقات على كل الأجهزة. "</string>
-    <string name="p_give_x_x_min">إعطاء %1$s %2$s دقيقة</string>
-    <string name="p_give_x_x_min_of_x">إعطاء %1$s %2$s دقيقة على %3$s</string>
+    <string name="p_give_x_x_min" formatted="false" tools:ignore="StringFormatCount">icu:{1, plural, one{إعطاء {10} دقيقة واحدة} two{إعطاء {10} دقيقتين} few{إعطاء {10} {11} دقائق} many{إعطاء {10} {11} دقيقة} other{إعطاء {10} {11} دقيقة}}</string>
+    <string name="p_give_x_x_min_of_x" formatted="false" tools:ignore="StringFormatCount">icu:{1, plural, one{إعطاء {10} دقيقة واحدة على {12}} two{إعطاء {10} دقيقتين على {12}} few{إعطاء {10} {11} دقائق على {12}} many{إعطاء {10} {11} دقيقة على {12}} other{إعطاء {10} {11} دقيقة على {12}}}</string>
     <string name="p_x_on_each">%1$s لكلٍّ منها</string>
     <string name="p_time_is_up">انتهى الوقت</string>
     <string name="p_x_m_left">بقي %1$s د</string>
@@ -338,7 +333,7 @@
     <string name="p_loading_x_apps">جارٍ تحميل تطبيقات %1$s…</string>
     <string name="p_no_app_has_a_time_a_day_yet_set">لا يوجد تطبيق له وقت يومي بعد. حدّد وقتاً من صفحة التطبيق، ثم يمكنك إعطاء المزيد هنا.</string>
     <string name="p_every_app">كل التطبيقات</string>
-    <string name="p_x_min_each">%1$s دقيقة لكلٍّ منها</string>
+    <string name="p_x_min_each" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{دقيقة واحدة لكلٍّ منها} two{دقيقتان لكلٍّ منها} few{{10} دقائق لكلٍّ منها} many{{10} دقيقة لكلٍّ منها} other{{10} دقيقة لكلٍّ منها}}</string>
     <string name="p_everyone">الجميع</string>
     <string name="p_choose_more_than_one">اختيار أكثر من واحد</string>
     <string name="p_where_are_you">أين أنت؟</string>
@@ -368,17 +363,17 @@
     <string name="p_apps_closed">التطبيقات مغلقة</string>
     <string name="p_no_limits">بلا حدود</string>
     <string name="p_no_time_left">لم يبقَ وقت</string>
-    <string name="p_got_x_more_minutes_of_x">حصل على %1$s دقيقة إضافية على %2$s</string>
-    <string name="p_asked_for_x_more_minutes_of_x">طلب %1$s دقيقة إضافية على %2$s</string>
+    <string name="p_got_x_more_minutes_of_x" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{حصل على دقيقة واحدة إضافية على {11}} two{حصل على دقيقتين إضافية على {11}} few{حصل على {10} دقائق إضافية على {11}} many{حصل على {10} دقيقة إضافية على {11}} other{حصل على {10} دقيقة إضافية على {11}}}</string>
+    <string name="p_asked_for_x_more_minutes_of_x" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{طلب دقيقة واحدة إضافية على {11}} two{طلب دقيقتين إضافية على {11}} few{طلب {10} دقائق إضافية على {11}} many{طلب {10} دقيقة إضافية على {11}} other{طلب {10} دقيقة إضافية على {11}}}</string>
     <string name="p_asked_to_open_x">طلب فتح %1$s</string>
-    <string name="p_asked_to_stay_up_x_more_minutes">طلب السهر %1$s دقيقة إضافية</string>
+    <string name="p_asked_to_stay_up_x_more_minutes" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{طلب السهر دقيقة واحدة إضافية} two{طلب السهر دقيقتين إضافية} few{طلب السهر {10} دقائق إضافية} many{طلب السهر {10} دقيقة إضافية} other{طلب السهر {10} دقيقة إضافية}}</string>
     <string name="p_asked_to_use_x_during_school">طلب استخدام %1$s وقت المدرسة</string>
     <string name="p_asked_to_use_x_with_screenshots">طلب استخدام %1$s مع لقطات شاشة</string>
     <string name="p_asked_to_use_x_outside_its_hours">طلب استخدام %1$s خارج أوقاته</string>
     <string name="p_asked_to_install_x">طلب تثبيت %1$s</string>
-    <string name="p_x_more_minutes">%1$s دقيقة إضافية؟</string>
+    <string name="p_x_more_minutes" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{دقيقة واحدة إضافية؟} two{دقيقتان إضافية؟} few{{10} دقائق إضافية؟} many{{10} دقيقة إضافية؟} other{{10} دقيقة إضافية؟}}</string>
     <string name="p_open_x">فتح %1$s؟</string>
-    <string name="p_stay_up_x_more_minutes">السهر %1$s دقيقة إضافية؟</string>
+    <string name="p_stay_up_x_more_minutes" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{السهر دقيقة واحدة إضافية؟} two{السهر دقيقتين إضافية؟} few{السهر {10} دقائق إضافية؟} many{السهر {10} دقيقة إضافية؟} other{السهر {10} دقيقة إضافية؟}}</string>
     <string name="p_use_x_during_school">استخدام %1$s وقت المدرسة؟</string>
     <string name="p_use_x_with_screenshots">استخدام %1$s مع لقطات شاشة؟</string>
     <string name="p_use_x_outside_its_hours">استخدام %1$s خارج أوقاته؟</string>
@@ -424,7 +419,7 @@
     <string name="p_these_apps_cant_be_installed_or">"هذه التطبيقات لا يمكن تثبيتها أو تحديثها من خارج متجر Play: أي تحديث يُفتح من أي مجلد يُغلق عند شاشة التثبيت في أندرويد، وما ثُبّت من خارج المتجر يُمنع من الفتح. "</string>
     <string name="p_your_child_can_ask_you_to_allow">يمكن لطفلك أن يطلب منك السماح بتطبيق. التثبيت من حاسوب (USB/adb) لا يمكن منعه بهذه الطريقة، وسيصلك إشعار بدلاً من ذلك. يحتاج إلى إمكانية الوصول على هاتف الطفل.</string>
     <string name="p_which_device_2">أي جهاز</string>
-    <string name="p_x_devices_now">%1$s أجهزة حالياً</string>
+    <string name="p_x_devices_now" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{جهاز واحد حالياً} two{جهازان حالياً} few{{10} أجهزة حالياً} many{{10} جهازاً حالياً} other{{10} جهازاً حالياً}}</string>
     <string name="p_join_devices">ضم الأجهزة</string>
     <string name="p_do_both_belong_to_one_child">هل الجهازان لطفل واحد؟</string>
     <string name="p_do_they_all_belong_to_one_child">هل كل الأجهزة لطفل واحد؟</string>
@@ -465,8 +460,8 @@
     <string name="p_right_now">الآن</string>
     <string name="p_time_left_today">الوقت المتبقي اليوم</string>
     <string name="p_open_apps_2">فتح التطبيقات</string>
-    <string name="p_give_x_x_more_minutes_today">إعطاء %1$s %2$s دقيقة إضافية اليوم</string>
-    <string name="p_x_min">+ %1$s دقيقة</string>
+    <string name="p_give_x_x_more_minutes_today" formatted="false" tools:ignore="StringFormatCount">icu:{1, plural, one{إعطاء {10} دقيقة واحدة إضافية اليوم} two{إعطاء {10} دقيقتين إضافية اليوم} few{إعطاء {10} {11} دقائق إضافية اليوم} many{إعطاء {10} {11} دقيقة إضافية اليوم} other{إعطاء {10} {11} دقيقة إضافية اليوم}}</string>
+    <string name="p_x_min" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{+ دقيقة واحدة} two{+ دقيقتين} few{+ {10} دقائق} many{+ {10} دقيقة} other{+ {10} دقيقة}}</string>
     <string name="p_for_x_on_the_x_only_today">لـ %1$s على %2$s، اليوم فقط</string>
     <string name="p_for_x_only_today">لـ %1$s، اليوم فقط</string>
     <string name="p_your_children">أطفالك</string>
@@ -507,12 +502,12 @@
     <string name="p_some_settings_can_stop_location">بعض الإعدادات قد توقف تحديث الموقع. اطلبها من قسم الأذونات أدناه.</string>
     <string name="p_fix_on_the_childs_phone_open">الإصلاح على هاتف الطفل: افتح Okiddo Kids، واسمح بالموقع “طوال الوقت”، وأوقف توفير البطارية، واجعل استخدام البطارية لـ Okiddo Kids غير مقيّد.</string>
     <string name="p_and_1_more_problem">ومشكلة واحدة أخرى</string>
-    <string name="p_and_x_more_problems">و%1$s مشكلات أخرى</string>
+    <string name="p_and_x_more_problems" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{ومشكلة واحدة أخرى} two{ومشكلتين أخرى} few{و{10} مشكلات أخرى} many{و{10} مشكلة أخرى} other{و{10} مشكلة أخرى}}</string>
     <string name="p_see_what_to_fix">عرض ما يحتاج إلى إصلاح</string>
     <string name="p_a_while_ago">منذ فترة</string>
     <string name="p_x_hr_ago">منذ %1$s ساعة</string>
     <string name="p_t_1_day_ago">منذ يوم</string>
-    <string name="p_x_days_ago">منذ %1$s يوم</string>
+    <string name="p_x_days_ago" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{منذ يوم واحد} two{منذ يومين} few{منذ {10} أيام} many{منذ {10} يوماً} other{منذ {10} يوماً}}</string>
     <string name="p_location">الموقع</string>
     <string name="p_phone_details">تفاصيل الهاتف</string>
     <string name="p_discard_changes">تجاهل التغييرات؟</string>
@@ -520,7 +515,7 @@
     <string name="p_discard">تجاهل</string>
     <string name="p_keep_editing">متابعة التعديل</string>
     <string name="p_loading_the_focus_times">جارٍ تحميل أوقات التركيز…</string>
-    <string name="p_x_has_x_more_minutes_of_x">لدى %1$s %2$s دقيقة إضافية على %3$s</string>
+    <string name="p_x_has_x_more_minutes_of_x" formatted="false" tools:ignore="StringFormatCount">icu:{1, plural, one{لدى {10} دقيقة واحدة إضافية على {12}} two{لدى {10} دقيقتين إضافية على {12}} few{لدى {10} {11} دقائق إضافية على {12}} many{لدى {10} {11} دقيقة إضافية على {12}} other{لدى {10} {11} دقيقة إضافية على {12}}}</string>
     <string name="p_loading_x_s_phone">جارٍ تحميل هاتف %1$s…</string>
     <string name="p_new_apps_to_review">تطبيقات جديدة للمراجعة</string>
     <string name="p_screenshots">لقطات الشاشة</string>
@@ -813,12 +808,12 @@
     <string name="p_loading_rules">جارٍ تحميل القواعد…</string>
     <string name="p_apps">التطبيقات</string>
     <string name="p_screen_time_today_x">وقت الشاشة اليوم، %1$s</string>
-    <string name="p_search_x_apps">ابحث في %1$s تطبيق</string>
+    <string name="p_search_x_apps" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{ابحث في تطبيق واحد} two{ابحث في تطبيقين} few{ابحث في {10} تطبيقات} many{ابحث في {10} تطبيقاً} other{ابحث في {10} تطبيقاً}}</string>
     <string name="p_switch_an_app_off_to_block_it_tap">أوقف تطبيقاً لحظره. اضغط عليه للوقت والأوقات المحددة وغيرها.</string>
     <string name="p_about_once_a_minute">مرة في الدقيقة تقريباً</string>
-    <string name="p_about_every_x_minutes">كل %1$s دقيقة تقريباً</string>
+    <string name="p_about_every_x_minutes" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{كل دقيقة واحدة تقريباً} two{كل دقيقتين تقريباً} few{كل {10} دقائق تقريباً} many{كل {10} دقيقة تقريباً} other{كل {10} دقيقة تقريباً}}</string>
     <string name="p_about_twice_a_minute">مرتين في الدقيقة تقريباً</string>
-    <string name="p_about_x_times_a_minute">%1$s مرات في الدقيقة تقريباً</string>
+    <string name="p_about_x_times_a_minute" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{مرة واحدة في الدقيقة تقريباً} two{مرتان في الدقيقة تقريباً} few{{10} مرات في الدقيقة تقريباً} many{{10} مرة في الدقيقة تقريباً} other{{10} مرة في الدقيقة تقريباً}}</string>
     <string name="p_open_and_you_get_a_screenshot_x">مفتوح، وتصلك لقطة شاشة %1$s ما دام مفتوحاً. يرى طفلك تنبيهاً عند فتحه.</string>
     <string name="p_closed_x">مغلق %1$s.</string>
     <string name="p_open_only_x">مفتوح فقط %1$s.</string>
@@ -829,7 +824,7 @@
     <string name="p_not_used_today">لم يُستخدم اليوم</string>
     <string name="p_used_x_today">استُخدم %1$s اليوم</string>
     <string name="p_t_1_screenshot_today">لقطة شاشة واحدة اليوم</string>
-    <string name="p_x_screenshots_today">%1$s لقطة شاشة اليوم</string>
+    <string name="p_x_screenshots_today" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{لقطة شاشة واحدة اليوم} two{لقطتا شاشة اليوم} few{{10} لقطات شاشة اليوم} many{{10} لقطة شاشة اليوم} other{{10} لقطة شاشة اليوم}}</string>
     <string name="p_no_apps_called_x">لا توجد تطبيقات باسم «%1$s»</string>
     <string name="p_check_the_spelling_or_clear_the">تحقق من الكتابة، أو امسح البحث لرؤية كل التطبيقات.</string>
     <string name="p_no_apps_with_screenshots_yet">لا توجد تطبيقات مع لقطات شاشة بعد</string>
@@ -957,9 +952,9 @@
     <string name="p_theyre_removed_from_this_phone_and">تُزال من هذا الهاتف ولن تُنزَّل من جديد. لا يمكن التراجع عن ذلك.</string>
     <string name="p_asks_for_more_time_on_it">طلب وقت إضافي عليه</string>
     <string name="p_asks_for_more_time_on_all_apps">طلب وقت إضافي لكل التطبيقات</string>
-    <string name="p_asks_for_x_more_minutes_on_it">طلب %1$s دقيقة إضافية عليه</string>
-    <string name="p_asks_for_x_more_minutes_on_all">طلب %1$s دقيقة إضافية لكل التطبيقات</string>
-    <string name="p_asks_to_stay_up_x_more_minutes">طلب السهر %1$s دقيقة إضافية</string>
+    <string name="p_asks_for_x_more_minutes_on_it" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{طلب دقيقة واحدة إضافية عليه} two{طلب دقيقتين إضافية عليه} few{طلب {10} دقائق إضافية عليه} many{طلب {10} دقيقة إضافية عليه} other{طلب {10} دقيقة إضافية عليه}}</string>
+    <string name="p_asks_for_x_more_minutes_on_all" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{طلب دقيقة واحدة إضافية لكل التطبيقات} two{طلب دقيقتين إضافية لكل التطبيقات} few{طلب {10} دقائق إضافية لكل التطبيقات} many{طلب {10} دقيقة إضافية لكل التطبيقات} other{طلب {10} دقيقة إضافية لكل التطبيقات}}</string>
+    <string name="p_asks_to_stay_up_x_more_minutes" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{طلب السهر دقيقة واحدة إضافية} two{طلب السهر دقيقتين إضافية} few{طلب السهر {10} دقائق إضافية} many{طلب السهر {10} دقيقة إضافية} other{طلب السهر {10} دقيقة إضافية}}</string>
     <string name="p_asks_to_stay_up_later">طلب السهر لوقت أطول</string>
     <string name="p_asks_to_unlock_it">طلب فتحه</string>
     <string name="p_asks_to_unlock_an_app">طلب فتح تطبيق</string>
@@ -972,7 +967,7 @@
     <string name="p_asks_to_install_it_from_outside">طلب تثبيته من خارج متجر Play</string>
     <string name="p_asks_to_install_an_app_from">طلب تثبيت تطبيق من خارج متجر Play</string>
     <string name="p_an_app">تطبيق</string>
-    <string name="p_x_more_minutes_all_apps">%1$s دقيقة إضافية · كل التطبيقات</string>
+    <string name="p_x_more_minutes_all_apps" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{دقيقة واحدة إضافية · كل التطبيقات} two{دقيقتان إضافية · كل التطبيقات} few{{10} دقائق إضافية · كل التطبيقات} many{{10} دقيقة إضافية · كل التطبيقات} other{{10} دقيقة إضافية · كل التطبيقات}}</string>
     <string name="p_more_time_all_apps">وقت إضافي · كل التطبيقات</string>
     <string name="p_x_x_more_min">%1$s — %2$s د إضافية</string>
     <string name="p_x_more_time">%1$s — وقت إضافي</string>
@@ -985,14 +980,14 @@
     <string name="p_stay_up_later">السهر لوقت أطول</string>
     <string name="p_asks_for_more_time_on_all_apps_2">يطلب وقتاً إضافياً لكل التطبيقات</string>
     <string name="p_asks_for_more_time_on_x">يطلب وقتاً إضافياً على %1$s</string>
-    <string name="p_asks_for_x_more_minutes_on_all_2">يطلب %1$s دقيقة إضافية لكل التطبيقات</string>
-    <string name="p_asks_for_x_more_minutes_on_x">يطلب %1$s دقيقة إضافية على %2$s</string>
+    <string name="p_asks_for_x_more_minutes_on_all_2" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{يطلب دقيقة واحدة إضافية لكل التطبيقات} two{يطلب دقيقتين إضافية لكل التطبيقات} few{يطلب {10} دقائق إضافية لكل التطبيقات} many{يطلب {10} دقيقة إضافية لكل التطبيقات} other{يطلب {10} دقيقة إضافية لكل التطبيقات}}</string>
+    <string name="p_asks_for_x_more_minutes_on_x" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{يطلب دقيقة واحدة إضافية على {11}} two{يطلب دقيقتين إضافية على {11}} few{يطلب {10} دقائق إضافية على {11}} many{يطلب {10} دقيقة إضافية على {11}} other{يطلب {10} دقيقة إضافية على {11}}}</string>
     <string name="p_asks_to_unlock_x">يطلب فتح %1$s</string>
     <string name="p_asks_to_use_x_during_school">يطلب استخدام %1$s وقت المدرسة</string>
     <string name="p_asks_to_use_x_with_screenshots">يطلب استخدام %1$s مع لقطات شاشة</string>
     <string name="p_asks_to_remove_the_set_hours_on_x">يطلب إزالة الأوقات المحددة عن %1$s</string>
     <string name="p_asks_to_install_x_from_outside_the">يطلب تثبيت %1$s من خارج متجر Play</string>
-    <string name="p_asks_to_stay_up_x_more_minutes_2">يطلب السهر %1$s دقيقة إضافية</string>
+    <string name="p_asks_to_stay_up_x_more_minutes_2" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{يطلب السهر دقيقة واحدة إضافية} two{يطلب السهر دقيقتين إضافية} few{يطلب السهر {10} دقائق إضافية} many{يطلب السهر {10} دقيقة إضافية} other{يطلب السهر {10} دقيقة إضافية}}</string>
     <string name="p_asks_to_stay_up_later_2">يطلب السهر لوقت أطول</string>
     <string name="p_x_h_x_min">%1$s س %2$s د</string>
     <string name="p_closed_by_you">أغلقتَه أنت</string>
@@ -1085,7 +1080,7 @@
     <string name="p_the_picture_is_deleted_from_okiddo">تُحذف الصورة من Okiddo ومن الخادم، لكل الوالدين. ويظهر الحرف الأول من الاسم من جديد.</string>
     <string name="p_this_unlinks_your_account_from">هذا يفصل حسابك عن هذا الهاتف. إذا كنت آخر من يتابعه، تتوقف قيود Okiddo Kids ويظهر أنه لم يعد تحت المتابعة. يمكنك ربطه من جديد في أي وقت.</string>
     <string name="p_phone_restored">تمت استعادة الهاتف</string>
-    <string name="p_another_parent_also_supervises">يتابع هذا الطفل أحد الوالدين أيضاً، لذلك تنتظر الاستعادة نحو %1$s دقيقة في حال أراد إيقافها. أبقِ Okiddo Kids مفتوحاً على الهاتف المُعاد تثبيته؛ سيُعاد تشغيله مرة واحدة عند الانتهاء.</string>
+    <string name="p_another_parent_also_supervises" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{يتابع هذا الطفل أحد الوالدين أيضاً، لذلك تنتظر الاستعادة نحو دقيقة واحدة في حال أراد إيقافها. أبقِ Okiddo Kids مفتوحاً على الهاتف المُعاد تثبيته؛ سيُعاد تشغيله مرة واحدة عند الانتهاء.} two{يتابع هذا الطفل أحد الوالدين أيضاً، لذلك تنتظر الاستعادة نحو دقيقتين في حال أراد إيقافها. أبقِ Okiddo Kids مفتوحاً على الهاتف المُعاد تثبيته؛ سيُعاد تشغيله مرة واحدة عند الانتهاء.} few{يتابع هذا الطفل أحد الوالدين أيضاً، لذلك تنتظر الاستعادة نحو {10} دقائق في حال أراد إيقافها. أبقِ Okiddo Kids مفتوحاً على الهاتف المُعاد تثبيته؛ سيُعاد تشغيله مرة واحدة عند الانتهاء.} many{يتابع هذا الطفل أحد الوالدين أيضاً، لذلك تنتظر الاستعادة نحو {10} دقيقة في حال أراد إيقافها. أبقِ Okiddo Kids مفتوحاً على الهاتف المُعاد تثبيته؛ سيُعاد تشغيله مرة واحدة عند الانتهاء.} other{يتابع هذا الطفل أحد الوالدين أيضاً، لذلك تنتظر الاستعادة نحو {10} دقيقة في حال أراد إيقافها. أبقِ Okiddo Kids مفتوحاً على الهاتف المُعاد تثبيته؛ سيُعاد تشغيله مرة واحدة عند الانتهاء.}}</string>
     <string name="p_the_reinstalled_phone_is_becoming">الهاتف المُعاد تثبيته يعود ليكون هذا الطفل، بكل أماكنه وقواعده وسجله. يستغرق ذلك دقيقة، ويُعاد تشغيل Okiddo Kids مرة واحدة على ذلك الهاتف.</string>
     <string name="p_online">متصل</string>
     <string name="p_a_photo_you_chose_shows_on_the_map">صورة اخترتَها. تظهر على الخريطة وفي الأدوات</string>
@@ -1164,7 +1159,7 @@
     <string name="p_installed_in_the_last_14_days">ثُبّتت في آخر 14 يوماً</string>
     <string name="p_x_more">+%1$s أخرى</string>
     <string name="p_t_1_ask_waiting">طلب واحد في الانتظار</string>
-    <string name="p_x_asks_waiting">%1$s طلب في الانتظار</string>
+    <string name="p_x_asks_waiting" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{طلب واحد في الانتظار} two{طلبان في الانتظار} few{{10} طلبات في الانتظار} many{{10} طلباً في الانتظار} other{{10} طلباً في الانتظار}}</string>
     <string name="p_approve_for_x">موافقة لـ %1$s</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_language_auto">تلقائي</string>
@@ -1254,14 +1249,14 @@
     <string name="pa_draining_about_x_hr">ينخفض نحو %1$s%% كل ساعة</string>
     <string name="pa_last_charged">آخر شحن %1$s · +%2$s%% (%3$s%% ← %4$s%%)</string>
     <string name="pa_battery_level_last_hour">مستوى البطارية خلال آخر %1$s ساعة</string>
-    <string name="pa_battery_level_last_hours">مستوى البطارية خلال آخر %1$s ساعة</string>
+    <string name="pa_battery_level_last_hours" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{مستوى البطارية خلال آخر ساعة واحدة} two{مستوى البطارية خلال آخر ساعتين} few{مستوى البطارية خلال آخر {10} ساعات} many{مستوى البطارية خلال آخر {10} ساعة} other{مستوى البطارية خلال آخر {10} ساعة}}</string>
     <string name="pa_now_x">الآن (%1$s%%)</string>
     <string name="pa_t_1_saved">مكان واحد محفوظ</string>
     <string name="pa_x_saved">%1$s محفوظة</string>
     <string name="pa_until_x">حتى %1$s</string>
     <string name="pa_x_left">بقي %1$s</string>
     <string name="pa_t_1_ask">طلب واحد</string>
-    <string name="pa_x_asks">%1$s طلبات</string>
+    <string name="pa_x_asks" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{طلب واحد} two{طلبان} few{{10} طلبات} many{{10} طلباً} other{{10} طلباً}}</string>
     <string name="pa_just_now">الآن</string>
     <string name="pa_online_x">متصل · %1$s%%</string>
     <string name="pa_x_and_more">%1$s وغيرها</string>
@@ -1272,13 +1267,13 @@
     <string name="pa_x_requested">تم طلب %1$s</string>
     <string name="pa_x_s_rules">قواعد %1$s</string>
     <string name="pa_daily_average_over_x_day">المعدل اليومي خلال %1$s يوم</string>
-    <string name="pa_daily_average_over_x_days">المعدل اليومي خلال %1$s أيام</string>
+    <string name="pa_daily_average_over_x_days" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{المعدل اليومي خلال يوم واحد} two{المعدل اليومي خلال يومين} few{المعدل اليومي خلال {10} أيام} many{المعدل اليومي خلال {10} يوماً} other{المعدل اليومي خلال {10} يوماً}}</string>
     <string name="pa_x_total">الإجمالي %1$s</string>
-    <string name="pa_x_min">%1$s دقيقة</string>
+    <string name="pa_x_min" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{دقيقة واحدة} two{دقيقتان} few{{10} دقائق} many{{10} دقيقة} other{{10} دقيقة}}</string>
     <string name="pa_t_1_hour">ساعة واحدة</string>
-    <string name="pa_x_hours">%1$s ساعات</string>
+    <string name="pa_x_hours" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{ساعة واحدة} two{ساعتان} few{{10} ساعات} many{{10} ساعة} other{{10} ساعة}}</string>
     <string name="pa_t_1_minute">دقيقة واحدة</string>
-    <string name="pa_x_minutes">%1$s دقيقة</string>
+    <string name="pa_x_minutes" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{دقيقة واحدة} two{دقيقتان} few{{10} دقائق} many{{10} دقيقة} other{{10} دقيقة}}</string>
     <string name="pa_hours_and_minutes">%1$s و%2$s</string>
     <string name="pa_yes">نعم</string>
     <string name="pa_this_removes_all_x_screenshot">ستُحذف لقطة الشاشة (%1$s) من هذا الجهاز. لا يمكن التراجع عن هذا.</string>
@@ -1294,7 +1289,7 @@
     <string name="pa_x_s_apps">تطبيقات %1$s</string>
     <string name="pa_closed_x">مغلق %1$s</string>
     <string name="pa_t_1_app">تطبيق واحد</string>
-    <string name="pa_x_apps">%1$s تطبيق</string>
+    <string name="pa_x_apps" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{تطبيق واحد} two{تطبيقان} few{{10} تطبيقات} many{{10} تطبيقاً} other{{10} تطبيقاً}}</string>
     <string name="pa_x_loading_rules">%1$s · جارٍ تحميل القواعد…</string>
     <string name="pa_installed_x">ثُبّت %1$s</string>
     <string name="pa_x_today">%1$s اليوم</string>
@@ -1317,7 +1312,7 @@
     <string name="pa_your_child">طفلك</string>
     <string name="pa_x_x_for_x">%1$s: %2$s لـ %3$s</string>
     <string name="pa_t_1_screenshot">لقطة شاشة واحدة</string>
-    <string name="pa_x_screenshots">%1$s لقطة شاشة</string>
+    <string name="pa_x_screenshots" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{لقطة شاشة واحدة} two{لقطتا شاشة} few{{10} لقطات شاشة} many{{10} لقطة شاشة} other{{10} لقطة شاشة}}</string>
     <string name="pa_x_selected">%1$s محددة</string>
     <string name="pc_that_qr_isnt_valid_scan_the_qr">رمز QR هذا ليس رمز ربط صحيحاً. امسح رمز QR (لا الرمز المكتوب).</string>
     <string name="pc_couldnt_read_childs_key">تعذّرت قراءة مفتاح تشفير هذا الطفل على هذا الهاتف. افتح صفحة الطفل مرة واحدة ثم حاول من جديد.</string>
@@ -1332,9 +1327,9 @@
     <string name="pc_couldnt_merge_phones">تعذّر دمج هذه الهواتف.</string>
     <string name="pc_couldnt_separate_phone">تعذّر فصل هذا الهاتف.</string>
     <string name="pc_an_app_lower">تطبيق</string>
-    <string name="pc_x_min_plain">%1$s دقيقة</string>
+    <string name="pc_x_min_plain" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{دقيقة واحدة} two{دقيقتان} few{{10} دقائق} many{{10} دقيقة} other{{10} دقيقة}}</string>
     <string name="pc_1_hour">ساعة واحدة</string>
-    <string name="pc_x_hours">%1$s ساعات</string>
+    <string name="pc_x_hours" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{ساعة واحدة} two{ساعتان} few{{10} ساعات} many{{10} ساعة} other{{10} ساعة}}</string>
     <string name="pc_x_left_x">%1$s غادر %2$s</string>
     <string name="pc_x_arrived_at_x">%1$s وصل إلى %2$s</string>
     <string name="pc_x_just_left_x">%1$s غادر %2$s للتو.</string>
@@ -1390,7 +1385,7 @@
     <string name="pb_x_points">%1$s نقاط</string>
     <string name="pb_x_metres">%1$s متر</string>
     <string name="pb_1_place">مكان واحد</string>
-    <string name="pb_x_places">%1$s مكان</string>
+    <string name="pb_x_places" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{مكان واحد} two{مكانان} few{{10} أماكن} many{{10} مكاناً} other{{10} مكاناً}}</string>
     <string name="pb_no_trips_yet_today">لا تنقلات اليوم بعد</string>
     <string name="pb_no_trips_this_day">لا تنقلات في هذا اليوم</string>
     <string name="pb_place_home">المنزل</string>
@@ -1406,10 +1401,10 @@
     <string name="pb_place_metro">المترو</string>
     <string name="pb_x_more">%1$s أخرى</string>
     <string name="pb_x_s_x">%2$s الخاص بـ %1$s</string>
-    <string name="pb_x_has_x_more_minutes_of_x">حصل %1$s على %2$s دقيقة إضافية على %3$s</string>
-    <string name="pb_x_have_x_more_minutes_of_x">حصل %1$s على %2$s دقيقة إضافية على %3$s</string>
-    <string name="pb_x_children">%1$s أطفال</string>
-    <string name="pb_x_min">%1$s دقيقة</string>
+    <string name="pb_x_has_x_more_minutes_of_x" formatted="false" tools:ignore="StringFormatCount">icu:{1, plural, one{حصل {10} على دقيقة واحدة إضافية على {12}} two{حصل {10} على دقيقتين إضافية على {12}} few{حصل {10} على {11} دقائق إضافية على {12}} many{حصل {10} على {11} دقيقة إضافية على {12}} other{حصل {10} على {11} دقيقة إضافية على {12}}}</string>
+    <string name="pb_x_have_x_more_minutes_of_x" formatted="false" tools:ignore="StringFormatCount">icu:{1, plural, one{حصل {10} على دقيقة واحدة إضافية على {12}} two{حصل {10} على دقيقتين إضافية على {12}} few{حصل {10} على {11} دقائق إضافية على {12}} many{حصل {10} على {11} دقيقة إضافية على {12}} other{حصل {10} على {11} دقيقة إضافية على {12}}}</string>
+    <string name="pb_x_children" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{طفل واحد} two{طفلان} few{{10} أطفال} many{{10} طفلاً} other{{10} طفلاً}}</string>
+    <string name="pb_x_min" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{دقيقة واحدة} two{دقيقتان} few{{10} دقائق} many{{10} دقيقة} other{{10} دقيقة}}</string>
     <string name="pb_1_hour">ساعة</string>
     <string name="pb_2_hours">ساعتان</string>
     <string name="pb_calls_keep_working_devices">تبقى المكالمات والرسائل تعمل. يتطلب أحدث إصدار من Okiddo Kids على أجهزتهم.</string>
@@ -1437,5 +1432,35 @@
     <string name="time_noon">الظهر</string>
     <string name="time_midnight">منتصف الليل</string>
     <string name="time_noon_label">الظهر</string>
-    <string name="family_x_devices">%1$s أجهزة</string>
+    <string name="family_x_devices" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{جهاز واحد} two{جهازان} few{{10} أجهزة} many{{10} جهازاً} other{{10} جهازاً}}</string>
+    <string name="pf_move_school_time_to_x_x">هل تنقل وقت المدرسة إلى الأيام من %1$s إلى %2$s؟</string>
+    <string name="pf_this_changes_school_time_for_x">يغيّر هذا وقت المدرسة لـ %1$s.</string>
+    <string name="pf_move">نقل</string>
+    <string name="pf_leave_them">اتركها كما هي</string>
+    <string name="pe_closed_x_to_x">مغلق من %1$s إلى %2$s</string>
+    <string name="pe_school_x_to_x">المدرسة من %1$s إلى %2$s</string>
+    <string name="pe_rest_from_x_to_x">الراحة من %1$s إلى %2$s</string>
+    <string name="pe_school_from_x_to_x">المدرسة من %1$s إلى %2$s</string>
+    <string name="pe_save_bedtime_and_school">حفظ وقت النوم والمدرسة</string>
+    <string name="pe_more_than_x_hours">هذا أكثر من %1$s ساعة. هل أنت متأكد؟</string>
+    <string name="pe_calls_always_work">المكالمات تعمل دائماً.</string>
+    <string name="pe_from_earlier">البداية أبكر</string>
+    <string name="pe_from_later">البداية أبعد</string>
+    <string name="pe_until_earlier">النهاية أبكر</string>
+    <string name="pe_until_later">النهاية أبعد</string>
+    <string name="pe_days">الأيام</string>
+    <string name="pe_tap_the_apps_that_stay_open">اضغط على التطبيقات التي تبقى مفتوحة</string>
+    <string name="pe_size">الحجم</string>
+    <string name="pe_x_m">%1$s م</string>
+    <string name="pe_from_the_middle">من المنتصف</string>
+    <string name="pe_icon">الأيقونة</string>
+    <string name="pe_after_3_minutes_inside">بعد 3 دقائق في الداخل</string>
+    <string name="pe_after_2_minutes_outside">بعد دقيقتين في الخارج</string>
+    <string name="pe_draw_an_area_instead">رسم منطقة بدلاً من ذلك</string>
+    <string name="pv_x_of_x">%1$s من %2$s</string>
+    <string name="pv_previous_screenshot">لقطة الشاشة السابقة</string>
+    <string name="pv_next_screenshot">لقطة الشاشة التالية</string>
+    <string name="pv_playing_the_day">تشغيل اليوم</string>
+    <string name="pv_drag_the_strip_to_go_back">اسحب الشريط للرجوع في الوقت</string>
+    <string name="pg_on_x">على %1$s</string>
 </resources>

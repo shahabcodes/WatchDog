@@ -17,7 +17,7 @@ import javax.inject.Inject
 class ChildApplication : Application() {
     @Inject lateinit var diagnostics: DiagnosticsLogger
 
-    // Okiddo Kids follows the phone's own language; it has no language choice of its own.
+    // Words follow the language chosen in Settings, or the phone's own when that is Auto.
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         AppText.install(this)

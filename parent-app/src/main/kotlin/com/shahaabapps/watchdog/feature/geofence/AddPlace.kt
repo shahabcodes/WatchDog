@@ -2,21 +2,20 @@ package com.shahaabapps.watchdog.feature.geofence
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Pentagon
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,16 +41,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.GeoPoint
 import com.shahaabapps.core.model.GeofenceTrigger
+import com.shahaabapps.core.ui.components.OkChoiceTile
+import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
@@ -135,8 +139,10 @@ internal fun AddPlaceSheets(
     }
 }
 
-/** "What do you want to add?": draw an area, or one of the place types to drop a pin. */
-@OptIn(ExperimentalLayoutApi::class)
+/** How many place types sit side by side in "Add a place". */
+private const val TYPE_COLUMNS = 4
+
+/** "Add a place": the place types to drop a pin, then drawing an area instead. */
 @Composable
 private fun CategorySheet(
     /** What's being placed now (null: nothing, so no choice shows as picked). */
@@ -146,62 +152,64 @@ private fun CategorySheet(
     onPickArea: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.lg)
+            .padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text(str(R.string.p_what_do_you_want_to_add), style = MaterialTheme.typography.headlineMedium)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            modifier = Modifier.tourTarget("add.categories"),
-        ) {
-            Box(Modifier.tourTarget("add.area")) {
-                CategoryPill(
-                    label = str(R.string.p_draw_area),
-                    icon = Icons.Filled.Pentagon,
-                    selected = mode == DrawMode.AREA,
-                    onClick = onPickArea,
-                )
-            }
-            // Place types in the + menu: the same list as the place sheet's icons.
-            PlaceIcons.names.forEach { (key, label) ->
-                CategoryPill(
-                    label = label,
-                    icon = PlaceIcons.forKey(key),
-                    selected = mode == DrawMode.PIN && selectedIcon == key,
-                    onClick = { onPickCategory(key) },
-                )
+        Text(
+            str(R.string.p_add_a_place),
+            style = OkType.sheetTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        // Place types in the + menu: the same list as the place sheet's icons.
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.tourTarget("add.categories")) {
+            PlaceIcons.names.chunked(TYPE_COLUMNS).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    row.forEach { (key, label) ->
+                        TypeTile(
+                            label = label,
+                            icon = PlaceIcons.forKey(key),
+                            selected = mode == DrawMode.PIN && selectedIcon == key,
+                            onClick = { onPickCategory(key) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    // A short last row keeps its tiles the same width as the rows above.
+                    repeat(TYPE_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
+        OkSoftButton(
+            text = str(R.string.pe_draw_an_area_instead),
+            onClick = onPickArea,
+            modifier = Modifier.tourTarget("add.area"),
+        )
     }
 }
 
+/** One place type: its icon over its name. */
 @Composable
-private fun CategoryPill(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = if (selected) AppTheme.colors.accentFill else AppTheme.colors.card,
-        tonalElevation = 2.dp,
-        shadowElevation = 3.dp,
-        modifier = Modifier.clickable(onClick = onClick),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (selected) AppTheme.colors.onAccent else AppTheme.colors.accent,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (selected) AppTheme.colors.onAccent else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 6.dp),
-            )
-        }
+private fun TypeTile(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OkChoiceTile(selected = selected, onClick = onClick, modifier = modifier.heightIn(min = 84.dp)) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (selected) AppTheme.colors.accent else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(26.dp),
+        )
+        Text(
+            label,
+            style = OkType.small,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
 

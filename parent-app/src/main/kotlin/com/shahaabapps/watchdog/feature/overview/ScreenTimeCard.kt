@@ -27,12 +27,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.text.shortDuration
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 
 /** Screen-time card: big number, vs-yesterday delta, 7-day sparkline, stacked bar, app rows. */
 @Composable
@@ -146,15 +146,7 @@ private val USAGE_PALETTE = listOf(
     Color(0xFF8A919E), // neutral grey
 )
 
-internal fun formatDuration(minutes: Int): String {
-    val h = minutes / MINUTES_PER_HOUR
-    val m = minutes % MINUTES_PER_HOUR
-    return when {
-        h > 0 && m > 0 -> "${h}h ${m}m"
-        h > 0 -> "${h}h"
-        else -> "${m}m"
-    }
-}
+internal fun formatDuration(minutes: Int): String = shortDuration(minutes)
 
 private val WEEK_LETTERS = listOf("M", "T", "W", "T", "F", "S", "S")
 

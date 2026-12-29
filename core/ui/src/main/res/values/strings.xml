@@ -22,4 +22,14 @@
     <string name="ui_skip_tour">Skip tour</string>
     <string name="ui_done">Done</string>
     <string name="ui_next">Next</string>
+    <string name="ui_dur_h_m">%1$sh %2$sm</string>
+    <string name="ui_dur_h">%1$sh</string>
+    <string name="ui_dur_m">%1$sm</string>
+    <string name="ui_am">AM</string>
+    <string name="ui_pm">PM</string>
+    <string name="ui_km">%1$s km</string>
+    <string name="ui_m">%1$s m</string>
+    <string name="ui_theme_system">System</string>
+    <string name="ui_theme_light">Light</string>
+    <string name="ui_theme_dark">Dark</string>
 </resources>

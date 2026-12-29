@@ -2,9 +2,9 @@ package com.shahaabapps.watchdog.feature.usage
 
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.text.shortDuration
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 
 /**
  * Who a per-child screen is about: the name parents know them by (a merged
@@ -34,15 +34,7 @@ fun phoneOf(child: ChildLabel?): String =
     else str(if (child.phones > 1) R.string.pa_x_s_phones else R.string.p_x_s_phone, child.name)
 
 /** "1h 30m" / "45m" / "2h". */
-fun formatDuration(minutes: Int): String {
-    val h = minutes / MINUTES_PER_HOUR
-    val m = minutes % MINUTES_PER_HOUR
-    return when {
-        h > 0 && m > 0 -> "${h}h ${m}m"
-        h > 0 -> "${h}h"
-        else -> "${m}m"
-    }
-}
+fun formatDuration(minutes: Int): String = shortDuration(minutes)
 
 /**
  * The snackbar line after a rule save, saying what changed and for whom, e.g.

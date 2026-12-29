@@ -57,7 +57,7 @@ fun ThemeSettingsSection(
             SegmentedControl(
                 options = ThemeMode.entries,
                 selected = mode,
-                label = { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
+                label = ::themeName,
                 onSelect = onModeChange,
             )
             Text(
@@ -69,6 +69,15 @@ fun ThemeSettingsSection(
         }
     }
 }
+
+/** "System", "Light", "Dark" in the app's language. */
+private fun themeName(mode: ThemeMode): String = str(
+    when (mode) {
+        ThemeMode.SYSTEM -> R.string.ui_theme_system
+        ThemeMode.LIGHT -> R.string.ui_theme_light
+        ThemeMode.DARK -> R.string.ui_theme_dark
+    },
+)
 
 @Composable
 private fun <T> SegmentedControl(

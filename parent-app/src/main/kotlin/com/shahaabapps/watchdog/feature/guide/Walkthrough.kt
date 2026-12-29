@@ -58,7 +58,7 @@ object Walkthrough {
         // ---- Focus sheet ----
         step(HOME, "focus.zone", "Time zone", "Schedules follow your child's home time zone. Tap to pick \"Use the phone's zone\" or " +
             "search for a city; it saves straight away.", scene = "home.focus"),
-        step(HOME, "focus.bedtime", "Bedtime", "Switch it on, tap \"Start\" or \"End\" to pick times, and tap M T W T F S S for the " +
+        step(HOME, "focus.bedtime", "Bedtime", "Switch it on, tap \"From\" or \"Until\" to pick times, and tap M T W T F S S for the " +
             "days. \"Allowed apps\" stay usable.", scene = "home.focus"),
         step(HOME, "focus.school", "School", "Works like Bedtime: apps are closed during these hours, but phone calls still " +
             "work.", scene = "home.focus"),
@@ -108,7 +108,7 @@ object Walkthrough {
             "it.", scene = "map.today"),
         step(MAP, "today.sheet", "Stops and distance", "A stop is anywhere your child stayed for more than 15 minutes. Tap here for the " +
             "timeline: when they arrived, left and how long they stayed.", scene = "map.today"),
-        step(MAP, "today.play", "Play it back", "Tap Play to watch the day, and drag the bar to jump to a moment.", scene = "map.today"),
+        step(MAP, "today.play", "Play it back", "Tap Play to watch the day, and drag the strip to jump to a moment.", scene = "map.today"),
         step(MAP, "today.speed", "Speed and stops", "Choose \"1×\", \"2×\" or \"4×\", or skip to the previous or next " +
             "stop.", scene = "map.today"),
         step(MAP, "today.fit", "Fit and recenter", "Fit the whole day on screen, or fly back to your child.", scene = "map.today"),

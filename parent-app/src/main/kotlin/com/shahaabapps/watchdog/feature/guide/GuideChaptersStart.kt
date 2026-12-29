@@ -243,7 +243,7 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("See every stop", "A stop is anywhere your child stayed for more than 15 minutes. Tap the panel header, which shows the " +
                 "number of places and distance travelled, to open the timeline. Each stop shows when your child arrived and left, and " +
                 "how long they stayed. Tap a stop to fly to it on the map."),
-            step("Save a stop as a place", "If a stop isn't one of your places yet, tap \"+ Save as place\". \"New place\" opens named " +
+            step("Save a stop as a place", "If a stop isn't one of your places yet, tap \"Save place\". \"New place\" opens named " +
                 "\"Home\", so rename it if needed and tap \"Save place\"."),
         ),
         tip = "Use the side buttons to fit the whole day on screen or to recentre. Tapping the map doesn't add a place in Today view; " +

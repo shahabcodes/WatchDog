@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.watchdog.feature.guide.GuideWords
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -112,7 +113,7 @@ internal fun RequestsArt(reduced: Boolean, name: String) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text("15 more minutes · YouTube", color = Muted, fontSize = 11.sp, maxLines = 1)
+                Text(GuideWords.of("15 more minutes · YouTube"), color = Muted, fontSize = 11.sp, maxLines = 1)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -129,7 +130,7 @@ internal fun RequestsArt(reduced: Boolean, name: String) {
                     .clip(CircleShape)
                     .background(Gold),
             ) {
-                Text("Approve", color = NavyDeep, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(GuideWords.of("Approve"), color = NavyDeep, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             Box(
                 contentAlignment = Alignment.Center,
@@ -139,7 +140,7 @@ internal fun RequestsArt(reduced: Boolean, name: String) {
                     .clip(CircleShape)
                     .border(1.5.dp, FieldLine, CircleShape),
             ) {
-                Text("Not now", color = Navy, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(GuideWords.of("Not now"), color = Navy, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -178,7 +179,7 @@ internal fun FocusModesArt(reduced: Boolean) {
             Icon(Icons.Filled.Bedtime, contentDescription = null, tint = Lilac, modifier = Modifier.size(34.dp))
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Bedtime", color = Lilac, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            Text(GuideWords.of("Bedtime"), color = Lilac, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
             Text("9:00 PM – 7:00 AM", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 "MTWTFSS".forEach { d ->

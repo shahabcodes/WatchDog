@@ -137,3 +137,28 @@ internal fun playbackDurationMs(rangeMs: Long, remaining: Float, speed: Float): 
     val base1x = (rangeMs / PLAYBACK_TIME_SCALE).coerceIn(MIN_PLAYBACK_MS, MAX_PLAYBACK_MS)
     return (base1x * remaining / speed).toInt().coerceAtLeast(1)
 }
+
+/** One stay on the day strip: where it starts and ends (0..1), and whether it is a saved place. */
+internal data class StopSpan(val from: Float, val to: Float, val saved: Boolean)
+
+/** The day's recorded stays as spans along the strip, earliest first. */
+internal fun stopSpans(stops: List<TravelStopItem>, startMs: Long, rangeMs: Long): List<StopSpan> =
+    if (rangeMs <= 0L) emptyList()
+    else stops.filter { !it.current }
+        .sortedBy { it.stop.arrivalMillis }
+        .map {
+            val from = ((it.stop.arrivalMillis - startMs).toFloat() / rangeMs).coerceIn(0f, 1f)
+            val to = ((it.stop.departureMillis - startMs).toFloat() / rangeMs).coerceIn(from, 1f)
+            StopSpan(from, to, it.placeName != null)
+        }
+
+/** The playback speeds, in the order the speed button steps through them. */
+internal val PLAYBACK_SPEEDS = listOf(1f, 2f, 4f)
+
+/** The speed after [speed] when the speed button is tapped: 1, 2, 4, then 1 again. */
+internal fun nextSpeed(speed: Float): Float =
+    PLAYBACK_SPEEDS[(PLAYBACK_SPEEDS.indexOf(speed) + 1).mod(PLAYBACK_SPEEDS.size)]
+
+/** The day's stops in the order they happened, with where the child is now last. */
+internal fun chronologicalStops(stops: List<TravelStopItem>): List<TravelStopItem> =
+    stops.sortedWith(compareBy({ it.current }, { it.stop.arrivalMillis }))

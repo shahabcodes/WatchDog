@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.OkSky
 import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.shield.R
@@ -78,6 +79,10 @@ private val GREEN = Color(0xFFB9F5D8)
  */
 @AndroidEntryPoint
 class RingActivity : ComponentActivity() {
+    // The language chosen in Settings, and its reading direction; nothing else about the screen changes.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppText.wrap(newBase))
+    }
 
     @Inject lateinit var ringController: RingController
 

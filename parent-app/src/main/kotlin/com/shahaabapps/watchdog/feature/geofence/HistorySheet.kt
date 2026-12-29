@@ -2,41 +2,31 @@ package com.shahaabapps.watchdog.feature.geofence
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,30 +36,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 
 /**
- * One bottom sheet (prototype Map): drag handle, a "Today · N places · km"
- * header, an inline playback scrubber (dark circular play + thin progress bar +
- * time) and the day's stop timeline, always visible.
+ * The sheet under the map in Day view (prototype "Replay the day"): the moment
+ * being shown, the day as one strip to drag, then Play, the steps between stops,
+ * the speed, and a button that opens the day's stops.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HistorySheet(
     dateLabel: String,
@@ -88,257 +81,213 @@ internal fun HistorySheet(
     onScrub: (Float) -> Unit,
     onSpeedChange: (Float) -> Unit,
     onFocus: (Double, Double) -> Unit,
-    /** "+ Save as place" on a stop: where it is and its address (if known). */
+    /** "Save place" on a stop: where it is and its address (if known). */
     onSaveAsPlace: (Double, Double, String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Collapsed by default so the sheet stays small; tap the header to expand
-    // the stop timeline.
+    // Closed at first so the map stays in view; the places button opens the stops.
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val digest = remember(stops) { dayDigest(stops) }
-    // Chronological numbering (matches the numbered map markers).
-    val numbers = remember(stops) { numberStops(stops) }
-    // Where each stop falls along the timeline (for ticks + snap / step).
-    val stopFractions = remember(stops, startMs, rangeMs) { stopTimelineFractions(stops, startMs, rangeMs) }
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        label = "sheetChevron",
-    )
     Surface(
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
-        color = AppTheme.colors.card,
+        shape = Shapes.sheet,
+        color = AppTheme.colors.groupedBackground,
         shadowElevation = 10.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = 12.dp, bottom = Spacing.sm)) {
+        Column(modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = Spacing.md)) {
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .size(width = 40.dp, height = 5.dp)
                     .clip(CircleShape)
-                    .background(AppTheme.colors.secondaryLabel.copy(alpha = 0.3f)),
+                    .background(AppTheme.colors.separator),
             )
-            // Header: the day's summary ("3 places · 4.2 km"); the date is already in
-            // the Live/Today toggle and date chip above, so it isn't repeated here.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .tourTarget("today.sheet")
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(onClickLabel = if (expanded) str(
-                        R.string.p_hide_stops,
-                    ) else str(R.string.p_show_stops)) { expanded = !expanded }
-                    .heightIn(min = 48.dp)
-                    .padding(top = Spacing.sm),
+            MomentLine(stops, progress, playing, hasTrail, timeLabel, startMs, rangeMs)
+            DayRibbon(
+                stops = stops,
+                startMs = startMs,
+                rangeMs = rangeMs,
+                progress = { progress.value },
+                accent = accent,
+                enabled = hasTrail,
+                onScrub = onScrub,
+                modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(
-                    daySummary(placesCount, distanceKm, dateLabel),
-                    fontFamily = AppFonts.display,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.4).sp,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    Icons.Filled.ExpandMore,
-                    contentDescription = if (expanded) str(R.string.p_collapse) else str(R.string.p_expand),
-                    tint = AppTheme.colors.secondaryLabel,
-                    modifier = Modifier.padding(start = 6.dp).rotate(chevronRotation),
-                )
-            }
-            // One-line day digest (first → last place).
-            if (digest != null) {
-                Text(
-                    digest,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppTheme.colors.secondaryLabel,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-            // Scrubber: dark circular play + thin progress bar + time.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = Spacing.sm)
-                    .tourTarget("today.play")
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(AppTheme.colors.groupedBackground)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = AppTheme.colors.accent,
-                    modifier = Modifier.size(48.dp).clickable(enabled = hasTrail, onClick = onPlayPause),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (playing) str(R.string.p_pause) else str(R.string.p_play),
-                            tint = Color.White.copy(alpha = if (hasTrail) 1f else 0.4f),
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(AppTheme.colors.separator)
-                        .then(
-                            if (hasTrail) {
-                                Modifier
-                                    .tapFraction { onScrub(it) }
-                                    .dragFraction { onScrub(it) }
-                            } else {
-                                Modifier
-                            },
-                        ),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(progress.value.coerceIn(0f, 1f))
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(accent),
+                // No path, nothing to play: the buttons are left out, not greyed.
+                if (hasTrail) {
+                    MapMiniButton(
+                        text = if (playing) str(R.string.p_pause) else str(R.string.p_play),
+                        onClick = onPlayPause,
+                        fill = AppTheme.colors.primary,
+                        ink = AppTheme.colors.onPrimary,
+                        modifier = Modifier.tourTarget("today.play"),
                     )
-                    // Stop ticks.
-                    if (stopFractions.isNotEmpty()) {
-                        Canvas(modifier = Modifier.fillMaxWidth().height(6.dp)) {
-                            val r = 2.dp.toPx()
-                            stopFractions.forEach { f ->
-                                drawCircle(Color.White, radius = r, center = Offset(f * size.width, size.height / 2f))
-                            }
-                        }
-                    }
+                    StepAndSpeed(stops, progress, startMs, rangeMs, speed, onScrub, onSpeedChange)
                 }
-                Text(timeLabel(), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                PlacesButton(placesCount, expanded) { expanded = !expanded }
             }
-            // Controls: step between stops + playback speed.
-            if (hasTrail) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp).tourTarget("today.speed"),
-                ) {
-                    // Off at the ends: nothing before the first stop or after the last.
-                    val at = progress.value
-                    StepButton(Icons.Filled.SkipPrevious, str(R.string.p_previous_stop), enabled = hasStopBefore(stopFractions, at)) {
-                        onScrub(previousStopFraction(stopFractions, progress.value))
-                    }
-                    // A 48dp segmented control, so the unselected speeds don't look disabled;
-                    // the selected one is navy like Live / Today.
-                    val speeds = listOf(1f, 2f, 4f)
-                    SingleChoiceSegmentedButtonRow(
-                        modifier = Modifier.weight(1f).padding(horizontal = Spacing.sm),
-                    ) {
-                        speeds.forEachIndexed { i, s ->
-                            SegmentedButton(
-                                selected = speed == s,
-                                onClick = { onSpeedChange(s) },
-                                shape = SegmentedButtonDefaults.itemShape(i, speeds.size),
-                                icon = {},
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = AppTheme.colors.accent,
-                                    activeContentColor = Color.White,
-                                    activeBorderColor = AppTheme.colors.accent,
-                                    inactiveContainerColor = AppTheme.colors.card,
-                                    inactiveContentColor = MaterialTheme.colorScheme.onSurface,
-                                    inactiveBorderColor = AppTheme.colors.separator,
-                                ),
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .semantics { contentDescription = speedDescription(s) },
-                            ) {
-                                Text("${s.toInt()}×", fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                    StepButton(Icons.Filled.SkipNext, str(R.string.p_next_stop), enabled = hasStopAfter(stopFractions, at)) {
-                        onScrub(nextStopFraction(stopFractions, progress.value))
-                    }
-                }
-                // Nearest place at the current playback moment (scrub tooltip).
-                val near = nearPlaceName(stops, playbackTime(startMs, progress.value, rangeMs))
-                if (near != null) {
-                    Text(
-                        str(R.string.pb_near_x, near),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AppTheme.colors.secondaryLabel,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-            }
-            // Timeline — only when expanded, so the sheet stays compact.
             if (expanded) {
-                if (stops.isEmpty()) {
-                    Text(
-                        str(R.string.p_no_stops_recorded_for_this_window),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = AppTheme.colors.secondaryLabel,
-                        modifier = Modifier.padding(vertical = Spacing.sm),
-                    )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.heightIn(max = 260.dp),
-                        contentPadding = PaddingValues(top = Spacing.sm, bottom = Spacing.sm),
-                    ) {
-                        itemsIndexed(stops, key = { _, stopItem -> stopItem.stop.id }) { i, item ->
-                            // The row below (older stop) gives the travel leg into this one.
-                            val older = stops.getOrNull(i + 1)
-                            val leg = if (!item.current && older != null && !older.current) {
-                                legLabel(item.stop, older.stop)
-                            } else {
-                                null
-                            }
-                            TimelineRow(
-                                item = item,
-                                accent = accent,
-                                isLast = i == stops.lastIndex,
-                                leg = leg,
-                                number = numbers[item.stop.id],
-                                onSaveAsPlace = if (item.placeName == null && !item.current) {
-                                    { onSaveAsPlace(item.stop.latitude, item.stop.longitude, item.address) }
-                                } else {
-                                    null
-                                },
-                                onClick = { onFocus(item.stop.latitude, item.stop.longitude) },
-                            )
-                        }
-                    }
-                }
+                DayStops(dateLabel, placesCount, distanceKm, stops, accent, onFocus, onSaveAsPlace)
             }
         }
     }
 }
 
-/** Tap anywhere on a horizontal bar → fraction of its width. */
-private fun Modifier.tapFraction(onFraction: (Float) -> Unit): Modifier =
-    pointerInput(Unit) {
-        detectTapGestures { offset ->
-            onFraction((offset.x / size.width.toFloat()).coerceIn(0f, 1f))
-        }
-    }
-
-/** Drag horizontally on a bar → fraction of its width. */
-private fun Modifier.dragFraction(onFraction: (Float) -> Unit): Modifier =
-    pointerInput(Unit) {
-        detectHorizontalDragGestures { change, _ ->
-            onFraction((change.position.x / size.width.toFloat()).coerceIn(0f, 1f))
-        }
-    }
-
+/** "3:02 PM" in large, and beside it what the strip is doing or which place is near. */
 @Composable
-private fun StepButton(icon: ImageVector, contentDescription: String, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(
-            icon,
-            contentDescription = contentDescription,
-            tint = if (enabled) AppTheme.colors.accent else AppTheme.colors.secondaryLabel.copy(alpha = 0.4f),
+private fun MomentLine(
+    stops: List<TravelStopItem>,
+    progress: Animatable<Float, *>,
+    playing: Boolean,
+    hasTrail: Boolean,
+    timeLabel: () -> String,
+    startMs: Long,
+    rangeMs: Long,
+) {
+    val near = if (hasTrail) nearPlaceName(stops, playbackTime(startMs, progress.value, rangeMs)) else null
+    val hint = when {
+        !hasTrail -> null
+        near != null -> str(R.string.pb_near_x, near)
+        playing -> str(R.string.pv_playing_the_day)
+        else -> str(R.string.pv_drag_the_strip_to_go_back)
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
+    ) {
+        Text(
+            timeLabel(),
+            style = OkType.sheetTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier.alignByBaseline(),
+        )
+        if (hint != null) {
+            Text(
+                hint,
+                style = OkType.small,
+                color = AppTheme.colors.secondaryLabel,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).alignByBaseline(),
+            )
+        }
+    }
+}
+
+/** Previous stop, next stop, and the speed, which steps 1, 2, 4 and round again. */
+@Composable
+private fun StepAndSpeed(
+    stops: List<TravelStopItem>,
+    progress: Animatable<Float, *>,
+    startMs: Long,
+    rangeMs: Long,
+    speed: Float,
+    onScrub: (Float) -> Unit,
+    onSpeedChange: (Float) -> Unit,
+) {
+    // Where each stop falls along the strip, for stepping between them.
+    val fractions = remember(stops, startMs, rangeMs) { stopTimelineFractions(stops, startMs, rangeMs) }
+    val at = progress.value
+    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.tourTarget("today.speed")) {
+        // The strip runs left to right in every language, so its two arrows do too.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                // Off at the ends: nothing before the first stop or after the last.
+                StepButton(Icons.Filled.SkipPrevious, str(R.string.p_previous_stop), enabled = hasStopBefore(fractions, at)) {
+                    onScrub(previousStopFraction(fractions, progress.value))
+                }
+                StepButton(Icons.Filled.SkipNext, str(R.string.p_next_stop), enabled = hasStopAfter(fractions, at)) {
+                    onScrub(nextStopFraction(fractions, progress.value))
+                }
+            }
+        }
+        val spoken = speedDescription(speed)
+        MapMiniButton(
+            text = "${speed.toInt()}×",
+            onClick = { onSpeedChange(nextSpeed(speed)) },
+            modifier = Modifier.semantics { contentDescription = spoken },
         )
     }
 }
+
+/** "4 places", with an arrow that turns when the day's stops are open. */
+@Composable
+private fun PlacesButton(placesCount: Int, expanded: Boolean, onClick: () -> Unit) {
+    val turn by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "stopsArrow")
+    MapMiniButton(
+        text = if (placesCount == 1) str(R.string.pb_1_place) else str(R.string.pb_x_places, placesCount),
+        onClick = onClick,
+        onClickLabel = if (expanded) str(R.string.p_hide_stops) else str(R.string.p_show_stops),
+        modifier = Modifier.tourTarget("today.sheet"),
+    ) {
+        Icon(
+            Icons.Filled.ExpandMore,
+            contentDescription = null,
+            tint = AppTheme.colors.secondaryLabel,
+            modifier = Modifier.padding(start = 4.dp).size(18.dp).rotate(turn),
+        )
+    }
+}
+
+/** A small button on the map's sheets: 48 dp tall, card-coloured unless told otherwise. */
+@Composable
+internal fun MapMiniButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    fill: Color = AppTheme.colors.card,
+    ink: Color = MaterialTheme.colorScheme.onSurface,
+    onClickLabel: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .pressBounce(interaction)
+            .clip(MiniShape)
+            .background(fill)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClickLabel = onClickLabel,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Text(text, style = OkType.label.copy(fontSize = 15.sp), fontWeight = OkWeight.Label, color = ink, maxLines = 1)
+        trailing?.invoke()
+    }
+}
+
+@Composable
+private fun StepButton(icon: ImageVector, contentDescription: String, enabled: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val ink = MaterialTheme.colorScheme.onSurface
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(48.dp)
+            .pressBounce(interaction, enabled)
+            .clip(MiniShape)
+            .background(AppTheme.colors.card)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
+    ) {
+        Icon(
+            icon,
+            contentDescription = contentDescription,
+            tint = if (enabled) ink else AppTheme.colors.secondaryLabel.copy(alpha = 0.4f),
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+private val MiniShape = RoundedCornerShape(16.dp)

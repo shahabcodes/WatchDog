@@ -1,30 +1,30 @@
 package com.shahaabapps.watchdog.feature.screenshot
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.SaveAlt
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.SaveAlt
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,34 +32,49 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
-import coil.compose.AsyncImage
 import com.shahaabapps.core.ui.components.ConfirmDialog
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.R
-import kotlin.math.abs
+import kotlinx.coroutines.launch
 
-/** Full-screen, swipeable viewer with zoom, share and delete. */
+/** The viewer's night-blue page, the same in light and dark. */
+private val ViewerNight = Color(0xFF0E1730)
+
+/**
+ * One screenshot, full screen (prototype "One screenshot"): what and when at the
+ * top, the picture with rounded corners, "1 of 4" between two arrows, then Save,
+ * Share and Delete. Swipe to the next one, pinch to zoom, drag down to close; a
+ * tap on the picture hides the bars.
+ */
 @Composable
 internal fun ScreenshotViewer(
     shots: List<LocalShot>,
     startIndex: Int,
     onClose: () -> Unit,
     onDelete: (LocalShot) -> Unit,
-    /** A line shown with the page count (e.g. which app, and when). */
+    /** The page's title for a shot (e.g. which app, and when); else just when. */
     caption: ((LocalShot) -> String)? = null,
 ) {
     if (shots.isEmpty()) {
@@ -87,10 +102,10 @@ internal fun ScreenshotViewer(
         initialPage = startIndex.coerceIn(0, shots.lastIndex),
         pageCount = { shots.size },
     )
-
-    // Single tap toggles the chrome (header), like a photo gallery.
-    var chromeVisible by remember { mutableStateOf(true) }
-    // 0 = normal, 1 = at the dismiss threshold; fades the backdrop as you drag down.
+    val scope = rememberCoroutineScope()
+    // A tap on the picture hides the bars, like a photo gallery.
+    var barsVisible by remember { mutableStateOf(true) }
+    // 0 = normal, 1 = at the dismiss threshold; fades the page as you drag down.
     var dismissProgress by remember { mutableFloatStateOf(0f) }
 
     // The child's screen can be private: keep it out of screenshots and Recents.
@@ -101,145 +116,109 @@ internal fun ScreenshotViewer(
             securePolicy = SecureFlagPolicy.SecureOn,
         ),
     ) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 1f - dismissProgress * 0.75f))) {
-            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+        val page = pagerState.currentPage.coerceIn(0, shots.lastIndex)
+        val current = shots[page]
+        Column(modifier = Modifier.fillMaxSize().background(ViewerNight.copy(alpha = 1f - dismissProgress * 0.75f))) {
+            ViewerBars(barsVisible, dismissProgress) {
+                ViewerHeader(title = caption?.invoke(current) ?: shotCaption(current.capturedAtMillis), onBack = onClose)
+            }
+            HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { index ->
                 ZoomableImage(
-                    shot = shots[page],
-                    onTap = { chromeVisible = !chromeVisible },
+                    shot = shots[index],
+                    onTap = { barsVisible = !barsVisible },
                     onDismissProgress = { dismissProgress = it },
                     onDismiss = onClose,
                 )
             }
-
-            AnimatedVisibility(
-                visible = chromeVisible && dismissProgress == 0f,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color.Black.copy(alpha = 0.45f))
-                        .statusBarsPadding()
-                        .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
-                ) {
-                    IconButton(onClick = onClose) {
-                        Icon(Icons.Filled.Close, contentDescription = str(R.string.p_close), tint = Color.White)
+            ViewerBars(barsVisible, dismissProgress) {
+                PageStepper(page = page, count = shots.size) { to -> scope.launch { pagerState.animateScrollToPage(to) } }
+                Row(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 22.dp, end = 22.dp, bottom = 16.dp)) {
+                    ViewerAction(Icons.Outlined.SaveAlt, str(R.string.p_save), str(R.string.p_save_to_gallery)) {
+                        saveToGallery(context, current)
                     }
-                    val current = shots.getOrNull(pagerState.currentPage)
-                    val count = "${(pagerState.currentPage + 1).coerceAtMost(shots.size)} / ${shots.size}"
-                    Text(
-                        if (caption != null && current != null) "${caption(current)}  ·  $count" else count,
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = { current?.let { saveToGallery(context, it) } }) {
-                        Icon(Icons.Filled.SaveAlt, contentDescription = str(R.string.p_save_to_gallery), tint = Color.White)
-                    }
-                    IconButton(onClick = { current?.let { shareLocalShot(context, it) } }) {
-                        Icon(Icons.Filled.Share, contentDescription = str(R.string.p_share), tint = Color.White)
-                    }
-                    IconButton(onClick = { current?.let { confirmDelete = it } }) {
-                        Icon(Icons.Filled.Delete, contentDescription = str(R.string.p_delete), tint = Color.White)
-                    }
+                    ViewerAction(Icons.Outlined.Share, str(R.string.p_share)) { shareLocalShot(context, current) }
+                    ViewerAction(Icons.Outlined.Delete, str(R.string.p_delete)) { confirmDelete = current }
                 }
             }
         }
     }
 }
 
+/** The bars above and under the picture: gone after a tap, and fading while it is dragged away. */
 @Composable
-private fun ZoomableImage(
-    shot: LocalShot,
-    onTap: () -> Unit,
-    onDismissProgress: (Float) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var scale by remember(shot.file.path) { mutableFloatStateOf(1f) }
-    var offset by remember(shot.file.path) { mutableStateOf(Offset.Zero) }
-    var dragY by remember(shot.file.path) { mutableFloatStateOf(0f) }
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            // One unified handler so pager, pinch-zoom, pan and swipe-to-dismiss
-            // don't fight each other:
-            //  - zoomed in / two-finger pinch → zoom & pan (consume);
-            //  - at 1x, a vertical drag → swipe-down-to-dismiss (consume);
-            //  - at 1x, a horizontal drag → not consumed, so the pager pages.
-            .pointerInput(shot.file.path) {
-                val thresholdPx = 180.dp.toPx()
-                val slop = viewConfiguration.touchSlop
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    var dir = 0 // 0 undecided, 1 horizontal (pager), 2 vertical (dismiss)
-                    do {
-                        val event = awaitPointerEvent()
-                        val multiTouch = event.changes.count { it.pressed } >= 2
-                        val pan = event.calculatePan()
-                        when {
-                            scale > 1f || multiTouch -> {
-                                val zoom = event.calculateZoom()
-                                scale = (scale * zoom).coerceIn(1f, 5f)
-                                offset = if (scale > 1f) offset + pan else Offset.Zero
-                                event.changes.forEach { if (it.pressed) it.consume() }
-                            }
-                            else -> {
-                                if (dir == 0) {
-                                    if (abs(pan.y) > slop && abs(pan.y) > abs(pan.x)) dir = 2
-                                    else if (abs(pan.x) > slop) dir = 1
-                                }
-                                if (dir == 2) {
-                                    dragY = (dragY + pan.y).coerceAtLeast(0f)
-                                    onDismissProgress((dragY / thresholdPx).coerceIn(0f, 1f))
-                                    event.changes.forEach { if (it.pressed) it.consume() }
-                                }
-                            }
-                        }
-                    } while (event.changes.any { it.pressed })
-                    if (dir == 2) {
-                        if (dragY > thresholdPx) {
-                            onDismiss()
-                        } else {
-                            dragY = 0f
-                            onDismissProgress(0f)
-                        }
-                    }
-                }
-            }
-            // Single tap toggles chrome; double tap zooms in/out.
-            .pointerInput(shot.file.path) {
-                detectTapGestures(
-                    onTap = { onTap() },
-                    onDoubleTap = {
-                        if (scale > 1f) {
-                            scale = 1f
-                            offset = Offset.Zero
-                        } else {
-                            scale = 2.5f
-                        }
-                    },
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        // While dismiss-dragging, shrink slightly for the "lift away" feel.
-        val dismissScale = (1f - (dragY / 2000f)).coerceIn(0.85f, 1f)
-        AsyncImage(
-            model = shot.file,
-            contentDescription = str(R.string.p_screenshot),
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer(
-                    scaleX = scale * dismissScale,
-                    scaleY = scale * dismissScale,
-                    translationX = offset.x,
-                    translationY = offset.y + dragY,
-                ),
+private fun ColumnScope.ViewerBars(visible: Boolean, dismissProgress: Float, content: @Composable ColumnScope.() -> Unit) {
+    AnimatedVisibility(visible = visible) {
+        Column(modifier = Modifier.graphicsLayer { alpha = 1f - dismissProgress }, content = content)
+    }
+}
+
+/** Back at the start and the shot's name in the middle, in white on the night page. */
+@Composable
+private fun ViewerHeader(title: String, onBack: () -> Unit) {
+    Box(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp).heightIn(min = 52.dp)) {
+        Text(
+            title,
+            style = OkType.label.copy(fontSize = 18.sp, lineHeight = 22.sp),
+            fontWeight = OkWeight.Title,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 56.dp).semantics { heading() },
         )
+        RoundIcon(OkIcons.Back, str(R.string.p_back), enabled = true, onClick = onBack, modifier = Modifier.align(Alignment.CenterStart))
+    }
+}
+
+/** "1 of 4" between an arrow to the one before and an arrow to the one after. */
+@Composable
+private fun PageStepper(page: Int, count: Int, onGo: (Int) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+    ) {
+        RoundIcon(OkIcons.Back, str(R.string.pv_previous_screenshot), enabled = page > 0, onClick = { onGo(page - 1) })
+        Text(str(R.string.pv_x_of_x, page + 1, count), style = OkType.label, color = Color.White)
+        RoundIcon(OkIcons.Next, str(R.string.pv_next_screenshot), enabled = page < count - 1, onClick = { onGo(page + 1) })
+    }
+}
+
+/** A white icon on the night page, 48 dp to touch; faint when there is nowhere to go. */
+@Composable
+private fun RoundIcon(
+    icon: ImageVector,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    ) {
+        Icon(
+            icon,
+            contentDescription = description,
+            tint = Color.White.copy(alpha = if (enabled) 1f else 0.3f),
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+/** One of the three things to do with the shot: its icon with its name under it. */
+@Composable
+private fun RowScope.ViewerAction(icon: ImageVector, label: String, clickLabel: String? = null, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+        modifier = Modifier
+            .weight(1f)
+            .heightIn(min = 58.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick),
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+        Text(label, style = OkType.small, fontWeight = OkWeight.Label, color = Color.White, maxLines = 1)
     }
 }

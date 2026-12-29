@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.watchdog.feature.guide.GuideWords
 
 /** A mini Home hero: map grid, pulsing child dot, name pill and the bell with its dot. */
 @Composable
@@ -127,7 +128,7 @@ internal fun HomeArt(reduced: Boolean, name: String) {
                 ),
         )
         Text(
-            "At Home",
+            GuideWords.of("At Home"),
             color = Color.White,
             fontSize = 14.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -155,11 +156,11 @@ internal fun QuickActionsArt(reduced: Boolean) {
                     )
                 }
             }
-            QuickTile("Ring", Icons.Filled.NotificationsActive, primary = true)
+            QuickTile(GuideWords.of("Ring"), Icons.Filled.NotificationsActive, primary = true)
         }
-        QuickTile("Locate", Icons.Filled.MyLocation)
-        QuickTile("Refresh", Icons.Filled.Refresh)
-        QuickTile("Focus times", Icons.Filled.Bedtime)
+        QuickTile(GuideWords.of("Locate"), Icons.Filled.MyLocation)
+        QuickTile(GuideWords.of("Refresh"), Icons.Filled.Refresh)
+        QuickTile(GuideWords.of("Focus times"), Icons.Filled.Bedtime)
     }
 }
 
@@ -185,9 +186,9 @@ private fun QuickTile(label: String, icon: ImageVector, primary: Boolean = false
 internal fun PhoneHealthArt(reduced: Boolean) {
     val p = loop(reduced, 1400, reverse = true, easing = FastOutSlowInEasing)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        HealthPill(Icons.Filled.CheckCircle, SuccessOnNavy, "Location", "Updating") { p.value }
-        HealthPill(Icons.Filled.BatteryStd, Gold, "Battery", "82%")
-        HealthPill(Icons.Filled.Thermostat, NavyLight, "Temperature", "Normal")
+        HealthPill(Icons.Filled.CheckCircle, SuccessOnNavy, GuideWords.of("Location"), GuideWords.of("Updating")) { p.value }
+        HealthPill(Icons.Filled.BatteryStd, Gold, GuideWords.of("Battery"), "82%")
+        HealthPill(Icons.Filled.Thermostat, NavyLight, GuideWords.of("Temperature"), GuideWords.of("Normal"))
     }
 }
 

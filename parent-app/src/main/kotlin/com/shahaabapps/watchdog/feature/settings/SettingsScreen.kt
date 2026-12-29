@@ -136,7 +136,7 @@ fun SettingsScreen(
 
             SettingsGroup(str(R.string.settings_text_size)) { TextSizeChips() }
 
-            SettingsGroup(str(R.string.settings_weekend)) { WeekendChips() }
+            SettingsGroup(str(R.string.settings_weekend)) { WeekendChips(viewModel::weekendChanged) }
 
             SettingsGroup(str(R.string.p_account)) {
                 if (viewModel.email != null) {
@@ -222,6 +222,8 @@ fun SettingsScreen(
             onDismiss = { confirmReset = false },
         )
     }
+
+    WeekendMoveDialogs(viewModel)
 
     resetMessage?.let { message ->
         AppDialog(
@@ -309,9 +311,9 @@ private fun TextSizeChips() {
     ChoiceChips(choices, AppLook.largeText, str(R.string.settings_text_note)) { AppLook.chooseLargeText(context, it) }
 }
 
-/** Which two days are the weekend: school days are the others. */
+/** Which two days are the weekend: school days are the others. [onChanged] hears the days before and after a choice. */
 @Composable
-private fun WeekendChips() {
+private fun WeekendChips(onChanged: (oldWeekend: Set<Int>, newWeekend: Set<Int>) -> Unit) {
     val context = LocalContext.current
     val choices = listOf(
         WeekendChoice.AUTO to str(R.string.settings_language_auto),
@@ -325,7 +327,12 @@ private fun WeekendChips() {
     } else {
         str(R.string.settings_weekend_note)
     }
-    ChoiceChips(choices, AppLook.weekend, note) { AppLook.chooseWeekend(context, it) }
+    ChoiceChips(choices, AppLook.weekend, note) { choice ->
+        val before = AppLook.weekendDays()
+        AppLook.chooseWeekend(context, choice)
+        // School times already saved keep their days: the parent is asked whether they should follow.
+        onChanged(before, AppLook.weekendDays())
+    }
 }
 
 /** One row of chips where exactly one is chosen, with a line under it saying what the choice does. */

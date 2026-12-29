@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.usage
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.model.TimeWindow
+import com.shahaabapps.core.ui.text.amPm
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
@@ -172,7 +173,7 @@ internal fun phoneHoursText(rule: AppRule?): String {
 internal fun formatMinutes(min: Int): String {
     val h = min / MINUTES_PER_HOUR
     val m = min % MINUTES_PER_HOUR
-    val ampm = if (h < HOURS_PER_HALF_DAY) "AM" else "PM"
+    val ampm = amPm(h)
     val h12 = when {
         h == 0 -> HOURS_PER_HALF_DAY
         h > HOURS_PER_HALF_DAY -> h - HOURS_PER_HALF_DAY

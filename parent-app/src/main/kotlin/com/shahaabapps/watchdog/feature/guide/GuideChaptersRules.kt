@@ -91,8 +91,11 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Time zone", "Schedules follow your child's home time zone. Tap the time zone row, then choose \"Use the phone's zone\" " +
                 "or search for a city. Your choice saves as soon as you pick it."),
             step("Turn a mode on", "Switch on \"Bedtime\" or \"School\". Apps are closed during these hours, but phone calls still work."),
-            step("Set times and days", "Tap \"Start\" or \"End\" to pick a time. A window can run past midnight. Tap the letters M T W T " +
-                "F S S to choose the days."),
+            step(
+                "Set times and days",
+                "Tap \"From\" or \"Until\" to pick a time. A window can run past midnight. " +
+                    "Tap the letters M T W T F S S to choose the days.",
+            ),
             step("Allowed apps", "Tap \"Allowed apps\", tick the apps that stay usable, then tap \"Done\". \"None — everything is " +
                 "closed\" means no apps are allowed."),
             step("Save", "Tap \"Save\" to send both modes to your child's phone. The child's page then shows a banner such as " +
@@ -286,8 +289,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Locked settings", "With \"Lock Okiddo Kids' settings\" on, opening those pages sends them back to the home screen with " +
                 "\"Okiddo Kids settings are locked. Ask a parent to unlock them.\""),
         ),
-        tip = "To remove Okiddo Kids, open Me → Protection setup, tap \"Enter PIN\" next to \"Allow removal\" on the \"Uninstall " +
-            "protection\" card, and enter your PIN. This gives a 2-minute window and switches off uninstall protection; " +
+        tip = "To remove Okiddo Kids, open Me → Protection setup, tap \"Allow removal\" on the \"Uninstall " +
+            "protection\" row, and enter your PIN. This gives a 2-minute window and switches off uninstall protection; " +
             "if Okiddo Kids isn't removed, tap \"Turn on\" on \"Uninstall protection\" again.",
     ),
     GuideChapter(

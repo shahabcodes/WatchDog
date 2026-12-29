@@ -34,6 +34,7 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.components.StatusChip
+import com.shahaabapps.core.ui.text.amPm
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -100,7 +101,7 @@ internal fun BedtimeBanner(focus: FocusSettings?) {
     fun clock(minute: Int): String {
         val h = (minute / 60) % 24
         val m = minute % 60
-        val ampm = if (h < 12) "AM" else "PM"
+        val ampm = amPm(h)
         val h12 = when { h == 0 -> 12; h > 12 -> h - 12; else -> h }
         return "%d:%02d %s".format(h12, m, ampm)
     }

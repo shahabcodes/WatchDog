@@ -3,6 +3,8 @@ package com.shahaabapps.watchdog.feature.home
 import com.shahaabapps.core.firebase.request.givenByParent
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.text.amPm
+import com.shahaabapps.core.ui.text.shortDuration
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.alerts.attemptsLabel
@@ -138,19 +140,11 @@ internal fun deviceTimes(devices: List<DeviceLive>): List<String> =
     if (devices.size != ROOM_FOR_DEVICES || devices.any { it.hasLimits != true || it.leftMinutes == null }) {
         emptyList()
     } else {
-        devices.map { if ((it.leftMinutes ?: 0) > 0) duration(it.leftMinutes ?: 0) else "0m" }
+        devices.map { if ((it.leftMinutes ?: 0) > 0) duration(it.leftMinutes ?: 0) else shortDuration(0) }
     }
 
 /** "1h 45m", "54m". */
-internal fun duration(minutes: Int): String {
-    val h = minutes / MINUTES_PER_HOUR
-    val m = minutes % MINUTES_PER_HOUR
-    return when {
-        h > 0 && m > 0 -> "${h}h ${m}m"
-        h > 0 -> "${h}h"
-        else -> "${m}m"
-    }
-}
+internal fun duration(minutes: Int): String = shortDuration(minutes)
 
 /** A minute of the day as a clock time: "7 AM", "2:45 PM". */
 internal fun clock(minuteOfDay: Int): String {
@@ -158,7 +152,7 @@ internal fun clock(minuteOfDay: Int): String {
     val hour24 = minute / MINUTES_PER_HOUR
     val hour = if (hour24 % HALF_DAY == 0) HALF_DAY else hour24 % HALF_DAY
     val mins = minute % MINUTES_PER_HOUR
-    val half = if (hour24 < HALF_DAY) "AM" else "PM"
+    val half = amPm(hour24)
     return if (mins == 0) "$hour $half" else "$hour:${mins.toString().padStart(2, '0')} $half"
 }
 

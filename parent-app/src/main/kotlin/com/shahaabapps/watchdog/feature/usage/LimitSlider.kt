@@ -1,0 +1,219 @@
+package com.shahaabapps.watchdog.feature.usage
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.watchdog.R
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/** The bar moves in 5-minute steps, as "Other" does. */
+private const val SLIDER_STEP = 5
+
+/** The longest time the bar reaches: the longest chip. Longer times stay under "Other". */
+private const val SLIDER_MAX = 180
+
+/** The bar's last stop, one past the longest time: no limit. */
+internal const val NO_LIMIT_STOP = SLIDER_MAX / SLIDER_STEP
+
+/** Where the bar stands for a daily [limit]: 0 is 5 minutes; a time past the bar's end rests at its longest. */
+internal fun limitStop(limit: Int?): Int =
+    if (limit == null) NO_LIMIT_STOP else ((limit + SLIDER_STEP / 2) / SLIDER_STEP).coerceIn(1, NO_LIMIT_STOP) - 1
+
+/** The daily limit a [stop] of the bar stands for; null at its end, for no limit. */
+internal fun stopLimit(stop: Int): Int? = if (stop >= NO_LIMIT_STOP) null else (stop.coerceAtLeast(0) + 1) * SLIDER_STEP
+
+/** The page counts on this height to keep to one screen. */
+private val SLIDER_HEIGHT = 48.dp
+private val VALUE_WIDTH = 104.dp
+private val TRACK_HEIGHT = 44.dp
+private val TRACK_RADIUS = 16.dp
+private val MIN_FILL = 30.dp
+private val GRIP_WIDTH = 5.dp
+private val GRIP_HEIGHT = 22.dp
+private val GRIP_INSET = 9.dp
+private const val OFF_ALPHA = 0.58f
+private const val PALE = 0.55f
+private const val FULL = 0.2f
+
+/**
+ * The daily limit as a bar to drag, under its chips: "1h 30m a day", then the bar,
+ * which fills from the start side and ends at "No limit". The time follows the
+ * finger and is saved once, when the finger lifts (or at once on a tap).
+ */
+@Composable
+internal fun LimitSlider(limit: Int?, enabled: Boolean, onSet: (Int?) -> Unit, modifier: Modifier = Modifier) {
+    // The stop under the finger while it drags; null when the bar shows the rule itself.
+    var dragged by remember { mutableStateOf<Int?>(null) }
+    val stop = dragged ?: limitStop(limit)
+    // The rule's own time when nothing is dragged: one set under "Other" may be past the bar's end.
+    val shown = if (dragged == null) limit else stopLimit(stop)
+    val commit: (Int) -> Unit = { to ->
+        dragged = null
+        if (to != limitStop(limit)) onSet(stopLimit(to))
+    }
+    val spoken = shown?.let { str(R.string.pa_x_a_day, spokenDuration(it)) } ?: str(R.string.p_no_limit)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(SLIDER_HEIGHT)
+            .alpha(if (enabled) 1f else OFF_ALPHA)
+            .clearAndSetSemantics {
+                contentDescription = str(R.string.p_time_a_day)
+                stateDescription = spoken
+                progressBarRangeInfo = ProgressBarRangeInfo(stop.toFloat(), 0f..NO_LIMIT_STOP.toFloat(), NO_LIMIT_STOP - 1)
+                if (enabled) {
+                    setProgress { to ->
+                        commit(to.roundToInt().coerceIn(0, NO_LIMIT_STOP))
+                        true
+                    }
+                } else {
+                    disabled()
+                }
+            },
+    ) {
+        Text(
+            shown?.let { str(R.string.pa_x_a_day, formatDuration(it)) } ?: str(R.string.p_no_limit),
+            style = OkType.label,
+            fontWeight = OkWeight.Title,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(VALUE_WIDTH),
+        )
+        SliderTrack(
+            stop = stop,
+            enabled = enabled,
+            onDrag = { dragged = it },
+            onDone = commit,
+            onCancel = { dragged = null },
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** The bar itself: a tap sets the time there; a sideways drag moves it (up and down still scrolls the page). */
+@Composable
+private fun SliderTrack(
+    stop: Int,
+    enabled: Boolean,
+    onDrag: (Int) -> Unit,
+    onDone: (Int) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val drag by rememberUpdatedState(onDrag)
+    val done by rememberUpdatedState(onDone)
+    val cancel by rememberUpdatedState(onCancel)
+    val colours = fillColours()
+    Box(
+        modifier
+            .height(TRACK_HEIGHT)
+            .clip(RoundedCornerShape(TRACK_RADIUS))
+            .background(AppTheme.colors.soft)
+            .pointerInput(enabled, rtl) {
+                if (!enabled) return@pointerInput
+                detectTapGestures { done(stopAt(it.x, size.width, rtl)) }
+            }
+            .pointerInput(enabled, rtl) {
+                if (!enabled) return@pointerInput
+                var last = 0
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        last = stopAt(it.x, size.width, rtl)
+                        drag(last)
+                    },
+                    onDragEnd = { done(last) },
+                    onDragCancel = { cancel() },
+                ) { change, _ ->
+                    change.consume()
+                    last = stopAt(change.position.x, size.width, rtl)
+                    drag(last)
+                }
+            }
+            .drawBehind { drawFill(stop / NO_LIMIT_STOP.toFloat(), rtl, colours) },
+    )
+}
+
+/** The fill, faint at the start and full at the grip: toward white on light, toward black on dark, so the white grip shows. */
+@Composable
+private fun fillColours(): List<Color> {
+    val full = AppTheme.colors.accentFill
+    val toward = if (AppTheme.colors.dark) Color.Black else Color.White
+    return listOf(lerp(full, toward, PALE), lerp(full, toward, FULL))
+}
+
+/** The stop nearest to [x] on a bar [width] wide, counted from the start side. */
+private fun stopAt(x: Float, width: Int, rtl: Boolean): Int {
+    if (width <= 0) return 0
+    val along = (if (rtl) width - x else x) / width
+    return (along * NO_LIMIT_STOP).roundToInt().coerceIn(0, NO_LIMIT_STOP)
+}
+
+/** The filled [part] of the bar, growing from the start side, with a white grip at its end. */
+private fun DrawScope.drawFill(part: Float, rtl: Boolean, colours: List<Color>) {
+    // Never thinner than the grip needs, so the shortest time still shows something to hold.
+    val width = max(MIN_FILL.toPx(), size.width * part)
+    val x = if (rtl) size.width - width else 0f
+    drawRoundRect(
+        brush = Brush.horizontalGradient(if (rtl) colours.reversed() else colours, startX = x, endX = x + width),
+        topLeft = Offset(x, 0f),
+        size = Size(width, size.height),
+        cornerRadius = CornerRadius(TRACK_RADIUS.toPx()),
+    )
+    val grip = Size(GRIP_WIDTH.toPx(), GRIP_HEIGHT.toPx())
+    val gripX = if (rtl) x + GRIP_INSET.toPx() else x + width - GRIP_INSET.toPx() - grip.width
+    drawRoundRect(
+        color = Color.White,
+        topLeft = Offset(gripX, (size.height - grip.height) / 2),
+        size = grip,
+        cornerRadius = CornerRadius(grip.width / 2),
+    )
+}

@@ -23,4 +23,14 @@
     <string name="ui_skip_tour">تخطي الجولة</string>
     <string name="ui_done">تم</string>
     <string name="ui_next">التالي</string>
+    <string name="ui_dur_h_m">%1$s س %2$s د</string>
+    <string name="ui_dur_h">%1$s س</string>
+    <string name="ui_dur_m">%1$s د</string>
+    <string name="ui_am">ص</string>
+    <string name="ui_pm">م</string>
+    <string name="ui_km">%1$s كم</string>
+    <string name="ui_m">%1$s م</string>
+    <string name="ui_theme_system">النظام</string>
+    <string name="ui_theme_light">فاتح</string>
+    <string name="ui_theme_dark">داكن</string>
 </resources>

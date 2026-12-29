@@ -87,7 +87,7 @@ internal fun RequestCard(
                     Text(
                         listOfNotNull(
                             asker,
-                            request.phone.ifBlank { null }?.let { "on $it" },
+                            request.phone.ifBlank { null }?.let { str(R.string.pg_on_x, it) },
                             agoLabel(request.createdAtMillis, now).ifBlank { null },
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,

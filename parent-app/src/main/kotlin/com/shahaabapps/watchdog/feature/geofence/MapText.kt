@@ -5,11 +5,14 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.TravelStop
+import com.shahaabapps.core.ui.text.amPm
+import com.shahaabapps.core.ui.text.kilometres
+import com.shahaabapps.core.ui.text.shortDistance
+import com.shahaabapps.core.ui.text.shortDuration
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import com.shahaabapps.watchdog.util.HOURS_PER_HALF_DAY
-import com.shahaabapps.watchdog.util.METERS_PER_KM
 import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 import com.shahaabapps.watchdog.util.MINUTE_MS
@@ -110,7 +113,7 @@ internal fun daySummary(placesCount: Int, distanceKm: Double, dateLabel: String)
         placesCount == 0 && distanceKm < NO_TRIP_KM ->
             if (dateLabel == str(R.string.p_today)) str(R.string.pb_no_trips_yet_today) else str(R.string.pb_no_trips_this_day)
         distanceKm < SHOWN_KM -> str(R.string.p_stayed_at_x, places)
-        else -> "$places · ${"%.1f".format(distanceKm)} km"
+        else -> "$places · ${kilometres(distanceKm)}"
     }
 }
 
@@ -127,7 +130,7 @@ internal fun legLabel(newer: TravelStop, older: TravelStop): String {
         older.latitude, older.longitude, newer.latitude, newer.longitude,
     )
     val gapMin = ((newer.arrivalMillis - older.departureMillis) / MINUTE_MS).coerceAtLeast(0)
-    val dist = if (meters >= METERS_PER_KM) "%.1f km".format(meters / METERS_PER_KM) else "${meters.toInt()} m"
+    val dist = shortDistance(meters.toDouble())
     return "↕ ${durationShort(gapMin)} · $dist"
 }
 
@@ -159,15 +162,7 @@ internal fun stopDetail(item: TravelStopItem, time: (Long) -> String = { timeLab
     }
 
 /** "1h 30m" / "45m" / "2h". */
-internal fun durationShort(minutes: Long): String {
-    val h = minutes / MINUTES_PER_HOUR
-    val m = minutes % MINUTES_PER_HOUR
-    return when {
-        h > 0 && m > 0 -> "${h}h ${m}m"
-        h > 0 -> "${h}h"
-        else -> "${m}m"
-    }
-}
+internal fun durationShort(minutes: Long): String = shortDuration(minutes.toInt())
 
 private val playbackTimeFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
 private val playbackDateFormatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())
@@ -179,7 +174,7 @@ internal fun timeLabel(millis: Long, zone: ZoneId = ZoneId.systemDefault()): Str
 internal fun minuteLabel(min: Int): String {
     val h = min / MINUTES_PER_HOUR
     val m = min % MINUTES_PER_HOUR
-    val ampm = if (h < HOURS_PER_HALF_DAY) "AM" else "PM"
+    val ampm = amPm(h)
     val h12 = when {
         h == 0 -> HOURS_PER_HALF_DAY
         h > HOURS_PER_HALF_DAY -> h - HOURS_PER_HALF_DAY

@@ -43,8 +43,9 @@ import com.shahaabapps.watchdog.R
 
 /**
  * Times: "Only allow during" or "Block during", then a From – Until for each time
- * ("Add times" for another). Nothing is saved until Done, so a half-set time never
- * reaches the phone; closing the box any other way leaves the times as they were.
+ * ("Add times" for another), folded open under the Times row. Nothing is saved
+ * until Done, so a half-set time never reaches the phone; folding it shut any
+ * other way leaves the times as they were.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -54,19 +55,13 @@ internal fun TimesBox(
     blocks: Boolean,
     onDone: (windows: List<Pair<Int, Int>>, blocks: Boolean) -> Unit,
     onHelp: () -> Unit,
-    onDismiss: () -> Unit,
 ) {
     var times by remember { mutableStateOf(windows) }
     var blocking by remember { mutableStateOf(blocks) }
     // The window and edge (start or end) whose time is being picked.
     var picking by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
 
-    RuleBox(
-        title = str(R.string.p_times),
-        onDismiss = onDismiss,
-        onHelp = onHelp,
-        trailing = { Text(str(R.string.p_every_day), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.secondaryLabel) },
-    ) {
+    RuleBox(title = str(R.string.p_times), onHelp = onHelp, line = str(R.string.p_every_day)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.selectableGroup()) {
             RuleChip(
                 selected = !blocking,

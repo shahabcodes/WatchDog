@@ -12,7 +12,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,7 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -67,9 +70,12 @@ internal fun RuleLoading() {
     }
 }
 
-/** Under the Open card while screenshots are on: how often a screenshot is taken, and the way to see them. */
+/**
+ * Under the Open card while screenshots are on: how often one is taken. A tap folds
+ * the choice open under it ([open]), with the way to see the screenshots.
+ */
 @Composable
-internal fun ScreenshotsRow(value: String, onClick: () -> Unit) {
+internal fun ScreenshotsRow(value: String, open: Boolean, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = AppTheme.colors.card,
@@ -79,7 +85,18 @@ internal fun ScreenshotsRow(value: String, onClick: () -> Unit) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            modifier = Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp),
+            modifier = Modifier
+                .clickable(role = Role.Button, onClick = onClick)
+                // Read out as shut or open.
+                .semantics {
+                    val flip = {
+                        onClick()
+                        true
+                    }
+                    if (open) collapse(action = flip) else expand(action = flip)
+                }
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 12.dp),
         ) {
             Icon(Icons.Filled.Visibility, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(20.dp))
             Text(str(R.string.p_screenshots), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -90,7 +107,11 @@ internal fun ScreenshotsRow(value: String, onClick: () -> Unit) {
                 textAlign = TextAlign.End,
                 modifier = Modifier.weight(1f),
             )
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = AppTheme.colors.secondaryLabel)
+            Icon(
+                if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = null,
+                tint = AppTheme.colors.secondaryLabel,
+            )
         }
     }
 }
@@ -109,7 +130,7 @@ internal fun HelpMark(onClick: () -> Unit, about: String, modifier: Modifier = M
 }
 
 /**
- * Under the tiles: that changes save as they're made, or (for a moment after one)
+ * Under the rows: that changes save as they're made, or (for a moment after one)
  * what was just saved, with Undo.
  */
 @Composable

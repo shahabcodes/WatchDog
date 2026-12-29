@@ -3,6 +3,7 @@ package com.shahaabapps.core.ui.text
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
+import android.icu.text.MessageFormat
 import androidx.annotation.RawRes
 import androidx.annotation.StringRes
 import java.util.Locale
@@ -74,8 +75,35 @@ object AppText {
     internal fun get(@StringRes id: Int, args: Array<out Any?>): String {
         val context = localized ?: return JvmStrings.get(id, args)
         // Arguments go in as text so a number is never redrawn in another script.
-        return if (args.isEmpty()) context.getString(id) else context.getString(id, *args.map { it.toString() }.toTypedArray())
+        val texts = args.map { it.toString() }
+        val raw = context.getString(id)
+        return when {
+            raw.startsWith(COUNTED) -> counted(raw.substring(COUNTED.length), texts)
+            args.isEmpty() -> raw
+            else -> context.getString(id, *texts.toTypedArray())
+        }
     }
+
+    /**
+     * A sentence whose words change with a count, as Arabic needs ("جهازان", "3 أجهزة",
+     * "11 جهازاً"). The translation starts with [COUNTED] and picks a form with
+     * `{0, plural, …}`; it shows the values as `{10}`, `{11}` and so on, which are the
+     * same arguments as text, so the digits stay as they were passed in.
+     */
+    private fun counted(pattern: String, texts: List<String>): String {
+        val values = arrayOfNulls<Any>(2 * SHOWN_FROM)
+        for (i in 0 until SHOWN_FROM) {
+            val text = texts.getOrNull(i).orEmpty()
+            // Not a whole number: the form for large numbers is the plain one.
+            values[i] = text.toLongOrNull() ?: PLAIN_FORM
+            values[SHOWN_FROM + i] = text
+        }
+        return MessageFormat(pattern, locale()).format(values)
+    }
+
+    private const val COUNTED = "icu:"
+    private const val SHOWN_FROM = 10
+    private const val PLAIN_FORM = 100L
 }
 
 /** The text for [id] in the app's language, with [args] put in place of %1$s, %2$s and so on. */

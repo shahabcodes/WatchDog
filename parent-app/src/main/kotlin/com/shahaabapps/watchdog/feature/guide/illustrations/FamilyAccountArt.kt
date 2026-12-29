@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.Avatar
+import com.shahaabapps.watchdog.feature.guide.GuideWords
 
 /** Three notification cards arriving in turn: arrival, request, protection. */
 @Composable
@@ -52,7 +53,7 @@ internal fun AlertsArt(reduced: Boolean, name: String) {
     val items = listOf(
         Triple(Success, "$name arrived at School", "now"),
         Triple(Gold, "$name is asking for more time", "2m"),
-        Triple(Destructive, "Okiddo Kids protection changed", "5m"),
+        Triple(Destructive, GuideWords.of("Okiddo Kids protection changed"), "5m"),
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.width(256.dp)) {
         items.forEachIndexed { i, (dot, text, time) ->
@@ -164,7 +165,7 @@ internal fun SettingsArt(reduced: Boolean) {
                     .background(Color.White),
             )
             Row(Modifier.fillMaxSize()) {
-                listOf("System", "Light", "Dark").forEachIndexed { i, label ->
+                listOf(GuideWords.of("System"), GuideWords.of("Light"), GuideWords.of("Dark")).forEachIndexed { i, label ->
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         Text(
                             label,
@@ -178,9 +179,9 @@ internal fun SettingsArt(reduced: Boolean) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MapSwatch("Standard", Color(0xFFE8EEF8), Color.White, Navy, selected = true)
-            MapSwatch("Bright", Color(0xFFF6F1E4), Color(0xFFFFD98A), Navy)
-            MapSwatch("Dark", Night, Outline, NavyLight)
+            MapSwatch(GuideWords.of("Standard"), Color(0xFFE8EEF8), Color.White, Navy, selected = true)
+            MapSwatch(GuideWords.of("Bright"), Color(0xFFF6F1E4), Color(0xFFFFD98A), Navy)
+            MapSwatch(GuideWords.of("Dark"), Night, Outline, NavyLight)
         }
     }
 }

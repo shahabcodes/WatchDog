@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.watchdog.feature.guide.GuideWords
 
 /** Shield's block screen on the child's phone, with the gold "ask" pill. */
 @Composable
@@ -44,10 +45,10 @@ internal fun ChildViewArt(reduced: Boolean) {
                 .padding(8.dp),
         ) {
             Icon(Icons.Filled.HourglassBottom, contentDescription = null, tint = Gold, modifier = Modifier.size(24.dp))
-            Text("Time's up", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text(GuideWords.of("Time's up"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             Text("for YouTube", color = Lilac, fontSize = 10.sp, maxLines = 1)
             Text(
-                "Ask for 15 more minutes",
+                GuideWords.of("Ask for 15 more minutes"),
                 color = NavyDeep,
                 fontSize = 9.sp,
                 lineHeight = 11.sp,

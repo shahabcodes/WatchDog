@@ -1,6 +1,8 @@
 package com.shahaabapps.shield.feature.kid
 
 import com.shahaabapps.core.model.TimeWindow
+import com.shahaabapps.core.ui.text.shortDuration
+import com.shahaabapps.core.ui.text.shortHours
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.MINUTES_PER_HOUR
 import com.shahaabapps.shield.R
@@ -18,9 +20,8 @@ internal const val OFF_FOR_NOW = "closed for now"
 
 /** A daily limit as "1h", "1h 30m" or "45m". */
 internal fun formatLimit(min: Int): String = when {
-    min % MINUTES_PER_HOUR == 0 -> "${min / MINUTES_PER_HOUR}h"
-    min > MINUTES_PER_HOUR -> "${min / MINUTES_PER_HOUR}h ${min % MINUTES_PER_HOUR}m"
-    else -> "${min}m"
+    min % MINUTES_PER_HOUR == 0 -> shortHours(min / MINUTES_PER_HOUR)
+    else -> shortDuration(min)
 }
 
 /** Time windows as "8:00 AM – 11:00 AM, 2:00 PM – 4:00 PM". */

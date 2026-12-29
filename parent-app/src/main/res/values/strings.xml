@@ -189,8 +189,6 @@
     <string name="p_bedtime">Bedtime</string>
     <string name="p_school">School</string>
     <string name="p_save">Save</string>
-    <string name="p_start">Start</string>
-    <string name="p_end">End</string>
     <string name="p_allowed_apps">Allowed apps</string>
     <string name="p_none_everything_is_closed">None — everything is closed</string>
     <string name="p_t_1_app_stays_usable">1 app stays usable</string>
@@ -212,7 +210,6 @@
     <string name="p_childs_time_zone">Child\'s time zone</string>
     <string name="p_use_the_phones_zone_x_x">Use the phone\'s zone: %1$s (%2$s)</string>
     <string name="p_search_city">Search city</string>
-    <string name="p_what_do_you_want_to_add">What do you want to add?</string>
     <string name="p_draw_area">Draw area</string>
     <string name="p_or_search_an_address">Or search an address</string>
     <string name="p_search">Search</string>
@@ -234,7 +231,6 @@
     <string name="p_previous_stop">Previous stop</string>
     <string name="p_next_stop">Next stop</string>
     <string name="p_no_stops_recorded_for_this_window">No stops recorded for this window. Pick another day or widen the time range.</string>
-    <string name="p_save_as_place">+ Save as place</string>
     <string name="p_live">Live</string>
     <string name="p_add_a_place">Add a place</string>
     <string name="p_the_map_cant_load_right_now">The map can\'t load right now</string>
@@ -264,7 +260,6 @@
     <string name="p_here_now">Here now</string>
     <string name="p_new_place">New place</string>
     <string name="p_e_g_school">e.g. School</string>
-    <string name="p_type">Type</string>
     <string name="p_save_place">Save place</string>
     <string name="p_new_area">New area</string>
     <string name="p_e_g_neighbourhood">e.g. Neighbourhood</string>
@@ -1440,4 +1435,34 @@
     <string name="time_midnight">midnight</string>
     <string name="time_noon_label">Noon</string>
     <string name="family_x_devices">%1$s devices</string>
+    <string name="pf_move_school_time_to_x_x">Move school time to %1$s–%2$s?</string>
+    <string name="pf_this_changes_school_time_for_x">This changes school time for %1$s.</string>
+    <string name="pf_move">Move</string>
+    <string name="pf_leave_them">Leave them</string>
+    <string name="pe_closed_x_to_x">Closed %1$s to %2$s</string>
+    <string name="pe_school_x_to_x">School %1$s to %2$s</string>
+    <string name="pe_rest_from_x_to_x">Rest from %1$s to %2$s</string>
+    <string name="pe_school_from_x_to_x">School from %1$s to %2$s</string>
+    <string name="pe_save_bedtime_and_school">Save bedtime and school</string>
+    <string name="pe_more_than_x_hours">That is more than %1$s hours. Are you sure?</string>
+    <string name="pe_calls_always_work">Calls always work.</string>
+    <string name="pe_from_earlier">From earlier</string>
+    <string name="pe_from_later">From later</string>
+    <string name="pe_until_earlier">Until earlier</string>
+    <string name="pe_until_later">Until later</string>
+    <string name="pe_days">Days</string>
+    <string name="pe_tap_the_apps_that_stay_open">Tap the apps that stay open</string>
+    <string name="pe_size">Size</string>
+    <string name="pe_x_m">%1$s m</string>
+    <string name="pe_from_the_middle">from the middle</string>
+    <string name="pe_icon">Icon</string>
+    <string name="pe_after_3_minutes_inside">After 3 minutes inside</string>
+    <string name="pe_after_2_minutes_outside">After 2 minutes outside</string>
+    <string name="pe_draw_an_area_instead">Draw an area instead</string>
+    <string name="pv_x_of_x">%1$s of %2$s</string>
+    <string name="pv_previous_screenshot">Previous screenshot</string>
+    <string name="pv_next_screenshot">Next screenshot</string>
+    <string name="pv_playing_the_day">Playing the day</string>
+    <string name="pv_drag_the_strip_to_go_back">Drag the strip to go back</string>
+    <string name="pg_on_x">on %1$s</string>
 </resources>

@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.guide.GuideWords
 
 /** The Okiddo and Okiddo Kids phones linked by a locked gold arc. */
 @Composable
@@ -178,7 +179,7 @@ internal fun AddChildArt(reduced: Boolean) {
 internal fun ChildPhoneArt(reduced: Boolean) {
     val p = loop(reduced, 4000)
     val done by remember(p) { derivedStateOf { (p.value * 5f).toInt() } }
-    val rows = listOf("Usage access", "Accessibility", "Location", "Battery")
+    val rows = listOf(GuideWords.of("Usage access"), GuideWords.of("Accessibility"), GuideWords.of("Location"), GuideWords.of("Battery"))
     WhiteCard(width = 232.dp) {
         rows.forEachIndexed { i, label ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -200,7 +201,7 @@ internal fun ChildPhoneArt(reduced: Boolean) {
                     }
                 } else {
                     Text(
-                        "Enable",
+                        GuideWords.of("Enable"),
                         color = Navy,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,

@@ -28,7 +28,7 @@ import com.shahaabapps.watchdog.R
 
 /**
  * Check pictures: its switch, and with it on, how strict the check is and how
- * long the app then stays closed. Saved together on Done.
+ * long the app then stays closed, folded open under its row. Saved together on Done.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -38,7 +38,6 @@ internal fun PicturesBox(
     holdMinutes: Int,
     onDone: (on: Boolean, level: Int, holdMinutes: Int) -> Unit,
     onHelp: () -> Unit,
-    onDismiss: () -> Unit,
 ) {
     var checking by remember { mutableStateOf(on) }
     var strictness by remember { mutableIntStateOf(PictureCheck.level(level)) }
@@ -46,7 +45,6 @@ internal fun PicturesBox(
 
     RuleBox(
         title = str(R.string.p_check_pictures),
-        onDismiss = onDismiss,
         onHelp = onHelp,
         line = ruleHelpLine(RuleHelp.PICTURES, ""),
         trailing = {

@@ -246,6 +246,10 @@ internal class SummaryActions(
     val openBedtime: () -> Unit,
     /** Shows the last seven days, further down the page. */
     val openWeek: () -> Unit = openApps,
+    /** Takes 15 minutes off the extra time one app has running. */
+    val shorten: (app: LimitedApp) -> Unit = {},
+    /** Opens the apps for one more hour at bedtime. */
+    val openAtBedtime: () -> Unit = {},
 )
 
 /**
@@ -263,6 +267,7 @@ internal fun ChildSummarySheet(
     weekMinutes: Int?,
     actions: SummaryActions,
     modifier: Modifier = Modifier,
+    grants: GrantsNow? = null,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -279,6 +284,9 @@ internal fun ChildSummarySheet(
         val closed = summary?.focus?.kind == FocusKind.CLOSED
         // While the apps are closed the design offers one thing: opening them again.
         if (closed) OkButton(str(R.string.px_open_x_s_apps, childName), actions.closeApps)
+        // Bedtime, and no hour given yet (only once that is known): one more hour, in one tap.
+        val asleep = summary?.focus?.kind == FocusKind.BEDTIME && grants?.stayUp == false
+        if (asleep) OkButton(str(R.string.ph2_open_the_apps_for_one_more_hour), actions.openAtBedtime)
         // Bedtime, school or closed: the day's minutes are not what is in the way, so the tiles stay out.
         if (summary != null && summary.focus == null && summary.apps.isNotEmpty()) {
             val shown = summary.apps.take(MAX_APPS)
@@ -286,7 +294,9 @@ internal fun ChildSummarySheet(
             val app = shown.firstOrNull { it.packageName == picked } ?: shown.first()
             // A tap picks the app for the buttons below; a tap on the picked one opens its page.
             AppTiles(shown, app.packageName) { if (it == app.packageName) actions.openApp(it) else picked = it }
-            MoreTime(app, actions.give)
+            // "- 15 min" only while the app has extra time running that it can take from.
+            val running = grants?.shortenable?.contains(app.packageName) == true
+            MoreTime(app, actions.give, onShorten = if (running) actions.shorten else null)
         }
         val dark = AppTheme.colors.dark
         Row(Modifier.fillMaxWidth()) {
@@ -372,11 +382,33 @@ private fun TimeLeft(summary: ChildSummary?, onOpenApps: () -> Unit) {
     }
 }
 
-/** "+ 15 min" and "+ 30 min" for the picked app, and a line saying what they do. */
+/**
+ * "+ 15 min" and "+ 30 min" for the picked app, and a line saying what they do.
+ * With [onShorten], "- 15 min" comes first: it takes from extra time that is running.
+ */
 @Composable
-private fun MoreTime(app: LimitedApp, onGive: (LimitedApp, Int) -> Unit) {
+private fun MoreTime(app: LimitedApp, onGive: (LimitedApp, Int) -> Unit, onShorten: ((LimitedApp) -> Unit)? = null) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (onShorten != null) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(AppTheme.colors.soft)
+                        .clickable(role = Role.Button, onClickLabel = str(R.string.ph2_take_15_minutes_off_x, app.label)) {
+                            onShorten(app)
+                        },
+                ) {
+                    Text(
+                        str(R.string.ph2_minus_15_min),
+                        style = OkType.label.copy(fontSize = 16.5.sp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
             MORE_MINUTES.forEach { minutes ->
                 Box(
                     contentAlignment = Alignment.Center,

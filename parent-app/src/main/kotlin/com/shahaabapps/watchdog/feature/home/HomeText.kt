@@ -159,7 +159,12 @@ internal fun clock(minuteOfDay: Int): String {
 /** What an ask was for, after the child's name: "asked for 15 more minutes of YouTube". */
 internal fun askSentence(ask: TimeRequest): String {
     val app = ask.appLabel.ifBlank { str(R.string.pb_an_app) }
-    if (ask.givenByParent) return str(R.string.p_got_x_more_minutes_of_x, ask.minutes, app)
+    if (ask.givenByParent) {
+        // A parent's "one more hour" at bedtime is for no app.
+        val bedtime = ask.kind == RequestKind.EXTEND_BEDTIME
+        val got = if (bedtime) R.string.ph2_got_x_more_minutes_at_bedtime else R.string.p_got_x_more_minutes_of_x
+        return str(got, ask.minutes, app)
+    }
     return when (ask.kind) {
         RequestKind.MORE_TIME -> str(R.string.p_asked_for_x_more_minutes_of_x, ask.minutes, app)
         RequestKind.UNLOCK_APP -> str(R.string.p_asked_to_open_x, app)

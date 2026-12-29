@@ -28,6 +28,8 @@ class ActiveGrantsFlowTest {
             AppResult.Success(Unit)
         override suspend fun give(childId: String, appPackage: String, appLabel: String, minutes: Int): AppResult<Unit> =
             AppResult.Success(Unit)
+        override suspend fun openAtBedtime(childId: String, minutes: Int): AppResult<Unit> = AppResult.Success(Unit)
+        override suspend fun shorten(childId: String, appPackage: String, minutes: Int): AppResult<Int> = AppResult.Success(0)
         override suspend fun cancel(childId: String, requestId: String): AppResult<Unit> = AppResult.Success(Unit)
     }
 

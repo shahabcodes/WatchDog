@@ -11,6 +11,7 @@ import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.shield.enforcement.ChildPermissions
 import com.shahaabapps.shield.enforcement.ChildZone
 import com.shahaabapps.shield.enforcement.UsageTracker
+import com.shahaabapps.shield.location.DeviceFacts
 import com.shahaabapps.shield.usage.InstalledAppsProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -35,7 +36,7 @@ class ProtectedViewModel @Inject constructor(
         val childId = authRepository.currentUserIdOrNull() ?: return
         viewModelScope.launch {
             runCatching { childRepository.heartbeat(childId, Build.MODEL) }
-            runCatching { childRepository.updatePermissions(childId, ChildPermissions.snapshot(context)) }
+            runCatching { childRepository.updatePermissions(childId, DeviceFacts.fill(context, ChildPermissions.snapshot(context))) }
 
             val apps = withContext(Dispatchers.IO) { installedAppsProvider.launchableApps() }
             appRulesRepository.reportInstalledApps(childId, apps)

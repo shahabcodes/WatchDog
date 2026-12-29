@@ -7,6 +7,8 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- At bedtime a parent can open the apps for one more hour; "- 15 min" takes time back from an app that was given extra (after the next server update).
+- A device's page says whether Okiddo Kids starts with the phone, and a tablet is shown as a tablet.
 - Rules can be set for every child at once: pick "Both" or "Everyone"; a setting that differs between children says so.
 - Ten characters to choose from, and "Match a photo" picks the closest one on the phone. Parents are drawn as characters; a child's age shows beside their name.
 - An app's Hours are set on half-hour bars or with From and To wheels.

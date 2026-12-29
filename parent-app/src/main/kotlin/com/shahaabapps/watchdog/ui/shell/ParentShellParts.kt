@@ -26,12 +26,11 @@ import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
 import com.shahaabapps.watchdog.feature.home.mapHeight
 import com.shahaabapps.watchdog.feature.kids.AnotherPhoneDialog
-import com.shahaabapps.watchdog.feature.kids.DeviceChoice
 import com.shahaabapps.watchdog.feature.kids.DeviceSwitchState
 import com.shahaabapps.watchdog.feature.kids.DeviceTimesViewModel
 import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.kids.MergeStateDialog
-import com.shahaabapps.watchdog.feature.kids.phoneLabel
+import com.shahaabapps.watchdog.feature.kids.deviceChoices
 
 // Pieces of the parent shell: the Menu, and what shows over the screens.
 
@@ -120,7 +119,7 @@ internal fun deviceSwitchOf(
     val lines by times.lines.collectAsStateWithLifecycle()
     if (!selectedKid.merged || currentTab == HOME_ROUTE) return null
     return DeviceSwitchState(
-        devices = selectedKid.phones.map { DeviceChoice(it.childId, phoneLabel(it, selectedKid.phones), lines[it.childId].orEmpty()) },
+        devices = deviceChoices(selectedKid.phones, lines),
         selectedId = currentChildId,
         onSelect = { id -> if (id != currentChildId) switchTab("$currentTab/$id") },
     )

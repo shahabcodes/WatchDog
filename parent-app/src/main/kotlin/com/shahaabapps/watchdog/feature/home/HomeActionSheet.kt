@@ -47,6 +47,12 @@ internal fun HomeActionSheet(
                     Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
                 }
             },
+            onOpenAtBedtime = { keys, only ->
+                onDismiss()
+                viewModel.openAtBedtime(keys, only) { ok ->
+                    Toast.makeText(context, bedtimeHourText(ok, keys, kids), Toast.LENGTH_SHORT).show()
+                }
+            },
         )
         HomeSheet.CLOSE -> CloseAppsSheet(
             kids = kids,
@@ -62,6 +68,12 @@ internal fun HomeActionSheet(
                         else -> str(R.string.p_apps_are_open_again)
                     }
                     Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onOpenAtBedtime = { keys ->
+                onDismiss()
+                viewModel.openAtBedtime(keys, emptySet()) { ok ->
+                    Toast.makeText(context, bedtimeHourText(ok, keys, kids), Toast.LENGTH_SHORT).show()
                 }
             },
         )
@@ -86,5 +98,15 @@ internal fun HomeActionSheet(
             },
         )
         HomeSheet.NONE -> Unit
+    }
+}
+
+/** What is said after "one more hour" at bedtime: "Leo's apps are open for one more hour", or that it did not go. */
+internal fun bedtimeHourText(ok: Boolean, keys: Set<String>, kids: List<HomeKid>): String {
+    val name = kids.singleOrNull { it.key in keys }?.name
+    return when {
+        !ok -> str(R.string.p_that_didnt_go_through_try_again)
+        name != null -> str(R.string.ph2_x_s_apps_are_open_for_one_more_hour, name)
+        else -> str(R.string.ph2_apps_are_open_for_one_more_hour)
     }
 }

@@ -191,8 +191,8 @@ fun HomeScreen(
                 Box(Modifier.tourTarget("fam.notice")) { HomeNotice(kids, live, actions) }
                 Box(Modifier.tourTarget("fam.actions")) {
                     QuickActions(
-                        // With every child's apps closed, the third action opens them again.
-                        allClosed = kids.all { closedDevice(live[it.key]) != null },
+                        // With every child's apps closed, or every child in bedtime, the third action opens them.
+                        allClosed = kids.all { closedDevice(live[it.key]) != null || asleepPhones(live[it.key]).isNotEmpty() },
                         onGive = { sheet = HomeSheet.GIVE },
                         onClose = { sheet = HomeSheet.CLOSE },
                         onRing = { sheet = HomeSheet.RING },

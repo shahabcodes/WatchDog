@@ -1821,4 +1821,17 @@
     <string name="ph_hours_help_bars">Under Half hours, slide over the bars to open or close half hours. The app works only in open hours.</string>
     <string name="ph_hours_help_custom">Under Custom, set the exact minutes of each time and choose its days.</string>
     <string name="ph_hours_help_midnight">A time can cross midnight. The hours after midnight belong to the day it started on.</string>
+    <string name="pd2_starting_with_the_phone">Starting with the phone</string>
+    <string name="pd2_off_may_not_start_after_restart">Off. After a restart, Okiddo Kids may not work until it is opened.</string>
+    <string name="pd2_phone">Phone</string>
+    <string name="pd2_tablet">Tablet</string>
+    <string name="ph2_open_the_apps_for_one_more_hour">Open the apps for one more hour</string>
+    <string name="ph2_it_is_bedtime_they_open_for_one_more_hour">It is bedtime. They open for one more hour.</string>
+    <string name="ph2_x_s_apps_are_open_for_one_more_hour">%1$s\'s apps are open for one more hour</string>
+    <string name="ph2_apps_are_open_for_one_more_hour">Apps are open for one more hour</string>
+    <string name="ph2_got_x_more_minutes_at_bedtime">got %1$s more minutes at bedtime</string>
+    <string name="ph2_minus_15_min">− 15 min</string>
+    <string name="ph2_take_15_minutes_off_x">Take 15 minutes off %1$s</string>
+    <string name="ph2_x_has_x_minutes_less_of_x">%1$s has %2$s minutes less of %3$s</string>
+    <string name="ph2_x_has_no_extra_time_of_x">%1$s has no extra time of %2$s to take back</string>
 </resources>

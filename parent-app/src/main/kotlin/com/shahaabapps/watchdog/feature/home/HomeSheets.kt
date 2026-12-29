@@ -48,6 +48,7 @@ import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.OkSheet
+import com.shahaabapps.core.ui.components.OkSmallButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -210,7 +211,9 @@ internal fun closedDevice(live: HomeLive?): FocusNow? =
 /**
  * Close all apps: who, for how long, and one button that says what it will do.
  * It always covers every device of a child. While a child's apps are closed on
- * any device the sheet offers to open them again instead.
+ * any device the sheet offers to open them again instead. While a child is in
+ * bedtime it offers one more hour ([onOpenAtBedtime]), with closing one tap
+ * under it; once that hour is given it offers closing again.
  */
 @Composable
 internal fun CloseAppsSheet(
@@ -219,6 +222,7 @@ internal fun CloseAppsSheet(
     onDismiss: () -> Unit,
     onClose: (keys: Set<String>, untilMillis: Long) -> Unit,
     first: String? = null,
+    onOpenAtBedtime: ((keys: Set<String>) -> Unit)? = null,
 ) {
     var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(firstKey(kids, first))) }
     var several by rememberSaveable { mutableStateOf(false) }
@@ -226,8 +230,13 @@ internal fun CloseAppsSheet(
     val name = whoLabel(chosen, kids)
     val kid = only(chosen, kids)
     val closed = kid?.let { closedDevice(live[it.key]) }
+    // Closing stays within reach at bedtime: one tap under the button brings the choices back.
+    var closing by rememberSaveable { mutableStateOf(false) }
+    // Bedtime, with no "Close apps" on and no hour given yet: the sheet opens them for one more hour.
+    val inBed = closed == null && onOpenAtBedtime != null && kid != null && asleepPhones(live[kid.key]).isNotEmpty()
+    val asleep = inBed && !closing
     val devices = kids.filter { it.key in chosen }.maxOfOrNull { it.phones.size } ?: 1
-    OkSheet(str(if (closed != null) R.string.py_open_the_apps_again else R.string.p_close_all_apps), onDismiss) {
+    OkSheet(str(if (closed != null || asleep) R.string.py_open_the_apps_again else R.string.p_close_all_apps), onDismiss) {
         val gap = sheetGap(kids.size)
         if (kids.size > 1) {
             // "Everyone" chooses them all at once, so it also ends choosing one by one.
@@ -238,6 +247,11 @@ internal fun CloseAppsSheet(
         if (closed != null) {
             SheetNote(str(R.string.py_they_are_closed_until_x, clock(closed.untilMinute)), gap)
             OkButton(str(R.string.p_open_x_apps, whose(name)), icon = OkIcons.Sun, onClick = { onClose(chosen, 0L) })
+        } else if (asleep) {
+            SheetNote(str(R.string.ph2_it_is_bedtime_they_open_for_one_more_hour), gap)
+            OkButton(str(R.string.p_open_x_apps, whose(name)), icon = OkIcons.Sun, onClick = { onOpenAtBedtime?.invoke(chosen) })
+            Spacer(Modifier.height(9.dp))
+            OkSmallButton(str(R.string.p_close_all_apps), onClick = { closing = true }, modifier = Modifier.fillMaxWidth())
         } else {
             SheetLabel(str(R.string.p_for_how_long), kids.size)
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -323,6 +337,7 @@ internal fun giveChoices(kids: List<HomeKid>, live: Map<String, HomeLive>, devic
  * offered: more time means nothing for an app that is closed or has no limit.
  * For several children at once every app with a limit gets it. A child with no
  * limit is told so, with the way to set one ([onSetLimit], by their phone).
+ * For one child who is in bedtime it also offers every app for one more hour.
  */
 @Composable
 internal fun GiveTimeSheet(
@@ -332,6 +347,7 @@ internal fun GiveTimeSheet(
     onGive: (keys: Set<String>, only: Set<String>, apps: List<TimedApp>, minutes: Int) -> Unit,
     onSetLimit: (phoneId: String) -> Unit = {},
     first: String? = null,
+    onOpenAtBedtime: ((keys: Set<String>, only: Set<String>) -> Unit)? = null,
 ) {
     var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(firstKey(kids, first))) }
     var several by rememberSaveable { mutableStateOf(false) }
@@ -347,6 +363,9 @@ internal fun GiveTimeSheet(
         kid == null || picked == EVERY_APP -> apps
         else -> listOf(apps.firstOrNull { it.packageName == picked } ?: apps.first())
     }
+    // In bedtime on the device(s) chosen: the sheet also offers every app for one more hour.
+    val asleep = kid != null && asleepPhones(live[kid.key]).any { phone == null || it == phone.id }
+    val bedtimeHour: (() -> Unit)? = onOpenAtBedtime?.takeIf { asleep }?.let { open -> { open(chosen, setOfNotNull(phone?.id)) } }
     OkSheet(str(R.string.p_give_more_time), onDismiss) {
         val gap = sheetGap(kids.size)
         if (kids.size > 1) {
@@ -366,6 +385,7 @@ internal fun GiveTimeSheet(
             // Nothing to add to: the way to the child's Apps, where a limit is set.
             SheetNote(str(R.string.py_x_has_no_time_limits, name), gap)
             OkButton(str(R.string.py_set_a_time_limit), onClick = { onSetLimit(phone?.id ?: kid.phoneId) })
+            BedtimeHour(bedtimeHour, gap)
             return@OkSheet
         }
         SheetLabel(str(R.string.p_how_long), kids.size)
@@ -393,7 +413,17 @@ internal fun GiveTimeSheet(
             enabled = given.isNotEmpty(),
             onClick = { onGive(chosen, setOfNotNull(phone?.id), given, minutes) },
         )
+        BedtimeHour(bedtimeHour, gap)
     }
+}
+
+/** At bedtime, under Give time's own button: "Open the apps for one more hour". Nothing when [onOpen] is null. */
+@Composable
+private fun BedtimeHour(onOpen: (() -> Unit)?, gap: Dp) {
+    if (onOpen == null) return
+    Spacer(Modifier.height(gap))
+    SheetNote(str(R.string.ph2_it_is_bedtime_they_open_for_one_more_hour), 9.dp)
+    OkSmallButton(str(R.string.ph2_open_the_apps_for_one_more_hour), onOpen, Modifier.fillMaxWidth())
 }
 
 /** The apps to give time for, up to three to a full row, then "Every app" when there is more than one. */

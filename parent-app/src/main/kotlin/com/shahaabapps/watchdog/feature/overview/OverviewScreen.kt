@@ -48,6 +48,7 @@ import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
 import com.shahaabapps.watchdog.feature.home.CloseAppsSheet
+import com.shahaabapps.watchdog.feature.home.DeviceLive
 import com.shahaabapps.watchdog.feature.home.HomeKid
 import com.shahaabapps.watchdog.feature.home.HomeLive
 import com.shahaabapps.watchdog.feature.home.HomePhone
@@ -132,6 +133,7 @@ fun OverviewScreen(
     var showCharacterSheet by remember { mutableStateOf(false) }
     val summaryVm: ChildSummaryViewModel = hiltViewModel()
     val summary by summaryVm.summary.collectAsStateWithLifecycle()
+    val grants by summaryVm.grants.collectAsStateWithLifecycle()
     var showCloseSheet by remember { mutableStateOf(false) }
     val context = LocalContext.current
     fun say(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
@@ -207,6 +209,7 @@ fun OverviewScreen(
                     ChildSummarySheet(
                         childName = childName,
                         summary = summary,
+                        grants = grants,
                         placesCount = state.placesCount,
                         bedtime = focus?.bedtime?.let { if (it.enabled) clock(it.startMinute) else str(R.string.p_off) },
                         weekMinutes = weekMinutes.takeIf { it.isNotEmpty() }?.sum(),
@@ -230,6 +233,23 @@ fun OverviewScreen(
                             // Bedtime is a page of its own; the old sheet only opens for the walk-through's steps.
                             openBedtime = shellNav.openBedtime,
                             openWeek = { scope.launch { listState.scrollToKey("week") } },
+                            shorten = { app ->
+                                summaryVm.shorten(app) { taken ->
+                                    say(
+                                        when {
+                                            taken == null -> str(R.string.p_that_didnt_go_through_try_again)
+                                            taken > 0 -> str(R.string.ph2_x_has_x_minutes_less_of_x, childName, taken, app.label)
+                                            else -> str(R.string.ph2_x_has_no_extra_time_of_x, childName, app.label)
+                                        },
+                                    )
+                                }
+                            },
+                            openAtBedtime = {
+                                summaryVm.openAtBedtime { ok ->
+                                    val done = str(R.string.ph2_x_s_apps_are_open_for_one_more_hour, childName)
+                                    say(if (ok) done else str(R.string.p_that_didnt_go_through_try_again))
+                                }
+                            },
                         ),
                         // Rises over the foot of the cover without leaving a gap below itself.
                         modifier = Modifier.layout { measurable, constraints ->
@@ -375,7 +395,21 @@ fun OverviewScreen(
         val key = kidKeyOf(selectedId)
         CloseAppsSheet(
             kids = listOf(HomeKid(key, childName, selectedId, phonesOf(selectedId).map { HomePhone(it, "") })),
-            live = mapOf(key to HomeLive(focus = summary?.focus)),
+            // Bedtime is this device's: "one more hour" goes to it alone, and only once it is known not to be given yet.
+            live = mapOf(
+                key to HomeLive(
+                    focus = summary?.focus,
+                    devices = listOf(DeviceLive(selectedId, "", focus = summary?.focus)),
+                    stayUp = grants?.let { if (it.stayUp) setOf(selectedId) else emptySet() },
+                ),
+            ),
+            onOpenAtBedtime = {
+                showCloseSheet = false
+                summaryVm.openAtBedtime { ok ->
+                    val done = str(R.string.ph2_x_s_apps_are_open_for_one_more_hour, childName)
+                    say(if (ok) done else str(R.string.p_that_didnt_go_through_try_again))
+                }
+            },
             onDismiss = { showCloseSheet = false },
             onClose = { _, until ->
                 showCloseSheet = false

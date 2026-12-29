@@ -76,4 +76,48 @@ class GiveTimeTest {
         assertEquals(FocusNow(FocusKind.CLOSED, 21 * 60), closed)
         assertNull(focusNow(FocusSettings(closedUntilMillis = until), "UTC", now.plusHours(1)))
     }
+
+    private val bedtime = FocusNow(FocusKind.BEDTIME, 7 * 60)
+    private fun asleepOn(vararg phones: DeviceLive, stayUp: Set<String>? = emptySet()) =
+        homeLive("p1", phones.toList(), emptyList(), emptyList(), stayUp)
+
+    @Test
+    fun oneMoreHourIsOfferedOnlyForDevicesInBedtime() {
+        val inBed = DeviceLive("p1", "Phone", focus = bedtime)
+        val awake = DeviceLive("p2", "Tablet")
+        val atSchool = DeviceLive("p3", "Laptop", focus = FocusNow(FocusKind.SCHOOL, 15 * 60))
+        assertEquals(listOf("p1"), asleepPhones(asleepOn(inBed, awake, atSchool)))
+        assertEquals(emptyList<String>(), asleepPhones(asleepOn(awake, atSchool)))
+        // "Close apps" is not lifted by a bedtime hour, so it is not offered for a closed device.
+        val closed = DeviceLive("p1", "Phone", focus = FocusNow(FocusKind.CLOSED, 21 * 60))
+        assertEquals(emptyList<String>(), asleepPhones(asleepOn(closed)))
+    }
+
+    @Test
+    fun oneMoreHourIsNotOfferedBeforeItIsKnown_norTwice() {
+        val inBed = DeviceLive("p1", "Phone", focus = bedtime)
+        // The child's asks have not been read: nothing is offered yet.
+        assertEquals(emptyList<String>(), asleepPhones(asleepOn(inBed, stayUp = null)))
+        assertEquals(emptyList<String>(), asleepPhones(null))
+        // Already open for a while: the sheet goes back to offering to close them.
+        assertEquals(emptyList<String>(), asleepPhones(asleepOn(inBed, stayUp = setOf("p1"))))
+        // Opened on the tablet only: the phone can still get its hour.
+        assertEquals(listOf("p1"), asleepPhones(asleepOn(inBed, stayUp = setOf("p2"))))
+    }
+
+    @Test
+    fun aBedtimeHourIsSaidInItsOwnWords() {
+        val given = TimeRequest(
+            kind = RequestKind.EXTEND_BEDTIME, minutes = 60,
+            status = RequestStatus.APPROVED, createdAtMillis = 5, respondedAtMillis = 5,
+        )
+        assertEquals("got 60 more minutes at bedtime", askSentence(given))
+        assertEquals("asked to stay up 60 more minutes", askSentence(given.copy(respondedAtMillis = 9)))
+        val kids = listOf("leo" to "Leo", "emma" to "Emma").map { (key, name) ->
+            HomeKid(key, name, "p-$key", listOf(HomePhone("p-$key", "")))
+        }
+        assertEquals("Leo's apps are open for one more hour", bedtimeHourText(true, setOf("leo"), kids))
+        assertEquals("Apps are open for one more hour", bedtimeHourText(true, setOf("leo", "emma"), kids))
+        assertEquals("That didn't go through. Try again.", bedtimeHourText(false, setOf("leo"), kids))
+    }
 }

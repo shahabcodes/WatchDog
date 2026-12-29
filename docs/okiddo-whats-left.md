@@ -249,3 +249,11 @@ Left as they are: Setup's "Why" buttons and order (they do something). "Supervis
 - The launcher card: the manifest.
 - Closed-screen items in the enforcement folder, one by one, only those that weaken nothing.
 - Not built until the supervisor approves it through the release approval: "Enter the PIN" on the locked-settings cover.
+
+### Round three, phase 2: built so far
+
+- "Starting with the phone" on a device's page, and phone / tablet on the device chips. The child's phone reports two more facts (will Android start Okiddo Kids after a restart; phone or tablet). Nothing enforced reads them. Seen on the test phone. Supervised files: `core/model/.../ChildLink.kt`, `core/firebase/.../child/ChildDeviceStatus.kt`, `ChildDocumentReader.kt`.
+- "Open the apps for one more hour" at bedtime (Give time, Close apps, a child's page) and Home's "Open apps" when every child is closed. A parent may now create an already-approved "stay up" for at most 60 minutes; before, a parent could only answer one the child asked for. As with any approved "stay up", school time and quiet times starting inside that hour are lifted too; "Close apps" is not. The child's account cannot create it. Supervised file: `firebase/firestore.rules` (not deployed). Not seen on a phone.
+- "- 15 min" on a child's page: takes 15 minutes off extra time an app has running. It can only shorten. No rules change was needed. It is not a minus on the day's allowance. Not seen on a phone.
+
+Still different: the cards keep saying "Bedtime" during a given hour; the device kind is not yet used on Family's device row, Home's per-device icons or in phrases such as "Ring the tablet".

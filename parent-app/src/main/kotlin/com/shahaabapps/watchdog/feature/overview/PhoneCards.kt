@@ -281,6 +281,7 @@ internal fun PermissionsCard(
             permKey = "admin",
             onRequest = onRequest,
         )
+        bootRow(perms.startsOnBoot)?.let { BootStartRow(it) }
         if (showStorage) {
             PermRow(
                 str(R.string.p_install_control_file_access),
@@ -289,6 +290,34 @@ internal fun PermissionsCard(
                 "storage",
                 onRequest,
             )
+        }
+    }
+}
+
+/** The "Starting with the phone" row: whether it is on, and what its being off costs ("" while on). */
+internal data class BootRow(val on: Boolean, val detail: String)
+
+/** The row for what the phone said about starting after a restart; null (no row) when it has not said. */
+internal fun bootRow(startsOnBoot: Boolean?): BootRow? =
+    startsOnBoot?.let { on -> BootRow(on, if (on) "" else str(R.string.pd2_off_may_not_start_after_restart)) }
+
+/** "Starting with the phone": a dot and, while off, what that costs. Nothing to ask the child for, so no button. */
+@Composable
+private fun BootStartRow(row: BootRow) {
+    Column {
+        RowLine()
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(vertical = 10.dp),
+        ) {
+            Led(if (row.on) LED_ON else AppTheme.colors.strongLine, if (row.on) str(R.string.p_on) else str(R.string.p_off))
+            Column(Modifier.weight(1f)) {
+                Text(str(R.string.pd2_starting_with_the_phone), style = ROW_TITLE, color = MaterialTheme.colorScheme.onSurface)
+                if (row.detail.isNotEmpty()) {
+                    Text(row.detail, style = ROW_DETAIL, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
         }
     }
 }

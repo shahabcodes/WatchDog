@@ -1819,4 +1819,17 @@
     <string name="ph_hours_help_bars">في «أنصاف الساعات»، اسحب فوق الأعمدة لتفتح أنصاف الساعات أو تغلقها. يعمل التطبيق في الأوقات المفتوحة فقط.</string>
     <string name="ph_hours_help_custom">في «مخصص»، حدّد دقائق كل وقت بدقة واختر أيامه.</string>
     <string name="ph_hours_help_midnight">يمكن أن يمتد الوقت إلى ما بعد منتصف الليل. الساعات بعد منتصف الليل تتبع اليوم الذي بدأ فيه.</string>
+    <string name="pd2_starting_with_the_phone">البدء مع تشغيل الهاتف</string>
+    <string name="pd2_off_may_not_start_after_restart">متوقف. بعد إعادة التشغيل، قد لا يعمل Okiddo Kids حتى يُفتح.</string>
+    <string name="pd2_phone">الهاتف</string>
+    <string name="pd2_tablet">التابلت</string>
+    <string name="ph2_open_the_apps_for_one_more_hour">افتح التطبيقات ساعة إضافية</string>
+    <string name="ph2_it_is_bedtime_they_open_for_one_more_hour">حان وقت النوم. ستُفتح التطبيقات ساعة إضافية.</string>
+    <string name="ph2_x_s_apps_are_open_for_one_more_hour">تطبيقات %1$s مفتوحة ساعة إضافية</string>
+    <string name="ph2_apps_are_open_for_one_more_hour">التطبيقات مفتوحة ساعة إضافية</string>
+    <string name="ph2_got_x_more_minutes_at_bedtime">حصل على %1$s دقيقة إضافية وقت النوم</string>
+    <string name="ph2_minus_15_min">− 15 دقيقة</string>
+    <string name="ph2_take_15_minutes_off_x">اخصم 15 دقيقة من %1$s</string>
+    <string name="ph2_x_has_x_minutes_less_of_x">نقص وقت %1$s على %3$s بمقدار %2$s دقيقة</string>
+    <string name="ph2_x_has_no_extra_time_of_x">ليس لدى %1$s وقت إضافي على %2$s لخصمه</string>
 </resources>

@@ -34,8 +34,11 @@ import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.usage.ChildDay
 import com.shahaabapps.core.firebase.usage.UsageRepository
+import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.icons.Tablet
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -55,8 +58,32 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** One device in the switch: its own name ("Pixel 7a") and the time left on it today ("1h 45m left"), "" until known. */
-data class DeviceChoice(val id: String, val label: String, val line: String)
+/**
+ * One device in the switch: what it is called ("Phone", "Tablet", or its own name, "Pixel 7a"), the time left on
+ * it today ("1h 45m left"), "" until known, and what it is, null when the device has not said.
+ */
+data class DeviceChoice(val id: String, val label: String, val line: String, val kind: DeviceKind? = null)
+
+/**
+ * The switch's devices for [phones], in their order. A child with one phone and one tablet sees "Phone" and
+ * "Tablet"; when a device has not said what it is, or two are the same kind, each goes by its own name so
+ * they can be told apart. [lines] is the time left by device id.
+ */
+internal fun deviceChoices(phones: List<ChildAccount>, lines: Map<String, String>): List<DeviceChoice> {
+    val kinds = phones.map { it.device.permissions?.deviceKind }
+    val kindNamesAll = kinds.none { it == null } && kinds.distinct().size == kinds.size
+    return phones.mapIndexed { i, phone ->
+        val kind = kinds[i]
+        val label = if (kindNamesAll && kind != null) deviceKindName(kind) else phoneLabel(phone, phones)
+        DeviceChoice(phone.childId, label, lines[phone.childId].orEmpty(), kind)
+    }
+}
+
+/** "Phone" or "Tablet". */
+internal fun deviceKindName(kind: DeviceKind): String = when (kind) {
+    DeviceKind.PHONE -> str(R.string.pd2_phone)
+    DeviceKind.TABLET -> str(R.string.pd2_tablet)
+}
 
 /** The devices of the child a page is about, the one it shows, and how to show another. */
 class DeviceSwitchState(val devices: List<DeviceChoice>, val selectedId: String, val onSelect: (String) -> Unit)
@@ -108,7 +135,7 @@ fun DeviceSwitch(modifier: Modifier = Modifier) {
                     .padding(horizontal = 12.dp, vertical = 7.dp),
             ) {
                 Icon(
-                    OkIcons.Phone,
+                    if (device.kind == DeviceKind.TABLET) OkIcons.Tablet else OkIcons.Phone,
                     contentDescription = null,
                     tint = if (selected) MaterialTheme.colorScheme.onSurface else AppTheme.colors.secondaryLabel,
                     modifier = Modifier.size(26.dp),

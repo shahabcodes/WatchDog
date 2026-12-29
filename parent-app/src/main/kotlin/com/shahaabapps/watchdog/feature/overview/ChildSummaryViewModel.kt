@@ -7,6 +7,8 @@ import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.firebase.focus.FocusRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
+import com.shahaabapps.core.firebase.request.shortenable
+import com.shahaabapps.core.firebase.request.stayUpUntil
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
 import com.shahaabapps.core.firebase.usage.ChildDay
@@ -36,6 +38,9 @@ internal data class ChildSummary(
     val leftMinutes: Int,
     val focus: FocusNow?,
 )
+
+/** What the child's approved asks give right now: the apps with extra time running, and whether bedtime was opened. */
+internal data class GrantsNow(val shortenable: Set<String>, val stayUp: Boolean)
 
 /** Works out a child's time left today. Null until their rules and today's use have arrived. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -79,6 +84,25 @@ internal class ChildSummaryViewModel @Inject constructor(
         ChildSummary(apps = apps, leftMinutes = apps.sumOf { it.leftMinutes }, focus = focusNow)
     }.map<ChildSummary, ChildSummary?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), null)
+
+    /** What "- 15 min" and "one more hour" go by. Null until the child's asks were read, so neither shows early. */
+    val grants: StateFlow<GrantsNow?> = combine(requestRepository.observe(childId), tickerFlow(MINUTE_MS)) { list, _ ->
+        val now = System.currentTimeMillis()
+        GrantsNow(shortenable(list, now), stayUpUntil(list, now) > 0L)
+    }.map<GrantsNow, GrantsNow?> { it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), null)
+
+    /** Takes 15 minutes off the extra time [app] has running. [onDone] hears the minutes taken, or null when it failed. */
+    fun shorten(app: LimitedApp, onDone: (Int?) -> Unit) {
+        viewModelScope.launch {
+            onDone((requestRepository.shorten(childId, app.packageName) as? AppResult.Success)?.data)
+        }
+    }
+
+    /** Opens the apps on this device for one more hour at bedtime. [onDone] hears whether it went through. */
+    fun openAtBedtime(onDone: (Boolean) -> Unit) {
+        viewModelScope.launch { onDone(requestRepository.openAtBedtime(childId) is AppResult.Success) }
+    }
 
     /** More time today for one app, without being asked. [onDone] hears whether it went through. */
     fun give(app: LimitedApp, minutes: Int, onDone: (Boolean) -> Unit) {

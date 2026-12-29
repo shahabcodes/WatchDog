@@ -14,6 +14,7 @@ import com.shahaabapps.core.firebase.profile.ProfileRepository
 import com.shahaabapps.core.firebase.protection.ProtectionRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.firebase.request.givenByParent
+import com.shahaabapps.core.firebase.request.stayUpUntil
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.screenshot.ScreenshotRepository
 import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
@@ -116,6 +117,8 @@ internal data class HomeLive(
     val today: List<HomeEvent> = emptyList(),
     /** Every device of the child, in the family's order. The fields above are the shown device's. */
     val devices: List<DeviceLive> = emptyList(),
+    /** The devices a parent has opened through bedtime for now; null until their asks were read. */
+    val stayUp: Set<String>? = null,
 ) {
     fun device(phoneId: String): DeviceLive? = devices.firstOrNull { it.phoneId == phoneId }
 }
@@ -185,7 +188,7 @@ class HomeViewModel @Inject constructor(
     private fun liveOf(kid: HomeKidIds): Flow<HomeLive> {
         val devices = combine(kid.phones.map(::deviceOf)) { it.toList() }
         val happened = combine(placeEventsOf(kid), attemptEventsOf(kid)) { places, attempts -> places + attempts }
-        return combine(devices, requestsOf(kid), happened) { all, requests, places ->
+        return combine(devices, requestsOf(kid), happened, stayUpOf(kid)) { all, requests, places, stayUp ->
             val answered = requests.filter { it.status != RequestStatus.PENDING && it.respondedAtMillis > 0 }.map { r ->
                 HomeEvent(
                     atMillis = r.respondedAtMillis,
@@ -204,6 +207,7 @@ class HomeViewModel @Inject constructor(
                 devices = all,
                 asks = requests.filter { it.status == RequestStatus.PENDING },
                 today = (answered + places).filter { it.atMillis >= startOfToday() }.sortedByDescending { it.atMillis }.take(TODAY_ROWS),
+                stayUp = stayUp,
             )
         }.distinctUntilChanged()
     }
@@ -248,6 +252,16 @@ class HomeViewModel @Inject constructor(
                 requestRepository.observe(phone).map { list -> list.map { it.copy(childId = phone) } }.onStart { emit(emptyList()) }
             },
         ) { perPhone -> perPhone.flatMap { it }.sortedByDescending { it.createdAtMillis } }
+
+    /** The devices whose bedtime a parent has opened for now; null until every device's asks were read. */
+    private fun stayUpOf(kid: HomeKidIds): Flow<Set<String>?> =
+        combine(
+            kid.phoneIds.map { phone ->
+                combine(requestRepository.observe(phone), tickerFlow(MINUTE_MS)) { list, _ ->
+                    setOfNotNull(phone.takeIf { stayUpUntil(list, System.currentTimeMillis()) > 0L })
+                }.map<Set<String>, Set<String>?> { it }.onStart { emit(null) }
+            },
+        ) { perPhone -> if (perPhone.any { it == null }) null else perPhone.flatMap { it.orEmpty() }.toSet() }
 
     /** The saved places the child reached or left lately on any device, named from that device's saved places. */
     private fun placeEventsOf(kid: HomeKidIds): Flow<List<HomeEvent>> =
@@ -349,6 +363,22 @@ class HomeViewModel @Inject constructor(
     }
 
     /**
+     * Opens the apps for one more hour on the devices of [keys] that are in bedtime
+     * now (or only those of them in [only]), without being asked. A device that is
+     * not in bedtime gets nothing. [onDone] hears whether every one took it.
+     */
+    fun openAtBedtime(keys: Set<String>, only: Set<String>, onDone: (Boolean) -> Unit) {
+        val phones = kids.value.filter { it.key in keys }
+            .flatMap { asleepPhones(live.value[it.key]) }
+            .filter { only.isEmpty() || it in only }
+        Diag.info("home", "openAtBedtime phones=${phones.size}")
+        viewModelScope.launch {
+            val results = phones.map { requestRepository.openAtBedtime(it) }
+            onDone(phones.isNotEmpty() && results.all { it is AppResult.Success })
+        }
+    }
+
+    /**
      * Closes every app on every device of [keys] until [untilMillis], or opens
      * them again with 0. [onDone] hears whether every device took it.
      */
@@ -405,7 +435,13 @@ internal fun giftsFor(kids: List<HomeKidIds>, live: Map<String, HomeLive>, only:
  * A child's summary from their devices. The place, bedtime and time shown for
  * the child are those of the device opened for them ([shownId]), else the first.
  */
-internal fun homeLive(shownId: String, devices: List<DeviceLive>, asks: List<TimeRequest>, today: List<HomeEvent>): HomeLive {
+internal fun homeLive(
+    shownId: String,
+    devices: List<DeviceLive>,
+    asks: List<TimeRequest>,
+    today: List<HomeEvent>,
+    stayUp: Set<String>? = null,
+): HomeLive {
     val shown = devices.firstOrNull { it.phoneId == shownId } ?: devices.firstOrNull()
     return HomeLive(
         location = shown?.location,
@@ -422,7 +458,18 @@ internal fun homeLive(shownId: String, devices: List<DeviceLive>, asks: List<Tim
         asks = asks,
         today = today,
         devices = devices,
+        stayUp = stayUp,
     )
+}
+
+/**
+ * The devices of a child that "one more hour" opens: in bedtime now, and not
+ * already opened through it. None until both are known, and none while a parent's
+ * "Close apps" is on, which a bedtime hour does not lift.
+ */
+internal fun asleepPhones(live: HomeLive?): List<String> {
+    val opened = live?.stayUp ?: return emptyList()
+    return live.devices.filter { it.focus?.kind == FocusKind.BEDTIME && it.phoneId !in opened }.map { it.phoneId }
 }
 
 /** Whether any app has a daily limit, and the minutes left today across those that do. */

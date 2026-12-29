@@ -243,7 +243,7 @@ class GeofenceSyncService : Service() {
         val tempTenths = battery.tempTenths()
         scope.launch {
             runCatching { childRepository.heartbeat(childId, Build.MODEL, pct, charging, drainPerHour, tempTenths) }
-            runCatching { childRepository.updatePermissions(childId, perms) }
+            runCatching { childRepository.updatePermissions(childId, DeviceFacts.fill(this@GeofenceSyncService, perms)) }
             if (stats != null) runCatching { childRepository.updateBatteryStats(childId, stats) }
         }
         // Keep the location diagnostic fresh so the parent can tell the

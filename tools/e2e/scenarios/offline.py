@@ -11,7 +11,7 @@ from harness.runner import Context, test
 from harness.seed import seed_rule
 from harness.uitree import Sel
 
-BLOCKED = Sel(text_contains="is off for now")
+BLOCKED = Sel(text_regex=r" is closed$")
 
 
 def _network(ctx: Context, on: bool) -> None:

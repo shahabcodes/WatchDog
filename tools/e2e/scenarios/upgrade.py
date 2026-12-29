@@ -9,14 +9,16 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from harness.apps import expect_blocked, open_parent, open_shield, select_child, target_app
+from harness.apps import expect_blocked, open_parent, select_child, target_app
 from harness.config import CHILD_PACKAGE, PARENT_PACKAGE
 from harness.runner import Context, test
 from harness.seed import seed_rule
 from harness.uitree import Sel
 
 REPO = Path(__file__).resolve().parents[3]
-BLOCKED = Sel(text_contains="is off for now")
+# The block screen's title: "<app> is closed" on the current build, "<app> is off for now" on
+# builds from before the redesign (the older build this test starts from may be either).
+BLOCKED = Sel(text_regex=r" is (closed|off for now)$")
 
 
 def _apk(env: str, default: Path | None = None) -> Path | None:
@@ -51,11 +53,16 @@ def upgrade(ctx: Context) -> None:
 
     _install(child, old_child, downgrade=True)
     _install(parent, old_parent, downgrade=True)
-    open_shield(ctx)
+    # TODO(redesign): on the older build this used open_shield() and select_child(), which walked the
+    # bottom tabs. Those are gone, and the older build may have either the tabs or the Menu, so both
+    # apps are only opened here; the helpers are used on the current build, after the update.
+    child.launch(CHILD_PACKAGE)
+    child.wait_top(CHILD_PACKAGE, timeout=30)
     child.home()
     expect_blocked(ctx, pkg, BLOCKED)
     child.home()
-    select_child(ctx, ctx.cfg.child_name)
+    parent.launch(PARENT_PACKAGE)
+    parent.wait_top(PARENT_PACKAGE, timeout=30)
 
     _install(child, new_child)
     _install(parent, new_parent)

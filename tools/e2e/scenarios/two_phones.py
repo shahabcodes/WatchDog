@@ -10,16 +10,16 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from harness.adb import Adb
-from harness.apps import expect_blocked, expect_opens, target_app
+from harness.apps import expect_blocked, expect_opens, open_child_page, open_parent, parent_tab, target_app
 from harness.device import Device
 from harness.paths import ChildPaths
 from harness.runner import Context, test
 from harness.seed import keep_doc
 from harness.uitree import Sel
 from harness.waits import wait_until
-from scenarios.one_rule import _keep_rule, _open_app_rule
+from scenarios.one_rule import _keep_rule, _open_app_rule, _tile
 
-BLOCKED = Sel(text_contains="is off for now")
+BLOCKED = Sel(text_regex=r" is closed$")
 
 
 def _second_phone(ctx: Context) -> tuple[Device, ChildPaths]:
@@ -68,9 +68,12 @@ def shared_rule(ctx: Context) -> None:
         phone.child.home()
 
     dev = _open_app_rule(ctx, label)
-    # The Access row's choice saves as it's tapped; the sentence above it then says so.
-    dev.tap(dev.scroll_to(Sel(text="Blocked"), max_swipes=8))
-    dev.wait_for(Sel(text_contains="is blocked."), timeout=20)
+    # The "Open" switch (it was the Access row's "Blocked" choice) saves as it's tapped; the line
+    # under it then says so (W/feature/usage/OpenCard.kt, RuleSentence.kt).
+    switch = _tile(dev, "Open")
+    assert switch.checked, f"{label} isn't open in the parent's rule before the test closes it\n{dev.describe_screen()}"
+    dev.tap(switch)
+    dev.wait_for(Sel(text_contains="is closed. It can't be opened at all."), timeout=20)
     dev.back()
     for phone in both:
         expect_blocked(phone, pkg, BLOCKED, timeout=60)
@@ -99,10 +102,8 @@ def one_child(ctx: Context) -> None:
         ctx.cleanup(f"separate {path}", lambda p=path: ctx.fs.delete_field(p, "kid"))
         ctx.fs.patch(path, {"kid": kid})
 
-    dev = ctx.parent
-    dev.launch("com.shahaabapps.watchdog")
-    dev.tap(Sel(any_text="Menu"), timeout=ctx.t(20))
-    dev.tap(Sel(text="Family"))
+    open_parent(ctx)
+    dev = parent_tab(ctx, "Family")  # Menu -> Family (W/ui/shell/ManageChildrenScreen.kt, FamilyParts.kt)
     dev.wait_for(Sel(text="2 devices"), timeout=ctx.t(30))
     assert len(dev.find_all(Sel(text=ctx.cfg.child_name))) == 1, f"one card for the child\n{dev.describe_screen()}"
     dev.tap(Sel(text=ctx.cfg.child_name))
@@ -110,7 +111,6 @@ def one_child(ctx: Context) -> None:
     dev.wait_for(Sel(text="Add another device"))
     dev.wait_for(Sel(text="Each device counts its own time"))
     dev.back()
-    dev.back()
     # Home: the child's card opens their page, which has the switch between the two devices.
-    dev.tap(Sel(desc_contains=ctx.cfg.child_name), timeout=ctx.t(20))
+    open_child_page(ctx, ctx.cfg.child_name)
     dev.wait_for(Sel(desc="Which device"), timeout=ctx.t(20))

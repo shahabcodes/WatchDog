@@ -6,7 +6,7 @@ W/billing/SubscriptionDebug reads.
 """
 from __future__ import annotations
 
-from harness.apps import open_parent
+from harness.apps import HOME_MARKERS, MENU_PILL, open_parent
 from harness.config import PARENT_PACKAGE
 from harness.runner import Context, test
 from harness.uitree import Sel
@@ -17,7 +17,7 @@ SETTING = "watchdog_debug_subscription"
 
 @test("subscription_locks_and_unlocks", needs=("parent",))
 def lock_and_unlock(ctx: Context) -> None:
-    """No subscription: the subscribe screen replaces the tabs. Active again: the tabs are back."""
+    """No subscription: the subscribe screen replaces Home and its Menu. Active again: Home is back."""
     dev = ctx.parent
     ctx.cleanup("clear the subscription setting", lambda: dev.adb.shell(f"settings delete global {SETTING}"))
     dev.adb.shell(f"settings put global {SETTING} none")
@@ -32,7 +32,9 @@ def lock_and_unlock(ctx: Context) -> None:
     dev.wait_for(Sel(text_contains="Okiddo Kids keeps applying the rules"))
     for label in ("Restore purchase", "Manage in Google Play", "Sign out", "Delete account"):
         dev.wait_for(dev.scroll_to(Sel(text=label)) and Sel(text=label))
-    assert not dev.find_all(Sel(any_text="Dashboard")), "the tabs are reachable without a subscription"
+    # (It checked for the "Dashboard" tab: the way into the app is the "Menu" pill and Home's tiles now.)
+    for way_in in (MENU_PILL, *HOME_MARKERS):
+        assert not dev.find_all(way_in), f"the app is reachable without a subscription: {way_in} is on screen"
 
     # Leave it unlocked: the last answer is remembered when Play doesn't reply.
     dev.adb.shell(f"settings put global {SETTING} active")

@@ -1,4 +1,4 @@
-"""Location: publishing, the parent's map, places (geofences), Ring and Locate.
+"""Location: publishing, the parent's map, places (geofences), Ring and refresh.
 
 Child: S/location/GeofenceSyncService.kt, RingActivity.kt. Parent: W/feature/geofence/*,
 W/feature/overview/QuickActions.kt + OverviewItems.kt (Ring sheet).
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import time
 
-from harness.apps import open_bell, open_parent, parent_tab, select_child
+from harness.apps import open_bell, open_child_page, parent_tab, select_child
 from harness.runner import Context, test
 from harness.seed import delete_new_docs, new_docs, seed_place
 from harness.uitree import Sel
@@ -57,30 +57,33 @@ def published(ctx: Context) -> None:
 
 @test("refresh_reaches_child_locate_opens_map")
 def locate(ctx: Context) -> None:
-    """Dashboard "Refresh" sends commands/location and the child answers with a fix; "Locate" opens the Map.
+    """Refreshing the child's page sends commands/location and the child answers with a fix; "Places" opens the Map.
 
-    W/feature/overview/OverviewScreen.kt: Refresh -> OverviewViewModel.refresh ->
-    requestLocation; Locate only jumps to the Map tab (the App guide says so).
+    W/feature/overview/OverviewScreen.kt: pull to refresh -> OverviewViewModel.refresh ->
+    requestLocation; the "Places" tile only jumps to the Map.
     """
-    select_child(ctx, ctx.cfg.child_name)
     nonce_before = int((ctx.fs.get(ctx.paths.locate_command) or {}).get("nonce", 0))
     fix_before = _fix_time(ctx)
     geo_fix(ctx, *AWAY)
-    dev = open_parent(ctx)
-    dev.tap(dev.scroll_to(Sel(text="Refresh")))
+    dev = open_child_page(ctx, ctx.cfg.child_name)
+    # TODO(redesign): the "Refresh" button no longer exists. The child's page refreshes when it is
+    # pulled down (PullToRefreshBox in OverviewScreen.kt), so the step pulls the page down instead.
+    # Not yet run on a phone: check that this swipe is long enough to count as a pull.
+    dev.swipe(up=False)
     wait_until(lambda: int((ctx.fs.get(ctx.paths.locate_command) or {}).get("nonce", 0)) > nonce_before,
-               ctx.t(20), 1.0, "Refresh to write commands/location")
+               ctx.t(20), 1.0, "the refresh to write commands/location")
     wait_until(lambda: _fix_time(ctx) > fix_before, ctx.t(60), 1.0, "a new live/location fix")
-    dev.tap(Sel(text="Locate"))
+    # TODO(redesign): the "Locate" button no longer exists. The "Places" tile on the child's page
+    # (ChildCover.kt) is what opens the Map now.
+    dev.tap(dev.scroll_to(Sel(text="Places")))
     dev.wait_any([Sel(text="Live"), Sel(text_regex=r"^Updated ")], timeout=20)
 
 
 @test("ring_reaches_child")
 def ring(ctx: Context) -> None:
-    """Ring from the Dashboard rings Shield; "I'm okay" stops it and clears live/ring."""
-    select_child(ctx, ctx.cfg.child_name)
+    """Ring from the child's page rings Okiddo Kids; "I'm okay" stops it and clears live/ring."""
     ctx.cleanup("stop ring", lambda: ctx.fs.patch(ctx.paths.ring, {"active": False}))
-    dev = open_parent(ctx)
+    dev = open_child_page(ctx, ctx.cfg.child_name)
     dev.tap(Sel(text="Ring"))
     dev.wait_for(Sel(text="Ring device"))
     dev.tap(Sel(text_contains="Message"))
@@ -140,8 +143,8 @@ def geofence(ctx: Context) -> None:
     select_child(ctx, ctx.cfg.child_name)
     dev = open_bell(ctx)
     dev.wait_for(Sel(text_contains=f"Arrived at {name}"), timeout=30)  # W/feature/alerts/AlertsText.kt:83
-    dev.tap(Sel(desc="Back"))
+    dev.back()  # the Inbox has no Back arrow
     _move_until(ctx, AWAY, before, place_id, "EXIT")
     dev = open_bell(ctx)
     dev.wait_for(Sel(text_contains=f"Left {name}"), timeout=30)
-    dev.tap(Sel(desc="Back"))
+    dev.back()  # the Inbox has no Back arrow

@@ -11,6 +11,12 @@ and in dark mode, and run harness/visual.py on it:
 - lists running on behind the floating bar, and their last item scrolling clear of it;
 - small tap targets and text over text (warnings).
 
+TODO(redesign): neither app has a bottom tab bar any more; a floating "Menu" pill took its
+place. harness/visual.py finds the bar by its selected tab (find_selected_tab), so on the
+current screens the three bar checks above (pill centred, lists behind the bar, last item
+clear of it) find no bar and do not run; contrast, tap-target and overlap checks still do.
+They need a Menu-pill version, written against real screenshots of the pill.
+
 A screen with findings is saved as ``ui_audit__<app>__<mode>__<screen>.png`` next to
 the report; FAIL findings fail the test, WARN findings are listed as notes.
 """
@@ -19,7 +25,7 @@ from __future__ import annotations
 import time
 from typing import Callable
 
-from harness.apps import child_tab, open_bell, open_parent, open_parent_settings, open_shield, parent_tab
+from harness.apps import child_tab, open_bell, open_child_page, open_parent, open_parent_settings, open_shield, parent_tab
 from harness.device import Device
 from harness.runner import Context, test
 from harness.uitree import Node, Sel
@@ -119,27 +125,29 @@ class _Audit:
 
 @test("ui_audit_parent", needs=("parent",))
 def ui_audit_parent(ctx: Context) -> None:
-    """Watch Dog's main screens pass the visual audit in light, large-text and dark mode."""
+    """Okiddo's main screens pass the visual audit in light, large-text and dark mode."""
     dev = ctx.parent
     ctx.cleanup("restore display settings", _restore_mode(dev))
     run = _Audit(ctx, dev, "watchdog")
     for mode, font, night in MODES:
         _set_mode(ctx, dev, font, night)
         open_parent(ctx)
-        parent_tab(ctx, "Dashboard")
-        dev.wait_for(Sel(text="Locate"), timeout=30)
-        run.screen(mode, "dashboard", wait=4.0, to_end=True)  # the hero map loads a moment late
+        dev.wait_for(Sel(text="Ring"), timeout=30)
+        run.screen(mode, "home", wait=4.0, to_end=True)  # the map on Home loads a moment late
+        # The child's own page (what the Dashboard was); "Places" took the place of "Locate".
+        open_child_page(ctx)
+        dev.wait_for(Sel(text="Places"), timeout=30)
+        run.screen(mode, "dashboard", wait=4.0, to_end=True)
         parent_tab(ctx, "Map")
-        dev.wait_any([Sel(text="Live"), Sel(text_regex=r"^Places \(")], timeout=20)
+        dev.wait_any([Sel(text="Live"), Sel(desc_regex=r"^Places(,|$)")], timeout=20)
         run.screen(mode, "map", wait=4.0)
         parent_tab(ctx, "Apps")
-        dev.wait_any([Sel(text="Screen time today"), Sel(text=f"{ctx.cfg.child_name}'s apps")], timeout=20)
+        dev.wait_any([Sel(desc_regex=r"^Screen time today"), Sel(desc=f"{ctx.cfg.child_name}'s apps")], timeout=20)
         run.screen(mode, "apps", to_end=True)
-        parent_tab(ctx, "Dashboard")
         open_bell(ctx)
         run.screen(mode, "bell")
-        dev.tap(Sel(desc="Back"))
-        open_parent_settings(ctx)
+        dev.back()  # the Inbox has no Back arrow
+        open_parent_settings(ctx, to_account=False)  # audited from its top
         run.screen(mode, "settings")
         dev.tap(Sel(desc="Back"))
     run.finish()
@@ -147,7 +155,7 @@ def ui_audit_parent(ctx: Context) -> None:
 
 @test("ui_audit_child", needs=("child",))
 def ui_audit_child(ctx: Context) -> None:
-    """Shield's tabs pass the visual audit in light, large-text and dark mode."""
+    """Okiddo Kids' pages (Home, My time, My apps, Me) pass the visual audit in light, large-text and dark mode."""
     dev = ctx.child
     ctx.cleanup("restore display settings", _restore_mode(dev))
     run = _Audit(ctx, dev, "shield")

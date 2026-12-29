@@ -1,4 +1,4 @@
-"""On-demand screenshots from the Dashboard "SCREEN" section.
+"""On-demand screenshots from the "Screenshots" section of a child's own page.
 
 Parent: W/feature/screenshot/ScreenshotSection.kt, ScreenshotViewer.kt, ScreenshotViewModel.kt.
 Child: S/enforcement/RemoteScreenshots.kt writes commands/screenshotStatus.
@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from harness.apps import open_parent, select_child
+from harness.apps import open_child_page
 from harness.device import Device
 from harness.runner import Context, test
 from harness.uitree import Sel
@@ -20,7 +20,7 @@ CAPTURE = Sel(text="Capture")
 # W/feature/screenshot/ScreenshotSection.kt: "Screenshot from <day and time>".
 THUMB = Sel(desc_regex=r"^Screenshot from ")
 ERROR = Sel(text_contains="Couldn't")
-# The floating tab bar covers the bottom of the screen: a thumbnail must end above this share of it.
+# The floating Menu pill covers the bottom of the screen: a thumbnail must end above this share of it.
 BAR_CLEAR = 0.8
 
 
@@ -29,8 +29,8 @@ def _status(ctx: Context) -> dict[str, Any]:
 
 
 def _open_screen_section(ctx: Context) -> Device:
-    select_child(ctx, ctx.cfg.child_name)
-    dev = open_parent(ctx)
+    # The section is on the child's own page (W/feature/overview/OverviewScreen.kt), below its tiles.
+    dev = open_child_page(ctx, ctx.cfg.child_name)
     dev.scroll_to(CAPTURE)
     return dev
 
@@ -73,7 +73,7 @@ def back_to_back(ctx: Context) -> None:
 
 def _thumb(dev: Device, timeout: float = 30):
     """The newest thumbnail; the row sits under Capture, so scroll it into view first,
-    clear of the floating tab bar (a tap on a thumbnail under it hit "Dashboard")."""
+    clear of the floating Menu pill (a tap on a thumbnail under the old tab bar hit "Dashboard")."""
     if not dev.exists(THUMB):
         dev.swipe(up=True)
     node = dev.wait_for(THUMB, timeout=timeout)
@@ -87,8 +87,9 @@ def _thumb(dev: Device, timeout: float = 30):
 
 
 def _viewer_total(dev: Device) -> int:
-    node = dev.wait_for(Sel(text_regex=r"^\d+ / \d+$"))
-    return int(re.search(r"/ (\d+)", node.text).group(1))  # type: ignore[union-attr]
+    # W/feature/screenshot/ScreenshotViewer.kt PageStepper: "1 of 4" (it was "1 / 4").
+    node = dev.wait_for(Sel(text_regex=r"^\d+ of \d+$"))
+    return int(re.search(r" of (\d+)$", node.text).group(1))  # type: ignore[union-attr]
 
 
 @test("screenshot_delete_with_confirm")
@@ -102,7 +103,7 @@ def delete_one(ctx: Context) -> None:
         _capture(ctx, dev)
     dev.tap(_thumb(dev))
     total = _viewer_total(dev)
-    dev.tap(Sel(desc="Delete"))
+    dev.tap(Sel(text="Delete"))  # the viewer's action: an icon with its name under it
     dev.wait_for(Sel(text="Delete this screenshot?"))
     hits = dev.find_all(Sel(text="Delete"))
     assert hits, "no Delete button in the confirm dialog"
@@ -110,6 +111,6 @@ def delete_one(ctx: Context) -> None:
     dev.wait_gone(Sel(text="Delete this screenshot?"))
     if total > 1:
         wait_until(lambda: _viewer_total(dev) == total - 1, 10, 0.5, f"viewer to show {total - 1} shots")
-        dev.tap(Sel(desc="Close"))
+        dev.tap(Sel(desc="Back"))  # the viewer's arrow (it was "Close")
     else:
-        dev.wait_gone(Sel(desc="Close"))
+        dev.wait_gone(Sel(desc="Back"))  # the viewer closed; the page under it has "Back to Home"

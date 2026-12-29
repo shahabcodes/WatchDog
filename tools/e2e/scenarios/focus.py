@@ -33,7 +33,7 @@ def bedtime(ctx: Context) -> None:
     """Bedtime active: the target app is blocked; dialer and launcher still work."""
     pkg, _label = target_app(ctx)
     seed_focus(ctx, bedtime=focus_window(True), school=focus_window(False))
-    expect_blocked(ctx, pkg, Sel(text="Bedtime. Time to wind down"))
+    expect_blocked(ctx, pkg, Sel(text="Bedtime"))
     ctx.child.wait_for(Sel(text="Ask to stay up 15 minutes"))
     dialer = _default_dialer(ctx)
     if dialer and ctx.child.launcher_activity(dialer):
@@ -56,7 +56,7 @@ def school(ctx: Context) -> None:
     """School time active: the target app shows the School block screen."""
     pkg, _label = target_app(ctx)
     seed_focus(ctx, bedtime=focus_window(False), school=focus_window(True))
-    expect_blocked(ctx, pkg, Sel(text="School time. Stay focused"))
+    expect_blocked(ctx, pkg, Sel(text="School time"))
     ctx.child.wait_for(Sel(text="Ask to use this app"))
 
 

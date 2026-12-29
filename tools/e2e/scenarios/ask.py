@@ -19,7 +19,7 @@ def _ask_from_block_screen(ctx: Context, pkg: str, label: str) -> tuple[str, dic
     """Blocks [pkg], taps "Ask to allow it", returns the new PENDING request."""
     before = delete_new_docs(ctx, ctx.paths.requests)
     seed_rule(ctx, pkg, label, blocked=True)
-    expect_blocked(ctx, pkg, Sel(text=f"{label} is off for now"))
+    expect_blocked(ctx, pkg, Sel(text=f"{label} is closed"))
     ctx.child.tap(Sel(text="Ask to allow it"))
     # S/enforcement/BlockContent.kt: the waiting status replaces the asks until an answer.
     ctx.child.wait_for(Sel(text="Sent to your parent"))
@@ -63,7 +63,7 @@ def ask_approve(ctx: Context) -> None:
     # End the grant early instead of waiting the full hour.
     ctx.fs.patch(f"{ctx.paths.requests}/{doc_id}", {"grantUntilMillis": now_ms() + 5_000})
     ctx.child.home()
-    expect_blocked(ctx, pkg, Sel(text=f"{label} is off for now"), timeout=90)
+    expect_blocked(ctx, pkg, Sel(text=f"{label} is closed"), timeout=90)
 
 
 @test("ask_not_now_shows_kind_note")
@@ -88,4 +88,4 @@ def seeded_grant(ctx: Context) -> None:
     expect_opens(ctx, pkg)
     ctx.fs.patch(ctx.paths.app_rule(pkg), {"updatedAtMillis": now_ms() + 1_000})
     ctx.child.home()
-    expect_blocked(ctx, pkg, Sel(text=f"{label} is off for now"))
+    expect_blocked(ctx, pkg, Sel(text=f"{label} is closed"))

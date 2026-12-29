@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 import time
 
-from harness.apps import BLOCK_ACTIVITY, expect_blocked, expect_opens, open_parent, parent_tab, pick_apps, target_app
+from harness.apps import BLOCK_ACTIVITY, expect_blocked, expect_opens, open_bell, parent_tab, pick_apps, select_child, target_app
 from harness.config import CHILD_PACKAGE
 from harness.runner import Context, test
 from harness.seed import ALMOST_ALL_DAY, ONLY_MIDNIGHT, delete_new_docs, new_docs, seed_protection, seed_rule, window
@@ -24,8 +24,8 @@ def block_rule(ctx: Context) -> None:
     """A blocked app opens Shield's BlockActivity; "Go to home screen" leaves it."""
     pkg, label = target_app(ctx)
     seed_rule(ctx, pkg, label, blocked=True)
-    expect_blocked(ctx, pkg, Sel(text=f"{label} is off for now"))
-    ctx.child.wait_for(Sel(text=f"Your parent turned {label} off. You can ask them for it below."))
+    expect_blocked(ctx, pkg, Sel(text=f"{label} is closed"))
+    ctx.child.wait_for(Sel(text=f"Your parent closed {label}. You can ask them for it below."))
     ctx.child.wait_for(Sel(text="Ask to allow it"))
     ctx.child.tap(Sel(text="Go to home screen"))
     wait_until(lambda: not ctx.child.top_component()[1].endswith("BlockActivity"), 10, 0.5, "block screen to close")
@@ -45,7 +45,7 @@ def block_attempt(ctx: Context) -> None:
     before = delete_new_docs(ctx, ctx.paths.block_attempts)
     started = now_ms()
     seed_rule(ctx, pkg, label, blocked=True)
-    expect_blocked(ctx, pkg, Sel(text=f"{label} is off for now"))
+    expect_blocked(ctx, pkg, Sel(text=f"{label} is closed"))
     ctx.remember(key, time.time())
     docs = wait_until(lambda: new_docs(ctx, ctx.paths.block_attempts, before), ctx.t(30), 1.0,
                       "a new blockAttempts doc")
@@ -57,18 +57,18 @@ def block_attempt(ctx: Context) -> None:
     if not ctx.cfg.push:
         ctx.note("bell row not checked: Watch Dog shows block attempts only from the FCM push (BellLog); set E2E_PUSH=1")
         return
-    # W/feature/alerts/AlertsText.kt:98 - "$asker tried to open $label"
-    dev = open_parent(ctx)
-    dev.tap(Sel(desc_regex=r"^Notifications"))
-    dev.wait_for(Sel(text_contains=f"tried to open {label}"), timeout=60)
+    # W/feature/alerts/AlertsText.kt blockedTitle - "<label> — tried to open", a row of the child's Inbox
+    select_child(ctx, ctx.cfg.child_name)
+    dev = open_bell(ctx)
+    dev.wait_for(Sel(text_contains=f"{label} — tried to open"), timeout=60)
 
 
 @test("daily_limit_used_up_blocks", needs=("child",))
 def daily_limit(ctx: Context) -> None:
-    """A 0-minute daily limit is always used up: "Time's up for <app>"."""
+    """A 0-minute daily limit is always used up: "That's all your <app> for today"."""
     pkg, label = target_app(ctx)
     seed_rule(ctx, pkg, label, daily_limit=0)
-    expect_blocked(ctx, pkg, Sel(text=f"Time's up for {label}"))
+    expect_blocked(ctx, pkg, Sel(text=f"That's all your {label} for today"))
     ctx.child.wait_for(Sel(text_contains=f"You've used all of today's time for {label}"))
     ctx.child.wait_for(Sel(text="Ask for 15 more minutes"))
 
@@ -78,9 +78,9 @@ def set_hours_block(ctx: Context) -> None:
     """'Block at set hours' covering (nearly) the whole day blocks the app now."""
     pkg, label = target_app(ctx)
     seed_rule(ctx, pkg, label, schedule=[window(ALMOST_ALL_DAY)], schedule_blocks=True)
-    expect_blocked(ctx, pkg, Sel(text=f"Your parent turned {label} off at this time of day."))
-    # A plain block, not "Time's up" (an hours block once got the daily-limit screen).
-    ctx.child.wait_for(Sel(text=f"{label} is off for now"))
+    expect_blocked(ctx, pkg, Sel(text=f"Your parent closes {label} at this time of day."))
+    # A plain block, not "That's all your ... for today" (an hours block once got the daily-limit screen).
+    ctx.child.wait_for(Sel(text=f"{label} is closed"))
     ctx.child.wait_for(Sel(text="Ask to allow it"))
     ctx.child.wait_for(Sel(text="Ask to remove the set hours"))
 
@@ -113,9 +113,10 @@ def supervised(ctx: Context) -> None:
     _id, data = docs[0]
     assert data.get("enc") is True and data.get("e"), f"watch shot not sealed: {sorted(data)}"
     ctx.child.home()
-    # W/feature/usage/AppCard.kt:125 "Supervised apps" card -> W/feature/watch/WatchShotsScreen.kt:91
+    # W/feature/usage/AppCard.kt WatchedCard "Apps with screenshots" -> W/feature/watch/WatchShotsScreen.kt
+    select_child(ctx, ctx.cfg.child_name)
     dev = parent_tab(ctx, "Apps")
-    dev.tap(dev.scroll_to(Sel(text="Supervised apps")))
+    dev.tap(dev.scroll_to(Sel(text="Apps with screenshots")))
     dev.wait_for(Sel(text="Taken at random moments"))
     dev.wait_for(Sel(desc="Screenshot"), timeout=30)
     dev.tap(Sel(desc="Back"))

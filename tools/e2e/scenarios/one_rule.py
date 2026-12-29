@@ -29,9 +29,11 @@ def _open_app_rule(ctx: Context, label: str) -> Device:
     ctx.parent.launch("com.shahaabapps.watchdog")
     select_child(ctx, ctx.cfg.child_name)
     dev = parent_tab(ctx, "Apps")
-    # A rule page a failed test left open shows in place of the list (the tabs stay): back to the list.
-    # (The search box shows its hint, or the Clear button when a search was left in it.)
-    listed = [Sel(text="Search apps"), Sel(desc_contains="Clear")]
+    # A rule page a failed test left open shows in place of the list (the Menu stays): back to the list.
+    # (The search box shows its hint, "Search Leo's apps", or the Clear button when a search was left in it:
+    # W/feature/usage/AppsList.kt AppsControls.)
+    search = Sel(text_regex=r"^Search (.+ )?apps$")
+    listed = [search, Sel(desc_contains="Clear")]
     i, _node = dev.wait_any([*listed, Sel(desc="Back")], timeout=20)
     if i == 2:
         dev.back()
@@ -40,14 +42,19 @@ def _open_app_rule(ctx: Context, label: str) -> Device:
     clear = dev.find(Sel(desc_contains="Clear"))
     if clear is not None:
         dev.tap(clear)
-    dev.tap(Sel(text="Search apps"))
+    dev.tap(search)
     dev.type_text(label)
-    dev.wait_for(Sel(text_regex=r"^1 app\b"), timeout=20)
+    # The list no longer says "1 app" once it has loaded (the count shows only while rules load):
+    # exactly one app is listed when one row's switch is left, the app's own
+    # (W/feature/usage/AppCard.kt: each row's switch reads "<app> open").
+    wait_until(lambda: [n.desc for n in dev.find_all(Sel(desc_regex=r" open$"))] == [f"{label} open"], ctx.t(20), 0.5,
+               lambda: f"the search to leave only {label}\n{dev.describe_screen()}")
     # The label shows twice: in the search field, then on the app's row.
     dev.tap(dev.find_all(Sel(text=label))[-1])
     dev.wait_for(Sel(text_regex=r"^on .+"))
     # The page shows a loader, and no controls, until the rule and the phone's restrictions are in.
-    dev.wait_for(Sel(text="Access"), timeout=30)
+    # (The "Open" switch heads the controls; it was "Access": W/feature/usage/OpenCard.kt.)
+    dev.wait_for(Sel(text="Open"), timeout=30)
     return dev
 
 
@@ -123,7 +130,7 @@ def block_one_rule(ctx: Context) -> None:
     child.tap(Sel(text=pkg), timeout=20)
     child.wait_for(Sel(text_regex=r"^Block .+\?$"))
     doc_id = _confirm_add(ctx, before, "APP_BLOCK")
-    expect_blocked(ctx, pkg, Sel(text_contains="is off for now"))
+    expect_blocked(ctx, pkg, Sel(text_regex=r" is closed$"))
 
     dev = _open_app_rule(ctx, label)
     dev.tap(dev.scroll_to(Sel(text="Remove rule"), max_swipes=12))

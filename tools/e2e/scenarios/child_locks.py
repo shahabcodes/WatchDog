@@ -2,13 +2,13 @@
 
 Child: S/feature/rules/AddRestrictionScreen.kt, AddRestrictionParts.kt; texts from
 core/model/.../ChildLock.kt describe(). Parent: W/feature/childlocks/ChildLocksScreen.kt,
-reached from the Dashboard row "N restriction(s) added in Shield" (W/feature/overview/OverviewText.kt:10).
+reached from the Rules page's row "N restriction(s) added in Okiddo Kids" (W/feature/overview/OverviewText.kt).
 """
 from __future__ import annotations
 
 from typing import Any
 
-from harness.apps import expect_blocked, expect_opens, open_add_restriction, open_parent, select_child, target_app
+from harness.apps import expect_blocked, expect_opens, open_add_restriction, parent_tab, select_child, target_app
 from harness.device import Device
 from harness.runner import Context, test
 from harness.seed import delete_new_docs, new_docs
@@ -32,8 +32,11 @@ def _confirm_add(ctx: Context, before: set[str], kind: str) -> str:
 
 
 def _open_added_on_phone(ctx: Context) -> Device:
+    # The row is on the child's Rules page now (Menu -> Rules; W/feature/overview/RulesScreen.kt,
+    # OverviewItems.kt PhoneLocksSection), not on the child's own page.
     select_child(ctx, ctx.cfg.child_name)
-    dev = open_parent(ctx)
+    dev = parent_tab(ctx, "Rules")
+    dev.wait_for(Sel(desc=f"{ctx.cfg.child_name}'s rules"))
     dev.tap(dev.scroll_to(Sel(text_regex=r"restrictions? added in Okiddo Kids$"), max_swipes=10))
     dev.wait_for(Sel(text="Added on the phone"))
     return dev
@@ -66,7 +69,7 @@ def child_block(ctx: Context) -> None:
     real_label = dialog.text[len("Block "):-1]
     doc_id = _confirm_add(ctx, before, "APP_BLOCK")
     ctx.note(f"childLocks/{doc_id} for {real_label}")
-    expect_blocked(ctx, pkg, Sel(text_contains="is off for now"))
+    expect_blocked(ctx, pkg, Sel(text_regex=r" is closed$"))
     _parent_removes(ctx, Sel(text=f"Block {real_label}"), doc_id)
     ctx.child.home()
     expect_opens(ctx, pkg)

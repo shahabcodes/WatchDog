@@ -8,6 +8,29 @@ grants, places) and check results there (requests, block attempts, child locks,
 screenshot status, location). The UI is driven only where that is the point of the
 test, so runs stay fast and steady.
 
+The apps are called Okiddo (parent, package `com.shahaabapps.watchdog`) and Okiddo
+Kids (child, package `com.shahaabapps.shield`); this file and some test names still
+say Watch Dog and Shield.
+
+## How the tests get around the apps
+
+Neither app has bottom tabs any more. All navigation is in `harness/apps.py`:
+
+- **Okiddo** opens on Home, with every child as a card. `open_parent` goes there.
+  `open_child_page` / `select_child` tap a child's card, which opens that child's own
+  page (what the Dashboard tab was). `parent_tab(ctx, "Apps")` taps the floating
+  "Menu" pill, then the page's tile: Home, Apps, Rules, Inbox, Map or Family. Apps,
+  Rules, Inbox and Map open for the child whose page was shown last, so tests call
+  `select_child` first. `open_bell` opens the Inbox (it has no Back arrow: leave it
+  with the phone's Back key); `open_parent_settings` uses Home's round button.
+- **Okiddo Kids** has the same kind of "Menu" pill. `child_tab(ctx, "Me")` taps it,
+  then the page: Home, My time, My apps or Me. `open_child_rules`,
+  `open_add_restriction` and `open_child_setup` go on from Me.
+
+Labels are the apps' string resources (`res/values/strings.xml` of parent-app,
+child-app and core/ui). When a label changes, fix it there in the harness once, or
+in the scenario that reads it.
+
 ## Test environment
 
 | What | Where |
@@ -144,6 +167,10 @@ off above the tab bar, or an off-centre tab. `ui_audit_parent` and
 times, in light mode, at 130% text and in dark mode, and run `harness/visual.py`
 on a raw screenshot plus the layout:
 
+**To do:** the two bar checks below look for the selected tab of a bottom bar. The
+apps now have a floating "Menu" pill and no bar, so those two checks find nothing
+to measure and don't run until they are rewritten for the pill.
+
 | Check | Fails when | Warns when |
 |---|---|---|
 | Text contrast | under 3:1 against the pixels actually behind it | under 4.5:1 for body text (WCAG AA) |
@@ -171,10 +198,10 @@ add 1.5 s to every packet the phone sends (`harness/network.py`, `tc netem` afte
 `adb root`, which Google APIs images allow; the emulator console's `network delay`
 doesn't reach their Wi-Fi), and check:
 
-- **slow_network_dashboard_and_apps_fill_in:** while it loads, the Dashboard never
+- **slow_network_dashboard_and_apps_fill_in:** while it loads, Home never
   shows a made-up "Child" that's "Offline" with "Location unknown"; the location
-  shows within 8 s of the Dashboard opening; "Loading apps…" ends within 8 s.
-- **parent_open_writes_nothing:** opening Watch Dog and moving between tabs writes
+  shows on the child's card within 8 s of Home opening; "Loading apps…" ends within 4 s.
+- **parent_open_writes_nothing:** opening Okiddo and moving between its pages writes
   nothing: no re-share request to the child, no key or push-token rewrite, no
   "Syncing…".
 

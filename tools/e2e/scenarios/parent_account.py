@@ -29,9 +29,9 @@ def two_factor(ctx: Context) -> None:
 def change_password(ctx: Context) -> None:
     """Settings -> Change password shows its three fields (nothing is typed)."""
     dev = open_parent_settings(ctx)
-    dev.tap(Sel(text="Change password"))
+    dev.tap(dev.scroll_to(Sel(text="Change password")))
     dev.wait_for(Sel(text="Current password"))
-    dev.wait_for(Sel(text="Confirm new password"))
+    dev.wait_for(Sel(text="New password again"))  # W/feature/security/ChangePasswordScreen.kt
     dev.tap(Sel(desc="Back"))
     dev.wait_for(Sel(text="Two-factor authentication"))
 

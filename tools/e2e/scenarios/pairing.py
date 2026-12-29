@@ -1,11 +1,11 @@
 """E2EE pairing: "Verify <child>'s phone" and Shield's secure code.
 
-Parent: W/feature/overview/DashboardCards.kt:66,77 (banner, only while unverified),
-W/ui/shell/VerifyConnectionScreen.kt:128,174. Child: S/feature/settings/SettingsScreen.kt:71-113.
+Parent: W/feature/overview/DashboardCards.kt (banner on the child's page, only while unverified),
+W/ui/shell/VerifyConnectionScreen.kt. Child: S/feature/settings/SettingsScreen.kt.
 """
 from __future__ import annotations
 
-from harness.apps import child_tab, open_parent, open_shield, select_child
+from harness.apps import child_tab, open_child_page, open_shield
 from harness.runner import Context, test
 from harness.uitree import Sel
 
@@ -13,8 +13,8 @@ from harness.uitree import Sel
 @test("verify_phone_flow_starts", needs=("parent",))
 def verify_flow(ctx: Context) -> None:
     """The "Verify Leo's phone" banner opens "Check the connection"."""
-    select_child(ctx, ctx.cfg.child_name)
-    dev = open_parent(ctx)
+    # The banner is on the child's own page (W/feature/overview/OverviewScreen.kt), not on Home.
+    dev = open_child_page(ctx, ctx.cfg.child_name)
     banner = dev.find(Sel(text=f"Verify {ctx.cfg.child_name}'s phone"))
     if banner is None:
         ctx.skip(f"no 'Verify {ctx.cfg.child_name}'s phone' banner: the phone is already verified "

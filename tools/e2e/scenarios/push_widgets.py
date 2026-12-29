@@ -35,7 +35,7 @@ def push_block_attempt(ctx: Context) -> None:
     if time.time() - ctx.recall_all().get(key, 0) < 600:
         ctx.skip(f"{pkg} produced a block attempt < 10 min ago (Shield throttles per app)")
     seed_rule(ctx, pkg, label, blocked=True)
-    expect_blocked(ctx, pkg, Sel(text=f"{label} is off for now"))
+    expect_blocked(ctx, pkg, Sel(text=f"{label} is closed"))
     ctx.remember(key, time.time())
     title = f"{ctx.cfg.child_name} tried to open {label}"
     wait_until(lambda: ctx.parent.has_notification(PARENT_PACKAGE, title), ctx.t(60), 2.0, f"notification {title!r}")

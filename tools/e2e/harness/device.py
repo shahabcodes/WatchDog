@@ -1,8 +1,11 @@
 """One phone, driven through adb + uiautomator dumps."""
 from __future__ import annotations
 
+import hashlib
 import re
 import shlex
+import struct
+import zlib
 from pathlib import Path
 
 from . import progress
@@ -94,7 +97,8 @@ class Device:
         """Waits until [target] is on screen; fails with what IS on screen."""
         self.step(f"wait for {as_sel(target)}")
         try:
-            return wait_until(lambda: self.find(target), timeout * self.scale, interval, f"[{self.name}] {as_sel(target)}")
+            return wait_until(lambda: self._readable(lambda: self.find(target)), timeout * self.scale, interval,
+                              f"[{self.name}] {as_sel(target)}")
         except WaitTimeout as e:
             raise WaitTimeout(f"{e}\n--- {self.name} screen ---\n{self.describe_screen()}") from None
 
@@ -102,7 +106,10 @@ class Device:
         """Waits until one of [targets] shows; returns (index, node)."""
         self.step("wait for any of " + ", ".join(str(as_sel(t)) for t in targets))
         def probe() -> tuple[int, Node] | None:
-            nodes = self.dump()
+            try:
+                nodes = self.dump()
+            except AdbError:  # no window to read yet (an app still starting): keep waiting
+                return None
             for i, t in enumerate(targets):
                 n = find_first(nodes, t)
                 if n:
@@ -115,7 +122,18 @@ class Device:
 
     def wait_gone(self, target: str | Sel, timeout: float = 15) -> None:
         """Waits until [target] is no longer on screen."""
-        wait_until(lambda: not self.exists(target), timeout * self.scale, 0.4, f"[{self.name}] {as_sel(target)} to go away")
+        wait_until(lambda: self._readable(lambda: not self.exists(target)), timeout * self.scale, 0.4,
+                   f"[{self.name}] {as_sel(target)} to go away")
+
+    @staticmethod
+    def _readable(probe):  # type: ignore[no-untyped-def]
+        """[probe]'s value, or None while the screen can't be read at all: an app that is
+        still starting (slowly, on a slow connection) has no window for uiautomator yet,
+        and a wait should go on until its own time is up instead of ending in an adb error."""
+        try:
+            return probe()
+        except AdbError:
+            return None
 
     def scroll_to(self, target: str | Sel, max_swipes: int = 8, up: bool = True) -> Node:
         """Swipes the content until [target] shows, then the other way if a list kept
@@ -155,6 +173,15 @@ class Device:
         """Presses Back."""
         self.step("press Back")
         self.key("KEYCODE_BACK")
+
+    def leave(self, arrow: str | Sel = Sel(desc="Back")) -> None:
+        """Leaves a sub-screen: its Back [arrow] when it is on screen, else the phone's
+        Back key (a screen scrolled down has scrolled its own arrow out of view)."""
+        node = self.find(arrow)
+        if node:
+            self.tap(node)
+        else:
+            self.back()
 
     def home(self) -> None:
         """Presses Home."""
@@ -243,6 +270,31 @@ class Device:
     def screenshot_raw(self) -> bytes:
         """The screen as raw RGBA (``screencap`` without ``-p``: no PNG to decode)."""
         return self.adb.run("exec-out", "screencap", timeout=30)
+
+    def screen_look(self) -> tuple[str, bytes]:
+        """(fingerprint, raw screenshot) of the screen now. The fingerprint leaves out the
+        status bar (its clock changes by itself): two equal ones mean the screen looked
+        the same. A screenshot takes a fraction of the time of a UI dump, so this can
+        time what a dump is too slow for."""
+        raw = self.screenshot_raw()
+        width, height = struct.unpack_from("<II", raw, 0)
+        header = len(raw) - width * height * 4
+        if header < 0 or header > 64:
+            raise AdbError(f"[{self.name}] unexpected screencap size ({len(raw)} bytes for {width}x{height})")
+        return hashlib.sha1(raw[header + int(height * 0.05) * width * 4:]).hexdigest(), raw
+
+    @staticmethod
+    def save_raw_png(raw: bytes, path: Path) -> None:
+        """Writes a raw screenshot ([screenshot_raw]) as a PNG (evidence for a report)."""
+        width, height = struct.unpack_from("<II", raw, 0)
+        pixels = raw[len(raw) - width * height * 4:]
+        row = width * 4
+        lines = b"".join(b"\x00" + pixels[y * row:(y + 1) * row] for y in range(height))
+
+        def chunk(kind: bytes, data: bytes) -> bytes:
+            return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+                         + chunk(b"IDAT", zlib.compress(lines, 3)) + chunk(b"IEND", b""))
 
     def density(self) -> float:
         """Pixels per dp (``wm density`` / 160), override first."""

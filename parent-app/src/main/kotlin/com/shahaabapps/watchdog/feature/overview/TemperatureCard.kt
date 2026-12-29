@@ -16,8 +16,7 @@ import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.R
-import java.text.SimpleDateFormat
-import java.util.Date
+import com.shahaabapps.watchdog.feature.geofence.timeLabel
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -80,12 +79,11 @@ internal fun TemperatureCard(currentTenthsC: Int, stats: BatteryStats?, modifier
         onClick = { open = true },
     )
     if (open) {
-        val clock = remember { SimpleDateFormat("h:mm a", Locale.getDefault()) }
         OkSheet(str(R.string.px_temperature_hour_by_hour), onDismiss = { open = false }) {
             Spark(samples.map { (it.tempTenthsC - CHART_FLOOR_TENTHS) / CHART_SPAN_TENTHS }, TEMPERATURE_LINE)
             Column {
                 samples.takeLast(HOUR_ROWS).reversed().forEachIndexed { i, sample ->
-                    HourRow(clock.format(Date(sample.atMillis)), tempShort(sample.tempTenthsC), first = i == 0)
+                    HourRow(timeLabel(sample.atMillis), tempShort(sample.tempTenthsC), first = i == 0)
                 }
             }
         }

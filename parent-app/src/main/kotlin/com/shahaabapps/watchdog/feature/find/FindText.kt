@@ -4,14 +4,27 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.overview.RULES_PAGE_ALERTS
 
 /** Where a found thing opens. A tab is one of a child's main pages; a page stacks on top. */
 internal sealed interface FindTarget {
     data class ChildTab(val tab: String) : FindTarget
     data class ChildPage(val page: String) : FindTarget
+
+    /** One of the pages inside a child's Rules ("Tell me when"): Rules opens showing it, and Back leaves it for Rules. */
+    data class RulesPage(val page: String) : FindTarget
     data class Page(val route: String) : FindTarget
     data object Tour : FindTarget
+
+    /** Something done at once: Home's sheet for it opens over the search page, on the child chosen there. */
+    data class Do(val action: FindAction) : FindTarget
+
+    /** The Map on the child's day, ready to be replayed. */
+    data object Replay : FindTarget
 }
+
+/** What "Do it now" can do without leaving the search page: the four things Home's quick actions do. */
+internal enum class FindAction { GIVE, CLOSE, RING, SCREEN }
 
 /** One thing "Find anything" can lead to. [words] are extra words people may type, never shown. */
 internal class FindItem(
@@ -24,13 +37,42 @@ internal class FindItem(
     val often: Boolean = false,
 )
 
-/** Everything that can be found, for the child called [name]. */
+/**
+ * What can be done at once for the child called [name], as rows a typed word finds ("ring", "give
+ * time"). While that child's apps are [closed], closing them reads as opening them again.
+ */
+internal fun findActions(name: String, closed: Boolean = false): List<FindItem> = listOf(
+    FindItem(
+        OkIcons.Clock, str(R.string.find_give_15_more_minutes), str(R.string.find_to_x_now, name),
+        FindTarget.Do(FindAction.GIVE), "time extra bonus more minutes give play longer",
+    ),
+    FindItem(
+        if (closed) OkIcons.Sun else OkIcons.Moon,
+        str(if (closed) R.string.py_open_the_apps_again else R.string.find_close_all_apps_now),
+        str(R.string.find_on_x_s_phone, name),
+        FindTarget.Do(FindAction.CLOSE), "stop pause block lock turn off screen time end dinner now close open apps",
+    ),
+    FindItem(
+        OkIcons.Bell, str(R.string.find_ring_the_phone), str(R.string.find_with_a_message),
+        FindTarget.Do(FindAction.RING), "call lost find loud sound alarm ring",
+    ),
+    FindItem(
+        OkIcons.Camera, str(R.string.py_see_the_screen_now), str(R.string.py_x_s_screen, name),
+        FindTarget.Do(FindAction.SCREEN), "screenshot picture look watch screen capture see",
+    ),
+    FindItem(
+        OkIcons.Route, str(R.string.py_replay_the_day), str(R.string.find_every_stop),
+        FindTarget.Replay, "history route trip walked yesterday places replay day",
+    ),
+)
+
+/** Everything that can be found, for the child called [name]: what is done at once first, then the pages. */
 @Suppress("LongMethod") // One line per place: a list, not logic.
-internal fun findItems(name: String): List<FindItem> {
+internal fun findItems(name: String, closed: Boolean = false): List<FindItem> {
     val phone = str(R.string.find_x_s_phone, name)
     val settings = str(R.string.p_settings)
     val family = str(R.string.p_family)
-    return listOf(
+    return findActions(name, closed) + listOf(
         FindItem(
             OkIcons.Clock, str(R.string.find_time_limit), phone,
             FindTarget.ChildTab("screentime"), "limit minutes hour screen time daily", true,
@@ -60,11 +102,13 @@ internal fun findItems(name: String): List<FindItem> {
             FindTarget.ChildPage("alerts"), "ask asks permission approve deny waiting more time",
         ),
         FindItem(
-            OkIcons.Route, str(R.string.find_where), str(R.string.p_map), FindTarget.ChildTab("map"), "where location map gps find trip",
+            OkIcons.Route, str(R.string.find_where), str(R.string.p_map),
+            FindTarget.ChildTab("map"), "where location map gps find trip place places arrive leave home school geofence",
         ),
         FindItem(
-            OkIcons.Pin, str(R.string.find_tell_me_when), str(R.string.p_map),
-            FindTarget.ChildTab("map"), "place arrive leave home school alert geofence", true,
+            OkIcons.Siren, str(R.string.find_tell_me_when), str(R.string.p_rules),
+            FindTarget.RulesPage(RULES_PAGE_ALERTS),
+            "alert alerts notify warn switched off date time clock fake location travel check tried closed", true,
         ),
         FindItem(
             OkIcons.Phone, str(R.string.find_phone_battery), phone,
@@ -134,26 +178,20 @@ internal fun findItems(name: String): List<FindItem> {
     )
 }
 
-/** One "Do it now" tile: a picture, a few words, and the page where that is done. */
+/** One "Do it now" tile: a picture, a few words, and what it opens. */
 internal class FindNow(val icon: ImageVector, val title: String, val target: FindTarget)
 
 /**
- * What is done most, for the child called [name]. Each tile opens the page that
- * has the button: the child's own page for time, closing, ringing and the screen.
+ * What is done most, for the child called [name]. Time, closing, ringing and the screen open
+ * Home's own sheet for that; the rest open their page. While that child's apps are [closed],
+ * the second tile opens them again.
  */
-internal fun findNow(name: String): List<FindNow> {
-    val page = FindTarget.ChildTab("overview")
-    val map = FindTarget.ChildTab("map")
-    return listOf(
-        FindNow(OkIcons.Clock, str(R.string.p_give_time), page),
-        FindNow(OkIcons.Moon, str(R.string.p_close_apps), page),
-        FindNow(OkIcons.Bell, str(R.string.p_ring), page),
-        FindNow(OkIcons.Camera, str(R.string.p_see_screen), page),
-        FindNow(OkIcons.Pin, str(R.string.py_where_is_x, name), map),
-        FindNow(OkIcons.Route, str(R.string.py_replay_the_day), map),
-        FindNow(OkIcons.Tour, str(R.string.p_quick_setup), page),
+internal fun findNow(name: String, closed: Boolean = false): List<FindNow> =
+    findActions(name, closed).filter { it.target is FindTarget.Do }.map { FindNow(it.icon, it.title, it.target) } + listOf(
+        FindNow(OkIcons.Pin, str(R.string.py_where_is_x, name), FindTarget.ChildTab("map")),
+        FindNow(OkIcons.Route, str(R.string.py_replay_the_day), FindTarget.Replay),
+        FindNow(OkIcons.Tour, str(R.string.p_quick_setup), FindTarget.ChildTab("overview")),
     )
-}
 
 private val ARABIC_MARKS = Regex("[\u064B-\u0652\u0640]")
 private val NOT_A_LETTER = Regex("[^\\p{L}\\p{N} ]")

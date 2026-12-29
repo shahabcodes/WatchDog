@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +41,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.shahaabapps.core.model.AppRule
+import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.icons.OkIcons
@@ -133,9 +137,49 @@ fun QuickSetupSheet(
                 OkButton(str(R.string.p_use_these_answers), onClick = { onUse(QuickAnswers(bedtime, limit, ask, school)) })
             } else {
                 Question(OkIcons.Check, ChildColor.GREEN, str(R.string.py_what_x_gets, childName)) {
-                    Note(str(R.string.p_x_gets_x_s_app_rules_bedtime_and, childName, sibling.name, childName))
+                    val lines = copyLines(sibling.id, state.rules)
+                    // Until the other child's rules are read, the same in one sentence: no count is shown before it is known.
+                    if (lines == null) {
+                        Note(str(R.string.p_x_gets_x_s_app_rules_bedtime_and, childName, sibling.name, childName))
+                    } else {
+                        GetsList(lines)
+                    }
                 }
                 OkButton(str(R.string.px_use_the_same_rules_as_x, sibling.name), onClick = { onCopy(sibling) })
+            }
+        }
+    }
+}
+
+/**
+ * The lines of "What Omar gets" for a copy from [sourceId], from the rules and
+ * times the button would write. Null until they are read, or when they can't be.
+ */
+@Composable
+private fun copyLines(sourceId: String, has: List<AppRule>, vm: QuickSetupViewModel = hiltViewModel()): List<GetsLine>? {
+    val source by produceState<Pair<List<AppRule>, FocusSettings>?>(null, sourceId) {
+        value = null
+        vm.copySource(sourceId).collect { value = it }
+    }
+    return source?.let { (rules, focus) -> copyGets(rulesToCopy(rules, has, nowMillis = 0L), focusToCopy(focus)) }
+}
+
+/** The facts one under another, each after a small green dot. */
+@Composable
+private fun GetsList(lines: List<GetsLine>) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(9.dp),
+        modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 2.dp),
+    ) {
+        lines.forEach { line ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.padding(top = 8.dp).size(9.dp).clip(CircleShape).background(GETS_DOT))
+                Text(
+                    getsWords(line),
+                    style = OkType.body.copy(fontSize = 16.sp, lineHeight = 24.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -313,5 +357,6 @@ fun QuickSetupCard(childName: String, onOpen: () -> Unit, modifier: Modifier = M
 private const val HOUR = 60
 private const val START_PER_ROW = 3
 private const val EVEN_ROW_MAX = 4
+private val GETS_DOT = Color(0xFF1FAF73)
 private val AGE_FILL = Color(0xFF14213D)
 private val AGE_FILL_DARK = Color(0xFF2F56B8)

@@ -86,6 +86,8 @@ fun OverviewScreen(
     onOpenPhone: () -> Unit = {},
     /** Back to Home. */
     onBack: () -> Unit = {},
+    /** The Map on this child's day, ready to be replayed. */
+    onReplayDay: () -> Unit = {},
     /** That app's page in Apps; "" opens the Apps list. */
     onOpenApp: (packageName: String) -> Unit = {},
     /** A phone id's kid key (Brand.avatarColors seed), so avatars match every screen. */
@@ -304,6 +306,8 @@ fun OverviewScreen(
                     }
                 }
             }
+            // Today's places: where the child has stayed today, with the way to replay the day on the Map.
+            if (!state.loading) item(key = "places") { TodayPlaces(kidKeyOf(selectedId), onReplayDay) }
             // Screenshots: the latest few in a strip.
             item(key = "screen") {
                 ScreenshotSection(onSeeAll = onOpenShots, modifier = Modifier.padding(horizontal = SHEET_SIDE))

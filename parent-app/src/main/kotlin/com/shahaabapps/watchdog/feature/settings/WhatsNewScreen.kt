@@ -44,7 +44,7 @@ internal fun WhatsNewScreen(onBack: () -> Unit) {
                 .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
         ) {
             Changelog.entries.forEach { note ->
-                note.highlights.forEach { line -> ChangeRow(note.version, line) }
+                note.highlights.forEach { line -> ChangeRow(note.version, withCurrentAppNames(line)) }
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

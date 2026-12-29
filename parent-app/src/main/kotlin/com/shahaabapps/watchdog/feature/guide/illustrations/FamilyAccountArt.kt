@@ -1,8 +1,5 @@
 package com.shahaabapps.watchdog.feature.guide.illustrations
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,13 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -39,55 +32,79 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.components.Avatar
+import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.components.ChildFace
+import com.shahaabapps.core.ui.components.CupertinoSegmentedControl
+import com.shahaabapps.core.ui.components.GrownUpCharacter
+import com.shahaabapps.core.ui.components.GrownUpFigure
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.focus.HueCoral
+import com.shahaabapps.watchdog.feature.focus.HueGreen
+import com.shahaabapps.watchdog.feature.focus.HueYellow
+import com.shahaabapps.watchdog.feature.focus.IconHue
+import com.shahaabapps.watchdog.feature.focus.ListCard
+import com.shahaabapps.watchdog.feature.focus.RuleDivider
+import com.shahaabapps.watchdog.feature.focus.RuleRow
 import com.shahaabapps.watchdog.feature.guide.GuideWords
+import com.shahaabapps.watchdog.feature.home.askSentence
+import com.shahaabapps.watchdog.feature.home.clock
+import com.shahaabapps.watchdog.feature.security.CodeTiles
+import com.shahaabapps.watchdog.feature.security.NumberKey
+import com.shahaabapps.watchdog.ui.shell.GroupTitle
+import com.shahaabapps.watchdog.ui.shell.LocalCurrentKidKey
 
-/** Three notification cards arriving in turn: arrival, request, protection. */
+/** Three rows of the Inbox arriving in turn: an arrival, an ask, a protection that changed. */
 @Composable
 internal fun AlertsArt(reduced: Boolean, name: String) {
     val p = loop(reduced, 3600)
-    val items = listOf(
-        Triple(Success, "$name arrived at School", "now"),
-        Triple(Gold, "$name is asking for more time", "2m"),
-        Triple(Destructive, GuideWords.of("Okiddo Kids protection changed"), "5m"),
+    val ask = TimeRequest(kind = RequestKind.MORE_TIME, appLabel = "YouTube", minutes = SAMPLE_ASK_MINUTES)
+    val rows = listOf(
+        AlertRow(OkIcons.Pin, HueGreen, str(R.string.pb_x_arrived_at_x, name, str(R.string.p_school)), ARRIVED_AT),
+        AlertRow(OkIcons.Bell, HueYellow, "$name ${askSentence(ask)}", ASKED_AT),
+        AlertRow(OkIcons.Shield, HueCoral, GuideWords.of("Okiddo Kids protection changed"), CHANGED_AT),
     )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.width(256.dp)) {
-        items.forEachIndexed { i, (dot, text, time) ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        val t = (p.value * 4f - i).coerceIn(0f, 1f)
-                        alpha = t
-                        translationY = (1f - t) * -12.dp.toPx()
-                    }
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White)
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
-            ) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text,
-                    color = Ink,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(time, color = Muted, fontSize = 10.sp)
+    Art(width = 400.dp) {
+        ListCard {
+            rows.forEachIndexed { i, row ->
+                if (i > 0) RuleDivider()
+                RuleRow(
+                    icon = row.icon,
+                    hue = row.hue,
+                    title = row.title,
+                    subtitle = null,
+                    modifier = Modifier.graphicsLayer { alpha = (p.value * ROWS_IN_A_LOOP - i).coerceIn(0f, 1f) },
+                ) {
+                    Text(clock(row.minute), style = OkType.small, color = AppTheme.colors.secondaryLabel, maxLines = 1)
+                }
             }
         }
     }
 }
 
-/** Two parents linked to one child, with People and restore (QR) badges. */
+private class AlertRow(val icon: ImageVector, val hue: IconHue, val title: String, val minute: Int)
+
+private const val SAMPLE_ASK_MINUTES = 15
+
+/** 8:05 AM, 4:40 PM and 6:15 PM, as minutes of the day. */
+private const val ARRIVED_AT = 8 * 60 + 5
+private const val ASKED_AT = 16 * 60 + 40
+private const val CHANGED_AT = 18 * 60 + 15
+
+/** Each row takes a quarter of the loop to arrive; the last quarter shows all three. */
+private const val ROWS_IN_A_LOOP = 4f
+
+/** Two parents linked to one child, each drawn as the app draws them. */
 @Composable
 internal fun ManageChildrenArt(reduced: Boolean, name: String) {
     val p = loop(reduced, 1200, hold = 0f)
@@ -107,148 +124,87 @@ internal fun ManageChildrenArt(reduced: Boolean, name: String) {
                 )
             }
         }
-        Avatar(name = "Alex", photoUrl = null, size = 48.dp, modifier = Modifier.offset(16.dp, 16.dp))
-        Avatar(name = "Jo", photoUrl = null, size = 48.dp, modifier = Modifier.offset(16.dp, 86.dp))
-        Box(Modifier.offset(160.dp, 45.dp)) {
-            Avatar(name = name, photoUrl = null, size = 60.dp)
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(6.dp, 6.dp)
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(Gold)
-                    .border(2.dp, NavyDeep, CircleShape),
-            ) {
-                Icon(Icons.Filled.People, contentDescription = null, tint = NavyDeep, modifier = Modifier.size(14.dp))
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(8.dp, (-6).dp)
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .border(2.dp, NavyDeep, CircleShape),
-            ) {
-                Icon(Icons.Filled.QrCodeScanner, contentDescription = null, tint = Navy, modifier = Modifier.size(14.dp))
-            }
-        }
+        ParentFace(GrownUpCharacter.NADIA, Modifier.offset(16.dp, 16.dp))
+        ParentFace(GrownUpCharacter.DAD, Modifier.offset(16.dp, 86.dp))
+        ChildFace(name, LocalCurrentKidKey.current, Modifier.offset(156.dp, 41.dp), size = 68.dp, ring = 3.dp)
     }
 }
 
-/** The System / Light / Dark track (thumb stepping across) above three map swatches. */
+/** A parent's character in a white-edged circle, as a child's face is drawn. */
+@Composable
+private fun ParentFace(character: GrownUpCharacter, modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.BottomCenter,
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(Color.White)
+            .padding(2.dp)
+            .clip(CircleShape)
+            .background(NavyLight),
+    ) {
+        GrownUpFigure(width = 44.dp, character = character)
+    }
+}
+
+/** Settings' Look (the choice stepping across) and Text size, as Settings draws them. */
 @Composable
 internal fun SettingsArt(reduced: Boolean) {
     val p = loop(reduced, 4500, hold = 0f)
-    val index by remember(p) { derivedStateOf { (p.value * 3f).toInt().coerceIn(0, 2) } }
-    val thumbX by animateFloatAsState(
-        targetValue = index.toFloat(),
-        animationSpec = if (reduced) tween(0) else tween(320, easing = FastOutSlowInEasing),
-        label = "guideSegment",
-    )
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Box(
-            Modifier
-                .size(240.dp, 40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.12f))
-                .padding(3.dp),
-        ) {
-            Box(
-                Modifier
-                    .graphicsLayer { translationX = thumbX * 78.dp.toPx() }
-                    .size(78.dp, 34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White),
+    val index by remember(p) { derivedStateOf { (p.value * LOOKS).toInt().coerceIn(0, LOOKS - 1) } }
+    Art(width = 440.dp, scale = SETTINGS_SCALE) {
+        ArtCard {
+            GroupTitle(str(R.string.px_look))
+            CupertinoSegmentedControl(
+                options = listOf(
+                    str(R.string.settings_language_auto),
+                    str(com.shahaabapps.core.ui.R.string.ui_theme_light),
+                    str(com.shahaabapps.core.ui.R.string.ui_theme_dark),
+                ),
+                selectedIndex = index,
+                onSelect = {},
+                modifier = Modifier.fillMaxWidth(),
             )
-            Row(Modifier.fillMaxSize()) {
-                listOf(GuideWords.of("System"), GuideWords.of("Light"), GuideWords.of("Dark")).forEachIndexed { i, label ->
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        Text(
-                            label,
-                            color = if (i == index) NavyDeep else Subtitle,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MapSwatch(GuideWords.of("Standard"), Color(0xFFE8EEF8), Color.White, Navy, selected = true)
-            MapSwatch(GuideWords.of("Bright"), Color(0xFFF6F1E4), Color(0xFFFFD98A), Navy)
-            MapSwatch(GuideWords.of("Dark"), Night, Outline, NavyLight)
+            GroupTitle(str(R.string.settings_text_size))
+            CupertinoSegmentedControl(
+                options = listOf(str(R.string.settings_text_normal), str(R.string.settings_text_large)),
+                selectedIndex = 0,
+                onSelect = {},
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
 
-@Composable
-private fun MapSwatch(label: String, ground: Color, road: Color, pin: Color, selected: Boolean = false) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Canvas(
-            Modifier
-                .size(68.dp, 48.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .border(2.dp, if (selected) Gold else Color.Transparent, RoundedCornerShape(12.dp)),
-        ) {
-            drawRect(ground)
-            drawLine(road, Offset(0f, size.height * 0.75f), Offset(size.width, size.height * 0.25f), 5.dp.toPx())
-            drawLine(road, Offset(size.width * 0.3f, 0f), Offset(size.width * 0.45f, size.height), 4.dp.toPx())
-            drawCircle(pin, radius = 5.dp.toPx(), center = Offset(size.width * 0.62f, size.height * 0.48f))
-        }
-        Text(label, color = Subtitle, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
+/** Two choices with their names are tall: drawn a little smaller than the other pictures. */
+private const val SETTINGS_SCALE = 0.6f
 
-/** A VerifiedUser glyph over six OTP boxes filling in, beside masked backup codes. */
+/** Auto, Light and Dark. */
+private const val LOOKS = 3
+
+/** The two-step code being typed: the tiles filling in over a row of the number keys. */
 @Composable
 internal fun SecurityArt(reduced: Boolean) {
     val p = loop(reduced, 3000)
-    val filled by remember(p) { derivedStateOf { (p.value * 7f).toInt().coerceAtMost(6) } }
-    val digits = "482915"
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = Gold, modifier = Modifier.size(40.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                repeat(6) { i ->
-                    val on = reduced || i < filled
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(24.dp, 30.dp)
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .border(1.5.dp, if (on) Gold else NavyLight.copy(alpha = 0.6f), RoundedCornerShape(7.dp)),
-                    ) {
-                        if (on) Text(digits[i].toString(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            repeat(5) {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    repeat(2) {
-                        Text(
-                            "••••",
-                            color = Subtitle,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.10f))
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                        )
+    val typed by remember(p) { derivedStateOf { if (reduced) SAMPLE_CODE.length else (p.value * (SAMPLE_CODE.length + 2)).toInt() } }
+    val ink = MaterialTheme.colorScheme.onBackground
+    Art(width = 380.dp) {
+        CodeTiles(SAMPLE_CODE.take(typed))
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("1", "2", "3").forEach { key ->
+                    NumberKey(height = KEY_HEIGHT, enabled = false, onClick = {}, modifier = Modifier.weight(1f)) {
+                        Text(key, color = ink, fontSize = 25.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
     }
 }
+
+/** Four of the six numbers: the picture stops with the code half typed. */
+private const val SAMPLE_CODE = "4829"
+private val KEY_HEIGHT = 52.dp
 
 /** A six-line diagnostics log with red, amber and grey level dots, written line by line. */
 @Composable

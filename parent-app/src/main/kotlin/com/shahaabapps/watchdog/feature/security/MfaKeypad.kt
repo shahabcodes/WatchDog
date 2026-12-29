@@ -189,7 +189,7 @@ private val TILE_BLUES = listOf(
 
 /** The code so far: a blue tile for each number typed, a white one for the next, pale ones after; the mark sits over the next. */
 @Composable
-private fun CodeTiles(code: String) {
+internal fun CodeTiles(code: String) {
     val said = str(R.string.py_code_x_of_6_numbers, code.length)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = said }) {
@@ -312,7 +312,7 @@ private fun NumberKeys(keyHeight: Dp, enabled: Boolean, onDigit: (String) -> Uni
 
 /** One key: the card's colour, with a thin edge and a 3 dp ledge under it. */
 @Composable
-private fun NumberKey(
+internal fun NumberKey(
     height: Dp,
     enabled: Boolean,
     onClick: () -> Unit,

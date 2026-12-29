@@ -8,243 +8,152 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.GetApp
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.watchdog.feature.guide.GuideWords
-import kotlin.math.cos
-import kotlin.math.sin
+import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.focus.HueBlue
+import com.shahaabapps.watchdog.feature.focus.HueViolet
+import com.shahaabapps.watchdog.feature.focus.HueYellow
+import com.shahaabapps.watchdog.feature.focus.ListCard
+import com.shahaabapps.watchdog.feature.focus.RowCanvas
+import com.shahaabapps.watchdog.feature.focus.RuleDivider
+import com.shahaabapps.watchdog.feature.focus.SwitchRuleRow
+import com.shahaabapps.watchdog.feature.home.AskCard
+import com.shahaabapps.watchdog.feature.home.clock
+import com.shahaabapps.watchdog.feature.overview.lockWords
+import com.shahaabapps.watchdog.feature.overview.pinWords
+import com.shahaabapps.watchdog.feature.usage.Access
+import com.shahaabapps.watchdog.feature.usage.LimitChips
+import com.shahaabapps.watchdog.feature.usage.OpenCard
+import com.shahaabapps.watchdog.feature.usage.RuleDraft
+import com.shahaabapps.watchdog.feature.usage.ruleSentence
 
-/** A Timer in a gold circle with a ticking ring, above the daily-limit chips. */
+/** An app's page in small: the Open switch over the sentence of its rule, and the time-a-day chips. */
 @Composable
-internal fun AppRulesArt(reduced: Boolean) {
-    val p = loop(reduced, 3000)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val sw = 4.dp.toPx()
-                val inset = sw / 2f
-                drawCircle(Color.White.copy(alpha = 0.14f), radius = size.minDimension / 2f - inset, style = Stroke(sw))
-                drawArc(
-                    Gold,
-                    startAngle = -90f,
-                    sweepAngle = 360f * p.value,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = Size(size.width - sw, size.height - sw),
-                    style = Stroke(sw, cap = StrokeCap.Round),
-                )
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(58.dp).clip(CircleShape).background(Gold),
-            ) {
-                Icon(Icons.Filled.Timer, contentDescription = null, tint = NavyDeep, modifier = Modifier.size(30.dp))
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("15m", "30m", "1h").forEach { label ->
-                val selected = label == "1h"
-                Text(
-                    label,
-                    color = if (selected) NavyDeep else Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (selected) NavyLight else Color.White.copy(alpha = 0.10f))
-                        .border(1.dp, if (selected) NavyLight else Color.White.copy(alpha = 0.18f), CircleShape)
-                        .padding(horizontal = 16.dp, vertical = 7.dp),
-                )
-            }
+internal fun AppRulesArt() {
+    val rule = RuleDraft(access = Access.ALLOWED, watchEvery = 0, limit = SAMPLE_LIMIT, windows = emptyList(), scheduleBlocks = false)
+    Art(width = 400.dp) {
+        ArtCard {
+            OpenCard(access = rule.access, sentence = ruleSentence(SAMPLE_APP, rule), onPick = {}, onHelp = {})
+            LimitChips(limit = rule.limit, enabled = true, onPick = {})
         }
     }
 }
 
-/** A child's request card with a gently pulsing gold Approve. */
+private const val SAMPLE_APP = "YouTube"
+private const val SAMPLE_LIMIT = 60
+private const val SAMPLE_ASK_MINUTES = 15
+
+/** Home's card for an ask that waits, with No and Allow; it swells gently, as something waiting does. */
 @Composable
 internal fun RequestsArt(reduced: Boolean, name: String) {
     val p = loop(reduced, 1400, hold = 0f, reverse = true, easing = FastOutSlowInEasing)
-    WhiteCard(width = 252.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(34.dp).clip(CircleShape).background(Navy.copy(alpha = 0.12f)),
-            ) {
-                Text(name.first().uppercaseChar().toString(), color = Navy, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Text(
-                    "$name is asking…",
-                    color = Ink,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(GuideWords.of("15 more minutes · YouTube"), color = Muted, fontSize = 11.sp, maxLines = 1)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(34.dp)
-                    .graphicsLayer {
-                        val s = 1f + 0.05f * p.value
-                        scaleX = s
-                        scaleY = s
-                    }
-                    .clip(CircleShape)
-                    .background(Gold),
-            ) {
-                Text(GuideWords.of("Approve"), color = NavyDeep, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(34.dp)
-                    .clip(CircleShape)
-                    .border(1.5.dp, FieldLine, CircleShape),
-            ) {
-                Text(GuideWords.of("Not now"), color = Navy, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
+    Art(width = 400.dp) {
+        AskCard(
+            ask = TimeRequest(kind = RequestKind.MORE_TIME, appLabel = SAMPLE_APP, minutes = SAMPLE_ASK_MINUTES),
+            childName = name,
+            more = 0,
+            onAnswer = {},
+            onMore = {},
+            modifier = Modifier.graphicsLayer {
+                val s = 1f + ASK_SWELL * p.value
+                scaleX = s
+                scaleY = s
+            },
+        )
     }
 }
 
-/** The Bedtime banner: a lilac moon in a 24h ring, gold from 9 PM to 7 AM. */
+private const val ASK_SWELL = 0.03f
+
+/** Bedtime as Rules shows it, over the evening's row of hour bars: standing while the phone is open, flat once it closes. */
 @Composable
-internal fun FocusModesArt(reduced: Boolean) {
-    val p = loop(reduced, 3000, easing = FastOutSlowInEasing)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier
-            .clip(RoundedCornerShape(22.dp))
-            .background(Night)
-            .padding(16.dp),
-    ) {
-        Box(Modifier.size(100.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val sw = 9.dp.toPx()
-                val inset = sw / 2f
-                val arcSize = Size(size.width - sw, size.height - sw)
-                drawArc(Color.White.copy(alpha = 0.10f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(sw))
-                // 24h dial: midnight at the top, 15° per hour. 9 PM = 225°, 10 hours = 150°.
-                val start = -90f + 21 * 15f
-                drawArc(Gold, start, 150f, false, Offset(inset, inset), arcSize, style = Stroke(sw, cap = StrokeCap.Round))
-                val angle = Math.toRadians((start + 150f * p.value).toDouble())
-                val r = (size.minDimension - sw) / 2f
-                val c = Offset(size.width / 2f, size.height / 2f)
-                drawCircle(
-                    Color.White,
-                    radius = 5.dp.toPx(),
-                    center = Offset(c.x + r * cos(angle).toFloat(), c.y + r * sin(angle).toFloat()),
-                )
-            }
-            Icon(Icons.Filled.Bedtime, contentDescription = null, tint = Lilac, modifier = Modifier.size(34.dp))
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(GuideWords.of("Bedtime"), color = Lilac, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-            Text("9:00 PM – 7:00 AM", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                "MTWTFSS".forEach { d ->
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(16.dp).clip(CircleShape).background(Lilac),
-                    ) {
-                        Text(d.toString(), color = Night, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
+internal fun FocusModesArt() {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Art(width = 400.dp) {
+        ListCard {
+            SwitchRuleRow(
+                icon = OkIcons.Moon,
+                hue = HueViolet,
+                title = str(R.string.p_bedtime),
+                subtitle = str(R.string.pa_x_to_x, clock(BEDTIME_FROM), clock(BEDTIME_UNTIL)),
+                checked = true,
+                onChange = {},
+            )
+            Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp).height(EVENING_ROW_HEIGHT)) {
+                RowCanvas(row = EVENING_ROW, start = BEDTIME_FROM, end = BEDTIME_UNTIL, rtl = rtl)
             }
         }
     }
 }
 
-/** A gold Lock inside a shield outline, beside three switches (the last one flips on). */
+/** 9 PM and 7 AM, as minutes of the day. */
+private const val BEDTIME_FROM = 21 * 60
+private const val BEDTIME_UNTIL = 7 * 60
+
+/** The third of the editor's four rows of bars: 6 PM to midnight. */
+private const val EVENING_ROW = 2
+private val EVENING_ROW_HEIGHT = 58.dp
+
+/** "Keep the app on their phone" as Rules shows it: two switches, the second one turning on. */
 @Composable
 internal fun ProtectionArt(reduced: Boolean) {
-    val p = loop(reduced, 2400, reverse = true, easing = FastOutSlowInEasing)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-        Box(Modifier.size(104.dp, 120.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val sw = 2.dp.toPx()
-                val path = shieldPath(size.width - sw, size.height - sw, sw / 2f, sw / 2f)
-                drawPath(path, Color.White.copy(alpha = 0.06f))
-                drawPath(path, Subtitle, style = Stroke(width = sw))
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.offset(y = (-4).dp).size(56.dp).clip(CircleShape).background(Gold),
-            ) {
-                Icon(Icons.Filled.Lock, contentDescription = null, tint = NavyDeep, modifier = Modifier.size(28.dp))
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            repeat(3) { i ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(52.dp, 6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.3f)))
-                    Spacer(Modifier.width(10.dp))
-                    SwitchTrack { if (i == 2) p.value else 1f }
-                }
-            }
+    val p = loop(reduced, 3200)
+    val locked by remember(p) { derivedStateOf { reduced || p.value > LOCK_TURNS_ON_AT } }
+    Art(width = 400.dp) {
+        ListCard {
+            SwitchRuleRow(
+                icon = OkIcons.Key,
+                hue = HueYellow,
+                title = str(R.string.px_needs_a_pin_to_remove),
+                subtitle = pinWords(true),
+                checked = true,
+                onChange = {},
+            )
+            RuleDivider()
+            SwitchRuleRow(
+                icon = OkIcons.Lock,
+                hue = HueBlue,
+                title = str(R.string.px_lock_the_phone_settings),
+                subtitle = lockWords(locked),
+                checked = locked,
+                onChange = {},
+            )
         }
     }
 }
 
-@Composable
-private fun SwitchTrack(on: () -> Float) {
-    Box(
-        Modifier
-            .size(44.dp, 26.dp),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val t = on()
-            drawRoundRect(
-                lerp(Color.White.copy(alpha = 0.2f), NavyLight, t),
-                cornerRadius = CornerRadius(size.height / 2f),
-            )
-            val r = size.height / 2f - 3.dp.toPx()
-            val x0 = size.height / 2f
-            val x1 = size.width - size.height / 2f
-            drawCircle(Color.White, radius = r, center = Offset(x0 + (x1 - x0) * t, size.height / 2f))
-        }
-    }
-}
+/** The share of the loop after which the second switch is on. */
+private const val LOCK_TURNS_ON_AT = 0.35f
 
 /** An install arrow dropping into a phone, beside a slashed red APK tile. */
 @Composable

@@ -13,6 +13,7 @@ import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.watchdog.ui.AppLook
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +71,16 @@ class QuickSetupViewModel @Inject constructor(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), null)
+
+    /**
+     * What "Same as Emma" would copy from [sourceId] (a device of the other child):
+     * their app rules and their bedtime and school times, as [copyFrom] reads them.
+     * Null where the times can't be opened, so nothing is listed that could not be copied.
+     */
+    fun copySource(sourceId: String): Flow<Pair<List<AppRule>, FocusSettings>?> =
+        combine(appRulesRepository.observeAppRules(sourceId), focusRepository.observeSaved(sourceId)) { rules, focus ->
+            focus?.let { rules to it }
+        }
 
     /** Writes [answers] for the child. [onDone] hears whether all of it went through. */
     fun use(answers: QuickAnswers, onDone: (Boolean) -> Unit) {

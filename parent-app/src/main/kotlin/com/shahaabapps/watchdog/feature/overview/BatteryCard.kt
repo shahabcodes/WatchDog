@@ -13,13 +13,21 @@ import com.shahaabapps.core.model.BatterySample
 import com.shahaabapps.core.model.BatteryStats
 import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.geofence.timeLabel
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Date
-import java.util.Locale
 import kotlin.math.roundToInt
+
+/** "8 AM" in the app's language, for the start of the day's chart. */
+internal fun hourLabel(millis: Long, zone: ZoneId = ZoneId.systemDefault()): String =
+    Instant.ofEpochMilli(millis).atZone(zone).toLocalTime().format(DateTimeFormatter.ofPattern("h a", AppText.locale()))
 
 internal data class BatteryInsight(val charge: Boolean, val text: String)
 
@@ -145,12 +153,11 @@ internal fun BatteryCard(
         onClick = { open = true },
     )
     if (open) {
-        val clock = remember { SimpleDateFormat("h:mm a", Locale.getDefault()) }
         OkSheet(str(R.string.px_battery_hour_by_hour), onDismiss = { open = false }) {
             Spark(hourly.map { it.percent / FULL_PERCENT.toFloat() }, BATTERY_LINE)
             Column {
                 hourly.takeLast(HOUR_ROWS).reversed().forEachIndexed { i, sample ->
-                    HourRow(clock.format(Date(sample.atMillis)), "${sample.percent}%", first = i == 0)
+                    HourRow(timeLabel(sample.atMillis), "${sample.percent}%", first = i == 0)
                 }
             }
         }
@@ -161,9 +168,8 @@ internal fun BatteryCard(
 @Composable
 internal fun BatteryChart(hourly: List<BatterySample>) {
     if (hourly.size < 2) return
-    val clock = remember { SimpleDateFormat("h a", Locale.getDefault()) }
     Column {
         Spark(hourly.map { it.percent / FULL_PERCENT.toFloat() }, BATTERY_LINE)
-        SparkAxis(clock.format(Date(hourly.first().atMillis)), str(R.string.px_battery_today))
+        SparkAxis(hourLabel(hourly.first().atMillis), str(R.string.px_battery_today))
     }
 }

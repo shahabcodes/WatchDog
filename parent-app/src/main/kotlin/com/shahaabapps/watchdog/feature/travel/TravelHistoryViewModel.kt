@@ -140,6 +140,13 @@ class TravelHistoryViewModel @Inject constructor(
         )
     }
 
+    /**
+     * The day as the map reads it, before any street name is looked up: the child's page draws
+     * its "Today's places" strip from this, which needs when each stay was, not what it is called.
+     */
+    val day: StateFlow<TravelHistoryUiState> =
+        base.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), TravelHistoryUiState())
+
     // Layer reverse-geocoded street/area labels onto stops that aren't in a saved
     // place, filling in as they resolve (and triggering lookups on demand).
     val uiState: StateFlow<TravelHistoryUiState> = combine(base, addressResolver.addresses) { state, addrs ->
@@ -221,6 +228,7 @@ class TravelHistoryViewModel @Inject constructor(
     }
 
     private companion object {
+        const val STOP_AFTER_MS = 5_000L
         /** Extra slack beyond a place's radius when labelling a stop (metres). */
         const val MATCH_MARGIN_METERS = 80.0
         const val STOP_RADIUS_M = 150.0

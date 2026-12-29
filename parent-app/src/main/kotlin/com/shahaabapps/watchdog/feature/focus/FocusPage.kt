@@ -25,6 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +42,7 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -83,7 +87,39 @@ fun FocusWindowPage(kind: FocusKind, focusVm: FocusViewModel, focus: FocusSettin
             onDismiss = { askDiscard = false },
         )
     }
-    RulesSubPage(title = look.title, onBack = { if (dirty) askDiscard = true else onDismiss() }) {
+    // "Show me how": a finger drawn over the bars. Any touch on the page ends it, and then does what it always does.
+    var demo by remember { mutableStateOf(false) }
+    val endOnTouch = Modifier.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) demo = false
+            }
+        }
+    }
+    Box(endOnTouch) {
+        WindowPageBody(kind, look, focusVm, focus, childName, DemoState(demo) { demo = it }, onDirtyChange = { dirty = it }, onDismiss) {
+            if (dirty) askDiscard = true else onDismiss()
+        }
+    }
+}
+
+/** Whether "Show me how" is playing, and the way to start and end it. */
+private class DemoState(val playing: Boolean, val set: (Boolean) -> Unit)
+
+/** The page under its header: the editor once the times are read, and what stands in for it until then. */
+@Composable
+private fun WindowPageBody(
+    kind: FocusKind,
+    look: WindowLook,
+    focusVm: FocusViewModel,
+    focus: FocusSettings?,
+    childName: String,
+    demo: DemoState,
+    onDirtyChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onBack: () -> Unit,
+) {
+    RulesSubPage(title = look.title, onBack = onBack) {
         val apps by focusVm.installedApps.collectAsStateWithLifecycle()
         val sealed by focusVm.sealed.collectAsStateWithLifecycle()
         when {
@@ -97,7 +133,8 @@ fun FocusWindowPage(kind: FocusKind, focusVm: FocusViewModel, focus: FocusSettin
                 initial = focus,
                 installedApps = apps,
                 childName = childName,
-                onDirtyChange = { dirty = it },
+                demo = demo,
+                onDirtyChange = onDirtyChange,
                 onSave = { settings ->
                     focusVm.save(settings)
                     onDismiss()
@@ -115,6 +152,7 @@ private fun WindowPageEditor(
     initial: FocusSettings,
     installedApps: List<InstalledApp>,
     childName: String,
+    demo: DemoState,
     onDirtyChange: (Boolean) -> Unit,
     onSave: (FocusSettings) -> Unit,
 ) {
@@ -134,6 +172,10 @@ private fun WindowPageEditor(
     }
     val tour = LocalTour.current
     val target = if (bedtime) "focus.bedtime" else "focus.school"
+    // With animations removed in the phone's settings the finger is not played: the guide's steps explain it.
+    val still = rememberReducedMotion()
+    val steps = tour?.let { running -> { if (!running.active) running.start(pageSteps(target)) } }
+    LaunchedEffect(custom, window.enabled) { if (custom || !window.enabled) demo.set(false) }
 
     Text(
         str(R.string.px_for_x, childName.ifBlank { str(R.string.pb_your_child) }),
@@ -151,7 +193,9 @@ private fun WindowPageEditor(
                 custom = custom,
                 onCustomChange = { custom = it },
                 onChange = change,
-                onShowHow = tour?.let { running -> { if (!running.active) running.start(pageSteps(target)) } },
+                onShowHow = if (still) steps else ({ demo.set(true) }),
+                demo = demo.playing && !still,
+                onDemoEnd = { demo.set(false) },
             )
         }
         CallsNote(window, Modifier.fillMaxWidth(), centered = true)

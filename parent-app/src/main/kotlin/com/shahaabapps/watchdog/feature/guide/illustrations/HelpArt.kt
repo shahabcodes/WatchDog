@@ -2,20 +2,19 @@ package com.shahaabapps.watchdog.feature.guide.illustrations
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,51 +22,67 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.ChildFace
+import com.shahaabapps.core.ui.components.OkButton
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.feature.guide.GuideWords
+import com.shahaabapps.watchdog.ui.shell.LocalCurrentKidKey
 
-/** Shield's block screen on the child's phone, with the gold "ask" pill. */
+/** What the child sees when an app's time is used up: their face with the app on it, what happened, and the ask button. */
 @Composable
-internal fun ChildViewArt(reduced: Boolean) {
+internal fun ChildViewArt(reduced: Boolean, name: String) {
     val p = loop(reduced, 1400, hold = 0f, reverse = true, easing = FastOutSlowInEasing)
-    PhoneOutline(136.dp, 164.dp) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 6.dp, end = 6.dp, top = 14.dp, bottom = 6.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(Night)
-                .padding(8.dp),
-        ) {
-            Icon(Icons.Filled.HourglassBottom, contentDescription = null, tint = Gold, modifier = Modifier.size(24.dp))
-            Text(GuideWords.of("Time's up"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            Text("for YouTube", color = Lilac, fontSize = 10.sp, maxLines = 1)
+    Art(width = 360.dp, scale = CLOSED_SCALE) {
+        ArtCard {
+            Box(Modifier.align(Alignment.CenterHorizontally)) {
+                ChildFace(name, LocalCurrentKidKey.current, size = 76.dp, ring = 3.dp)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 10.dp, y = 4.dp)
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(AppTheme.colors.card)
+                        .padding(2.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(CLOSED_APP),
+                ) {
+                    Icon(OkIcons.Play, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                }
+            }
             Text(
-                GuideWords.of("Ask for 15 more minutes"),
-                color = NavyDeep,
-                fontSize = 9.sp,
-                lineHeight = 11.sp,
-                fontWeight = FontWeight.Bold,
+                GuideWords.of("That's all your YouTube for today"),
+                style = OkType.sheetTitle.copy(fontSize = 21.sp, lineHeight = 25.sp),
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .padding(top = 4.dp)
-                    .graphicsLayer {
-                        val s = 1f + 0.05f * p.value
-                        scaleX = s
-                        scaleY = s
-                    }
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Gold)
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OkButton(
+                GuideWords.of("Ask for 15 more minutes"),
+                onClick = {},
+                big = false,
+                modifier = Modifier.graphicsLayer {
+                    val s = 1f + ASK_SWELL * p.value
+                    scaleX = s
+                    scaleY = s
+                },
             )
         }
     }
 }
+
+/** The closed screen has a face, two lines and a button: drawn a little smaller than the other pictures. */
+private const val CLOSED_SCALE = 0.62f
+private const val ASK_SWELL = 0.03f
+
+/** The red of the app that was closed, on the child's face. */
+private val CLOSED_APP = Color(0xFFE8513B)
 
 /** A wrench over a location pin that crossfades from LocationOff to LocationOn. */
 @Composable

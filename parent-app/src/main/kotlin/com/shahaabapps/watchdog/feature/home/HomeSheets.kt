@@ -73,6 +73,9 @@ internal fun whoLabel(chosen: Set<String>, kids: List<HomeKid>): String {
 /** "Leo's", "everyone's", "Leo and Emma's". */
 internal fun whose(who: String): String = "$who's"
 
+/** The child a sheet opens on: the one asked for by [first] when the family has them, else the first child. */
+internal fun firstKey(kids: List<HomeKid>, first: String?): String = kids.firstOrNull { it.key == first }?.key ?: kids.first().key
+
 /** The one child a sheet acts on, when it is exactly one. */
 private fun only(chosen: Set<String>, kids: List<HomeKid>): HomeKid? = kids.singleOrNull { it.key in chosen }.takeIf { chosen.size == 1 }
 
@@ -86,8 +89,9 @@ internal fun RingSheet(
     kids: List<HomeKid>,
     onDismiss: () -> Unit,
     onRing: (keys: Set<String>, message: String, only: Set<String>) -> Unit,
+    first: String? = null,
 ) {
-    var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(kids.first().key)) }
+    var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(firstKey(kids, first))) }
     var device by rememberSaveable { mutableStateOf(ALL_DEVICES) }
     var message by rememberSaveable { mutableStateOf("") }
     val kid = only(chosen, kids)
@@ -139,8 +143,13 @@ internal fun ringLabel(who: String, device: String?, merged: Boolean = false): S
  * Leo's screen"). The picture shows on that device's page when it has sent it.
  */
 @Composable
-internal fun SeeScreenSheet(kids: List<HomeKid>, onDismiss: () -> Unit, onSee: (key: String, phoneId: String) -> Unit) {
-    var choice by rememberSaveable { mutableStateOf(kids.first().key) }
+internal fun SeeScreenSheet(
+    kids: List<HomeKid>,
+    onDismiss: () -> Unit,
+    onSee: (key: String, phoneId: String) -> Unit,
+    first: String? = null,
+) {
+    var choice by rememberSaveable { mutableStateOf(firstKey(kids, first)) }
     var device by rememberSaveable { mutableStateOf("") }
     val kid = kids.firstOrNull { it.key == choice } ?: kids.first()
     val phone = kid.phones.firstOrNull { it.id == device } ?: kid.phones.firstOrNull { it.id == kid.phoneId } ?: kid.phones.first()
@@ -208,8 +217,9 @@ internal fun CloseAppsSheet(
     live: Map<String, HomeLive>,
     onDismiss: () -> Unit,
     onClose: (keys: Set<String>, untilMillis: Long) -> Unit,
+    first: String? = null,
 ) {
-    var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(kids.first().key)) }
+    var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(firstKey(kids, first))) }
     var several by rememberSaveable { mutableStateOf(false) }
     var howLong by rememberSaveable { mutableStateOf(CloseFor.HOUR) }
     val name = whoLabel(chosen, kids)
@@ -320,8 +330,9 @@ internal fun GiveTimeSheet(
     onDismiss: () -> Unit,
     onGive: (keys: Set<String>, only: Set<String>, apps: List<TimedApp>, minutes: Int) -> Unit,
     onSetLimit: (phoneId: String) -> Unit = {},
+    first: String? = null,
 ) {
-    var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(kids.first().key)) }
+    var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(firstKey(kids, first))) }
     var several by rememberSaveable { mutableStateOf(false) }
     var device by rememberSaveable { mutableStateOf(ALL_DEVICES) }
     var picked by rememberSaveable { mutableStateOf("") }

@@ -12,6 +12,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -147,10 +148,25 @@ fun GeofenceScreen(
     // ---- History / playback (reuses the travel data for this child) ----
     val travelVm: TravelHistoryViewModel = hiltViewModel()
     val travelState by travelVm.uiState.collectAsStateWithLifecycle()
-    // Default to Live (current location), zoomed in; Today is a tap away.
-    var historyMode by remember { mutableStateOf(false) }
+    // Default to Live (current location), zoomed in; Today is a tap away, and "Replay" elsewhere opens straight on it.
+    var historyMode by remember { mutableStateOf(MapDayAsk.take(viewModel.childId)) }
     // The phone's Back leaves the day's replay for the live map, as the "Live" chip does, before it leaves the Map.
     BackHandler(enabled = historyMode) { historyMode = false }
+    // Adding a place was started from the Places page: leaving it unsaved goes back there, not to the map under it.
+    var addFromList by remember { mutableStateOf(false) }
+    // While a pin is being dropped or an area drawn, the phone's Back stops adding, one step back; it used to leave the Map.
+    BackHandler(enabled = draft.placing && !historyMode) {
+        draft.cancel()
+        if (addFromList) showList = true
+        addFromList = false
+    }
+    // "Add a place" closed with nothing picked: back on the Places page it was opened from.
+    LaunchedEffect(draft.showCategorySheet, draft.placing) {
+        if (addFromList && !draft.showCategorySheet && !draft.placing) {
+            addFromList = false
+            showList = true
+        }
+    }
     val pickers = remember { HistoryPickers() }
     // The walk-through switches to Today and opens the add / places sheets for its steps.
     TourScene("map.today") { historyMode = it }
@@ -281,7 +297,7 @@ fun GeofenceScreen(
                         fitDescription = if (historyMode) str(R.string.p_fit_the_whole_day) else str(R.string.map_find_x, who),
                         onStyle = { showStyle = true },
                         onPlaces = { showList = true },
-                        onAdd = { draft.showCategorySheet = true },
+                        onAdd = { addFromList = false; draft.showCategorySheet = true },
                         onFit = {
                             if (historyMode) {
                                 runCatching { controller.fitBounds(fitPoints) }
@@ -303,7 +319,7 @@ fun GeofenceScreen(
                     ).takeIf { draft.mode != DrawMode.PIN },
                     near = childLocation?.let { it.latitude to it.longitude },
                     onPickAddress = { hit -> draft.dropPin(hit.latitude, hit.longitude) },
-                    onCancel = { draft.cancel() },
+                    onCancel = { addFromList = false; draft.cancel() },
                 )
             } else {
                 null
@@ -389,7 +405,7 @@ fun GeofenceScreen(
             childName = child?.name,
             faceKey = child?.kidKey,
             onBack = { showList = false },
-            onAdd = { showList = false; draft.showCategorySheet = true },
+            onAdd = { showList = false; addFromList = true; draft.showCategorySheet = true },
             onOpen = { editingGeofence = it },
         )
     }

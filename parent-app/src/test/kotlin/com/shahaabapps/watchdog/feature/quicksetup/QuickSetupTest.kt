@@ -91,4 +91,41 @@ class QuickSetupTest {
         assertEquals("For Roblox and YouTube.", limitLine(playApps(installed)))
         assertEquals("For A, B and 1 more.", limitLine(listOf(InstalledApp("x", "A"), InstalledApp("y", "B"), InstalledApp("z", "C"))))
     }
+
+    @Test
+    fun whatTheChildGetsIsCountedFromTheRulesThatAreCopied() {
+        val theirs = listOf(
+            AppRule(packageName = "a", dailyLimitMinutes = 30),
+            AppRule(packageName = "b", dailyLimitMinutes = 60),
+            AppRule(packageName = "c", blocked = true),
+            // Closed, with its hours kept for later: a closed app, not a time limit.
+            AppRule(packageName = "d", blocked = true, dailyLimitMinutes = 45),
+            // Only watched: copied, and in neither count.
+            AppRule(packageName = "e", watchEverySeconds = 60),
+        )
+        val focus = FocusSettings(bedtime = FocusWindow(enabled = true, startMinute = 21 * 60, endMinute = 7 * 60))
+        val lines = copyGets(rulesToCopy(theirs, emptyList(), 0L), focusToCopy(focus))
+        assertEquals(listOf(GetsLine.Bedtime(21 * 60, 7 * 60), GetsLine.Limits(2), GetsLine.Closed(2)), lines)
+        assertEquals(listOf("Bedtime 9 PM to 7 AM", "2 apps with a time limit", "2 closed apps"), lines.map(::getsWords))
+    }
+
+    @Test
+    fun aRuleTheChildHasIsNotCountedAsItIsNotCopied() {
+        val theirs = listOf(AppRule(packageName = "a", dailyLimitMinutes = 30), AppRule(packageName = "b", blocked = true))
+        val mine = listOf(AppRule(packageName = "b", dailyLimitMinutes = 90))
+        val lines = copyGets(rulesToCopy(theirs, mine, 0L), focusToCopy(FocusSettings()))
+        assertEquals(listOf(GetsLine.NoBedtime, GetsLine.Limits(1), GetsLine.Closed(0)), lines)
+        assertEquals(listOf("No bedtime", "1 app with a time limit", "0 closed apps"), lines.map(::getsWords))
+    }
+
+    @Test
+    fun schoolIsListedOnlyWhenItComesOnAndNewAppsNever() {
+        val school = FocusWindow(enabled = true, startMinute = 8 * 60, endMinute = 15 * 60)
+        val lines = copyGets(emptyList(), FocusSettings(school = school))
+        assertEquals(listOf(GetsLine.NoBedtime, GetsLine.School(8 * 60, 15 * 60), GetsLine.Limits(0), GetsLine.Closed(0)), lines)
+        assertEquals("School 8 AM to 3 PM", getsWords(lines[1]))
+        assertEquals("1 closed app", getsWords(GetsLine.Closed(1)))
+        // The copy does not write the rules for new apps, so no line says it does.
+        assertEquals(3, copyGets(emptyList(), FocusSettings()).size)
+    }
 }

@@ -6,6 +6,7 @@ import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.IsoDays
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.focus.shortClock
 
 // Quick setup's choices and what they write, kept apart from the screen so they can be tested.
 // It only fills in rules the pages already write, and it never loosens one that is set.
@@ -132,6 +133,47 @@ fun rulesToCopy(source: List<AppRule>, target: List<AppRule>, nowMillis: Long): 
 /** "Same as Emma": [source]'s bedtime and school times, with nothing that was pressed for the moment. */
 fun focusToCopy(source: FocusSettings): FocusSettings =
     source.copy(schoolTimes = emptyList(), closedUntilMillis = 0L, closedSinceMillis = 0L)
+
+/** One fact of "What Omar gets", in the order they are listed. */
+sealed interface GetsLine {
+    /** Bedtime comes on, from [start] to [end] (minutes of the day). */
+    data class Bedtime(val start: Int, val end: Int) : GetsLine
+
+    /** Bedtime is off after the copy. */
+    data object NoBedtime : GetsLine
+
+    /** School time comes on, from [start] to [end]. */
+    data class School(val start: Int, val end: Int) : GetsLine
+
+    /** This many apps get a time a day. */
+    data class Limits(val count: Int) : GetsLine
+
+    /** This many apps are closed. */
+    data class Closed(val count: Int) : GetsLine
+}
+
+/**
+ * What "Same as Emma" gives the child, from the very writes it makes: [rules]
+ * are the app rules it adds ([rulesToCopy]) and [focus] the bedtime and school
+ * times it saves ([focusToCopy]). Rules for new apps are not copied, so there
+ * is no line for them, and school has a line only when it comes on.
+ */
+fun copyGets(rules: List<AppRule>, focus: FocusSettings): List<GetsLine> = listOfNotNull(
+    if (focus.bedtime.enabled) GetsLine.Bedtime(focus.bedtime.startMinute, focus.bedtime.endMinute) else GetsLine.NoBedtime,
+    GetsLine.School(focus.school.startMinute, focus.school.endMinute).takeIf { focus.school.enabled },
+    GetsLine.Limits(rules.count { !it.blocked && it.dailyLimitMinutes != null }),
+    GetsLine.Closed(rules.count { it.blocked }),
+)
+
+/** A line of "What Omar gets" in words: "Bedtime 9 PM to 7 AM", "2 apps with a time limit". */
+fun getsWords(line: GetsLine): String = when (line) {
+    is GetsLine.Bedtime -> str(R.string.pz_bedtime_x_to_x, shortClock(line.start), shortClock(line.end))
+    GetsLine.NoBedtime -> str(R.string.p_no_bedtime)
+    is GetsLine.School -> str(R.string.pe_school_x_to_x, shortClock(line.start), shortClock(line.end))
+    is GetsLine.Limits ->
+        if (line.count == 1) str(R.string.pz_t_1_app_with_a_time_limit) else str(R.string.pz_x_apps_with_a_time_limit, line.count)
+    is GetsLine.Closed -> if (line.count == 1) str(R.string.pz_t_1_closed_app) else str(R.string.pz_x_closed_apps, line.count)
+}
 
 /** What the button will do, for the line above it: "A time a day for YouTube and Roblox". */
 fun limitLine(apps: List<InstalledApp>): String = when (apps.size) {

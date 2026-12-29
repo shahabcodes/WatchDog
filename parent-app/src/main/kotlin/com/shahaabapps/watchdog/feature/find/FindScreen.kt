@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -49,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.AppIcon
+import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.icons.OkIcons
@@ -58,6 +64,7 @@ import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.ui.IconEmpty
 
 private const val MAX_FOUND = 9
@@ -66,18 +73,27 @@ private val LIST_SHAPE = RoundedCornerShape(26.dp)
 
 /**
  * "Find anything": type a word, or pick from what is often looked for, and go
- * straight to the page. Things about a child open for [childName], the child the
- * Menu was opened for. Part of an app's name finds that app on each device that has it.
+ * straight to the page. Things about a child are for the child picked in the row
+ * under the field, which starts on [selectedChildId], the child the Menu was opened for.
+ * Part of an app's name finds that app on each device that has it.
  */
 @Composable
 internal fun FindScreen(
-    childName: String,
+    children: List<ChildChoice>,
+    selectedChildId: String,
     onBack: () -> Unit,
-    onOpen: (FindTarget) -> Unit,
+    onOpen: (FindTarget, ChildChoice) -> Unit,
+    /** Whether a child's apps are closed right now, by their key: closing then reads as opening them again. */
+    appsClosed: (key: String) -> Boolean = { false },
     viewModel: FindViewModel = hiltViewModel(),
 ) {
+    val shown = children.firstOrNull { it.id == selectedChildId } ?: children.firstOrNull() ?: return
     var query by rememberSaveable { mutableStateOf("") }
-    val items = remember(childName) { findItems(childName) }
+    var chosenKey by rememberSaveable { mutableStateOf(shown.key) }
+    val child = children.firstOrNull { it.key == chosenKey } ?: shown
+    val closed = appsClosed(child.key)
+    val open: (FindTarget) -> Unit = { onOpen(it, child) }
+    val items = remember(child.name, closed) { findItems(child.name, closed) }
     val found = remember(query, items) { hunt(query, items).take(MAX_FOUND) }
     val phones by viewModel.phones.collectAsStateWithLifecycle()
     val apps = remember(query, phones) { huntApps(query, phones.orEmpty()) }
@@ -89,13 +105,50 @@ internal fun FindScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "field") { FindField(query) { query = it } }
+            if (children.size > 1) item(key = "who") { WhoChips(children, child.key) { chosenKey = it } }
             if (query.isBlank()) {
                 item(key = "now-title") { Heading(str(R.string.py_do_it_now)) }
-                item(key = "now") { NowTiles(remember(childName) { findNow(childName) }, onOpen) }
+                item(key = "now") { NowTiles(remember(child.name, closed) { findNow(child.name, closed) }, open) }
                 item(key = "often-title") { Heading(str(R.string.find_often)) }
-                item(key = "often") { FoundCard(items.filter { it.often }, onOpen) }
+                item(key = "often") { FoundCard(items.filter { it.often }, open) }
             } else {
-                foundItems(found, apps, appsLoaded = phones != null, onOpen = onOpen)
+                foundItems(found, apps, appsLoaded = phones != null, onOpen = open)
+            }
+        }
+    }
+}
+
+/** "For which child": a pill for each, their face and name, the one everything here is for filled in. */
+@Composable
+private fun WhoChips(children: List<ChildChoice>, chosenKey: String, onChoose: (String) -> Unit) {
+    val label = str(R.string.p_which_child)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .selectableGroup()
+            .semantics { contentDescription = label },
+    ) {
+        children.forEach { child ->
+            val on = child.key == chosenKey
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .height(48.dp)
+                    .clip(CircleShape)
+                    .background(if (on) AppTheme.colors.primary else AppTheme.colors.card)
+                    .then(if (on) Modifier else Modifier.border(1.5.dp, AppTheme.colors.strongLine, CircleShape))
+                    .selectable(selected = on, role = Role.Tab) { onChoose(child.key) }
+                    .padding(start = 5.dp, end = 16.dp),
+            ) {
+                ChildFace(child.name, child.key, size = 38.dp)
+                Text(
+                    child.name,
+                    style = OkType.label.copy(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+                    color = if (on) AppTheme.colors.onPrimary else MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }

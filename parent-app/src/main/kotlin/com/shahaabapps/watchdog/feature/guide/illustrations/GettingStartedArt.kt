@@ -13,15 +13,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +43,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.OkButton
+import com.shahaabapps.core.ui.components.OkField
+import com.shahaabapps.core.ui.components.OkSmallButton
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.focus.ListCard
+import com.shahaabapps.watchdog.feature.focus.RowWords
 import com.shahaabapps.watchdog.feature.guide.GuideWords
 
 /** The Okiddo and Okiddo Kids phones linked by a locked gold arc. */
@@ -94,49 +102,18 @@ internal fun WelcomeArt(reduced: Boolean) {
     }
 }
 
-/** Sign-up card: two fields, the 4-step strength meter filling, and six OTP boxes. */
+/** Making the account: the email field over the Create account button. */
 @Composable
-internal fun AccountArt(reduced: Boolean) {
-    val p = loop(reduced, 2400)
-    val filled by remember(p) { derivedStateOf { (p.value * 4f).toInt().coerceIn(1, 4) } }
-    val strength = listOf(Destructive, Warn, StrengthAmber, Success)
-    WhiteCard(width = 214.dp) {
-        repeat(2) { i ->
-            Box(
-                Modifier
-                    .fillMaxWidth(if (i == 0) 1f else 0.85f)
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(FieldFill)
-                    .border(1.dp, FieldLine, RoundedCornerShape(7.dp)),
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            strength.forEachIndexed { i, c ->
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(5.dp)
-                        .clip(CircleShape)
-                        .background(if (i < filled) c else FieldLine),
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(6) { i ->
-                Box(
-                    Modifier
-                        .size(24.dp, 28.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(if (i == 0) Gold else FieldFill)
-                        .border(1.dp, if (i == 0) Gold else FieldLine, RoundedCornerShape(7.dp)),
-                )
-            }
+internal fun AccountArt() {
+    Art(width = 360.dp) {
+        ArtCard {
+            OkField(label = str(R.string.p_email), value = "sam@example.com", onValueChange = {})
+            OkButton(str(R.string.p_create_account), onClick = {}, big = false)
         }
     }
 }
 
-/** The Pair screen's QR viewport with a gold line sweeping, beside Shield's phone. */
+/** The Pair screen's QR viewport with a gold line sweeping, beside the phone with Okiddo Kids. */
 @Composable
 internal fun AddChildArt(reduced: Boolean) {
     val p = loop(reduced, 1800, reverse = true, easing = FastOutSlowInEasing)
@@ -166,7 +143,7 @@ internal fun AddChildArt(reduced: Boolean) {
         }
         PhoneOutline(64.dp, 108.dp) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                ShieldMark(Modifier.size(30.dp, 34.dp))
+                AppDot(KidsOrange)
                 Spacer(Modifier.height(6.dp))
                 Text("Okiddo Kids", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -174,51 +151,52 @@ internal fun AddChildArt(reduced: Boolean) {
     }
 }
 
-/** Shield's SET UP checklist, each row turning into a green "On" chip in turn. */
+/** Okiddo Kids' Setup list: a light and a name for each step, "Why" once it is on and "Turn on" until then. */
 @Composable
 internal fun ChildPhoneArt(reduced: Boolean) {
     val p = loop(reduced, 4000)
-    val done by remember(p) { derivedStateOf { (p.value * 5f).toInt() } }
-    val rows = listOf(GuideWords.of("Usage access"), GuideWords.of("Accessibility"), GuideWords.of("Location"), GuideWords.of("Battery"))
-    WhiteCard(width = 232.dp) {
-        rows.forEachIndexed { i, label ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    label,
-                    color = Ink,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f),
-                )
-                if (reduced || i < done) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clip(CircleShape).background(Success).padding(horizontal = 9.dp, vertical = 3.dp),
-                    ) {
-                        Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
-                        Text(" On", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                } else {
-                    Text(
-                        GuideWords.of("Enable"),
-                        color = Navy,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .border(1.dp, Navy, CircleShape)
-                            .padding(horizontal = 9.dp, vertical = 3.dp),
-                    )
-                }
+    val done by remember(p) { derivedStateOf { if (reduced) SETUP_STEPS.size else 1 + (p.value * SETUP_STEPS.size).toInt() } }
+    Art(width = 400.dp) {
+        ListCard {
+            SETUP_STEPS.forEachIndexed { i, (title, why) ->
+                if (i > 0) HorizontalDivider(color = AppTheme.colors.separator, modifier = Modifier.padding(horizontal = 16.dp))
+                SetupRow(GuideWords.of(title), GuideWords.of(why), on = i < done)
             }
         }
     }
 }
 
+/** The first steps of the list, as Okiddo Kids names them. */
+private val SETUP_STEPS = listOf(
+    "Closing apps" to "Accessibility",
+    "Screen time" to "Usage access",
+    "Location, all the time" to "So they know you got there",
+)
+
+@Composable
+private fun SetupRow(title: String, why: String, on: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+    ) {
+        Box(Modifier.size(12.dp).clip(CircleShape).background(if (on) LIGHT_ON else LIGHT_OFF))
+        RowWords(title, why, Modifier.weight(1f))
+        if (on) {
+            OkSmallButton(GuideWords.of("Why"), onClick = {})
+        } else {
+            OkSmallButton(GuideWords.of("Turn on"), onClick = {}, filled = true)
+        }
+    }
+}
+
+/** A step's light: green once it is on, red until then. */
+private val LIGHT_ON = Color(0xFF0C8F72)
+private val LIGHT_OFF = Color(0xFFE8513B)
+
 /** An app's round icon inside a drawn phone: the mark on blue (Okiddo) or on orange (Okiddo Kids). */
 @Composable
-private fun AppDot(fill: Color) {
+internal fun AppDot(fill: Color) {
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(32.dp).clip(CircleShape).background(fill)) {
         Image(
             painter = painterResource(R.drawable.ic_okiddo_mark),

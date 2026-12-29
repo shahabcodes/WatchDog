@@ -1,234 +1,131 @@
 package com.shahaabapps.watchdog.feature.guide.illustrations
 
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryStd
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Screenshot
-import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.watchdog.feature.guide.GuideWords
+import com.shahaabapps.core.ui.components.OkActionTile
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.shortDuration
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.ChildColor
+import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.home.ChildCardText
+import com.shahaabapps.watchdog.feature.home.ChildCards
+import com.shahaabapps.watchdog.feature.overview.PhoneStat
+import com.shahaabapps.watchdog.feature.overview.tempShort
+import com.shahaabapps.watchdog.ui.shell.Hue
+import com.shahaabapps.watchdog.ui.shell.LocalCurrentKidKey
 
-/** A mini Home hero: map grid, pulsing child dot, name pill and the bell with its dot. */
+/** Home in small: the child's card, saying where they are and the time left, over the Menu button. */
 @Composable
-internal fun HomeArt(reduced: Boolean, name: String) {
-    val p = loop(reduced, 1600, hold = 0f)
-    val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 36.dp, bottomEnd = 36.dp)
-    Box(
-        Modifier
-            .size(260.dp, 150.dp)
-            .clip(shape)
-            .background(Color(0xFFE8EEF8)),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val step = 22.dp.toPx()
-            var x = 0f
-            while (x < size.width) { drawLine(Color(0xFFCBD6EC), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx()); x += step }
-            var y = 0f
-            while (y < size.height) { drawLine(Color(0xFFCBD6EC), Offset(0f, y), Offset(size.width, y), 1.dp.toPx()); y += step }
-            drawLine(Color.White, Offset(0f, size.height * 0.8f), Offset(size.width, size.height * 0.3f), 7.dp.toPx())
-            drawLine(Color.White, Offset(size.width * 0.35f, 0f), Offset(size.width * 0.55f, size.height), 6.dp.toPx())
-            val c = Offset(size.width * 0.5f, size.height * 0.56f)
-            drawCircle(Navy.copy(alpha = 0.45f * (1f - p.value)), radius = 8.dp.toPx() + p.value * 20.dp.toPx(), center = c)
-            drawCircle(Color.White, radius = 9.dp.toPx(), center = c)
-            drawCircle(Navy, radius = 6.dp.toPx(), center = c)
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(10.dp)
-                .clip(CircleShape)
-                .background(Color.White)
-                .border(1.dp, FieldLine, CircleShape)
-                .padding(start = 4.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(22.dp).clip(CircleShape).background(Navy.copy(alpha = 0.16f)),
-            ) {
-                Text(name.first().uppercaseChar().toString(), color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
-            Text(
-                " $name ▾",
-                color = Ink,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = MaxNameWidth),
-            )
-        }
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(10.dp)
-                .size(30.dp)
-                .clip(CircleShape)
-                .background(Color.White),
-        ) {
-            Icon(Icons.Filled.Notifications, contentDescription = null, tint = Navy, modifier = Modifier.size(16.dp))
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 5.dp, end = 6.dp)
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(Warn),
-            )
-        }
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(44.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)),
-                    ),
-                ),
-        )
-        Text(
-            GuideWords.of("At Home"),
-            color = Color.White,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 10.dp),
-        )
+internal fun HomeArt(name: String) {
+    val card = ChildCardText(
+        key = LocalCurrentKidKey.current,
+        name = name,
+        second = str(R.string.p_at_home),
+        third = str(R.string.pa_x_left, shortDuration(SAMPLE_LEFT_MINUTES)),
+        asking = false,
+        asleep = false,
+    )
+    Art(width = 380.dp, scale = HOME_SCALE) {
+        ChildCards(listOf(card), onOpen = {})
+        MenuPillArt()
     }
 }
 
-/** Keeps a long child name from pushing the bell off the mini hero. */
-private val MaxNameWidth = 96.dp
+/** Home's card and the Menu button together are tall: drawn a little smaller than the other pictures. */
+private const val HOME_SCALE = 0.62f
+private const val SAMPLE_LEFT_MINUTES = 105
 
-/** The four quick-action tiles; Ring sends out two expanding gold waves. */
+/** Home's four quick actions, as Home draws them; Ring swells gently. */
 @Composable
 internal fun QuickActionsArt(reduced: Boolean) {
-    val p = loop(reduced, 1800, hold = 0.35f)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(64.dp)) {
-                repeat(2) { k ->
-                    val q = (p.value + k * 0.5f) % 1f
-                    drawCircle(
-                        Gold.copy(alpha = (1f - q) * 0.6f),
-                        radius = size.minDimension / 2f + q * 22.dp.toPx(),
-                        style = Stroke(width = 2.dp.toPx()),
-                    )
-                }
+    val p = loop(reduced, 1400, hold = 0f, reverse = true, easing = FastOutSlowInEasing)
+    val dark = AppTheme.colors.dark
+    Art(width = 400.dp) {
+        ArtCard {
+            Row(Modifier.fillMaxWidth()) {
+                QuickTile(str(R.string.p_give_time), OkIcons.Clock, ChildColor.BLUE, dark)
+                QuickTile(
+                    str(R.string.p_ring),
+                    OkIcons.Bell,
+                    ChildColor.CORAL,
+                    dark,
+                    Modifier.graphicsLayer {
+                        val s = 1f + RING_SWELL * p.value
+                        scaleX = s
+                        scaleY = s
+                    },
+                )
+                QuickTile(str(R.string.p_close_apps), OkIcons.Moon, ChildColor.VIOLET, dark)
+                QuickTile(str(R.string.p_see_screen), OkIcons.Screen, ChildColor.GREEN, dark)
             }
-            QuickTile(GuideWords.of("Ring"), Icons.Filled.NotificationsActive, primary = true)
         }
-        QuickTile(GuideWords.of("Locate"), Icons.Filled.MyLocation)
-        QuickTile(GuideWords.of("Refresh"), Icons.Filled.Refresh)
-        QuickTile(GuideWords.of("Focus times"), Icons.Filled.Bedtime)
     }
 }
 
+private const val RING_SWELL = 0.08f
+
 @Composable
-private fun QuickTile(label: String, icon: ImageVector, primary: Boolean = false) {
-    val shape = RoundedCornerShape(20.dp)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .size(64.dp)
-            .clip(shape)
-            .background(if (primary) Navy else Color.White)
-            .border(1.dp, if (primary) Outline else FieldLine, shape),
-    ) {
-        Icon(icon, contentDescription = null, tint = if (primary) Gold else Navy, modifier = Modifier.size(22.dp))
-        Text(label, color = if (primary) Color.White else Ink, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+private fun RowScope.QuickTile(label: String, icon: ImageVector, color: ChildColor, dark: Boolean, modifier: Modifier = Modifier) {
+    OkActionTile(label, icon, fill = color.from(dark), ink = color.ink(dark), onClick = {}, modifier = modifier.weight(1f))
+}
+
+/** The Phone page's battery and temperature tiles. */
+@Composable
+internal fun PhoneHealthArt() {
+    val dark = AppTheme.colors.dark
+    Art(width = 400.dp) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            PhoneStat(
+                icon = OkIcons.Battery,
+                tint = Hue.GREEN.ink(dark),
+                value = "82%",
+                lines = listOf(str(R.string.p_on_battery), str(R.string.px_last_charged_x, str(R.string.p_x_h_ago_2, 2))),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+            PhoneStat(
+                icon = OkIcons.Temperature,
+                tint = Hue.CORAL.ink(dark),
+                value = tempShort(SAMPLE_TEMP_TENTHS),
+                lines = listOf(str(R.string.p_normal), str(R.string.px_highest_today_x, tempShort(SAMPLE_PEAK_TENTHS))),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+        }
     }
 }
 
-/** Three StatusChip-style health pills; the location dot breathes. */
-@Composable
-internal fun PhoneHealthArt(reduced: Boolean) {
-    val p = loop(reduced, 1400, reverse = true, easing = FastOutSlowInEasing)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        HealthPill(Icons.Filled.CheckCircle, SuccessOnNavy, GuideWords.of("Location"), GuideWords.of("Updating")) { p.value }
-        HealthPill(Icons.Filled.BatteryStd, Gold, GuideWords.of("Battery"), "82%")
-        HealthPill(Icons.Filled.Thermostat, NavyLight, GuideWords.of("Temperature"), GuideWords.of("Normal"))
-    }
-}
-
-@Composable
-private fun HealthPill(
-    icon: ImageVector,
-    color: Color,
-    label: String,
-    value: String,
-    dotAlpha: () -> Float = { 1f },
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .width(236.dp)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.10f))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
-    ) {
-        Box(
-            Modifier
-                .size(7.dp)
-                .graphicsLayer { alpha = 0.35f + 0.65f * dotAlpha() }
-                .clip(CircleShape)
-                .background(color),
-        )
-        Spacer(Modifier.width(8.dp))
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-        Text(
-            label,
-            color = Color.White,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            modifier = Modifier.weight(1f).padding(start = 8.dp),
-        )
-        Text(value, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-    }
-}
+private const val SAMPLE_TEMP_TENTHS = 310
+private const val SAMPLE_PEAK_TENTHS = 340
 
 /** Three tilted screenshots; the front one flashes like a fresh capture. */
 @Composable
@@ -273,7 +170,7 @@ internal fun ScreenCaptureArt(reduced: Boolean) {
             )
         }
         Text(
-            "just now",
+            str(R.string.pa_just_now),
             color = NavyDeep,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,

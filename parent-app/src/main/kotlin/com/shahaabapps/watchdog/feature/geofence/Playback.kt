@@ -6,6 +6,8 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import com.shahaabapps.watchdog.util.METERS_PER_KM
+import java.time.LocalDate
+import java.time.ZoneId
 
 // The Today view's playback maths (no Compose), so it can be unit tested.
 
@@ -96,8 +98,8 @@ internal fun playbackDurationMs(rangeMs: Long, remaining: Float, speed: Float): 
     return (base1x * remaining / speed).toInt().coerceAtLeast(1)
 }
 
-/** One stay on the day strip: where it starts and ends (0..1), and whether it is a saved place. */
-internal data class StopSpan(val from: Float, val to: Float, val saved: Boolean)
+/** One stay on the day strip: where it starts and ends (0..1), whether it is a saved place, and that place's [icon]. */
+internal data class StopSpan(val from: Float, val to: Float, val saved: Boolean, val icon: String? = null)
 
 /** The day's recorded stays as spans along the strip, earliest first. */
 internal fun stopSpans(stops: List<TravelStopItem>, startMs: Long, rangeMs: Long): List<StopSpan> =
@@ -107,8 +109,36 @@ internal fun stopSpans(stops: List<TravelStopItem>, startMs: Long, rangeMs: Long
         .map {
             val from = ((it.stop.arrivalMillis - startMs).toFloat() / rangeMs).coerceIn(0f, 1f)
             val to = ((it.stop.departureMillis - startMs).toFloat() / rangeMs).coerceIn(from, 1f)
-            StopSpan(from, to, it.placeName != null)
+            StopSpan(from, to, it.placeName != null, it.placeIcon)
         }
+
+/** The strip on a child's page shows the day from 6 AM to 11 PM. */
+internal const val DAY_STRIP_FROM_MINUTE = 6 * 60
+internal const val DAY_STRIP_TO_MINUTE = 23 * 60
+private const val MINUTE_MILLIS = 60_000L
+
+/** A stretch of one day: when it starts, and how long it is. */
+internal data class DaySpan(val startMs: Long, val rangeMs: Long) {
+    val endMs: Long get() = startMs + rangeMs
+}
+
+/** 6 AM to 11 PM of [date] where the parent is: what the strip on a child's page covers. */
+internal fun dayStrip(date: LocalDate, zone: ZoneId): DaySpan {
+    val midnight = date.atStartOfDay(zone).toInstant().toEpochMilli()
+    return DaySpan(midnight + DAY_STRIP_FROM_MINUTE * MINUTE_MILLIS, (DAY_STRIP_TO_MINUTE - DAY_STRIP_FROM_MINUTE) * MINUTE_MILLIS)
+}
+
+/**
+ * The day's recorded stays that fall, at least partly, inside [span]. Where the child is right
+ * now is not a stay until it has lasted, so it is left out: a day with only that has no places yet.
+ */
+internal fun staysWithin(stops: List<TravelStopItem>, span: DaySpan): List<TravelStopItem> =
+    stops.filter { !it.current && it.stop.departureMillis > span.startMs && it.stop.arrivalMillis < span.endMs }
+        .sortedBy { it.stop.arrivalMillis }
+
+/** How far through [span] the moment [nowMs] is, from 0 to 1. */
+internal fun momentIn(span: DaySpan, nowMs: Long): Float =
+    if (span.rangeMs <= 0L) 0f else ((nowMs - span.startMs).toFloat() / span.rangeMs).coerceIn(0f, 1f)
 
 /** The playback speeds, in the order the speed button steps through them. */
 internal val PLAYBACK_SPEEDS = listOf(1f, 2f, 4f)

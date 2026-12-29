@@ -133,4 +133,13 @@ class DevicesTest {
         assertEquals("Leo", whoLabel(setOf("leo"), listOf(kid(1))))
         assertEquals("both", whoLabel(setOf("leo", "emma"), kids.take(2)))
     }
+
+    @Test
+    fun `a sheet opens on the child asked for, else on the first`() {
+        val family = listOf(kid(1), HomeKid("emma", "Emma", "e1", listOf(HomePhone("e1", ""))))
+        assertEquals("emma", firstKey(family, "emma"))
+        assertEquals("leo", firstKey(family, null))
+        // A child no longer in the family: the first one, never a key the sheet cannot show.
+        assertEquals("leo", firstKey(family, "gone"))
+    }
 }

@@ -1755,4 +1755,18 @@
     <string name="py_okiddo">okiddo</string>
     <string name="pz_today_small">today</string>
     <string name="pz_x_comma_x">%1$s, %2$s</string>
+    <string name="pz_bedtime_x_to_x">Bedtime %1$s to %2$s</string>
+    <string name="pz_x_apps_with_a_time_limit">%1$s apps with a time limit</string>
+    <string name="pz_t_1_app_with_a_time_limit">1 app with a time limit</string>
+    <string name="pz_x_closed_apps">%1$s closed apps</string>
+    <string name="pz_t_1_closed_app">1 closed app</string>
+    <string name="find_give_15_more_minutes">Give 15 more minutes</string>
+    <string name="find_to_x_now">To %1$s, now</string>
+    <string name="find_close_all_apps_now">Close all apps now</string>
+    <string name="find_on_x_s_phone">On %1$s\'s phone</string>
+    <string name="find_ring_the_phone">Ring the phone</string>
+    <string name="find_with_a_message">With a message, if you like</string>
+    <string name="find_every_stop">Every stop and the way between</string>
+    <string name="py_todays_places">Today\'s places</string>
+    <string name="py_replay">Replay</string>
 </resources>

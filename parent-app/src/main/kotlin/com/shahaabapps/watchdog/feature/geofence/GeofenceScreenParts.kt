@@ -123,6 +123,27 @@ internal class DayPlayback(val progress: Animatable<Float, AnimationVector1D>) {
     var speed by mutableFloatStateOf(1f)
 }
 
+/**
+ * "Replay" on a child's page, and "Replay the day" in Find anything: the next Map of that
+ * child should open on Today, ready to play, not on the live map. Asked just before the Map
+ * is opened, and taken once by it.
+ */
+internal object MapDayAsk {
+    @Volatile
+    private var asked: String? = null
+
+    fun ask(childId: String) {
+        asked = childId
+    }
+
+    /** Whether the day was asked for [childId]; either way nothing stays asked. */
+    fun take(childId: String): Boolean {
+        val child = asked
+        asked = null
+        return child != null && child == childId
+    }
+}
+
 /** Playback for the Map tab's Today view; resets when the day or data changes or Today is left. */
 @Composable
 internal fun rememberDayPlayback(historyMode: Boolean, date: LocalDate, trailSize: Int, rangeMs: Long): DayPlayback {

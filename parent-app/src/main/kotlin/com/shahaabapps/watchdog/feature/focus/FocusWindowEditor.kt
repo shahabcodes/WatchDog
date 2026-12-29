@@ -150,6 +150,9 @@ internal fun HoursPanel(
     onCustomChange: (Boolean) -> Unit,
     onChange: (FocusWindow) -> Unit,
     onShowHow: (() -> Unit)? = null,
+    /** "Show me how" is playing its finger over the bars. */
+    demo: Boolean = false,
+    onDemoEnd: () -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         HoursModeSwitch(custom, onCustomChange)
@@ -163,6 +166,8 @@ internal fun HoursPanel(
                 hint = str(look.pullHint),
                 onChange = { from, until -> onChange(window.copy(startMinute = from, endMinute = until)) },
                 ends = look.ends,
+                demo = demo,
+                onDemoEnd = onDemoEnd,
             )
             if (onShowHow != null) ShowHowPill(onShowHow, Modifier.align(Alignment.CenterHorizontally))
         }

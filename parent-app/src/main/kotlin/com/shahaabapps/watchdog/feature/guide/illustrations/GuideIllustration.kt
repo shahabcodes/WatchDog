@@ -7,38 +7,52 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.components.softShadow
+import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseColors
+import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.Shapes
+import com.shahaabapps.watchdog.R
 
 // Illustrations always sit on the navy chapter header, in light and dark mode, so
 // they use the fixed Lighthouse colours plus the status hues of the light theme.
@@ -67,9 +81,10 @@ internal val FieldFill = Color(0xFFF7F9FD)
 internal val UsagePalette = listOf(Navy, Gold, NavyMid, NavyLight, Grey)
 
 /**
- * The 180dp hero drawing for a chapter: Compose shapes and Material icons on the
- * hero gradient. Each one runs a single gentle loop, and holds its final frame
- * when the system has animations turned off. Read out as [contentDescription].
+ * The 180dp hero drawing for a chapter, on the hero gradient: a piece of the
+ * screen the chapter is about, built from the app's own controls ([Art]), or a
+ * small scene in Compose shapes. Most run one gentle loop, and hold its final
+ * frame when the system has animations turned off. Read out as [contentDescription].
  */
 @Composable
 internal fun GuideIllustration(
@@ -91,19 +106,19 @@ internal fun GuideIllustration(
     ) {
         when (chapterId) {
             "welcome" -> WelcomeArt(reduced)
-            "account" -> AccountArt(reduced)
+            "account" -> AccountArt()
             "add_child" -> AddChildArt(reduced)
             "child_phone" -> ChildPhoneArt(reduced)
-            "home" -> HomeArt(reduced, name)
+            "home" -> HomeArt(name)
             "quick_actions" -> QuickActionsArt(reduced)
-            "phone_health" -> PhoneHealthArt(reduced)
+            "phone_health" -> PhoneHealthArt()
             "screen_capture" -> ScreenCaptureArt(reduced)
             "map_places" -> MapPlacesArt(reduced)
             "today_history" -> TodayHistoryArt(reduced)
             "activity" -> ActivityArt(reduced)
-            "app_rules" -> AppRulesArt(reduced)
+            "app_rules" -> AppRulesArt()
             "requests" -> RequestsArt(reduced, name)
-            "focus_modes" -> FocusModesArt(reduced)
+            "focus_modes" -> FocusModesArt()
             "protection" -> ProtectionArt(reduced)
             "app_installs" -> AppInstallsArt(reduced)
             "alerts" -> AlertsArt(reduced, name)
@@ -111,9 +126,11 @@ internal fun GuideIllustration(
             "settings" -> SettingsArt(reduced)
             "security" -> SecurityArt(reduced)
             "diagnostics" -> DiagnosticsArt(reduced)
-            "child_view" -> ChildViewArt(reduced)
+            "child_view" -> ChildViewArt(reduced, name)
             else -> TroubleshootingArt(reduced)
         }
+        // The controls in a picture are for looking at: a tap on one does nothing.
+        Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
     }
 }
 
@@ -171,52 +188,62 @@ internal fun PhoneOutline(
     }
 }
 
-// The shield outline, as shares of its height (Y) and width (X).
-private const val SHIELD_SHOULDER_Y = 0.16f
-private const val SHIELD_SIDE_END_Y = 0.48f
-private const val SHIELD_CURVE_Y = 0.76f
-private const val SHIELD_TIP_CURVE_Y = 0.92f
-private const val SHIELD_TIP_LEFT_X = 0.26f
-private const val SHIELD_TIP_RIGHT_X = 0.74f
+/** How much smaller than life the app's own controls are drawn in a picture. */
+internal const val ART_SCALE = 0.7f
 
-internal fun shieldPath(w: Float, h: Float, x: Float = 0f, y: Float = 0f) = Path().apply {
-    moveTo(x + w / 2f, y)
-    lineTo(x + w, y + h * SHIELD_SHOULDER_Y)
-    lineTo(x + w, y + h * SHIELD_SIDE_END_Y)
-    cubicTo(x + w, y + h * SHIELD_CURVE_Y, x + w * SHIELD_TIP_RIGHT_X, y + h * SHIELD_TIP_CURVE_Y, x + w / 2f, y + h)
-    cubicTo(x + w * SHIELD_TIP_LEFT_X, y + h * SHIELD_TIP_CURVE_Y, x, y + h * SHIELD_CURVE_Y, x, y + h * SHIELD_SIDE_END_Y)
-    lineTo(x, y + h * SHIELD_SHOULDER_Y)
-    close()
-}
-
-/** Shield's mark, as the child app draws it: a navy shield with a gold rim and tick. */
+/**
+ * A piece of a real screen, [width] wide, built from the app's own controls and
+ * drawn smaller than life ([scale]): the sizes inside are the real ones. The
+ * words keep one size whatever the phone's font size, so a picture always fits
+ * its frame; what it shows is read out by the frame's description instead.
+ */
 @Composable
-internal fun ShieldMark(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val rim = size.width * 0.08f
-        val w = size.width - rim
-        val h = size.height - rim
-        val path = shieldPath(w, h, rim / 2f, rim / 2f)
-        drawPath(path, Navy)
-        drawPath(path, Gold, style = Stroke(width = rim))
-        val tick = Path().apply {
-            moveTo(size.width * 0.3f, size.height * 0.5f)
-            lineTo(size.width * 0.45f, size.height * 0.64f)
-            lineTo(size.width * 0.71f, size.height * 0.36f)
-        }
-        drawPath(tick, Gold, style = Stroke(width = size.width * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+internal fun Art(
+    width: Dp,
+    modifier: Modifier = Modifier,
+    scale: Float = ART_SCALE,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density * scale, fontScale = 1f)) {
+        Column(
+            modifier = modifier.width(width),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
     }
 }
 
-/** A white illustration card (22dp corners), the stand-in for a Watch Dog card. */
+/** A card of the app in a picture: the card colour of the theme, 26 dp corners, its parts 12 dp apart. */
 @Composable
-internal fun WhiteCard(width: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun ArtCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = modifier
-            .width(width)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Color.White)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) { content() }
+            .fillMaxWidth()
+            .clip(Shapes.listCard)
+            .background(AppTheme.colors.card)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}
+
+/** The Menu button as it stands at the bottom of every main page (see MenuPill), for a picture. */
+@Composable
+internal fun MenuPillArt(modifier: Modifier = Modifier) {
+    val ink = MaterialTheme.colorScheme.background
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .softShadow(12.dp, CircleShape)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.onBackground)
+            .heightIn(min = 56.dp)
+            .padding(start = 21.dp, end = 26.dp),
+    ) {
+        Icon(OkIcons.Menu, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(str(R.string.p_menu), style = OkType.button.copy(fontSize = 17.sp), color = ink)
+    }
 }

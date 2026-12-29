@@ -2,7 +2,12 @@ package com.shahaabapps.watchdog.ui.shell
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,24 +25,32 @@ import com.shahaabapps.watchdog.feature.childlocks.ChildLocksScreen
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
 import com.shahaabapps.watchdog.feature.diagnostics.DiagnosticsScreen
+import com.shahaabapps.watchdog.feature.find.FindAction
 import com.shahaabapps.watchdog.feature.find.FindScreen
 import com.shahaabapps.watchdog.feature.find.FindTarget
 import com.shahaabapps.watchdog.feature.focus.FocusKind
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
 import com.shahaabapps.watchdog.feature.focus.FocusWindowPage
 import com.shahaabapps.watchdog.feature.geofence.GeofenceScreen
+import com.shahaabapps.watchdog.feature.geofence.MapDayAsk
 import com.shahaabapps.watchdog.feature.guide.AppGuideChapterScreen
 import com.shahaabapps.watchdog.feature.guide.AppGuideIndexScreen
+import com.shahaabapps.watchdog.feature.home.HomeActionSheet
 import com.shahaabapps.watchdog.feature.home.HomeActions
 import com.shahaabapps.watchdog.feature.home.HomeKid
+import com.shahaabapps.watchdog.feature.home.HomeKidIds
 import com.shahaabapps.watchdog.feature.home.HomePhone
 import com.shahaabapps.watchdog.feature.home.HomeScreen
+import com.shahaabapps.watchdog.feature.home.HomeSheet
+import com.shahaabapps.watchdog.feature.home.HomeViewModel
+import com.shahaabapps.watchdog.feature.home.closedDevice
 import com.shahaabapps.watchdog.feature.installguard.InstallGuardScreen
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.kids.phoneLabel
 import com.shahaabapps.watchdog.feature.overview.OverviewScreen
 import com.shahaabapps.watchdog.feature.overview.PhoneScreen
+import com.shahaabapps.watchdog.feature.overview.RulesPageAsk
 import com.shahaabapps.watchdog.feature.overview.RulesScreen
 import com.shahaabapps.watchdog.feature.security.ChangePasswordScreen
 import com.shahaabapps.watchdog.feature.security.DeleteAccountScreen
@@ -87,36 +100,97 @@ internal fun NavGraphBuilder.parentNavGraph(
     overviewRoute(navController, children, selection, switchTab)
     childRoutes(navController, viewModel, selection, switchTab)
     guideRoutes(navController, selection.selectedKid.name, guide)
-    findRoute(navController, selection, switchTab, guide.startWalkthrough)
+    findRoute(navController, children, selection, switchTab, guide.startWalkthrough)
     accountRoutes(navController, viewModel, children, linkState, guide.startWalkthrough)
 }
 
-/** "Find anything", from the Menu: a found thing opens for the child the Menu was on. */
+/** The family as Home and its sheets know it: each child with the device opened for them and every device they have. */
+private fun homeKids(children: List<ChildAccount>, selection: KidSelection): List<HomeKid> {
+    val phones = children.associateBy { it.childId }
+    return selection.kids.map { kid ->
+        val shown = phones[selection.phoneToOpen(kid)] ?: kid.phones.first()
+        HomeKid(
+            key = kid.key,
+            name = kid.name,
+            phoneId = shown.childId,
+            phones = kid.phones.map { HomePhone(it.childId, phoneLabel(it, kid.phones)) },
+            permissions = kid.phones.mapNotNull { p -> p.device.permissions?.let { p.childId to it } }.toMap(),
+        )
+    }
+}
+
+/**
+ * "Find anything", from the Menu: a found thing opens for the child picked on the page, which starts
+ * on the child the Menu was on. What is done at once (give time, close apps, ring, see the screen)
+ * opens Home's own sheet over the search page, through Home's view model, so closing it is back on Find.
+ */
 private fun NavGraphBuilder.findRoute(
     navController: NavHostController,
+    children: () -> List<ChildAccount>,
     selection: KidSelection,
     switchTab: (String) -> Unit,
     startTour: () -> Unit,
 ) {
-    composable(FIND_ROUTE) {
-        val child = selection.currentChildId
+    composable(FIND_ROUTE) { entry ->
+        // Home is under every page, so its view model is the one already holding the family's live state.
+        val owner = remember(entry) { runCatching { navController.getBackStackEntry(HOME_ROUTE) }.getOrNull() ?: entry }
+        val home: HomeViewModel = hiltViewModel(owner)
+        val kids = homeKids(children(), selection)
+        val ids = remember(kids) { kids.map { HomeKidIds(it.key, it.name, it.phoneId, it.phones) } }
+        LaunchedEffect(ids) { home.show(ids) }
+        val live by home.live.collectAsStateWithLifecycle()
+        var sheet by rememberSaveable { mutableStateOf(HomeSheet.NONE) }
+        var sheetFor by rememberSaveable { mutableStateOf("") }
         FindScreen(
-            childName = selection.selectedKid.name,
+            children = selection.choices(),
+            selectedChildId = selection.currentChildId,
             onBack = { navController.popBackStack() },
-            onOpen = { target ->
+            appsClosed = { key -> closedDevice(live[key]) != null },
+            onOpen = { target, picked ->
+                val child = picked.id
                 // The search page stays on the stack: Back from the found page returns to what was found.
                 when (target) {
                     is FindTarget.ChildTab -> switchTab("${target.tab}/$child")
                     is FindTarget.ChildPage -> navController.navigate("${target.page}/$child") { launchSingleTop = true }
+                    is FindTarget.RulesPage -> {
+                        RulesPageAsk.ask(child, target.page)
+                        navController.navigate("$RULES_ROUTE/$child") { launchSingleTop = true }
+                    }
                     is FindTarget.Page -> navController.navigate(target.route) { launchSingleTop = true }
                     FindTarget.Tour -> {
                         navController.popBackStack()
                         startTour()
                     }
+                    is FindTarget.Do -> {
+                        sheetFor = picked.key
+                        sheet = homeSheetOf(target.action)
+                    }
+                    FindTarget.Replay -> {
+                        MapDayAsk.ask(child)
+                        switchTab("${Tab.MAP.route}/$child")
+                    }
                 }
             },
         )
+        HomeActionSheet(
+            sheet = sheet,
+            kids = kids,
+            live = live,
+            viewModel = home,
+            onDismiss = { sheet = HomeSheet.NONE },
+            openApps = { phone -> switchTab("${Tab.SCREENTIME.route}/$phone") },
+            openChild = { phone -> switchTab("${Tab.OVERVIEW.route}/$phone") },
+            first = sheetFor,
+        )
     }
+}
+
+/** Home's sheet for something "Find anything" does at once. */
+private fun homeSheetOf(action: FindAction): HomeSheet = when (action) {
+    FindAction.GIVE -> HomeSheet.GIVE
+    FindAction.CLOSE -> HomeSheet.CLOSE
+    FindAction.RING -> HomeSheet.RING
+    FindAction.SCREEN -> HomeSheet.SCREEN
 }
 
 /** Home: every child at once. */
@@ -128,17 +202,7 @@ private fun NavGraphBuilder.homeRoute(
     startTour: () -> Unit,
 ) {
     composable(HOME_ROUTE) {
-        val phones = children().associateBy { it.childId }
-        val kids = selection.kids.map { kid ->
-            val shown = phones[selection.phoneToOpen(kid)] ?: kid.phones.first()
-            HomeKid(
-                key = kid.key,
-                name = kid.name,
-                phoneId = shown.childId,
-                phones = kid.phones.map { HomePhone(it.childId, phoneLabel(it, kid.phones)) },
-                permissions = kid.phones.mapNotNull { p -> p.device.permissions?.let { p.childId to it } }.toMap(),
-            )
-        }
+        val kids = homeKids(children(), selection)
         val inbox = "alerts/{childId}?requestId={requestId}&action={action}"
         HomeScreen(
             kids = kids,
@@ -186,6 +250,10 @@ private fun NavGraphBuilder.overviewRoute(
             onVerifyConnection = { navController.navigate("verify/$currentChildId") },
             onOpenPhone = { navController.navigate("phone/$currentChildId") { launchSingleTop = true } },
             onBack = { navController.popBackStack(HOME_ROUTE, inclusive = false) },
+            onReplayDay = {
+                MapDayAsk.ask(currentChildId)
+                switchTab("${Tab.MAP.route}/$currentChildId")
+            },
             onOpenChildLocks = { navController.navigate("childlocks/$currentChildId") },
             onOpenShots = { navController.navigate("watched/$currentChildId") { launchSingleTop = true } },
             onOpenApp = { pkg ->

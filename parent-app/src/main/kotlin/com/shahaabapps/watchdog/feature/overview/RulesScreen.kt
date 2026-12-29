@@ -117,7 +117,8 @@ fun RulesScreen(
     val installVm: InstallGuardViewModel = hiltViewModel()
     val installGuard by installVm.loadedGuard.collectAsStateWithLifecycle()
     // An inner page drawn in place of Rules: Bedtime, School or Tell me when.
-    var page by rememberSaveable { mutableStateOf<String?>(null) }
+    // "Find anything" may have asked for one of them: Rules then opens on it, once.
+    var page by rememberSaveable { mutableStateOf(RulesPageAsk.take(selectedChildId)) }
     val openPlaces = onPlaces ?: LocalShellNav.current.openPlaces
     var showZoneSheet by remember { mutableStateOf(false) }
     val quickVm: QuickSetupViewModel = hiltViewModel()
@@ -341,6 +342,29 @@ fun RulesScreen(
 private const val PAGE_BEDTIME = "bedtime"
 private const val PAGE_SCHOOL = "school"
 private const val PAGE_ALERTS = "alerts"
+
+/** "Tell me when", as [RulesPageAsk] names it. */
+internal const val RULES_PAGE_ALERTS = PAGE_ALERTS
+
+/**
+ * A page inside Rules that the next Rules screen of one child should open on:
+ * "Find anything" sets it just before it opens Rules, and Rules takes it once.
+ */
+internal object RulesPageAsk {
+    @Volatile
+    private var asked: Pair<String, String>? = null
+
+    fun ask(childId: String, page: String) {
+        asked = childId to page
+    }
+
+    /** The page asked for [childId], or null; either way nothing stays asked. */
+    fun take(childId: String): String? {
+        val (child, page) = asked ?: return null
+        asked = null
+        return page.takeIf { child == childId }
+    }
+}
 
 /** How many rows the loading list shows, and how wide their two lines are. */
 private const val LOADING_ROWS = 4

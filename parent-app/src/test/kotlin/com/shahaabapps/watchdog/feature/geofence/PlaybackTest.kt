@@ -4,8 +4,12 @@ import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.model.TravelStop
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class PlaybackTest {
 
@@ -75,5 +79,61 @@ class PlaybackTest {
         assertEquals(36_000, playbackDurationMs(rangeMs = 60 * min, remaining = 1f, speed = 1f))
         assertEquals(9_000, playbackDurationMs(rangeMs = 60 * min, remaining = 0.5f, speed = 2f))
         assertEquals(1, playbackDurationMs(rangeMs = 60 * min, remaining = 0f, speed = 4f))
+    }
+
+    @Test
+    fun `the strip on a child's page runs from 6 AM to 11 PM of that day`() {
+        val zone = ZoneId.of("Asia/Karachi")
+        val day = LocalDate.of(2026, 3, 14)
+        val strip = dayStrip(day, zone)
+        assertEquals(day.atTime(6, 0).atZone(zone).toInstant().toEpochMilli(), strip.startMs)
+        assertEquals(day.atTime(23, 0).atZone(zone).toInstant().toEpochMilli(), strip.endMs)
+        assertEquals(17 * 60 * min, strip.rangeMs)
+    }
+
+    @Test
+    fun `only recorded stays that touch the strip count as today's places`() {
+        val strip = DaySpan(startMs = 1_000, rangeMs = 1_000)
+        val stops = listOf(
+            stop("now", 1_900, 1_900, current = true),
+            stop("late", 1_500, 1_700),
+            stop("before", 100, 900),
+            stop("across", 800, 1_200),
+            stop("after", 2_000, 2_400),
+        )
+        assertEquals(listOf("across", "late"), staysWithin(stops, strip).map { it.stop.id })
+        // A day with only "where they are now" has no places yet: the strip is left out.
+        assertEquals(emptyList<TravelStopItem>(), staysWithin(stops.take(1), strip))
+    }
+
+    @Test
+    fun `this moment sits along the strip and stops at its ends`() {
+        val strip = DaySpan(startMs = 1_000, rangeMs = 1_000)
+        assertEquals(0f, momentIn(strip, 500), 0f)
+        assertEquals(0.25f, momentIn(strip, 1_250), 0f)
+        assertEquals(1f, momentIn(strip, 5_000), 0f)
+        assertEquals(0f, momentIn(DaySpan(1_000, 0), 1_500), 0f)
+    }
+
+    @Test
+    fun `a stay carries its saved place's picture onto the strip`() {
+        val home = TravelStopItem(
+            stop = TravelStop(id = "h", latitude = 1.0, longitude = 2.0, arrivalMillis = 0, departureMillis = 500),
+            placeName = "Home",
+            placeIcon = "home",
+        )
+        assertEquals(listOf(StopSpan(0f, 0.5f, saved = true, icon = "home")), stopSpans(listOf(home), 0, 1_000))
+    }
+
+    @Test
+    fun `the Map opens on the day once, and only for the child it was asked for`() {
+        assertFalse(MapDayAsk.take("leo"))
+        MapDayAsk.ask("leo")
+        assertFalse(MapDayAsk.take("emma"))
+        // Asked for Leo, taken by Emma's Map: nothing stays asked.
+        assertFalse(MapDayAsk.take("leo"))
+        MapDayAsk.ask("leo")
+        assertTrue(MapDayAsk.take("leo"))
+        assertFalse(MapDayAsk.take("leo"))
     }
 }

@@ -1753,4 +1753,18 @@
     <string name="py_okiddo">okiddo</string>
     <string name="pz_today_small">اليوم</string>
     <string name="pz_x_comma_x">%1$s، %2$s</string>
+    <string name="pz_bedtime_x_to_x">وقت النوم من %1$s إلى %2$s</string>
+    <string name="pz_x_apps_with_a_time_limit" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, zero{لا تطبيقات عليها حد زمني} one{تطبيق واحد عليه حد زمني} two{تطبيقان عليهما حد زمني} few{{10} تطبيقات عليها حد زمني} many{{10} تطبيقاً عليها حد زمني} other{{10} تطبيق عليها حد زمني}}</string>
+    <string name="pz_t_1_app_with_a_time_limit">تطبيق واحد عليه حد زمني</string>
+    <string name="pz_x_closed_apps" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, zero{لا تطبيقات مغلقة} one{تطبيق مغلق واحد} two{تطبيقان مغلقان} few{{10} تطبيقات مغلقة} many{{10} تطبيقاً مغلقاً} other{{10} تطبيق مغلق}}</string>
+    <string name="pz_t_1_closed_app">تطبيق مغلق واحد</string>
+    <string name="find_give_15_more_minutes">إعطاء 15 دقيقة إضافية</string>
+    <string name="find_to_x_now">إلى %1$s، الآن</string>
+    <string name="find_close_all_apps_now">إغلاق كل التطبيقات الآن</string>
+    <string name="find_on_x_s_phone">على هاتف %1$s</string>
+    <string name="find_ring_the_phone">رنين الهاتف</string>
+    <string name="find_with_a_message">مع رسالة إن أردت</string>
+    <string name="find_every_stop">كل توقف والطريق بينهما</string>
+    <string name="py_todays_places">أماكن اليوم</string>
+    <string name="py_replay">إعادة العرض</string>
 </resources>

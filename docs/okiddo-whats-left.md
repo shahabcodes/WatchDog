@@ -143,7 +143,6 @@ After the sixth pass the instruction was to match every screen's controls and al
 **Round two: pages about one child (parent app)**
 
 - Hours: the app's form (from / to, days) stays under the row; the prototype's "Half hours | Custom" bars and per-day hours:
-- "Today's places" ribbon with "Replay": here, the day's stops live in the Map's view model
 - "− 15 min", "Open the apps for one more hour" at bedtime: , no call exists Device chips: feature\kids
 - Not changed this round. "Starting with the phone":
 
@@ -163,8 +162,6 @@ After the sixth pass the instruction was to match every screen's controls and al
 **Home, its sheets, the Menu and the shell: round two**
 
 - "Open apps" during bedtime ("It is bedtime. They open for one more hour"): no call opens apps for an hour inside
-- The four bullet lines under "What Omar gets" (bedtime times, counts of limits and closed apps): the page is not
-- Find's "Do it now" tiles opening Home's sheets directly, and child chips on Find: they need a new `FindTarget`
 
 **Round two — Okiddo Kids: the closed screens**
 
@@ -201,7 +198,6 @@ After the sixth pass the instruction was to match every screen's controls and al
 **Rules (parent app), round two**
 
 - [ ] "Both" chip and "Not the same for both" / "Leo 9 PM, Emma 8 PM".: every view model of Rules is bound to
-- [ ] "Show me how" plays a finger over the bars in the prototype; here it starts the guide's steps for this page.
 
 ### Seen on a phone afterwards
 
@@ -213,11 +209,17 @@ Still not seen:
 - The two-step sign-in pages: the window is secure, so screenshots are black; only the words were read.
 - Bring rules back and adding a device (they need a second phone).
 
+On purpose: the Okiddo Kids closed screen is light paper whether the phone is light or dark, and night-blue only at bedtime, as in the prototype.
+
 Still open:
 
-- What's new lists older releases under the old names, "Watch Dog" and "Shield" (it shows CHANGELOG.md as written).
-- The guide's chapter pictures show the older buttons.
-- The clocks on the battery and temperature cards follow the phone's language, not the app's.
-- Find anything files "Tell me when" under Map; Back from "Draw an area" skips a page.
-- The closed screen stays light when the phone is dark.
 - The e2e harness has had its labels updated but has not been run since.
+
+### Built afterwards
+
+- Find anything: "Do it now" tiles (Give 15 more minutes, Close all apps now, Ring the phone, See the screen now, Replay the day) open Home's own sheets for the chosen child. The Quick setup tile still opens the child's page; the child chips are hidden with one child.
+- A child's page: "Today's places", the day's stays from 6 AM to 11 PM with "Replay". Stays are drawn in the child's colour, not one colour per place.
+- Quick setup, "Same as <sibling>": the lines under "What <child> gets" say what is copied. "The same rules for new apps" is left out because the copy does not write them; a School line is added when school time is copied.
+- Bedtime and School: "Show me how" plays a finger over the hour bars; nothing is changed.
+- What's new shows older entries under the current names; the guide's pictures are drawn from the current controls; battery and temperature times follow the app's language; "Tell me when" is found under Rules; Back from "Draw an area" goes back one step.
+

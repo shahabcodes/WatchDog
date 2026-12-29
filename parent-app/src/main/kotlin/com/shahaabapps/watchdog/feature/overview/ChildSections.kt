@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.overview
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,27 +12,51 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.geofence.DAY_STRIP_FROM_MINUTE
+import com.shahaabapps.watchdog.feature.geofence.DAY_STRIP_TO_MINUTE
+import com.shahaabapps.watchdog.feature.geofence.DayRibbon
+import com.shahaabapps.watchdog.feature.geofence.dayStrip
+import com.shahaabapps.watchdog.feature.geofence.momentIn
+import com.shahaabapps.watchdog.feature.geofence.staysWithin
+import com.shahaabapps.watchdog.feature.home.clock
+import com.shahaabapps.watchdog.feature.travel.TravelHistoryViewModel
 import com.shahaabapps.watchdog.feature.usage.AppCard
 import com.shahaabapps.watchdog.feature.usage.AppRow
 import com.shahaabapps.watchdog.feature.usage.MoreRow
 import com.shahaabapps.watchdog.feature.usage.MoreRows
 import com.shahaabapps.watchdog.feature.usage.UsageUiState
+import com.shahaabapps.watchdog.util.MINUTE_MS
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+import java.time.ZoneId
 
 // The child's page under its summary: Apps, Needs a look, Last 7 days, Screenshots and More,
 // each under a heading on the same white sheet.
@@ -133,6 +158,57 @@ internal fun weekSentence(todayMinutes: Int, yesterdayMinutes: Int?): String {
         else -> str(R.string.py_x_today_x_more_than_yesterday, today, formatDuration(todayMinutes - yesterdayMinutes))
     }
 }
+
+/**
+ * "Today's places", with "Replay": the day from 6 AM to 11 PM as one strip, a block for each
+ * place the child stayed at and their face at this moment. The stays are the ones the Map's
+ * Today view shows, read from the same view model. Nothing is drawn while the day is still
+ * being read, or on a day with no stay yet.
+ */
+@Composable
+internal fun TodayPlaces(childKey: String, onReplay: () -> Unit, viewModel: TravelHistoryViewModel = hiltViewModel()) {
+    val strip = remember { dayStrip(LocalDate.now(), ZoneId.systemDefault()) }
+    val stays by remember(viewModel, strip) {
+        viewModel.day.map { day -> if (day.loading) emptyList() else staysWithin(day.stops, strip) }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(emptyList())
+    if (stays.isEmpty()) return
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(MINUTE_MS)
+            now = System.currentTimeMillis()
+        }
+    }
+    Column(Modifier.padding(horizontal = SHEET_SIDE)) {
+        SheetLabel(str(R.string.py_todays_places), link = str(R.string.py_replay), onLink = onReplay)
+        DayRibbon(
+            stops = stays,
+            startMs = strip.startMs,
+            rangeMs = strip.rangeMs,
+            progress = { momentIn(strip, now) },
+            accent = AppTheme.colors.accentFill,
+            enabled = true,
+            onScrub = {},
+            faceKey = childKey,
+            still = true,
+            track = AppTheme.colors.soft,
+            icons = true,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        // Time runs left to right under the strip too, whatever the language.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                listOf(DAY_STRIP_FROM_MINUTE, STRIP_MIDDLE_MINUTE, DAY_STRIP_TO_MINUTE).forEach { minute ->
+                    Text(clock(minute), style = STRIP_TIME, color = AppTheme.colors.secondaryLabel)
+                }
+            }
+        }
+    }
+}
+
+/** The time written under the middle of the strip: 2 PM. */
+private const val STRIP_MIDDLE_MINUTE = 14 * 60
+private val STRIP_TIME = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.Normal)
 
 /** What the "More" rows at the foot of the child's page lead to; a null way leaves its row out. */
 internal class MoreActions(

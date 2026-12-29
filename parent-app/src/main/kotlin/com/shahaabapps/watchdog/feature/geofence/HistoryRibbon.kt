@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -61,11 +63,17 @@ internal fun DayRibbon(
     modifier: Modifier = Modifier,
     /** The child whose day this is; null while they are not loaded. */
     faceKey: String? = null,
+    /** The strip only shows the day: the handle marks a moment, and nothing is dragged. */
+    still: Boolean = false,
+    /** What the strip lies on: the card's colour on the map's sheet, a soft fill on a white page. */
+    track: Color = AppTheme.colors.card,
+    /** A saved place's picture on its stay, where the stay is wide enough to hold it. */
+    icons: Boolean = false,
 ) {
     val spans = remember(stops, startMs, rangeMs) { stopSpans(stops, startMs, rangeMs) }
     val scrub by rememberUpdatedState(onScrub)
     val ink = RibbonInk(
-        track = AppTheme.colors.card,
+        track = track,
         way = AppTheme.colors.strongLine,
         stay = accent,
         ink = MaterialTheme.colorScheme.onSurface,
@@ -76,15 +84,31 @@ internal fun DayRibbon(
             modifier = modifier
                 .fillMaxWidth()
                 .height(67.dp)
-                .then(if (enabled) Modifier.scrubFraction { scrub(it) } else Modifier),
+                .then(if (enabled && !still) Modifier.scrubFraction { scrub(it) } else Modifier),
         ) {
             val face = faceKey.takeIf { enabled }
             Canvas(Modifier.fillMaxSize()) {
                 drawTrack(spans, ink)
                 if (enabled) drawHandle(progress().coerceIn(0f, 1f), ink, knob = face == null)
             }
+            if (icons) StayIcons(spans, maxWidth)
             if (face != null) HandleFace(face, constraints.maxWidth, progress)
         }
+    }
+}
+
+/** The picture of each saved place, in the middle of its stay, on the stays wide enough for one. */
+@Composable
+private fun StayIcons(spans: List<StopSpan>, width: Dp) {
+    spans.filter { it.saved && it.to - it.from > ICON_MIN_SHARE }.forEach { span ->
+        Icon(
+            PlaceIcons.forKey(span.icon),
+            contentDescription = null,
+            tint = AppTheme.colors.onAccent,
+            modifier = Modifier
+                .offset(x = width * ((span.from + span.to) / 2f) - StayIcon / 2, y = HandleRoom + (TrackHeight - StayIcon) / 2)
+                .size(StayIcon),
+        )
     }
 }
 
@@ -171,6 +195,11 @@ private fun Modifier.scrubFraction(onFraction: (Float) -> Unit): Modifier =
 
 /** Room above the track for the handle's knob. */
 private val HandleRoom = 21.dp
+private val TrackHeight = 46.dp
+private val StayIcon = 20.dp
+
+/** A stay narrower than this share of the strip has no room for its place's picture. */
+private const val ICON_MIN_SHARE = 0.09f
 private val TrackRadius = 14.dp
 private val WayWidth = 6.dp
 private val StayInset = 6.dp

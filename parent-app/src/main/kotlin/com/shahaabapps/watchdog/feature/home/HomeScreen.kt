@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.home
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -205,65 +204,16 @@ fun HomeScreen(
         }
     }
 
-    when (sheet) {
-        HomeSheet.GIVE -> GiveTimeSheet(
-            kids = kids,
-            live = live,
-            onDismiss = { sheet = HomeSheet.NONE },
-            onSetLimit = { phone ->
-                sheet = HomeSheet.NONE
-                actions.openApps(phone)
-            },
-            onGive = { keys, only, apps, minutes ->
-                sheet = HomeSheet.NONE
-                val name = whoLabel(keys, kids).replaceFirstChar { it.uppercase() }
-                val what = apps.singleOrNull()?.label ?: str(R.string.pb_every_app)
-                val given = if (keys.size > 1) R.string.pb_x_have_x_more_minutes_of_x else R.string.pb_x_has_x_more_minutes_of_x
-                viewModel.giveTime(keys, only, apps, minutes) { ok ->
-                    val text = if (ok) str(given, name, minutes, what) else str(R.string.p_that_didnt_go_through_try_again)
-                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-                }
-            },
-        )
-        HomeSheet.CLOSE -> CloseAppsSheet(
-            kids = kids,
-            live = live,
-            onDismiss = { sheet = HomeSheet.NONE },
-            onClose = { keys, until ->
-                sheet = HomeSheet.NONE
-                viewModel.closeApps(keys, until) { ok ->
-                    val text = when {
-                        !ok -> str(R.string.p_that_didnt_go_through_try_again)
-                        until > 0 -> str(R.string.p_apps_are_closed)
-                        else -> str(R.string.p_apps_are_open_again)
-                    }
-                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-                }
-            },
-        )
-        HomeSheet.RING -> RingSheet(
-            kids = kids,
-            onDismiss = { sheet = HomeSheet.NONE },
-            onRing = { keys, message, only ->
-                viewModel.ring(keys, message, only)
-                sheet = HomeSheet.NONE
-            },
-        )
-        HomeSheet.SCREEN -> SeeScreenSheet(
-            kids = kids,
-            onDismiss = { sheet = HomeSheet.NONE },
-            onSee = { key, phone ->
-                viewModel.seeScreen(key, phone)
-                sheet = HomeSheet.NONE
-                // The picture arrives on that device's own page.
-                actions.openChild(phone)
-            },
-        )
-        HomeSheet.NONE -> Unit
-    }
+    HomeActionSheet(
+        sheet = sheet,
+        kids = kids,
+        live = live,
+        viewModel = viewModel,
+        onDismiss = { sheet = HomeSheet.NONE },
+        openApps = actions.openApps,
+        openChild = actions.openChild,
+    )
 }
-
-private enum class HomeSheet { NONE, GIVE, CLOSE, RING, SCREEN }
 
 /** The greeting and headline over the top of the map, with settings and help beside them. */
 @Composable

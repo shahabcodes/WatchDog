@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.focus
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -13,10 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +39,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -51,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,6 +112,7 @@ internal fun HoursModeSwitch(custom: Boolean, onChange: (Boolean) -> Unit) {
  * pull an end. Times snap to half hours only when the parent taps or pulls;
  * until then an exact minute is drawn as it is.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun HourBars(
     start: Int,
@@ -115,6 +122,9 @@ internal fun HourBars(
     modifier: Modifier = Modifier,
     /** What the two ends are called in the bubble ("Bedtime 9 PM"); without it, "From" and "Until". */
     ends: EndWords? = null,
+    /** "Show me how" is playing: a finger is drawn pulling over the bars. Nothing it shows is handed to [onChange]. */
+    demo: Boolean = false,
+    onDemoEnd: () -> Unit = {},
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val haptics = LocalHapticFeedback.current
@@ -125,15 +135,30 @@ internal fun HourBars(
     }
     var bubble by remember { mutableStateOf<Bubble?>(null) }
     val band = remember { TrackBand() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val inView = remember { BringIntoViewRequester() }
+    LaunchedEffect(demo) { if (demo) inView.bringIntoView() }
+    val frame = rememberDemoShare(demo, onDemoEnd)?.let { demoFrame(it) }
+    val area = size.width.toFloat() to size.height.toFloat()
+    // While the demo's finger holds the bars they show its pull; the real times are not touched.
+    val shown = frame?.let { demoWindow(it, area, rtl, start, end) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
-            modifier = Modifier.fillMaxWidth().pointerInput(rtl) {
+            modifier = Modifier.fillMaxWidth().bringIntoViewRequester(inView).onSizeChanged { size = it }.pointerInput(rtl) {
                 barGestures(rtl, band, now = { now }, events = BarEvents({ from, until -> change(from, until) }, { bubble = it }))
             },
         ) {
-            BarRows(start, end, rtl, band)
+            BarRows(shown?.first ?: start, shown?.second ?: end, rtl, band)
             EndsForTalkBack(start, end, onChange, Modifier.matchParentSize())
             bubble?.let { TimeBubble(it, bubbleWords(it.pull == Pull.Start, start, end, ends), Modifier.matchParentSize()) }
+            if (frame != null) {
+                if (shown != null && bubble == null) {
+                    val pull = demoPull(area, rtl, start, end)
+                    val over = Bubble(demoX(frame.along, area.first, rtl), rowAt(DEMO_DOWN * area.second, area.second), pull)
+                    TimeBubble(over, bubbleWords(pull == Pull.Start, shown.first, shown.second, ends), Modifier.matchParentSize())
+                }
+                DemoFinger(frame, rtl, trackMiddle = { (band.top + band.bottom) / 2 }, modifier = Modifier.matchParentSize())
+            }
         }
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().heightIn(min = 41.dp)) {
             Text(

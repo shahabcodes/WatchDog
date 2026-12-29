@@ -55,6 +55,20 @@ class ChildBirthDateTest {
         assertTrue(dates.calls.isEmpty())
     }
 
+    @Test fun clearingTakesTheDateAwayFromEveryDeviceOfTheChild() = runTest {
+        val dates = Dates()
+        assertEquals(BirthDateSave.SAVED, saveBirthDate(dates.repository, listOf("p1", "p2", "p1"), null, now, ZoneOffset.UTC))
+        assertEquals(listOf("p1:null", "p2:null"), dates.calls.sorted())
+        // Nobody to clear it for: nothing is sent.
+        assertEquals(BirthDateSave.NOT_A_DATE, saveBirthDate(dates.repository, emptyList(), null, now, ZoneOffset.UTC))
+        assertEquals(2, dates.calls.size)
+    }
+
+    @Test fun aClearThatADeviceRefusesIsReported() = runTest {
+        val dates = Dates(failing = setOf("p1"))
+        assertEquals(BirthDateSave.FAILED, saveBirthDate(dates.repository, listOf("p1", "p2"), null, now, ZoneOffset.UTC))
+    }
+
     @Test fun aDeviceThatRefusesIsReported() = runTest {
         val dates = Dates(failing = setOf("p2"))
         assertEquals(BirthDateSave.FAILED, saveBirthDate(dates.repository, listOf("p1", "p2"), day(2014, 3, 9), now, ZoneOffset.UTC))

@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.OkSmallButton
 import com.shahaabapps.core.ui.icons.OkIcons
@@ -36,6 +37,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.deviceWord
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
 import com.shahaabapps.watchdog.feature.overview.protectionGaps
 
@@ -108,10 +110,12 @@ internal fun gapsOf(kid: HomeKid, live: HomeLive?): List<DeviceGap> =
         val perms = kid.permissions[phone.id] ?: return@flatMap emptyList()
         // Until the parent's own setting has loaded, uninstall protection is not called missing.
         val wanted = (live?.device(phone.id)?.uninstallWanted ?: live?.uninstallWanted.takeIf { phone.id == kid.phoneId }) == true
-        protectionGaps(perms, wanted).map { DeviceGap(kid.name, phone.id, phone.label.takeIf { kid.merged }, it) }
+        // One of several devices goes by its name; a child's only device by "phone", or "tablet" once it said so.
+        val named = if (kid.merged) phone.inWords else deviceWord(phone.kind).takeIf { phone.kind == DeviceKind.TABLET }
+        protectionGaps(perms, wanted).map { DeviceGap(kid.name, phone.id, named, it) }
     }
 
-/** Whose device a gap is on: "Leo's phone", or "Leo's Pixel 7a" when Leo has several. */
+/** Whose device a gap is on: "Leo's phone", "Leo's tablet", or "Leo's Pixel 7a" when Leo has several. */
 internal fun gapWhose(gap: DeviceGap): String =
     if (gap.phoneLabel == null) str(R.string.p_x_s_phone, gap.kidName) else str(R.string.pb_x_s_x, gap.kidName, gap.phoneLabel)
 

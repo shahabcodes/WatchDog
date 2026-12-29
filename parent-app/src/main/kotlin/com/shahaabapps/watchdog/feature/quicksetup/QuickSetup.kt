@@ -19,6 +19,18 @@ enum class AgeGroup(val label: String, val bedtimeStart: Int, val limitMinutes: 
     FOURTEEN_UP(str(R.string.p_t_14_and_up), T_10, 2 * HOUR),
 }
 
+/** The group a child of [years] is in: the answers Quick setup starts from when the date of birth is known. */
+fun ageGroupFor(years: Int): AgeGroup = when {
+    years < AGE_8 -> AgeGroup.UNDER_8
+    years < AGE_11 -> AgeGroup.EIGHT_TO_TEN
+    years < AGE_14 -> AgeGroup.ELEVEN_TO_THIRTEEN
+    else -> AgeGroup.FOURTEEN_UP
+}
+
+private const val AGE_8 = 8
+private const val AGE_11 = 11
+private const val AGE_14 = 14
+
 /**
  * The four answers. [bedtimeStart] is the minute of the day bedtime begins, or
  * null for none; [limitMinutes] is the time a day for each video and game app,

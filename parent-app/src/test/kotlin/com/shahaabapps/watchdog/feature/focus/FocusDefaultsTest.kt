@@ -52,4 +52,18 @@ class FocusDefaultsTest {
         assertFalse(isLongWindow(long.copy(enabled = false)))
         assertFalse(isLongWindow(defaults.bedtime.copy(enabled = true)))
     }
+
+    @Test
+    fun `a page that saves each touch still asks before hours that close most of the day`() {
+        val long = FocusWindow(enabled = true, startMinute = 1, endMinute = 0)
+        // Never said yes to on this visit, even when it was saved that way before the page opened.
+        assertTrue(asksBeforeSaving(long, agreed = null))
+        // Said yes to: a day or an app changed under the same hours is sent without asking again.
+        assertFalse(asksBeforeSaving(long.copy(days = setOf(1, 2)), agreed = long))
+        // Other long hours are asked about again.
+        assertTrue(asksBeforeSaving(long.copy(startMinute = 2), agreed = long))
+        // Ordinary hours, and a window that is off, are sent as they are.
+        assertFalse(asksBeforeSaving(defaults.bedtime.copy(enabled = true), agreed = null))
+        assertFalse(asksBeforeSaving(long.copy(enabled = false), agreed = null))
+    }
 }

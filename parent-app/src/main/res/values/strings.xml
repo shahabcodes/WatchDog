@@ -1787,8 +1787,6 @@
     <string name="pr_not_saved">Not saved</string>
     <string name="pr_not_saved_for_everyone">Not saved for everyone</string>
     <string name="pr_ok">OK</string>
-    <string name="pr_these_are_x_s_save_sets_both">Not the same for both. These are %1$s\'s. Saving sets them for both.</string>
-    <string name="pr_these_are_x_s_save_sets_all">Not the same for all. These are %1$s\'s. Saving sets them for every child.</string>
     <string name="pr_x_colon_x">%1$s: %2$s</string>
     <string name="pr_for_x_the_same_pin_on_each_phone">For %1$s. The same PIN is set on each phone.</string>
     <string name="ph_on_the_way_home">On the way home</string>
@@ -1841,4 +1839,16 @@
     <string name="pf2_not_set_tap_to_add_it">Not set. Tap to add it.</string>
     <string name="pf2_that_date_cant_be_a_date_of_birth">That date can\'t be a date of birth.</string>
     <string name="pf2_couldnt_save_the_date_check_your">Couldn\'t save the date. Check your connection and try again.</string>
+    <string name="pr5_word_phone">phone</string>
+    <string name="pr5_word_tablet">tablet</string>
+    <string name="pr5_ring_the_tablet">Ring the tablet</string>
+    <string name="pr5_ask_the_tablet_where_it_is">Ask the tablet where it is</string>
+    <string name="pr5_x_s_tablet">%1$s\'s tablet</string>
+    <string name="pr5_your_childs_tablet">your child\'s tablet</string>
+    <string name="pr5_x_you">%1$s (you)</string>
+    <string name="pr5_turn_x_off">Turn %1$s off?</string>
+    <string name="pr5_apps_stay_open_for_x">Apps will stay open for %1$s during these hours.</string>
+    <string name="pr5_these_are_x_s_change_sets_both">Not the same for both. These are %1$s\'s. A change here sets them for both.</string>
+    <string name="pr5_these_are_x_s_change_sets_all">Not the same for all. These are %1$s\'s. A change here sets them for every child.</string>
+    <string name="pr5_age_x">Age %1$s</string>
 </resources>

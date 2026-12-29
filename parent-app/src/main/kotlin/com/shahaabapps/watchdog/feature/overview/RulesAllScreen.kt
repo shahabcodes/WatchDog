@@ -266,7 +266,10 @@ private fun AllWindowPage(
     val bedtime = kind == FocusKind.Bedtime
     val summary = kids?.let { all -> windowSummary(all.map { it.name to it.focus?.let { focus -> windowOf(focus, kind) } }, bedtime) }
     val differs = summary != null && summary !is WindowSummary.Same
-    val saveSets = if (kids?.size == BOTH) R.string.pr_these_are_x_s_save_sets_both else R.string.pr_these_are_x_s_save_sets_all
+    val saveSets = if (kids?.size == BOTH) R.string.pr5_these_are_x_s_change_sets_both else R.string.pr5_these_are_x_s_change_sets_all
+    // The page sends every touch: each save is the step from the window it sent last (at first, the one shown),
+    // so an app opened and closed again on the page is closed again for every child.
+    var sent by remember { mutableStateOf<FocusWindow?>(null) }
     FocusWindowPage(
         kind = kind,
         source = WindowSource(
@@ -276,7 +279,13 @@ private fun AllWindowPage(
             apps = apps,
             who = who,
             note = if (differs && first != null) str(saveSets, first.name) else null,
-            save = { edited -> if (shown != null) vm.saveWindow(kind, windowOf(shown, kind), windowOf(edited, kind)) },
+            save = { edited ->
+                if (shown != null) {
+                    val after = windowOf(edited, kind)
+                    vm.saveWindow(kind, sent ?: windowOf(shown, kind), after)
+                    sent = after
+                }
+            },
         ),
         onDismiss = onDismiss,
     )

@@ -17,6 +17,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.watchdog.BuildConfig
@@ -52,7 +53,7 @@ import com.shahaabapps.watchdog.feature.home.gapsOf
 import com.shahaabapps.watchdog.feature.installguard.InstallGuardScreen
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.KidView
-import com.shahaabapps.watchdog.feature.kids.phoneLabel
+import com.shahaabapps.watchdog.feature.kids.deviceChoices
 import com.shahaabapps.watchdog.feature.overview.OverviewScreen
 import com.shahaabapps.watchdog.feature.overview.PhoneScreen
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
@@ -118,11 +119,13 @@ private fun homeKids(children: List<ChildAccount>, selection: KidSelection): Lis
     val phones = children.associateBy { it.childId }
     return selection.kids.map { kid ->
         val shown = phones[selection.phoneToOpen(kid)] ?: kid.phones.first()
+        // "Phone" and "Tablet" for a child with one of each, as on the switch at the top of their page.
+        val devices = deviceChoices(kid.phones, emptyMap())
         HomeKid(
             key = kid.key,
             name = kid.name,
             phoneId = shown.childId,
-            phones = kid.phones.map { HomePhone(it.childId, phoneLabel(it, kid.phones)) },
+            phones = devices.map { HomePhone(it.id, it.label, it.kind) },
             permissions = kid.phones.mapNotNull { p -> p.device.permissions?.let { p.childId to it } }.toMap(),
         )
     }
@@ -155,6 +158,7 @@ private fun NavGraphBuilder.findRoute(
             selectedChildId = selection.currentChildId,
             onBack = { navController.popBackStack() },
             appsClosed = { key -> closedDevice(live[key]) != null },
+            tablet = { key -> kids.firstOrNull { it.key == key }?.phones?.singleOrNull()?.kind == DeviceKind.TABLET },
             onOpen = { target, picked ->
                 val child = picked.id
                 // The search page stays on the stack: Back from the found page returns to what was found.

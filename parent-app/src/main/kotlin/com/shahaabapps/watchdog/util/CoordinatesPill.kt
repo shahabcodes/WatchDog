@@ -38,8 +38,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 import java.util.Locale
 
@@ -58,6 +60,7 @@ private fun openInGoogleMaps(context: Context, lat: Double, lng: Double) {
 
 /** The smallest height a finger can reliably hit. */
 private val MIN_TOUCH = 48.dp
+private val FLAT_TEXT = 14.5.sp
 private const val ON_MAP_FILL = 0.18f
 private const val ON_MAP_EDGE = 0.4f
 
@@ -74,7 +77,12 @@ fun CoordinatesPill(lat: Double, lng: Double, onMap: Boolean, modifier: Modifier
     val clipboard = LocalClipboardManager.current
     val text = coordinatesText(lat, lng)
     val open = { openInGoogleMaps(context, lat, lng) }
-    val content = if (onMap) Color.White else AppTheme.colors.accent
+    // Inside a card the numbers are a quiet grey line, as the design draws them; a pill of its own keeps its colour.
+    val content = when {
+        onMap -> Color.White
+        flat -> AppTheme.colors.secondaryLabel
+        else -> AppTheme.colors.accent
+    }
     // The touch area is taller than the pill it holds.
     Box(
         contentAlignment = Alignment.CenterStart,
@@ -115,14 +123,23 @@ fun CoordinatesPill(lat: Double, lng: Double, onMap: Boolean, modifier: Modifier
                 Text(
                     text,
                     color = content,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = if (flat) null else FontFamily.Monospace,
+                    fontWeight = if (flat) FontWeight.Normal else FontWeight.SemiBold,
                     // Numbers read left to right in every language: "-122.1" must not become "122.1-".
-                    style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
+                    style = if (flat) {
+                        OkType.small.copy(fontSize = FLAT_TEXT, textDirection = TextDirection.Ltr)
+                    } else {
+                        MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr)
+                    },
                     maxLines = 1,
                 )
                 Spacer(Modifier.width(6.dp))
-                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = content, modifier = Modifier.size(14.dp))
+                Icon(
+                    Icons.AutoMirrored.Filled.OpenInNew,
+                    contentDescription = null,
+                    tint = content,
+                    modifier = Modifier.size(if (flat) 12.dp else 14.dp),
+                )
             }
         }
     }

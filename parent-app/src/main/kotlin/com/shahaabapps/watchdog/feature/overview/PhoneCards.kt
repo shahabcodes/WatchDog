@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.model.TrackingMode
 import com.shahaabapps.core.ui.components.CupertinoSegmentedControl
@@ -246,7 +247,8 @@ internal fun PermissionsCard(
         "admin" to (perms.adminActive || !uninstallWanted),
         "storage" to (perms.storageAccess || !showStorage),
     ).firstOrNull { !it.second }?.first
-    CompositionLocalProvider(LocalFirstMissingPerm provides firstMissing, LocalPhoneName provides phoneOf(childName)) {
+    val name = phoneOf(childName, perms.deviceKind == DeviceKind.TABLET)
+    CompositionLocalProvider(LocalFirstMissingPerm provides firstMissing, LocalPhoneName provides name) {
         PermRow(
             str(R.string.px_closing_apps),
             perms.accessibility,

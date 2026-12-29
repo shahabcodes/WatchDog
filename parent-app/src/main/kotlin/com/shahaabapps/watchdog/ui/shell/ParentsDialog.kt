@@ -78,7 +78,7 @@ internal fun ParentsDialog(
                     ParentFace(characters[p.uid] ?: GrownUpCharacter.NADIA)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            p.email.ifBlank { str(R.string.p_a_parent_account) } + if (p.uid == myUid) " (you)" else "",
+                            parentName(p.email.ifBlank { str(R.string.p_a_parent_account) }, me = p.uid == myUid),
                             style = OkType.label,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -105,6 +105,9 @@ internal fun ParentsDialog(
         OkSoftButton(str(R.string.p_close), onDismiss)
     }
 }
+
+/** A parent as the sheet names them: their email, with "(you)" after your own. */
+internal fun parentName(email: String, me: Boolean): String = if (me) str(R.string.pr5_x_you, email) else email
 
 /** A parent's grown-up character, head and shoulders, on that character's colour as on Family. */
 @Composable

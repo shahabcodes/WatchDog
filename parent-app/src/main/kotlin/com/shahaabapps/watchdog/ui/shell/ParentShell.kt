@@ -47,9 +47,12 @@ import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.Walkthrough
 import com.shahaabapps.watchdog.feature.installguard.InstallGuide
 import com.shahaabapps.watchdog.feature.kids.KidView
+import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.groupKids
+import com.shahaabapps.watchdog.feature.kids.kindOf
 import com.shahaabapps.watchdog.feature.overview.PendingAsksViewModel
+import com.shahaabapps.watchdog.feature.quicksetup.LocalChildAge
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupAsk
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.RequestDeepLink
@@ -369,6 +372,11 @@ fun ParentShell(
         LocalShellNav provides shellNav,
         LocalCurrentKidKey provides selectedKid.key,
         LocalDeviceSwitch provides deviceSwitchOf(selectedKid, currentChildId, currentTab, switchTab),
+        LocalDeviceKind provides kindOf(selectedKid.phones.firstOrNull { it.childId == currentChildId }),
+        LocalChildAge provides ageInYears(
+            selectedKid.phones.firstNotNullOfOrNull { it.profile.dateOfBirthMillis },
+            System.currentTimeMillis(),
+        ),
         LocalTour provides tour,
         LocalChildPhotos provides childPhotos,
         LocalChildColors provides childColors,

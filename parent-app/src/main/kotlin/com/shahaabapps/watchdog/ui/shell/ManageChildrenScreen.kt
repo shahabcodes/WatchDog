@@ -34,6 +34,7 @@ import com.shahaabapps.watchdog.feature.dashboard.ReconnectState
 import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.kids.MergePhonesDialog
 import com.shahaabapps.watchdog.feature.kids.groupKids
+import com.shahaabapps.watchdog.feature.kids.kindOf
 import com.shahaabapps.watchdog.feature.kids.phoneLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -165,7 +166,8 @@ internal fun ManageChildrenScreen(
         ParentsDialog(
             state = pd,
             myUid = viewModel.myUid,
-            familyUids = family.orEmpty().map { it.uid },
+            // Before the account is known "you" has no id: that row gives nobody a character.
+            familyUids = family.orEmpty().map { it.uid }.filter { it.isNotBlank() },
             onRemove = viewModel::requestRemoval,
             onDismiss = viewModel::closeParents,
         )
@@ -271,6 +273,7 @@ internal fun ManageChildrenScreen(
                 // The date of birth typed when Okiddo Kids was set up, or set here; a child's second device may be the one that has it.
                 age = ageInYears(bornMillisOf(open, kid), now),
                 birthDate = birthDateLine(bornMillisOf(open, kid), now),
+                deviceKind = kindOf(open),
             ),
             onBack = { openId = null },
             actions = ChildPageActions(
@@ -305,7 +308,7 @@ internal fun ManageChildrenScreen(
                     } else {
                         deviceStateLine(online, phone.device.batteryPercent, phone.device.lastSeenMillis, now)
                     }
-                    DeviceLine(phone.childId, phoneLabel(phone, openKid.phones), line, online)
+                    DeviceLine(phone.childId, phoneLabel(phone, openKid.phones), line, online, kindOf(phone))
                 },
             ),
             onBack = { openKey = null },

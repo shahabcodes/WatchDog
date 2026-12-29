@@ -327,10 +327,11 @@ class DashboardViewModel @Inject constructor(
     }
 
     /**
-     * Sets or corrects a child's date of birth on each of their devices in [phoneIds]; [done] gets
-     * null on success, else why not. It is only shown (the age beside the name).
+     * Sets or corrects a child's date of birth on each of their devices in [phoneIds], or clears it
+     * with a null [bornMillis]; [done] gets null on success, else why not. It is only shown (the age
+     * beside the name).
      */
-    fun setBirthDate(phoneIds: List<String>, bornMillis: Long, done: (String?) -> Unit) {
+    fun setBirthDate(phoneIds: List<String>, bornMillis: Long?, done: (String?) -> Unit) {
         viewModelScope.launch {
             when (saveBirthDate(childRepository, phoneIds, bornMillis, System.currentTimeMillis())) {
                 BirthDateSave.SAVED -> done(null)

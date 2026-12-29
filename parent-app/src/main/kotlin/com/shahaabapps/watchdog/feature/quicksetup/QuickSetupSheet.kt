@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,7 +81,10 @@ fun QuickSetupSheet(
     onCopy: (ChildChoice) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var age by rememberSaveable { mutableStateOf(AgeGroup.EIGHT_TO_TEN) }
+    // The child's age in whole years when a date of birth is stored: one "Age 14" tile, as the design has it.
+    // The stored date of birth is not used to choose the rules: the child's own phone can set it.
+    val years: Int? = null
+    var age by rememberSaveable { mutableStateOf(years?.let(::ageGroupFor) ?: AgeGroup.EIGHT_TO_TEN) }
     var sameAs by rememberSaveable { mutableStateOf("") }
     // The answers follow the age until one is changed by hand.
     var bedtime by rememberSaveable { mutableStateOf<Int?>(age.bedtimeStart) }
@@ -96,6 +100,7 @@ fun QuickSetupSheet(
             PageHead(childName)
             StartWith(
                 age = age.takeIf { sibling == null },
+                years = years,
                 siblings = siblings,
                 sameAs = sibling?.id,
                 onAge = {
@@ -207,28 +212,35 @@ private fun PageHead(childName: String) {
     }
 }
 
+/** The child's age in whole years, where a date of birth is stored for them; null when none is. */
+val LocalChildAge = staticCompositionLocalOf<Int?> { null }
+
 /**
- * "Start with": an age group, or the same rules as a brother or sister, as
- * tiles three to a row. The app keeps no age for a child, so the four groups
- * are offered where the design shows the child's one age.
+ * "Start with": the child's age, or the same rules as a brother or sister, as
+ * tiles three to a row. With a date of birth stored there is the one tile
+ * "Age 14", as the design shows; without one ([years] null) the four groups
+ * are offered.
  */
 @Composable
 private fun StartWith(
     age: AgeGroup?,
+    years: Int?,
     siblings: List<ChildChoice>,
     sameAs: String?,
     onAge: (AgeGroup) -> Unit,
     onSameAs: (String) -> Unit,
 ) {
     Question(OkIcons.Users, ChildColor.CORAL, str(R.string.p_start_with)) {
-        val tiles: List<Any> = AgeGroup.entries + siblings
+        val own = years?.let(::ageGroupFor)
+        val tiles: List<Any> = (own?.let(::listOf) ?: AgeGroup.entries) + siblings
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             fullRows(tiles, START_PER_ROW).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     row.forEach { tile ->
                         val at = Modifier.weight(1f).fillMaxHeight()
                         if (tile is AgeGroup) {
-                            StartTile(tile.label, tile == age, at, onClick = { onAge(tile) }) { AgeMark() }
+                            val label = if (years != null) str(R.string.pr5_age_x, years) else tile.label
+                            StartTile(label, tile == age, at, onClick = { onAge(tile) }) { AgeMark() }
                         } else if (tile is ChildChoice) {
                             val label = str(R.string.p_same_as_x, tile.name)
                             StartTile(label, tile.id == sameAs, at, onClick = { onSameAs(tile.id) }) {

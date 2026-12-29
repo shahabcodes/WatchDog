@@ -1785,8 +1785,6 @@
     <string name="pr_not_saved">لم يتم الحفظ</string>
     <string name="pr_not_saved_for_everyone">لم يُحفظ للجميع</string>
     <string name="pr_ok">حسناً</string>
-    <string name="pr_these_are_x_s_save_sets_both">مختلف بين الطفلين. هذه أوقات %1$s. الحفظ يضبطها للطفلين.</string>
-    <string name="pr_these_are_x_s_save_sets_all">تختلف بينهم. هذه أوقات %1$s. الحفظ يضبطها لكل طفل.</string>
     <string name="pr_x_colon_x">%1$s: %2$s</string>
     <string name="pr_for_x_the_same_pin_on_each_phone">لـ %1$s. يُضبط الرمز نفسه على كل هاتف.</string>
     <string name="ph_on_the_way_home">في الطريق إلى البيت</string>
@@ -1839,4 +1837,16 @@
     <string name="pf2_not_set_tap_to_add_it">غير محدد. اضغط لإضافته.</string>
     <string name="pf2_that_date_cant_be_a_date_of_birth">لا يمكن أن يكون هذا التاريخ تاريخ ميلاد.</string>
     <string name="pf2_couldnt_save_the_date_check_your">تعذّر حفظ التاريخ. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="pr5_word_phone">الهاتف</string>
+    <string name="pr5_word_tablet">التابلت</string>
+    <string name="pr5_ring_the_tablet">رنين التابلت</string>
+    <string name="pr5_ask_the_tablet_where_it_is">اسأل التابلت عن مكانه</string>
+    <string name="pr5_x_s_tablet">تابلت %1$s</string>
+    <string name="pr5_your_childs_tablet">تابلت طفلك</string>
+    <string name="pr5_x_you">%1$s (أنت)</string>
+    <string name="pr5_turn_x_off">إيقاف %1$s؟</string>
+    <string name="pr5_apps_stay_open_for_x">ستبقى التطبيقات مفتوحة لدى %1$s في هذه الساعات.</string>
+    <string name="pr5_these_are_x_s_change_sets_both">مختلف بين الطفلين. هذه أوقات %1$s. أي تغيير هنا يضبطها للطفلين.</string>
+    <string name="pr5_these_are_x_s_change_sets_all">تختلف بينهم. هذه أوقات %1$s. أي تغيير هنا يضبطها لكل طفل.</string>
+    <string name="pr5_age_x">العمر %1$s</string>
 </resources>

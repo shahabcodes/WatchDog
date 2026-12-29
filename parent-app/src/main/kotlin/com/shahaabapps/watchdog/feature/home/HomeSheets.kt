@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.CupertinoTextField
@@ -55,6 +56,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.deviceWord
 import com.shahaabapps.watchdog.feature.kids.fullRows
 import com.shahaabapps.watchdog.feature.kids.isLongName
 import com.shahaabapps.watchdog.feature.kids.tilesPerRow
@@ -98,7 +100,8 @@ internal fun RingSheet(
     var message by rememberSaveable { mutableStateOf("") }
     val kid = only(chosen, kids)
     val phone = kid?.phones?.firstOrNull { it.id == device }
-    OkSheet(str(if (kids.any { it.merged }) R.string.p_ring_a_device else R.string.py_ring_a_phone), onDismiss) {
+    val devices = kids.any { it.merged || onlyTablet(it) != null }
+    OkSheet(str(if (devices) R.string.p_ring_a_device else R.string.py_ring_a_phone), onDismiss) {
         val gap = sheetGap(kids.size)
         if (kids.size > 1) {
             WhoRow(kids, chosen, everyone = false) { chosen = it; device = ALL_DEVICES }
@@ -126,14 +129,18 @@ internal fun RingSheet(
         CupertinoTextField(value = message, onValueChange = { message = it }, placeholder = str(R.string.p_or_write_your_own))
         Spacer(Modifier.height(gap))
         OkButton(
-            ringLabel(whoLabel(chosen, kids), phone?.label, merged = kid?.merged == true),
+            ringLabel(whoLabel(chosen, kids), phone?.inWords ?: onlyTablet(kid), merged = kid?.merged == true),
             icon = OkIcons.Bell,
             onClick = { onRing(chosen, message.trim(), setOfNotNull(phone?.id)) },
         )
     }
 }
 
-/** What the Ring button says: "Ring Leo's phone", "Ring Leo's Pixel 7a", and "Ring Leo" for all of several devices. */
+/** A child's only device, in words, when it said it is a tablet; null for a phone, several devices, or one that has not said. */
+private fun onlyTablet(kid: HomeKid?): String? =
+    kid?.phones?.singleOrNull()?.takeIf { it.kind == DeviceKind.TABLET }?.let { deviceWord(it.kind) }
+
+/** What the Ring button says: "Ring Leo's phone", "Ring Leo's tablet", "Ring Leo's Pixel 7a", and "Ring Leo" for all of several devices. */
 internal fun ringLabel(who: String, device: String?, merged: Boolean = false): String = when {
     device != null -> str(R.string.p_ring_x_x, whose(who), device)
     merged -> str(R.string.p_ring_x, who)
@@ -166,16 +173,24 @@ internal fun SeeScreenSheet(
             DeviceRow(kid.phones, phone.id, all = false) { device = it }
             Spacer(Modifier.height(gap))
         }
-        val note = if (kid.merged) {
-            str(R.string.py_you_see_what_is_on_the_x, phone.label, kid.name)
-        } else {
-            str(R.string.py_you_see_what_is_on_the_phone, kid.name)
-        }
-        SheetNote(note, gap)
-        val what = if (kid.merged) str(R.string.p_see_x_x, whose(kid.name), phone.label) else str(R.string.p_see_x_screen, whose(kid.name))
-        OkButton(what, icon = OkIcons.Screen, onClick = { onSee(kid.key, phone.id) })
+        SheetNote(seeNote(kid, phone), gap)
+        OkButton(seeLabel(kid, phone), icon = OkIcons.Screen, onClick = { onSee(kid.key, phone.id) })
     }
 }
+
+/**
+ * Under See a screen: "You see what is on the phone right now". A child's only device goes by what it
+ * said it is; one of several by its name ("on the tablet", "on the Pixel 7a").
+ */
+internal fun seeNote(kid: HomeKid, phone: HomePhone): String = when {
+    kid.merged -> str(R.string.py_you_see_what_is_on_the_x, phone.inWords, kid.name)
+    phone.kind == DeviceKind.TABLET -> str(R.string.py_you_see_what_is_on_the_x, deviceWord(phone.kind), kid.name)
+    else -> str(R.string.py_you_see_what_is_on_the_phone, kid.name)
+}
+
+/** What the See a screen button says: "See Leo's screen", and "See Leo's tablet" for one of several devices. */
+internal fun seeLabel(kid: HomeKid, phone: HomePhone): String =
+    if (kid.merged) str(R.string.p_see_x_x, whose(kid.name), phone.inWords) else str(R.string.p_see_x_screen, whose(kid.name))
 
 /** How long Close apps can last. */
 internal enum class CloseFor(val label: String, val minutes: Int) {
@@ -409,7 +424,7 @@ internal fun GiveTimeSheet(
         }
         val onEach = kid != null && kid.merged && phone == null
         OkButton(
-            giveLabel(name, minutes, phone?.label, onEach),
+            giveLabel(name, minutes, phone?.inWords, onEach),
             enabled = given.isNotEmpty(),
             onClick = { onGive(chosen, setOfNotNull(phone?.id), given, minutes) },
         )

@@ -78,6 +78,11 @@ internal fun relativeTime(millis: Long, now: Long = System.currentTimeMillis()):
     }
 }
 
-/** "Emma's phone", or "your child's phone" before the child has a name. */
-internal fun phoneOf(childName: String): String =
-    if (childName.isBlank()) str(R.string.p_your_childs_phone) else str(R.string.p_x_s_phone, childName.trim())
+/**
+ * "Emma's phone", or "your child's phone" before the child has a name; "Emma's tablet" once the
+ * device has said it is a [tablet].
+ */
+internal fun phoneOf(childName: String, tablet: Boolean = false): String = when {
+    childName.isBlank() -> str(if (tablet) R.string.pr5_your_childs_tablet else R.string.p_your_childs_phone)
+    else -> str(if (tablet) R.string.pr5_x_s_tablet else R.string.p_x_s_phone, childName.trim())
+}

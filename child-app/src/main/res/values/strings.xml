@@ -245,10 +245,7 @@
     <string name="kw_parent_would_see_screenshots">Your parent would see screenshots while you use it</string>
     <string name="kw_this_app">This app</string>
     <string name="kw_go_to_home_screen">Go to home screen</string>
-    <string name="kw_x_cant_open_here">%1$s can\'t open here</string>
     <string name="kw_popup_and_split_screen_off">Pop-up and split-screen view are turned off by your parent.</string>
-    <string name="kw_floating_player_is_off">Floating player is off</string>
-    <string name="kw_x_still_opens_full_screen">%1$s still opens full screen.</string>
     <string name="kw_unpin_hint">This app is pinned. To leave it, touch and hold Back and Recents together (with gesture navigation, swipe up and hold).</string>
     <string name="kw_cover_ask_sent">Sent to your parent. Waiting…</string>
     <string name="kw_settings_locked_message">Ask a parent to unlock them.</string>
@@ -579,4 +576,23 @@
     <string name="kc3_just_now">Just now.</string>
     <string name="kc3_x_min_ago">%1$s min ago.</string>
     <string name="kc3_at_x">At %1$s.</string>
+    <string name="kw3_whats_new">What\'s new</string>
+    <string name="kw3_new">New</string>
+    <string name="kw3_version_x">Version %1$s</string>
+    <string name="kw3_widget_about">A card for the home screen that says this phone is supervised. Tap it to open Okiddo Kids.</string>
+    <string name="kw3_note_picture_and_colour">Pick your picture from ten characters, and choose your own colour.</string>
+    <string name="kw3_note_evenings">Get a star for each evening you are ready for bed on time.</string>
+    <string name="kw3_note_quiet_time">A quiet time you set yourself has its own calm page.</string>
+    <string name="kw3_note_ask_again">After \"Not now\" you can ask again in an hour.</string>
+    <string name="kw3_note_closed_page">A closed app tells you when it opens again and how much time you used.</string>
+    <string name="kw3_note_stay_up">At bedtime you can ask to stay up 15 more minutes.</string>
+    <string name="kw3_note_home_apps">Tap an app on Home to open it, or to ask for it.</string>
+    <string name="kw3_note_ring_face">When your family rings and you say you are okay, you see your own face.</string>
+    <string name="kw3_note_text_size">Want bigger words? Choose Large under Text size in Settings.</string>
+    <string name="kw3_note_home_card">You can put an Okiddo Kids card on your phone\'s home screen.</string>
+    <string name="kc4_no_small_windows_for_x">No small windows for %1$s</string>
+    <string name="kc4_x_cant_float">%1$s can\'t float</string>
+    <string name="kc4_small_windows_off_at_rest_times">Pop-ups and split screen are off at rest times.</string>
+    <string name="kc4_small_video_is_off">The small video over other apps is off. Open it full screen instead.</string>
+    <string name="kc4_open_x_full_screen">Open %1$s full screen</string>
 </resources>

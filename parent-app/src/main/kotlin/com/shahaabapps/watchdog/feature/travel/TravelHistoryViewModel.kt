@@ -10,6 +10,8 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.model.TravelStop
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.util.LAST_MINUTE_OF_DAY
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 import com.shahaabapps.watchdog.util.MINUTE_MS
@@ -100,7 +102,7 @@ class TravelHistoryViewModel @Inject constructor(
             .sortedByDescending { it.arrivalMillis }
             .map { s ->
                 val place = placeFor(s.latitude, s.longitude, geofences)
-                TravelStopItem(s, place?.name, place?.icon)
+                TravelStopItem(s, savedName(place), place?.icon)
             }
         // When viewing today, prepend where the child is right now (so the
         // current place shows before they leave it), unless it's already the
@@ -121,7 +123,7 @@ class TravelHistoryViewModel @Inject constructor(
                         arrivalMillis = live.timestampMillis,
                         departureMillis = live.timestampMillis,
                     ),
-                    placeName = place?.name,
+                    placeName = savedName(place),
                     placeIcon = place?.icon,
                     current = true,
                 )
@@ -210,6 +212,9 @@ class TravelHistoryViewModel @Inject constructor(
         }
         return out
     }
+
+    /** A saved place's name; one stored without a name is still a saved place, and is called one. */
+    private fun savedName(place: Geofence?): String? = place?.name?.ifBlank { str(R.string.p_a_saved_place) }
 
     private fun placeFor(lat: Double, lon: Double, geofences: List<Geofence>): Geofence? {
         // A drawn area the stop falls inside wins outright (shape-accurate).

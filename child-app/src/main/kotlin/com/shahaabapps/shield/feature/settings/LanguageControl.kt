@@ -20,6 +20,7 @@ import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.kid.KidSeg
 import com.shahaabapps.shield.feature.kid.KidSegRow
 import com.shahaabapps.shield.feature.kid.kidColors
+import com.shahaabapps.shield.widget.SupervisedWidget
 
 /** Auto (the phone's language), English or Arabic. Only the screen opens again: protection keeps running. */
 @Composable
@@ -58,6 +59,7 @@ internal fun <T> SegmentedChoice(choices: List<Pair<T, String>>, current: T, onS
 private fun changeLanguage(context: Context, tag: String) {
     AppText.setLanguage(context, tag)
     ChannelNames.refresh(context.applicationContext)
+    SupervisedWidget.refresh(context.applicationContext)
     val activity = context.findActivity()
     if (activity == null) {
         // No screen to open again: the words already follow the choice, the direction does next time.

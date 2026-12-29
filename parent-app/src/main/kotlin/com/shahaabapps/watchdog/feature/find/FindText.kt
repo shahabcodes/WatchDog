@@ -42,9 +42,10 @@ internal class FindItem(
 
 /**
  * What can be done at once for the child called [name], as rows a typed word finds ("ring", "give
- * time"). While that child's apps are [closed], closing them reads as opening them again.
+ * time"). While that child's apps are [closed], closing them reads as opening them again. When
+ * their one device is a [tablet], ringing says so.
  */
-internal fun findActions(name: String, closed: Boolean = false): List<FindItem> = listOf(
+internal fun findActions(name: String, closed: Boolean = false, tablet: Boolean = false): List<FindItem> = listOf(
     FindItem(
         OkIcons.Clock, str(R.string.find_give_15_more_minutes), str(R.string.find_to_x_now, name),
         FindTarget.Do(FindAction.GIVE), "time extra bonus more minutes give play longer",
@@ -56,7 +57,7 @@ internal fun findActions(name: String, closed: Boolean = false): List<FindItem> 
         FindTarget.Do(FindAction.CLOSE), "stop pause block lock turn off screen time end dinner now close open apps",
     ),
     FindItem(
-        OkIcons.Bell, str(R.string.find_ring_the_phone), str(R.string.find_with_a_message),
+        OkIcons.Bell, str(if (tablet) R.string.pr5_ring_the_tablet else R.string.find_ring_the_phone), str(R.string.find_with_a_message),
         FindTarget.Do(FindAction.RING), "call lost find loud sound alarm ring",
     ),
     FindItem(
@@ -71,11 +72,11 @@ internal fun findActions(name: String, closed: Boolean = false): List<FindItem> 
 
 /** Everything that can be found, for the child called [name]: what is done at once first, then the pages. */
 @Suppress("LongMethod") // One line per place: a list, not logic.
-internal fun findItems(name: String, closed: Boolean = false): List<FindItem> {
+internal fun findItems(name: String, closed: Boolean = false, tablet: Boolean = false): List<FindItem> {
     val phone = str(R.string.find_x_s_phone, name)
     val settings = str(R.string.p_settings)
     val family = str(R.string.p_family)
-    return findActions(name, closed) + listOf(
+    return findActions(name, closed, tablet) + listOf(
         FindItem(
             OkIcons.Clock, str(R.string.find_time_limit), phone,
             FindTarget.ChildTab("screentime"), "limit minutes hour screen time daily", true,
@@ -194,8 +195,8 @@ internal class FindNow(val icon: ImageVector, val title: String, val target: Fin
  * Home's own sheet for that; the rest open their page, and Quick setup opens Quick setup itself.
  * While that child's apps are [closed], the second tile opens them again.
  */
-internal fun findNow(name: String, closed: Boolean = false): List<FindNow> =
-    findActions(name, closed).filter { it.target is FindTarget.Do }.map { FindNow(it.icon, it.title, it.target) } + listOf(
+internal fun findNow(name: String, closed: Boolean = false, tablet: Boolean = false): List<FindNow> =
+    findActions(name, closed, tablet).filter { it.target is FindTarget.Do }.map { FindNow(it.icon, it.title, it.target) } + listOf(
         FindNow(OkIcons.Pin, str(R.string.py_where_is_x, name), FindTarget.ChildTab("map")),
         FindNow(OkIcons.Route, str(R.string.py_replay_the_day), FindTarget.Replay),
         FindNow(OkIcons.Tour, str(R.string.p_quick_setup), FindTarget.QuickSetup),

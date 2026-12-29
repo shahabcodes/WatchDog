@@ -1,5 +1,6 @@
 package com.shahaabapps.shield.feature.settings
 
+import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -73,6 +74,11 @@ fun SettingsScreen(
         SecureCodePage(qrContent, onBack = { showCode = false })
         return
     }
+    var showNews by remember { mutableStateOf(false) }
+    if (showNews) {
+        KidNewsPage(onBack = { showNews = false })
+        return
+    }
 
     // Taking the app off needs the grown-up PIN only while a parent has locked removal on this phone.
     val context = LocalContext.current
@@ -83,6 +89,7 @@ fun SettingsScreen(
         onPauseOrDispose { }
     }
     val removalLocked = adminActive && SetupChecks.uninstallWanted(context, protection.uninstallBlocked)
+    val versionName = remember { installedVersion(context) }
 
     Column(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         // The header stays put: only the page under it scrolls.
@@ -118,6 +125,13 @@ fun SettingsScreen(
                     leading = { KidIconBox(OkIcons.Sync, KidHues.Blue) },
                     divider = true,
                     onClick = { if (!resyncBusy) secureCodeViewModel.resyncSecurity() },
+                )
+                KidRow(
+                    title = str(R.string.kw3_whats_new),
+                    sub = versionName?.let { str(R.string.kw3_version_x, it) },
+                    leading = { KidIconBox(OkIcons.Gift, KidHues.Coral) },
+                    divider = true,
+                    onClick = { showNews = true },
                 )
                 if (removalLocked) {
                     KidRow(
@@ -207,10 +221,13 @@ private fun ThemeModeControl(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     SegmentedChoice(choices, mode, onSelect)
 }
 
+/** The installed version's name ("0.1.409"), or null if the phone will not say. */
+private fun installedVersion(context: Context): String? =
+    runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()?.takeIf { it.isNotBlank() }
+
 /**
- * The installed version and the maps credit, centred under the list. There is no "What's new"
- * here, unlike Watch Dog: those notes are written for parents. The version is the same one
- * Watch Dog shows for this phone.
+ * The installed version and the maps credit, centred under the list. The version, with its build
+ * number, is the same one Okiddo shows for this phone.
  */
 @Composable
 private fun ShieldAbout() {

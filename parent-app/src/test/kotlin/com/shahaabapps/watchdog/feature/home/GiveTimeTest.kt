@@ -106,6 +106,45 @@ class GiveTimeTest {
     }
 
     @Test
+    fun duringAGivenHourTheCardSaysWhereTheyAreAndTheTimeLeftNotBedtime() {
+        val kid = HomeKid("leo", "Leo", "p1", listOf(HomePhone("p1", "")))
+        val inBed = DeviceLive("p1", "", focus = bedtime, leftMinutes = 40, hasLimits = true)
+        // No hour given: the card says Bedtime and until when.
+        val asleep = childCardText(kid, asleepOn(inBed))
+        assertEquals("Bedtime", asleep.second)
+        assertEquals(true, asleep.asleep)
+        // The hour is running: bedtime is not on, so the card is the day's card again.
+        val open = asleepOn(inBed, stayUp = setOf("p1"))
+        assertNull(open.focus)
+        val card = childCardText(kid, open)
+        assertEquals("Finding…", card.second)
+        assertEquals("40m left", card.third)
+        assertEquals(false, card.asleep)
+        // Not known yet whether an hour was given: it still says Bedtime, never "open".
+        assertEquals("Bedtime", childCardText(kid, asleepOn(inBed, stayUp = null)).second)
+    }
+
+    @Test
+    fun aGivenHourLiftsBedtimeOnly_andOnlyOnTheDeviceItWasGivenTo() {
+        val closed = FocusNow(FocusKind.CLOSED, 21 * 60)
+        val school = FocusNow(FocusKind.SCHOOL, 15 * 60)
+        assertNull(shownFocus(bedtime, opened = true))
+        assertEquals(bedtime, shownFocus(bedtime, opened = false))
+        // "Close apps" and school are not what the hour opens: they keep showing.
+        assertEquals(closed, shownFocus(closed, opened = true))
+        assertEquals(school, shownFocus(school, opened = true))
+        assertNull(shownFocus(null, opened = true))
+        // The tablet got the hour, the phone did not: the child's card still says Bedtime.
+        val phone = DeviceLive("p1", "Phone", focus = bedtime)
+        val tablet = DeviceLive("p2", "Tablet", focus = bedtime)
+        assertEquals(bedtime, asleepOn(phone, tablet, stayUp = setOf("p2")).focus)
+        assertNull(asleepOn(phone, tablet, stayUp = setOf("p1", "p2")).focus)
+        // A device closed by a parent shows through another device's given hour.
+        val shut = DeviceLive("p2", "Tablet", focus = closed)
+        assertEquals(closed, asleepOn(phone, shut, stayUp = setOf("p1")).focus)
+    }
+
+    @Test
     fun aBedtimeHourIsSaidInItsOwnWords() {
         val given = TimeRequest(
             kind = RequestKind.EXTEND_BEDTIME, minutes = 60,

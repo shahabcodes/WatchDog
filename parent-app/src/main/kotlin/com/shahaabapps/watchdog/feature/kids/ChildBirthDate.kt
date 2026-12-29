@@ -31,16 +31,18 @@ internal fun isBirthDate(bornMillis: Long, nowMillis: Long, zone: ZoneId = ZoneI
 
 /**
  * Stores [bornMillis] as the date of birth on every device in [phoneIds] (all the devices of one
- * child, so each gives the same age). A date that is not a real one is refused before anything is sent.
+ * child, so each gives the same age); null takes the stored date away from each. A date that is
+ * not a real one is refused before anything is sent.
  */
 internal suspend fun saveBirthDate(
     repository: ChildRepository,
     phoneIds: List<String>,
-    bornMillis: Long,
+    bornMillis: Long?,
     nowMillis: Long,
     zone: ZoneId = ZoneId.systemDefault(),
 ): BirthDateSave {
-    if (phoneIds.isEmpty() || !isBirthDate(bornMillis, nowMillis, zone)) return BirthDateSave.NOT_A_DATE
+    val real = bornMillis == null || isBirthDate(bornMillis, nowMillis, zone)
+    if (phoneIds.isEmpty() || !real) return BirthDateSave.NOT_A_DATE
     val saved = coroutineScope {
         phoneIds.distinct().map { id -> async { repository.setChildDateOfBirth(id, bornMillis) } }.awaitAll()
     }

@@ -137,6 +137,10 @@ class PlaybackTest {
         assertEquals(PlaceTone.BLUE, placeTone(" Home ", "place"))
         assertEquals(PlaceTone.AMBER, placeTone("Oak Primary", "school"))
         assertEquals(PlaceTone.GREEN, placeTone("Football", "park"))
+        // A place saved before places had pictures goes by its name.
+        assertEquals(PlaceTone.AMBER, placeTone("School", ""))
+        assertEquals(PlaceTone.GREEN, placeTone(" Park", null))
+        assertEquals(PlaceTone.AMBER, placeTone("school", "place"))
         // Any other place: one of the remaining colours, the same whenever it is drawn and however it is typed.
         val other = placeTone("Grandma's", "friends")
         assertEquals(other, placeTone(" grandma's ", "place"))

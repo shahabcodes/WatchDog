@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -50,7 +51,7 @@ fun PhoneScreen(
     TourScroller(listState)
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         GuardianHeader(
-            title = phoneOf(state.childName).replaceFirstChar { it.uppercase() },
+            title = phoneOf(state.childName, state.permissions?.deviceKind == DeviceKind.TABLET).replaceFirstChar { it.uppercase() },
             onBack = onBack,
         ) { ShowMeHowButton(FeatureGuides.PHONE) }
         LazyColumn(

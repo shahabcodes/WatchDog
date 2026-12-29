@@ -128,4 +128,16 @@ class QuickSetupTest {
         // The copy does not write the rules for new apps, so no line says it does.
         assertEquals(3, copyGets(emptyList(), FocusSettings()).size)
     }
+
+    @Test
+    fun `a known age picks its own group`() {
+        assertEquals(AgeGroup.UNDER_8, ageGroupFor(0))
+        assertEquals(AgeGroup.UNDER_8, ageGroupFor(7))
+        assertEquals(AgeGroup.EIGHT_TO_TEN, ageGroupFor(8))
+        assertEquals(AgeGroup.EIGHT_TO_TEN, ageGroupFor(10))
+        assertEquals(AgeGroup.ELEVEN_TO_THIRTEEN, ageGroupFor(11))
+        assertEquals(AgeGroup.ELEVEN_TO_THIRTEEN, ageGroupFor(13))
+        assertEquals(AgeGroup.FOURTEEN_UP, ageGroupFor(14))
+        assertEquals(AgeGroup.FOURTEEN_UP, ageGroupFor(17))
+    }
 }

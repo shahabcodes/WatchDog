@@ -117,10 +117,12 @@ private val OTHER_TONES = listOf(PlaceTone.CORAL, PlaceTone.VIOLET, PlaceTone.PI
  */
 internal fun placeTone(name: String, icon: String?): PlaceTone {
     val plain = name.trim().lowercase()
+    // A place saved before places had pictures has none: its name then says what it is.
+    val kind = icon?.takeIf { it.isNotBlank() && it != "place" } ?: plain
     return when {
-        icon == "home" || plain == "home" -> PlaceTone.BLUE
-        icon == "school" -> PlaceTone.AMBER
-        icon == "park" -> PlaceTone.GREEN
+        kind == "home" || plain == "home" -> PlaceTone.BLUE
+        kind == "school" -> PlaceTone.AMBER
+        kind == "park" -> PlaceTone.GREEN
         else -> OTHER_TONES[Math.floorMod(plain.hashCode(), OTHER_TONES.size)]
     }
 }

@@ -2,6 +2,7 @@
 
 package com.shahaabapps.watchdog.ui.shell
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,10 +21,11 @@ import java.time.ZoneId
 /**
  * The calendar a parent sets or corrects a child's date of birth on: the same one the child's
  * own set-up shows, opened on the date stored now ([bornMillis]). Only days that give an age can
- * be chosen. "Done" hands the day to [onSave]; nothing is stored until then.
+ * be chosen. "Done" hands the day to [onSave]; nothing is stored until then. While a date is
+ * stored, "Clear" hands over null: the child then has no date of birth and no age is shown.
  */
 @Composable
-internal fun BirthDateDialog(bornMillis: Long?, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
+internal fun BirthDateDialog(bornMillis: Long?, onDismiss: () -> Unit, onSave: (Long?) -> Unit) {
     val now = remember { System.currentTimeMillis() }
     // The years a date of birth can fall in: this one (as the phone counts it) back to the oldest age read.
     val thisYear = remember(now) { Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).year }
@@ -48,7 +50,12 @@ internal fun BirthDateDialog(bornMillis: Long?, onDismiss: () -> Unit, onSave: (
                 onClick = { picker.selectedDateMillis?.let(onSave) },
             ) { Text(str(R.string.p_done)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.p_cancel)) } },
+        dismissButton = {
+            Row {
+                if (bornMillis != null) TextButton(onClick = { onSave(null) }) { Text(str(R.string.p_clear)) }
+                TextButton(onClick = onDismiss) { Text(str(R.string.p_cancel)) }
+            }
+        },
     ) {
         DatePicker(state = picker)
     }

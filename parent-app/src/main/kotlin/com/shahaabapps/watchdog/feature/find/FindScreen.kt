@@ -85,6 +85,8 @@ internal fun FindScreen(
     onOpen: (FindTarget, ChildChoice) -> Unit,
     /** Whether a child's apps are closed right now, by their key: closing then reads as opening them again. */
     appsClosed: (key: String) -> Boolean = { false },
+    /** Whether a child's one device said it is a tablet, by their key: "Ring the tablet". */
+    tablet: (key: String) -> Boolean = { false },
     viewModel: FindViewModel = hiltViewModel(),
 ) {
     val shown = children.firstOrNull { it.id == selectedChildId } ?: children.firstOrNull() ?: return
@@ -93,7 +95,8 @@ internal fun FindScreen(
     val child = children.firstOrNull { it.key == chosenKey } ?: shown
     val closed = appsClosed(child.key)
     val open: (FindTarget) -> Unit = { onOpen(it, child) }
-    val items = remember(child.name, closed) { findItems(child.name, closed) }
+    val isTablet = tablet(child.key)
+    val items = remember(child.name, closed, isTablet) { findItems(child.name, closed, isTablet) }
     val found = remember(query, items) { hunt(query, items).take(MAX_FOUND) }
     val phones by viewModel.phones.collectAsStateWithLifecycle()
     val apps = remember(query, phones) { huntApps(query, phones.orEmpty()) }
@@ -109,7 +112,7 @@ internal fun FindScreen(
             item(key = "who") { WhoChips(children, child.key) { chosenKey = it } }
             if (query.isBlank()) {
                 item(key = "now-title") { Heading(str(R.string.py_do_it_now)) }
-                item(key = "now") { NowTiles(remember(child.name, closed) { findNow(child.name, closed) }, open) }
+                item(key = "now") { NowTiles(remember(child.name, closed, isTablet) { findNow(child.name, closed, isTablet) }, open) }
                 item(key = "often-title") { Heading(str(R.string.find_often)) }
                 item(key = "often") { FoundCard(items.filter { it.often }, open) }
             } else {

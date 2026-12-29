@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.GrownUpCharacter
@@ -73,6 +74,7 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
+import com.shahaabapps.watchdog.feature.kids.deviceIcon
 import com.shahaabapps.watchdog.feature.kids.fullRows
 import com.shahaabapps.watchdog.feature.kids.isLongName
 import com.shahaabapps.watchdog.feature.kids.tilesPerRow
@@ -86,7 +88,14 @@ internal data class FamilyCard(
 )
 
 /** One of a child's devices on their Family page: its own name, and whether it is reachable with its battery. */
-internal data class DeviceLine(val id: String, val label: String, val line: String, val online: Boolean)
+internal data class DeviceLine(
+    val id: String,
+    val label: String,
+    val line: String,
+    val online: Boolean,
+    /** What the device said it is; null when it has not said (drawn as a phone). */
+    val kind: DeviceKind? = null,
+)
 
 /**
  * A parent on the Family page: "You", or their email, and whose parent they are. [character] is the
@@ -541,6 +550,8 @@ internal data class ChildPageState(
     val age: Int? = null,
     /** The line under "Date of birth": the date, or that none is set. */
     val birthDate: String = "",
+    /** What this device said it is; null when it has not said (drawn as a phone). */
+    val deviceKind: DeviceKind? = null,
 )
 
 internal class ChildPageActions(
@@ -595,9 +606,9 @@ internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack:
             FamilyGroup(title = str(R.string.px_device)) {
                 val phone = actions.onPhone
                 if (phone != null) {
-                    FamilyRow(OkIcons.Phone, state.device, state.deviceLine, phone)
+                    FamilyRow(deviceIcon(state.deviceKind), state.device, state.deviceLine, phone)
                 } else {
-                    FamilyFactRow(OkIcons.Phone, state.device, state.deviceLine)
+                    FamilyFactRow(deviceIcon(state.deviceKind), state.device, state.deviceLine)
                 }
                 FamilyRow(
                     OkIcons.Plus, str(R.string.p_add_another_device), str(R.string.px_a_tablet_or_a_second_phone),
@@ -753,7 +764,7 @@ private fun DeviceTile(device: DeviceLine, onOpen: (String) -> Unit, modifier: M
             .heightIn(min = 104.dp)
             .padding(horizontal = 8.dp, vertical = 12.dp),
     ) {
-        Icon(OkIcons.Phone, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(32.dp))
+        Icon(deviceIcon(device.kind), contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(32.dp))
         Text(device.label, style = DEVICE_NAME, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
         Text(
             device.line,

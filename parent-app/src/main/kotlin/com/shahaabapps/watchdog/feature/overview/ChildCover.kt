@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.ChildFigure
@@ -65,10 +66,15 @@ import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.home.FocusKind
+import com.shahaabapps.watchdog.feature.home.FocusNow
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.feature.home.duration
+import com.shahaabapps.watchdog.feature.home.shownFocus
 import com.shahaabapps.watchdog.feature.kids.DeviceSwitch
+import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
+import com.shahaabapps.watchdog.feature.kids.deviceIcon
+import com.shahaabapps.watchdog.feature.kids.inWords
 
 /** What the cover of a child's page says and where it leads. */
 internal class CoverState(
@@ -280,15 +286,17 @@ internal fun ChildSummarySheet(
         Box(Modifier.align(Alignment.CenterHorizontally).size(width = 42.dp, height = 5.dp).clip(CircleShape).background(GRAB))
         // The page below is this device's: its place, battery, time used and time left.
         DeviceSwitch()
-        TimeLeft(summary, actions.openApps)
-        val closed = summary?.focus?.kind == FocusKind.CLOSED
+        // A bedtime a parent opened for an hour is not on: the sheet says the time left again, with its tiles.
+        val focus = shownFocus(summary?.focus, opened = grants?.stayUp == true)
+        TimeLeft(summary, focus, actions.openApps)
+        val closed = focus?.kind == FocusKind.CLOSED
         // While the apps are closed the design offers one thing: opening them again.
         if (closed) OkButton(str(R.string.px_open_x_s_apps, childName), actions.closeApps)
         // Bedtime, and no hour given yet (only once that is known): one more hour, in one tap.
-        val asleep = summary?.focus?.kind == FocusKind.BEDTIME && grants?.stayUp == false
+        val asleep = focus?.kind == FocusKind.BEDTIME && grants?.stayUp == false
         if (asleep) OkButton(str(R.string.ph2_open_the_apps_for_one_more_hour), actions.openAtBedtime)
         // Bedtime, school or closed: the day's minutes are not what is in the way, so the tiles stay out.
-        if (summary != null && summary.focus == null && summary.apps.isNotEmpty()) {
+        if (summary != null && focus == null && summary.apps.isNotEmpty()) {
             val shown = summary.apps.take(MAX_APPS)
             var picked by rememberSaveable { mutableStateOf("") }
             val app = shown.firstOrNull { it.packageName == picked } ?: shown.first()
@@ -315,7 +323,10 @@ internal fun ChildSummarySheet(
             val see = part.tourTarget("shot.capture")
             OkActionTile(str(R.string.p_see_screen), OkIcons.Screen, green.fill(dark), green.ink(dark), actions.seeScreen, see)
             val phone = part.tourTarget("home.phone")
-            OkActionTile(str(R.string.p_phone), OkIcons.Phone, blue.fill(dark), blue.ink(dark), actions.openPhone, phone)
+            // The tile is the device's own: a tablet that said so is called one.
+            val kind = LocalDeviceKind.current
+            val device = if (kind == DeviceKind.TABLET) str(R.string.pd2_tablet) else str(R.string.p_phone)
+            OkActionTile(device, deviceIcon(kind), blue.fill(dark), blue.ink(dark), actions.openPhone, phone)
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             val places = if (placesCount == 1) str(R.string.pa_t_1_saved) else str(R.string.pa_x_saved, placesCount)
@@ -332,8 +343,7 @@ internal fun ChildSummarySheet(
 
 /** "Time left today 1h 45m", or what closes the apps right now. */
 @Composable
-private fun TimeLeft(summary: ChildSummary?, onOpenApps: () -> Unit) {
-    val focus = summary?.focus
+private fun TimeLeft(summary: ChildSummary?, focus: FocusNow?, onOpenApps: () -> Unit) {
     val label = if (focus != null) str(R.string.p_right_now) else str(R.string.p_time_left_today)
     val big = when {
         summary == null -> "…"
@@ -427,7 +437,7 @@ private fun MoreTime(app: LimitedApp, onGive: (LimitedApp, Int) -> Unit, onShort
         }
         Text(
             // With several devices the minutes go to the one this page shows: each counts its own time.
-            LocalDeviceSwitch.current?.let { sw -> sw.devices.firstOrNull { it.id == sw.selectedId }?.label }
+            LocalDeviceSwitch.current?.let { sw -> sw.devices.firstOrNull { it.id == sw.selectedId }?.inWords() }
                 ?.let { str(R.string.p_for_x_on_the_x_only_today, app.label, it) } ?: str(R.string.p_for_x_only_today, app.label),
             style = OkType.small.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Normal),
             color = AppTheme.colors.secondaryLabel,

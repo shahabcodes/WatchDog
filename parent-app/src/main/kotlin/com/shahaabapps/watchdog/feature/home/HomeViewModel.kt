@@ -22,6 +22,7 @@ import com.shahaabapps.core.firebase.usage.ChildDay
 import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.ChildLocation
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.core.model.GeoMath
@@ -31,6 +32,7 @@ import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.deviceInWords
 import com.shahaabapps.watchdog.feature.overview.DashboardMemory
 import com.shahaabapps.watchdog.feature.overview.DashboardStore
 import com.shahaabapps.watchdog.feature.travel.AddressResolver
@@ -60,8 +62,14 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import javax.inject.Inject
 
-/** One of a child's devices, with the short name it is shown by ("Pixel 7a"). */
-data class HomePhone(val id: String, val label: String)
+/**
+ * One of a child's devices, with the short name it is shown by ("Pixel 7a", or "Phone" and "Tablet"
+ * for a child with one of each) and what it said it is, null when it has not said.
+ */
+data class HomePhone(val id: String, val label: String, val kind: DeviceKind? = null) {
+    /** The device inside a sentence: "tablet" for "Tablet", a model name as it is. */
+    val inWords: String get() = deviceInWords(label, kind)
+}
 
 /** One child as Home needs to find them: their key, the device shown for them, and all their devices. */
 data class HomeKidIds(val key: String, val name: String, val phoneId: String, val phones: List<HomePhone>) {
@@ -443,6 +451,8 @@ internal fun homeLive(
     stayUp: Set<String>? = null,
 ): HomeLive {
     val shown = devices.firstOrNull { it.phoneId == shownId } ?: devices.firstOrNull()
+    // A bedtime a parent opened for an hour is not on: the card says where they are and the time left again.
+    val on: (DeviceLive) -> FocusNow? = { device -> shownFocus(device.focus, stayUp?.contains(device.phoneId) == true) }
     return HomeLive(
         location = shown?.location,
         remembered = shown?.remembered == true,
@@ -450,7 +460,7 @@ internal fun homeLive(
         home = shown?.home == true,
         near = shown?.near,
         // Close apps and bedtime cover every device: one that is closed shows on the card.
-        focus = shown?.focus ?: devices.firstNotNullOfOrNull { it.focus },
+        focus = shown?.let(on) ?: devices.firstNotNullOfOrNull(on),
         leftMinutes = shown?.leftMinutes,
         hasLimits = shown?.hasLimits,
         timedApps = shown?.timedApps,
@@ -461,6 +471,10 @@ internal fun homeLive(
         stayUp = stayUp,
     )
 }
+
+/** What closes a device's apps as a card says it: a bedtime that was [opened] for an hour says nothing. */
+internal fun shownFocus(focus: FocusNow?, opened: Boolean): FocusNow? =
+    focus?.takeUnless { opened && it.kind == FocusKind.BEDTIME }
 
 /**
  * The devices of a child that "one more hour" opens: in bedtime now, and not

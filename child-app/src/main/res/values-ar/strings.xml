@@ -242,10 +242,7 @@
     <string name="kw_parent_would_see_screenshots">سيرى أحد والديك لقطات شاشة أثناء استخدامك له</string>
     <string name="kw_this_app">هذا التطبيق</string>
     <string name="kw_go_to_home_screen">إلى شاشة الهاتف الرئيسية</string>
-    <string name="kw_x_cant_open_here">لا يمكن فتح %1$s هنا</string>
     <string name="kw_popup_and_split_screen_off">أوقف أحد والديك النوافذ المنبثقة والشاشة المقسومة.</string>
-    <string name="kw_floating_player_is_off">الفيديو العائم متوقف</string>
-    <string name="kw_x_still_opens_full_screen">ما زال %1$s يُفتح بملء الشاشة.</string>
     <string name="kw_unpin_hint">هذا التطبيق مثبَّت على الشاشة. للخروج منه، اضغط مطولاً على زرَّي الرجوع والتطبيقات الأخيرة معاً (مع التنقل بالإيماءات، اسحب للأعلى واستمر في الضغط).</string>
     <string name="kw_cover_ask_sent">أُرسل إلى أحد والديك. في الانتظار…</string>
     <string name="kw_settings_locked_message">اطلب من أحد والديك فتحها.</string>
@@ -576,4 +573,23 @@
     <string name="kc3_just_now">الآن.</string>
     <string name="kc3_x_min_ago">قبل %1$s د.</string>
     <string name="kc3_at_x">الساعة %1$s.</string>
+    <string name="kw3_whats_new">الجديد</string>
+    <string name="kw3_new">جديد</string>
+    <string name="kw3_version_x">الإصدار %1$s</string>
+    <string name="kw3_widget_about">بطاقة للشاشة الرئيسية تقول إن هذا الهاتف تحت الإشراف. اضغط عليها لفتح Okiddo Kids.</string>
+    <string name="kw3_note_picture_and_colour">اختر صورتك من بين عشر شخصيات، واختر لونك أيضاً.</string>
+    <string name="kw3_note_evenings">تحصل على نجمة عن كل مساء تكون فيه جاهزاً للنوم في موعده.</string>
+    <string name="kw3_note_quiet_time">وقت الهدوء الذي تضبطه بنفسك له صفحة هادئة خاصة به.</string>
+    <string name="kw3_note_ask_again">بعد «ليس الآن» يمكنك أن تطلب مرة أخرى بعد ساعة.</string>
+    <string name="kw3_note_closed_page">التطبيق المغلق يخبرك متى يُفتح من جديد وكم من الوقت استخدمت.</string>
+    <string name="kw3_note_stay_up">عند وقت النوم يمكنك أن تطلب السهر 15 دقيقة إضافية.</string>
+    <string name="kw3_note_home_apps">اضغط على تطبيق في الرئيسية لفتحه أو لطلبه.</string>
+    <string name="kw3_note_ring_face">عندما ترنّ عليك عائلتك وتقول إنك بخير، ترى وجهك أنت.</string>
+    <string name="kw3_note_text_size">تريد كلمات أكبر؟ اختر «كبير» في حجم الخط من الإعدادات.</string>
+    <string name="kw3_note_home_card">يمكنك وضع بطاقة Okiddo Kids على الشاشة الرئيسية لهاتفك.</string>
+    <string name="kc4_no_small_windows_for_x">بلا نوافذ صغيرة لـ %1$s</string>
+    <string name="kc4_x_cant_float">لا يمكن لـ %1$s أن يعوم</string>
+    <string name="kc4_small_windows_off_at_rest_times">لا نوافذ منبثقة ولا شاشة مقسومة في أوقات الراحة.</string>
+    <string name="kc4_small_video_is_off">الفيديو الصغير فوق التطبيقات متوقف. افتحه بملء الشاشة.</string>
+    <string name="kc4_open_x_full_screen">فتح %1$s بملء الشاشة</string>
 </resources>

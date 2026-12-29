@@ -40,11 +40,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.isUnspecified
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.pressBounce
-import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -52,6 +52,7 @@ import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.deviceIcon
 
 /** What one child's card says. */
 internal data class ChildCardText(
@@ -67,6 +68,10 @@ internal data class ChildCardText(
     val asleep: Boolean,
     /** The time left on each of two devices, for a card with room; else empty and [third] has the least. */
     val deviceTimes: List<String> = emptyList(),
+    /** What each device of a child with several is (phone, tablet, null when it has not said); else empty. */
+    val deviceKinds: List<DeviceKind?> = emptyList(),
+    /** Which of [deviceKinds] [third] is the time of, drawn before it; -1 when it is no one device's. */
+    val least: Int = -1,
 )
 
 internal fun childCardText(kid: HomeKid, live: HomeLive?): ChildCardText {
@@ -89,6 +94,8 @@ internal fun childCardText(kid: HomeKid, live: HomeLive?): ChildCardText {
         asking = live?.asks?.isNotEmpty() == true,
         asleep = live?.focus?.kind == FocusKind.BEDTIME,
         deviceTimes = if (live?.focus == null) deviceTimes(devices) else emptyList(),
+        deviceKinds = if (devices.size > 1) devices.map { kid.permissions[it.phoneId]?.deviceKind } else emptyList(),
+        least = if (live?.focus == null && least != null) devices.indexOf(least) else -1,
     )
 }
 
@@ -275,7 +282,15 @@ private fun Third(card: ChildCardText, style: TextStyle, align: TextAlign, modif
     if (card.third.isBlank()) return
     val tight = if (style.letterSpacing.isUnspecified) style.copy(letterSpacing = (-0.02).em) else style
     val ink = childColorOf(card.key).ink(AppTheme.colors.dark)
-    Text(card.third, style = tight, color = ink, textAlign = align, maxLines = 1, modifier = modifier)
+    if (card.least !in card.deviceKinds.indices) {
+        Text(card.third, style = tight, color = ink, textAlign = align, maxLines = 1, modifier = modifier)
+        return
+    }
+    // Several devices and room for one number: the mark says whose it is, the phone's or the tablet's.
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Icon(deviceIcon(card.deviceKinds[card.least]), contentDescription = null, tint = ink, modifier = Modifier.size(LEAST_MARK))
+        Text(card.third, style = tight, color = ink, textAlign = align, maxLines = 1, modifier = Modifier.padding(start = 3.dp))
+    }
 }
 
 /**
@@ -295,9 +310,10 @@ private fun Times(card: ChildCardText, style: TextStyle, align: TextAlign, look:
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(top = look.above),
     ) {
-        card.deviceTimes.forEach { time ->
+        card.deviceTimes.forEachIndexed { i, time ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(OkIcons.Phone, contentDescription = null, tint = ink, modifier = Modifier.size(look.icon))
+                val mark = deviceIcon(card.deviceKinds.getOrNull(i))
+                Icon(mark, contentDescription = null, tint = ink, modifier = Modifier.size(look.icon))
                 Text(time, style = small, color = ink, maxLines = 1, modifier = Modifier.padding(start = 3.dp))
             }
         }
@@ -346,6 +362,7 @@ private val WIDE_TEXT_FROM = 190.dp
 
 /** How far the words rise into the faded foot of the figure. */
 private val TEXT_OVER_FIGURE = 34.dp
+private val LEAST_MARK = 16.dp
 private val CARD_INK = Color(0xFF14213D)
 private val CARD_SECOND = Color(0xFF33415F)
 private val ASK_BADGE = Color(0xFFFFC23D)

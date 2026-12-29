@@ -16,10 +16,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,8 +54,10 @@ import com.shahaabapps.core.ui.tour.TourStep
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
+import com.shahaabapps.watchdog.feature.guide.GuideWords
 import com.shahaabapps.watchdog.ui.AppLook
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
+import kotlinx.coroutines.delay
 
 /** Which of a child's two closed times a page is about. */
 enum class FocusKind { Bedtime, School }
@@ -64,13 +68,17 @@ private val QUICK_BEDTIMES = List(5) { 20 * MINUTES_PER_HOUR + it * SLOT_MINUTES
 /** The tour's name for the Rules page: the guide runs here, on this page. */
 private const val RULES_SCREEN = "rules"
 
-/** The step of the guide that names the Save button. */
+/** The step of the guide that names the button at the bottom of the page. */
 private const val SAVE_STEP = "focus.save"
 
+/** How long after the last touch a change is sent. */
+private const val SAVE_AFTER_MS = 500L
+
 /**
- * Bedtime or School as a page of its own, with a back arrow: the same times,
- * the same save and the same question before unsaved changes are dropped as in
- * the Focus times sheet, for one window. The other window is saved as it is.
+ * Bedtime or School as a page of its own, with a back arrow, for one window.
+ * Every touch is saved, as the design has it, and the bottom button is "Done";
+ * the other window is saved as it is. Hours that would close the phone most of
+ * the day are still asked about first, and are not sent without a yes.
  */
 @Composable
 fun FocusWindowPage(kind: FocusKind, focusVm: FocusViewModel, focus: FocusSettings?, childName: String, onDismiss: () -> Unit) {
@@ -80,7 +88,7 @@ fun FocusWindowPage(kind: FocusKind, focusVm: FocusViewModel, focus: FocusSettin
 }
 
 /**
- * Where a window's page gets its times and its apps, and where Save sends them:
+ * Where a window's page gets its times and its apps, and where each change is sent:
  * one child's, or (Rules for every child at once) all of them. [who] is who the
  * page is for ("Leo", "both children"); [note] is a line said under it.
  */
@@ -93,22 +101,16 @@ internal class WindowSource(
     val save: (FocusSettings) -> Unit,
 )
 
+/** What Back and "Done" do while the editor is on the page: a change still waiting is sent first. Null without an editor. */
+private class Leave {
+    var ask: (() -> Unit)? = null
+}
+
 /** The page itself, from any [source]. */
 @Composable
 internal fun FocusWindowPage(kind: FocusKind, source: WindowSource, onDismiss: () -> Unit) {
-    var dirty by remember { mutableStateOf(false) }
-    var askDiscard by remember { mutableStateOf(false) }
     val look = if (kind == FocusKind.Bedtime) bedtimeLook() else schoolLook()
-    if (askDiscard) {
-        ConfirmDialog(
-            title = str(R.string.p_discard_changes),
-            message = str(R.string.p_your_changes_to_focus_times_havent),
-            confirmText = str(R.string.p_discard),
-            cancelText = str(R.string.p_keep_editing),
-            onConfirm = { askDiscard = false; dirty = false; onDismiss() },
-            onDismiss = { askDiscard = false },
-        )
-    }
+    val leave = remember { Leave() }
     // "Show me how": a finger drawn over the bars. Any touch on the page ends it, and then does what it always does.
     var demo by remember { mutableStateOf(false) }
     val endOnTouch = Modifier.pointerInput(Unit) {
@@ -119,8 +121,8 @@ internal fun FocusWindowPage(kind: FocusKind, source: WindowSource, onDismiss: (
         }
     }
     Box(endOnTouch) {
-        WindowPageBody(kind, look, source, DemoState(demo) { demo = it }, onDirtyChange = { dirty = it }, onDismiss) {
-            if (dirty) askDiscard = true else onDismiss()
+        WindowPageBody(kind, look, source, DemoState(demo) { demo = it }, leave, onDismiss) {
+            leave.ask?.invoke() ?: onDismiss()
         }
     }
 }
@@ -135,7 +137,7 @@ private fun WindowPageBody(
     look: WindowLook,
     source: WindowSource,
     demo: DemoState,
-    onDirtyChange: (Boolean) -> Unit,
+    leave: Leave,
     onDismiss: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -146,23 +148,24 @@ private fun WindowPageBody(
             source.sealed -> Text(str(R.string.pz_focus_times_cant_be_opened), style = MaterialTheme.typography.bodyLarge)
             // Not read yet: the editor starts from what it is first given, so it waits for the real times.
             focus == null -> LoadingView(label = str(R.string.p_loading_the_focus_times))
-            else -> WindowPageEditor(
-                kind = kind,
-                look = look,
-                initial = focus,
-                source = source,
-                demo = demo,
-                onDirtyChange = onDirtyChange,
-                onSave = { settings ->
-                    source.save(settings)
-                    onDismiss()
-                },
-            )
+            else -> WindowPageEditor(kind, look, initial = focus, source = source, demo = demo, leave = leave, onDone = onDismiss)
         }
     }
 }
 
-/** The page's editor: the one window of [initial] that [kind] names, edited as a draft until Save. */
+/**
+ * Whether [next] has to be asked about before it is sent: it closes the phone most of the day, and
+ * those hours were not said yes to on this visit. [agreed] is the window last said yes to here, null
+ * until then (hours that were long before the page opened are asked about too); after a yes the same
+ * hours are not asked about again when only a day or an app changes.
+ */
+internal fun asksBeforeSaving(next: FocusWindow, agreed: FocusWindow?): Boolean =
+    isLongWindow(next) && !(agreed != null && agreed.startMinute == next.startMinute && agreed.endMinute == next.endMinute)
+
+/**
+ * The page's editor: the one window of [initial] that [kind] names. A change is sent once the
+ * finger has rested, so a pull across the bars is one save; Back and "Done" send what still waits.
+ */
 @Composable
 private fun WindowPageEditor(
     kind: FocusKind,
@@ -170,22 +173,70 @@ private fun WindowPageEditor(
     initial: FocusSettings,
     source: WindowSource,
     demo: DemoState,
-    onDirtyChange: (Boolean) -> Unit,
-    onSave: (FocusSettings) -> Unit,
+    leave: Leave,
+    onDone: () -> Unit,
 ) {
     val bedtime = kind == FocusKind.Bedtime
-    val saved = if (bedtime) initial.bedtime else initial.school
+    val saved = windowOf(initial, kind)
     val defaults = if (bedtime) DEFAULTS.bedtime else DEFAULTS.school.copy(days = AppLook.schoolDays())
     var window by remember { mutableStateOf(saved) }
     // Bars only when they can show the times as they are: a saved 9:10 PM opens in Custom.
     var custom by remember { mutableStateOf(!onHalfHours(saved.startMinute, saved.endMinute)) }
+    // The window last sent from this page, and the one last said yes to when it closes most of the day.
+    var sent by remember { mutableStateOf(saved) }
+    var agreed by remember { mutableStateOf<FocusWindow?>(null) }
     var confirmLong by remember { mutableStateOf(false) }
-    val dirty = window != saved
-    LaunchedEffect(dirty) { onDirtyChange(dirty) }
+    var leaving by remember { mutableStateOf(false) }
+    // Switching the window off opens the phone in these hours: it is asked about, and nothing is sent until a yes.
+    var askOff by remember { mutableStateOf(false) }
+    // The newest times read and the newest place to send them: the other window goes back exactly as it is saved.
+    val latest by rememberUpdatedState(initial)
+    val dest by rememberUpdatedState(source)
     val change: (FocusWindow) -> Unit = { next -> window = if (bedtime) next else followWeekend(window, next, AppLook.schoolDays()) }
-    val save = { onSave(if (bedtime) initial.copy(bedtime = window) else initial.copy(school = window)) }
+    val send: (FocusWindow) -> Unit = { next ->
+        sent = next
+        dest.save(if (bedtime) latest.copy(bedtime = next) else latest.copy(school = next))
+    }
+    LaunchedEffect(window) {
+        if (window == sent) return@LaunchedEffect
+        delay(SAVE_AFTER_MS)
+        // A window over about 16 hours closes the phone nearly all day: ask first, send nothing until then.
+        if (asksBeforeSaving(window, agreed)) confirmLong = true else send(window)
+    }
+    val leaveNow = {
+        when {
+            window == sent -> onDone()
+            asksBeforeSaving(window, agreed) -> { leaving = true; confirmLong = true }
+            else -> { send(window); onDone() }
+        }
+    }
+    DisposableEffect(Unit) {
+        leave.ask = leaveNow
+        // Left another way (another child chosen, a notification opened): a change still waiting is not sent,
+        // because by then the page may no longer be this child's.
+        onDispose { leave.ask = null }
+    }
     if (confirmLong) {
-        LongWindowDialog(look.title, window, source.who, onConfirm = { confirmLong = false; save() }, onDismiss = { confirmLong = false })
+        LongWindowDialog(
+            look.title, window, source.who,
+            onConfirm = {
+                confirmLong = false
+                agreed = window
+                send(window)
+                if (leaving) onDone()
+            },
+            onDismiss = { confirmLong = false; leaving = false },
+        )
+    }
+    if (askOff) {
+        ConfirmDialog(
+            title = str(R.string.pr5_turn_x_off, look.title),
+            message = str(R.string.pr5_apps_stay_open_for_x, source.who.ifBlank { str(R.string.pb_your_child) }),
+            confirmText = str(R.string.py_rules_turn_it_off),
+            cancelText = str(R.string.py_rules_keep_it_on),
+            onConfirm = { askOff = false; change(window.copy(enabled = false)) },
+            onDismiss = { askOff = false },
+        )
     }
     val tour = LocalTour.current
     val target = if (bedtime) "focus.bedtime" else "focus.school"
@@ -194,23 +245,7 @@ private fun WindowPageEditor(
     val steps = tour?.let { running -> { if (!running.active) running.start(pageSteps(target)) } }
     LaunchedEffect(custom, window.enabled) { if (custom || !window.enabled) demo.set(false) }
 
-    Text(
-        str(R.string.px_for_x, source.who.ifBlank { str(R.string.pb_your_child) }),
-        style = OkType.body,
-        color = AppTheme.colors.secondaryLabel,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    // For every child at once: whose times these are, when the children's are not the same.
-    source.note?.let { note ->
-        Text(
-            note,
-            style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp),
-            color = AppTheme.colors.secondaryLabel,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+    WindowPageWho(source)
     if (window.enabled) {
         if (bedtime) QuickBedtimes(window.startMinute) { change(window.copy(startMinute = it)) }
         CupertinoCard(modifier = Modifier.tourTarget(target)) {
@@ -228,22 +263,45 @@ private fun WindowPageEditor(
         CallsNote(window, Modifier.fillMaxWidth(), centered = true)
     }
     SwitchTile(look, window.enabled) { on ->
-        val next = if (on) switchedOn(window, defaults) else window.copy(enabled = false)
-        // Switching on may bring the usual times back: choose the view again for them.
-        if (on) custom = !onHalfHours(next.startMinute, next.endMinute)
-        change(next)
+        if (on) {
+            val next = switchedOn(window, defaults)
+            // Switching on may bring the usual times back: choose the view again for them.
+            custom = !onHalfHours(next.startMinute, next.endMinute)
+            change(next)
+        } else {
+            askOff = true
+        }
     }
     // Days and apps stand on the page whether the window is on or off, as the design has them.
     DaysAndApps(look, window, source.apps, change, onCard = false)
+    // The design's "Done", 54 tall: everything above is already sent, or is sent now.
     CupertinoPrimaryButton(
-        // The button says what saving will do, in words.
-        text = pageSaveWords(bedtime, window),
-        // A window over about 16 hours closes the phone nearly all day: ask first.
-        onClick = { if (isLongWindow(window)) confirmLong = true else save() },
+        text = str(R.string.p_done),
+        onClick = leaveNow,
         modifier = Modifier.padding(top = 4.dp).tourTarget(SAVE_STEP),
-        // The page's plain button, 54 tall, as the design's "Done".
         big = false,
     )
+}
+
+/** Who the page is for, and under it whose times these are when the children's are not the same. */
+@Composable
+private fun WindowPageWho(source: WindowSource) {
+    Text(
+        str(R.string.px_for_x, source.who.ifBlank { str(R.string.pb_your_child) }),
+        style = OkType.body,
+        color = AppTheme.colors.secondaryLabel,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    source.note?.let { note ->
+        Text(
+            note,
+            style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp),
+            color = AppTheme.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 /**
@@ -263,24 +321,26 @@ internal fun withWindowSwitched(settings: FocusSettings, kind: FocusKind, on: Bo
 internal fun windowOf(settings: FocusSettings, kind: FocusKind): FocusWindow =
     if (kind == FocusKind.Bedtime) settings.bedtime else settings.school
 
-/** The guide's steps for this page's hours and its Save button, shown here and not on Home, where the guide was written for. */
+/**
+ * The guide's steps for this page's hours and its bottom button, shown here and not on Home, where the
+ * guide was written for. The button is "Done" on this page: its step says that changes are already sent.
+ */
 private fun pageSteps(target: String): List<TourStep> =
     FeatureGuides.steps(FeatureGuides.FOCUS)
         .filter { it.target == target || it.target == SAVE_STEP }
-        .map { it.copy(screen = RULES_SCREEN, scene = null) }
+        .map { step ->
+            val here = step.copy(screen = RULES_SCREEN, scene = null)
+            if (step.target == SAVE_STEP) here.copy(title = GuideWords.of(DONE_STEP_TITLE), text = GuideWords.of(DONE_STEP_TEXT)) else here
+        }
 
-/** What the page's save button says: "Rest from 9:00 PM to 7:00 AM", or "Save" when the window is off. */
-internal fun pageSaveWords(bedtime: Boolean, window: FocusWindow): String = when {
-    !window.enabled -> str(R.string.p_save)
-    bedtime -> str(R.string.pe_rest_from_x_to_x, clock(window.startMinute), clock(window.endMinute))
-    else -> str(R.string.pe_school_from_x_to_x, clock(window.startMinute), clock(window.endMinute))
-}
+private const val DONE_STEP_TITLE = "Done"
+private const val DONE_STEP_TEXT = "Each change is sent to your child's phone as you make it. This closes the page."
 
 /** A quick bedtime as its chip writes it: "8 PM", and "8:30" between the hours. */
 internal fun quickTime(minute: Int): String =
     if (minute % MINUTES_PER_HOUR == 0) shortClock(minute) else clock(minute).substringBefore(' ')
 
-/** Five bedtimes in a row, the one in use filled blue. A tap sets when bedtime starts; Save sends it. */
+/** Five bedtimes in a row, the one in use filled blue. A tap sets when bedtime starts. */
 @Composable
 private fun QuickBedtimes(start: Int, onPick: (Int) -> Unit) {
     val shape = RoundedCornerShape(18.dp)

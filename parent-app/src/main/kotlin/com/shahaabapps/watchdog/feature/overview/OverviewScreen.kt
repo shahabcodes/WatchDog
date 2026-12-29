@@ -58,6 +58,7 @@ import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.feature.home.isHomePlace
 import com.shahaabapps.watchdog.feature.home.placeLine
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
+import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
 import com.shahaabapps.watchdog.feature.protection.PendingAppsViewModel
 import com.shahaabapps.watchdog.feature.protection.ProtectionViewModel
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupSheet
@@ -429,7 +430,7 @@ fun OverviewScreen(
     if (showRingSheet) {
         // The same sheet as Home's Ring, for this one child and the device shown.
         RingSheet(
-            kids = listOf(HomeKid(kidKeyOf(selectedId), childName, selectedId, listOf(HomePhone(selectedId, "")))),
+            kids = listOf(HomeKid(kidKeyOf(selectedId), childName, selectedId, listOf(HomePhone(selectedId, "", LocalDeviceKind.current)))),
             onDismiss = { showRingSheet = false },
             onRing = { _, message, _ ->
                 viewModel.ringDevice(message)

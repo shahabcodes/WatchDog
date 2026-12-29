@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -45,6 +46,7 @@ import com.shahaabapps.watchdog.feature.geofence.dayStrip
 import com.shahaabapps.watchdog.feature.geofence.momentIn
 import com.shahaabapps.watchdog.feature.geofence.staysWithin
 import com.shahaabapps.watchdog.feature.home.clock
+import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
 import com.shahaabapps.watchdog.feature.travel.TravelHistoryViewModel
 import com.shahaabapps.watchdog.feature.usage.AppCard
 import com.shahaabapps.watchdog.feature.usage.AppRow
@@ -224,6 +226,7 @@ internal class MoreActions(
  */
 @Composable
 internal fun ChildMore(childName: String, ownRules: Int?, actions: MoreActions) {
+    val tablet = LocalDeviceKind.current == DeviceKind.TABLET
     val rows = buildList {
         actions.openOwnRules?.let { open ->
             val line = when (ownRules) {
@@ -233,7 +236,8 @@ internal fun ChildMore(childName: String, ownRules: Int?, actions: MoreActions) 
             }
             add(MoreRow(OkIcons.Edit, str(R.string.find_own_rules, childName), line, open))
         }
-        add(MoreRow(OkIcons.Pin, str(R.string.py_locate_now), str(R.string.py_ask_the_phone_where_it_is), actions.locate))
+        val ask = if (tablet) R.string.pr5_ask_the_tablet_where_it_is else R.string.py_ask_the_phone_where_it_is
+        add(MoreRow(OkIcons.Pin, str(R.string.py_locate_now), str(ask), actions.locate))
         add(MoreRow(OkIcons.User, str(R.string.py_name_and_picture), str(R.string.py_change_how_they_look_here), actions.nameAndPicture))
         actions.quickSetup?.let {
             add(MoreRow(OkIcons.Tour, str(R.string.p_quick_setup), str(R.string.py_ready_made_rules_in_one_minute), it))

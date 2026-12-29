@@ -188,6 +188,7 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
         SkyAsk(
             title = str(R.string.k_remove_x_as_a_parent, who),
             body = str(R.string.k_x_asked_for_this_after_that_x_no, by, who),
+            parentUid = rm.parentId,
             error = error,
             yes = str(R.string.k_remove),
             no = str(R.string.k_keep),
@@ -203,6 +204,7 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
         SkyAsk(
             title = str(R.string.k_is_this_your_parents_new_phone),
             body = str(R.string.k_x_signed_in_to_okiddo_on_a_new, who),
+            parentUid = change.first.substringBefore('/'),
             error = null,
             yes = str(R.string.k_yes_approve),
             no = str(R.string.k_not_now),
@@ -221,6 +223,7 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
             str(R.string.k_can_a_parent_look_after_this_phone)
         },
         body = str(R.string.k_x_scanned_your_code_they_will_see, who),
+        parentUid = r.parentId,
         error = error,
         yes = str(R.string.k_yes_approve),
         no = str(R.string.k_no),
@@ -232,12 +235,14 @@ fun ParentRequestPrompt(viewModel: ParentRequestViewModel = hiltViewModel()) {
 
 /**
  * The blue page: a round picture near the top, then at the bottom one question in
- * white, what it means, a white "yes" and a see-through "no".
+ * white, what it means, a white "yes" and a see-through "no". The picture is the character of
+ * the parent the question is about ([parentUid]); with no account id it is the plain people icon.
  */
 @Composable
 private fun SkyAsk(
     title: String,
     body: String,
+    parentUid: String,
     error: String?,
     yes: String,
     no: String,
@@ -270,7 +275,11 @@ private fun SkyAsk(
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.2f)),
                 ) {
-                    Icon(OkIcons.Users, contentDescription = null, tint = Color.White, modifier = Modifier.size(80.dp))
+                    if (parentUid.isBlank()) {
+                        Icon(OkIcons.Users, contentDescription = null, tint = Color.White, modifier = Modifier.size(80.dp))
+                    } else {
+                        AskingParentFace(parentUid, size = FACE_SIZE)
+                    }
                 }
                 Spacer(Modifier.weight(1f).heightIn(min = 14.dp))
                 Text(
@@ -313,5 +322,6 @@ private val ERROR_INK = Color(0xFFC4321F)
 
 /** From under the status bar to the picture's ring: 130 px from the top of the prototype's phone, less its 46 px bar and the 6 px ring. */
 private val FACE_TOP = 78.dp
+private val FACE_SIZE = 168.dp
 private const val RING_ALPHA = 0.8f
 private const val TITLE_TRACKING = -0.028

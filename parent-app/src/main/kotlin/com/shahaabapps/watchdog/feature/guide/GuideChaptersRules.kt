@@ -110,12 +110,12 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             ),
             step("Allowed apps", "Under \"Allowed apps\", tap the row, tick the apps that stay usable, " +
                 "then tap \"Done\". \"None — everything is closed\" means no apps are allowed."),
-            step("Save", "Tap the button at the bottom, which reads \"Save\" or says the hours it sets, " +
-                "to send the page to your child's phone. The child's page then shows a banner such as " +
-                "\"Bedtime at 9:00 PM\"."),
+            step("Done", "Each change on the page is sent to your child's phone as you make it. Switching a " +
+                "window off asks first. \"Done\" at the bottom closes the page. The child's page then shows " +
+                "a banner such as \"Bedtime at 9:00 PM\"."),
         ),
-        tip = "If you leave a page with unsaved changes to times, days or apps, Okiddo asks before " +
-            "dropping them. \"Bedtime\" on a child's page opens both schedules together in one sheet. If " +
+        tip = "\"Bedtime\" on a child's page opens both schedules together in one sheet. There, tap " +
+            "\"Save\"; leaving the sheet with unsaved changes asks before dropping them. If " +
             "your child's phone stays on another time zone for 2 hours, you get the \"The phone is " +
             "travelling\" alert.",
     ),

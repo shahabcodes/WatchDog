@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -156,6 +158,16 @@ internal fun FocusSheet(focusVm: FocusViewModel, focus: FocusSettings?, zones: C
         TourLayer()
         val focusApps by focusVm.installedApps.collectAsStateWithLifecycle()
         // Not read yet: the editor starts from what it is first given, so it waits for the real times.
+        val sealed by focusVm.sealed.collectAsStateWithLifecycle()
+        if (sealed) {
+            // Shown in place of the editor: saving its defaults would replace the real times.
+            Text(
+                text = str(R.string.pz_focus_times_cant_be_opened),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
+            )
+            return@ModalBottomSheet
+        }
         if (focus == null) {
             LoadingView(label = str(R.string.p_loading_the_focus_times))
             return@ModalBottomSheet

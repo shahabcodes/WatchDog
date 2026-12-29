@@ -116,7 +116,7 @@ class WeekendMover @Inject constructor(
         val children = withTimeoutOrNull(READ_MS) { childRepository.observeLinkedChildren(uid).catch { }.firstOrNull() } ?: return null
         return groupKids(children).map { kid ->
             val id = kid.phoneIds.firstOrNull() ?: return null
-            val settings = withTimeoutOrNull(READ_MS) { focusRepository.observe(id).catch { }.firstOrNull() } ?: return null
+            val settings = withTimeoutOrNull(READ_MS) { focusRepository.observeSaved(id).catch { }.firstOrNull() } ?: return null
             SavedTimes(id, kid.name, settings)
         }
     }

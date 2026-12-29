@@ -38,6 +38,7 @@ import com.shahaabapps.watchdog.feature.focus.FocusViewModel
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.WhichChildRow
 import com.shahaabapps.watchdog.feature.protection.ProtectionViewModel
+import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupAsk
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupCard
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupSheet
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupViewModel
@@ -73,6 +74,14 @@ fun RulesScreen(
     val quick by quickVm.state.collectAsStateWithLifecycle()
     var showQuickSetup by rememberSaveable { mutableStateOf(false) }
     val quickContext = LocalContext.current
+    // Asked for on the connected screen: opens by itself once the child's rules have been read as none.
+    LaunchedEffect(quick, selectedChildId) {
+        val state = quick ?: return@LaunchedEffect
+        if (QuickSetupAsk.childId == selectedChildId && state.childId == selectedChildId) {
+            QuickSetupAsk.childId = null
+            if (state.fresh) showQuickSetup = true
+        }
+    }
     var showProtectionSheet by remember { mutableStateOf(false) }
     // The guides open the protection sheet for its steps.
     TourScene("home.protection") { showProtectionSheet = it }

@@ -11,6 +11,7 @@ import com.shahaabapps.core.ui.theme.ThemeMode
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.focus.WeekendMover
 import com.shahaabapps.watchdog.feature.focus.WeekendOffer
+import com.shahaabapps.watchdog.messaging.serverWords
 import com.shahaabapps.watchdog.util.MapStyle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -58,7 +59,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _resetMessage.value = when (val result = authRepository.sendPasswordReset(target)) {
                 is AppResult.Success -> str(R.string.p_password_reset_link_sent_to_x, target)
-                is AppResult.Failure -> result.error.message ?: str(R.string.p_couldnt_send_the_reset_email)
+                is AppResult.Failure -> serverWords(result.error) ?: result.error.message ?: str(R.string.p_couldnt_send_the_reset_email)
             }
             _sendingReset.value = false
         }

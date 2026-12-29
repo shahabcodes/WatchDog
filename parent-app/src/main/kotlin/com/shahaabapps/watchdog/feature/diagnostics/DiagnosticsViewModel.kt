@@ -10,6 +10,7 @@ import com.shahaabapps.core.firebase.diagnostics.DiagLevel
 import com.shahaabapps.core.firebase.diagnostics.DiagnosticsLogger
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.messaging.serverWords
 import com.shahaabapps.watchdog.util.DAY_MS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -117,7 +118,7 @@ class DiagnosticsViewModel @Inject constructor(
             _state.value = _state.value.copy(
                 loading = false,
                 rows = result.getOrDefault(emptyList()),
-                error = result.exceptionOrNull()?.let { it.message ?: str(R.string.p_couldnt_load_diagnostics) },
+                error = result.exceptionOrNull()?.let { serverWords(it) ?: it.message ?: str(R.string.p_couldnt_load_diagnostics) },
             )
         }
     }

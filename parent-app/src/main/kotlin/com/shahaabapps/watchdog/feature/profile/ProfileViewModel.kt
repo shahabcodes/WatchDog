@@ -9,6 +9,7 @@ import com.shahaabapps.core.model.UserProfile
 import com.shahaabapps.core.model.UserRole
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.messaging.serverWords
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -75,7 +76,8 @@ class ProfileViewModel @Inject constructor(
                     onSaved()
                 }
                 is AppResult.Failure -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.error.message ?: str(R.string.p_could_not_save_profile))
+                    it.copy(isSaving = false, errorMessage = serverWords(result.error)
+                        ?: result.error.message ?: str(R.string.p_could_not_save_profile))
                 }
             }
         }

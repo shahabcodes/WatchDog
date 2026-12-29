@@ -60,7 +60,8 @@ class KidSync @Inject constructor(
     private suspend fun copyAll(from: String, to: String) {
         val plan = KidRules.copyPlan(rulesOf(from), rulesOf(to), placesOf(from), placesOf(to))
         apply(to, plan, deleting = true)
-        focus.save(to, focus.observe(from).read(), shared = false).orThrow()
+        val times = focus.observeSaved(from).read() ?: error("focus settings not readable yet")
+        focus.save(to, times, shared = false).orThrow()
         installGuard.setGuard(to, installGuard.observe(from).read(), shared = false).orThrow()
         val keep = protection.observe(from).read()
         val mine = protection.observe(to).read()

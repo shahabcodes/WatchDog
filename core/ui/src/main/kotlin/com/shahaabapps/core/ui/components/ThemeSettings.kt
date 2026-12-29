@@ -71,7 +71,7 @@ fun ThemeSettingsSection(
 }
 
 /** "System", "Light", "Dark" in the app's language. */
-private fun themeName(mode: ThemeMode): String = str(
+fun themeName(mode: ThemeMode): String = str(
     when (mode) {
         ThemeMode.SYSTEM -> R.string.ui_theme_system
         ThemeMode.LIGHT -> R.string.ui_theme_light

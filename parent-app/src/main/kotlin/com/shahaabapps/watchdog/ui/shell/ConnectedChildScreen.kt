@@ -42,7 +42,7 @@ import com.shahaabapps.watchdog.ui.LottieAnim
 
 /** "Leo is connected": shown once, right after the first child is paired. */
 @Composable
-internal fun ConnectedChildScreen(childName: String?, onContinue: () -> Unit, onTour: () -> Unit) {
+internal fun ConnectedChildScreen(childName: String?, onRules: () -> Unit, onContinue: () -> Unit, onTour: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -85,8 +85,20 @@ internal fun ConnectedChildScreen(childName: String?, onContinue: () -> Unit, on
             )
         }
         Spacer(Modifier.weight(1f))
-        SkyButton(str(R.string.p_go_to_home), filled = true, onClick = onContinue)
+        SkyButton(str(R.string.pq_set_the_first_rules), filled = true, onClick = onRules)
         SkyButton(str(R.string.p_show_me_how_it_works), filled = false, onClick = onTour)
+        Text(
+            str(R.string.pq_later_go_home),
+            style = OkType.button,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(Shapes.mainButton)
+                .clickable(role = Role.Button, onClick = onContinue)
+                .padding(vertical = 12.dp),
+        )
     }
 }
 

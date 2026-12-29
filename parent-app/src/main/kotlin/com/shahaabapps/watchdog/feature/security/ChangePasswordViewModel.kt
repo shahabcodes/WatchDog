@@ -9,6 +9,7 @@ import com.shahaabapps.core.firebase.auth.SignInOutcome
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.TOTP_CODE_LENGTH
+import com.shahaabapps.watchdog.messaging.serverWords
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -77,7 +78,8 @@ class ChangePasswordViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = authRepository.resolveMfa(s.code)) {
                 is AppResult.Success -> change()
-                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(R.string.p_incorrect_code)) }
+                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = serverWords(r.error)
+                    ?: r.error.message ?: str(R.string.p_incorrect_code)) }
             }
         }
     }
@@ -91,7 +93,8 @@ class ChangePasswordViewModel @Inject constructor(
                 it.copy(
                     busy = false,
                     step = ChangePasswordStep.FORM,
-                    error = PasswordRule.friendlyError(r.error) ?: r.error.message ?: str(R.string.p_couldnt_change_your_password),
+                    error = PasswordRule.friendlyError(r.error) ?: serverWords(r.error)
+                        ?: r.error.message ?: str(R.string.p_couldnt_change_your_password),
                 )
             }
         }

@@ -48,6 +48,7 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.ui.serverWords
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -136,7 +137,7 @@ class ParentRequestViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = childRepository.respondToParentRemoval(removal.parentId, approve)) {
                 is AppResult.Success -> Unit
-                is AppResult.Failure -> _error.value = r.error.message ?: str(R.string.k_couldnt_answer_try_again)
+                is AppResult.Failure -> _error.value = serverWords(r.error) ?: r.error.message ?: str(R.string.k_couldnt_answer_try_again)
             }
             _busy.value = false
         }
@@ -152,7 +153,7 @@ class ParentRequestViewModel @Inject constructor(
             if (approve) runCatching { e2eeManager.pinParentKey(request.parentId, request.email) }
             when (val r = childRepository.respondToParentRequest(request.parentId, approve)) {
                 is AppResult.Success -> Unit
-                is AppResult.Failure -> _error.value = r.error.message ?: str(R.string.k_couldnt_answer_try_again)
+                is AppResult.Failure -> _error.value = serverWords(r.error) ?: r.error.message ?: str(R.string.k_couldnt_answer_try_again)
             }
             _busy.value = false
         }

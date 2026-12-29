@@ -9,6 +9,7 @@ import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.PairingCodec
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.messaging.serverWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
@@ -75,7 +76,7 @@ internal class ChildRestore(
                 onSuccess = { r -> ReconnectState.Success(restoreWaitMinutes(r.getData(), System.currentTimeMillis())) },
                 onFailure = {
                     runCatching { e2eeManager.cancelRingHandoff(oldChildId, me) }
-                    ReconnectState.Error(it.message ?: str(R.string.pc_couldnt_restore_this_phone))
+                    ReconnectState.Error(serverWords(it) ?: it.message ?: str(R.string.pc_couldnt_restore_this_phone))
                 },
             )
         }
@@ -107,7 +108,7 @@ internal class ChildRestore(
                     .callSafely(name = "cancelRestore", data = hashMapOf("childId" to childId))
             }.fold(
                 onSuccess = { ReconnectState.Idle },
-                onFailure = { ReconnectState.Error(it.message ?: str(R.string.pc_couldnt_cancel_restore)) },
+                onFailure = { ReconnectState.Error(serverWords(it) ?: it.message ?: str(R.string.pc_couldnt_cancel_restore)) },
             )
         }
     }

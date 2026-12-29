@@ -518,4 +518,24 @@
     <string name="kp_setup">الإعداد</string>
     <string name="kp_setup_step_left">بقيت خطوة واحدة، للكبار</string>
     <string name="kp_setup_steps_left" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{بقيت خطوة واحدة، للكبار} two{بقيت خطوتين، للكبار} few{بقيت {10} خطوات، للكبار} many{بقيت {10} خطوة، للكبار} other{بقيت {10} خطوة، للكبار}}</string>
+    <string name="ke_sign_in_required">يجب تسجيل الدخول.</string>
+    <string name="ke_request_not_valid">هناك خطأ في هذا الطلب.</string>
+    <string name="ke_too_many_attempts_hour">محاولات كثيرة. حاول مرة أخرى بعد ساعة.</string>
+    <string name="ke_set_up_device_first">أكمل إعداد هذا الجهاز أولاً.</string>
+    <string name="ke_not_linked_to_child">لست مرتبطاً بهذا الطفل.</string>
+    <string name="ke_restored_parents_added_later">تمت استعادة هذا الهاتف قبل أقل من يوم. يمكن إضافة الوالدين من جديد بعد ذلك.</string>
+    <string name="ke_request_expired_scan_new_code">انتهت مدة هذا الطلب. اطلب من أحد الوالدين مسح رمز جديد.</string>
+    <string name="ke_request_no_longer_pending">هذا الطلب لم يعد قائماً.</string>
+    <string name="ke_restored_parent_removed_later">تمت استعادة هذا الهاتف قبل أقل من يوم. يمكن إزالة أحد الوالدين بعد ذلك.</string>
+    <string name="ke_request_expired">انتهت مدة هذا الطلب.</string>
+    <string name="ke_incorrect_pin_1_try_left">الرمز السري غير صحيح. بقيت محاولة واحدة.</string>
+    <string name="ke_incorrect_pin_x_tries_left">الرمز السري غير صحيح. بقيت %1$s محاولة.</string>
+    <string name="ke_device_isnt_set_up">لم يكتمل إعداد هذا الجهاز.</string>
+    <string name="ke_no_removal_pin_set">لم يضع أحد الوالدين رمزاً سرياً للإزالة.</string>
+    <string name="ke_too_many_wrong_pins_1_minute">رموز سرية خاطئة كثيرة. حاول مرة أخرى بعد دقيقة واحدة.</string>
+    <string name="ke_too_many_wrong_pins_x_minutes">رموز سرية خاطئة كثيرة. حاول مرة أخرى بعد %1$s دقيقة.</string>
+    <string name="ke_nothing_to_finish">لا شيء لإكماله.</string>
+    <string name="ke_phone_is_supervised">هذا الهاتف تحت المتابعة. لا يزيله إلا أحد الوالدين، من Okiddo.</string>
+    <string name="ke_reauth_to_delete">أكّد كلمة المرور مرة أخرى لحذف حسابك.</string>
+    <string name="ke_no_internet">لا يوجد اتصال بالإنترنت. اتصل ثم حاول مرة أخرى.</string>
 </resources>

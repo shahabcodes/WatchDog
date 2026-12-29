@@ -5,6 +5,7 @@ import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel.ParentsDialog
+import com.shahaabapps.watchdog.messaging.serverWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +29,7 @@ internal class ParentsPanel(
             when (val r = childRepository.linkedParentInfo(childId)) {
                 is AppResult.Success -> _state.value = _state.value?.copy(parents = r.data)
                 is AppResult.Failure -> _state.value = _state.value?.copy(
-                    parents = emptyList(), message = r.error.message ?: str(R.string.p_couldnt_load_the_parents),
+                    parents = emptyList(), message = serverWords(r.error) ?: r.error.message ?: str(R.string.p_couldnt_load_the_parents),
                 )
             }
             childRepository.observeParentRemovals(childId).collect { list ->
@@ -51,7 +52,7 @@ internal class ParentsPanel(
                 busy = false,
                 message = when (r) {
                     is AppResult.Success -> str(R.string.p_asked_x_s_phone_to_approve_nothing, d.childName)
-                    is AppResult.Failure -> r.error.message ?: str(R.string.p_couldnt_send_the_request)
+                    is AppResult.Failure -> serverWords(r.error) ?: r.error.message ?: str(R.string.p_couldnt_send_the_request)
                 },
             )
         }

@@ -32,9 +32,22 @@ class FocusViewModel @Inject constructor(
 
     private val childId: String = checkNotNull(savedStateHandle["childId"])
 
-    /** The saved focus times, or null until they have really been read (never shown as "off" before). */
-    val settings: StateFlow<FocusSettings?> = focusRepository.observe(childId)
+    /** What the server answered: null until it has, then the times, or no times when they can't be opened here. */
+    private val read: StateFlow<FocusRead?> = focusRepository.observeSaved(childId)
+        .map { FocusRead(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The saved focus times, or null until they have really been read (never shown as "off" before). */
+    val settings: StateFlow<FocusSettings?> = read.map { it?.settings }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * True when the saved times are sealed and this phone can't open them yet. The
+     * editor is not shown then, and nothing is saved: a save would replace the
+     * child's real bedtime with the defaults.
+     */
+    val sealed: StateFlow<Boolean> = read.map { it != null && it.settings == null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Installed apps on the child device, for the per-window allowlist picker. */
     val installedApps: StateFlow<List<InstalledApp>> =
@@ -62,11 +75,15 @@ class FocusViewModel @Inject constructor(
     }
 
     fun save(settings: FocusSettings) {
+        if (read.value?.settings == null) return
         viewModelScope.launch {
             focusRepository.save(childId, settings)
         }
     }
 }
+
+/** One answer about the saved times; [settings] is null when they could not be opened on this phone. */
+private data class FocusRead(val settings: FocusSettings?)
 
 /** The child's home time zone (schedules) and the phone's current zone, as IANA ids. */
 data class ChildZones(val home: String = "", val phone: String = "") {

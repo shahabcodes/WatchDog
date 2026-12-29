@@ -11,6 +11,7 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.BACKUP_CODE_MAX_LENGTH
 import com.shahaabapps.watchdog.feature.auth.TOTP_CODE_LENGTH
+import com.shahaabapps.watchdog.messaging.serverWords
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -117,7 +118,7 @@ class MfaViewModel @Inject constructor(
                         info = str(R.string.p_verification_link_sent_to_x_tap_it, it.email),
                     )
                 }
-                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = serverWords(r.error) ?: r.error.message ?: str(
                     R.string.p_couldnt_send_the_email,
                 )) }
             }
@@ -150,7 +151,7 @@ class MfaViewModel @Inject constructor(
         _uiState.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             when (val r = authRepository.reauthenticate(s.password)) {
-                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = serverWords(r.error) ?: r.error.message ?: str(
                     R.string.p_incorrect_password,
                 )) }
                 is AppResult.Success -> when (r.data) {
@@ -179,7 +180,7 @@ class MfaViewModel @Inject constructor(
                             info = str(R.string.p_backup_code_accepted_two_factor_is),
                         )
                     }
-                    is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+                    is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = serverWords(r.error) ?: r.error.message ?: str(
                         R.string.p_wrong_backup_code,
                     )) }
                 }
@@ -190,7 +191,7 @@ class MfaViewModel @Inject constructor(
             viewModelScope.launch {
                 when (val r = authRepository.resolveMfa(s.code)) {
                     is AppResult.Success -> proceed()
-                    is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+                    is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = serverWords(r.error) ?: r.error.message ?: str(
                         R.string.p_incorrect_code,
                     )) }
                 }
@@ -212,7 +213,7 @@ class MfaViewModel @Inject constructor(
             is AppResult.Success -> _uiState.update {
                 it.copy(busy = false, step = MfaStep.ENROLL, enrollment = r.data, password = "", code = "")
             }
-            is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+            is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = serverWords(r.error) ?: r.error.message ?: str(
                 R.string.p_couldnt_start_setup,
             )) }
         }
@@ -231,7 +232,7 @@ class MfaViewModel @Inject constructor(
                     info = str(R.string.p_two_factor_authentication_turned),
                 )
             }
-            is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+            is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = serverWords(r.error) ?: r.error.message ?: str(
                 R.string.p_couldnt_turn_off_2fa,
             )) }
         }
@@ -247,7 +248,8 @@ class MfaViewModel @Inject constructor(
                 it.copy(
                     busy = false, step = MfaStep.OVERVIEW, password = "", code = "",
                     info = if (afterEnroll) str(R.string.p_two_factor_authentication_is_on) else null,
-                    error = str(R.string.pa_couldnt_create_backup_codes, r.error.message ?: str(R.string.pa_network_error)),
+                    error = str(R.string.pa_couldnt_create_backup_codes, serverWords(r.error)
+                        ?: r.error.message ?: str(R.string.pa_network_error)),
                 )
             }
         }
@@ -264,7 +266,7 @@ class MfaViewModel @Inject constructor(
                     _uiState.update { it.copy(enrolled = true, enrollment = null) }
                     issueCodes(afterEnroll = true)
                 }
-                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(
+                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = serverWords(r.error) ?: r.error.message ?: str(
                     R.string.p_incorrect_code_try_again,
                 )) }
             }

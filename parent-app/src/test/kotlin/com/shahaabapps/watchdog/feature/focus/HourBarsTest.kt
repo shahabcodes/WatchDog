@@ -6,10 +6,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The bars are 480 wide here, so one half hour is 10 and a bar's middle ends in 5. */
+/**
+ * A row is 330 wide here, the design's own width, so a bar is 24 wide and an
+ * hour 55. The four rows are 400 tall together, 100 each.
+ */
 class HourBarsTest {
 
-    private val width = 480f
+    private val width = 330f
+    private val height = 400f
     private val ninePm = 21 * 60
     private val sevenAm = 7 * 60
 
@@ -22,40 +26,104 @@ class HourBarsTest {
     }
 
     @Test
-    fun theDayRunsFromTheStartSide() {
-        assertEquals(0.25f, dayFraction(120f, width, rtl = false), 0.0001f)
-        assertEquals(0.75f, dayFraction(120f, width, rtl = true), 0.0001f)
-        assertEquals(0f, dayFraction(-40f, width, rtl = false), 0f)
-        assertEquals(0f, dayFraction(900f, width, rtl = true), 0f)
-        assertEquals(0f, dayFraction(10f, 0f, rtl = false), 0f)
+    fun theDayIsReadFromSixInTheMorning() {
+        // The 6:00 AM bar is the first, the 5:30 AM bar the last.
+        assertEquals(0, cellOf(12))
+        assertEquals(47, cellOf(11))
+        assertEquals(36, cellOf(0))
+        assertEquals(30, cellOf(42))
+        assertEquals(12, slotOf(0))
+        assertEquals(11, slotOf(47))
+        assertEquals(0, slotOf(36))
+        for (slot in 0 until SLOTS) assertEquals(slot, slotOf(cellOf(slot)))
+    }
+
+    @Test
+    fun aBarHasARowAndAPlaceInIt() {
+        assertEquals(4, ROWS)
+        assertEquals(12, ROW_BARS)
+        // 9:00 PM is the seventh bar of the evening row.
+        assertEquals(2, rowOf(30))
+        assertEquals(6, columnOf(30))
+        assertEquals(30, cellIn(2, 6))
+        assertEquals(0, rowOf(11))
+        assertEquals(11, columnOf(11))
+        assertEquals(3, rowOf(47))
+        assertEquals(11, columnOf(47))
+        for (cell in 0 until SLOTS) assertEquals(cell, cellIn(rowOf(cell), columnOf(cell)))
+    }
+
+    @Test
+    fun linesAreCountedFromSixAndWrapRoundTheDay() {
+        assertEquals(6 * 60, minuteAtLine(0))
+        assertEquals(ninePm, minuteAtLine(30))
+        // Midnight is the start of the night row.
+        assertEquals(0, minuteAtLine(36))
+        assertEquals(5 * 60 + 30, minuteAtLine(47))
+        assertEquals(6 * 60, minuteAtLine(48))
+        assertEquals(5 * 60 + 30, minuteAtLine(-1))
+        assertEquals(900, sinceDayStart(ninePm))
+        assertEquals(60, sinceDayStart(sevenAm))
+        assertEquals(18 * 60, sinceDayStart(0))
+        assertEquals(0, sinceDayStart(6 * 60))
+    }
+
+    @Test
+    fun aTouchFindsItsColumnInBothDirections() {
+        assertEquals(1, columnAt(30f, width, rtl = false))
+        assertEquals(10, columnAt(30f, width, rtl = true))
+        assertEquals(11, columnAt(330f, width, rtl = false))
+        assertEquals(0, columnAt(330f, width, rtl = true))
+        assertEquals(0, columnAt(-5f, width, rtl = false))
+        assertEquals(11, columnAt(-5f, width, rtl = true))
+        assertEquals(0, columnAt(10f, 0f, rtl = false))
+    }
+
+    @Test
+    fun rowsGoTopToBottom() {
+        assertEquals(0, rowAt(99f, height))
+        assertEquals(1, rowAt(100f, height))
+        assertEquals(3, rowAt(399f, height))
+        // A finger pulled past the rows keeps to the nearest one.
+        assertEquals(3, rowAt(500f, height))
+        assertEquals(0, rowAt(-3f, height))
+        assertEquals(0, rowAt(10f, 0f))
     }
 
     @Test
     fun aTouchFindsItsBarInBothDirections() {
-        assertEquals(12, slotAt(125f, width, rtl = false))
-        assertEquals(35, slotAt(125f, width, rtl = true))
-        assertEquals(47, slotAt(480f, width, rtl = false))
-        assertEquals(0, slotAt(480f, width, rtl = true))
-        assertEquals(0, slotAt(-5f, width, rtl = false))
+        assertEquals(25, cellAt(30f, 250f, width, height, rtl = false))
+        // Right-to-left the row is mirrored, but it is still the third row.
+        assertEquals(34, cellAt(30f, 250f, width, height, rtl = true))
+        assertEquals(0, cellAt(0f, 0f, width, height, rtl = false))
+        assertEquals(11, cellAt(0f, 0f, width, height, rtl = true))
+        assertEquals(47, cellAt(329f, 399f, width, height, rtl = false))
     }
 
     @Test
-    fun aTouchSnapsToTheNearestHalfHourLine() {
-        assertEquals(10 * 60 + 30, edgeMinuteAt(214f, width, rtl = false))
-        assertEquals(11 * 60, edgeMinuteAt(216f, width, rtl = false))
-        assertEquals(13 * 60 + 30, edgeMinuteAt(214f, width, rtl = true))
-        // The far edge is midnight again.
-        assertEquals(0, edgeMinuteAt(480f, width, rtl = false))
-        assertEquals(0, edgeMinuteAt(0f, width, rtl = true))
+    fun onlyTheTracksTakeATouch() {
+        assertTrue(inTrack(50f, 100f, top = 20f, bottom = 76f))
+        assertTrue(inTrack(250f, 100f, top = 20f, bottom = 76f))
+        // The names above a track and the hours below it are left to the sheet.
+        assertFalse(inTrack(10f, 100f, top = 20f, bottom = 76f))
+        assertFalse(inTrack(80f, 100f, top = 20f, bottom = 76f))
+        assertFalse(inTrack(310f, 100f, top = 20f, bottom = 76f))
+        assertFalse(inTrack(-1f, 100f, top = 20f, bottom = 76f))
+        assertFalse(inTrack(450f, 100f, top = 20f, bottom = 76f))
+        assertFalse(inTrack(50f, 0f, top = 20f, bottom = 76f))
     }
 
     @Test
-    fun barsAndTimesAreDrawnMirroredRightToLeft() {
-        assertEquals(30f, slotLeft(3, width, rtl = false), 0.001f)
-        assertEquals(470f, slotLeft(0, width, rtl = true), 0.001f)
-        assertEquals(0f, slotLeft(47, width, rtl = true), 0.001f)
-        assertEquals(120f, minuteX(6 * 60, width, rtl = false), 0.001f)
-        assertEquals(360f, minuteX(6 * 60, width, rtl = true), 0.001f)
+    fun barsAreDrawnInPairsAndMirroredRightToLeft() {
+        assertEquals(24f, barWidth(width), 0.001f)
+        assertEquals(48f, barWidth(660f), 0.001f)
+        assertEquals(2.5f, barLeft(0, width, rtl = false), 0.001f)
+        assertEquals(28.5f, barLeft(1, width, rtl = false), 0.001f)
+        assertEquals(57.5f, barLeft(2, width, rtl = false), 0.001f)
+        assertEquals(303.5f, barLeft(11, width, rtl = false), 0.001f)
+        assertEquals(167f, barLeft(3, 660f, rtl = false), 0.001f)
+        assertEquals(303.5f, barLeft(0, width, rtl = true), 0.001f)
+        assertEquals(2.5f, barLeft(11, width, rtl = true), 0.001f)
     }
 
     @Test
@@ -86,57 +154,154 @@ class HourBarsTest {
     }
 
     @Test
-    fun aFingerNearAnEndTakesThatEnd() {
-        assertEquals(Pull.Start, pullAt(425f, width, rtl = false, start = ninePm, end = sevenAm))
-        assertEquals(Pull.End, pullAt(140f, width, rtl = false, start = ninePm, end = sevenAm))
-        assertEquals(Pull.Start, pullAt(60f, width, rtl = true, start = ninePm, end = sevenAm))
-        assertEquals(Pull.End, pullAt(340f, width, rtl = true, start = ninePm, end = sevenAm))
-        // An end at midnight is close to both edges of the day.
-        assertEquals(Pull.End, pullAt(470f, width, rtl = false, start = ninePm - 300, end = 0))
+    fun barsStandWhereTheWindowIsNot() {
+        val full = BarPart(0f, 1f)
+        assertEquals(full, openPart(14, ninePm, sevenAm))
+        assertEquals(full, openPart(41, ninePm, sevenAm))
+        assertNull(openPart(13, ninePm, sevenAm))
+        assertNull(openPart(42, ninePm, sevenAm))
+        assertNull(openPart(0, ninePm, sevenAm))
+        // No window: the whole day is open.
+        assertEquals(full, openPart(20, 600, 600))
+        // 9:10 PM to 7:15 AM: the 9:00 PM bar is open for its first third.
+        assertEquals(BarPart(0f, 10f / 30f), openPart(42, ninePm + 10, sevenAm + 15))
+        assertEquals(BarPart(0.5f, 1f), openPart(14, ninePm + 10, sevenAm + 15))
     }
 
     @Test
-    fun aFingerAwayFromBothEndsDrawsANewStretch() {
-        assertEquals(Pull.Paint(25), pullAt(255f, width, rtl = false, start = ninePm, end = sevenAm))
-        assertEquals(Pull.Paint(22), pullAt(255f, width, rtl = true, start = ninePm, end = sevenAm))
-        assertEquals(Pull.Paint(42), pullAt(425f, width, rtl = false, start = 600, end = 600))
+    fun theGripsAreInTheFirstAndLastOpenBar() {
+        assertEquals(14 to 41, openEnds(ninePm, sevenAm))
+        assertEquals(30 to 15, openEnds(8 * 60, 15 * 60))
+        assertNull(openEnds(600, 600))
+        // Half an hour open is too short for two grips.
+        assertNull(openEnds(30, 0))
+        assertEquals(61f, gripLeft(2, BarPart(0f, 1f), first = true, width = width, rtl = false), 0.001f)
+        assertEquals(155f, gripLeft(5, BarPart(0f, 1f), first = false, width = width, rtl = false), 0.001f)
+        assertEquals(73f, gripLeft(2, BarPart(0.5f, 1f), first = true, width = width, rtl = false), 0.001f)
+        assertEquals(265f, gripLeft(2, BarPart(0f, 1f), first = true, width = width, rtl = true), 0.001f)
+    }
+
+    @Test
+    fun theBubbleFollowsTheFingerButStaysByTheBars() {
+        assertEquals(60f, bubbleLeft(100f, 80f, width, 6f), 0.001f)
+        assertEquals(-6f, bubbleLeft(10f, 80f, width, 6f), 0.001f)
+        assertEquals(256f, bubbleLeft(320f, 80f, width, 6f), 0.001f)
+        assertEquals(-6f, bubbleLeft(100f, 400f, width, 6f), 0.001f)
+    }
+
+    @Test
+    fun aFingerNearAnEndTakesThatEnd() {
+        assertEquals(Pull.Start, grabAt(30, ninePm, sevenAm).pull)
+        assertEquals(Pull.Start, grabAt(29, ninePm, sevenAm).pull)
+        assertEquals(Pull.End, grabAt(1, ninePm, sevenAm).pull)
+        assertEquals(Pull.End, grabAt(2, ninePm, sevenAm).pull)
+        // Close to an end the pull starts from where the end is.
+        assertEquals(Grab(Pull.End, 1, 2f, 1, ninePm, sevenAm), grabAt(1, ninePm, sevenAm))
+        assertEquals(Grab(Pull.Start, 30, 30f, 31, ninePm, sevenAm), grabAt(30, ninePm, sevenAm))
+        // The same bars are under the mirrored spot right-to-left.
+        assertEquals(Pull.Start, grabAt(cellAt(27f, 250f, width, height, rtl = true), ninePm, sevenAm).pull)
+        // An end at midnight is held from the night row.
+        assertEquals(Pull.End, grabAt(36, ninePm - 300, 0).pull)
+    }
+
+    @Test
+    fun aFingerAwayFromBothEndsTakesTheNearerOne() {
+        // 2:00 PM is nearer 9:00 PM than 7:00 AM; 11:00 AM and 2:00 AM are nearer 7:00 AM.
+        assertEquals(Grab(Pull.Start, 16, 16f, 16, ninePm, sevenAm), grabAt(16, ninePm, sevenAm))
+        assertEquals(Grab(Pull.End, 10, 11f, 11, ninePm, sevenAm), grabAt(10, ninePm, sevenAm))
+        assertEquals(Grab(Pull.End, 40, 40f, 40, ninePm, sevenAm), grabAt(40, ninePm, sevenAm))
+    }
+
+    @Test
+    fun aTapMovesTheNearerEndToTheTappedBar() {
+        val now = ninePm to sevenAm
+        // A closed bar opens.
+        assertEquals(ninePm to 6 * 60 + 30, tapped(grabAt(1, ninePm, sevenAm), now))
+        assertEquals(ninePm + 30 to sevenAm, tapped(grabAt(30, ninePm, sevenAm), now))
+        assertEquals(ninePm to 2 * 60, tapped(grabAt(40, ninePm, sevenAm), now))
+        // An open bar closes.
+        assertEquals(ninePm to sevenAm + 30, tapped(grabAt(2, ninePm, sevenAm), now))
+        assertEquals(ninePm - 30 to sevenAm, tapped(grabAt(29, ninePm, sevenAm), now))
+        assertEquals(14 * 60 to sevenAm, tapped(grabAt(16, ninePm, sevenAm), now))
+        assertEquals(ninePm to 11 * 60 + 30, tapped(grabAt(10, ninePm, sevenAm), now))
+    }
+
+    @Test
+    fun aTapRoundsAnExactMinuteButHoldingDoesNot() {
+        val now = ninePm + 10 to sevenAm
+        val grab = grabAt(30, ninePm + 10, sevenAm)
+        assertEquals(Pull.Start, grab.pull)
+        assertEquals(ninePm to sevenAm, tapped(grab, now))
+        // The finger is down but still on its first bar: 9:10 PM stays 9:10 PM.
+        assertEquals(now, pulled(grab, 30, now))
+        assertEquals(ninePm + 30 to sevenAm, pulled(grab, 31, now))
+        assertEquals(ninePm - 30 to sevenAm, pulled(grab, 29, now))
+        // Back on the first bar the exact minute is back too.
+        assertEquals(now, pulled(grab, 30, ninePm - 30 to sevenAm))
+    }
+
+    @Test
+    fun aTapWithNoWindowClosesTheTappedBar() {
+        assertEquals(10 * 60 to 10 * 60 + 30, tapped(grabAt(8, 600, 600), 600 to 600))
+        assertEquals(10 * 60 to 12 * 60, pulled(grabAt(8, 600, 600), 11, 600 to 600))
     }
 
     @Test
     fun pullingAnEndMovesOnlyThatEnd() {
-        assertEquals(20 * 60 to sevenAm, pulled(Pull.Start, 400f, width, false, ninePm, sevenAm))
-        assertEquals(ninePm to 8 * 60, pulled(Pull.End, 160f, width, false, ninePm, sevenAm))
-        assertEquals(20 * 60 to sevenAm, pulled(Pull.Start, 80f, width, true, ninePm, sevenAm))
+        val now = ninePm to sevenAm
+        assertEquals(20 * 60 to sevenAm, pulled(grabAt(30, ninePm, sevenAm), 28, now))
+        assertEquals(ninePm to 8 * 60, pulled(grabAt(1, ninePm, sevenAm), 3, now))
+        // Right-to-left the finger is over the mirrored bars: 193 from the left is the 8:00 PM bar.
+        assertEquals(20 * 60 to sevenAm, pulled(grabAt(30, ninePm, sevenAm), cellAt(193f, 250f, width, height, rtl = true), now))
+        // From far away the nearer end comes to the finger first, then follows it.
+        assertEquals(14 * 60 to sevenAm, pulled(grabAt(16, ninePm, sevenAm), 16, now))
+        assertEquals(15 * 60 to sevenAm, pulled(grabAt(16, ninePm, sevenAm), 18, now))
+    }
+
+    @Test
+    fun pullingAcrossRowsMovesSixHoursARow() {
+        val now = ninePm to sevenAm
+        // One row up from the evening row, same place in the row.
+        assertEquals(15 * 60 to sevenAm, pulled(grabAt(30, ninePm, sevenAm), 18, now))
+        assertEquals(ninePm to 13 * 60, pulled(grabAt(2, ninePm, sevenAm), 14, now))
+        assertEquals(
+            15 * 60 to sevenAm,
+            pulled(grabAt(30, ninePm, sevenAm), cellAt(180f, 150f, width, height, rtl = false), now),
+        )
     }
 
     @Test
     fun pullingTheEndBeforeTheStartRunsPastMidnight() {
-        val evening = pulled(Pull.End, 140f, width, false, ninePm, 23 * 60)
+        val now = ninePm to 23 * 60
+        val grab = grabAt(33, ninePm, 23 * 60)
+        assertEquals(Pull.End, grab.pull)
+        val evening = pulled(grab, 1, now)
         assertEquals(ninePm to sevenAm, evening)
         assertTrue(evening.second < evening.first)
-        assertEquals(ninePm to 0, pulled(Pull.End, 480f, width, false, ninePm, sevenAm))
+        assertEquals(ninePm to 0, pulled(grab, 35, now))
     }
 
     @Test
     fun anEndNeverLandsOnTheOtherOne() {
-        assertEquals(ninePm to sevenAm, pulled(Pull.End, 420f, width, false, ninePm, sevenAm))
-        assertEquals(ninePm to sevenAm, pulled(Pull.Start, 140f, width, false, ninePm, sevenAm))
+        val evening = ninePm to 23 * 60
+        assertEquals(evening, pulled(grabAt(33, ninePm, 23 * 60), 29, evening))
+        val night = ninePm to sevenAm
+        assertEquals(night, pulled(grabAt(30, ninePm, sevenAm), 2, night))
+        // A tap that would do it changes nothing either.
+        assertEquals(600 to 630, tapped(grabAt(8, 600, 630), 600 to 630))
     }
 
     @Test
-    fun pullingAcrossTheBarsDrawsAStretchEitherWay() {
-        assertEquals(12 * 60 + 30 to 15 * 60 + 30, pulled(Pull.Paint(25), 305f, width, false, ninePm, sevenAm))
-        assertEquals(10 * 60 to 13 * 60, pulled(Pull.Paint(25), 205f, width, false, ninePm, sevenAm))
-        assertEquals(12 * 60 + 30 to 13 * 60, pulled(Pull.Paint(25), 255f, width, false, ninePm, sevenAm))
-        // Right-to-left the same bars are under the mirrored spot.
-        assertEquals(12 * 60 + 30 to 15 * 60 + 30, pulled(Pull.Paint(25), 175f, width, true, ninePm, sevenAm))
-    }
-
-    @Test
-    fun aStretchCanEndAtMidnightButNeverFillsTheWholeDay() {
-        assertEquals(20 * 60 to 0, pulled(Pull.Paint(40), 475f, width, false, ninePm, sevenAm))
-        assertEquals(0 to LAST_SLOT_MINUTE, pulled(Pull.Paint(0), 475f, width, false, ninePm, sevenAm))
-        assertEquals(0 to LAST_SLOT_MINUTE, pulled(Pull.Paint(47), 5f, width, false, ninePm, sevenAm))
+    fun aWindowNeverFillsTheWholeDay() {
+        // 9:10 PM to 9:00 PM would leave ten minutes open; 8:30 PM is the furthest the end goes.
+        val now = ninePm + 10 to sevenAm
+        val grab = grabAt(2, ninePm + 10, sevenAm)
+        assertEquals(now, pulled(grab, 30, now))
+        assertEquals(ninePm + 10 to ninePm - 30, pulled(grab, 29, now))
+        // Midnight to 11:30 PM is the longest; one more bar would land the end on the start.
+        val late = 0 to 23 * 60
+        assertEquals(0 to LAST_SLOT_MINUTE, pulled(grabAt(34, 0, 23 * 60), 35, late))
+        assertEquals(late, pulled(grabAt(34, 0, 23 * 60), 36, late))
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.shahaabapps.core.firebase.auth.PasswordRule
 import com.shahaabapps.core.firebase.auth.SignInOutcome
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.messaging.serverWords
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -112,7 +113,7 @@ class AuthViewModel @Inject constructor(
                             )
                         }
                         is AppResult.Failure -> _uiState.update {
-                            it.copy(isSubmitting = false, errorMessage = result.error.message ?: str(R.string.p_couldnt_send_reset_email))
+                            it.copy(isSubmitting = false, errorMessage = saidBy(result.error, R.string.p_couldnt_send_reset_email))
                         }
                     }
                 }
@@ -176,7 +177,7 @@ class AuthViewModel @Inject constructor(
             when (val result = authRepository.resolveMfa(code)) {
                 is AppResult.Success -> _uiState.update { it.copy(isSubmitting = false, mfaRequired = false) }
                 is AppResult.Failure -> _uiState.update {
-                    it.copy(isSubmitting = false, errorMessage = result.error.message ?: str(R.string.p_incorrect_code))
+                    it.copy(isSubmitting = false, errorMessage = saidBy(result.error, R.string.p_incorrect_code))
                 }
             }
         }
@@ -196,9 +197,12 @@ class AuthViewModel @Inject constructor(
                     it.copy(isSubmitting = false, mfaRequired = false, useBackupCode = false, backupCode = "")
                 }
                 is AppResult.Failure -> _uiState.update {
-                    it.copy(isSubmitting = false, errorMessage = result.error.message ?: str(R.string.p_wrong_backup_code))
+                    it.copy(isSubmitting = false, errorMessage = saidBy(result.error, R.string.p_wrong_backup_code))
                 }
             }
         }
     }
 }
+
+/** The error in the app's own words when its reason is known, else as it came, else [fallback]. */
+private fun saidBy(error: Throwable, fallback: Int): String = serverWords(error) ?: error.message ?: str(fallback)

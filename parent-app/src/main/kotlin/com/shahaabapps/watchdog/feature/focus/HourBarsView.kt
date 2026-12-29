@@ -1,17 +1,14 @@
 package com.shahaabapps.watchdog.feature.focus
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,17 +17,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -42,7 +45,10 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.components.CupertinoSegmentedControl
@@ -50,11 +56,26 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
-import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-/** The hours named under the bars: 12 AM, 6 AM, 12 PM, 6 PM. */
-private val LABEL_HOURS = listOf(0, 6, 12, 18)
+/** The rows' names, top to bottom: the day is read from 6 AM. */
+private val ROW_NAMES = listOf(R.string.inbox_morning, R.string.inbox_afternoon, R.string.inbox_evening, R.string.ph_night)
+
+/** Hours in one row. */
+private const val ROW_HOURS = ROW_BARS / 2
+
+/** A row's track: at least 48dp, so a finger always has room. */
+private val TRACK_HEIGHT = 56.dp
+
+/** A touch this far above or below a track still counts as on it. */
+private val TRACK_SLACK = 5.dp
+
+/** The bubble's top is this far above the top of the row under the finger. */
+private val BUBBLE_LIFT = 34.dp
+
+/** The bubble may hang this far past the sides of the bars. */
+private val BUBBLE_OVERHANG = 6.dp
 
 /** "Half hours" shows the bars; "Custom" shows the exact-minute controls. */
 @Composable
@@ -69,9 +90,10 @@ internal fun HoursModeSwitch(custom: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 /**
- * The day as 48 bars with the closed stretch filled. Pull an end to move it, or
- * pull across open bars to draw the stretch again. Times snap to half hours
- * only when the parent pulls; until then an exact minute is drawn as it is.
+ * The day as 48 bars in four rows from 6 AM, standing where the phone is open
+ * and flat for the closed stretch. Tap a bar to bring the nearer end to it, or
+ * pull an end. Times snap to half hours only when the parent taps or pulls;
+ * until then an exact minute is drawn as it is.
  */
 @Composable
 internal fun HourBars(start: Int, end: Int, tint: Color, onChange: (Int, Int) -> Unit, modifier: Modifier = Modifier) {
@@ -82,100 +104,193 @@ internal fun HourBars(start: Int, end: Int, tint: Color, onChange: (Int, Int) ->
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onChange(from, until)
     }
+    var bubble by remember { mutableStateOf<Bubble?>(null) }
+    val band = remember { TrackBand() }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(AppTheme.colors.soft)
-                .pointerInput(rtl) { pullGestures(rtl, now = { now }, onChange = { from, until -> change(from, until) }) },
+            modifier = Modifier.fillMaxWidth().pointerInput(rtl) {
+                barGestures(rtl, band, now = { now }, events = BarEvents({ from, until -> change(from, until) }, { bubble = it }))
+            },
         ) {
-            BarsCanvas(start, end, tint, rtl)
-            EndsForTalkBack(start, end, onChange)
+            BarRows(start, end, tint, rtl, band)
+            EndsForTalkBack(start, end, onChange, Modifier.matchParentSize())
+            bubble?.let { TimeBubble(it, start, end, Modifier.matchParentSize()) }
         }
-        HourLabels()
-        Text(str(R.string.ph_pull_the_bars), style = OkType.small, color = AppTheme.colors.secondaryLabel)
+        Text(
+            str(R.string.ph_pull_the_bars),
+            style = OkType.small,
+            color = AppTheme.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
+/** Where the first row's track sits inside its row, in pixels. Every row is laid out the same. */
+private class TrackBand {
+    var top = 0f
+    var bottom = 0f
+}
+
+/** The bubble over the bars: the finger's [x], the [row] under it and the end it holds. */
+private data class Bubble(val x: Float, val row: Int, val pull: Pull)
+
+/** What the bars tell the screen: a new window, and where the bubble is (null when the finger is up). */
+private class BarEvents(val change: (Int, Int) -> Unit, val bubble: (Bubble?) -> Unit)
+
+/** How a finger that came down on the bars went on. */
+private sealed interface Hold {
+    /** It scrolled the sheet, or was taken away: nothing for the bars. */
+    object None : Hold
+
+    /** It went up where it came down. */
+    object Tap : Hold
+
+    /** It holds an end, and is now at [at]. */
+    data class Pulling(val at: Offset) : Hold
+}
+
 /**
- * Sideways pulls only: an up or down move is left to the sheet, so it still
- * scrolls with a finger on the bars.
+ * A tap moves the nearer end to the tapped bar. A pull starts with a sideways
+ * move, or after a long press; from then on the finger is kept, also up and
+ * down across the rows. A move that starts up or down is left to the sheet, so
+ * it still scrolls with a finger on the bars, and such a move is never a tap.
  */
-private suspend fun PointerInputScope.pullGestures(rtl: Boolean, now: () -> Pair<Int, Int>, onChange: (Int, Int) -> Unit) {
+private suspend fun PointerInputScope.barGestures(rtl: Boolean, band: TrackBand, now: () -> Pair<Int, Int>, events: BarEvents) {
     awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        val first = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+        val down = awaitFirstDown()
         val width = size.width.toFloat()
+        val height = size.height.toFloat()
+        val slack = TRACK_SLACK.toPx()
+        if (!inTrack(down.position.y, height / ROWS, band.top - slack, band.bottom + slack)) return@awaitEachGesture
         var last = now()
         // Where the finger first came down decides what it holds, not where it got to.
-        val pull = pullAt(down.position.x, width, rtl, last.first, last.second)
-        val move = { x: Float ->
-            val next = pulled(pull, x, width, rtl, last.first, last.second)
+        val grab = grabAt(cellAt(down.position.x, down.position.y, width, height, rtl), last.first, last.second)
+        val move = { at: Offset ->
+            val next = pulled(grab, cellAt(at.x, at.y, width, height, rtl), last)
             if (next != last) {
                 last = next
-                onChange(next.first, next.second)
+                events.change(next.first, next.second)
+            }
+            events.bubble(Bubble(at.x, rowAt(at.y, height), grab.pull))
+        }
+        when (val hold = awaitHold(down)) {
+            Hold.None -> Unit
+            Hold.Tap -> tapped(grab, last).let { if (it != last) events.change(it.first, it.second) }
+            is Hold.Pulling -> try {
+                move(hold.at)
+                drag(down.id) { change ->
+                    change.consume()
+                    move(change.position)
+                }
+            } finally {
+                events.bubble(null)
             }
         }
-        move(first.position.x)
-        horizontalDrag(first.id) { change ->
-            change.consume()
-            move(change.position.x)
-        }
     }
 }
 
+/** Waits to see what the finger does: lifts (a tap), goes sideways or stays put (a pull), or goes up or down (a scroll). */
+private suspend fun AwaitPointerEventScope.awaitHold(down: PointerInputChange): Hold {
+    var at = down.position
+    val early = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+        var found: Hold? = null
+        while (found == null) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+            at = change?.position ?: at
+            found = holdAfter(change, down.position, viewConfiguration.touchSlop)
+        }
+        found
+    }
+    // Still down and still in place after a long press: the finger holds the bars.
+    return early ?: Hold.Pulling(at)
+}
+
+/** What one move of the finger settles, or null while it could still become anything. */
+private fun holdAfter(change: PointerInputChange?, from: Offset, slop: Float): Hold? {
+    if (change == null || change.isConsumed) return Hold.None
+    val across = abs(change.position.x - from.x)
+    val along = abs(change.position.y - from.y)
+    return when {
+        !change.pressed -> Hold.Tap.also { change.consume() }
+        across > slop && across >= along -> Hold.Pulling(change.position).also { change.consume() }
+        along > slop -> Hold.None
+        else -> null
+    }
+}
+
+/** The four rows, each with its name above and its hours below. */
 @Composable
-private fun BarsCanvas(start: Int, end: Int, tint: Color, rtl: Boolean) {
-    val idle = AppTheme.colors.secondaryLabel.copy(alpha = 0.3f)
-    val knob = MaterialTheme.colorScheme.onSurface
-    Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 8.dp)) {
-        for (slot in 0 until SLOTS) drawBar(slot, closedPart(slot, start, end), tint, idle, rtl)
-        if (start != end) {
-            drawKnob(start, knob, rtl)
-            // An end at midnight closes the day, so its knob sits at the far edge.
-            drawKnob(if (end == 0) MINUTES_PER_DAY else end, knob, rtl)
+private fun BarRows(start: Int, end: Int, tint: Color, rtl: Boolean, band: TrackBand) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        ROW_NAMES.forEachIndexed { row, name ->
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                Text(
+                    str(name),
+                    style = OkType.small.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 2.dp, bottom = 2.dp).clearAndSetSemantics { },
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(TRACK_HEIGHT)
+                        .onPlaced {
+                            // Every row is the same, so the first one's track tells where they all are.
+                            if (row == 0) {
+                                band.top = it.positionInParent().y
+                                band.bottom = band.top + it.size.height
+                            }
+                        }
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(AppTheme.colors.soft),
+                ) {
+                    RowCanvas(row, start, end, tint, rtl)
+                }
+                HourLabels(row)
+            }
         }
     }
 }
 
-/** One half hour: a short stub when open, a full bar over the closed part of it. */
-private fun DrawScope.drawBar(slot: Int, part: BarPart?, tint: Color, idle: Color, rtl: Boolean) {
-    val slotWidth = size.width / SLOTS
-    val gap = slotWidth * BAR_GAP
-    val barWidth = slotWidth - gap
-    val left = slotLeft(slot, size.width, rtl) + gap / 2
-    val round = CornerRadius(barWidth / BAR_ROUNDING)
-    val stub = 7.dp.toPx()
-    drawRoundRect(idle, topLeft = Offset(left, size.height - stub), size = Size(barWidth, stub), cornerRadius = round)
-    if (part == null) return
-    // The part runs along the day, so right-to-left it is counted from the bar's right side.
-    val inset = if (rtl) 1f - part.to else part.from
-    drawRoundRect(
-        tint,
-        topLeft = Offset(left + inset * barWidth, 0f),
-        size = Size((part.to - part.from) * barWidth, size.height),
-        cornerRadius = round,
-    )
-}
-
-/** The grip at one end of the closed stretch. */
-private fun DrawScope.drawKnob(minute: Int, color: Color, rtl: Boolean) {
-    val width = 4.dp.toPx()
-    val height = size.height * GRIP_HEIGHT
-    val x = (minuteX(minute, size.width, rtl) - width / 2).coerceIn(0f, size.width - width)
-    val top = (size.height - height) / 2
-    drawRoundRect(color, topLeft = Offset(x, top), size = Size(width, height), cornerRadius = CornerRadius(width / 2))
+/** The time of the end being pulled, floating above the row under the finger. Sighted help only. */
+@Composable
+private fun TimeBubble(bubble: Bubble, start: Int, end: Int, modifier: Modifier = Modifier) {
+    val words = if (bubble.pull == Pull.Start) str(R.string.ph_from_x, clock(start)) else str(R.string.p_until_x, clock(end))
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = modifier.clearAndSetSemantics { }.layout { measurable, constraints ->
+            val placeable = measurable.measure(Constraints())
+            val width = constraints.maxWidth.toFloat()
+            val x = bubbleLeft(bubble.x, placeable.width.toFloat(), width, BUBBLE_OVERHANG.toPx()).roundToInt()
+            val y = bubble.row * constraints.maxHeight / ROWS - BUBBLE_LIFT.roundToPx()
+            // The finger's place is counted from the left in every language, so this is not mirrored.
+            layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x, y) }
+        },
+    ) {
+        Text(
+            words,
+            style = OkType.label.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.surface,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier
+                .shadow(6.dp, shape)
+                .background(MaterialTheme.colorScheme.onSurface, shape)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+        )
+    }
 }
 
 /**
- * TalkBack can't pull across bars: each end is a slider it can move by half
+ * TalkBack can't pull or tap the bars: each end is a slider it can move by half
  * hours ("From, 9:00 PM"), with "earlier" and "later" in its actions menu.
  */
 @Composable
-private fun EndsForTalkBack(start: Int, end: Int, onChange: (Int, Int) -> Unit) {
-    Row(modifier = Modifier.fillMaxSize()) {
+private fun EndsForTalkBack(start: Int, end: Int, onChange: (Int, Int) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier = modifier) {
         EndSlider(
             words = StepWords(str(R.string.p_from), str(R.string.pe_from_earlier), str(R.string.pe_from_later)),
             minute = start,
@@ -218,30 +333,22 @@ private fun EndSlider(words: StepWords, minute: Int, other: Int, onSet: (Int) ->
     )
 }
 
-/** A few hours named under the bars, each starting where its bar does. Sighted help only. */
+/** The hours of [row] under its bars, each starting where its two bars do. Sighted help only. */
 @Composable
-private fun HourLabels() {
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp).clearAndSetSemantics { }) {
-        for (hour in LABEL_HOURS) {
+private fun HourLabels(row: Int) {
+    Row(modifier = Modifier.fillMaxWidth().padding(start = 3.dp, top = 1.dp).clearAndSetSemantics { }) {
+        for (hour in 0 until ROW_HOURS) {
+            val time = clock(minuteAtLine(2 * (row * ROW_HOURS + hour)))
             Text(
-                // "12:00 AM" without its minutes: "12 AM".
-                clock(hour * MINUTES_PER_HOUR).replace(":00", ""),
+                // The row's first hour in full without its minutes, "6 AM"; then only the number, "7".
+                if (hour == 0) time.replace(":00", "") else time.substringBefore(":"),
                 style = OkType.small,
                 color = AppTheme.colors.secondaryLabel,
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Clip,
+                overflow = TextOverflow.Visible,
                 modifier = Modifier.weight(1f),
             )
         }
     }
 }
-
-/** The space between two bars, as a share of a bar's slot. */
-private const val BAR_GAP = 0.22f
-
-/** A bar's corners: its width divided by this. */
-private const val BAR_ROUNDING = 3
-
-/** A grip's height, as a share of the bars' height. */
-private const val GRIP_HEIGHT = 0.5f

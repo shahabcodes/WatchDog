@@ -13,17 +13,17 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import com.shahaabapps.core.ui.R
-import com.shahaabapps.core.ui.text.AppText
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Figtree at [weight], with Noto Sans Arabic behind it for the letters Figtree
  * does not have. Names and numbers stay in Figtree; Arabic words get a typeface
- * of the same weight instead of the phone's own. Only used when the app is in
- * Arabic, and only where the phone can stack two typefaces (Android 10 and up).
+ * of the same weight instead of the phone's own. Used in every language, so an
+ * Arabic name looks right in English too and a change of language needs no fresh
+ * start; only where the phone can stack two typefaces (Android 10 and up).
  */
 internal fun figtreeFont(weight: Int, fontWeight: FontWeight): Font =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && AppText.locale().language == AppText.ARABIC) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         FigtreeWithArabic(weight, fontWeight)
     } else {
         Font(R.font.figtree, fontWeight, variationSettings = FontVariation.Settings(FontVariation.weight(weight)))

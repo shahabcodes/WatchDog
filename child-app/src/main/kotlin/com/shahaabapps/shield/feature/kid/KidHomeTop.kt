@@ -33,6 +33,7 @@ import com.shahaabapps.core.ui.components.LocalChildCharacters
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.OkRoundButton
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
@@ -56,7 +57,9 @@ internal fun kidGreeting(hour: Int, name: String): String {
         in NOON until EVENING -> str(R.string.k_good_afternoon)
         else -> str(R.string.k_good_evening)
     }
-    return if (name.isBlank()) part else "$part, ${name.trim()}"
+    // Arabic has its own comma.
+    val comma = if (AppText.locale().language == AppText.ARABIC) "،" else ","
+    return if (name.isBlank()) part else "$part$comma ${name.trim()}"
 }
 
 /** The colour and character a child gets on this phone: always the same for the same child. */

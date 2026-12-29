@@ -16,6 +16,7 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.KidSync
 import com.shahaabapps.watchdog.feature.kids.MergePreview
+import com.shahaabapps.watchdog.messaging.serverWords
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -142,7 +143,7 @@ class DashboardViewModel @Inject constructor(
                     }
                 }
                 is AppResult.Failure -> {
-                    val message = result.error.message ?: str(R.string.p_couldnt_link_this_device)
+                    val message = serverWords(result.error) ?: result.error.message ?: str(R.string.p_couldnt_link_this_device)
                     // Unverified email: send the link so the parent can verify and retry.
                     if (message.startsWith("Verify your email")) runCatching { authRepository.sendEmailVerification() }
                     LinkState.Error(message)
@@ -265,7 +266,7 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             _mergeState.value = when (val r = kidSync.merge(keepFrom, others, name)) {
                 is AppResult.Success -> MergeState.Done(name)
-                is AppResult.Failure -> MergeState.Error(r.error.message ?: str(R.string.pc_couldnt_merge_phones))
+                is AppResult.Failure -> MergeState.Error(serverWords(r.error) ?: r.error.message ?: str(R.string.pc_couldnt_merge_phones))
             }
         }
     }
@@ -274,7 +275,8 @@ class DashboardViewModel @Inject constructor(
     fun unmergePhone(childId: String) {
         viewModelScope.launch {
             when (val r = childRepository.unmergeChild(childId)) {
-                is AppResult.Failure -> _mergeState.value = MergeState.Error(r.error.message ?: str(R.string.pc_couldnt_separate_phone))
+                is AppResult.Failure -> _mergeState.value = MergeState.Error(serverWords(r.error)
+                    ?: r.error.message ?: str(R.string.pc_couldnt_separate_phone))
                 is AppResult.Success -> Unit
             }
         }

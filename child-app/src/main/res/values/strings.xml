@@ -521,4 +521,24 @@
     <string name="kp_setup">Setup</string>
     <string name="kp_setup_step_left">1 step left, for grown-ups</string>
     <string name="kp_setup_steps_left">%1$s steps left, for grown-ups</string>
+    <string name="ke_sign_in_required">Sign in required.</string>
+    <string name="ke_request_not_valid">Something in that request wasn\'t valid.</string>
+    <string name="ke_too_many_attempts_hour">Too many attempts. Try again in an hour.</string>
+    <string name="ke_set_up_device_first">Set up this device first.</string>
+    <string name="ke_not_linked_to_child">You are not linked to this child.</string>
+    <string name="ke_restored_parents_added_later">This phone was restored less than a day ago. Parents can be added again after that.</string>
+    <string name="ke_request_expired_scan_new_code">That request expired. Ask the parent to scan a new code.</string>
+    <string name="ke_request_no_longer_pending">That request is no longer pending.</string>
+    <string name="ke_restored_parent_removed_later">This phone was restored less than a day ago. A parent can be removed after that.</string>
+    <string name="ke_request_expired">That request expired.</string>
+    <string name="ke_incorrect_pin_1_try_left">Incorrect PIN. 1 try left.</string>
+    <string name="ke_incorrect_pin_x_tries_left">Incorrect PIN. %1$s tries left.</string>
+    <string name="ke_device_isnt_set_up">This device isn\'t set up.</string>
+    <string name="ke_no_removal_pin_set">No removal PIN has been set by a parent.</string>
+    <string name="ke_too_many_wrong_pins_1_minute">Too many wrong PINs. Try again in 1 minute.</string>
+    <string name="ke_too_many_wrong_pins_x_minutes">Too many wrong PINs. Try again in %1$s minutes.</string>
+    <string name="ke_nothing_to_finish">Nothing to finish.</string>
+    <string name="ke_phone_is_supervised">This phone is supervised. Only a parent can remove it, from Okiddo.</string>
+    <string name="ke_reauth_to_delete">Confirm your password again to delete your account.</string>
+    <string name="ke_no_internet">No internet connection. Connect and try again.</string>
 </resources>

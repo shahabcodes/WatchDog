@@ -32,6 +32,14 @@ private const val CLOSED_SINCE = "closedSinceMillis"
  */
 interface FocusRepository {
     fun observe(childId: String): Flow<FocusSettings>
+
+    /**
+     * The same, for a screen that will save over what it shows: null when the saved
+     * settings are sealed and can't be opened on this phone yet, so the caller can
+     * hold back a save instead of replacing them with defaults. Nothing saved yet
+     * arrives as the defaults.
+     */
+    fun observeSaved(childId: String): Flow<FocusSettings?> = observe(childId)
     /** Saves bedtime/school; when [shared], to every phone of the child. */
     /**
      * "Close apps": closes every app on this phone until [untilMillis], or opens
@@ -61,6 +69,20 @@ class FirebaseFocusRepository @Inject constructor(
                         return@addSnapshotListener
                     }
                     trySend(snapshot.decode(childId, viewerUid))
+                }
+                awaitClose { registration.remove() }
+            }
+        }
+
+    override fun observeSaved(childId: String): Flow<FocusSettings?> =
+        e2ee.keyedFlow(childId, authRepository::currentUserIdOrNull) { viewerUid ->
+            listenFlow {
+                val registration = doc(childId).addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        close(error); return@addSnapshotListener
+                    }
+                    val exists = snapshot != null && snapshot.exists()
+                    trySend(if (exists) snapshot?.decodeOrNull(childId, viewerUid) else FocusSettings())
                 }
                 awaitClose { registration.remove() }
             }

@@ -31,6 +31,7 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.SectionHeader
+import com.shahaabapps.core.ui.components.themeName
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -123,7 +124,7 @@ fun SettingsScreen(
 /** Light / Dark / System, as a segmented switch. */
 @Composable
 private fun ThemeModeControl(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
-    val choices = ThemeMode.entries.map { it to it.name.lowercase().replaceFirstChar { first -> first.uppercase() } }
+    val choices = ThemeMode.entries.map { it to themeName(it) }
     SegmentedChoice(choices, mode, onSelect)
 }
 

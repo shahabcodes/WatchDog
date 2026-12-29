@@ -96,6 +96,7 @@ internal fun <T> SegmentedChoice(choices: List<Pair<T, String>>, current: T, onS
  */
 private fun changeLanguage(context: Context, tag: String) {
     AppText.setLanguage(context, tag)
+    ChannelNames.refresh(context.applicationContext)
     val activity = context.findActivity()
     if (activity == null) {
         // No screen to open again: the words already follow the choice, the direction does next time.

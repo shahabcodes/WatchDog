@@ -61,9 +61,12 @@ class QuickSetupViewModel @Inject constructor(
             } else {
                 combine(
                     appRulesRepository.observeAppRules(id),
-                    focusRepository.observe(id),
+                    focusRepository.observeSaved(id),
                     appRulesRepository.observeInstalledApps(id).onStart { emit(emptyList()) },
-                ) { rules, focus, installed -> QuickState(id, isFresh(rules, focus), playApps(installed), rules, focus, installed) }
+                ) { rules, focus, installed ->
+                    // Bedtime that can't be opened here: nothing is offered, as a save would replace it.
+                    focus?.let { QuickState(id, isFresh(rules, it), playApps(installed), rules, it, installed) }
+                }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), null)
@@ -84,7 +87,7 @@ class QuickSetupViewModel @Inject constructor(
         val s = state.value ?: return onDone(false)
         viewModelScope.launch {
             val rules = withTimeoutOrNull(READ_MS) { appRulesRepository.observeAppRules(sourceId).first() }
-            val focus = withTimeoutOrNull(READ_MS) { focusRepository.observe(sourceId).first() }
+            val focus = withTimeoutOrNull(READ_MS) { focusRepository.observeSaved(sourceId).first() }
             if (rules == null || focus == null) return@launch onDone(false)
             Diag.info("quicksetup", "copy rules=${rules.size}")
             write(s.childId, rulesToCopy(rules, s.rules, System.currentTimeMillis()), focusToCopy(focus), askFirst = false, onDone)

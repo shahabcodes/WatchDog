@@ -82,7 +82,11 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Approve on their phone", "\"Almost done\" means Okiddo Kids is asking to connect your account. On your child's phone, " +
                 "tap " +
                 "\"Yes, approve\" on \"Can a parent look after this phone?\" within 15 minutes."),
-            step("All set", "Once their phone approves, you see that your child is connected. Tap \"Go to Home\"."),
+            step(
+                "All set",
+                "Once their phone approves, you see that your child is connected. Tap \"Set the first rules\" to answer four " +
+                    "questions, or \"Later, go home\".",
+            ),
             step("If it fails", "Red text explains what went wrong, for example an expired code or \"Verify your email first\". Each " +
                 "code lasts 10 minutes and works once, so scan the newest one."),
         ),

@@ -9,6 +9,7 @@ import com.shahaabapps.core.firebase.auth.SignInOutcome
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.TOTP_CODE_LENGTH
+import com.shahaabapps.watchdog.messaging.serverWords
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,7 +77,8 @@ class DeleteAccountViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = authRepository.resolveMfa(s.code)) {
                 is AppResult.Success -> delete()
-                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = r.error.message ?: str(R.string.p_incorrect_code)) }
+                is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = serverWords(r.error)
+                    ?: r.error.message ?: str(R.string.p_incorrect_code)) }
             }
         }
     }
@@ -86,7 +88,7 @@ class DeleteAccountViewModel @Inject constructor(
         val r = accountDeleter.delete()
         if (r is AppResult.Failure) {
             _uiState.update {
-                it.copy(busy = false, error = r.error.message ?: str(R.string.p_couldnt_delete_the_account_check))
+                it.copy(busy = false, error = serverWords(r.error) ?: r.error.message ?: str(R.string.p_couldnt_delete_the_account_check))
             }
         }
     }

@@ -49,6 +49,7 @@ import com.shahaabapps.watchdog.feature.kids.KidView
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.groupKids
 import com.shahaabapps.watchdog.feature.overview.PendingAsksViewModel
+import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupAsk
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.RequestDeepLink
 import com.shahaabapps.watchdog.util.backEnter
@@ -89,6 +90,8 @@ fun ParentShell(
     var sawEmpty by rememberSaveable { mutableStateOf(false) }
     // "Show me how it works" on the connected screen starts the walk-through once the shell is up.
     var pendingTour by rememberSaveable { mutableStateOf(false) }
+    // "Set the first rules" on the connected screen opens that child's Rules with Quick setup, once the shell is up.
+    var pendingRules by rememberSaveable { mutableStateOf<String?>(null) }
     // Only a family really read as empty counts: while it loads the list is empty too,
     // which made every later child look like the first.
     // It is forgotten once that screen has been shown, so a second child doesn't get it.
@@ -128,7 +131,15 @@ fun ParentShell(
         LighthouseType {
             ConnectedChildScreen(
                 childName = (children.firstOrNull { it.childId == connectedChildId } ?: children.firstOrNull())?.profile?.name,
-                // "Go to Home" declines the tour, so it doesn't auto-start.
+                // Like "Later, go home" it declines the tour; Quick setup opens on the child's Rules.
+                onRules = {
+                    guidePrefs.markSeen()
+                    guidePrefs.markWalkthroughSeen()
+                    pendingRules = connectedChildId ?: children.firstOrNull()?.childId
+                    justConnected = false; sawEmpty = false
+                    viewModel.clearLinkState()
+                },
+                // "Later, go home" declines the tour, so it doesn't auto-start.
                 onContinue = {
                     guidePrefs.markSeen()
                     guidePrefs.markWalkthroughSeen()
@@ -239,6 +250,12 @@ fun ParentShell(
     // dashboard shows (not over a notification deep link), or on "Show me how it works".
     // It waits for the "Two-factor is off" notice, and only starts over Home.
     var tourAutoShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(pendingRules) {
+        val id = pendingRules?.takeIf { wanted -> children.any { it.childId == wanted } } ?: return@LaunchedEffect
+        pendingRules = null
+        QuickSetupAsk.childId = id
+        switchTab("$RULES_ROUTE/$id")
+    }
     LaunchedEffect(pendingTour, showMfaOffNotice) {
         val onHome = navController.currentDestination?.route?.let(::isHomeRoute) ?: true
         val firstTime = !tourAutoShown && !guidePrefs.walkthroughSeen && deepLink == null &&

@@ -97,11 +97,12 @@ class WatchdogMessagingService : FirebaseMessagingService() {
     private fun handleNewAppPush(data: Map<String, String>) {
         val childId = data["childId"]?.ifBlank { null } ?: return
         val pkg = validPackageOrNull(data["package"]) ?: return
-        WatchdogNotifications.showNewAppNotification(
-            this, childId, pkg,
+        // In this phone's language when the server sent the facts; else the server's words.
+        val (title, body) = ServerWords.newApp(data) ?: Pair(
             data["title"]?.ifBlank { null } ?: str(R.string.p_new_app_on_your_childs_phone),
             data["body"]?.ifBlank { null } ?: str(R.string.p_tap_to_review_it),
         )
+        WatchdogNotifications.showNewAppNotification(this, childId, pkg, title, body)
         WidgetRefreshWorker.refreshNow(this)
     }
 
@@ -113,8 +114,10 @@ class WatchdogMessagingService : FirebaseMessagingService() {
 
     private fun handleChildLockPush(data: Map<String, String>) {
         val childId = data["childId"]?.ifBlank { null } ?: return
-        val title = data["title"]?.ifBlank { null } ?: str(R.string.p_a_restriction_was_added)
-        val body = data["body"]?.ifBlank { null } ?: str(R.string.p_tap_to_see_it_only_you_can_remove)
+        val (title, body) = ServerWords.childLock(data) ?: Pair(
+            data["title"]?.ifBlank { null } ?: str(R.string.p_a_restriction_was_added),
+            data["body"]?.ifBlank { null } ?: str(R.string.p_tap_to_see_it_only_you_can_remove),
+        )
         WatchdogNotifications.showChildLockNotification(this, childId, title, body)
     }
 
@@ -123,8 +126,11 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         WidgetRefreshWorker.refreshNow(this)
         // Foreground messages (and other data-only messages) land here; post manually.
         val notif = message.notification
-        val title = notif?.title ?: message.data["title"] ?: str(R.string.p_okiddo)
-        val body = notif?.body ?: message.data["body"] ?: return
+        // An alert the server names by kind is said in this phone's language; any other keeps the server's words.
+        val (title, body) = ServerWords.alert(message.data) ?: Pair(
+            notif?.title ?: message.data["title"] ?: str(R.string.p_okiddo),
+            notif?.body ?: message.data["body"] ?: return,
+        )
         WatchdogNotifications.showNotification(this, title, body)
     }
 

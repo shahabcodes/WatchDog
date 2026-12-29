@@ -11,12 +11,14 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.OverlayStyle.buttonBackground
 import com.shahaabapps.shield.enforcement.OverlayStyle.followAppLanguage
 import com.shahaabapps.shield.enforcement.OverlayStyle.px
 import com.shahaabapps.shield.enforcement.WindowGuard.Cover
+import com.shahaabapps.core.ui.R as UiR
 
 /** Builds the cover [WindowGuard] lays over a blocked window, and its window params. */
 internal class CoverViews(
@@ -93,7 +95,7 @@ internal class CoverViews(
             text = str(R.string.kw_go_to_home_screen)
             setTextColor(OverlayStyle.LINK)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, BUTTON_SP)
-            typeface = Typeface.DEFAULT_BOLD
+            appFont(BUTTON_WEIGHT)
             gravity = Gravity.CENTER
             setPadding(dp(BUTTON_PADDING_H_DP), dp(BUTTON_PADDING_V_DP), dp(BUTTON_PADDING_H_DP), dp(BUTTON_PADDING_V_DP))
             setOnClickListener { onHome() }
@@ -110,7 +112,7 @@ internal class CoverViews(
         text = cover.title
         setTextColor(if (cover.dark) OverlayStyle.WHITE else OverlayStyle.INK)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) COMPACT_TITLE_SP else TITLE_SP)
-        typeface = Typeface.DEFAULT_BOLD
+        appFont(TITLE_WEIGHT)
         gravity = Gravity.CENTER
         maxLines = if (compact) COMPACT_TITLE_LINES else TITLE_LINES
         ellipsize = TextUtils.TruncateAt.END
@@ -120,6 +122,7 @@ internal class CoverViews(
         text = cover.message
         setTextColor(if (cover.dark) OverlayStyle.MUTED_ON_DARK else OverlayStyle.MUTED_ON_LIGHT)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, MESSAGE_SP)
+        appFont(MESSAGE_WEIGHT)
         gravity = Gravity.CENTER
         maxLines = MESSAGE_LINES
         ellipsize = TextUtils.TruncateAt.END
@@ -131,10 +134,23 @@ internal class CoverViews(
         text = label
         setTextColor(OverlayStyle.WHITE)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, BUTTON_SP)
-        typeface = Typeface.DEFAULT_BOLD
+        appFont(BUTTON_WEIGHT)
         gravity = Gravity.CENTER
         setPadding(dp(BUTTON_PADDING_H_DP), dp(BUTTON_PADDING_V_DP), dp(BUTTON_PADDING_H_DP), dp(BUTTON_PADDING_V_DP))
         background = context.buttonBackground(OverlayStyle.BUTTON)
+    }
+
+    private val figtree: Typeface? by lazy { runCatching { ResourcesCompat.getFont(context, UiR.font.figtree) }.getOrNull() }
+
+    /** The app's own typeface at [weight], as on the full page; the phone's bold one if it can't be read. */
+    private fun TextView.appFont(weight: Int) {
+        val font = figtree
+        if (font == null) {
+            typeface = Typeface.DEFAULT_BOLD
+        } else {
+            typeface = font
+            fontVariationSettings = "'wght' $weight"
+        }
     }
 
     private fun askButton(cover: Cover, askLabel: String) = blueButton(askLabel).apply {
@@ -146,6 +162,9 @@ internal class CoverViews(
     }
 
     private companion object {
+        const val TITLE_WEIGHT = 800
+        const val MESSAGE_WEIGHT = 500
+        const val BUTTON_WEIGHT = 700
         /** Below this size the window is a PiP: show only the title. */
         const val COMPACT_MAX_HEIGHT_DP = 160
         const val COMPACT_MAX_WIDTH_DP = 180

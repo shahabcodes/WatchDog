@@ -95,11 +95,12 @@ internal fun blockMessage(variant: BlockVariant, label: String, reason: String):
 }
 
 /** The ask button's words; null where the page has no ask (a quiet time the child set). */
-internal fun askLabelFor(variant: BlockVariant): String? = when (variant) {
+internal fun askLabelFor(variant: BlockVariant, reason: String = ""): String? = when (variant) {
     BlockVariant.TIMESUP -> str(R.string.kw_ask_for_x_more_minutes, ASK_MINUTES)
     BlockVariant.BEDTIME -> str(R.string.kw_ask_to_stay_up_x_minutes, ASK_MINUTES)
     BlockVariant.SCHOOL -> str(R.string.kv_ask_to_use_it_at_school)
-    BlockVariant.BLOCKED -> str(R.string.kv_ask_to_open_it)
+    // Closed by its hours: it opens later by itself, so the ask is for now.
+    BlockVariant.BLOCKED -> str(if (isHoursBlock(reason)) R.string.kc5_ask_to_open_it_now else R.string.kv_ask_to_open_it)
     BlockVariant.CLOSED_NOW -> str(R.string.kw_ask_to_use_this_app)
     BlockVariant.QUIET -> null
 }

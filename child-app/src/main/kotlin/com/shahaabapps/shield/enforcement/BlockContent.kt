@@ -160,7 +160,7 @@ internal fun BlockContent(
     val badgePackage = if (bedtime || variant == BlockVariant.SCHOOL || variant == BlockVariant.QUIET) "" else appPackage
     val title = blockTitle(variant, label, reason)
     // Null where the page has no ask at all (a quiet time the child set).
-    val askLabel = askLabelFor(variant)
+    val askLabel = askLabelFor(variant, reason)
     val canAskHere = canAsk && askLabel != null
     var tapped by remember { mutableStateOf(false) }
     LaunchedEffect(notNowAt) { if (notNowAt > 0L) tapped = false }

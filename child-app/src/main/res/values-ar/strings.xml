@@ -592,4 +592,5 @@
     <string name="kc4_small_windows_off_at_rest_times">لا نوافذ منبثقة ولا شاشة مقسومة في أوقات الراحة.</string>
     <string name="kc4_small_video_is_off">الفيديو الصغير فوق التطبيقات متوقف. افتحه بملء الشاشة.</string>
     <string name="kc4_open_x_full_screen">فتح %1$s بملء الشاشة</string>
+    <string name="kc5_ask_to_open_it_now">طلب فتحه الآن</string>
 </resources>

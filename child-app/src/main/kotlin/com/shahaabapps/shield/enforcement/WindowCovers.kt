@@ -35,7 +35,7 @@ internal fun closedAppCover(pkg: String, decision: BlockDecision): Cover {
         label = decision.label,
         kind = decision.kind,
         dark = variant == BlockVariant.BEDTIME,
-        askLabel = askLabelFor(variant)?.takeUnless { isPictureBlock(reason) },
+        askLabel = askLabelFor(variant, reason)?.takeUnless { isPictureBlock(reason) },
         ask = askRequestFor(variant, pkg, decision.label, reason)?.takeUnless { isPictureBlock(reason) },
         windowRule = null,
     )

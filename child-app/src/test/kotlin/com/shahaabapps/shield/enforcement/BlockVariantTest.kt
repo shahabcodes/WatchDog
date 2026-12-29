@@ -77,6 +77,8 @@ class BlockVariantTest {
         assertEquals(BlockVariant.BLOCKED, variantFor(open))
         assertTrue(isHoursBlock(open))
         assertEquals("Open 4 PM to 8 PM.", blockMessage(BlockVariant.BLOCKED, "Game", open))
+        assertEquals("Ask to open it now", askLabelFor(BlockVariant.BLOCKED, open))
+        assertEquals("Ask to open it", askLabelFor(BlockVariant.BLOCKED, "Blocked by your parent"))
         assertEquals(RequestKind.UNLOCK_APP, askRequestFor(variantFor(open), "p", "Game", open)?.kind)
         assertEquals(RequestKind.LIFT_HOURS, secondAskFor(variantFor(open), "p", open)?.kind)
 

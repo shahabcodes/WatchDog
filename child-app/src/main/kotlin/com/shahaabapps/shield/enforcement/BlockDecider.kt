@@ -105,7 +105,8 @@ internal class BlockDecider(
         val focusReason = activeFocusReason() ?: return null
         if (lifted || packageName in inputs.focusExempt || packageName in activeFocusAllowed()) return null
         val kind = when (variantFor(focusReason)) {
-            BlockVariant.BEDTIME -> BlockAttemptReason.BEDTIME
+            // A quiet time is still told to the parents as bedtime, as it was before it had a page of its own.
+            BlockVariant.BEDTIME, BlockVariant.QUIET -> BlockAttemptReason.BEDTIME
             BlockVariant.CLOSED_NOW -> BlockAttemptReason.BLOCKED
             else -> BlockAttemptReason.SCHOOL
         }
@@ -136,7 +137,9 @@ internal class BlockDecider(
                 .apply { timeInMillis = TrustedClock.now() },
         )
         if (!decision.block) return null
-        return BlockDecision(rule.appLabel.ifBlank { packageName }, decision.reason, decision.kind ?: BlockAttemptReason.BLOCKED)
+        // The numbers the closed page says (the limit, today's hours) are added to the words only.
+        val reason = reasonWithFacts(decision.reason, rule, ChildZone.now().dayOfWeek.value)
+        return BlockDecision(rule.appLabel.ifBlank { packageName }, reason, decision.kind ?: BlockAttemptReason.BLOCKED)
     }
 
     /**
@@ -167,14 +170,14 @@ internal class BlockDecider(
             val variant = variantFor(reason)
             return WindowGuard.Cover(
                 pkg = pkg,
-                title = blockTitle(variant, d.label),
+                title = blockTitle(variant, d.label, reason),
                 message = blockMessage(variant, d.label, reason),
                 reason = reason,
                 label = d.label,
                 kind = d.kind,
                 dark = variant == BlockVariant.BEDTIME,
-                askLabel = askLabelFor(variant).takeUnless { isPictureBlock(reason) },
-                ask = askRequestFor(variant, pkg, d.label, reason).takeUnless { isPictureBlock(reason) },
+                askLabel = askLabelFor(variant)?.takeUnless { isPictureBlock(reason) },
+                ask = askRequestFor(variant, pkg, d.label, reason)?.takeUnless { isPictureBlock(reason) },
             )
         }
         return null
@@ -249,8 +252,8 @@ internal class BlockDecider(
             focus.school.activeAt(minute, iso) -> "School time — stay focused 📚"
             // Added on this phone; shown (and alerted) like bedtime.
             focus.schoolTimes.any { it.activeAt(minute, iso) } -> "School time — stay focused 📚"
-            focus.quietTimes.any { it.activeAt(minute, iso) } -> "Quiet time you set, like bedtime 😴"
-            else -> null
+            // The same quiet times as before; the reason also carries when this one ends, for the page's words.
+            else -> focus.quietTimes.firstOrNull { it.activeAt(minute, iso) }?.let { quietReason(it.endMinute) }
         }
     }
 

@@ -117,4 +117,91 @@ class BlockTextTest {
         assertEquals("c", waitingForBlockScreen(requests, pkg, bedtime = true)?.id)
         assertNull(waitingForBlockScreen(listOf(mine.copy(status = RequestStatus.DENIED)), pkg, bedtime = false))
     }
+
+    @Test
+    fun `a quiet-time page never matches a stay-up ask, grant or not now`() {
+        val granted = answered(RequestStatus.APPROVED, shownAt + 1, kind = RequestKind.EXTEND_BEDTIME, app = "").copy(minutes = 15)
+        // The same grant closes a bedtime page (and any other); it leaves a quiet-time page up.
+        assertTrue(approvedForBlockScreen(listOf(granted), pkg, shownAt, now))
+        assertFalse(approvedForBlockScreen(listOf(granted), pkg, shownAt, now, stayUp = false))
+        assertFalse(isForBlockScreen(granted, pkg, shownAt, stayUp = false))
+
+        val denied = granted.copy(status = RequestStatus.DENIED)
+        assertNull(lastDeniedForBlockScreen(listOf(denied), pkg, shownAt, stayUp = false))
+        assertEquals(0L, notNowForAskAgain(listOf(denied), pkg, bedtime = false))
+
+        val waiting = TimeRequest(id = "c", kind = RequestKind.EXTEND_BEDTIME)
+        assertNull(waitingForBlockScreen(listOf(waiting), pkg, bedtime = false))
+    }
+
+    @Test
+    fun `an answer about the app itself is read on a quiet-time page as on any other`() {
+        val approval = answered(RequestStatus.APPROVED, shownAt + 1)
+        assertTrue(approvedForBlockScreen(listOf(approval), pkg, shownAt, now, stayUp = false))
+        assertFalse(approvedForBlockScreen(listOf(approval), pkg, shownAt, now, ruleUpdatedAt = shownAt + 2, stayUp = false))
+        val denial = answered(RequestStatus.DENIED, shownAt + 3)
+        assertEquals(shownAt + 3, lastDeniedForBlockScreen(listOf(denial), pkg, shownAt, stayUp = false))
+    }
+
+    @Test
+    fun `after not now the ask buttons stay away for an hour`() {
+        val deniedAt = 10 * HOUR_MS
+        assertTrue(askAgainHeld(deniedAt, deniedAt))
+        assertTrue(askAgainHeld(deniedAt, deniedAt + 59 * MINUTE_MS))
+        assertTrue(askAgainHeld(deniedAt, deniedAt + HOUR_MS - 1))
+        assertFalse(askAgainHeld(deniedAt, deniedAt + HOUR_MS))
+        assertFalse(askAgainHeld(deniedAt, deniedAt + 61 * MINUTE_MS))
+    }
+
+    @Test
+    fun `a clock that reads before the not now does not bring the buttons back`() {
+        val deniedAt = 10 * HOUR_MS
+        assertTrue(askAgainHeld(deniedAt, deniedAt - 1))
+        assertTrue(askAgainHeld(deniedAt, deniedAt - 5 * HOUR_MS))
+        assertTrue(askAgainHeld(deniedAt, 0L))
+    }
+
+    @Test
+    fun `with no not now the buttons are there`() {
+        assertFalse(askAgainHeld(0L, 0L))
+        assertFalse(askAgainHeld(0L, 10 * HOUR_MS))
+        assertEquals(0L, notNowForAskAgain(emptyList(), pkg, bedtime = false))
+        assertEquals(0L, notNowForAskAgain(listOf(answered(RequestStatus.APPROVED, 5)), pkg, bedtime = false))
+    }
+
+    @Test
+    fun `the hour counts from the newest not now for this app, even from before the page came up`() {
+        val requests = listOf(
+            answered(RequestStatus.DENIED, shownAt - 500),
+            answered(RequestStatus.DENIED, shownAt - 900, kind = RequestKind.SUPERVISED_ACCESS),
+            answered(RequestStatus.DENIED, shownAt + 20, app = "com.other"),
+            answered(RequestStatus.DENIED, shownAt + 30, app = ""),
+            answered(RequestStatus.APPROVED, shownAt + 40),
+        )
+        assertEquals(shownAt - 500, notNowForAskAgain(requests, pkg, bedtime = false))
+        assertEquals(0L, notNowForAskAgain(requests, "", bedtime = false))
+    }
+
+    @Test
+    fun `a not now to staying up holds the bedtime page only`() {
+        val stayUp = answered(RequestStatus.DENIED, shownAt + 7, kind = RequestKind.EXTEND_BEDTIME, app = "")
+        assertEquals(shownAt + 7, notNowForAskAgain(listOf(stayUp), pkg, bedtime = true))
+        assertEquals(0L, notNowForAskAgain(listOf(stayUp), pkg, bedtime = false))
+    }
+
+    @Test
+    fun `the sent card says how long ago the ask went`() {
+        val askedAt = 10 * HOUR_MS
+        assertEquals("Just now.", sentAgo(askedAt, askedAt + MINUTE_MS - 1))
+        assertEquals("1 min ago.", sentAgo(askedAt, askedAt + MINUTE_MS))
+        assertEquals("59 min ago.", sentAgo(askedAt, askedAt + HOUR_MS - 1))
+        // Not known yet, or a clock that reads before the ask: no number is made up.
+        assertEquals("Just now.", sentAgo(0L, askedAt))
+        assertEquals("Just now.", sentAgo(askedAt, askedAt - HOUR_MS))
+    }
+
+    private companion object {
+        const val MINUTE_MS = 60_000L
+        const val HOUR_MS = 60 * MINUTE_MS
+    }
 }

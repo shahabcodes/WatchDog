@@ -27,7 +27,9 @@ import com.shahaabapps.shield.feature.kid.KidPicture
 import com.shahaabapps.shield.ui.SystemBarIcons
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -50,6 +52,19 @@ class BlockActivity : ComponentActivity() {
     /** The ask for this screen that is waiting for the parent, if any (so it can be cancelled). */
     private var waitingId by mutableStateOf<String?>(null)
 
+    /** When that waiting ask was sent, by this phone's clock (0 = none, or not known yet). For the sent card's words. */
+    private var waitingSince by mutableLongStateOf(0L)
+
+    /**
+     * When a parent last said "Not now" to an ask about this page, even before the page came up (0 = never).
+     * Only ever used to leave the ask buttons out for an hour.
+     */
+    private var askDeniedAt by mutableLongStateOf(0L)
+
+    /** Trusted time and this phone's own clock, read again every [TICK_MS] so the hour and "1 min ago" move on. */
+    private var trustedNow by mutableLongStateOf(0L)
+    private var phoneNow by mutableLongStateOf(0L)
+
     /** Apps the child can open instead; empty until read, and when there are none. */
     private var stillOpen by mutableStateOf<List<OpenApp>>(emptyList())
 
@@ -59,6 +74,7 @@ class BlockActivity : ComponentActivity() {
         val pkg = intent.getStringExtra(EXTRA_APP_PACKAGE) ?: ""
         val reason = intent.getStringExtra(EXTRA_REASON) ?: "It's off-limits right now."
         val variant = variantFor(reason)
+        readClocks()
         val second = secondAskFor(variant, pkg, reason)?.let { spec ->
             SecondAsk(spec.title, spec.subtitle) {
                 send(TimeRequest(kind = spec.kind, appPackage = pkg, appLabel = label))
@@ -84,7 +100,10 @@ class BlockActivity : ComponentActivity() {
                         notNowAt = notNowAt,
                         // Nothing to ask for after a picture: the app opens again by itself.
                         canAsk = !isPictureBlock(reason),
-                        onAsk = { send(askRequestFor(variant, pkg, label, reason)) },
+                        // An hour without ask buttons after "Not now", by trusted time.
+                        askHeld = askAgainHeld(askDeniedAt, trustedNow),
+                        sentAgo = sentAgo(waitingSince, phoneNow),
+                        onAsk = { askRequestFor(variant, pkg, label, reason)?.let(::send) },
                         waitingAsk = waitingId != null,
                         onCancel = waitingId?.let { id -> { cancel(id) } },
                         second = second,
@@ -101,7 +120,8 @@ class BlockActivity : ComponentActivity() {
             }
         }
 
-        watchAnswers(pkg, variant == BlockVariant.BEDTIME, intent.getLongExtra(EXTRA_RULE_UPDATED_AT, 0L))
+        watchAnswers(pkg, variant, intent.getLongExtra(EXTRA_RULE_UPDATED_AT, 0L))
+        watchClocks()
         // Read off the main thread, after the screen is up: the closed screen never waits for it.
         lifecycleScope.launch {
             stillOpen = withContext(Dispatchers.Default) { runCatching { StillOpen.source?.invoke(pkg) }.getOrNull().orEmpty() }
@@ -112,19 +132,41 @@ class BlockActivity : ComponentActivity() {
      * If the parent approves while this screen is up, dismiss it and reopen the
      * app — no need for the child to back out and relaunch.
      */
-    private fun watchAnswers(pkg: String, bedtime: Boolean, ruleUpdatedAt: Long) {
+    private fun watchAnswers(pkg: String, variant: BlockVariant, ruleUpdatedAt: Long) {
         val childId = authRepository.currentUserIdOrNull() ?: return
+        val bedtime = variant == BlockVariant.BEDTIME
+        // A quiet time the child set is not a stay-up matter: an answer about staying up is not about its page.
+        val stayUp = variant != BlockVariant.QUIET
         // The parent's phone stamps its answer with its own clock: compare with
         // trusted time (not this phone's, which may run fast), with some slack.
         val shownAt = TrustedClock.now() - CLOCK_SLACK_MS
         lifecycleScope.launch {
             requestRepository.observe(childId, RECENT_REQUESTS).collectLatest { reqs ->
-                if (approvedForBlockScreen(reqs, pkg, shownAt, TrustedClock.now(), ruleUpdatedAt)) openAppAndFinish(pkg)
+                if (approvedForBlockScreen(reqs, pkg, shownAt, TrustedClock.now(), ruleUpdatedAt, stayUp)) openAppAndFinish(pkg)
                 // "Not now": say so here and let the child ask again later.
-                lastDeniedForBlockScreen(reqs, pkg, shownAt)?.let { if (it > notNowAt) notNowAt = it }
-                waitingId = waitingForBlockScreen(reqs, pkg, bedtime)?.id
+                lastDeniedForBlockScreen(reqs, pkg, shownAt, stayUp)?.let { if (it > notNowAt) notNowAt = it }
+                askDeniedAt = notNowForAskAgain(reqs, pkg, bedtime)
+                val waiting = waitingForBlockScreen(reqs, pkg, bedtime)
+                waitingId = waiting?.id
+                waitingSince = waiting?.createdAtMillis ?: 0L
+                readClocks()
             }
         }
+    }
+
+    /** Keeps the page's two clocks moving while it is up. */
+    private fun watchClocks() {
+        lifecycleScope.launch {
+            while (isActive) {
+                delay(TICK_MS)
+                readClocks()
+            }
+        }
+    }
+
+    private fun readClocks() {
+        trustedNow = TrustedClock.now()
+        phoneNow = System.currentTimeMillis()
     }
 
     /** Relaunch the just-approved app (the grant is now active) and close the block. */
@@ -171,5 +213,8 @@ class BlockActivity : ComponentActivity() {
         /** How many of the latest requests to watch for an answer to this screen's ask. */
         private const val RECENT_REQUESTS = 20L
         private const val CLOCK_SLACK_MS = 60_000L
+
+        /** How often the page reads the time again. */
+        private const val TICK_MS = 15_000L
     }
 }

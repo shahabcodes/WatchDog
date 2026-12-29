@@ -101,8 +101,9 @@ private fun PinUnlockScreen(
     val scope = rememberCoroutineScope()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // The page's name on the pale blue header; leaving is still the Cancel under the button.
-        GuardianHeader(title = str(R.string.kc2_grown_up_pin))
+        // The page's name on the pale blue header. Its arrow leaves the page as Cancel and the phone's Back do:
+        // nothing is checked on the way out.
+        GuardianHeader(title = str(R.string.kc2_grown_up_pin), onBack = onDone)
         PinUnlockBody {
             Text(
                 str(R.string.kc2_a_grown_up_types_the_pin_here),

@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.tracked
@@ -67,8 +68,8 @@ import com.shahaabapps.shield.R
 /** The body once the ask is sent; what the parent can answer is the second line of the sent note. */
 private fun waitingMessage(): String = str(R.string.kv_waiting_for_an_answer)
 
-/** After "Not now", under "Not right now". The ask buttons are live again, so it doesn't say "later". */
-private fun notNowMessage(): String = str(R.string.kv_you_can_ask_again)
+/** After "Not now", under "Not right now". The ask buttons are away for an hour, so it says "later". */
+private fun notNowMessage(): String = str(R.string.kc3_you_can_ask_again_later)
 
 /** A second, optional ask on the block screen (supervised use, or removing set hours). */
 internal class SecondAsk(val title: String, val subtitle: String, val onClick: () -> Unit)
@@ -87,15 +88,21 @@ private val WAITING_DOT = Color(0xFFF9A01F)
 private val HEART = Color(0xFFE8513B)
 private val NIGHT_BADGE = Color(0xFF322F66)
 private val NIGHT_BADGE_INK = Color(0xFFB9ACFF)
+private val QUIET_BADGE = Color(0xFFECE8FF)
+private val QUIET_BADGE_INK = Color(0xFF6A54E8)
 
 private val NIGHT_PAPER = listOf(Color(0xFF101B38), Color(0xFF1C2C5C), Color(0xFF2C4488))
 private val BLUE_PAPER = listOf(Color(0xFFDCEBFF), Color(0xFFF1F7FF), Color.White)
 private val CORAL_PAPER = listOf(Color(0xFFFFE9E3), Color(0xFFFFF6F3), Color.White)
 private val MINT_PAPER = listOf(Color(0xFFDDF7EF), Color(0xFFF3FCF9), Color.White)
 
-/** The page's colour only: night at bedtime, coral for a picture or a downloaded file, mint for a new app, blue otherwise. */
+/**
+ * The page's colour only: night at bedtime, mint for a quiet time, coral for a picture or a downloaded file,
+ * mint for a new app, blue otherwise.
+ */
 private fun paperFor(variant: BlockVariant, label: String, reason: String): List<Color> = when {
     variant == BlockVariant.BEDTIME -> NIGHT_PAPER
+    variant == BlockVariant.QUIET -> MINT_PAPER
     isPictureBlock(reason) || isInstallBlock(reason) -> CORAL_PAPER
     // A new app: the screen's own words are the new-app words, in whatever language they are shown.
     blockMessage(variant, label, reason) == str(R.string.kv_block_new_app) -> MINT_PAPER
@@ -107,11 +114,18 @@ internal fun BlockContent(
     variant: BlockVariant,
     label: String,
     reason: String,
-    /** When the parent last answered "Not now" (0 = not yet); resets the ask buttons. */
+    /** When the parent last answered "Not now" (0 = not yet); ends the waiting started by a tap here. */
     notNowAt: Long,
     onAsk: () -> Unit,
     /** False where there is nothing to ask the parent for: no ask buttons. */
     canAsk: Boolean = true,
+    /**
+     * A parent said "Not now" within the last hour: the note stands where the ask buttons were.
+     * It can only take the buttons away.
+     */
+    askHeld: Boolean = false,
+    /** How long ago the waiting ask was sent, for the sent card: "1 min ago." */
+    sentAgo: String = "",
     /** An ask for this screen is already waiting for the parent (sent here or before). */
     waitingAsk: Boolean,
     /** Withdraws the waiting ask; null until it reaches the server. */
@@ -135,11 +149,19 @@ internal fun BlockContent(
         BlockVariant.BEDTIME -> Icons.Outlined.Bedtime
         BlockVariant.SCHOOL -> Icons.Outlined.School
         BlockVariant.BLOCKED, BlockVariant.CLOSED_NOW -> Icons.Filled.Block
+        BlockVariant.QUIET -> OkIcons.Head
     }
-    // Bedtime and school show their own sign; an app that is closed shows the app.
-    val badgePackage = if (bedtime || variant == BlockVariant.SCHOOL) "" else appPackage
-    val title = blockTitle(variant, label)
+    val badge = when {
+        bedtime -> BadgeColors(NIGHT_BADGE, NIGHT_BADGE_INK)
+        variant == BlockVariant.QUIET -> BadgeColors(QUIET_BADGE, QUIET_BADGE_INK)
+        else -> BadgeColors(PALE_BLUE, MAIN_BLUE)
+    }
+    // Bedtime, school and a quiet time show their own sign; an app that is closed shows the app.
+    val badgePackage = if (bedtime || variant == BlockVariant.SCHOOL || variant == BlockVariant.QUIET) "" else appPackage
+    val title = blockTitle(variant, label, reason)
+    // Null where the page has no ask at all (a quiet time the child set).
     val askLabel = askLabelFor(variant)
+    val canAskHere = canAsk && askLabel != null
     var tapped by remember { mutableStateOf(false) }
     LaunchedEffect(notNowAt) { if (notNowAt > 0L) tapped = false }
     // Waiting from the tap until the parent answers or the child cancels; an ask
@@ -159,7 +181,7 @@ internal fun BlockContent(
         // Everything but the way home, from the top down. On a short screen the picture gives way first.
         Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
-                BlockHero(face, icon, badgePackage, bedtime, Modifier.weight(1f, fill = false))
+                BlockHero(face, icon, badgePackage, badge, Modifier.weight(1f, fill = false))
                 Spacer(Modifier.height(20.dp))
                 Text(
                     title,
@@ -183,7 +205,7 @@ internal fun BlockContent(
                 )
                 Spacer(Modifier.height(20.dp))
             }
-            if (notNowAt > 0L && !asked) {
+            if (askHeld && canAskHere && !asked) {
                 NotNowCard()
                 Spacer(Modifier.height(9.dp))
             }
@@ -206,7 +228,7 @@ internal fun BlockContent(
                         Column {
                             Text(str(R.string.kv_sent_to_your_parents), color = INK, fontWeight = OkWeight.Title, fontSize = 16.sp)
                             Text(
-                                str(R.string.kv_they_can_say_yes_or_not_now),
+                                "$sentAgo ${str(R.string.kv_they_can_say_yes_or_not_now)}".trim(),
                                 color = NOTE_SECOND_INK,
                                 fontSize = 14.5.sp,
                                 lineHeight = 19.sp,
@@ -231,7 +253,7 @@ internal fun BlockContent(
                         }
                     }
                 }
-            } else if (canAsk) {
+            } else if (canAskHere && !askHeld) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -243,7 +265,7 @@ internal fun BlockContent(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        askLabel,
+                        askLabel.orEmpty(),
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
@@ -303,7 +325,7 @@ private fun BlockHero(
     face: (@Composable () -> Unit)?,
     icon: ImageVector,
     badgePackage: String,
-    night: Boolean,
+    badge: BadgeColors,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier.sizeIn(maxWidth = HERO_SIZE, maxHeight = HERO_SIZE).aspectRatio(1f)) {
@@ -317,19 +339,22 @@ private fun BlockHero(
             HeroBadge(
                 icon = icon,
                 badgePackage = badgePackage,
-                night = night,
+                colors = badge,
                 size = 82.dp * scale,
                 modifier = Modifier.align(Alignment.BottomEnd).offset(x = 15.dp * scale, y = 7.dp * scale),
             )
         } else if (side >= HERO_MIN_SIZE) {
-            HeroBadge(icon, badgePackage, night, size = side * 0.6f, modifier = Modifier.align(Alignment.Center))
+            HeroBadge(icon, badgePackage, badge, size = side * 0.6f, modifier = Modifier.align(Alignment.Center))
         }
     }
 }
 
-/** A rounded square with a white edge: the closed app's picture, or [icon] on pale blue. */
+/** The sign's own colours where no app picture is drawn: its square and the sign on it. */
+private class BadgeColors(val paper: Color, val ink: Color)
+
+/** A rounded square with a white edge: the closed app's picture, or [icon] on its pale square. */
 @Composable
-private fun HeroBadge(icon: ImageVector, badgePackage: String, night: Boolean, size: Dp, modifier: Modifier = Modifier) {
+private fun HeroBadge(icon: ImageVector, badgePackage: String, colors: BadgeColors, size: Dp, modifier: Modifier = Modifier) {
     val picture = rememberAppPicture(badgePackage)
     Box(
         modifier = modifier
@@ -346,13 +371,13 @@ private fun HeroBadge(icon: ImageVector, badgePackage: String, night: Boolean, s
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(size * 0.29f))
-                    .background(if (night) NIGHT_BADGE else PALE_BLUE),
+                    .background(colors.paper),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     icon,
                     contentDescription = null,
-                    tint = if (night) NIGHT_BADGE_INK else MAIN_BLUE,
+                    tint = colors.ink,
                     modifier = Modifier.fillMaxSize(0.56f),
                 )
             }
@@ -360,7 +385,7 @@ private fun HeroBadge(icon: ImageVector, badgePackage: String, night: Boolean, s
     }
 }
 
-/** The parent answered "Not now": a quiet pink note above the ask buttons, which work again. */
+/** The parent answered "Not now": a quiet pink note where the ask buttons were. They come back after an hour. */
 @Composable
 private fun NotNowCard() {
     Row(

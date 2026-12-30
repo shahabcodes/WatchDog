@@ -7,6 +7,7 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Fixed: Okiddo closed when signing in to an account with two-step sign-in, as soon as the code page opened.
 - Okiddo Kids: a home-screen card "This phone is supervised", "What's new" in Settings, and the asking parent's face on approval prompts. The small-window cover offers "Open full screen" and "Go to home screen"; a set-hours page says "Ask to open it now".
 - Okiddo Kids Home shows the day Home during an hour a parent gave, and at a rest time each app says why it is closed.
 - Fixed: Save, Share and Delete were off the bottom of the screenshot viewer; a new ask could open hidden above the top of the Inbox; a parent's location refresh could be answered with an old rough position and show nothing; "Supervised by" could stay on "Checking...".

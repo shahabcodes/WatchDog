@@ -1344,7 +1344,7 @@
     <string name="px_reset_send_it_again">إعادة الإرسال</string>
     <string name="px_enter_your_6_digit_code">أدخل الرمز من 6 أرقام</string>
     <string name="px_its_in_your_authenticator_app">تجده في تطبيق المصادقة.</string>
-    <string name="px_a_new_code_comes_in_x_s">رمز جديد بعد %1$d ث</string>
+    <string name="px_a_new_code_comes_in_x_s">رمز جديد بعد %1$s ث</string>
     <string name="px_code_paste">لصق</string>
     <string name="px_use_a_backup_code">استخدام رمز احتياطي</string>
     <string name="px_type_one_of_your_ten_codes">اكتب أحد رموزك العشرة</string>

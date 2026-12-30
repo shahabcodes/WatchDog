@@ -1346,7 +1346,7 @@
     <string name="px_reset_send_it_again">Send it again</string>
     <string name="px_enter_your_6_digit_code">Enter your 6-digit code</string>
     <string name="px_its_in_your_authenticator_app">It\'s in your authenticator app.</string>
-    <string name="px_a_new_code_comes_in_x_s">A new code comes in %1$d s</string>
+    <string name="px_a_new_code_comes_in_x_s">A new code comes in %1$s s</string>
     <string name="px_code_paste">Paste</string>
     <string name="px_use_a_backup_code">Use a backup code</string>
     <string name="px_type_one_of_your_ten_codes">Type one of your ten codes</string>

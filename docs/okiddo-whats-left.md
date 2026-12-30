@@ -332,3 +332,58 @@ Worth knowing:
 
 - `settings_lock_app_info`, `settings_lock_usage_access` and `widget_data_has_pending_ask` pass on a freshly started emulator and missed their time limits on one that had been up for a day. The limits were not loosened. A run on a real phone would settle it.
 - At large text, Home's "Close apps" and "See screen" labels run into each other, and a child's page shortens them to "Close" and "See".
+
+## Eighth pass: motion and how taps behave
+
+### Built
+
+- A shared motion kit (`core/ui/.../OkMotion.kt`): rising lines, rising letters, shake on a mistake.
+- Sign in, sign up, code entry, two-step setup and the opening page: the mark arrives, titles rise, fields shake, the button turns into a spinner, the envelope flies in, code tiles flip, keys sink, the QR card turns over, backup codes fall into place.
+- Parent app: pages push in at full width over a dimmed page; the menu rises with a spring; day bars grow; switches fade; an app's icon bounces in; the first screenshot prints in; swipe an ask to answer it.
+- Okiddo Kids: pages push and pop, the menu card rises, bars grow, buttons bounce on press.
+- "See screen" opens the picture when it arrives.
+- Okiddo's own note bar (`OkToast.kt`) in place of the phone's grey one, in the parent app.
+
+Checked: style, lint, every unit test and both builds pass; the parent app was looked at on the test phone (See screen, a note, the menu). The kids-app motions were built and compiled but not looked at on a phone.
+
+### Motion still missing
+
+- Code entry: digits flying from the keys, tiles circling into a green tick on success, digits falling on a wrong code.
+- The mark that blinks, looks along the email and nods; password dots dropping in; QR squares flying in.
+- Ring: the ringing page with "Stop ringing" (stopping needs a new command to the device).
+- Dragging an action onto a child; the time-left arc on a map pin; a pulse on a moving pin (no "moving" flag in the data).
+- A banner at the top when something arrives while the app is open.
+- Edge swipe back. Kids app: its own note bar.
+- Kids closed-app page arriving, the "with screenshots" note, and press bounce on that page's buttons: these are supervised files and wait for their own commits.
+
+### Taps that behave differently from the prototype (from two code comparisons)
+
+Home, child page, Inbox, Map:
+
+- Allow and No on a Home notice leave Home for the Inbox; the prototype answers in place with Undo.
+- No Undo after give time, close apps or +15 min.
+- "Open it for more" on an ask is a plain dialog with a clock dialog on top, not the answer page.
+- A child's page cannot answer that child's ask.
+- The Inbox is per child and its history rows do nothing when tapped.
+- Home's Today rows all open the Inbox, not the day replay or the app's rule.
+- Saved places and numbered stops on the map cannot be tapped; the face cannot be dragged through the day.
+- Clearing the list and deleting a place ask first; the prototype does it and offers Undo.
+- Give time does not open on the child who is asking; the Places tile says "N saved" and opens the live map.
+
+Menu, Apps, Rules, Family:
+
+- Bedtime, school, PIN, new apps and downloads save with no note, no Undo, and a failed save looks the same.
+- Closing then reopening an app drops its screenshots setting.
+- Menu "History" and the Rules "Places" row open the live map.
+- A new app's "Look" opens the full rule page, not four one-tap answers.
+- Find: Enter does nothing; several entries stop one level short; "New apps" opens the wrong page.
+- Adding a second child or device ends on the camera page.
+- A waiting parent removal shows only inside that child's Parents sheet, with no Cancel.
+
+Okiddo Kids:
+
+- Message home and I need help are off until the server side exists.
+- A time-up or bedtime app on My apps has no ask button; open apps there open an info sheet.
+- A yes that arrives while a closed-app page is up reopens the app silently.
+- No notes after sending or cancelling an ask; a failed ask looks sent.
+- Parents under Me are plain emails.

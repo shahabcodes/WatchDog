@@ -142,11 +142,13 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         val appPackage = validPackageOrNull(data["appPackage"])
         val kind = runCatching { RequestKind.valueOf(data["kind"].orEmpty()) }.getOrNull()
         val (title, body) = requestPushText(data, phone)
+        // The app is open and says the ask in its own banner: this one waits in the shade, without a sound.
+        val quiet = InAppNotices.showing
         if (kind == RequestKind.LIFT_HOURS && appPackage != null) {
             // Opens the app's rule sheet, where the hours are, with Remove / Keep.
-            WatchdogNotifications.showLiftHoursNotification(this, childId, appPackage, requestId, title, body)
+            WatchdogNotifications.showLiftHoursNotification(this, childId, appPackage, requestId, title, body, quiet)
         } else {
-            WatchdogNotifications.showRequestNotification(this, childId, requestId, title, body, appPackage)
+            WatchdogNotifications.showRequestNotification(this, childId, requestId, title, body, appPackage, quiet)
         }
         if (appPackage != null) {
             // Asked from the block screen: the "tried to open" alert just before is part of this ask.
@@ -205,7 +207,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
                 }
                 ?: str(R.string.p_a_saved_place)
             val (title, body) = geofencePushText(childName, left, place)
-            WatchdogNotifications.showNotification(this@WatchdogMessagingService, title, body)
+            WatchdogNotifications.showNotification(this@WatchdogMessagingService, title, body, quiet = InAppNotices.showing)
         }
     }
 
@@ -214,9 +216,10 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         val childName = data["childName"]?.ifBlank { null } ?: str(R.string.p_your_child)
         val (title, body) = homeMessagePush(childName, kind)
         if (kind == HomeMessageKind.HELP) {
+            // Always rings, whether the app is open or not.
             WatchdogNotifications.showHelp(this, data["childId"].orEmpty(), title, body)
         } else {
-            WatchdogNotifications.showNotification(this, title, body)
+            WatchdogNotifications.showNotification(this, title, body, quiet = InAppNotices.showing)
         }
     }
 
@@ -243,17 +246,20 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             // An ask from the block screen that arrived first already says it all.
             val pkg = attempt?.packageName?.ifBlank { null }
             val asked = pkg != null && WatchdogNotifications.askJustPosted(this@WatchdogMessagingService, childId, pkg)
+            // The app is open and says it in its own banner: this one waits in the shade, without a sound.
+            val quiet = InAppNotices.showing
             when {
                 asked -> Unit
                 attempt == null || label == null -> WatchdogNotifications.showBlockAttemptNotification(
                     this@WatchdogMessagingService, childId, null, eventId,
                     str(R.string.p_x_tried_to_open_a_closed_app, childName), str(R.string.p_tap_to_see_their_app_rules),
+                    quiet,
                 )
                 else -> {
                     val (title, body) = blockAttemptPushText(childName, label, attempt.reason, attempt.count)
                     WatchdogNotifications.showBlockAttemptNotification(
                         this@WatchdogMessagingService, childId, attempt.packageName.ifBlank { null }, eventId,
-                        title, body,
+                        title, body, quiet,
                     )
                 }
             }

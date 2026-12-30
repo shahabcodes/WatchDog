@@ -73,7 +73,6 @@ import com.shahaabapps.watchdog.feature.focus.RuleRow
 import com.shahaabapps.watchdog.feature.focus.RulesFocusCard
 import com.shahaabapps.watchdog.feature.focus.SaveNote
 import com.shahaabapps.watchdog.feature.focus.isLongWindow
-import com.shahaabapps.watchdog.feature.focus.savedNote
 import com.shahaabapps.watchdog.feature.focus.switchedWords
 import com.shahaabapps.watchdog.feature.focus.windowOf
 import com.shahaabapps.watchdog.feature.focus.withWindowSwitched
@@ -156,13 +155,31 @@ fun RulesScreen(
     // Until this child's data arrives, the name from the family list.
     val childName = state.childName.ifBlank { children.firstOrNull { it.id == selectedChildId }?.name.orEmpty() }
 
-    // "Tell me when": each switch is saved as it is turned, and nothing is said unless it did not save.
+    // "Tell me when": each switch is saved as it is turned. Which alerts a parent gets protects nothing,
+    // so the note offers Undo, which turns that switch back.
     val saveAlerts: ProtectionSave = { uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts ->
-        protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked)
+        val before = protectionAlerts
+        val changed = before != null && before != alerts
+        val said = if (changed) SaveNote(str(R.string.pw_saved)) { before?.let { protectionVm.putAlertsBack(it, alerts) } } else null
+        protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked, said)
+    }
+    // What is said once a Protection choice is saved, with Undo only where going back takes no protection away.
+    val protectionNote: (String, ProtectionSettings?, ProtectionSettings, Boolean) -> SaveNote = { words, before, after, newPin ->
+        val undo = before?.takeIf { canUndoProtection(it, after, newPin) }?.let { was -> { protectionVm.putBack(was, after) } }
+        SaveNote(words, undo)
     }
     // A choice made in a sheet: "Saved", and for a new PIN that it should be written down.
     val saveProtection: ProtectionSave = { uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts ->
-        val said = if (newPin != null) SaveNote(str(R.string.pw_pin_saved_write_it_down)) else savedNote()
+        val before = protection
+        val after = (before ?: ProtectionSettings()).copy(
+            uninstallBlocked = uninstallBlocked,
+            blockNewApps = blockNewApps,
+            newAppsBlocked = newAppsBlocked,
+            lockSettings = lockSettings,
+            multiWindowBlock = multiWindowBlock,
+        )
+        val words = str(if (newPin != null) R.string.pw_pin_saved_write_it_down else R.string.pw_saved)
+        val said = protectionNote(words, before, after, newPin != null)
         protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked, said)
     }
     // A switch of "Keep the app on their phone", saved at once: only that switch changes, the PIN stays as it is.
@@ -170,9 +187,11 @@ fun RulesScreen(
         val now = protection
         val tell = protectionAlerts
         if (now != null && tell != null) {
-            // Only the PIN switched off has words of its own; nothing here is undone from the note.
+            // Only the PIN switched off has words of its own. Switching one off (asked about first) can be undone:
+            // that switches it on again. Switching one on is not undone from the note, which would switch it off unasked.
             val pinOff = now.uninstallBlocked && !blocked
-            val said = if (pinOff) SaveNote(str(R.string.pw_anyone_can_remove_okiddo_kids_now)) else savedNote()
+            val words = str(if (pinOff) R.string.pw_anyone_can_remove_okiddo_kids_now else R.string.pw_saved)
+            val said = protectionNote(words, now, now.copy(uninstallBlocked = blocked, lockSettings = lock), false)
             protectionVm.save(blocked, now.blockNewApps, lock, now.multiWindowBlock, null, tell, now.newAppsBlocked, said)
         }
     }

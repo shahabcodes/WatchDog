@@ -55,12 +55,18 @@ internal class KidLookChoice(private val repository: ChildRepository, private va
     /**
      * Copies what is stored in [profile] onto this phone. A stored name this app does not know
      * (a character from a newer app) and a missing one both leave the phone's own as it is.
+     *
+     * True when the character kept here was replaced by another: a pick made on this phone is
+     * kept before it is stored, so a stored one that differs was chosen somewhere else (by a
+     * parent, in Okiddo). A phone that had kept none yet is reading for the first time: not news.
      */
-    fun keepStored(childId: String, profile: UserProfile) {
-        KidPicture.characterNamed(profile.character)?.name
-            ?.takeIf { it != keeper.character(childId) }?.let { keeper.keepCharacter(childId, it) }
+    fun keepStored(childId: String, profile: UserProfile): Boolean {
+        val kept = keeper.character(childId)
+        val stored = KidPicture.characterNamed(profile.character)?.name?.takeIf { it != kept }
+        stored?.let { keeper.keepCharacter(childId, it) }
         KidPicture.colourNamed(profile.colour)?.name
             ?.takeIf { it != keeper.colour(childId) }?.let { keeper.keepColour(childId, it) }
+        return stored != null && kept != null
     }
 }
 
@@ -81,6 +87,6 @@ class KidPictureViewModel @Inject constructor(
         viewModelScope.launch { choice.pickColour(childId, colour) }
     }
 
-    /** What is stored for the child has arrived or changed: this phone's copy follows it. */
-    fun stored(childId: String, profile: UserProfile) = choice.keepStored(childId, profile)
+    /** What is stored for the child has arrived or changed: this phone's copy follows it. True when a parent changed the character. */
+    fun stored(childId: String, profile: UserProfile): Boolean = choice.keepStored(childId, profile)
 }

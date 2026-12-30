@@ -64,10 +64,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.firebase.auth.PasswordRule
+import com.shahaabapps.core.ui.components.CODE_RING_ACCEPT_MS
 import com.shahaabapps.core.ui.components.OkSkyBack
 import com.shahaabapps.core.ui.components.RiseEasing
 import com.shahaabapps.core.ui.components.RisingPage
-import com.shahaabapps.core.ui.components.goodWaveMillis
 import com.shahaabapps.core.ui.components.lingering
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.rise
@@ -197,9 +197,9 @@ fun AuthScreen(
         state.isSignUp -> PAGE_SIGN_UP
         else -> PAGE_SIGN_IN
     }
-    // A right code keeps its page a moment longer, while its tiles turn green.
+    // A right code keeps its page a moment longer, while its tiles spiral into the mark.
     val held = LocalCodeAccepted.current
-    val lingered = lingering(target, goodWaveMillis(TOTP_CODE_LENGTH)) { from, _ -> from == PAGE_CODE && codeTaken(state) }
+    val lingered = lingering(target, CODE_RING_ACCEPT_MS) { from, _ -> from == PAGE_CODE && codeTaken(state) }
     val page = if (held) PAGE_CODE else lingered
     PageSlide(page, modifier) { shown ->
         when (shown) {

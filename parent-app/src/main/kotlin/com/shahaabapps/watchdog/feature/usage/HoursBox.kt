@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,6 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -44,14 +48,18 @@ import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.ui.components.OkChip
 import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.components.OkToasts
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.focus.DEMO_PAGE_APP
+import com.shahaabapps.watchdog.feature.focus.DemoOnFirstVisit
 import com.shahaabapps.watchdog.feature.focus.HoursModeSwitch
 import com.shahaabapps.watchdog.feature.focus.QuickMinutes
+import com.shahaabapps.watchdog.feature.focus.ShowHowPill
 import com.shahaabapps.watchdog.feature.focus.TimeWheel
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
@@ -107,64 +115,91 @@ internal fun HoursBox(
             onChange(packed)
         }
     }
-
-    RuleBox(title = str(R.string.py_hours), onHelp = onHelp) {
-        HoursModeSwitch(custom = custom, onChange = { custom = it })
-        if (!custom && groups.size > 1) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                groups.forEach { group ->
-                    OkChip(daysWords(group.days), selected = group === current, onClick = { pickedDay = anchorDay(group.days, today) })
+    // "Show me how": a finger drawn sliding over the bars. It plays by itself the first time an app's hours are
+    // seen, and any touch on the box ends it; once touched, it no longer comes by itself on this visit.
+    var demo by remember { mutableStateOf(false) }
+    var touched by remember { mutableStateOf(false) }
+    // With animations removed in the phone's settings the finger is not played: the help sheet explains it.
+    val still = rememberReducedMotion()
+    LaunchedEffect(custom) { if (custom) demo = false }
+    DemoOnFirstVisit(DEMO_PAGE_APP, ready = !custom && !touched) { demo = true }
+    val endOnTouch = Modifier.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) {
+                    demo = false
+                    touched = true
                 }
             }
         }
-        if (custom && groups.size > 1) HoursByGroup(groups) else HoursHeadline(hoursSay(current.bits), hoursSub(current.bits, current.days))
-        if (custom) {
-            CustomHours(
-                shown = shownSpans(spans, blocks),
-                bits = current.bits,
-                onChange = onChange,
-                onRefuse = { OkToasts.show(it) },
-            )
-        } else {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                hoursPresets(rest).forEach { preset ->
-                    OkChip(
-                        preset.name,
-                        selected = preset.bits == current.bits,
-                        onClick = {
-                            pickedDay = anchorDay(current.days, today)
-                            keep(withPreset(stored, current.days, preset))
-                        },
-                    )
+    }
+
+    Box(endOnTouch) {
+        RuleBox(title = str(R.string.py_hours), onHelp = onHelp) {
+            HoursModeSwitch(custom = custom, onChange = { custom = it })
+            if (!custom && groups.size > 1) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    groups.forEach { group ->
+                        OkChip(daysWords(group.days), selected = group === current, onClick = { pickedDay = anchorDay(group.days, today) })
+                    }
                 }
             }
-            HoursBars(
-                bits = current.bits,
-                events = SlideEvents(
-                    slide = { first, reached ->
-                        // The first half hour reached fixes what the slide started from.
-                        val before = slide?.before ?: current.bits
-                        val days = slide?.days ?: current.days
-                        val (after, opens) = slid(before, first, reached)
-                        pickedDay = anchorDay(days, today)
-                        slide = Slide(before, days, stored.mapIndexed { index, old -> if (index + 1 in days) after else old })
-                        Pair(slideSay(after, reached, opens), opens)
-                    },
-                    done = {
-                        val shown = slide
-                        slide = null
-                        if (shown != null && shown.week != stored) keep(shown.week)
-                    },
-                    cancel = { slide = null },
-                ),
-            )
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().heightIn(min = 41.dp)) {
-                Text(
-                    str(R.string.ph_slide_to_open),
-                    style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp),
-                    color = AppTheme.colors.secondaryLabel,
-                    textAlign = TextAlign.Center,
+            if (custom && groups.size > 1) {
+                HoursByGroup(groups)
+            } else {
+                HoursHeadline(hoursSay(current.bits), hoursSub(current.bits, current.days))
+            }
+            if (custom) {
+                CustomHours(
+                    shown = shownSpans(spans, blocks),
+                    bits = current.bits,
+                    onChange = onChange,
+                    onRefuse = { OkToasts.show(it) },
                 )
+            } else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    hoursPresets(rest).forEach { preset ->
+                        OkChip(
+                            preset.name,
+                            selected = preset.bits == current.bits,
+                            onClick = {
+                                pickedDay = anchorDay(current.days, today)
+                                keep(withPreset(stored, current.days, preset))
+                            },
+                        )
+                    }
+                }
+                HoursBars(
+                    bits = current.bits,
+                    events = SlideEvents(
+                        slide = { first, reached ->
+                            // The first half hour reached fixes what the slide started from.
+                            val before = slide?.before ?: current.bits
+                            val days = slide?.days ?: current.days
+                            val (after, opens) = slid(before, first, reached)
+                            pickedDay = anchorDay(days, today)
+                            slide = Slide(before, days, stored.mapIndexed { index, old -> if (index + 1 in days) after else old })
+                            Pair(slideSay(after, reached, opens), opens)
+                        },
+                        done = {
+                            val shown = slide
+                            slide = null
+                            if (shown != null && shown.week != stored) keep(shown.week)
+                        },
+                        cancel = { slide = null },
+                    ),
+                    demo = demo && !still,
+                    onDemoEnd = { demo = false },
+                )
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().heightIn(min = 41.dp)) {
+                    Text(
+                        str(R.string.ph_slide_to_open),
+                        style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp),
+                        color = AppTheme.colors.secondaryLabel,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                ShowHowPill(if (still) onHelp else ({ demo = true }), Modifier.align(Alignment.CenterHorizontally))
             }
         }
     }

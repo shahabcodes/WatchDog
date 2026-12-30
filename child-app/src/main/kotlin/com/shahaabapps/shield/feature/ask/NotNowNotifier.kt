@@ -17,7 +17,8 @@ import com.shahaabapps.shield.SafeNotify
  * Tells the child, kindly, when a parent answers an ask "Not now", so they
  * aren't left waiting. Each answer is announced once (a watermark of the
  * newest answer already shown survives restarts); old answers replayed by the
- * request feed are skipped.
+ * request feed are skipped. The same feed tells a yes, time given unasked and
+ * time taken back ([YesNotifier]), on the same channel.
  */
 object NotNowNotifier {
     private const val CHANNEL_ID = "ask_answers"
@@ -27,6 +28,8 @@ object NotNowNotifier {
     private const val FRESH_MS = 60 * 60 * 1000L
 
     fun onRequests(context: Context, requests: List<TimeRequest>) {
+        // Only words: a failure here must never reach the feed this is called from.
+        runCatching { YesNotifier.onRequests(context, requests) }
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val seen = prefs.getLong(KEY_SEEN, 0L).takeIf { it > 0L } ?: (now - FRESH_MS)
@@ -39,6 +42,11 @@ object NotNowNotifier {
     }
 
     private fun show(context: Context, r: TimeRequest) {
+        post(context, NOTIFICATION_ID, str(R.string.k_not_right_now), str(R.string.k_your_parent_said_not_now_when_you, kidAskSummary(r)))
+    }
+
+    /** Shows [title] and [text] on the "Answers to your asks" channel; a tap opens Okiddo Kids. */
+    internal fun post(context: Context, id: Int, title: String, text: String) {
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return
         // Made again every time: an existing channel only takes the new name and description (the app's language).
         mgr.createNotificationChannel(
@@ -47,22 +55,19 @@ object NotNowNotifier {
         )
         val tap = PendingIntent.getActivity(
             context,
-            NOTIFICATION_ID,
+            id,
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(str(R.string.k_not_right_now))
-            .setContentText(str(R.string.k_your_parent_said_not_now_when_you, kidAskSummary(r)))
-            .setStyle(
-                NotificationCompat.BigTextStyle()
-                    .bigText(str(R.string.k_your_parent_said_not_now_when_you, kidAskSummary(r))),
-            )
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
             .setContentIntent(tap)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-        SafeNotify.show(context, NOTIFICATION_ID, n)
+        SafeNotify.show(context, id, n)
     }
 }

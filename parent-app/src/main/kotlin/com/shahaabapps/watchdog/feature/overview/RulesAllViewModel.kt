@@ -10,6 +10,7 @@ import com.shahaabapps.core.firebase.protection.ProtectionRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
 import com.shahaabapps.core.model.AlertSettings
+import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.InstalledApp
@@ -134,21 +135,60 @@ class RulesAllViewModel @Inject constructor(
      * phone): nothing was written for that child, and they are named too.
      * When it reached every child, [note] is said at the foot of the page ("Saved", when it is null).
      */
-    private fun each(note: (() -> String)? = null, write: suspend (ChildChoice) -> AppResult<Unit>?) {
+    private fun each(note: (() -> String)? = null, write: suspend Backs.(ChildChoice) -> AppResult<Unit>?) {
         val kids = watched.value
         if (kids.size < BOTH) return
         viewModelScope.launch {
             turn.withLock {
+                val backs = Backs()
                 val saved = mutableListOf<String>()
                 val failed = mutableListOf<String>()
                 for (kid in kids) {
-                    if (write(kid) is AppResult.Success) saved += kid.name else failed += kid.name
+                    if (backs.write(kid) is AppResult.Success) saved += kid.name else failed += kid.name
                 }
                 if (failed.isNotEmpty()) {
                     told.value = AllOutcome(saved, failed)
                 } else {
-                    OkToasts.show(note?.invoke() ?: str(R.string.pw_saved))
+                    say(note?.invoke() ?: str(R.string.pw_saved), backs.steps.takeIf { !backs.never && it.isNotEmpty() })
                 }
+            }
+        }
+    }
+
+    /**
+     * What Undo would write back, gathered child by child while a change is saved: each child's own earlier
+     * value. [never] once one child's change can't be taken back, or must not be without being asked about
+     * (it would take protection away): then the note says what was saved and offers nothing.
+     */
+    private class Backs {
+        val steps = mutableListOf<suspend () -> AppResult<Unit>?>()
+        var never = false
+    }
+
+    /** The note last put up with Undo. Its Undo saves through this model, so it goes when the model does. */
+    private var undoNote: Long? = null
+
+    override fun onCleared() {
+        undoNote?.let(OkToasts::clear)
+    }
+
+    /** Says [text] at the foot of the page, with Undo when there are [steps] that put every child's value back. */
+    private fun say(text: String, steps: List<suspend () -> AppResult<Unit>?>?) {
+        if (steps == null) {
+            OkToasts.show(text)
+            return
+        }
+        val kept = steps.toList()
+        OkToasts.show(text, str(R.string.p_undo)) { putBack(kept) }
+        undoNote = OkToasts.now.value?.id
+    }
+
+    /** Undo: every child's earlier value is written back in turn, and "Put back" is said only when all of them were. */
+    private fun putBack(steps: List<suspend () -> AppResult<Unit>?>) {
+        viewModelScope.launch {
+            turn.withLock {
+                val back = steps.map { it() }.all { it is AppResult.Success }
+                OkToasts.show(str(if (back) R.string.pw_put_back else R.string.p_that_didnt_go_through_try_again))
             }
         }
     }
@@ -158,8 +198,20 @@ class RulesAllViewModel @Inject constructor(
 
     /** Bedtime or School switched for every child, each as their own page would switch it. */
     fun switchWindow(kind: FocusKind, on: Boolean) = each({ switchedForAll(kind, on, watched.value.size) }) { kid ->
-        fresh(focusRepository.observeSaved(kid.id))?.let { focusRepository.save(kid.id, withWindowSwitched(it, kind, on)) }
+        fresh(focusRepository.observeSaved(kid.id))?.let { own ->
+            val next = withWindowSwitched(own, kind, on)
+            // Off can be undone: each child's times are written back as they were. On is not undone from the note:
+            // that would switch it off, which is always asked about first.
+            if (on) never = true else if (next != own) steps.add { windowsBack(kid.id, own) }
+            focusRepository.save(kid.id, next)
+        }
     }
+
+    /** Undo for one child: the bedtime and school of [was] over what is saved now; anything else saved since stays. */
+    private suspend fun windowsBack(childId: String, was: FocusSettings): AppResult<Unit>? =
+        fresh(focusRepository.observeSaved(childId))?.let { now ->
+            focusRepository.save(childId, now.copy(bedtime = was.bedtime, school = was.school))
+        }
 
     /**
      * The page of one window saved for every child: the hours, the days and the
@@ -177,17 +229,30 @@ class RulesAllViewModel @Inject constructor(
     ) = each(note) { kid ->
         fresh(protectionRepository.observe(kid.id))?.let { own ->
             val next = change(own)
-            protectionRepository.save(
-                childId = kid.id,
-                uninstallBlocked = next.uninstallBlocked,
-                blockNewApps = next.blockNewApps,
-                lockSettings = next.lockSettings,
-                multiWindowBlock = next.multiWindowBlock,
-                newPin = newPin,
-                newAppsBlocked = next.newAppsBlocked,
-            )
+            // Undo only where going back takes no protection away from any child, and no PIN was replaced.
+            when {
+                !protectionChanged(own, next) && newPin == null -> Unit
+                canUndoProtection(own, next, newPin != null) -> steps.add { protectionBack(kid.id, own, next) }
+                else -> never = true
+            }
+            saveProtection(kid.id, next, newPin)
         }
     }
+
+    private suspend fun saveProtection(childId: String, next: ProtectionSettings, newPin: String?): AppResult<Unit> =
+        protectionRepository.save(
+            childId = childId,
+            uninstallBlocked = next.uninstallBlocked,
+            blockNewApps = next.blockNewApps,
+            lockSettings = next.lockSettings,
+            multiWindowBlock = next.multiWindowBlock,
+            newPin = newPin,
+            newAppsBlocked = next.newAppsBlocked,
+        )
+
+    /** Undo for one child: what went from [was] to [became] is written back over what is saved now; the PIN stays. */
+    private suspend fun protectionBack(childId: String, was: ProtectionSettings, became: ProtectionSettings): AppResult<Unit>? =
+        fresh(protectionRepository.observe(childId))?.let { now -> saveProtection(childId, protectionPutBack(now, was, became), null) }
 
     /** "Needs a PIN to remove" for every child. [newPin] is a PIN to set for each, or null to keep each child's own. */
     fun setNeedsPin(on: Boolean, newPin: String? = null) =
@@ -208,20 +273,45 @@ class RulesAllViewModel @Inject constructor(
     fun setAlerts(shown: AlertSettings, edited: AlertSettings) = each { kid ->
         fresh(protectionRepository.observeAlerts(kid.id))?.let { own ->
             val next = alertsFor(own, shown, edited)
+            // Which alerts a parent gets protects nothing: Undo turns each child's switches back as they were.
+            if (next != own) steps.add { alertsBack(kid.id, own, next) }
             if (next == own) AppResult.Success(Unit) else protectionRepository.saveAlerts(kid.id, next)
         }
     }
 
-    /** The home time zone for every child. */
-    fun setZone(zoneId: String) = each { kid -> timeZoneRepository.setZone(kid.id, zoneId) }
+    /** Undo for one child: the switches that went from [was] to [became] go back; their other alerts stay. */
+    private suspend fun alertsBack(childId: String, was: AlertSettings, became: AlertSettings): AppResult<Unit>? =
+        fresh(protectionRepository.observeAlerts(childId))?.let { now ->
+            protectionRepository.saveAlerts(childId, alertsFor(now, shown = became, edited = was))
+        }
+
+    /**
+     * The home time zone for every child. Undo writes each child's earlier zone back; it is offered only when
+     * every child had one chosen by a parent, as "none chosen" cannot be written back.
+     */
+    fun setZone(zoneId: String) = each { kid ->
+        val was = withTimeoutOrNull(ZONE_READ_MS) { timeZoneRepository.observe(kid.id).catch { }.firstOrNull() }
+        if (was == null) never = true else if (was != zoneId) steps.add { timeZoneRepository.setZone(kid.id, was) }
+        timeZoneRepository.setZone(kid.id, zoneId)
+    }
 
     /** One change to the downloaded-files policy, made to each child's own policy. */
     fun setGuard(change: (InstallGuard) -> InstallGuard) = each { kid ->
         fresh(installGuardRepository.observe(kid.id))?.let { own ->
             val next = change(own)
+            // Only the guard switched off is undone from the note (it goes on again, for the children it was on for).
+            when {
+                next == own -> Unit
+                guardUndoable(own, next) -> steps.add { guardBack(kid.id) }
+                else -> never = true
+            }
             if (next == own) AppResult.Success(Unit) else installGuardRepository.setGuard(kid.id, next)
         }
     }
+
+    /** Undo for one child whose guard was switched off: on again, with the list as it is saved now. */
+    private suspend fun guardBack(childId: String): AppResult<Unit>? =
+        fresh(installGuardRepository.observe(childId))?.let { now -> installGuardRepository.setGuard(childId, now.copy(enabled = true)) }
 
     private companion object {
         /** How long the reads stay open after the page is left. */
@@ -229,6 +319,9 @@ class RulesAllViewModel @Inject constructor(
 
         /** How long one child's settings may take to be read before a save: no answer means no save, never a guess. */
         const val READ_MS = 8_000L
+
+        /** How long a child's earlier zone may take to be read; without an answer the zone is saved and no Undo is offered. */
+        const val ZONE_READ_MS = 1_500L
     }
 }
 

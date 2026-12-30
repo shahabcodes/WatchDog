@@ -76,6 +76,8 @@ class InboxActions(
     val openAsk: (phoneId: String, requestId: String) -> Unit = { _, _ -> },
     /** An app's rule page in a child's Apps, by the phone the row came from. */
     val openApp: (phoneId: String, appPackage: String) -> Unit = { _, _ -> },
+    /** The Map's replay of the day an arrival or a leaving happened on, at that minute, by the phone it came from. */
+    val openPlace: (phoneId: String, atMillis: Long) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -252,7 +254,7 @@ private fun AlertsScreenContent(
                         item(key = "part-${part.name}") { PartLabel(part.label, side) }
                         item(key = "rows-${part.name}") {
                             val target = if (i == 0) Modifier.tourTarget("alerts.history") else Modifier
-                            FeedCard(rows, icons, several, actions.openApp, side.then(target))
+                            FeedCard(rows, icons, several, actions.openApp, side.then(target), actions.openPlace)
                         }
                     }
                     grouped[false]?.let { before ->
@@ -260,7 +262,7 @@ private fun AlertsScreenContent(
                         item { PartLabel(str(R.string.px_before_today), side) }
                         item {
                             val target = if (first) Modifier.tourTarget("alerts.history") else Modifier
-                            FeedCard(before, icons, several, actions.openApp, side.then(target))
+                            FeedCard(before, icons, several, actions.openApp, side.then(target), actions.openPlace)
                         }
                     }
                     // "Clear the list" closes the history, as in the prototype.

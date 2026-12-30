@@ -117,22 +117,27 @@ internal fun FocusWindowPage(kind: FocusKind, source: WindowSource, onDismiss: (
     val leave = remember { Leave() }
     // "Show me how": a finger drawn over the bars. Any touch on the page ends it, and then does what it always does.
     var demo by remember { mutableStateOf(false) }
+    // Once the page has been touched, the finger no longer comes by itself on this visit.
+    var touched by remember { mutableStateOf(false) }
     val endOnTouch = Modifier.pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) {
-                if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) demo = false
+                if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) {
+                    demo = false
+                    touched = true
+                }
             }
         }
     }
     Box(endOnTouch) {
-        WindowPageBody(kind, look, source, DemoState(demo) { demo = it }, leave, onDismiss) {
+        WindowPageBody(kind, look, source, DemoState(demo, touched) { demo = it }, leave, onDismiss) {
             leave.ask?.invoke() ?: onDismiss()
         }
     }
 }
 
-/** Whether "Show me how" is playing, and the way to start and end it. */
-private class DemoState(val playing: Boolean, val set: (Boolean) -> Unit)
+/** Whether "Show me how" is playing, whether the page was touched on this visit, and the way to start and end it. */
+private class DemoState(val playing: Boolean, val touched: Boolean, val set: (Boolean) -> Unit)
 
 /** The page under its header: the editor once the times are read, and what stands in for it until then. */
 @Composable
@@ -257,6 +262,11 @@ private fun WindowPageEditor(
     val still = rememberReducedMotion()
     val steps = tour?.let { running -> { if (!running.active) running.start(pageSteps(target)) } }
     LaunchedEffect(custom, window.enabled) { if (custom || !window.enabled) demo.set(false) }
+    // The first time this page is seen the finger shows the pull by itself, once; never with animations removed.
+    DemoOnFirstVisit(
+        page = if (bedtime) DEMO_PAGE_BEDTIME else DEMO_PAGE_SCHOOL,
+        ready = window.enabled && !custom && !demo.touched,
+    ) { demo.set(true) }
 
     WindowPageWho(source)
     if (window.enabled) {

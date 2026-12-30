@@ -222,6 +222,8 @@ fun OverviewScreen(
                         placesCount = state.placesCount,
                         bedtime = focus?.bedtime?.let { if (it.enabled) clock(it.startMinute) else str(R.string.p_off) },
                         weekMinutes = weekMinutes.takeIf { it.isNotEmpty() }?.sum(),
+                        // Not before this device's day has been read: "0m" would not be true.
+                        usedMinutes = state.screenTimeMinutes.takeIf { !state.loading },
                         top = {
                             WaitingAsks(
                                 asks = waiting,
@@ -272,6 +274,8 @@ fun OverviewScreen(
                                     say(if (ok) done else str(R.string.p_that_didnt_go_through_try_again))
                                 }
                             },
+                            // "Set up in one minute", for a child with no limits: the same Quick setup as under "More".
+                            quickSetup = quick?.takeIf { it.childId == selectedId }?.let { { showQuickSetup = true } },
                         ),
                         // Rises over the foot of the cover without leaving a gap below itself.
                         modifier = Modifier.layout { measurable, constraints ->
@@ -440,14 +444,13 @@ fun OverviewScreen(
                 showCloseSheet = false
                 // Said with the family as the sheet knew it: this one child.
                 val closed = howLong?.let { closedText(keys, listOf(HomeKid(key, childName, selectedId, emptyList())), it) }
+                // Said with Undo, which puts back what each device had before.
                 summaryVm.closeApps(phonesOf(selectedId), until) { ok ->
-                    say(
-                        when {
-                            !ok -> str(R.string.p_that_didnt_go_through_try_again)
-                            closed != null -> closed
-                            else -> str(R.string.p_x_s_apps_are_open_again, childName)
-                        },
-                    )
+                    when {
+                        !ok -> str(R.string.p_that_didnt_go_through_try_again)
+                        closed != null -> closed
+                        else -> str(R.string.p_x_s_apps_are_open_again, childName)
+                    }
                 }
             },
         )

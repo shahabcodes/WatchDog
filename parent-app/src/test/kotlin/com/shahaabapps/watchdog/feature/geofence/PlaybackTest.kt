@@ -201,6 +201,57 @@ class PlaybackTest {
     }
 
     @Test
+    fun `a pin dragged on the map goes to the nearest point of the day's path`() {
+        // An hour east along the top, then an hour south down the right side, on the screen.
+        val day = DaySpan(startMs = 1_000L, rangeMs = 120 * min)
+        val route = listOf(RoutePoint(0f, 0f, 1_000L), RoutePoint(100f, 0f, 1_000L + 60 * min), RoutePoint(100f, 100f, 1_000L + 120 * min))
+        // A finger below the first stretch: the point straight above it, a quarter of the day in.
+        assertEquals(0.25f, routeProgress(route, 50f, 30f, from = 0f, day = day, slackPx = 0f)!!, 0.001f)
+        // A finger right of the second stretch: the point beside it.
+        assertEquals(0.75f, routeProgress(route, 160f, 50f, from = 0f, day = day, slackPx = 0f)!!, 0.001f)
+        // On the corner itself: the middle of the day.
+        assertEquals(0.5f, routeProgress(route, 100f, 0f, from = 0f, day = day, slackPx = 0f)!!, 0.001f)
+        // Past either end of the path it stops at the day's ends.
+        assertEquals(0f, routeProgress(route, -80f, -10f, from = 0.5f, day = day, slackPx = 0f)!!, 0f)
+        assertEquals(1f, routeProgress(route, 100f, 400f, from = 0.5f, day = day, slackPx = 0f)!!, 0f)
+        // The moment and the place on the path agree with what the strip's face gives for that share of the day.
+        val trail = listOf(p(0.0, 0.0, 1_000L), p(0.0, 10.0, 1_000L + 60 * min), p(-10.0, 10.0, 1_000L + 120 * min))
+        val at = routeProgress(route, 50f, 30f, from = 0f, day = day, slackPx = 0f)!!
+        assertEquals(0.0 to 5.0, positionAt(trail, playbackTime(day.startMs, at, day.rangeMs)))
+    }
+
+    @Test
+    fun `a pin dragged where the path passes twice stays in the part of the day it was in`() {
+        // There and back along one road: out in the first hour, back in the second.
+        val day = DaySpan(startMs = 0L, rangeMs = 120 * min)
+        val route = listOf(RoutePoint(0f, 0f, 0L), RoutePoint(100f, 0f, 60 * min), RoutePoint(0f, 2f, 120 * min))
+        // The finger is a little nearer the way back, but the replay stood on the way out: it stays there.
+        assertEquals(0.25f, routeProgress(route, 50f, 0.6f, from = 0.2f, day = day, slackPx = 8f)!!, 0.01f)
+        // Standing on the way back, the same finger gives the way back.
+        assertEquals(0.75f, routeProgress(route, 50f, 0.6f, from = 0.8f, day = day, slackPx = 8f)!!, 0.01f)
+        // With no slack the nearest wins, wherever the replay stood.
+        assertEquals(0.75f, routeProgress(route, 50f, 0.6f, from = 0.2f, day = day, slackPx = 0f)!!, 0.01f)
+        // A long stay at one spot: coming to it from before, the replay stands at its start, not its end.
+        val stay = listOf(
+            RoutePoint(0f, 0f, 0L),
+            RoutePoint(50f, 0f, 30 * min),
+            RoutePoint(50f, 0f, 90 * min),
+            RoutePoint(100f, 0f, 120 * min),
+        )
+        assertEquals(0.25f, routeProgress(stay, 50f, 0f, from = 0.1f, day = day, slackPx = 8f)!!, 0.03f)
+        assertEquals(0.75f, routeProgress(stay, 50f, 0f, from = 0.9f, day = day, slackPx = 8f)!!, 0.03f)
+    }
+
+    @Test
+    fun `a pin with no path or no day to follow is not moved`() {
+        val day = DaySpan(startMs = 0L, rangeMs = 60 * min)
+        assertNull(routeProgress(emptyList(), 10f, 10f, from = 0.5f, day = day, slackPx = 8f))
+        assertNull(routeProgress(listOf(RoutePoint(0f, 0f, 0L)), 10f, 10f, from = 0.5f, day = DaySpan(0L, 0L), slackPx = 8f))
+        // A single point of path: the pin is there, at that point's moment.
+        assertEquals(0.5f, routeProgress(listOf(RoutePoint(0f, 0f, 30 * min)), 90f, 90f, from = 0f, day = day, slackPx = 8f)!!, 0.001f)
+    }
+
+    @Test
     fun `which day offers today and the three days before, newest first`() {
         val today = LocalDate.of(2026, 3, 2)
         assertEquals(

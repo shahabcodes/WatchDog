@@ -35,10 +35,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.ui.components.CODE_RING_ACCEPT_MS
 import com.shahaabapps.core.ui.components.CelebrationHost
 import com.shahaabapps.core.ui.components.RisingLetters
 import com.shahaabapps.core.ui.components.RisingPage
-import com.shahaabapps.core.ui.components.goodWaveMillis
 import com.shahaabapps.core.ui.components.lingering
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
@@ -49,7 +49,6 @@ import com.shahaabapps.watchdog.feature.auth.AuthFlow
 import com.shahaabapps.watchdog.feature.auth.BrandMark
 import com.shahaabapps.watchdog.feature.auth.LocalCodeAccepted
 import com.shahaabapps.watchdog.feature.auth.SignInCode
-import com.shahaabapps.watchdog.feature.auth.TOTP_CODE_LENGTH
 import com.shahaabapps.watchdog.feature.auth.authSky
 import com.shahaabapps.watchdog.feature.profile.ProfileSetupScreen
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
@@ -201,8 +200,8 @@ private fun ParentAppRoot(
     val stateName = state::class.simpleName
     LaunchedEffect(stateName) { Diag.info("app", "state $stateName") }
 
-    // A right sign-in code keeps its page a moment longer, while its tiles turn green.
-    val shown = lingering(state, goodWaveMillis(TOTP_CODE_LENGTH)) { from, _ -> from == ParentAppState.SignedOut && SignInCode.inFlight }
+    // A right sign-in code keeps its page a moment longer, while its tiles spiral into the mark.
+    val shown = lingering(state, CODE_RING_ACCEPT_MS) { from, _ -> from == ParentAppState.SignedOut && SignInCode.inFlight }
     when (val current = shown) {
         ParentAppState.Loading -> LoadingScreen()
         ParentAppState.SignedOut -> CompositionLocalProvider(LocalCodeAccepted provides (state != ParentAppState.SignedOut)) {

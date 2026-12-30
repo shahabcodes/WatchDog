@@ -7,6 +7,7 @@ import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
 import com.shahaabapps.core.firebase.profile.ProfileRepository
 import com.shahaabapps.core.model.UserProfile
+import com.shahaabapps.watchdog.feature.alerts.LastPlaces
 import com.shahaabapps.watchdog.feature.overview.DashboardMemory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,6 +55,7 @@ class ParentAppViewModel @Inject constructor(
         .onEach {
             if (it == null) {
                 DashboardMemory.clear()
+                LastPlaces.clear()
                 dashboardStore.clear()
             }
         }

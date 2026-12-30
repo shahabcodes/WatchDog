@@ -50,6 +50,8 @@ internal class ShellMenu(
     val toggle: () -> Unit,
     val entries: (KidView) -> List<MenuEntry>,
     val find: () -> Unit,
+    /** What the pill and the open menu share while a finger slides from one to the other; null: taps only. */
+    val slide: MenuSlide? = null,
 )
 
 /** The menu's entries, for the child whose Apps, Inbox and Map it opens. */
@@ -97,7 +99,7 @@ internal fun menuEntries(
 @Composable
 internal fun ShellBottomBar(menu: ShellMenu, page: Color) {
     Column {
-        MenuPill(open = menu.open, waiting = menu.waiting.values.sum(), onToggle = menu.toggle, page = page)
+        MenuPill(open = menu.open, waiting = menu.waiting.values.sum(), onToggle = menu.toggle, page = page, slide = menu.slide)
         // Back closes the open menu first.
         BackHandler(enabled = menu.open, onBack = menu.toggle)
     }
@@ -129,7 +131,7 @@ internal fun deviceSwitchOf(
 /** The open menu over the page. Apps, Inbox and Map open for [selectedKid]; each of those pages has its own row to pick another. */
 @Composable
 internal fun BoxScope.ShellMenuCard(menu: ShellMenu, selectedKid: KidView) {
-    MenuCard(open = menu.open, entries = menu.entries(selectedKid), onClose = menu.toggle, onFind = menu.find)
+    MenuCard(open = menu.open, entries = menu.entries(selectedKid), onClose = menu.toggle, onFind = menu.find, slide = menu.slide)
 }
 
 /** Where a later pairing ends, as the shell shows it: a page for the new child, or for the child who got another device. */

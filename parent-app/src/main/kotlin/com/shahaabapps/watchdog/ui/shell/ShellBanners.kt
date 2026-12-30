@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +80,7 @@ import com.shahaabapps.watchdog.feature.alerts.HistoryKid
 import com.shahaabapps.watchdog.feature.alerts.bannerShows
 import com.shahaabapps.watchdog.feature.alerts.onItsPage
 import com.shahaabapps.watchdog.feature.home.HomeKid
+import com.shahaabapps.watchdog.messaging.InAppNotices
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -294,19 +296,27 @@ internal fun BoxScope.ArrivalBannerHost(
     LaunchedEffect(viewModel, family, owner) {
         // Watched only while the app is on screen, and from the start each time it comes back.
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            viewModel.news(family).collect { news ->
-                val next = news.arrivals.firstOrNull { here.shows(it) }
-                val asked = shown?.requestId
-                // Nothing less than another call for help takes the place of one that is up.
-                if (next != null && (next.urgent || shown?.urgent != true)) {
-                    shown = next
-                } else if (asked != null && asked !in news.waitingAsks) {
-                    // Answered while its banner was up.
-                    shown = null
+            // While this watches, a push is told here: its notification makes no sound of its own.
+            InAppNotices.started()
+            try {
+                viewModel.news(family).collect { news ->
+                    val next = news.arrivals.firstOrNull { here.shows(it) }
+                    val asked = shown?.requestId
+                    // Nothing less than another call for help takes the place of one that is up.
+                    if (next != null && (next.urgent || shown?.urgent != true)) {
+                        shown = next
+                    } else if (asked != null && asked !in news.waitingAsks) {
+                        // Answered while its banner was up.
+                        shown = null
+                    }
                 }
+            } finally {
+                InAppNotices.stopped()
             }
         }
     }
+    // The walk-through holds the banner back: a notification then says it as when the app is closed.
+    SideEffect { InAppNotices.quiet = place.quiet }
     // Opening the Inbox, or the page the banner would open, takes it away.
     LaunchedEffect(place.onInbox, place.askOnScreen, place.childPage, place.mapOf, place.quiet) {
         val now = shown

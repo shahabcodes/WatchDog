@@ -108,7 +108,7 @@ private fun clipboardText(context: Context): String {
     return clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
 }
 
-/** True while the app keeps the code page up after signing in, for its tiles to turn green. */
+/** True while the app keeps the code page up after signing in, for its tiles to spiral into the mark. */
 internal val LocalCodeAccepted = staticCompositionLocalOf { false }
 
 /** Whether the sign-in code page is up with a code being checked, or one just taken: the app then keeps it up a moment. */
@@ -141,7 +141,7 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
     val dark = AppTheme.colors.dark
     // What the page says: asking, checking, or asking again after a wrong code.
     val wrong = state.errorMessage
-    // The code was right: the tiles turn green, one after another, before the app opens.
+    // The code was right: the tiles spiral into the mark before the app opens.
     val good = LocalCodeAccepted.current || codeTaken(state)
     val checking = state.isSubmitting || good
     SideEffect { SignInCode.inFlight = good || (state.isSubmitting && code.length == TOTP_CODE_LENGTH) }
@@ -183,7 +183,7 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    CodeTiles(code, wrong = wrong != null, good = good)
+                    CodeTiles(code, wrong = wrong != null, good = good, checking = state.isSubmitting)
                 }
                 OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
             }

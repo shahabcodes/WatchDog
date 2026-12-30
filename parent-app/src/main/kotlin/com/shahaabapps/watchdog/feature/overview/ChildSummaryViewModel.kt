@@ -14,8 +14,14 @@ import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
 import com.shahaabapps.core.firebase.usage.ChildDay
 import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.model.FocusSettings
+import com.shahaabapps.core.ui.components.OkToasts
+import com.shahaabapps.watchdog.feature.home.ClosedWas
 import com.shahaabapps.watchdog.feature.home.FocusNow
+import com.shahaabapps.watchdog.feature.home.closeUndo
+import com.shahaabapps.watchdog.feature.home.closedBefore
 import com.shahaabapps.watchdog.feature.home.focusNow
+import com.shahaabapps.watchdog.feature.home.putClosedBack
+import com.shahaabapps.watchdog.feature.home.tellClosed
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -111,12 +117,32 @@ internal class ChildSummaryViewModel @Inject constructor(
         }
     }
 
-    /** Closes every app on each of the child's [phones] until [untilMillis]; 0 opens them again. */
-    fun closeApps(phones: List<String>, untilMillis: Long, onDone: (Boolean) -> Unit) {
+    /**
+     * Closes every app on each of the child's [phones] until [untilMillis]; 0 opens them again. [words] is what
+     * to say once it is known whether it went through; when it did, the note offers Undo, which writes back what
+     * each device had saved before.
+     */
+    fun closeApps(phones: List<String>, untilMillis: Long, words: (Boolean) -> String) {
         viewModelScope.launch {
-            val results = phones.ifEmpty { listOf(childId) }.map { focusRepository.setClosed(it, untilMillis) }
-            onDone(results.all { it is AppResult.Success })
+            val all = phones.ifEmpty { listOf(childId) }
+            val was = closedBefore(focusRepository, all)
+            val ok = all.map { focusRepository.setClosed(it, untilMillis) }.all { it is AppResult.Success }
+            val back = if (ok) closeUndo(was, untilMillis) else emptyList()
+            closeNote = tellClosed(words(ok), undoClose(back))
         }
+    }
+
+    /** Undo for a Close apps that changed [back]; null when there is nothing to put back. */
+    private fun undoClose(back: List<ClosedWas>): (() -> Unit)? {
+        if (back.isEmpty()) return null
+        return { viewModelScope.launch { putClosedBack(focusRepository, back) } }
+    }
+
+    /** The note last put up with Undo. Its Undo writes through this model, so it goes when the model does. */
+    private var closeNote: Long? = null
+
+    override fun onCleared() {
+        closeNote?.let(OkToasts::clear)
     }
 
     private companion object {

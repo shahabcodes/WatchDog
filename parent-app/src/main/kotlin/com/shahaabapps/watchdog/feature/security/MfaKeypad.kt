@@ -13,6 +13,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Backspace
@@ -77,17 +79,24 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import com.shahaabapps.core.ui.components.CODE_RING_ACCEPT_MS
+import com.shahaabapps.core.ui.components.CodeRingClock
+import com.shahaabapps.core.ui.components.CodeRingPhase
+import com.shahaabapps.core.ui.components.CodeRingState
 import com.shahaabapps.core.ui.components.OkSkyBack
+import com.shahaabapps.core.ui.components.PopEasing
 import com.shahaabapps.core.ui.components.RisingLetters
 import com.shahaabapps.core.ui.components.RisingPage
 import com.shahaabapps.core.ui.components.breathingEdge
+import com.shahaabapps.core.ui.components.codeRingTile
 import com.shahaabapps.core.ui.components.goodTurn
-import com.shahaabapps.core.ui.components.goodWaveMillis
 import com.shahaabapps.core.ui.components.lingering
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.rise
 import com.shahaabapps.core.ui.components.shakeWhen
 import com.shahaabapps.core.ui.components.waitingBreath
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -126,35 +135,39 @@ internal class CodePageState(
     val error: String?,
     val code: String,
     val busy: Boolean,
-    /** The code was right: the tiles turn green one after another. */
+    /** The code was right: the tiles spiral into the mark. */
     val good: Boolean = false,
 ) {
-    /** This page as it is drawn for the moment after its code was taken: green, with nothing to press. */
+    /** This page as it is drawn for the moment after its code was taken: its tiles going in, with nothing to press. */
     fun accepted() = CodePageState(title, line, error = null, code = code, busy = true, good = true)
 }
 
 /** The six-number page as it was last drawn, kept by the screen it belongs to. */
 internal class CodePageMemory {
     var last: CodePageState? = null
+
+    /** Where the page's tiles are while its code is checked, so the page drawn after a right code goes on from there. */
+    val ring = CodeRingState()
 }
 
 /**
- * The six-number page for the moment after its code was taken, so its tiles can turn green before
- * the screen moves on; null at any other time. [showing] is whether the screen is on that page now,
+ * The six-number page for the moment after its code was taken, so its tiles can spiral into the mark
+ * before the screen moves on; null at any other time. [showing] is whether the screen is on that page now,
  * and [accepted] whether, having left it, it left because the code was right.
  */
 @Composable
 internal fun codeFarewell(memory: CodePageMemory, showing: Boolean, accepted: Boolean): CodePageState? {
-    val was = lingering(showing, goodWaveMillis(TOTP_CODE_LENGTH)) { from, to ->
+    val was = lingering(showing, CODE_RING_ACCEPT_MS) { from, to ->
         val last = memory.last
         from && !to && accepted && last != null && last.busy && last.code.length == TOTP_CODE_LENGTH
     }
     return if (was && !showing) memory.last?.accepted() else null
 }
 
-/** The page drawn by [codeFarewell]: the same page, with nothing on it to press. */
+/** The page drawn by [codeFarewell]: the same page, with nothing on it to press, its tiles where [memory] has them. */
 @Composable
-internal fun CodeFarewellPage(page: CodePageState) = MfaCodePage(page, onBack = {}, onCode = {}, onComplete = {})
+internal fun CodeFarewellPage(page: CodePageState, memory: CodePageMemory) =
+    MfaCodePage(page, onBack = {}, onCode = {}, onComplete = {}, memory = memory)
 
 /**
  * Six numbers from the authenticator app: the tiles on the sky, the number keys on the sheet.
@@ -176,6 +189,7 @@ internal fun MfaCodePage(
     val scope = rememberCoroutineScope()
     val still = rememberReducedMotion()
     val canPaste = remember { hasTextToPaste(context) }
+    val ring = memory?.ring ?: remember { CodeRingState() }
     val code = state.code
     val type: (String) -> Unit = { typed ->
         val digits = typed.filter(Char::isDigit).take(TOTP_CODE_LENGTH)
@@ -213,7 +227,7 @@ internal fun MfaCodePage(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    CodeTiles(code, wrong = state.error != null, good = state.good)
+                    CodeTiles(code, wrong = state.error != null, good = state.good, checking = state.busy, ring = ring)
                 }
                 OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
             }
@@ -268,11 +282,20 @@ private val TILE_CORNER = 16.dp
 
 /** How long a wrong code stays, red, before its tiles turn back over: the shake and a moment more. */
 private const val WRONG_SHOWS_MS = 650L
+
+/** A wrong code's numbers go one by one, last first, this far apart. */
+private const val DROP_STEP_MS = 60L
 private const val TILE_COLOUR_MS = 200
 
 /** How much a tile swells as it turns green. */
 private const val GOOD_BUMP = 0.07f
 private val AMBER = Color(0xFFFFB01F)
+private val TILE_GAP = 8.dp
+private val TILE_HEIGHT = 64.dp
+private val MARK_SIZE = 64.dp
+
+/** The mark's box is a little less tall than wide. */
+private const val MARK_TALL = 2.6f / 2.7f
 
 /** The six blues of the tiles, first to last. */
 private val TILE_BLUES = listOf(
@@ -280,67 +303,155 @@ private val TILE_BLUES = listOf(
 )
 
 /**
- * The code so far: a blue tile for each number typed, a white one for the next, pale ones after; the mark
- * sits over the next and hops there. A tile turns over to show its number, and the one that waits
- * for the next breathes. A [wrong] code shakes the row, shows red and then turns its tiles back
- * over, empty; a [good] one turns them green one after another.
+ * How many numbers of a code are still on their tiles: all of them, until it is [wrong]; then, after
+ * a moment to see it, they go one by one from the last. All at once when [still].
  */
 @Composable
-internal fun CodeTiles(typed: String, wrong: Boolean = false, good: Boolean = false) {
-    val full = typed.length == TOTP_CODE_LENGTH
-    var emptied by remember { mutableStateOf(false) }
+private fun numbersKept(typed: String, wrong: Boolean, still: Boolean): Int {
+    var kept by remember { mutableIntStateOf(TOTP_CODE_LENGTH) }
     LaunchedEffect(wrong, typed) {
-        emptied = false
-        if (wrong && full) {
-            delay(WRONG_SHOWS_MS)
-            emptied = true
+        kept = TOTP_CODE_LENGTH
+        if (!wrong) return@LaunchedEffect
+        delay(WRONG_SHOWS_MS)
+        if (still) {
+            kept = 0
+            return@LaunchedEffect
+        }
+        for (left in TOTP_CODE_LENGTH - 1 downTo 0) {
+            kept = left
+            delay(DROP_STEP_MS)
         }
     }
-    val code = if (emptied && wrong && full) "" else typed
-    val said = str(R.string.py_code_x_of_6_numbers, code.length)
+    return if (wrong) kept else TOTP_CODE_LENGTH
+}
+
+/**
+ * The code so far: a blue tile for each number typed, a white one for the next, pale ones after; the mark
+ * sits over the next and hops there. A tile turns over to show its number, and the one that waits
+ * for the next breathes. While the code is [checking] the tiles leave their places and circle the
+ * mark ([ring]). A [good] code spirals into it; a [wrong] one flies back, shakes the row, shows red
+ * and then drops its numbers one by one. Under reduced motion the tiles stay where they are.
+ */
+@Composable
+internal fun CodeTiles(
+    typed: String,
+    wrong: Boolean = false,
+    good: Boolean = false,
+    checking: Boolean = false,
+    ring: CodeRingState = remember { CodeRingState() },
+) {
+    val full = typed.length == TOTP_CODE_LENGTH
     val still = rememberReducedMotion()
+    val phase = when {
+        good -> CodeRingPhase.Accepted
+        wrong && full -> CodeRingPhase.Rejected
+        checking && full -> CodeRingPhase.Checking
+        else -> CodeRingPhase.Idle
+    }
+    CodeRingClock(ring, phase)
+    val flying = ring.flying
+    // A wrong code is shown as wrong once its tiles are back in their places.
+    val landedWrong = wrong && full && !flying
+    val code = typed.take(numbersKept(typed, landedWrong, still))
+    val said = str(R.string.py_code_x_of_6_numbers, code.length)
+    // While the tiles are away the mark waits in the middle, for them to circle.
+    val centred = !still && (flying || phase == CodeRingPhase.Checking || phase == CodeRingPhase.Accepted)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = said }) {
-            val tile = (maxWidth - 8.dp * (TOTP_CODE_LENGTH - 1)) / TOTP_CODE_LENGTH
+            val wide = maxWidth
+            val tile = (wide - TILE_GAP * (TOTP_CODE_LENGTH - 1)) / TOTP_CODE_LENGTH
+            val step = tile + TILE_GAP
             val next = code.length.coerceAtMost(TOTP_CODE_LENGTH - 1)
-            val markX by animateDpAsState(
-                (tile + 8.dp) * next + tile / 2 - 32.dp,
-                tween(if (still) 0 else MARK_HOP_MS, easing = FastOutSlowInEasing),
-                label = "mfaCodeMark",
-            )
-            // Each move to another tile is a small hop.
-            val hop = remember { Animatable(1f) }
-            var sitsOn by remember { mutableIntStateOf(next) }
-            LaunchedEffect(next) {
-                if (next == sitsOn || still) return@LaunchedEffect
-                sitsOn = next
-                hop.snapTo(0f)
-                hop.animateTo(1f, tween(MARK_HOP_MS, easing = LinearEasing))
-            }
+            val markTall = MARK_SIZE * MARK_TALL
+            // The ring's centre is the mark's own, once it is in the middle. In dp, from the corner of this box.
+            val centre = Offset(wide.value / 2, markTall.value / 2)
             Column {
-                BrandMark(
-                    size = 64.dp,
-                    modifier = Modifier
-                        .offset { IntOffset(markX.roundToPx(), 0) }
-                        .graphicsLayer {
-                            translationY = -MARK_HOP_HIGH.toPx() * sin(PI * hop.value).toFloat()
-                            // It squashes a little as it lands.
-                            val landing = ((hop.value - LANDING_FROM) / (1f - LANDING_FROM)).coerceIn(0f, 1f)
-                            scaleY = 1f - LANDING_SQUASH * sin(PI * landing).toFloat()
-                            transformOrigin = TransformOrigin(HALF, 1f)
-                        },
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.shakeWhen(wrong)) {
+                CodeMark(x = if (centred) (wide - MARK_SIZE) / 2 else step * next + (tile - MARK_SIZE) / 2, next = next, ring = ring)
+                // No clip here or above the row, so a tile can leave it.
+                Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP), modifier = Modifier.shakeWhen(landedWrong)) {
                     repeat(TOTP_CODE_LENGTH) { i ->
-                        val face = when {
-                            wrong && full -> TILE_WRONG
-                            else -> lerp(TILE_BLUES[i], Color.White, TYPED_LIGHTEN)
-                        }
-                        CodeTile(code.getOrNull(i), current = i == code.length, face = face, turnsGood = goodTurn(good, i), width = tile)
+                        val home = Offset((step * i + tile / 2).value, (markTall + TILE_HEIGHT / 2).value)
+                        CodeTile(
+                            code.getOrNull(i),
+                            current = i == code.length,
+                            face = if (landedWrong) TILE_WRONG else lerp(TILE_BLUES[i], Color.White, TYPED_LIGHTEN),
+                            turnsGood = goodTurn(good, i),
+                            width = tile,
+                            modifier = Modifier.zIndex(if (flying) 1f else 0f).codeRingTile(ring, i, home, centre),
+                        )
                     }
                 }
             }
         }
+    }
+}
+
+/** The mark swells this much as a right code reaches it, on a soft spring; then a small tick pops on it. */
+private const val MARK_SWELL = 1.75f
+private const val SWELL_BOUNCE = 0.4f
+private const val SWELL_STIFF = 230f
+private const val TICK_POP_MS = 300
+private val TICK_SIZE = 22.dp
+
+/**
+ * The mark over the tiles, [x] from the row's start. Each move to another tile ([next]) is a small
+ * hop. As a right code reaches it ([ring]) it swells and shows a tick.
+ */
+@Composable
+private fun CodeMark(x: Dp, next: Int, ring: CodeRingState) {
+    val still = rememberReducedMotion()
+    val markX by animateDpAsState(x, tween(if (still) 0 else MARK_HOP_MS, easing = FastOutSlowInEasing), label = "mfaCodeMark")
+    val hop = remember { Animatable(1f) }
+    var sitsOn by remember { mutableIntStateOf(next) }
+    LaunchedEffect(next) {
+        if (next == sitsOn || still) return@LaunchedEffect
+        sitsOn = next
+        hop.snapTo(0f)
+        hop.animateTo(1f, tween(MARK_HOP_MS, easing = LinearEasing))
+    }
+    val joined = ring.joined
+    val swell = remember { Animatable(1f) }
+    LaunchedEffect(joined) { swell.animateTo(if (joined) MARK_SWELL else 1f, spring(SWELL_BOUNCE, SWELL_STIFF)) }
+    Box(
+        Modifier
+            .offset { IntOffset(markX.roundToPx(), 0) }
+            .graphicsLayer {
+                scaleX = swell.value
+                scaleY = swell.value
+            },
+    ) {
+        BrandMark(
+            size = MARK_SIZE,
+            modifier = Modifier.graphicsLayer {
+                translationY = -MARK_HOP_HIGH.toPx() * sin(PI * hop.value).toFloat()
+                // It squashes a little as it lands.
+                val landing = ((hop.value - LANDING_FROM) / (1f - LANDING_FROM)).coerceIn(0f, 1f)
+                scaleY = 1f - LANDING_SQUASH * sin(PI * landing).toFloat()
+                transformOrigin = TransformOrigin(HALF, 1f)
+            },
+        )
+        GoodTick(shown = ring.done, modifier = Modifier.align(Alignment.BottomEnd))
+    }
+}
+
+/** The small green disc with a tick that pops on the mark when the code was right. It says nothing: the page does. */
+@Composable
+private fun GoodTick(shown: Boolean, modifier: Modifier = Modifier) {
+    val pop by animateFloatAsState(if (shown) 1f else 0f, tween(if (shown) TICK_POP_MS else 0, easing = PopEasing), label = "codeTick")
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(TICK_SIZE)
+            .graphicsLayer {
+                scaleX = pop
+                scaleY = pop
+                alpha = pop.coerceIn(0f, 1f)
+            }
+            .clip(CircleShape)
+            .background(TILE_GOOD)
+            .border(BorderStroke(2.dp, Color.White), CircleShape),
+    ) {
+        Icon(OkIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
     }
 }
 
@@ -358,7 +469,7 @@ private const val FLIP_DEPTH = 14f
 private val FLIP_EASING = CubicBezierEasing(0.3f, 1.5f, 0.5f, 1f)
 
 @Composable
-private fun CodeTile(digit: Char?, current: Boolean, face: Color, turnsGood: State<Float>, width: Dp) {
+private fun CodeTile(digit: Char?, current: Boolean, face: Color, turnsGood: State<Float>, width: Dp, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(TILE_CORNER)
     val still = rememberReducedMotion()
     // 0 = the empty face, 1 = turned over to the number. The number stays on its face while it turns back.
@@ -374,9 +485,9 @@ private fun CodeTile(digit: Char?, current: Boolean, face: Color, turnsGood: Sta
     val breath = waitingBreath(current && !back)
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
+        modifier = modifier
             .width(width)
-            .height(64.dp)
+            .height(TILE_HEIGHT)
             .graphicsLayer {
                 // Past half-way the back face is drawn, turned the rest of the way so it reads upright.
                 rotationX = (if (back) turned - 1f else turned) * HALF_TURN

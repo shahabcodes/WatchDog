@@ -56,7 +56,7 @@ private const val STOP_PIN_SCALE = 0.85f
 private const val PLAYBACK_DOT_SCALE = 0.42f
 
 /** The child's face at the replayed moment, larger than on the live map as in the prototype. */
-private const val PLAYBACK_PIN_SCALE = 1.3f
+internal const val PLAYBACK_PIN_SCALE = 1.3f
 
 /** Stroke widths of an area being drawn: its outline once closed, and the line before that. */
 private const val DRAFT_AREA_STROKE_PX = 5f

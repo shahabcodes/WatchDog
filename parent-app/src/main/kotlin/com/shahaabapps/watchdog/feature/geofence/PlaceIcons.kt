@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.geofence
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsSubway
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.shahaabapps.core.ui.text.str
@@ -34,6 +36,8 @@ object PlaceIcons {
         "airport" to Icons.Filled.LocalAirport,
         "metro" to Icons.Filled.DirectionsSubway,
         "friends" to Icons.Filled.Groups,
+        "family" to Icons.Filled.Favorite,
+        "sport" to Icons.Filled.SportsSoccer,
         "place" to Icons.Filled.Place,
     )
 
@@ -54,6 +58,8 @@ object PlaceIcons {
         "airport" to str(R.string.pb_place_airport),
         "metro" to str(R.string.pb_place_metro),
         "friends" to str(R.string.p_friends_house),
+        "family" to str(R.string.p_family),
+        "sport" to str(R.string.qg_place_sport),
         "place" to str(R.string.p_other),
     )
 

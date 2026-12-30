@@ -31,6 +31,8 @@ data class AlertItem(
     val known: Boolean,
     /** Which of the child's phones it came from ("" when the child has one phone). */
     val phone: String = "",
+    /** The id of that phone, whatever it is called: the Map opens that device's day from the row. "" when not known. */
+    val phoneId: String = "",
 )
 
 /** How far back answered asks stay in the bell. */
@@ -119,6 +121,15 @@ internal fun appOf(row: FeedRow): Pair<String, String>? = when (row) {
 }?.takeIf { (phone, pkg) -> phone.isNotBlank() && pkg.isNotBlank() }
 
 /**
+ * The phone and the moment an arrival or a leaving row is about, to replay that day on the Map from it.
+ * Null for any other row, and for a place row that does not know its phone or its time.
+ */
+internal fun placeMomentOf(row: FeedRow): Pair<String, Long>? =
+    (row as? FeedRow.Place)?.item
+        ?.takeIf { it.phoneId.isNotBlank() && it.event.timestampMillis > 0L }
+        ?.let { it.phoneId to it.event.timestampMillis }
+
+/**
  * The bell's place alerts: the newest 80 [events] (phone, event), each named after
  * its saved place in [geofences] (else the event's own name), and marked unknown
  * when it has neither. [phoneLabel] names the phone ("" for a child with one).
@@ -132,7 +143,13 @@ internal fun alertItems(
     return events.sortedByDescending { it.second.timestampMillis }.take(MAX_PLACE_ALERTS).map { (phone, e) ->
         val saved = byId[e.geofenceId]
         val name = saved?.name?.ifBlank { null } ?: e.geofenceName.ifBlank { null }
-        AlertItem(event = e, placeName = name, known = saved != null || e.geofenceName.isNotBlank(), phone = phoneLabel(phone))
+        AlertItem(
+            event = e,
+            placeName = name,
+            known = saved != null || e.geofenceName.isNotBlank(),
+            phone = phoneLabel(phone),
+            phoneId = phone,
+        )
     }
 }
 

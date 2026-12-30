@@ -50,7 +50,7 @@ fun ChangePasswordScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // A right code keeps its page a moment longer, while its tiles turn green.
+    // A right code keeps its page a moment longer, while its tiles spiral into the mark.
     val codePage = remember { CodePageMemory() }
     val farewell = codeFarewell(
         codePage,
@@ -58,7 +58,7 @@ fun ChangePasswordScreen(
         accepted = state.step == ChangePasswordStep.DONE,
     )
     if (farewell != null) {
-        CodeFarewellPage(farewell)
+        CodeFarewellPage(farewell, codePage)
         return
     }
 

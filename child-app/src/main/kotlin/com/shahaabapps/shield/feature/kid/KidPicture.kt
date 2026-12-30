@@ -107,7 +107,25 @@ object KidPicture {
 
     /** Kept beside the character, which is stored under the child's id alone. */
     private const val COLOUR_KEY = "colour:"
+
+    /**
+     * Remembers [mark] as the photo this phone showed last; true when it had shown another one
+     * before. The first photo a phone ever reads is not news: it may only have been opened late.
+     */
+    internal fun photoChanged(context: Context, childId: String, mark: Int): Boolean {
+        val key = PHOTO_KEY + childId
+        val kept = prefs(context)
+        val known = kept.contains(key)
+        val before = kept.getInt(key, 0)
+        if (!known || before != mark) kept.edit().putInt(key, mark).apply()
+        return newPhoto(known, before, mark)
+    }
+
+    private const val PHOTO_KEY = "photo:"
 }
+
+/** Whether [mark] is a photo other than the one shown last ([before], when one is [known]). */
+internal fun newPhoto(known: Boolean, before: Int, mark: Int): Boolean = known && before != mark
 
 private const val PER_ROW = 4
 

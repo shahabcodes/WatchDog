@@ -74,7 +74,9 @@ class ServerWordsTest {
         assertEquals(
             "Leo's phone isn't fully protected" to
                 "On Leo's phone, uninstall protection (device admin), app blocking (accessibility) are off. " +
-                "Open Okiddo Kids on that phone → Protection setup to turn them on.",
+                // The app names the page as Okiddo Kids calls it today (Me, then Setup); the server's own English, shown
+                // by older apps, still says "Protection setup".
+                "Open Okiddo Kids on that phone → Me → Setup to turn them on.",
             ServerWords.alert(mapOf("kind" to "notProtected", "childName" to "Leo", "guards" to "admin,accessibility")),
         )
         assertEquals(

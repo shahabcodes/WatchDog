@@ -13,8 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.tour.LocalTour
+import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
+import kotlinx.coroutines.delay
 import kotlin.math.floor
 import kotlin.math.min
 
@@ -114,6 +119,41 @@ internal fun demoWindow(frame: DemoFrame, size: Pair<Float, Float>, rtl: Boolean
 /** The end of the window the demo's finger takes hold of. */
 internal fun demoPull(size: Pair<Float, Float>, rtl: Boolean, start: Int, end: Int): Pull =
     grabAt(cellAt(demoX(0f, size.first, rtl), DEMO_DOWN * size.second, size.first, size.second, rtl), start, end).pull
+
+/** The pages whose bars show the finger by themselves once, as the phone remembers them. */
+internal const val DEMO_PAGE_BEDTIME = "bedtime"
+internal const val DEMO_PAGE_SCHOOL = "school"
+internal const val DEMO_PAGE_APP = "app"
+
+/** A page stands this long, untouched, before the finger comes by itself. */
+internal const val DEMO_WAIT_MS = 1_500L
+
+/**
+ * Whether the finger plays by itself: only the first time the page is seen ([seen] is the phone's memory of it),
+ * while its bars are on the page and nothing has been touched yet ([ready]), never with animations removed in
+ * the phone's settings ([still]) and not over a guide that is walking through the page ([guideRunning]).
+ */
+internal fun demoPlaysByItself(seen: Boolean, still: Boolean, ready: Boolean, guideRunning: Boolean): Boolean =
+    !seen && !still && ready && !guideRunning
+
+/**
+ * Plays "Show me how" by itself the first time [page] is seen on this phone: once the bars have stood there
+ * [ready] for a moment it calls [play], and remembers that it did. "Show me how" plays it again at any time.
+ */
+@Composable
+internal fun DemoOnFirstVisit(page: String, ready: Boolean, play: () -> Unit) {
+    val context = LocalContext.current
+    val still = rememberReducedMotion()
+    val guideRunning = LocalTour.current?.active == true
+    val start by rememberUpdatedState(play)
+    LaunchedEffect(page, ready, still, guideRunning) {
+        val prefs = AppGuidePrefs(context)
+        if (!demoPlaysByItself(prefs.hoursDemoSeen(page), still, ready, guideRunning)) return@LaunchedEffect
+        delay(DEMO_WAIT_MS)
+        prefs.markHoursDemoSeen(page)
+        start()
+    }
+}
 
 /**
  * Runs the demo while [playing]: gives the loops gone so far, and calls [onEnd]

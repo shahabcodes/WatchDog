@@ -64,14 +64,14 @@ internal fun HomeActionSheet(
             onDismiss = onDismiss,
             onClose = { keys, until, howLong ->
                 onDismiss()
+                // Said with Undo, which puts back what each device had before.
                 viewModel.closeApps(keys, until) { ok ->
-                    val text = when {
+                    when {
                         !ok -> str(R.string.p_that_didnt_go_through_try_again)
                         // Who, and for how long: "Leo's apps are closed for 1 hour".
                         howLong != null -> closedText(keys, kids, howLong)
                         else -> str(R.string.p_apps_are_open_again)
                     }
-                    OkToasts.show(text)
                 }
             },
             onOpenAtBedtime = { keys ->

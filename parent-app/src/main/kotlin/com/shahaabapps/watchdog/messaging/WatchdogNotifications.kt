@@ -125,6 +125,7 @@ internal object WatchdogNotifications {
         eventId: String,
         title: String,
         body: String,
+        quiet: Boolean = false,
     ) {
         ensureChannel(context)
         val intent = Intent(context, MainActivity::class.java)
@@ -145,6 +146,7 @@ internal object WatchdogNotifications {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
+            .setSilent(quiet)
             .setContentIntent(pending)
             .build()
         // One notification per child and app: a later attempt replaces it.
@@ -201,6 +203,7 @@ internal object WatchdogNotifications {
         requestId: String,
         title: String,
         body: String,
+        quiet: Boolean = false,
     ) {
         ensureRequestChannel(context)
         val intent = Intent(context, MainActivity::class.java)
@@ -222,6 +225,7 @@ internal object WatchdogNotifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSilent(quiet)
             .setContentIntent(pending)
             .addExtras(askExtras(childId, appPackage))
             .build()
@@ -268,6 +272,7 @@ internal object WatchdogNotifications {
         title: String,
         body: String,
         appPackage: String? = null,
+        quiet: Boolean = false,
     ) {
         ensureRequestChannel(context)
         val notification = NotificationCompat.Builder(context, REQUEST_CHANNEL_ID)
@@ -277,6 +282,7 @@ internal object WatchdogNotifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSilent(quiet)
             .setContentIntent(requestIntent(context, childId, requestId, ACTION_VIEW))
             .addAction(0, str(R.string.p_approve), requestIntent(context, childId, requestId, ACTION_APPROVE))
             .addAction(0, str(R.string.p_not_now), requestIntent(context, childId, requestId, ACTION_REJECT))
@@ -316,7 +322,11 @@ internal object WatchdogNotifications {
         SafeNotify.show(context, ("help:$childId").hashCode(), notification)
     }
 
-    fun showNotification(context: Context, title: String, body: String) {
+    /**
+     * [quiet]: the app is on screen and says this in its own banner ([InAppNotices]), so this one
+     * goes to the shade with no sound and no banner of its own. Never asked of [showHelp].
+     */
+    fun showNotification(context: Context, title: String, body: String, quiet: Boolean = false) {
         ensureChannel(context)
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -333,6 +343,7 @@ internal object WatchdogNotifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSilent(quiet)
             .setContentIntent(pending)
             .build()
         SafeNotify.show(context, title.hashCode(), notification)

@@ -102,13 +102,13 @@ fun MfaScreen(
     }
     BackHandler(enabled = !leaves, onBack = back)
 
-    // A right code keeps its page a moment longer, while its tiles turn green.
+    // A right code keeps its page a moment longer, while its tiles spiral into the mark.
     val codePage = remember { CodePageMemory() }
     val onCodePage = (state.step == MfaStep.ENROLL && typingCode) || (state.step == MfaStep.REAUTH_CODE && !state.useBackupCode)
     val codeTaken = state.error == null && (state.step == MfaStep.CODES || (state.step == MfaStep.OVERVIEW && state.info != null))
     val farewell = codeFarewell(codePage, showing = onCodePage, accepted = codeTaken)
     if (farewell != null) {
-        CodeFarewellPage(farewell)
+        CodeFarewellPage(farewell, codePage)
         return
     }
 

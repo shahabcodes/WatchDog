@@ -62,7 +62,7 @@ def child_block(ctx: Context) -> None:
     pkg, label = target_app(ctx)
     before = delete_new_docs(ctx, ctx.paths.child_locks)
     dev = open_add_restriction(ctx)
-    dev.tap(Sel(text="Block an app"))
+    dev.tap(Sel(text="Close an app"))
     dev.tap(Sel(text="Search apps"))
     dev.type_text(label)
     dev.tap(Sel(text=pkg), timeout=20)  # each picker row shows the package under the label
@@ -169,7 +169,7 @@ def child_focus(ctx: Context) -> None:
     """Child adds a School focus time -> QUIET_TIME doc -> listed for the parent -> removed."""
     before = delete_new_docs(ctx, ctx.paths.child_locks)
     dev = open_add_restriction(ctx)
-    dev.tap(dev.scroll_to(Sel(text="Add a focus time")))  # under "Focus times", below the app rows
+    dev.tap(dev.scroll_to(Sel(text="Quiet time")))  # under "Rest times", below the app rows
     dev.tap(Sel(text="School"))
     dev.tap(dev.scroll_to(Sel(text="Continue")))
     dev.wait_for(Sel(text="School?"))
@@ -184,7 +184,7 @@ def child_set_hours(ctx: Context) -> None:
     pkg, label = target_app(ctx)
     before = delete_new_docs(ctx, ctx.paths.child_locks)
     dev = open_add_restriction(ctx)
-    dev.tap(dev.scroll_to(Sel(text="Block an app at set hours")))
+    dev.tap(dev.scroll_to(Sel(text="Close an app at set hours")))
     dev.tap(Sel(text="Search apps"))
     dev.type_text(label)
     dev.tap(Sel(text=pkg), timeout=20)

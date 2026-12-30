@@ -49,6 +49,8 @@ import com.shahaabapps.watchdog.util.MapStyleViewModel
 import com.shahaabapps.watchdog.util.OpenFreeMap
 import com.shahaabapps.watchdog.util.rememberOpenFreeMapController
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
 
 // The Map tab: the live map with saved places, adding places, and the Today
 // replay. Its parts live beside it: MapControls (headline, chips and the rail),
@@ -153,6 +155,11 @@ fun GeofenceScreen(
     val travelState by travelVm.uiState.collectAsStateWithLifecycle()
     // Default to Live (current location), zoomed in; Today is a tap away, and "Replay" elsewhere opens straight on it.
     var historyMode by remember { mutableStateOf(MapDayAsk.take(viewModel.childId)) }
+    // A place row asked for its own minute: that day is shown, and the replay stands there once the day has loaded.
+    var askedMoment by remember { mutableStateOf(if (historyMode) MapDayAsk.takeMoment() else null) }
+    LaunchedEffect(Unit) {
+        askedMoment?.let { travelVm.setDate(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate()) }
+    }
     // The phone's Back leaves the day's replay for the live map, as the "Live" chip does, before it leaves the Map.
     BackHandler(enabled = historyMode) { historyMode = false }
     // Adding a place was started from the Places page: leaving it unsaved goes back there, not to the map under it.
@@ -187,6 +194,16 @@ fun GeofenceScreen(
     val playback = rememberDayPlayback(historyMode, travelState.date, trail.size, rangeMs)
     val progress = playback.progress
     FrameDayWithoutFix(controller, historyMode, trail, childLocation)
+    // The replay moved by hand (the strip, its face, the pin on the map): it stops playing and stands where it was put.
+    val scrub: (Float) -> Unit = { playback.playing = false; scope.launch { progress.snapTo(it) } }
+    LaunchedEffect(askedMoment, startMs, rangeMs) {
+        val at = askedMoment
+        if (at != null && rangeMs > 0L && at in startMs..(startMs + rangeMs)) {
+            playback.playing = false
+            progress.snapTo(stopProgress(at, startMs, rangeMs))
+            askedMoment = null
+        }
+    }
 
     // Chronological numbering for the day's stops (map markers ↔ timeline list).
     val stopNumbers = remember(travelState.stops) { numberStops(travelState.stops) }
@@ -272,6 +289,16 @@ fun GeofenceScreen(
                 }
             },
         )
+
+        // The day's pin, taken hold of on the map itself and dragged along the day's path.
+        if (historyMode && trail.isNotEmpty() && rangeMs > 0L) {
+            PlaybackPinHandle(
+                controller,
+                trail,
+                pinPx = palette.childPx * PLAYBACK_PIN_SCALE,
+                drag = PinDrag(DaySpan(startMs, rangeMs), { progress.value }, onTake = { playback.playing = false }, onDrag = scrub),
+            )
+        }
 
         // Until the map's style and tiles are in: a "Loading map…" cover instead of a
         // blank beige screen, and a note when it can't load (offline).
@@ -375,7 +402,7 @@ fun GeofenceScreen(
                 speed = playback.speed,
                 accent = accent,
                 onPlayPause = { playback.playing = !playback.playing },
-                onScrub = { playback.playing = false; scope.launch { progress.snapTo(it) } },
+                onScrub = scrub,
                 onSpeedChange = { playback.speed = it },
                 onPickDate = { pickers.date = true },
                 onOpenStops = { showStops = true },

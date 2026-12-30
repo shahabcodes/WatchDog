@@ -7,6 +7,9 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Two-step code: when the sixth number lands the tiles lift and circle the mark while the code is checked; a right code pulls them in, a wrong one sends them back to shake and drop their numbers.
+- Menu: press, slide to a page and let go. Close apps can be undone for 10 seconds, and so can Rules changes where going back takes no protection away. A place row opens that day on the map at that minute. On the map the pin itself can be dragged along the day. A child with no limits gets "Set up in one minute". Hours play "Show me how" once. Places can be Family or Sport. A notification stays quiet while its card shows in Okiddo, except a call for help.
+- Okiddo Kids: a notice for a yes or time given, for minutes taken back, and when a parent closes the apps or opens them again; a note for a new picture; plainer words in "Make my own rule" and "All my rules"; the menu opens on press.
 - "Stop ringing" on the ringing sheet stops the device and closes its ring screen; the sheet says when the child stopped it. The card that slides down also comes for a message home, a call for help, a place reached or left and a new protection notice. On Home a pin pulses while the child is moving, and a dropped action glides into the card.
 - Okiddo Kids: when a parent says yes while a closed page is up, the page says "+30 min, Chrome is open again" for a moment before it opens the app; closed pages and tiles have the design's small motions; "Supervised by" shows each parent with a picture beside the email.
 - Hold a quick action on Home and drop it on a child: the same sheet opens, already on that child. A card slides down when an ask or a closed-app try arrives while Okiddo is open; tap it to answer.

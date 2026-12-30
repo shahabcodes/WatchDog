@@ -49,16 +49,30 @@ internal fun newlyGranted(before: List<TimeRequest>?, now: List<TimeRequest>): T
     return now.firstOrNull { it.status == RequestStatus.APPROVED && it.kind in TIME_GIVING && it.id !in was }
 }
 
+/** The minutes an ask is for: the ones asked, else the phone's own length for its kind. */
+private fun askedMinutes(r: TimeRequest): Int = when {
+    r.minutes > 0 -> r.minutes
+    r.kind == RequestKind.MORE_TIME || r.kind == RequestKind.EXTEND_BEDTIME -> DEFAULT_EXTRA_MINUTES
+    else -> DEFAULT_UNLOCK_MINUTES
+}
+
 /** How many minutes an approved ask gives, counted the way the phone applies it. */
 internal fun grantedMinutes(r: TimeRequest): Int {
     val from = if (r.respondedAtMillis > 0) r.respondedAtMillis else r.createdAtMillis
-    val asked = when {
-        r.minutes > 0 -> r.minutes
-        r.kind == RequestKind.MORE_TIME || r.kind == RequestKind.EXTEND_BEDTIME -> DEFAULT_EXTRA_MINUTES
-        else -> DEFAULT_UNLOCK_MINUTES
-    }
+    val asked = askedMinutes(r)
     if (r.grantUntilMillis <= 0L || from <= 0L) return asked
     return ((r.grantUntilMillis - from + MILLIS_PER_MINUTE / 2) / MILLIS_PER_MINUTE).toInt().coerceAtLeast(1)
+}
+
+/**
+ * When the time an approved ask gives runs out, counted the way the phone applies it; 0 when
+ * it gives no time. For telling the child only: what is open is decided elsewhere.
+ */
+internal fun grantRunsUntil(r: TimeRequest): Long {
+    if (r.status != RequestStatus.APPROVED || r.kind !in TIME_GIVING) return 0L
+    val from = if (r.respondedAtMillis > 0) r.respondedAtMillis else r.createdAtMillis
+    if (from <= 0L) return 0L
+    return if (r.grantUntilMillis > 0L) r.grantUntilMillis else from + askedMinutes(r) * MILLIS_PER_MINUTE
 }
 
 /** "Sent just now", "Sent 5 min ago": when a waiting ask went out. */

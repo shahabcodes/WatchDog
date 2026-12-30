@@ -31,6 +31,7 @@ import com.shahaabapps.core.firebase.childphoto.ChildPhotoRepository
 import com.shahaabapps.core.model.ChildAccount
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -51,9 +52,20 @@ class KidPhotoViewModel @Inject constructor(
     authRepository: AuthRepository,
     photos: ChildPhotoRepository,
 ) : ViewModel() {
+    private val _mark = MutableStateFlow<Int?>(null)
+
+    /**
+     * A number that differs when the picture does (null while there is none, or none was read yet),
+     * so a page can tell a new picture from the one it showed last. Set by the same read as [photo].
+     */
+    val mark: StateFlow<Int?> = _mark
+
     val photo: StateFlow<ImageBitmap?> =
         (authRepository.currentUserIdOrNull()?.let(photos::observe) ?: flowOf(null))
-            .map { jpeg -> jpeg?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap() }
+            .map { jpeg ->
+                jpeg?.let { _mark.value = it.contentHashCode() }
+                jpeg?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap()
+            }
             // No picture is a normal answer; a failed read just leaves the initial.
             .catch { emit(null) }
             .flowOn(Dispatchers.Default)

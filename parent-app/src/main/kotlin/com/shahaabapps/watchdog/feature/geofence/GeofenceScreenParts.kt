@@ -163,8 +163,14 @@ internal object MapDayAsk {
     @Volatile
     private var asked: String? = null
 
-    fun ask(childId: String) {
+    /** The moment the replay should stand at (a place row's own time); 0 when only today was asked for. */
+    @Volatile
+    private var moment: Long = 0L
+
+    /** Asks for the day of [childId]; with [atMillis], for the day of that moment, standing at it. */
+    fun ask(childId: String, atMillis: Long = 0L) {
         asked = childId
+        moment = atMillis
     }
 
     /** Whether the day was asked for [childId]; either way nothing stays asked. */
@@ -172,6 +178,16 @@ internal object MapDayAsk {
         val child = asked
         asked = null
         return child != null && child == childId
+    }
+
+    /**
+     * The moment asked for with the day, or null when only today was. Taken once, by the Map that [take] said
+     * yes to: its day is the one to show, and the replay stands at that minute.
+     */
+    fun takeMoment(): Long? {
+        val at = moment
+        moment = 0L
+        return at.takeIf { it > 0L }
     }
 }
 

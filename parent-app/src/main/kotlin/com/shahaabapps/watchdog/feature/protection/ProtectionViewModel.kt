@@ -8,8 +8,13 @@ import com.shahaabapps.core.firebase.protection.ProtectionRepository
 import com.shahaabapps.core.model.AlertSettings
 import com.shahaabapps.core.model.MultiWindowBlock
 import com.shahaabapps.core.model.ProtectionSettings
+import com.shahaabapps.core.ui.components.OkToasts
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.focus.SaveNote
 import com.shahaabapps.watchdog.feature.focus.tellSaved
+import com.shahaabapps.watchdog.feature.overview.alertsFor
+import com.shahaabapps.watchdog.feature.overview.protectionPutBack
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -67,7 +72,35 @@ class ProtectionViewModel @Inject constructor(
                 protectionRepository.save(childId, uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, newAppsBlocked)
             val shown = this@ProtectionViewModel.alerts.value
             val told = if (shown != null && alerts != shown) protectionRepository.saveAlerts(childId, alerts) else saved
-            tellSaved(saved is AppResult.Success && told is AppResult.Success, note)
+            tellSaved(saved is AppResult.Success && told is AppResult.Success, note)?.let { undoNote = it }
         }
+    }
+
+    /** The note last put up with Undo. Its Undo saves through this model, so it goes when the model does. */
+    private var undoNote: Long? = null
+
+    override fun onCleared() {
+        undoNote?.let(OkToasts::clear)
+    }
+
+    /**
+     * Undo of a choice that went from [before] to [after]: only what changed between the two is written back
+     * over what is saved now, and "Put back" is said once it is. The PIN and the alerts stay as they are.
+     */
+    fun putBack(before: ProtectionSettings, after: ProtectionSettings) {
+        val now = settings.value ?: return
+        val tell = alerts.value ?: return
+        val next = protectionPutBack(now, before, after)
+        val said = SaveNote(str(R.string.pw_put_back))
+        save(next.uninstallBlocked, next.blockNewApps, next.lockSettings, next.multiWindowBlock, null, tell, next.newAppsBlocked, said)
+    }
+
+    /** Undo of alert switches turned from [before] to [after]: those switches go back, the other alerts stay. */
+    fun putAlertsBack(before: AlertSettings, after: AlertSettings) {
+        val now = settings.value ?: return
+        val tell = alerts.value ?: return
+        val next = alertsFor(tell, shown = after, edited = before)
+        val said = SaveNote(str(R.string.pw_put_back))
+        save(now.uninstallBlocked, now.blockNewApps, now.lockSettings, now.multiWindowBlock, null, next, now.newAppsBlocked, said)
     }
 }

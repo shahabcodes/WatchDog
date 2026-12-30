@@ -110,6 +110,8 @@ class HomeActions(
     val openGuide: () -> Unit,
     /** The walk-through over the real screens. */
     val startTour: () -> Unit,
+    /** The Map's replay of a day, standing at one moment of it: where a place line of Today leads. */
+    val openPlace: (phoneId: String, atMillis: Long) -> Unit = { _, _ -> },
 )
 
 /**
@@ -460,10 +462,15 @@ private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: Hom
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 68.dp)
-                    // A line about an app opens that app's rule page; any other one the Inbox.
+                    // A line about an app opens that app's rule page, an arrival or a leaving the Map's replay
+                    // of the day at that minute; any other one the Inbox.
                     .clickable(role = Role.Button) {
                         val app = event.appPackage
-                        if (app.isBlank()) actions.openInbox(event.phoneId) else actions.openApp(event.phoneId, app)
+                        when {
+                            event.place -> actions.openPlace(event.phoneId, event.atMillis)
+                            app.isBlank() -> actions.openInbox(event.phoneId)
+                            else -> actions.openApp(event.phoneId, app)
+                        }
                     },
             ) {
                 ChildFace(kids.firstOrNull { it.key == event.kidKey }?.name.orEmpty(), event.kidKey, size = 38.dp)

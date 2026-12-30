@@ -386,8 +386,11 @@ fun ParentShell(
     val asksVm: PendingAsksViewModel = hiltViewModel()
     val askPhones = remember(kids) { kids.map { it.phoneIds.first() } }
     val waitingByPhone by remember(askPhones) { asksVm.counts(askPhones) }.collectAsStateWithLifecycle(emptyMap())
+    // Shared by the pill and the open menu: press the pill, slide onto an entry, let go.
+    val menuSlide = remember { MenuSlide() }
     val menu = ShellMenu(
         open = menuOpen,
+        slide = menuSlide,
         waiting = waitingByPhone,
         toggle = { menuOpen = !menuOpen },
         find = { navController.navigate(FIND_ROUTE) { launchSingleTop = true } },

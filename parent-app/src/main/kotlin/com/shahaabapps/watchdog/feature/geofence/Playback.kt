@@ -8,6 +8,8 @@ import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import com.shahaabapps.watchdog.util.METERS_PER_KM
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.abs
+import kotlin.math.sqrt
 
 // The Today view's playback maths (no Compose), so it can be unit tested.
 
@@ -91,6 +93,44 @@ internal fun stopProgress(arrivalMillis: Long, startMs: Long, rangeMs: Long): Fl
  */
 internal fun draggedProgress(from: Float, dragPx: Float, widthPx: Float): Float =
     if (widthPx <= 0f) from.coerceIn(0f, 1f) else (from + dragPx / widthPx).coerceIn(0f, 1f)
+
+/** A point of the day's route as the map shows it: where it is on the screen, in px, and when the child was there. */
+internal data class RoutePoint(val x: Float, val y: Float, val timeMs: Long)
+
+/** A spot on the route: how far it is from the finger, in px, and when the child was there. */
+private class RouteSpot(val distancePx: Float, val timeMs: Long)
+
+/** The spot nearest to ([x], [y]) on the straight way from [a] to [b], with its moment worked out between theirs. */
+private fun nearestOnWay(a: RoutePoint, b: RoutePoint, x: Float, y: Float): RouteSpot {
+    val wayX = b.x - a.x
+    val wayY = b.y - a.y
+    val length2 = wayX * wayX + wayY * wayY
+    val along = if (length2 <= 0f) 0f else (((x - a.x) * wayX + (y - a.y) * wayY) / length2).coerceIn(0f, 1f)
+    val gapX = x - (a.x + wayX * along)
+    val gapY = y - (a.y + wayY * along)
+    return RouteSpot(sqrt(gapX * gapX + gapY * gapY), a.timeMs + ((b.timeMs - a.timeMs) * along.toDouble()).toLong())
+}
+
+/**
+ * Where the replay stands (0..1 through [day]) after the child's pin was dragged to ([x], [y]) on
+ * the map: the moment of the point of [route] nearest to the finger, so the pin stays on the day's
+ * path however far from it the finger wanders. Where the path passes one spot more than once (a
+ * long stay, there and back along one road), of the spots within [slackPx] of the nearest the one
+ * closest in time to where the replay stood ([from]) is taken, so the pin does not leap across the
+ * day. Null when there is no path, or no day, to follow.
+ */
+internal fun routeProgress(route: List<RoutePoint>, x: Float, y: Float, from: Float, day: DaySpan, slackPx: Float): Float? {
+    if (route.isEmpty() || day.rangeMs <= 0L) return null
+    val spots = if (route.size == 1) {
+        listOf(nearestOnWay(route.first(), route.first(), x, y))
+    } else {
+        route.zipWithNext { a, b -> nearestOnWay(a, b, x, y) }
+    }
+    val reach = spots.minOf { it.distancePx } + slackPx.coerceAtLeast(0f)
+    val stood = playbackTime(day.startMs, from.coerceIn(0f, 1f), day.rangeMs)
+    val spot = spots.filter { it.distancePx <= reach }.minBy { abs(it.timeMs - stood) }
+    return stopProgress(spot.timeMs, day.startMs, day.rangeMs)
+}
 
 /** The days "Which day?" offers at a tap: today, yesterday and the two days before, newest first. */
 internal fun quickDays(today: LocalDate): List<LocalDate> = (0L until QUICK_DAYS).map { today.minusDays(it) }

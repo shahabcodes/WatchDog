@@ -112,4 +112,35 @@ class KidLookChoiceTest {
         assertEquals(0, kept.writes)
         assertNull(Kept().character("c1"))
     }
+
+    @Test fun aCharacterChosenSomewhereElseIsNews() {
+        val kept = Kept().apply { characters["c1"] = "ZAYD" }
+        val choice = KidLookChoice(Looks().repository, kept)
+        assertTrue(choice.keepStored("c1", UserProfile(id = "c1", character = "MIA")))
+        // The same again, and a colour alone, are not a new picture.
+        assertFalse(choice.keepStored("c1", UserProfile(id = "c1", character = "MIA")))
+        assertFalse(choice.keepStored("c1", UserProfile(id = "c1", character = "MIA", colour = "PINK")))
+        // A name this app does not know changes nothing, so it is not news either.
+        assertFalse(choice.keepStored("c1", UserProfile(id = "c1", character = "SOMEONE_NEW")))
+    }
+
+    @Test fun aPickMadeOnThisPhoneIsNotNewsWhenItComesBack() = runTest {
+        val kept = Kept().apply { characters["c1"] = "ZAYD" }
+        val choice = KidLookChoice(Looks().repository, kept)
+        choice.pickCharacter("c1", ChildCharacter.LINA)
+        assertFalse(choice.keepStored("c1", UserProfile(id = "c1", character = "LINA")))
+    }
+
+    @Test fun thePhonesFirstReadIsNotNews() {
+        val kept = Kept()
+        val choice = KidLookChoice(Looks().repository, kept)
+        assertFalse(choice.keepStored("c1", UserProfile(id = "c1", character = "MIA")))
+        assertEquals("MIA", kept.characters["c1"])
+    }
+
+    @Test fun aPhotoIsNewOnlyAfterAnotherWasShown() {
+        assertFalse(newPhoto(known = false, before = 0, mark = 7))
+        assertFalse(newPhoto(known = true, before = 7, mark = 7))
+        assertTrue(newPhoto(known = true, before = 7, mark = 8))
+    }
 }

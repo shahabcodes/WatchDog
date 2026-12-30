@@ -30,6 +30,13 @@ class AppGuidePrefs(context: Context) {
         if (!featureTourSeen(id)) prefs.edit().putBoolean("$KEY_FEATURE_TOUR$id", true).apply()
     }
 
+    /** "Show me how" on a page with hour bars plays by itself the first time that page is seen: whether [page] has had it. */
+    fun hoursDemoSeen(page: String): Boolean = prefs.getBoolean("$KEY_HOURS_DEMO$page", false)
+
+    fun markHoursDemoSeen(page: String) {
+        if (!hoursDemoSeen(page)) prefs.edit().putBoolean("$KEY_HOURS_DEMO$page", true).apply()
+    }
+
     fun openedChapters(): Set<String> = prefs.getStringSet(KEY_OPENED, null)?.toSet() ?: emptySet()
 
     fun markOpened(chapterId: String) {
@@ -42,5 +49,6 @@ class AppGuidePrefs(context: Context) {
         const val KEY_OPENED = "opened_chapters"
         const val KEY_WALKTHROUGH = "walkthrough_seen_v1"
         const val KEY_FEATURE_TOUR = "feature_tour_"
+        const val KEY_HOURS_DEMO = "hours_demo_"
     }
 }

@@ -38,6 +38,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +60,9 @@ import com.shahaabapps.watchdog.feature.focus.BUBBLE_SHADOW_ROOM
 import com.shahaabapps.watchdog.feature.focus.BarMotion
 import com.shahaabapps.watchdog.feature.focus.BarPart
 import com.shahaabapps.watchdog.feature.focus.BubbleFade
+import com.shahaabapps.watchdog.feature.focus.DEMO_DOWN
+import com.shahaabapps.watchdog.feature.focus.DemoFinger
+import com.shahaabapps.watchdog.feature.focus.DemoFrame
 import com.shahaabapps.watchdog.feature.focus.GRIP_UNITS
 import com.shahaabapps.watchdog.feature.focus.ROWS
 import com.shahaabapps.watchdog.feature.focus.ROW_BARS
@@ -66,10 +71,13 @@ import com.shahaabapps.watchdog.feature.focus.barLeft
 import com.shahaabapps.watchdog.feature.focus.barWidth
 import com.shahaabapps.watchdog.feature.focus.cellAt
 import com.shahaabapps.watchdog.feature.focus.dayTint
+import com.shahaabapps.watchdog.feature.focus.demoFrame
+import com.shahaabapps.watchdog.feature.focus.demoX
 import com.shahaabapps.watchdog.feature.focus.drawStandingBar
 import com.shahaabapps.watchdog.feature.focus.frameOf
 import com.shahaabapps.watchdog.feature.focus.inTrack
 import com.shahaabapps.watchdog.feature.focus.rememberBarMotion
+import com.shahaabapps.watchdog.feature.focus.rememberDemoShare
 import com.shahaabapps.watchdog.feature.focus.rememberFadingBubble
 import com.shahaabapps.watchdog.feature.focus.rowAt
 import com.shahaabapps.watchdog.feature.home.clock
@@ -136,23 +144,56 @@ internal class SlideEvents(
     val cancel: () -> Unit,
 )
 
+/** What the bars show while the demo's finger slides over them: the day such a slide would give, and the bubble's words. */
+internal class DemoSlide(val bits: BitSet, val words: String, val opens: Boolean)
+
+/**
+ * The slide "Show me how" draws over bars of [size] (width, height) showing [bits]: from where its finger came
+ * down to where it is in [frame], worked out as a real slide is. Null while the finger is not holding the bars.
+ * Nothing of it is kept: the hours being edited stay as they are.
+ */
+internal fun demoSlide(frame: DemoFrame, size: Pair<Float, Float>, bits: BitSet): DemoSlide? {
+    val (width, height) = size
+    if (!frame.holds || width <= 0f || height <= 0f) return null
+    val y = DEMO_DOWN * height
+    val first = cellAt(demoX(0f, width, false), y, width, height, false)
+    val reached = cellAt(demoX(frame.along, width, false), y, width, height, false)
+    val (after, opens) = slid(bits, first, reached)
+    return DemoSlide(after, slideSay(after, reached, opens), opens)
+}
+
 /**
  * The bars of one day, [bits] being its 1440 minutes from 6 AM. Sliding reports
  * each half hour the finger reaches; nothing is kept until it goes up. TalkBack
- * hears what the day is; exact times are set under "Custom".
+ * hears what the day is; exact times are set under "Custom". With [demo],
+ * "Show me how" is playing: a finger is drawn sliding over the bars, and
+ * nothing it shows is handed to [events].
  */
 @Composable
-internal fun HoursBars(bits: BitSet, events: SlideEvents, modifier: Modifier = Modifier) {
+internal fun HoursBars(
+    bits: BitSet,
+    events: SlideEvents,
+    modifier: Modifier = Modifier,
+    demo: Boolean = false,
+    onDemoEnd: () -> Unit = {},
+) {
     val haptics = LocalHapticFeedback.current
     val now by rememberUpdatedState(events)
     val band = remember { TrackBand() }
     var bubble by remember { mutableStateOf<SlideBubble?>(null) }
+    var area by remember { mutableStateOf(IntSize.Zero) }
+    val frame = rememberDemoShare(demo, onDemoEnd)?.let { demoFrame(it) }
+    val width = area.width.toFloat()
+    val height = area.height.toFloat()
+    // While the demo's finger holds the bars they show its slide; the real hours are not touched.
+    val shown = frame?.let { demoSlide(it, width to height, bits) }
     val said = str(R.string.ph_half_hours_from_6_am_x, hoursSay(bits))
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
             modifier = modifier
                 .fillMaxWidth()
                 .semantics { contentDescription = said }
+                .onSizeChanged { area = it }
                 .pointerInput(Unit) {
                     slideGestures(
                         band,
@@ -168,8 +209,15 @@ internal fun HoursBars(bits: BitSet, events: SlideEvents, modifier: Modifier = M
                     )
                 },
         ) {
-            BarRows(bits, band)
+            BarRows(shown?.bits ?: bits, band)
             rememberFadingBubble(bubble)?.let { SlideBubbleBox(it.value, Modifier.matchParentSize(), it.alpha) }
+            if (frame != null) {
+                if (shown != null && bubble == null) {
+                    val over = SlideBubble(demoX(frame.along, width, false), rowAt(DEMO_DOWN * height, height), shown.words, !shown.opens)
+                    SlideBubbleBox(over, Modifier.matchParentSize())
+                }
+                DemoFinger(frame, false, trackMiddle = { (band.top + band.bottom) / 2 }, modifier = Modifier.matchParentSize())
+            }
         }
     }
 }

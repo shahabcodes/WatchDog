@@ -13,7 +13,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,20 +46,34 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -89,14 +106,127 @@ internal class MenuEntry(
     val open: () -> Unit,
 )
 
+/** The key of "Find anything" among the things a sliding finger can land on; the entries go by their place in the list. */
+internal const val SLIDE_FIND = -1
+
+/**
+ * What the pill and the open menu share while a finger that pressed the pill slides up over the menu: where
+ * each entry is on the screen, which one the finger is on ([hot]), and the way to open one ([open]).
+ */
+@Stable
+internal class MenuSlide {
+    private val places = mutableMapOf<Int, LayoutCoordinates>()
+
+    /** The entry under the sliding finger: it is drawn picked out. Null when the finger is on none. */
+    var hot by mutableStateOf<Int?>(null)
+
+    /** Opens the entry with that key; the menu sets it while it is on the page. */
+    var open: (Int) -> Unit = {}
+
+    fun place(key: Int, at: LayoutCoordinates) {
+        places[key] = at
+    }
+
+    /** Where each entry stands on the screen right now; none while the menu is closed. */
+    fun bounds(): Map<Int, Rect> = places.filterValues { it.isAttached }.mapValues { it.value.boundsInRoot() }
+}
+
+/** The entry of [bounds] that [at] is on, or null. */
+internal fun entryAt(bounds: Map<Int, Rect>, at: Offset): Int? = bounds.entries.firstOrNull { it.value.contains(at) }?.key
+
+/** What lifting the finger off does, after a press on the pill. */
+internal enum class SlideEnd { OPEN_ENTRY, CLOSE, STAY }
+
+/**
+ * A press on the pill opens the menu at once. Lifted over an entry ([onEntry]), that entry opens. Lifted where
+ * it came down, a tap: it closes a menu that was already open ([wasOpen]) and leaves one it just opened open.
+ * Slid away and lifted over nothing, the menu stays as it is.
+ */
+internal fun slideEnd(wasOpen: Boolean, moved: Boolean, onEntry: Boolean): SlideEnd = when {
+    onEntry -> SlideEnd.OPEN_ENTRY
+    wasOpen && !moved -> SlideEnd.CLOSE
+    else -> SlideEnd.STAY
+}
+
+/**
+ * The pill under a finger: the press opens the menu, the finger may slide onto an entry and lift there to open
+ * it. Everything is taken before the pill's own click hears it, so a touch never toggles twice; the click
+ * itself stays for TalkBack and a keyboard, which do not press and slide.
+ */
+@Composable
+private fun Modifier.pressAndSlide(
+    slide: MenuSlide?,
+    open: Boolean,
+    onToggle: () -> Unit,
+    interaction: MutableInteractionSource,
+): Modifier {
+    val isOpen by rememberUpdatedState(open)
+    val toggle by rememberUpdatedState(onToggle)
+    val haptics = LocalHapticFeedback.current
+    val pill = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    if (slide == null) return this
+    return this
+        .onGloballyPositioned { pill[0] = it }
+        .pointerInput(slide) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                down.consume()
+                val press = PressInteraction.Press(down.position)
+                interaction.tryEmit(press)
+                val wasOpen = isOpen
+                if (!wasOpen) toggle()
+                var moved = false
+                var lifted = false
+                var hot: Int? = null
+                try {
+                    while (!lifted) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                        change.consume()
+                        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) moved = true
+                        val at = pill[0]?.takeIf { it.isAttached }?.localToRoot(change.position)
+                        val over = at?.let { entryAt(slide.bounds(), it) }
+                        if (over != hot) {
+                            hot = over
+                            slide.hot = over
+                            if (over != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        lifted = !change.pressed
+                    }
+                } finally {
+                    slide.hot = null
+                    interaction.tryEmit(if (lifted) PressInteraction.Release(press) else PressInteraction.Cancel(press))
+                }
+                // A finger that was taken away (not lifted) chooses nothing: the menu stays as the press left it.
+                if (lifted) {
+                    when (slideEnd(wasOpen, moved, hot != null)) {
+                        SlideEnd.OPEN_ENTRY -> {
+                            toggle()
+                            hot?.let(slide.open)
+                        }
+                        SlideEnd.CLOSE -> toggle()
+                        SlideEnd.STAY -> Unit
+                    }
+                }
+            }
+        }
+}
+
 /**
  * The one way to get around: a pill at the bottom of every main page. It opens
  * the menu and, while that is open, closes it. [waiting] is how many asks wait
  * for an answer. The page fades into its own colour ([page]) behind the pill,
- * so words scrolling under it do not show right behind it.
+ * so words scrolling under it do not show right behind it. With [slide], a press
+ * opens the menu at once and the finger can slide onto an entry and let go there.
  */
 @Composable
-internal fun MenuPill(open: Boolean, waiting: Int, onToggle: () -> Unit, modifier: Modifier = Modifier, page: Color = Color.Unspecified) {
+internal fun MenuPill(
+    open: Boolean,
+    waiting: Int,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    page: Color = Color.Unspecified,
+    slide: MenuSlide? = null,
+) {
     val interaction = remember { MutableInteractionSource() }
     // Dark on a light page, light on a dark one, so it stands off both.
     val fill = MaterialTheme.colorScheme.onBackground
@@ -126,6 +256,7 @@ internal fun MenuPill(open: Boolean, waiting: Int, onToggle: () -> Unit, modifie
                     .softShadow(12.dp, CircleShape)
                     .clip(CircleShape)
                     .background(fill)
+                    .pressAndSlide(slide, open, onToggle, interaction)
                     .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onToggle)
                     .semantics {
                         stateDescription = if (open) str(R.string.p_open) else str(R.string.p_closed)
@@ -173,8 +304,14 @@ internal fun BoxScope.MenuCard(
     entries: List<MenuEntry>,
     onClose: () -> Unit,
     onFind: () -> Unit,
+    /** Shared with the pill: a finger that pressed it can slide onto an entry here and let go to open it. */
+    slide: MenuSlide? = null,
 ) {
     val still = rememberReducedMotion()
+    if (slide != null) {
+        SideEffect { slide.open = { key -> if (key == SLIDE_FIND) onFind() else entries.getOrNull(key)?.open?.invoke() } }
+    }
+    val hot = slide?.hot
     val rise = with(LocalDensity.current) { RISE.roundToPx() }
     AnimatedVisibility(open, enter = fadeIn(tween(SCRIM_MS)), exit = fadeOut(tween(SCRIM_MS))) {
         Box(
@@ -217,17 +354,32 @@ internal fun BoxScope.MenuCard(
         ) {
             // Settings is not a place in the family's day: a small button on the card's top row.
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
-                FindButton(onFind, Modifier.weight(1f))
-                entries.firstOrNull { it.color == null }?.let { SettingsButton(it) }
+                FindButton(onFind, Modifier.weight(1f).slideTarget(slide, SLIDE_FIND).hotRing(hot == SLIDE_FIND, SMALL_SHAPE))
+                entries.firstOrNull { it.color == null }?.let {
+                    val key = entries.indexOf(it)
+                    SettingsButton(it, Modifier.slideTarget(slide, key).hotRing(hot == key, SMALL_SHAPE))
+                }
             }
             entries.filter { it.color != null }.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    row.forEach { MenuTile(it, Modifier.weight(1f).fillMaxHeight()) }
+                    row.forEach {
+                        val key = entries.indexOf(it)
+                        MenuTile(it, Modifier.weight(1f).fillMaxHeight().slideTarget(slide, key), hot = hot == key)
+                    }
                 }
             }
         }
     }
 }
+
+/** Tells [slide] where this entry of the menu stands, so a sliding finger can land on it. */
+private fun Modifier.slideTarget(slide: MenuSlide?, key: Int): Modifier =
+    if (slide == null) this else onGloballyPositioned { slide.place(key, it) }
+
+/** The blue ring round the entry a sliding finger is on. */
+@Composable
+private fun Modifier.hotRing(hot: Boolean, shape: Shape): Modifier =
+    if (hot) border(BorderStroke(HOT_RING, AppTheme.colors.primary), shape) else this
 
 /** Looks like a search field; opens "Find anything". */
 @Composable
@@ -273,12 +425,12 @@ private fun SettingsButton(entry: MenuEntry, modifier: Modifier = Modifier) {
     }
 }
 
-/** A menu tile swells a little under the finger. */
+/** A menu tile swells a little under the finger, pressed or slid onto ([hot]). */
 @Composable
-private fun Modifier.pressGrow(interaction: MutableInteractionSource): Modifier {
+private fun Modifier.pressGrow(interaction: MutableInteractionSource, hot: Boolean = false): Modifier {
     val pressed by interaction.collectIsPressedAsState()
     val still = rememberReducedMotion()
-    val scale by animateFloatAsState(if (pressed && !still) TILE_PRESSED else 1f, tween(TILE_PRESS_MS), label = "tile")
+    val scale by animateFloatAsState(if ((pressed || hot) && !still) TILE_PRESSED else 1f, tween(TILE_PRESS_MS), label = "tile")
     return graphicsLayer {
         scaleX = scale
         scaleY = scale
@@ -286,7 +438,7 @@ private fun Modifier.pressGrow(interaction: MutableInteractionSource): Modifier 
 }
 
 @Composable
-private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier) {
+private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier, hot: Boolean = false) {
     val dark = AppTheme.colors.dark
     val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(24.dp)
@@ -299,10 +451,11 @@ private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .fillMaxHeight()
                 .heightIn(min = 78.dp)
-                .pressGrow(interaction)
+                .pressGrow(interaction, hot)
                 .clip(shape)
                 .background(fill)
                 .then(if (entry.current) Modifier.border(BorderStroke(2.5.dp, AppTheme.colors.primary), shape) else Modifier)
+                .hotRing(hot, shape)
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = entry.open)
                 .semantics { if (entry.current) stateDescription = str(R.string.p_you_are_here) }
                 .padding(horizontal = 13.dp, vertical = 8.dp),
@@ -357,6 +510,10 @@ private const val SMALL = 0.95f
 
 /** The menu starts this far below its place. */
 private val RISE = 18.dp
+
+/** The ring round the entry a sliding finger is on, and the shape of the two small buttons it goes round. */
+private val HOT_RING = 3.dp
+private val SMALL_SHAPE = RoundedCornerShape(17.dp)
 
 /** A pressed tile's size, and how long it takes to get there. */
 private const val TILE_PRESSED = 1.06f

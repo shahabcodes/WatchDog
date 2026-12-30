@@ -100,7 +100,11 @@ private fun KidPages(child: ChildAccount, viewModel: ProtectedViewModel) {
     // The character and colour stored with the child (their own, or a parent's choice in Okiddo): this
     // phone keeps a copy, so a closed app's page and a ring draw the same face.
     val pictureVm: KidPictureViewModel = hiltViewModel()
-    LaunchedEffect(child.childId, child.profile.character, child.profile.colour) { pictureVm.stored(child.childId, child.profile) }
+    LaunchedEffect(child.childId, child.profile.character, child.profile.colour) {
+        // A character that was not picked on this phone: say so once, in the kids' own short note.
+        if (pictureVm.stored(child.childId, child.profile)) OkToasts.show(str(R.string.kr_you_have_a_new_picture))
+    }
+    NewPhotoNote(child.childId)
 
     // Kept above Settings / Rules / Setup so closing them returns to the tab they were opened from.
     var tab by rememberSaveable { mutableStateOf(KidTab.HOME) }
@@ -257,6 +261,18 @@ private fun GiftHost(child: ChildAccount, apps: List<KidApp>) {
     val look = KidLook(child.childId, remember(gift.id, child.profile.character) { KidPicture.character(context, child) }, photo)
     val app = apps.firstOrNull { it.packageName == gift.appPackage && gift.appPackage.isNotBlank() }
     KidGift(gift, look, app, onDone = askVm::grantShown)
+}
+
+/** Says "You have a new picture" when a parent put another photo in place of the one this phone showed last. */
+@Composable
+private fun NewPhotoNote(childId: String, photoVm: KidPhotoViewModel = hiltViewModel()) {
+    val context = LocalContext.current
+    // The mark is set when a page that draws the photo reads it: nothing more is read for this.
+    val mark by photoVm.mark.collectAsStateWithLifecycle()
+    LaunchedEffect(childId, mark) {
+        val now = mark ?: return@LaunchedEffect
+        if (KidPicture.photoChanged(context, childId, now)) OkToasts.show(str(R.string.kr_you_have_a_new_picture))
+    }
 }
 
 /** How far above the bottom of the screen a short note sits, clear of the Menu button. */

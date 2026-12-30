@@ -383,7 +383,7 @@
     <string name="p_manage_children">إدارة الأطفال</string>
     <string name="p_app_guide">دليل التطبيق</string>
     <string name="p_verify_x">تأكيد %1$s</string>
-    <string name="p_scan_the_code_in_okiddo_kids">امسح الرمز في Okiddo Kids (الإعدادات ← عرض الرمز الآمن) حتى لا يقرأ ما يرسله أحد غيرك.</string>
+    <string name="p_scan_the_code_in_okiddo_kids">امسح الرمز في Okiddo Kids (أنا ← الإعدادات ← الرمز الآمن) حتى لا يقرأ ما يرسله أحد غيرك.</string>
     <string name="p_apps_pause_until_x">تتوقف التطبيقات حتى %1$s</string>
     <string name="p_just_installed_closed_until_you">ثُبّت للتو · مغلق حتى تقرر</string>
     <string name="p_just_installed_with_screenshots">ثُبّت للتو · مع لقطات شاشة مؤقتاً، لقطة كل دقيقة</string>
@@ -475,7 +475,7 @@
     <string name="p_on_their_phone_uninstall_the_fake">على هاتف الطفل: أزل تطبيق الموقع الوهمي، وأوقف «اختيار تطبيق الموقع الوهمي» من الإعدادات ← خيارات المطوّر.</string>
     <string name="p_on_their_phone_settings_system_2">على هاتف الطفل: الإعدادات ← النظام ← خيارات المطوّر، ثم أوقف «تصحيح USB» (أو أوقف خيارات المطوّر كلها).</string>
     <string name="p_protection_incomplete">الحماية غير مكتملة</string>
-    <string name="p_most_fixes_are_in_okiddo_kids_on_x">معظم الحلول في Okiddo Kids على %1$s ← أنا ← إعداد الحماية.</string>
+    <string name="p_most_fixes_are_in_okiddo_kids_on_x">معظم الحلول في Okiddo Kids على %1$s ← أنا ← الإعداد.</string>
     <string name="p_asked_x_will_get_a_notification_to">تم الطلب. سيصل إشعار إلى %1$s للسماح به.</string>
     <string name="p_show_how_to_fix_this">أرني كيف أصلح هذا</string>
     <string name="p_your_changes_to_protection_havent">لم تُحفظ تغييراتك في الحماية.</string>
@@ -557,7 +557,7 @@
     <string name="p_couldnt_upload_the_screenshot">تعذّر رفع لقطة الشاشة. تحقق من اتصال هاتف الطفل.</string>
     <string name="p_the_device_captured_the_screen_but">التقط الجهاز الشاشة لكنه لم يتمكن من تجهيزها.</string>
     <string name="p_the_device_couldnt_capture_the">لم يتمكن الجهاز من التقاط الشاشة الآن.</string>
-    <string name="p_the_screenshot_arrived_but_this">وصلت لقطة الشاشة لكن هذا الهاتف لم يتمكن من فتحها. على هاتف طفلك، افتح Okiddo Kids ← أنا ← الإعدادات ← إعادة مزامنة الأمان، ثم حاول مرة أخرى.</string>
+    <string name="p_the_screenshot_arrived_but_this">وصلت لقطة الشاشة لكن هذا الهاتف لم يتمكن من فتحها. على هاتف طفلك، افتح Okiddo Kids ← أنا ← الإعدادات ← مشاركة المفاتيح من جديد، ثم حاول مرة أخرى.</string>
     <string name="p_waking_the_device">جارٍ إيقاظ الجهاز…</string>
     <string name="p_couldnt_send_the_request_check">تعذّر إرسال الطلب. تحقق من اتصالك.</string>
     <string name="p_couldnt_reach_the_device_make_sure">تعذّر الوصول إلى الجهاز. تأكد أنه متصل وأن Okiddo Kids يعمل.</string>
@@ -1213,21 +1213,21 @@
     <string name="ps_x_okiddo_kids_was_restored">تمت استعادة Okiddo Kids لدى %1$s</string>
     <string name="ps_x_restored_x_on_reinstalled">استعاد %1$s بيانات %2$s على هاتف أُعيد تثبيت Okiddo Kids عليه.</string>
     <string name="ps_x_will_be_restored_in_x_minutes">ستتم استعادة Okiddo Kids لدى %1$s بعد %2$s دقيقة</string>
-    <string name="ps_x_is_restoring_x_cancel_it">يستعيد %1$s بيانات %2$s على هاتف أُعيد تثبيت Okiddo Kids عليه. إذا لم تتوقع ذلك، ألغِ الاستعادة من Okiddo ← إدارة الأطفال.</string>
+    <string name="ps_x_is_restoring_x_cancel_it">يستعيد %1$s بيانات %2$s على هاتف أُعيد تثبيت Okiddo Kids عليه. إذا لم تتوقع ذلك، ألغِ الاستعادة من Okiddo ← العائلة.</string>
     <string name="ps_x_was_restored_on_reinstalled">تمت استعادة بيانات %1$s على الهاتف المُعاد تثبيته.</string>
     <string name="ps_restore_of_x_cancelled">أُلغيت استعادة %1$s</string>
     <string name="ps_x_cancelled_the_restore_of_x">ألغى %1$s استعادة %2$s.</string>
     <string name="ps_x_phone_is_back">عاد هاتف %1$s للاتصال</string>
     <string name="ps_okiddo_kids_on_x_is_checking_in">عاد Okiddo Kids على هاتف %1$s إلى الاتصال.</string>
     <string name="ps_x_phone_isnt_fully_protected">هاتف %1$s غير محمي بالكامل</string>
-    <string name="ps_on_x_phone_x_is_off">متوقف على هاتف %1$s: %2$s. افتح Okiddo Kids على ذلك الهاتف ← إعداد الحماية للتشغيل.</string>
-    <string name="ps_on_x_phone_x_are_off">متوقفة على هاتف %1$s: %2$s. افتح Okiddo Kids على ذلك الهاتف ← إعداد الحماية لتشغيلها.</string>
+    <string name="ps_on_x_phone_x_is_off">متوقف على هاتف %1$s: %2$s. افتح Okiddo Kids على ذلك الهاتف ← أنا ← الإعداد للتشغيل.</string>
+    <string name="ps_on_x_phone_x_are_off">متوقفة على هاتف %1$s: %2$s. افتح Okiddo Kids على ذلك الهاتف ← أنا ← الإعداد لتشغيلها.</string>
     <string name="ps_protection_changed_on_x_phone">تغيّرت حماية Okiddo Kids على هاتف %1$s</string>
     <string name="ps_on_x_phone_x_open_okiddo">على هاتف %1$s: %2$s. افتح Okiddo للتحقق.</string>
     <string name="ps_no_contact_with_x_phone">لا اتصال بهاتف %1$s</string>
     <string name="ps_okiddo_kids_on_x_hasnt_checked_in">لم يتصل Okiddo Kids على هاتف %1$s منذ 3 ساعات. قد يكون الهاتف مغلقاً أو بلا إشارة، أو ربما أُزيل Okiddo Kids.</string>
     <string name="ps_x_phone_is_on_x_time">هاتف %1$s على توقيت %2$s</string>
-    <string name="ps_schedules_still_follow_x_time">ما زال وقت النوم وباقي الجداول على توقيت %1$s. إذا كان %2$s في سفر، افتح Okiddo ← التركيز لتحويلها إلى توقيت %3$s.</string>
+    <string name="ps_schedules_still_follow_x_time">ما زال وقت النوم وباقي الجداول على توقيت %1$s. إذا كان %2$s في سفر، افتح Okiddo ← القواعد ← المنطقة الزمنية لتحويلها إلى توقيت %3$s.</string>
     <string name="ps_new_parent_linked_to_x">تم ربط أحد الوالدين بـ %1$s</string>
     <string name="ps_x_can_now_see_x">يستطيع %1$s الآن رؤية موقع %2$s ونشاطه. إذا لم تتوقع ذلك، افتح Okiddo.</string>
     <string name="ps_request_to_remove_a_parent_from_x">طلب إزالة أحد الوالدين من %1$s</string>
@@ -1907,4 +1907,9 @@
     <string name="qd_stopped_ringing_x_x">تم إيقاف رنين %2$s الخاص بـ %1$s</string>
     <string name="qd_stopped_ringing_x">تم إيقاف الرنين عند %1$s</string>
     <string name="qd_tap_to_see_the_map">اضغط لعرض الخريطة</string>
+    <string name="qg_replay_that_moment">إعادة عرض تلك اللحظة</string>
+    <string name="qg_used_today">الاستخدام اليوم</string>
+    <string name="qg_x_has_no_time_limits_yet">لا حدود وقت لدى %1$s بعد.</string>
+    <string name="qg_set_up_in_one_minute">إعداد في دقيقة واحدة</string>
+    <string name="qg_place_sport">الرياضة</string>
 </resources>

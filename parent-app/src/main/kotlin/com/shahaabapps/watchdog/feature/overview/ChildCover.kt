@@ -81,6 +81,7 @@ import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.deviceIcon
 import com.shahaabapps.watchdog.feature.kids.inWords
+import com.shahaabapps.watchdog.feature.usage.PageNote
 import com.shahaabapps.watchdog.messaging.AskText
 
 /** What the cover of a child's page says and where it leads. */
@@ -263,7 +264,16 @@ internal class SummaryActions(
     val shorten: (app: LimitedApp) -> Unit = {},
     /** Opens the apps for one more hour at bedtime. */
     val openAtBedtime: () -> Unit = {},
+    /** Opens Quick setup for this child; null (no button) until it is known what the child has set. */
+    val quickSetup: (() -> Unit)? = null,
 )
+
+/**
+ * A child with no time limit on any app, and nothing closing the apps right now: the sheet then says what
+ * was used today and offers the first rules in one go. False until the rules have been read.
+ */
+internal fun noLimitsYet(summary: ChildSummary?, focus: FocusNow?): Boolean =
+    summary != null && focus == null && summary.apps.isEmpty()
 
 /**
  * The sheet under the cover: the time left today and the apps it is spread
@@ -283,6 +293,8 @@ internal fun ChildSummarySheet(
     grants: GrantsNow? = null,
     /** What stands first on the sheet: the child's waiting asks. */
     top: @Composable () -> Unit = {},
+    /** The screen time on this device today, for a child with no limits; null until it has been read. */
+    usedMinutes: Int? = null,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -298,7 +310,12 @@ internal fun ChildSummarySheet(
         DeviceSwitch()
         // A bedtime a parent opened for an hour is not on: the sheet says the time left again, with its tiles.
         val focus = shownFocus(summary?.focus, opened = grants?.stayUp == true)
-        TimeLeft(summary, focus, actions.openApps)
+        TimeLeft(summary, focus, usedMinutes, actions.openApps)
+        // No limits yet: say so, and offer the first rules in one go.
+        if (noLimitsYet(summary, focus)) {
+            PageNote(str(R.string.qg_x_has_no_time_limits_yet, childName), OkIcons.Clock)
+            actions.quickSetup?.let { OkButton(str(R.string.qg_set_up_in_one_minute), it) }
+        }
         val closed = focus?.kind == FocusKind.CLOSED
         // While the apps are closed the design offers one thing: opening them again.
         if (closed) OkButton(str(R.string.px_open_x_s_apps, childName), actions.closeApps)
@@ -386,10 +403,18 @@ internal fun WaitingAsks(
     }
 }
 
-/** "Time left today 1h 45m", or what closes the apps right now. */
+/**
+ * "Time left today 1h 45m", or what closes the apps right now. A child with no limits has no time left
+ * to count: "Used today 1h 20m" ([usedMinutes]; "…" until it has been read).
+ */
 @Composable
-private fun TimeLeft(summary: ChildSummary?, focus: FocusNow?, onOpenApps: () -> Unit) {
-    val label = if (focus != null) str(R.string.p_right_now) else str(R.string.p_time_left_today)
+private fun TimeLeft(summary: ChildSummary?, focus: FocusNow?, usedMinutes: Int?, onOpenApps: () -> Unit) {
+    val noLimits = noLimitsYet(summary, focus)
+    val label = when {
+        focus != null -> str(R.string.p_right_now)
+        noLimits -> str(R.string.qg_used_today)
+        else -> str(R.string.p_time_left_today)
+    }
     val big = when {
         summary == null -> "…"
         focus != null -> when (focus.kind) {
@@ -398,7 +423,7 @@ private fun TimeLeft(summary: ChildSummary?, focus: FocusNow?, onOpenApps: () ->
             FocusKind.QUIET -> str(R.string.p_quiet_time)
             FocusKind.CLOSED -> str(R.string.p_apps_are_closed)
         }
-        summary.apps.isEmpty() -> str(R.string.p_no_limits)
+        noLimits -> usedMinutes?.let(::duration) ?: "…"
         summary.leftMinutes > 0 -> duration(summary.leftMinutes)
         else -> str(R.string.p_no_time_left)
     }

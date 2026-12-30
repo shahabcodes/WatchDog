@@ -274,6 +274,11 @@ private fun NavGraphBuilder.homeRoute(
                 // That app's rule page in the child's Apps, as a closed-app alert opens it.
                 openApp = { phone, pkg -> switchTab("${Tab.SCREENTIME.route}/$phone?app=${Uri.encode(pkg)}") },
                 openInbox = { phone -> navController.navigate("alerts/$phone") { launchSingleTop = true } },
+                // A place line of Today: the Map on that day's replay, standing at that minute.
+                openPlace = { phone, at ->
+                    MapDayAsk.ask(phone, at)
+                    switchTab("${Tab.MAP.route}/$phone")
+                },
                 openSettings = { navController.navigate("settings") },
                 openGuide = { navController.navigate("guide") { launchSingleTop = true } },
                 startTour = startTour,
@@ -429,6 +434,11 @@ private fun NavGraphBuilder.inboxRoute(
                 openAsk = { phone, requestId -> navController.openAsk(phone, requestId) },
                 // That app's rule page in the child's Apps, as a closed-app alert opens it.
                 openApp = { phone, pkg -> switchTab("${Tab.SCREENTIME.route}/$phone?app=${Uri.encode(pkg)}") },
+                // An arrival or a leaving: the Map on that day's replay, standing at that minute.
+                openPlace = { phone, at ->
+                    MapDayAsk.ask(phone, at)
+                    switchTab("${Tab.MAP.route}/$phone")
+                },
             ),
         )
     }

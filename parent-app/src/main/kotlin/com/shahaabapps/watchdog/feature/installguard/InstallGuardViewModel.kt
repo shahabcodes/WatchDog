@@ -9,6 +9,9 @@ import com.shahaabapps.core.firebase.installguard.InstallGuardRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.ui.components.OkToasts
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.focus.SaveNote
 import com.shahaabapps.watchdog.feature.focus.savedNote
 import com.shahaabapps.watchdog.feature.focus.tellSaved
@@ -55,10 +58,28 @@ class InstallGuardViewModel @Inject constructor(
     private fun update(note: SaveNote? = null, transform: (InstallGuard) -> InstallGuard) {
         val current = loadedGuard.value ?: return
         val next = transform(current)
-        viewModelScope.launch { tellSaved(installGuardRepository.setGuard(childId, next) is AppResult.Success, note) }
+        viewModelScope.launch {
+            tellSaved(installGuardRepository.setGuard(childId, next) is AppResult.Success, note)?.let { undoNote = it }
+        }
     }
 
-    fun setEnabled(enabled: Boolean) = update(savedNote()) { it.copy(enabled = enabled) }
+    /** The note last put up with Undo. Its Undo saves through this model, so it goes when the model does. */
+    private var undoNote: Long? = null
+
+    override fun onCleared() {
+        undoNote?.let(OkToasts::clear)
+    }
+
+    /**
+     * Switching the guard off can be undone from its note, which switches it on again. Switching it on is not:
+     * taking that back would switch it off.
+     */
+    fun setEnabled(enabled: Boolean) {
+        val wasOn = loadedGuard.value?.enabled == true
+        val back = { update(SaveNote(str(R.string.pw_put_back))) { it.copy(enabled = true) } }
+        val undo: (() -> Unit)? = if (wasOn && !enabled) back else null
+        update(SaveNote(str(R.string.pw_saved), undo)) { it.copy(enabled = enabled) }
+    }
 
     fun setAllowlistMode(allowlist: Boolean) = update(savedNote()) { it.copy(allowlist = allowlist) }
 

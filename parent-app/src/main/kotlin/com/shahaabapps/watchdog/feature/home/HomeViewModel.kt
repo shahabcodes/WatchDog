@@ -32,9 +32,11 @@ import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.model.TrailPoint
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.alerts.AskAnswers
+import com.shahaabapps.watchdog.feature.alerts.LastPlaces
 import com.shahaabapps.watchdog.feature.kids.deviceInWords
 import com.shahaabapps.watchdog.feature.overview.DashboardMemory
 import com.shahaabapps.watchdog.feature.overview.DashboardStore
@@ -147,6 +149,8 @@ internal data class HomeEvent(
     val detail: String = "",
     /** The app the line is about, when its rule page can be opened from it; "" otherwise. */
     val appPackage: String = "",
+    /** An arrival or a leaving: the line opens the Map's replay of the day at that minute. */
+    val place: Boolean = false,
 )
 
 /**
@@ -312,6 +316,7 @@ class HomeViewModel @Inject constructor(
                             title = str(if (entered) R.string.pb_x_arrived_at_x else R.string.pb_x_left_x, kid.name, place),
                             // Two devices can be in two places: say which one this was.
                             detail = if (kid.merged) phone.label else "",
+                            place = true,
                         )
                     }
                 }.onStart { emit(emptyList()) }
@@ -336,6 +341,8 @@ class HomeViewModel @Inject constructor(
             R.string.p_a_saved_place,
         ) } else DashboardMemory.place(phone.id)?.name
         val home = if (inside != null) isHomePlace(inside.name, inside.icon) else placeName?.let { isHomePlace(it, "") } == true
+        // Kept for the "needs help" banner over the pages, which then says where they are without reading anything more.
+        LastPlaces.remember(phone.id, placeName, near, location.timestampMillis)
         return DeviceLive(phone.id, phone.label, location, fix.remembered, placeName, home, near)
     }
 
@@ -428,15 +435,33 @@ class HomeViewModel @Inject constructor(
 
     /**
      * Closes every app on every device of [keys] until [untilMillis], or opens
-     * them again with 0. [onDone] hears whether every device took it.
+     * them again with 0. [words] is what to say once it is known whether every
+     * device took it; when they did, the note offers Undo, which writes back
+     * what each device had saved before.
      */
-    fun closeApps(keys: Set<String>, untilMillis: Long, onDone: (Boolean) -> Unit) {
+    fun closeApps(keys: Set<String>, untilMillis: Long, words: (Boolean) -> String) {
         val phones = phonesOf(keys, emptySet())
         Diag.info("home", "closeApps phones=${phones.size} on=${untilMillis > 0}")
         viewModelScope.launch {
+            val was = closedBefore(focusRepository, phones)
             val results = phones.map { focusRepository.setClosed(it, untilMillis) }
-            onDone(phones.isNotEmpty() && results.all { it is AppResult.Success })
+            val ok = phones.isNotEmpty() && results.all { it is AppResult.Success }
+            val back = if (ok) closeUndo(was, untilMillis) else emptyList()
+            closeNote = tellClosed(words(ok), undoClose(back))
         }
+    }
+
+    /** Undo for a Close apps that changed [back]; null when there is nothing to put back. */
+    private fun undoClose(back: List<ClosedWas>): (() -> Unit)? {
+        if (back.isEmpty()) return null
+        return { viewModelScope.launch { putClosedBack(focusRepository, back) } }
+    }
+
+    /** The note last put up with Undo. Its Undo writes through this model, so it goes when the model does. */
+    private var closeNote: Long? = null
+
+    override fun onCleared() {
+        closeNote?.let(OkToasts::clear)
     }
 
     private class Fix(val location: ChildLocation?, val remembered: Boolean)

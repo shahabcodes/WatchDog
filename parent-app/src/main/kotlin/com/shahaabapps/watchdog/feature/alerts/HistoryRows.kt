@@ -56,7 +56,8 @@ import com.shahaabapps.watchdog.messaging.homeMessageText
  * by hairlines. Each row is about one child: their name is in its words, and with [several]
  * children it stands under the rows whose words don't say it. Rows about an app lead with it
  * and show its icon ([icons]: package to Base64 PNG), and open that app's rule page when
- * tapped ([onOpenApp], by the phone the row came from); the other rows lead nowhere.
+ * tapped ([onOpenApp], by the phone the row came from). An arrival or a leaving opens the Map's
+ * replay of that day at that minute ([onOpenPlace]); the other rows lead nowhere.
  */
 @Composable
 internal fun FeedCard(
@@ -66,6 +67,7 @@ internal fun FeedCard(
     several: Boolean,
     onOpenApp: (phoneId: String, appPackage: String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenPlace: (phoneId: String, atMillis: Long) -> Unit = { _, _ -> },
 ) {
     // Flat, as every list card of the design: white on the pale page, no edge.
     Surface(shape = RoundedCornerShape(26.dp), color = AppTheme.colors.card, modifier = modifier.fillMaxWidth()) {
@@ -77,7 +79,11 @@ internal fun FeedCard(
                 // "Leo got home", "Leo tried Chrome": the row's own child, whoever the Inbox was opened from.
                 CompositionLocalProvider(LocalAsker provides item.name.ifBlank { str(R.string.p_your_child) }) {
                     when (row) {
-                        is FeedRow.Place -> AlertRow(row.item, item.childKey)
+                        is FeedRow.Place -> AlertRow(
+                            row.item,
+                            item.childKey,
+                            placeMomentOf(row)?.let { (phone, at) -> { onOpenPlace(phone, at) } },
+                        )
                         is FeedRow.Answered -> AnsweredRow(row.request, icons[row.request.appPackage], who, open)
                         is FeedRow.Message -> MessageRow(row.message, who)
                         is FeedRow.Blocked -> BlockedRow(row.attempt, icons[row.attempt.appPackage], open)
@@ -98,7 +104,7 @@ internal fun FeedCard(
 }
 
 @Composable
-private fun AlertRow(item: AlertItem, childKey: String) {
+private fun AlertRow(item: AlertItem, childKey: String, onReplay: (() -> Unit)?) {
     val event = item.event
     val entered = event.transition == GeofenceTransition.ENTER
     FeedLine(
@@ -112,6 +118,8 @@ private fun AlertRow(item: AlertItem, childKey: String) {
         },
         detail = listOf(item.phone),
         time = timeLabel(event.timestampMillis),
+        onOpen = onReplay,
+        openLabel = str(R.string.qg_replay_that_moment),
     )
 }
 
@@ -213,7 +221,7 @@ private fun AppTile(icon: String?, label: String, status: ImageVector, highlight
 
 /**
  * One row: what leads it, a title with a quieter line under it, and the time at the end ([time]; blank: none).
- * With [onOpen] the whole row is a button that opens the app it is about.
+ * With [onOpen] the whole row is a button: it opens the app it is about, or what [openLabel] says.
  */
 @Composable
 private fun FeedLine(
@@ -222,11 +230,12 @@ private fun FeedLine(
     detail: List<String>,
     time: String = "",
     onOpen: (() -> Unit)? = null,
+    openLabel: String = str(R.string.pv_open_its_rule),
 ) {
     val tap = if (onOpen == null) {
         Modifier
     } else {
-        Modifier.clickable(onClickLabel = str(R.string.pv_open_its_rule), role = Role.Button, onClick = onOpen)
+        Modifier.clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,

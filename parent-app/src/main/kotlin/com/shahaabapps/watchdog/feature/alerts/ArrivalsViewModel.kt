@@ -270,12 +270,25 @@ class ArrivalsViewModel @Inject constructor(
                 childKey = kid?.key ?: phone,
                 name = name,
                 title = str(if (help) R.string.msg_needs_help else R.string.msg_sent_a_message, name),
-                line = if (help) str(R.string.qd_tap_to_see_the_map) else homeMessageText(message.kind),
+                line = if (help) helpLine(phone, message.createdAtMillis) else homeMessageText(message.kind),
                 phoneId = phone,
                 requestId = null,
                 opens = if (help) ArrivalOpens.MAP else ArrivalOpens.INBOX,
                 urgent = help,
             )
+        }
+
+        /**
+         * Under "Leo needs help": where they are ("At School", "Near Al Sadd St"), when Home has just
+         * read it; else "Tap to see the map". Either way a tap opens the Map on them.
+         */
+        fun helpLine(phone: String, sentMillis: Long): String {
+            val seen = LastPlaces.at(phone, sentMillis.takeIf { it > 0L } ?: System.currentTimeMillis())
+            return when {
+                seen == null -> str(R.string.qd_tap_to_see_the_map)
+                seen.saved -> str(R.string.p_at_x, seen.name)
+                else -> str(R.string.p_near_x, seen.name)
+            }
         }
 
         /** "Leo arrived at School" or "Leo left School", with when under it, opening the Map. */

@@ -315,7 +315,7 @@ def open_child_rules(ctx: Context) -> Device:
     dev = open_shield(ctx)
     child_tab(ctx, "Me")
     dev.tap(dev.scroll_to(Sel(text="All my rules")))
-    dev.wait_for(Sel(text="Rules"))
+    dev.wait_for(Sel(desc="Back"))
     return dev
 
 
@@ -329,10 +329,10 @@ def open_child_setup(ctx: Context) -> Device:
 
 
 def open_add_restriction(ctx: Context) -> Device:
-    """Rules -> "Add a restriction" (S/feature/rules/AddRestrictionScreen.kt)."""
+    """Rules -> "Make my own rule" (S/feature/rules/AddRestrictionScreen.kt)."""
     dev = open_child_rules(ctx)
-    dev.tap(dev.scroll_to(Sel(text="Add a restriction")))
-    dev.wait_for(Sel(text="Block an app"))
+    dev.tap(dev.scroll_to(Sel(text="Make my own rule")))
+    dev.wait_for(Sel(text="Close an app"))
     return dev
 
 

@@ -449,3 +449,22 @@ Seen working on the test phones: Stop ringing (ring screen opened and closed), "
 Known: the other parent's push still says the child stopped the ring when a parent did (server text). The yes says "They said yes", not who. No "Call" under a parent on Me.
 
 Still open: dragging the pin on the map itself; Message home and I need help are built but switched off in release builds (`MessageHome.LIVE`) until it is confirmed the messages rule is live; items held for approval (PIN on the settings cover, screenshots chip).
+
+### Built in the fifth round (after an audit of every features.md row)
+
+- Code tiles circle the mark while a two-step code is checked (`OkCodeRing.kt`); right code spirals in (page holds 1.1 s), wrong code flies back, shakes, drops its numbers.
+- Map: the replay pin drags on the map (`PinDrag.kt`); a place row in the Inbox or Home's Today opens that day at that minute.
+- Menu opens on press; slide and release opens a page (both apps).
+- Undo: Close apps (both ways); Rules changes only where Undo cannot take protection away.
+- A child with no limits: "Used today", "no time limits yet", "Set up in one minute". Hours demo plays once by itself; an app's hours has "Show me how". Place kinds Family and Sport.
+- Old names in parent texts fixed (Setup, Secure code, Share the keys again, Family, Rules). The server's own English still says the old names.
+- A push stays silent in the shade while its card shows in the app; help always rings. Help card says "At School" / "Near ..." when Home knows it.
+- Kids, ordinary files: notification for a yes / time given / minutes taken back; note for a new picture; plain words (36 `kx_` strings); menu on press.
+- Kids, supervised files (own commit): the rule-change notifier also tells "Apps are closed for now ... Calls still work" and "Screen time is back". Notices only.
+
+Seen working on the test phones: menu press-slide-release (parent), Close apps + Undo, both kids notices for Close apps, "Emma sent a message" card, kids rule words, pairing boxes. Not seen: the circling tiles (the local sign-in emulator cannot enrol an authenticator app), pin drag on the map, place row to minute, Rules Undo, hours demo, yes / less-time notifications, new-picture note, silent push.
+
+From the audit, not built:
+- Needs a server change: "Leo snoozed the ringing"; a push when a child makes a rule of their own; "Send Leo a reminder" for USB debugging / clock / fake location (new request key); the other parent's "stopped the ring" wording; server texts with old page names.
+- Needs a decision: telling the child when a parent takes a screenshot (today it is silent on purpose).
+- Ordinary, still open: Undo after Give time; card for a newly installed app and for a child's own rule while the app is open; "You are signed out. This phone gets no alerts" on sign-in; Undo for deleting screenshots / a picture; Terms and Privacy links (no pages exist); "No signal for 6 min" on a leg; kids quiet-time names Homework and Reading (model change).

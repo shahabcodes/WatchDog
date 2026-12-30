@@ -59,7 +59,8 @@ import kotlin.math.sign
 /**
  * An ask waiting for an answer (prototype "Inbox"): a card in the child's colour
  * with their face, what they ask for and how long ago, then Not now beside the
- * wider Approve. An ask that Approve answers in one tap can also be pulled aside.
+ * wider Approve. The top of the card opens the ask's own page ([onOptions], when there is
+ * one). An ask that Approve answers in one tap ([swipe]) can also be pulled aside.
  */
 @Composable
 internal fun RequestCard(
@@ -71,6 +72,7 @@ internal fun RequestCard(
     onOptions: (() -> Unit)?,
     onNotNow: () -> Unit,
     modifier: Modifier = Modifier,
+    swipe: Boolean = onOptions != null,
 ) {
     val asker = LocalAsker.current
     val dark = AppTheme.colors.dark
@@ -79,12 +81,12 @@ internal fun RequestCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .swipeToAnswer(request.id, enabled = onOptions != null, onApprove = onApprove, onNotNow = onNotNow)
+            .swipeToAnswer(request.id, enabled = swipe, onApprove = onApprove, onNotNow = onNotNow)
             .clip(ASK_SHAPE)
             .background(Brush.linearGradient(listOf(tint.from(dark), lerp(tint.from(dark), tint.to(dark), ASK_BLEND))))
             .padding(bottom = 13.dp),
     ) {
-        // The top of the card opens the other answers (other lengths, for good), as the prototype's opens the ask.
+        // The top of the card opens the ask's page (other lengths, until a time, for good), as the prototype's does.
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(13.dp),

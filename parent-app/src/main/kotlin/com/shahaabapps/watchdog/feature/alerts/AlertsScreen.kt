@@ -40,7 +40,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.model.TimeRequest
-import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.icons.OkIcons
@@ -53,53 +52,68 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.WhichChildRow
-import com.shahaabapps.watchdog.feature.overview.PendingAsksViewModel
 import com.shahaabapps.watchdog.feature.usage.RuleChip
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.ui.IconEmpty
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
+import com.shahaabapps.watchdog.util.MINUTE_MS
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 /** Who's asking: the child's name, or "Your child" before it's known. */
 internal val LocalAsker = compositionLocalOf { str(R.string.p_your_child) }
 
+/** An ask waiting for an answer, with the child who asks: the Inbox lists the whole family's. */
+class InboxAsk(
+    /** The ask, carrying the phone it came from. */
+    val request: TimeRequest,
+    val name: String,
+    /** Seeds the child's face and colour. */
+    val childKey: String,
+)
+
+/** Where the Inbox can lead. */
+class InboxActions(
+    /** An ask's own page, by the phone it came from. */
+    val openAsk: (phoneId: String, requestId: String) -> Unit = { _, _ -> },
+    /** An app's rule page in a child's Apps, by the phone the row came from. */
+    val openApp: (phoneId: String, appPackage: String) -> Unit = { _, _ -> },
+)
+
 @Composable
 fun AlertsScreen(
-    /** The family and the child shown, for the row that picks whose Inbox this is. */
+    /** The family and the child shown, for the row that picks whose history this is. */
     children: List<ChildChoice> = emptyList(),
     selectedChildId: String = "",
     onSelectChild: (String) -> Unit = {},
-    /** What needs a look on this child's devices now (the notices Home shows), each with the way to its fix. */
+    /** Every child's asks waiting for an answer, newest first. */
+    asks: List<InboxAsk> = emptyList(),
+    /** What needs a look on the family's devices now (the notices Home shows), each with the way to its fix. */
     notices: List<InboxNotice> = emptyList(),
+    actions: InboxActions = InboxActions(),
     viewModel: AlertsViewModel = hiltViewModel(),
 ) {
     val name by viewModel.childName.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalAsker provides name.ifBlank { str(R.string.p_your_child) }) {
-        // Asks waiting for the other children too: a dot on their face, and counted in the title.
-        val asksVm: PendingAsksViewModel = hiltViewModel()
-        val ids = children.map { it.id }
-        val waiting by remember(ids) { asksVm.counts(ids) }.collectAsStateWithLifecycle(emptyMap())
-        val elsewhere = waiting.filterKeys { it != selectedChildId }
-        AlertsScreenContent(viewModel, name, elsewhere.values.sum(), notices) {
-            WhichChildRow(children, selectedChildId, onSelectChild, waiting = elsewhere)
-        }
+        // The history is one child's: with several children, a row picks whose.
+        val whichChild: (@Composable () -> Unit)? =
+            if (children.size > 1) ({ WhichChildRow(children, selectedChildId, onSelectChild) }) else null
+        AlertsScreenContent(viewModel, asks, notices, actions, whichChild)
     }
 }
 
 @Composable
 private fun AlertsScreenContent(
     viewModel: AlertsViewModel,
-    name: String,
-    /** Asks waiting for the other children. */
-    waitingElsewhere: Int,
+    /** The family's waiting asks. */
+    requests: List<InboxAsk>,
     notices: List<InboxNotice>,
-    whichChild: @Composable () -> Unit,
+    actions: InboxActions,
+    whichChild: (@Composable () -> Unit)?,
 ) {
     val allHistory by viewModel.history.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf(InboxFilter.ALL) }
     val history = remember(allHistory, filter) { allHistory.filter(filter::shows) }
-    val requests by viewModel.pendingRequests.collectAsStateWithLifecycle()
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val icons by viewModel.appIcons.collectAsStateWithLifecycle()
     val childKey by viewModel.childKey.collectAsStateWithLifecycle()
@@ -113,22 +127,22 @@ private fun AlertsScreenContent(
 
     // "Not now" needs no confirm: it's gentle, and Undo takes it back while
     // the answer is still held (see AlertsViewModel.notNow).
-    fun notNow(req: TimeRequest) {
-        viewModel.notNow(req)
-        OkToasts.show(str(R.string.pb_told_x_not_now, name.ifBlank { str(R.string.pb_your_child) }), str(R.string.p_undo)) {
-            viewModel.undoNotNow(req.id)
+    fun notNow(ask: InboxAsk) {
+        viewModel.notNow(ask.request)
+        OkToasts.show(str(R.string.pb_told_x_not_now, ask.name.ifBlank { str(R.string.pb_your_child) }), str(R.string.p_undo)) {
+            viewModel.undoNotNow(ask.request.id)
         }
     }
 
     // One tap on Approve: what the child asked for, or half an hour.
-    fun quickApprove(req: TimeRequest) {
-        val minutes = AskText.quickApproveMinutes(req.kind, req.minutes)
-        viewModel.respond(req.id, true, System.currentTimeMillis() + minutes * 60_000L)
+    fun quickApprove(ask: InboxAsk) {
+        val minutes = AskText.quickApproveMinutes(ask.request.kind, ask.request.minutes)
+        viewModel.approve(ask.request, ask.name, System.currentTimeMillis() + minutes * MINUTE_MS)
     }
 
-    // The ask whose approve options are open (from "Other options", an Approve
-    // that changes a rule for good, or a notification's Approve button).
-    var approveReq by remember { mutableStateOf<TimeRequest?>(null) }
+    // An ask opened for more (the top of its card, "Look", or a notification's Approve)
+    // has a page of its own, where a yes that changes a rule for good is confirmed.
+    fun open(ask: InboxAsk) = actions.openAsk(ask.request.childId, ask.request.id)
     // Act on a notification's Approve / Not now straight away when arriving from
     // it, but only once, and only while the ask is still pending.
     var deepLinkHandled by rememberSaveable {
@@ -142,25 +156,18 @@ private fun AlertsScreenContent(
             "REJECT" -> false
             else -> { deepLinkHandled = true; return@LaunchedEffect }
         }
-        val target = requests.firstOrNull { it.id == id } ?: return@LaunchedEffect
-        if (approve) approveReq = target else notNow(target)
+        val target = requests.firstOrNull { it.request.id == id } ?: return@LaunchedEffect
         deepLinkHandled = true
+        if (approve) open(target) else notNow(target)
     }
 
-    approveReq?.let { req ->
-        ApproveDialogs(request = req, viewModel = viewModel, onDone = { approveReq = null })
-    }
-
-    var confirmClear by remember { mutableStateOf(false) }
-    if (confirmClear) {
-        ClearHistoryDialog(
-            name = name,
-            onConfirm = {
-                confirmClear = false
-                viewModel.clearAll()
-            },
-            onDismiss = { confirmClear = false },
-        )
+    // "Clear the list" needs no confirm: nothing is removed while its Undo is up
+    // (see AlertsViewModel.clearAll).
+    fun clear() {
+        viewModel.clearAll()
+        OkToasts.show(str(R.string.pv_cleared), str(R.string.p_undo)) {
+            if (!viewModel.undoClear()) OkToasts.show(str(R.string.pv_too_late_to_undo_the_list_is_cleared))
+        }
     }
 
     // The walk-through pages down to "Clear the list", which closes the history.
@@ -169,17 +176,17 @@ private fun AlertsScreenContent(
     // A new ask goes in above what the list already shows, so the list would keep its place
     // and leave the ask's face and sentence off the top. Bring it into view while the parent
     // is still near the top.
-    val topAsk = requests.firstOrNull()?.let { it.childId + "/" + it.id }
+    val topAsk = requests.firstOrNull()?.let { it.request.childId + "/" + it.request.id }
     LaunchedEffect(topAsk, requests.size) {
         if (topAsk != null && listState.firstVisibleItemIndex <= requests.size) listState.scrollToItem(0)
     }
     val side = Modifier.padding(horizontal = Spacing.lg)
     Box(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-            // Header: what waits for the parent, then whose Inbox this is. The Menu and
+            // Header: what waits for the parent in the whole family. The Menu and
             // the phone's Back lead away, as on the other pages the Menu opens.
             Text(
-                inboxTitle(requests.size + waitingElsewhere + notices.size, loaded),
+                inboxTitle(requests.size + notices.size, loaded),
                 style = OkType.pageTitle,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 2,
@@ -190,7 +197,6 @@ private fun AlertsScreenContent(
                     .tourTarget("alerts.title")
                     .semantics { heading() },
             )
-            Box(side.padding(bottom = Spacing.md)) { whichChild() }
 
             val nothingYet = allHistory.isEmpty() && requests.isEmpty() && notices.isEmpty()
             if (nothingYet && !loaded) {
@@ -205,24 +211,30 @@ private fun AlertsScreenContent(
                 ) {
                     // Asks show under "All" and "Asks", as the prototype's do.
                     if (filter.showsAsks) {
-                        items(requests, key = { it.childId + "/" + it.id }) { req ->
+                        items(requests, key = { it.request.childId + "/" + it.request.id }) { ask ->
+                            val req = ask.request
                             val quick = AskText.quickApproveMinutes(req.kind, req.minutes)
-                            RequestCard(
-                                modifier = side.then(if (req === requests.first()) Modifier.tourTarget("alerts.request") else Modifier),
-                                request = req,
-                                childKey = childKey,
-                                now = now,
-                                approveLabel = quickApproveLabel(quick),
-                                onApprove = { if (quick > 0) quickApprove(req) else approveReq = req },
-                                onOptions = if (quick > 0) ({ approveReq = req }) else null,
-                                onNotNow = { notNow(req) },
-                            )
+                            // Each card names and shows the child who asks.
+                            CompositionLocalProvider(LocalAsker provides ask.name.ifBlank { str(R.string.p_your_child) }) {
+                                RequestCard(
+                                    modifier = side.then(if (ask === requests.first()) Modifier.tourTarget("alerts.request") else Modifier),
+                                    request = req,
+                                    childKey = ask.childKey,
+                                    now = now,
+                                    approveLabel = quickApproveLabel(quick),
+                                    onApprove = { if (quick > 0) quickApprove(ask) else open(ask) },
+                                    onOptions = { open(ask) },
+                                    onNotNow = { notNow(ask) },
+                                    swipe = quick > 0,
+                                )
+                            }
                         }
                     }
-                    // What needs a look on the child's devices, under "All" and "Alerts".
+                    // What needs a look on the family's devices, under "All" and "Alerts".
                     if (notices.isNotEmpty() && filter.showsNotices) item(key = "notices") { NoticeCard(notices, side) }
                     // "Earlier", then the chips that pick what the history shows; they run to both edges.
                     item(key = "earlier") { EarlierHeading(side) }
+                    if (whichChild != null) item(key = "who") { Box(side) { whichChild() } }
                     item(key = "filters") {
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -246,18 +258,20 @@ private fun AlertsScreenContent(
                     parts.forEachIndexed { i, (part, rows) ->
                         item(key = "part-${part.name}") { PartLabel(part.label, side) }
                         item(key = "rows-${part.name}") {
-                            FeedCard(rows, icons, childKey, side.then(if (i == 0) Modifier.tourTarget("alerts.history") else Modifier))
+                            val target = if (i == 0) Modifier.tourTarget("alerts.history") else Modifier
+                            FeedCard(rows, icons, childKey, actions.openApp, side.then(target))
                         }
                     }
                     grouped[false]?.let { earlier ->
                         val first = grouped[true] == null
                         item { PartLabel(str(R.string.px_before_today), side) }
                         item {
-                            FeedCard(earlier, icons, childKey, side.then(if (first) Modifier.tourTarget("alerts.history") else Modifier))
+                            val target = if (first) Modifier.tourTarget("alerts.history") else Modifier
+                            FeedCard(earlier, icons, childKey, actions.openApp, side.then(target))
                         }
                     }
                     // "Clear the list" closes the history, as in the prototype.
-                    if (history.isNotEmpty()) item(key = "clear") { ClearTheList(side) { confirmClear = true } }
+                    if (history.isNotEmpty()) item(key = "clear") { ClearTheList(side) { clear() } }
                 }
             }
         }
@@ -286,7 +300,7 @@ private fun PartLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** "Clear the list", in grey words under the last card; it asks first. */
+/** "Clear the list", in grey words under the last card; a note with Undo follows. */
 @Composable
 private fun ClearTheList(modifier: Modifier = Modifier, onClear: () -> Unit) {
     Box(
@@ -300,18 +314,6 @@ private fun ClearTheList(modifier: Modifier = Modifier, onClear: () -> Unit) {
     ) {
         Text(str(R.string.px_clear_the_list), style = OkType.label.copy(fontSize = 17.sp), color = AppTheme.colors.secondaryLabel)
     }
-}
-
-/** "Clear all" wipes the history for every parent, with no way back: ask first. */
-@Composable
-private fun ClearHistoryDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    ConfirmDialog(
-        title = if (name.isBlank()) str(R.string.pb_clear_your_childs_history) else str(R.string.pb_clear_x_s_history, name),
-        message = str(R.string.p_place_alerts_answered_asks_and),
-        confirmText = str(R.string.p_clear),
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
-    )
 }
 
 /** The empty state on a card: stars, a title and a line under it. */

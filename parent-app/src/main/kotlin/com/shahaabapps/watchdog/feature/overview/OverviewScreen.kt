@@ -47,6 +47,7 @@ import com.shahaabapps.watchdog.feature.character.CharacterSheet
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
+import com.shahaabapps.watchdog.feature.geofence.MapPlacesAsk
 import com.shahaabapps.watchdog.feature.home.CloseAppsSheet
 import com.shahaabapps.watchdog.feature.home.DeviceLive
 import com.shahaabapps.watchdog.feature.home.HomeKid
@@ -245,7 +246,11 @@ fun OverviewScreen(
                                 scope.launch { listState.scrollToKey("screen") }
                             },
                             openPhone = onOpenPhone,
-                            openPlaces = onOpenMap,
+                            // The Map, on its list of saved places: where the Rules "Places" row leads too.
+                            openPlaces = {
+                                MapPlacesAsk.ask(selectedId)
+                                onOpenMap()
+                            },
                             // Bedtime is a page of its own; the old sheet only opens for the walk-through's steps.
                             openBedtime = shellNav.openBedtime,
                             openWeek = { scope.launch { listState.scrollToKey("week") } },

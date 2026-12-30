@@ -48,6 +48,7 @@ internal fun waitingAsks(kids: List<HomeKid>, live: Map<String, HomeLive>): List
 /**
  * The first ask waiting for an answer, with No and Allow, and how many more wait behind it.
  * An ask that is looked at before it is answered (an app to install) has one button, [onLook].
+ * The words of the notice open the ask's own page ([onOpen]).
  */
 @Composable
 internal fun AskCard(
@@ -58,10 +59,11 @@ internal fun AskCard(
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
     onLook: (() -> Unit)? = null,
+    onOpen: (() -> Unit)? = null,
 ) {
     Box(modifier.fillMaxWidth()) {
         val fill = if (AppTheme.colors.dark) AppTheme.colors.notice else ASK_FILL
-        Notice(fill, NOTICE_SECOND, icon = null, iconTint = Color.Unspecified, askTitle(ask), askDetail(ask, childName)) {
+        Notice(fill, NOTICE_SECOND, icon = null, iconTint = Color.Unspecified, askTitle(ask), askDetail(ask, childName), onOpen = onOpen) {
             if (onLook != null) {
                 OkSmallButton(str(R.string.py_look), onClick = onLook, filled = true)
             } else {
@@ -170,8 +172,18 @@ private fun Notice(
     title: String,
     detail: String,
     modifier: Modifier = Modifier,
+    /** What a tap on the words opens; null for words that lead nowhere. */
+    onOpen: (() -> Unit)? = null,
     buttons: @Composable RowScope.() -> Unit,
 ) {
+    val words = if (onOpen == null) {
+        Modifier
+    } else {
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClickLabel = str(R.string.p_other_options), role = Role.Button, onClick = onOpen)
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -183,7 +195,7 @@ private fun Notice(
             .padding(start = 15.dp, end = 9.dp, top = 7.dp, bottom = 7.dp),
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.padding(end = 5.dp).size(30.dp))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).then(words), verticalArrangement = Arrangement.Center) {
             Text(
                 title,
                 style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 20.sp, fontWeight = OkWeight.Title, letterSpacing = (-0.018).em),

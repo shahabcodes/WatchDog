@@ -42,6 +42,7 @@ import com.shahaabapps.watchdog.feature.character.childColoursOf
 import com.shahaabapps.watchdog.feature.childphoto.ChildPhotosViewModel
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
+import com.shahaabapps.watchdog.feature.dashboard.MergeState
 import com.shahaabapps.watchdog.feature.geofence.MapDayAsk
 import com.shahaabapps.watchdog.feature.geofence.MapPlacesAsk
 import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
@@ -53,6 +54,7 @@ import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.groupKids
 import com.shahaabapps.watchdog.feature.kids.kindOf
+import com.shahaabapps.watchdog.feature.kids.phoneLabel
 import com.shahaabapps.watchdog.feature.overview.PendingAsksViewModel
 import com.shahaabapps.watchdog.feature.quicksetup.LocalChildAge
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupAsk
@@ -90,15 +92,14 @@ fun ParentShell(
     // After signing in with a 2FA backup code, 2FA is off: prompt once to set it up again.
     var showMfaOffNotice by rememberSaveable { mutableStateOf(viewModel.consumeBackupCodeSignInNotice()) }
 
-    // Show a one-time "connected" screen after the first child is paired during
-    // onboarding (we only arrived here from the empty/first-run state).
+    // "… is connected" follows every new child: the first as soon as it links, a later one once
+    // "Whose device is this?" has been answered with "A new child".
     var justConnected by rememberSaveable { mutableStateOf(false) }
     var sawEmpty by rememberSaveable { mutableStateOf(false) }
     // "Set the first rules" on the connected screen opens that child's Rules with Quick setup, once the shell is up.
     var pendingRules by rememberSaveable { mutableStateOf<String?>(null) }
     // Only a family really read as empty counts: while it loads the list is empty too,
     // which made every later child look like the first.
-    // It is forgotten once that screen has been shown, so a second child doesn't get it.
     LaunchedEffect(children, loading) { if (!loading && children.isEmpty()) sawEmpty = true }
     // The child just linked, so "… is connected" names them, not the first child.
     var connectedChildId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -109,6 +110,11 @@ fun ParentShell(
             if (sawEmpty) justConnected = true
         }
     }
+    // The device just paired and joined to a child already here: "… has two devices now" once the join is done.
+    var joinedPhoneId by rememberSaveable { mutableStateOf<String?>(null) }
+    // "Open Leo's page" on that screen opens the new device's page, once the shell is up.
+    var pendingPage by rememberSaveable { mutableStateOf<String?>(null) }
+    val mergeState by viewModel.mergeState.collectAsStateWithLifecycle()
 
     // Ask for notification permission on first launch (Android 13+).
     val notifContext = LocalContext.current
@@ -156,9 +162,35 @@ fun ParentShell(
                         guidePrefs.markSeen()
                         guidePrefs.markWalkthroughSeen()
                         justConnected = false; sawEmpty = false
-                        sawEmpty = false
                         viewModel.clearLinkState()
                     },
+                )
+            }
+        }
+        return
+    }
+
+    // Shown once the join is done and the list has it: until then the child still reads as two.
+    val joinedKid = joinedPhoneId?.takeIf { mergeState is MergeState.Done }
+        ?.let { id -> groupKids(children).firstOrNull { it.merged && id in it.phoneIds } }
+    if (joinedKid != null) {
+        val family = remember(children) { groupKids(children) }
+        val leave: (String?) -> Unit = { page ->
+            pendingPage = page
+            joinedPhoneId = null
+            viewModel.clearMergeState()
+        }
+        LighthouseType {
+            CompositionLocalProvider(
+                LocalChildColors provides childColoursOf(family),
+                LocalChildCharacters provides childCharactersOf(family, emptyMap()),
+            ) {
+                JoinedDeviceScreen(
+                    childName = joinedKid.name,
+                    childKey = joinedKid.key,
+                    devices = joinedKid.phones.map { phoneLabel(it, joinedKid.phones) },
+                    onHome = { leave(null) },
+                    onOpenPage = { leave(joinedPhoneId) },
                 )
             }
         }
@@ -265,6 +297,11 @@ fun ParentShell(
         pendingRules = null
         QuickSetupAsk.childId = id
         switchTab("$RULES_ROUTE/$id")
+    }
+    LaunchedEffect(pendingPage) {
+        val id = pendingPage?.takeIf { wanted -> children.any { it.childId == wanted } } ?: return@LaunchedEffect
+        pendingPage = null
+        switchTab("${Tab.OVERVIEW.route}/$id")
     }
     LaunchedEffect(showMfaOffNotice) {
         val onHome = navController.currentDestination?.route?.let(::isHomeRoute) ?: true
@@ -431,7 +468,21 @@ fun ParentShell(
                                 guide = GuideActions(startWalkthrough, exitGuide, showFeatureGuide),
                             )
                         }
-                        ShellOverlays(viewModel, linkState, children, kids, selectedKid, onMap = currentTab == Tab.MAP.route)
+                        ShellOverlays(
+                            viewModel = viewModel,
+                            linkState = linkState,
+                            children = children,
+                            kids = kids,
+                            selectedKid = selectedKid,
+                            pairing = PairingEnds(
+                                onNewChild = { justConnected = true },
+                                onJoined = { joinedPhoneId = it },
+                                // A join that failed is over: the device stays a child of its own.
+                                onJoinOver = { joinedPhoneId = null },
+                                joining = joinedPhoneId != null,
+                            ),
+                            onMap = currentTab == Tab.MAP.route,
+                        )
                         if (showChrome) ShellMenuCard(menu, selectedKid)
                     }
                 }

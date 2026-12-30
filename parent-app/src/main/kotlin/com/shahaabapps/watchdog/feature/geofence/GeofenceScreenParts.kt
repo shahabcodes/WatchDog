@@ -191,7 +191,11 @@ internal fun rememberDayPlayback(historyMode: Boolean, date: LocalDate, trailSiz
 /** Which of the Today date / From / To pickers is open. */
 @Stable
 internal class HistoryPickers {
+    /** "Which day?": the last few days at a tap. */
     var date by mutableStateOf(false)
+
+    /** The calendar, for a day further back. */
+    var calendar by mutableStateOf(false)
     var from by mutableStateOf(false)
     var to by mutableStateOf(false)
 }
@@ -207,10 +211,18 @@ internal fun HistoryPickerDialogs(
     onPickRange: (from: Int, to: Int) -> Unit,
 ) {
     if (pickers.date) {
+        DaySheet(
+            date = date,
+            onPick = { onPickDate(it); pickers.date = false },
+            onAnother = { pickers.date = false; pickers.calendar = true },
+            onDismiss = { pickers.date = false },
+        )
+    }
+    if (pickers.calendar) {
         DayPickerDialog(
             date = date,
             onPick = { onPickDate(it) },
-            onDismiss = { pickers.date = false },
+            onDismiss = { pickers.calendar = false },
         )
     }
     if (pickers.from) {
@@ -263,24 +275,15 @@ internal fun EditPlacePage(
     geofence: Geofence,
     mapStyle: MapStyle,
     onBack: () -> Unit,
-    /** Deleting was confirmed, with the place's id. */
-    onDelete: (String) -> Unit,
+    /** "Delete" was tapped: the place goes at once, and a note offers Undo. */
+    onDelete: (Geofence) -> Unit,
     onSave: (name: String, radius: Float, icon: String, trigger: GeofenceTrigger, active: Boolean) -> Unit,
 ) {
-    // "Delete" asks first.
-    var confirmDelete by remember { mutableStateOf(false) }
     MapPage(geofence.name.ifBlank { str(R.string.p_new_place) }, onBack) {
-        if (confirmDelete) {
-            DeletePlaceConfirm(
-                geofence,
-                onConfirm = { confirmDelete = false; onDelete(geofence.id) },
-                onDismiss = { confirmDelete = false },
-            )
-        }
         EditGeofenceEditor(
             geofence = geofence,
             mapStyle = mapStyle,
-            onDelete = { confirmDelete = true },
+            onDelete = { onDelete(geofence) },
             onSave = onSave,
         )
     }

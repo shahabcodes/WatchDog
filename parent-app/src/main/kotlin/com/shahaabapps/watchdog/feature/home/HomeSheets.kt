@@ -86,7 +86,10 @@ private fun only(chosen: Set<String>, kids: List<HomeKid>): HomeKid? = kids.sing
 /**
  * Ring: who, which device when that child has several, a message, and one button
  * that says what it will do ("Ring Leo's phone"). One child is rung at a time.
- * With one child the "who" step is skipped.
+ * With one child the "who" step is skipped. A child with several devices starts on
+ * their phone. Once it rings the sheet stays open and says so ("Ringing Leo's phone"),
+ * with the ready messages to send after it and "Done"; a caller that closes the sheet
+ * in [onRing] never shows that.
  */
 @Composable
 internal fun RingSheet(
@@ -96,15 +99,29 @@ internal fun RingSheet(
     first: String? = null,
 ) {
     var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(firstKey(kids, first))) }
-    var device by rememberSaveable { mutableStateOf(ALL_DEVICES) }
+    var device by rememberSaveable { mutableStateOf(firstDevice(only(chosen, kids))) }
     var message by rememberSaveable { mutableStateOf("") }
+    var ringing by rememberSaveable { mutableStateOf(false) }
     val kid = only(chosen, kids)
     val phone = kid?.phones?.firstOrNull { it.id == device }
     val devices = kids.any { it.merged || onlyTablet(it) != null }
+    val inWords = phone?.inWords ?: onlyTablet(kid)
+    if (ringing) {
+        RingingSheet(
+            title = ringingLabel(whoLabel(chosen, kids), inWords, merged = kid?.merged == true),
+            sent = message,
+            onDismiss = onDismiss,
+            onMessage = { text ->
+                message = text
+                onRing(chosen, text, setOfNotNull(phone?.id))
+            },
+        )
+        return
+    }
     OkSheet(str(if (devices) R.string.p_ring_a_device else R.string.py_ring_a_phone), onDismiss) {
         val gap = sheetGap(kids.size)
         if (kids.size > 1) {
-            WhoRow(kids, chosen, everyone = false) { chosen = it; device = ALL_DEVICES }
+            WhoRow(kids, chosen, everyone = false) { chosen = it; device = firstDevice(only(it, kids)) }
             Spacer(Modifier.height(gap))
         }
         if (kid != null && kid.merged) {
@@ -129,10 +146,44 @@ internal fun RingSheet(
         CupertinoTextField(value = message, onValueChange = { message = it }, placeholder = str(R.string.p_or_write_your_own))
         Spacer(Modifier.height(gap))
         OkButton(
-            ringLabel(whoLabel(chosen, kids), phone?.inWords ?: onlyTablet(kid), merged = kid?.merged == true),
+            ringLabel(whoLabel(chosen, kids), inWords, merged = kid?.merged == true),
             icon = OkIcons.Bell,
-            onClick = { onRing(chosen, message.trim(), setOfNotNull(phone?.id)) },
+            onClick = {
+                message = message.trim()
+                ringing = true
+                onRing(chosen, message, setOfNotNull(phone?.id))
+            },
         )
+    }
+}
+
+/**
+ * The Ring sheet once it rings: what is ringing, how it is stopped on the device, the ready
+ * messages (each rings again with that message, [onMessage]) and "Done". [sent] is the
+ * message that went with the last ring ("" for none). There is no way to stop it from here.
+ */
+@Composable
+private fun RingingSheet(title: String, sent: String, onDismiss: () -> Unit, onMessage: (String) -> Unit) {
+    OkSheet(title, onDismiss) {
+        SheetNote(str(R.string.p_it_rings_loudly_even_on_silent), 16.dp)
+        SheetLabel(str(if (sent.isBlank()) R.string.pv_send_a_message_too else R.string.pv_message_sent), 1)
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            RING_MESSAGES.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    row.forEach { text ->
+                        // The one that was sent stays marked; tapping it again does not ring a second time.
+                        ReadyMessage(text, chosen = sent == text, modifier = Modifier.weight(1f)) { if (sent != text) onMessage(text) }
+                    }
+                }
+            }
+        }
+        // A message of the parent's own that went with the ring.
+        if (sent.isNotBlank() && sent !in RING_MESSAGES) {
+            Spacer(Modifier.height(9.dp))
+            SheetNote(str(R.string.pv_x_in_quotes, sent), 0.dp)
+        }
+        Spacer(Modifier.height(16.dp))
+        OkButton(str(R.string.p_done), onClick = onDismiss)
     }
 }
 

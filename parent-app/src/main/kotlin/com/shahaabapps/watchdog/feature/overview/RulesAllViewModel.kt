@@ -15,9 +15,13 @@ import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.MultiWindowBlock
 import com.shahaabapps.core.model.ProtectionSettings
+import com.shahaabapps.core.ui.components.OkToasts
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.focus.ChildZones
 import com.shahaabapps.watchdog.feature.focus.FocusKind
 import com.shahaabapps.watchdog.feature.focus.isLongWindow
+import com.shahaabapps.watchdog.feature.focus.switchedWords
 import com.shahaabapps.watchdog.feature.focus.windowOf
 import com.shahaabapps.watchdog.feature.focus.withWindowSwitched
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
@@ -128,8 +132,9 @@ class RulesAllViewModel @Inject constructor(
      * not saved. A [write] that answers null could not be made at all (the
      * child's settings could not be read just now, or cannot be opened on this
      * phone): nothing was written for that child, and they are named too.
+     * When it reached every child, [note] is said at the foot of the page ("Saved", when it is null).
      */
-    private fun each(write: suspend (ChildChoice) -> AppResult<Unit>?) {
+    private fun each(note: (() -> String)? = null, write: suspend (ChildChoice) -> AppResult<Unit>?) {
         val kids = watched.value
         if (kids.size < BOTH) return
         viewModelScope.launch {
@@ -139,7 +144,11 @@ class RulesAllViewModel @Inject constructor(
                 for (kid in kids) {
                     if (write(kid) is AppResult.Success) saved += kid.name else failed += kid.name
                 }
-                if (failed.isNotEmpty()) told.value = AllOutcome(saved, failed)
+                if (failed.isNotEmpty()) {
+                    told.value = AllOutcome(saved, failed)
+                } else {
+                    OkToasts.show(note?.invoke() ?: str(R.string.pw_saved))
+                }
             }
         }
     }
@@ -148,7 +157,7 @@ class RulesAllViewModel @Inject constructor(
     private suspend fun <T : Any> fresh(read: Flow<T?>): T? = withTimeoutOrNull(READ_MS) { read.catch { }.firstOrNull() }
 
     /** Bedtime or School switched for every child, each as their own page would switch it. */
-    fun switchWindow(kind: FocusKind, on: Boolean) = each { kid ->
+    fun switchWindow(kind: FocusKind, on: Boolean) = each({ switchedForAll(kind, on, watched.value.size) }) { kid ->
         fresh(focusRepository.observeSaved(kid.id))?.let { focusRepository.save(kid.id, withWindowSwitched(it, kind, on)) }
     }
 
@@ -161,7 +170,11 @@ class RulesAllViewModel @Inject constructor(
     }
 
     /** One part of Protection changed for every child; the rest of each child's settings is sent as it is saved. */
-    private fun protect(newPin: String? = null, change: (ProtectionSettings) -> ProtectionSettings) = each { kid ->
+    private fun protect(
+        newPin: String? = null,
+        note: (() -> String)? = null,
+        change: (ProtectionSettings) -> ProtectionSettings,
+    ) = each(note) { kid ->
         fresh(protectionRepository.observe(kid.id))?.let { own ->
             val next = change(own)
             protectionRepository.save(
@@ -177,7 +190,8 @@ class RulesAllViewModel @Inject constructor(
     }
 
     /** "Needs a PIN to remove" for every child. [newPin] is a PIN to set for each, or null to keep each child's own. */
-    fun setNeedsPin(on: Boolean, newPin: String? = null) = protect(newPin) { it.copy(uninstallBlocked = on) }
+    fun setNeedsPin(on: Boolean, newPin: String? = null) =
+        protect(newPin, { pinNote(on, newPin != null) }) { it.copy(uninstallBlocked = on) }
 
     /** "Lock the phone settings" for every child. */
     fun setLock(on: Boolean) = protect { it.copy(lockSettings = on) }
@@ -227,3 +241,17 @@ internal fun longAfterSwitch(children: List<AllChild>, kind: FocusKind, on: Bool
         val after = kid.focus?.let { windowOf(withWindowSwitched(it, kind, on), kind) }
         after?.takeIf { isLongWindow(it) }?.let { kid.name to it }
     }
+
+/** "Bedtime is off for both" / "School is on for everyone": what is said once the switch reached every child. */
+internal fun switchedForAll(kind: FocusKind, on: Boolean, children: Int): String = switchedWords(
+    name = str(if (kind == FocusKind.Bedtime) R.string.p_bedtime else R.string.p_school),
+    on = on,
+    who = str(if (children == BOTH) R.string.py_both_lower else R.string.pb_everyone),
+)
+
+/** What is said after "Needs a PIN to remove" is saved: as the one-child page says it. */
+private fun pinNote(on: Boolean, newPin: Boolean): String = when {
+    newPin -> str(R.string.pw_pin_saved_write_it_down)
+    !on -> str(R.string.pw_anyone_can_remove_okiddo_kids_now)
+    else -> str(R.string.pw_saved)
+}

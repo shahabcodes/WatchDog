@@ -42,6 +42,7 @@ import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.DeviceSwitch
 import com.shahaabapps.watchdog.feature.travel.TravelHistoryViewModel
+import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.MapStyle
 import com.shahaabapps.watchdog.util.MapStyleViewModel
@@ -190,6 +191,17 @@ fun GeofenceScreen(
 
     // Chronological numbering for the day's stops (map markers ↔ timeline list).
     val stopNumbers = remember(travelState.stops) { numberStops(travelState.stops) }
+    // The replay at the moment they got to a stop: from its number on the map, or its row in the day's list.
+    val toStop: (TravelStopItem) -> Unit = { item ->
+        if (rangeMs > 0L) {
+            playback.playing = false
+            scope.launch { progress.snapTo(stopProgress(item.stop.arrivalMillis, startMs, rangeMs)) }
+        }
+    }
+    // The map keeps its tap listener: a tap on a numbered stop is looked up in the day as it is now.
+    val stopAt by rememberUpdatedState<(Double, Double) -> Unit> { lat, lng ->
+        stopTapped(controller, travelState.stops, stopNumbers, lat, lng, palette.placePx)?.let(toStop)
+    }
     // Every point of the day, for the "fit day" button.
     val fitPoints = remember(trail, travelState.stops, childLocation) {
         dayFitPoints(trail, travelState.stops, childLocation?.let { it.latitude to it.longitude })
@@ -221,6 +233,8 @@ fun GeofenceScreen(
                         tapped != null && tapped != selectedNow -> selectChild(tapped)
                         else -> draft.tap(lat, lng)
                     }
+                } else {
+                    stopAt(lat, lng)
                 }
             },
             overlay = {
@@ -431,6 +445,7 @@ fun GeofenceScreen(
             geofence = editing,
             mapStyle = mapStyle,
             onBack = { editingGeofence = null },
+            // Gone at once, back on the page it was opened from; the note there offers Undo.
             onDelete = { editingGeofence = null; viewModel.deleteGeofence(it) },
             onSave = { name, radius, icon, trigger, active ->
                 viewModel.updateGeofence(editing, name, radius, icon, trigger, active)
@@ -454,11 +469,7 @@ fun GeofenceScreen(
                 // Back on the map at that stop, with the replay at the moment they got there.
                 showStops = false
                 runCatching { controller.animateTo(item.stop.latitude, item.stop.longitude, 17.0) }
-                if (rangeMs > 0L) {
-                    playback.playing = false
-                    val at = ((item.stop.arrivalMillis - startMs).toFloat() / rangeMs).coerceIn(0f, 1f)
-                    scope.launch { progress.snapTo(at) }
-                }
+                toStop(item)
             },
             onSaveAsPlace = { la, ln, address ->
                 // The new place's page pinned at this stop (drawn on the live map),

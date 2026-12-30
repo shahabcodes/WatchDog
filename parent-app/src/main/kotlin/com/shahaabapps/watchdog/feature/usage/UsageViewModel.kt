@@ -320,6 +320,9 @@ class UsageViewModel @Inject constructor(
         /** A new app awaiting review: the saved rule is the parent's decision. */
         clearReview: Boolean = false,
         onFailed: () -> Unit = {},
+        /** What to say once it is saved, in place of the rule in words. It comes with no Undo. */
+        note: String? = null,
+        onSaved: () -> Unit = {},
     ) {
         val rule = draft.toRule(app.packageName, app.label)
         // What was there before, so Undo can put it back.
@@ -338,7 +341,12 @@ class UsageViewModel @Inject constructor(
                 hoursAsks.value[app.packageName]?.let { requestRepository.respond(childId, it.id, true, 0L) }
             }
             if (saved is AppResult.Success) {
-                notify(ruleSavedMessage(app.label, rule, child.value?.name)) { restore(app.packageName, previous) }
+                onSaved()
+                if (note != null) {
+                    notify(note)
+                } else {
+                    notify(ruleSavedMessage(app.label, rule, child.value?.name)) { restore(app.packageName, previous) }
+                }
             } else {
                 onFailed()
                 notify(couldNotSave)
@@ -354,6 +362,22 @@ class UsageViewModel @Inject constructor(
         if (open == !row.blocked) return
         val draft = RuleDraft.of(row.rule, row.newApp, row.newAppsBlocked)
         saveRule(row.app, draft.opened(open), clearReview = row.newApp)
+    }
+
+    /**
+     * One of the four answers about a new app ("Look"): saves that rule as the parent's decision.
+     * [onDone] hears whether it saved. There is no Undo: taking the rule back would not make the
+     * app wait for a decision again, it would leave it open with no rule.
+     */
+    internal fun decide(page: RulePageState.Ready, answer: LookAnswer, onDone: (saved: Boolean) -> Unit) {
+        saveRule(
+            app = page.app,
+            draft = page.start.answered(answer),
+            clearReview = page.newApp,
+            onFailed = { onDone(false) },
+            note = lookSavedNote(page.app.label.ifBlank { page.app.packageName }, answer),
+            onSaved = { onDone(true) },
+        )
     }
 
     /** Undo: put back the rule that was there before (or none), and say so once it is. */

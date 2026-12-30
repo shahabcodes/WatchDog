@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,7 +60,18 @@ fun UsageScreen(
     val restModel: HoursRestViewModel = hiltViewModel()
     LaunchedEffect(selectedChildId) { restModel.show(selectedChildId) }
     val rest by restModel.rest.collectAsStateWithLifecycle()
-    val pageNotice = ruleNotices(viewModel)
+    // The app being looked at ("Look" on a new app): its page is the four answers, until it closes.
+    var looking by rememberSaveable { mutableStateOf<String?>(null) }
+    var deciding by remember { mutableStateOf(false) }
+    var touring by remember { mutableStateOf(false) }
+    (page as? RulePageState.Ready)?.let { ready ->
+        if (ready.reviewing && !touring && looking != ready.app.packageName) SideEffect { looking = ready.app.packageName }
+    }
+    val isLook: (RulePageState) -> Boolean = { shown ->
+        shown is RulePageState.Ready && !touring && (shown.reviewing || looking == shown.app.packageName)
+    }
+    // On the four answers there is no line at the foot: what happened is said in the app's own note.
+    val pageNotice = ruleNotices(viewModel) { viewModel.rulePageOpen && looking == null }
 
     // Opened once, as soon as it's asked for (the page itself waits for the rule to
     // load); saved, so coming back to the tab doesn't reopen it.
@@ -67,10 +79,14 @@ fun UsageScreen(
     LaunchedEffect(openApp) {
         if (openApp == null || openApp == openedApp) return@LaunchedEffect
         openedApp = openApp
+        looking = null
         viewModel.openRule(openApp)
     }
     // The walk-through opens the first app's rule page for its steps.
     TourScene("activity.rule") { open ->
+        // The walk-through points at the full page's controls, so it gets that page whatever the app.
+        touring = open
+        looking = null
         if (open) state.rows.firstOrNull()?.let { viewModel.openRule(it.app.packageName) } else viewModel.closeRule()
     }
     val listState = rememberListKeptAtTop(state)
@@ -104,6 +120,7 @@ fun UsageScreen(
                         onOpenApp = { packageName ->
                             // The search box goes with the list: let go of it (and its keyboard) first.
                             focusManager.clearFocus()
+                            looking = null
                             viewModel.openRule(packageName)
                         },
                         onOpenWatched = { onOpenWatched(null) },
@@ -118,6 +135,23 @@ fun UsageScreen(
                 // already saved, so there is nothing to lose (or to ask about).
                 BackHandler { viewModel.closeRule() }
                 val packageName = (current as? RulePageState.Ready)?.app?.packageName
+                if (current is RulePageState.Ready && isLook(current)) {
+                    NewAppLook(
+                        page = current,
+                        childName = child?.name ?: str(R.string.p_your_child),
+                        busy = deciding,
+                        onBack = viewModel::closeRule,
+                        onAnswer = { answer ->
+                            deciding = true
+                            viewModel.decide(current, answer) { saved ->
+                                deciding = false
+                                // Saved: back to the list, where the note says so. Not saved: the page stays, to try again.
+                                if (saved) viewModel.closeRule()
+                            }
+                        },
+                    )
+                    return@AnimatedContent
+                }
                 RulePage(
                     page = current,
                     child = RulePageChild(
@@ -166,13 +200,13 @@ fun UsageScreen(
  * Either stays ten seconds while it offers Undo, and Undo answers "Put back".
  */
 @Composable
-private fun ruleNotices(viewModel: UsageViewModel): MutableState<RuleNotice?> {
+private fun ruleNotices(viewModel: UsageViewModel, onPage: () -> Boolean): MutableState<RuleNotice?> {
     val pageNotice = remember { mutableStateOf<RuleNotice?>(null) }
     var undoNote by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(viewModel) {
         // The latest change replaces whatever is still showing.
         viewModel.notices.collectLatest { notice ->
-            if (viewModel.rulePageOpen) {
+            if (onPage()) {
                 pageNotice.value = notice
                 try {
                     delay(if (notice.undo != null) PAGE_UNDO_MS else PAGE_NOTICE_MS)

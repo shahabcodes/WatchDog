@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,7 +18,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
+import com.shahaabapps.core.ui.components.RisingPage
+import com.shahaabapps.core.ui.components.rise
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -49,24 +57,93 @@ import com.shahaabapps.watchdog.ui.Anim
 import com.shahaabapps.watchdog.ui.LottieAnim
 
 /**
- * "Leo is connected": shown once, right after the first child is paired. The
+ * "Leo is connected": shown right after a child is paired, the first and every later one. The
  * child stands on their own colour; the sheet says what comes next.
  * [childKey] picks the colour and the picture; without it the first child's are used.
- * The design has two buttons here, so the tour is not offered (it stays on Home's "?"):
- * [onTour] is no longer used and goes once the shell stops passing it.
+ * The design has two buttons here, so the tour is not offered (it stays on Home's "?").
  */
-@Suppress("UNUSED_PARAMETER")
 @Composable
 internal fun ConnectedChildScreen(
     childName: String?,
     onRules: () -> Unit,
     onContinue: () -> Unit,
-    onTour: () -> Unit = {},
     childKey: String? = null,
+) {
+    val name = childName?.ifBlank { null }
+    ChildArrivedPage(
+        childKey = childKey,
+        title = name?.let { str(R.string.pc_x_is_connected, it) } ?: str(R.string.pc_your_child_is_connected),
+        body = name?.let { str(R.string.px_finish_the_setup_on_xs_phone, it) } ?: str(R.string.px_finish_the_setup_on_their_phone),
+        primary = str(R.string.pq_set_the_first_rules),
+        onPrimary = onRules,
+        secondary = str(R.string.pq_later_go_home),
+        onSecondary = onContinue,
+    )
+}
+
+/**
+ * "Leo has two devices now": shown after a newly paired device was joined to a child already here.
+ * [devices] are the names of the child's devices, shown as small labels.
+ */
+@Composable
+internal fun JoinedDeviceScreen(childName: String, childKey: String?, devices: List<String>, onHome: () -> Unit, onOpenPage: () -> Unit) {
+    val two = devices.size <= 2
+    ChildArrivedPage(
+        childKey = childKey,
+        title = if (two) {
+            str(R.string.pu_x_has_two_devices_now, childName)
+        } else {
+            str(R.string.pu_x_has_x_devices_now, childName, devices.size.toString())
+        },
+        body = str(if (two) R.string.pu_the_same_rules_work_on_both else R.string.pu_the_same_rules_work_on_every_device),
+        primary = str(R.string.pu_go_home),
+        onPrimary = onHome,
+        secondary = str(R.string.p_open_x_s_page, childName),
+        onSecondary = onOpenPage,
+    ) {
+        if (devices.isNotEmpty()) DeviceLabels(devices)
+    }
+}
+
+/** The child's devices by name, side by side under the words. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DeviceLabels(devices: List<String>) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        devices.forEach { device ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.clip(CircleShape).background(AppTheme.colors.soft).padding(horizontal = 14.dp, vertical = 9.dp),
+            ) {
+                Icon(OkIcons.Phones, contentDescription = null, tint = AppTheme.colors.primary, modifier = Modifier.size(18.dp))
+                Text(device, style = OkType.small, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            }
+        }
+    }
+}
+
+/**
+ * A child on their own colour over a white sheet: [title], [body], whatever [extra] adds, then the
+ * main button and a quiet second one. The sheet's lines rise in, one after the other.
+ */
+@Composable
+private fun ChildArrivedPage(
+    childKey: String?,
+    title: String,
+    body: String,
+    primary: String,
+    onPrimary: () -> Unit,
+    secondary: String,
+    onSecondary: () -> Unit,
+    extra: @Composable () -> Unit = {},
 ) {
     val key = childKey.orEmpty()
     val cover = COVERS[childColorOf(key).ordinal % COVERS.size]
-    val name = childName?.ifBlank { null }
     val sky = remember(cover) { skyBrush(cover, listOf(0f, COVER_MID_STOP, 1f)) }
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(sky)) {
         // The child is as wide as the height left over allows: between 176 and 300 dp.
@@ -100,44 +177,54 @@ internal fun ConnectedChildScreen(
                     )
                 }
             }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
-                    .background(AppTheme.colors.card)
-                    .navigationBarsPadding()
-                    .padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = 34.dp),
-            ) {
-                Text(
-                    name?.let { str(R.string.pc_x_is_connected, it) } ?: str(R.string.pc_your_child_is_connected),
-                    style = OkType.pageTitle.copy(fontSize = 31.sp, lineHeight = 35.sp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    name?.let { str(R.string.px_finish_the_setup_on_xs_phone, it) } ?: str(R.string.px_finish_the_setup_on_their_phone),
-                    style = OkType.body,
-                    color = AppTheme.colors.secondaryLabel,
-                    textAlign = TextAlign.Center,
-                )
-                CupertinoPrimaryButton(str(R.string.pq_set_the_first_rules), onClick = onRules)
-                Text(
-                    str(R.string.pq_later_go_home),
-                    style = OkType.button.copy(fontSize = 17.sp),
-                    color = AppTheme.colors.secondaryLabel,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 46.dp)
-                        .clip(Shapes.mainButton)
-                        .clickable(role = Role.Button, onClick = onContinue)
-                        .padding(vertical = 12.dp),
-                )
-            }
+            RisingPage(title) { ArrivedSheet(title, body, primary, onPrimary, secondary, onSecondary, extra) }
         }
+    }
+}
+
+@Composable
+private fun ArrivedSheet(
+    title: String,
+    body: String,
+    primary: String,
+    onPrimary: () -> Unit,
+    secondary: String,
+    onSecondary: () -> Unit,
+    extra: @Composable () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
+            .background(AppTheme.colors.card)
+            .navigationBarsPadding()
+            .padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = 34.dp),
+    ) {
+        Text(
+            title,
+            style = OkType.pageTitle.copy(fontSize = 31.sp, lineHeight = 35.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.rise().semantics { heading() },
+        )
+        Text(body, style = OkType.body, color = AppTheme.colors.secondaryLabel, textAlign = TextAlign.Center, modifier = Modifier.rise())
+        extra()
+        CupertinoPrimaryButton(primary, onClick = onPrimary, modifier = Modifier.rise())
+        Text(
+            secondary,
+            style = OkType.button.copy(fontSize = 17.sp),
+            color = AppTheme.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .rise()
+                .fillMaxWidth()
+                .heightIn(min = 46.dp)
+                .clip(Shapes.mainButton)
+                .clickable(role = Role.Button, onClick = onSecondary)
+                .padding(vertical = 12.dp),
+        )
     }
 }
 

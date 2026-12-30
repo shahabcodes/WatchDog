@@ -48,8 +48,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -57,6 +59,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.icons.OkIcons
@@ -67,6 +71,7 @@ import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
+import com.shahaabapps.watchdog.feature.dashboard.MergeState
 import com.shahaabapps.watchdog.feature.dashboard.QrImageDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -106,10 +111,15 @@ internal fun AddChildScreen(
     // Typing the code is a page of its own, behind the second button: the scan page keeps the design's two.
     var typing by rememberSaveable { mutableStateOf(false) }
     val approving = linkState is LinkState.AwaitingApproval
+    // The new device is being joined to a child already here: the page for that comes next, not another scan.
+    val mergeState by viewModel.mergeState.collectAsStateWithLifecycle()
+    val joining = mergeState is MergeState.Working || mergeState is MergeState.Done
     BackHandler(enabled = typing && !approving) { typing = false }
     // Back goes one page back: from "Approve" (which cancels the pairing) and from the typed code to the scanner.
     val back: (() -> Unit)? = when {
         approving -> ({ viewModel.clearLinkState() })
+        // Linked, and the next page hasn't opened: leaving must not keep this page on "checking" for the next visit.
+        linkState is LinkState.Success && onBack != null -> ({ viewModel.clearLinkState(); onBack() })
         typing -> ({ typing = false })
         else -> onBack
     }
@@ -117,6 +127,11 @@ internal fun AddChildScreen(
         if (approving) {
             // Code accepted; nothing is linked until the child's phone approves.
             Approving()
+            return@AddChildPage
+        }
+        if (linkState is LinkState.Linking || linkState is LinkState.Success || joining) {
+            // The code was read: nothing more to scan or type while it is checked, and until the next page opens.
+            Checking()
             return@AddChildPage
         }
         if (typing) {
@@ -267,6 +282,21 @@ private fun PageHeadline(text: String) {
         textAlign = TextAlign.Center,
         modifier = Modifier.semantics { heading() },
     )
+}
+
+/** Right after the scan, while the code is checked. */
+@Composable
+private fun ColumnScope.Checking() {
+    Spacer(Modifier.weight(1f))
+    AppLoader(size = 44.dp)
+    Text(
+        str(R.string.pu_checking_the_code),
+        style = OkType.label,
+        color = MaterialTheme.colorScheme.onBackground,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+    Spacer(Modifier.weight(1f))
 }
 
 /** The code was read: now the child's phone has to say yes. The three steps show where the pairing is. */

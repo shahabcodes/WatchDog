@@ -84,11 +84,8 @@ internal fun HomeActionSheet(
             kids = kids,
             first = first,
             onDismiss = onDismiss,
-            onRing = { keys, message, only ->
-                viewModel.ring(keys, message, only)
-                OkToasts.show(str(R.string.px_ringing_x, kids.filter { it.key in keys }.joinToString(", ") { it.name }))
-                onDismiss()
-            },
+            // The sheet stays open and says that it rings; "Done" closes it.
+            onRing = { keys, message, only -> viewModel.ring(keys, message, only) },
         )
         HomeSheet.SCREEN -> SeeScreenSheet(
             kids = kids,

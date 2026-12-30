@@ -116,6 +116,23 @@ internal fun placeTapped(
     }
 }
 
+/** The numbered stop of the day's replay a tap at [tapLat], [tapLng] landed on, if any; the one drawn last (on top) wins. */
+internal fun stopTapped(
+    controller: OpenFreeMapController,
+    stops: List<TravelStopItem>,
+    stopNumbers: Map<String, Int>,
+    tapLat: Double,
+    tapLng: Double,
+    placePx: Float,
+): TravelStopItem? {
+    val tap = controller.toScreen(tapLat, tapLng) ?: return null
+    return stops.lastOrNull { item ->
+        if (item.stop.id !in stopNumbers) return@lastOrNull false
+        val pin = controller.toScreen(item.stop.latitude, item.stop.longitude) ?: return@lastOrNull false
+        (pin - tap).getDistance() <= placePx * PLACE_TAP_REACH
+    }
+}
+
 /** Saved places: their circles or areas (faint in history mode, for context) and, live, their pins. */
 internal fun DrawScope.drawSavedPlaces(
     controller: OpenFreeMapController,

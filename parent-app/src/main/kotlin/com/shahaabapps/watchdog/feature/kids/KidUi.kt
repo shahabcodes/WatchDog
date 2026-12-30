@@ -298,9 +298,10 @@ private fun PlusMark() {
 private const val KEEP_PER_ROW = 3
 private const val NAME_MAX = 60
 
-/** Progress and outcome of a merge. */
+/** Progress and outcome of a merge. With [donePage] the outcome is a page of its own, so "done" shows nothing here. */
 @Composable
-fun MergeStateDialog(state: MergeState, onDismiss: () -> Unit) {
+fun MergeStateDialog(state: MergeState, onDismiss: () -> Unit, donePage: Boolean = false) {
+    if (donePage && state is MergeState.Done) return
     when (state) {
         MergeState.Working -> AppDialog(
             onDismiss = { },

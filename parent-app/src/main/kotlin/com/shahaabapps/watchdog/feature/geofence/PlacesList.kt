@@ -32,7 +32,6 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceEvent
 import com.shahaabapps.core.model.GeofenceTransition
 import com.shahaabapps.core.ui.components.ChildFace
-import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -197,16 +196,4 @@ private fun PlaceRow(g: Geofence, onOpen: () -> Unit) {
             modifier = Modifier.size(22.dp),
         )
     }
-}
-
-/** "Delete "School"?": asked before a place is removed, from this list and from its edit sheet. */
-@Composable
-internal fun DeletePlaceConfirm(place: Geofence, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    ConfirmDialog(
-        title = str(R.string.p_delete_x, place.name),
-        message = str(R.string.p_this_place_and_its_alerts_will_be),
-        confirmText = str(R.string.p_delete),
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
-    )
 }

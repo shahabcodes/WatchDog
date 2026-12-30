@@ -158,4 +158,23 @@ class PlaybackTest {
         assertTrue(MapDayAsk.take("leo"))
         assertFalse(MapDayAsk.take("leo"))
     }
+
+    @Test
+    fun `a stop's number takes the replay to when they got there`() {
+        assertEquals(0.25f, stopProgress(arrivalMillis = 1_250, startMs = 1_000, rangeMs = 1_000))
+        // A stop before the day's first point, or after its last, is held at the ends.
+        assertEquals(0f, stopProgress(arrivalMillis = 500, startMs = 1_000, rangeMs = 1_000))
+        assertEquals(1f, stopProgress(arrivalMillis = 9_000, startMs = 1_000, rangeMs = 1_000))
+        // A day with no length has nowhere to go.
+        assertEquals(0f, stopProgress(arrivalMillis = 1_000, startMs = 1_000, rangeMs = 0))
+    }
+
+    @Test
+    fun `which day offers today and the three days before, newest first`() {
+        val today = LocalDate.of(2026, 3, 2)
+        assertEquals(
+            listOf(today, LocalDate.of(2026, 3, 1), LocalDate.of(2026, 2, 28), LocalDate.of(2026, 2, 27)),
+            quickDays(today),
+        )
+    }
 }

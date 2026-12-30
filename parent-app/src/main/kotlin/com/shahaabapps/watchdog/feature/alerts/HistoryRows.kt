@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.alerts
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,7 +53,8 @@ import com.shahaabapps.watchdog.messaging.homeMessageText
 /**
  * One card of history rows (places, answered asks, blocked attempts), divided by
  * hairlines. Rows about an app lead with it and show its icon ([icons]: package
- * to Base64 PNG); the header already names the child, so rows don't.
+ * to Base64 PNG), and open that app's rule page when tapped ([onOpenApp], by the
+ * phone the row came from); the other rows lead nowhere.
  */
 @Composable
 internal fun FeedCard(
@@ -59,22 +62,24 @@ internal fun FeedCard(
     icons: Map<String, String>,
     /** The child shown, for the face that leads an arrival. */
     childKey: String,
+    onOpenApp: (phoneId: String, appPackage: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Flat, as every list card of the design: white on the pale page, no edge.
     Surface(shape = RoundedCornerShape(26.dp), color = AppTheme.colors.card, modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        Column {
             rows.forEachIndexed { i, row ->
+                val open = appOf(row)?.let { (phone, pkg) -> { onOpenApp(phone, pkg) } }
                 when (row) {
                     is FeedRow.Place -> AlertRow(row.item, childKey)
-                    is FeedRow.Answered -> AnsweredRow(row.request, icons[row.request.appPackage])
+                    is FeedRow.Answered -> AnsweredRow(row.request, icons[row.request.appPackage], open)
                     is FeedRow.Message -> MessageRow(row.message)
-                    is FeedRow.Blocked -> BlockedRow(row.attempt, icons[row.attempt.appPackage])
+                    is FeedRow.Blocked -> BlockedRow(row.attempt, icons[row.attempt.appPackage], open)
                 }
                 if (i != rows.lastIndex) {
                     Box(
                         modifier = Modifier
-                            .padding(start = 58.dp)
+                            .padding(start = 74.dp, end = 16.dp)
                             .fillMaxWidth()
                             .height(1.dp)
                             .background(AppTheme.colors.separator),
@@ -105,7 +110,7 @@ private fun AlertRow(item: AlertItem, childKey: String) {
 
 /** An answered ask: what was asked, app first, what was decided under it, and when at the end. */
 @Composable
-private fun AnsweredRow(request: TimeRequest, icon: String?) {
+private fun AnsweredRow(request: TimeRequest, icon: String?, onOpen: (() -> Unit)?) {
     val approved = request.status == RequestStatus.APPROVED
     val status = if (approved) Icons.Filled.CheckCircle else Icons.Filled.Cancel
     FeedLine(
@@ -121,6 +126,7 @@ private fun AnsweredRow(request: TimeRequest, icon: String?) {
             ),
         ),
         time = answeredTime(approved, request.grantUntilMillis, request.respondedAtMillis),
+        onOpen = onOpen,
     )
 }
 
@@ -138,7 +144,7 @@ private fun MessageRow(message: HomeMessage) {
 
 /** "Leo tried Chrome, 3 times" (blocked), and why under it. */
 @Composable
-private fun BlockedRow(attempt: BellLog.Attempt, icon: String?) {
+private fun BlockedRow(attempt: BellLog.Attempt, icon: String?, onOpen: (() -> Unit)?) {
     FeedLine(
         lead = {
             if (attempt.label.isNotBlank()) AppTile(icon, attempt.label, Icons.Filled.Block, highlight = false)
@@ -147,6 +153,7 @@ private fun BlockedRow(attempt: BellLog.Attempt, icon: String?) {
         title = triedLine(LocalAsker.current, attempt.label, attempt.reason, attempt.count),
         detail = listOf(attempt.reason),
         time = timeLabel(attempt.atMillis),
+        onOpen = onOpen,
     )
 }
 
@@ -196,12 +203,26 @@ private fun AppTile(icon: String?, label: String, status: ImageVector, highlight
     }
 }
 
-/** One row: what leads it, a title with a quieter line under it, and the time at the end ([time]; blank: none). */
+/**
+ * One row: what leads it, a title with a quieter line under it, and the time at the end ([time]; blank: none).
+ * With [onOpen] the whole row is a button that opens the app it is about.
+ */
 @Composable
-private fun FeedLine(lead: @Composable () -> Unit, title: String, detail: List<String>, time: String = "") {
+private fun FeedLine(
+    lead: @Composable () -> Unit,
+    title: String,
+    detail: List<String>,
+    time: String = "",
+    onOpen: (() -> Unit)? = null,
+) {
+    val tap = if (onOpen == null) {
+        Modifier
+    } else {
+        Modifier.clickable(onClickLabel = str(R.string.pv_open_its_rule), role = Role.Button, onClick = onOpen)
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp).then(tap).padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         lead()
         Spacer(Modifier.size(14.dp))

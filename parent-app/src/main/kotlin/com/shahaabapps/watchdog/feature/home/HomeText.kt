@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.home
 
 import com.shahaabapps.core.firebase.request.givenByParent
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.text.amPm
@@ -236,3 +237,14 @@ internal fun attemptEvent(kidName: String, kidKey: String, attempt: BellLog.Atte
         detail = listOf(attempt.reason, attemptsLabel(attempt.count, attempt.reason)).filter { it.isNotBlank() }.joinToString(" · "),
         appPackage = attempt.appPackage,
     )
+
+/** The device Ring starts on: the phone of a child with several devices; all of them when none says it is a phone. */
+internal fun firstDevice(kid: HomeKid?): String =
+    kid?.takeIf { it.merged }?.phones?.firstOrNull { it.kind == DeviceKind.PHONE }?.id ?: ALL_DEVICES
+
+/** What the sheet says while it rings: "Ringing Leo's phone", "Ringing Leo's tablet", and "Ringing Leo now" for all of several devices. */
+internal fun ringingLabel(who: String, device: String?, merged: Boolean = false): String = when {
+    device != null -> str(R.string.pv_ringing_x_x, whose(who), device)
+    merged -> str(R.string.px_ringing_x, who)
+    else -> str(R.string.pv_ringing_x_phone, whose(who))
+}

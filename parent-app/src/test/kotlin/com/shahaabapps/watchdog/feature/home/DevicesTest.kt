@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.home
 
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
 import org.junit.Assert.assertEquals
@@ -154,5 +155,24 @@ class DevicesTest {
         assertEquals("leo", firstKey(family, null))
         // A child no longer in the family: the first one, never a key the sheet cannot show.
         assertEquals("leo", firstKey(family, "gone"))
+    }
+
+    @Test
+    fun `ring starts on the phone of a child with two devices`() {
+        val phone = HomePhone("p1", "Phone", DeviceKind.PHONE)
+        val tablet = HomePhone("p2", "Tablet", DeviceKind.TABLET)
+        assertEquals("p1", firstDevice(HomeKid("leo", "Leo", "p2", listOf(tablet, phone))))
+        // One device: there is no row of devices to choose in.
+        assertEquals(ALL_DEVICES, firstDevice(HomeKid("leo", "Leo", "p1", listOf(phone))))
+        // Neither says it is a phone: all of them, as before.
+        assertEquals(ALL_DEVICES, firstDevice(HomeKid("leo", "Leo", "p1", listOf(HomePhone("p1", "Pixel 7a"), tablet))))
+        assertEquals(ALL_DEVICES, firstDevice(null))
+    }
+
+    @Test
+    fun `the sheet says what is ringing`() {
+        assertEquals("Ringing Leo's phone", ringingLabel("Leo", null))
+        assertEquals("Ringing Leo's tablet", ringingLabel("Leo", "tablet", merged = true))
+        assertEquals("Ringing Leo now", ringingLabel("Leo", null, merged = true))
     }
 }

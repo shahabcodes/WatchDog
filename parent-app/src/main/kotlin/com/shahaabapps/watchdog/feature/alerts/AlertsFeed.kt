@@ -106,6 +106,19 @@ sealed interface FeedRow {
 }
 
 /**
+ * The app a history row is about, when its rule page can be opened from the row: the phone the
+ * row came from and the app's package. Null for a row about no app, for one whose phone is not
+ * known, and for an app that was only asked to be installed (it has no rule page yet).
+ */
+internal fun appOf(row: FeedRow): Pair<String, String>? = when (row) {
+    is FeedRow.Answered -> row.request.takeIf {
+        it.kind != RequestKind.ALLOW_INSTALL && AskText.isAboutApp(it.kind, it.appLabel)
+    }?.let { it.childId to it.appPackage }
+    is FeedRow.Blocked -> row.attempt.childId to row.attempt.appPackage
+    else -> null
+}?.takeIf { (phone, pkg) -> phone.isNotBlank() && pkg.isNotBlank() }
+
+/**
  * The bell's place alerts: the newest 80 [events] (phone, event), each named after
  * its saved place in [geofences] (else the event's own name), and marked unknown
  * when it has neither. [phoneLabel] names the phone ("" for a child with one).

@@ -342,10 +342,14 @@ internal fun ManageChildrenScreen(
             open = { phone -> viewModel.openParents(phone, kidOf[phone]?.name ?: str(R.string.p_your_child)) },
             openMe = onProfile,
         )
+        val removalsVm: ParentRemovalsViewModel = hiltViewModel()
+        val phoneIds = children.map { it.childId }
+        val removals by remember(phoneIds) { removalsVm.waiting(phoneIds) }.collectAsStateWithLifecycle(emptyList())
         FamilyList(
             cards,
             parents,
-            FamilyActions(
+            removals = removals,
+            actions = FamilyActions(
                 onOpen = openCard,
                 onAdd = onAdd,
                 onTour = onTour,

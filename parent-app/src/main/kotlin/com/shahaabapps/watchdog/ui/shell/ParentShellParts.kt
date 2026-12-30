@@ -132,6 +132,18 @@ internal fun BoxScope.ShellMenuCard(menu: ShellMenu, selectedKid: KidView) {
     MenuCard(open = menu.open, entries = menu.entries(selectedKid), onClose = menu.toggle, onFind = menu.find)
 }
 
+/** Where a later pairing ends, as the shell shows it: a page for the new child, or for the child who got another device. */
+internal class PairingEnds(
+    /** "A new child" was chosen (or the device already has its child): "… is connected" comes next. */
+    val onNewChild: () -> Unit,
+    /** The new device, by its id, is being joined to a child: "… has two devices now" follows once it is done. */
+    val onJoined: (String) -> Unit,
+    /** That join ended without joining. */
+    val onJoinOver: () -> Unit,
+    /** A join started from a pairing is under way or just done. */
+    val joining: Boolean,
+)
+
 /**
  * Over the screens: pairing and merge dialogs, the signed-out note at the bottom,
  * and the sync note. The sync note stands where Home's map meets its cards, on
@@ -144,6 +156,7 @@ internal fun BoxScope.ShellOverlays(
     children: List<ChildAccount>,
     kids: List<KidView>,
     selectedKid: KidView,
+    pairing: PairingEnds,
     onMap: Boolean = false,
 ) {
     // A newly paired phone: a new child, or another phone of one already here?
@@ -155,15 +168,27 @@ internal fun BoxScope.ShellOverlays(
             AnotherPhoneDialog(
                 kids = others,
                 onPick = { kid ->
+                    pairing.onJoined(ls.childId)
                     viewModel.clearLinkState()
                     viewModel.mergePhones(kid.phoneIds.first(), listOf(ls.childId), kid.name)
                 },
-                onNewChild = { viewModel.clearLinkState() },
+                onNewChild = pairing.onNewChild,
             )
+        } else if (newPhone != null) {
+            // Nothing to ask: it is a child of its own (or already has one).
+            LaunchedEffect(ls.childId) { pairing.onNewChild() }
         }
     }
     val mergeState by viewModel.mergeState.collectAsStateWithLifecycle()
-    MergeStateDialog(mergeState, onDismiss = viewModel::clearMergeState)
+    // After a pairing the shell shows a whole page once the devices are joined; any other join ends in the dialog.
+    MergeStateDialog(
+        state = mergeState,
+        onDismiss = {
+            pairing.onJoinOver()
+            viewModel.clearMergeState()
+        },
+        donePage = pairing.joining,
+    )
     val syncPending by viewModel.syncPending.collectAsStateWithLifecycle()
     val online by viewModel.online.collectAsStateWithLifecycle()
     val sessionExpired by viewModel.sessionExpired.collectAsStateWithLifecycle()

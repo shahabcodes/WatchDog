@@ -31,6 +31,9 @@ import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.watchdog.BuildConfig
 import com.shahaabapps.watchdog.billing.Subscription
 import com.shahaabapps.watchdog.feature.alerts.AlertsScreen
+import com.shahaabapps.watchdog.feature.alerts.AskAnswerScreen
+import com.shahaabapps.watchdog.feature.alerts.InboxActions
+import com.shahaabapps.watchdog.feature.alerts.InboxAsk
 import com.shahaabapps.watchdog.feature.alerts.InboxNotice
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksScreen
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
@@ -58,6 +61,7 @@ import com.shahaabapps.watchdog.feature.home.closedDevice
 import com.shahaabapps.watchdog.feature.home.gapTitle
 import com.shahaabapps.watchdog.feature.home.gapWhose
 import com.shahaabapps.watchdog.feature.home.gapsOf
+import com.shahaabapps.watchdog.feature.home.waitingAsks
 import com.shahaabapps.watchdog.feature.installguard.InstallGuardScreen
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.KidView
@@ -74,7 +78,6 @@ import com.shahaabapps.watchdog.feature.security.MfaScreen
 import com.shahaabapps.watchdog.feature.settings.SettingsScreen
 import com.shahaabapps.watchdog.feature.usage.UsageScreen
 import com.shahaabapps.watchdog.feature.watch.WatchShotsScreen
-import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
 import androidx.navigation.compose.composable as plainComposable
 
 /** The children as the shell shows them: every kid, the one picked, and the phone on screen. */
@@ -131,6 +134,7 @@ internal fun NavGraphBuilder.parentNavGraph(
     overviewRoute(navController, children, selection, switchTab)
     childRoutes(navController, viewModel, selection, switchTab)
     inboxRoute(navController, children, selection, switchTab)
+    askRoute(navController)
     guideRoutes(navController, selection.selectedKid.name, guide)
     findRoute(navController, children, selection, switchTab, guide.startWalkthrough)
     quickSetupRoute(navController, selection)
@@ -258,18 +262,14 @@ private fun NavGraphBuilder.homeRoute(
 ) {
     composable(HOME_ROUTE) {
         val kids = homeKids(children(), selection)
-        val inbox = "alerts/{childId}?requestId={requestId}&action={action}"
         HomeScreen(
             kids = kids,
             actions = HomeActions(
                 openChild = { phone -> switchTab("${Tab.OVERVIEW.route}/$phone") },
                 openApps = { phone -> switchTab("${Tab.SCREENTIME.route}/$phone") },
                 openMap = { switchTab("${Tab.MAP.route}/${selection.currentChildId}") },
-                // The Inbox opens on the ask with the answer chosen, as a notification's Approve does.
-                answerAsk = { phone, requestId, allow ->
-                    val action = if (allow) WatchdogMessagingService.ACTION_APPROVE else WatchdogMessagingService.ACTION_REJECT
-                    navController.navigate("alerts/$phone?requestId=$requestId&action=$action") { popUpTo(inbox) { inclusive = true } }
-                },
+                // The ask's own page, over Home: Back from it is Home again.
+                openAsk = { phone, requestId -> navController.openAsk(phone, requestId) },
                 // That app's rule page in the child's Apps, as a closed-app alert opens it.
                 openApp = { phone, pkg -> switchTab("${Tab.SCREENTIME.route}/$phone?app=${Uri.encode(pkg)}") },
                 openInbox = { phone -> navController.navigate("alerts/$phone") { launchSingleTop = true } },
@@ -292,12 +292,8 @@ private fun NavGraphBuilder.overviewRoute(
         OverviewScreen(
             onOpenMap = { switchTab("${Tab.MAP.route}/$currentChildId") },
             onOpenAlerts = { navController.navigate("alerts/$currentChildId") { launchSingleTop = true } },
-            // The Inbox on one ask with its answers open, as a notification's Approve opens it.
-            onOpenAsk = { phone, requestId ->
-                navController.navigate("alerts/$phone?requestId=$requestId&action=${WatchdogMessagingService.ACTION_APPROVE}") {
-                    launchSingleTop = true
-                }
-            },
+            // One ask on its own page, with its answers.
+            onOpenAsk = { phone, requestId -> navController.openAsk(phone, requestId) },
             childNames = selection.kids.map {
                 (if (it == selection.selectedKid) currentChildId else selection.phoneToOpen(it)) to it.name
             },
@@ -383,9 +379,10 @@ private fun NavGraphBuilder.childRoutes(
 }
 
 /**
- * The Inbox of one child: their asks and history, and what needs a look on their devices now.
- * Those notices are the ones Home shows (a protection that is off, USB debugging on), read from
- * Home's own view model, and "How to fix" leads where Home's does: that device's page.
+ * The Inbox: every child's waiting asks and what needs a look on the family's devices now, then
+ * the history of the child picked. The asks and notices are the ones Home shows (an ask, a
+ * protection that is off, USB debugging on), read from Home's own view model, and "How to fix"
+ * leads where Home's does: that device's page.
  */
 private fun NavGraphBuilder.inboxRoute(
     navController: NavHostController,
@@ -408,8 +405,12 @@ private fun NavGraphBuilder.inboxRoute(
         val ids = remember(kids) { kids.map { HomeKidIds(it.key, it.name, it.phoneId, it.phones) } }
         LaunchedEffect(ids) { home.show(ids) }
         val live by home.live.collectAsStateWithLifecycle()
-        val shown = kids.firstOrNull { it.key == selection.selectedKid.key }
-        val notices = shown?.let { gapsOf(it, live[it.key]) }.orEmpty().map { gap ->
+        val asks = waitingAsks(kids, live).map { (kid, ask) ->
+            // An ask from one of several devices says which: "3 min ago, on Tablet".
+            val device = kid.phones.firstOrNull { it.id == ask.childId }?.label.orEmpty()
+            InboxAsk(ask.copy(childId = ask.childId.ifBlank { kid.phoneId }, phone = if (kid.merged) device else ""), kid.name, kid.key)
+        }
+        val notices = kids.flatMap { gapsOf(it, live[it.key]) }.map { gap ->
             InboxNotice(
                 icon = if (gap.gap == ProtectionGap.USB_DEBUGGING) OkIcons.Usb else OkIcons.Alert,
                 title = gapTitle(gap.gap),
@@ -421,8 +422,31 @@ private fun NavGraphBuilder.inboxRoute(
             children = selection.choices(),
             selectedChildId = selection.currentChildId,
             onSelectChild = { id -> switchTab("alerts/$id") },
+            asks = asks,
             notices = notices,
+            actions = InboxActions(
+                openAsk = { phone, requestId -> navController.openAsk(phone, requestId) },
+                // That app's rule page in the child's Apps, as a closed-app alert opens it.
+                openApp = { phone, pkg -> switchTab("${Tab.SCREENTIME.route}/$phone?app=${Uri.encode(pkg)}") },
+            ),
         )
+    }
+}
+
+/** One ask on a page of its own ("ask/<phone>/<requestId>"), opened from Home, the Inbox or a child's page. */
+private const val ASK_ROUTE = "ask"
+
+private fun NavHostController.openAsk(phoneId: String, requestId: String) {
+    navigate("$ASK_ROUTE/$phoneId/${Uri.encode(requestId)}") { launchSingleTop = true }
+}
+
+/** The page that answers one ask: a length of time, or the other ways to say yes. It closes itself once answered. */
+private fun NavGraphBuilder.askRoute(navController: NavHostController) {
+    composable(
+        "$ASK_ROUTE/{childId}/{requestId}",
+        childArg + navArgument("requestId") { type = NavType.StringType },
+    ) {
+        AskAnswerScreen(onBack = { navController.popBackStack() })
     }
 }
 

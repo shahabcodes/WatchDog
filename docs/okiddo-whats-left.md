@@ -401,3 +401,21 @@ Okiddo Kids:
 Seen working on the test phones: No, Undo and Allow on Home; Find with Enter; Menu History; the kids notes. Not tried on a phone: the Rules notes and Undo, reopening an app with screenshots, tapping a saved place, the child-page ask cards.
 
 Still open from the lists above: the ringing page, the full answer page for an ask, one Inbox for the whole family, tappable history rows, numbered stops and dragging on the map, Undo in place of the confirm for clearing the list and deleting a place, the four one-tap answers for a new app, the "connected" page for a second child or device, a waiting parent removal on Family, notes for "Rules for everyone", a day picker sheet, and the kids items other than notes and the My apps ask.
+
+### Built in the second round
+
+- The ask answer page (route `ask/{childId}/{requestId}`) in place of the dialog; rule-changing asks keep their confirm.
+- One list of every child's waiting asks and alerts in the Inbox. "Earlier" is still one child at a time, with the child picker under that heading.
+- History rows about an app open its rule. "Clear the list" clears at once and can be undone for 10 seconds.
+- Ring: the sheet stays as "Ringing Leo's phone" with "Send a message too" and Done. No "Stop ringing": stopping is not built.
+- New app: a page with four one-tap answers. No Undo there, because undoing "Keep closed" would leave the app open.
+- "X is connected" for every new child; "Leo has two devices now" after joining a device; "Checking the code..." after a scan.
+- Map: a numbered stop jumps the replay to it; a "Which day?" sheet; delete a place at once with Undo; "School saved".
+- Rules for everyone says when a change is saved. The child page's Places tile opens the saved places.
+- Family shows a waiting parent removal, without Cancel (the app has no way to cancel one).
+
+Seen working on the test phone: the answer page (20 min given, Undo offered), the ringing sheet and "Message sent", the family Inbox list, Apps and Family opening. Not tried on a phone: the new-app page, the connected and joined pages, the stop tap and day sheet on the map, deleting a place, clearing the Inbox, the removal note.
+
+Known gaps: turning the phone on the connected or joined page may return to the add page; the walk-through texts still describe the old ask dialog and a question before clearing; "Whose device is this?" is still a sheet.
+
+Still open: "Stop ringing"; family-wide Earlier history; dragging the face along the day; the fancier code-entry motion and the living mark; a banner when something arrives while the app is open; dragging an action onto a child; the kids items (yes arriving on a closed-app page, parents under Me with pictures, Message home and I need help, the closed-page motions in supervised files).

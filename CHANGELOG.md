@@ -7,6 +7,8 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- An ask opens on its own page: the child, the app, minutes up and down in fives, "Not now" and "Give 20 min", with Undo. The Inbox lists every child's waiting asks together; "Clear the list" clears at once with Undo.
+- After Ring the sheet stays as "Ringing Emma's phone" and can send a message too. A new app opens four one-tap answers. A second child gets the "connected" page and a joined device its own page. On the map a numbered stop jumps the day to it, the day is picked from a short sheet, and deleting a place offers Undo.
 - Allow and No on a Home notice answer there, with Undo for 10 seconds; a child's page shows that child's waiting asks. Give time opens on the child who is asking. "Close apps" says who and for how long.
 - Rules say when a change is saved or did not go through, with Undo after a Bedtime or School change. Reopening a closed app brings back its screenshots. Find opens the first result on Enter and goes straight to Bedtime and School; Menu "History" opens the day replay; a saved place on the map opens when tapped.
 - Okiddo Kids: "Sent to your parents", "Ask cancelled", or that an ask did not go through; a time-up app on My apps opens the ask for more time.

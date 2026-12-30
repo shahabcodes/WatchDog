@@ -3,6 +3,7 @@ package com.shahaabapps.watchdog.feature.geofence
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.device.DeviceRepository
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
@@ -13,7 +14,7 @@ import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceEvent
 import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.GeofenceTrigger
-import com.shahaabapps.core.ui.components.Celebrations
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.home.Whereabouts
@@ -120,21 +121,17 @@ class GeofenceViewModel @Inject constructor(
         icon: String = "place",
         active: Boolean = true,
     ) {
-        viewModelScope.launch {
-            geofenceRepository.saveGeofence(
-                childId,
-                Geofence(
-                    name = name.ifBlank { str(R.string.pb_place) },
-                    latitude = latitude,
-                    longitude = longitude,
-                    radiusMeters = radiusMeters,
-                    trigger = trigger,
-                    active = active,
-                    icon = icon,
-                ),
-            )
-            Celebrations.saved()
-        }
+        save(
+            Geofence(
+                name = name.ifBlank { str(R.string.pb_place) },
+                latitude = latitude,
+                longitude = longitude,
+                radiusMeters = radiusMeters,
+                trigger = trigger,
+                active = active,
+                icon = icon,
+            ),
+        )
     }
 
     /** Saves a free-form drawn area; its bounding circle is used for triggering. */
@@ -147,23 +144,19 @@ class GeofenceViewModel @Inject constructor(
     ) {
         if (points.size < MIN_POLYGON_POINTS) return
         val (centerLat, centerLon, radius) = GeoMath.boundingCircle(points)
-        viewModelScope.launch {
-            geofenceRepository.saveGeofence(
-                childId,
-                Geofence(
-                    name = name.ifBlank { str(R.string.pb_area) },
-                    latitude = centerLat,
-                    longitude = centerLon,
-                    radiusMeters = radius,
-                    trigger = trigger,
-                    active = active,
-                    shape = GeofenceShape.POLYGON,
-                    points = points,
-                    icon = icon,
-                ),
-            )
-            Celebrations.saved()
-        }
+        save(
+            Geofence(
+                name = name.ifBlank { str(R.string.pb_area) },
+                latitude = centerLat,
+                longitude = centerLon,
+                radiusMeters = radius,
+                trigger = trigger,
+                active = active,
+                shape = GeofenceShape.POLYGON,
+                points = points,
+                icon = icon,
+            ),
+        )
     }
 
     /** Updates an existing geofence's name, icon, alerts (and radius for circles). */
@@ -175,26 +168,53 @@ class GeofenceViewModel @Inject constructor(
         trigger: GeofenceTrigger,
         active: Boolean,
     ) {
+        save(
+            original.copy(
+                name = name.ifBlank { original.name },
+                radiusMeters = radiusMeters,
+                icon = icon,
+                trigger = trigger,
+                active = active,
+            ),
+        )
+    }
+
+    /** Saves [place] and says so at the foot of the page ("School saved"), or that it didn't go through. */
+    private fun save(place: Geofence) {
         viewModelScope.launch {
-            geofenceRepository.saveGeofence(
-                childId,
-                original.copy(
-                    name = name.ifBlank { original.name },
-                    radiusMeters = radiusMeters,
-                    icon = icon,
-                    trigger = trigger,
-                    active = active,
-                ),
-            )
-            Celebrations.saved()
+            val saved = geofenceRepository.saveGeofence(childId, place) is AppResult.Success
+            OkToasts.show(if (saved) str(R.string.pu_x_saved, place.name) else str(R.string.p_that_didnt_go_through_try_again))
         }
     }
 
-    fun deleteGeofence(geofenceId: String) {
+    /** The "Place deleted" note while it still offers Undo: it is taken down when this map is left, as Undo is done here. */
+    private var undoNote: Long? = null
+
+    /**
+     * Deletes [place] at once. The note offers Undo, which saves the very same place again: its id,
+     * name, area, icon and alerts, on every device of the child.
+     */
+    fun deleteGeofence(place: Geofence) {
         viewModelScope.launch {
-            geofenceRepository.deleteGeofence(childId, geofenceId)
-            Celebrations.deleted()
+            if (geofenceRepository.deleteGeofence(childId, place.id) is AppResult.Success) {
+                OkToasts.show(str(R.string.pu_place_deleted), str(R.string.p_undo)) { restore(place) }
+                undoNote = OkToasts.now.value?.id
+            } else {
+                OkToasts.show(str(R.string.p_that_didnt_go_through_try_again))
+            }
         }
+    }
+
+    private fun restore(place: Geofence) {
+        undoNote = null
+        viewModelScope.launch {
+            val back = geofenceRepository.saveGeofence(childId, place) is AppResult.Success
+            OkToasts.show(str(if (back) R.string.pw_put_back else R.string.p_that_didnt_go_through_try_again))
+        }
+    }
+
+    override fun onCleared() {
+        undoNote?.let(OkToasts::clear)
     }
 
     private companion object {

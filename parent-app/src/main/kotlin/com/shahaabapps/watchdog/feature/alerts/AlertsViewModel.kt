@@ -13,6 +13,8 @@ import com.shahaabapps.core.firebase.message.MessageRepository
 import com.shahaabapps.core.firebase.protection.PendingAppsRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
+import com.shahaabapps.core.firebase.usage.ChildDay
+import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.RequestStatus
@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -65,6 +68,9 @@ class AlertsViewModel @Inject constructor(
     private val kids: KidDirectory,
     private val phoneHours: PhoneHours,
     private val installGuardRepository: InstallGuardRepository,
+    private val usageRepository: UsageRepository,
+    private val childDay: ChildDay,
+    private val clears: InboxClears,
     childRepository: ChildRepository,
 ) : ViewModel() {
 
@@ -131,6 +137,42 @@ class AlertsViewModel @Inject constructor(
     /** Whether the feed has really been read: before that an empty list isn't "All quiet". */
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
+    /** Whether this child's asks have been read: before that an ask that is not found may still arrive. */
+    val asksRead: StateFlow<Boolean> = allRequests.map { true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    private val _busy = MutableStateFlow(false)
+
+    /** An answer that changes a rule is on its way: the ask's page waits for it before it closes. */
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    /** Runs one answer, with [busy] up while it is sent. */
+    private fun work(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            _busy.value = true
+            try {
+                block()
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
+
+    /**
+     * How long [request]'s app was used today on the phone that asks, in minutes;
+     * null until it is known, and when it was not used.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun usedToday(request: TimeRequest): Flow<Int?> {
+        val phone = phoneOf(request)
+        if (request.appPackage.isBlank()) return flowOf(null)
+        return childDay.today(phone)
+            .flatMapLatest { day -> usageRepository.observeUsage(phone, day.toString()) }
+            .map { usage -> usage[request.appPackage]?.takeIf { it > 0 } }
+            .catch { emit(null) }
+            .onStart { emit(null) }
+    }
+
     /** The child's pending "asks" awaiting a parent decision; one answered a moment ago is hidden while its Undo is up. */
     val pendingRequests: StateFlow<List<TimeRequest>> = combine(allRequests, answers.held) { list, hidden ->
         list.filter { it.status == RequestStatus.PENDING && it.id !in hidden }
@@ -164,21 +206,16 @@ class AlertsViewModel @Inject constructor(
         return sent
     }
 
-    private fun requestOf(requestId: String): TimeRequest? = pendingRequests.value.firstOrNull { it.id == requestId }
-
-    /** Approve for a while: until [grantUntilMillis] (0: the child's default window). */
-    fun respond(requestId: String, approved: Boolean, grantUntilMillis: Long = 0L) {
-        val request = requestOf(requestId)
-        val phone = request?.childId?.ifBlank { null } ?: childId
-        viewModelScope.launch {
-            if (answer(phone, requestId, approved, grantUntilMillis, request?.appPackage) && approved && request != null) {
-                _messages.tryEmit(approvedMessage(request, grantUntilMillis))
-            }
+    /**
+     * Approve for a while: until [grantUntilMillis] (0: the child's default window). The ask may be
+     * any child's (the Inbox lists the family's), so it goes to the phone it came from, and
+     * [name] is who asked.
+     */
+    fun approve(request: TimeRequest, name: String, grantUntilMillis: Long) = work {
+        if (answer(phoneOf(request), request.id, true, grantUntilMillis, request.appPackage)) {
+            _messages.tryEmit(approvedText(request, grantUntilMillis, name, System.currentTimeMillis()))
         }
     }
-
-    private fun approvedMessage(request: TimeRequest, grantUntilMillis: Long): String =
-        approvedText(request, grantUntilMillis, childName.value, System.currentTimeMillis())
 
     /**
      * "Not now": the ask leaves the list at once, but is only sent after
@@ -199,8 +236,8 @@ class AlertsViewModel @Inject constructor(
      * An answer given on the child's own page, as Home gives it: "Not now", or what one
      * tap on Allow gives, held for Undo and said in a note that names the child.
      */
-    fun answerHere(request: TimeRequest, name: String, allow: Boolean) =
-        answers.answerWithNote(phoneOf(request), request, name, allow)
+    fun answerHere(request: TimeRequest, name: String, allow: Boolean, give: Int? = null) =
+        answers.answerWithNote(phoneOf(request), request, name, allow, give)
 
     /**
      * Approve supervised access: the app becomes Supervised (unblocked, a screenshot
@@ -209,7 +246,7 @@ class AlertsViewModel @Inject constructor(
      */
     fun approveSupervised(request: TimeRequest, watchEverySeconds: Int) {
         val childId = phoneOf(request)
-        viewModelScope.launch {
+        work {
             val current = rulesOnce(childId)
                 .firstOrNull { it.packageName == request.appPackage }
             val rule = (current ?: AppRule(packageName = request.appPackage))
@@ -236,7 +273,7 @@ class AlertsViewModel @Inject constructor(
      */
     fun approveAlways(request: TimeRequest) {
         val childId = phoneOf(request)
-        viewModelScope.launch {
+        work {
             val current = rulesOnce(childId)
                 .firstOrNull { it.packageName == request.appPackage }
             val saved = if (current != null) {
@@ -256,7 +293,7 @@ class AlertsViewModel @Inject constructor(
     /** Remove the app's allowed/blocked hours (its limit and access stay), then approve. */
     fun liftHours(request: TimeRequest) {
         val childId = phoneOf(request)
-        viewModelScope.launch {
+        work {
             val current = rulesOnce(childId)
                 .firstOrNull { it.packageName == request.appPackage }
             val saved = if (current != null) {
@@ -281,9 +318,9 @@ class AlertsViewModel @Inject constructor(
     fun allowInstall(request: TimeRequest) {
         val childId = phoneOf(request)
         val pkg = request.appPackage
-        viewModelScope.launch {
+        work {
             val guard = withTimeoutOrNull(GUARD_READ_TIMEOUT_MS) { installGuardRepository.observe(childId).first() }
-                ?: run { _messages.tryEmit(FAILED); return@launch }
+                ?: run { _messages.tryEmit(FAILED); return@work }
             val saved = guardAllowing(guard, pkg)?.let { installGuardRepository.setGuard(childId, it) }
                 ?: AppResult.Success(Unit)
             if (saved is AppResult.Success) {
@@ -316,8 +353,13 @@ class AlertsViewModel @Inject constructor(
         val named = combine(attempts, installedApps.onStart { emit(emptyMap()) }) { (since, blocked), apps ->
             since to blocked.map { a -> if (a.label.isBlank()) a.copy(label = apps[a.appPackage]?.label.orEmpty()) else a }
         }
-        combine(items, allRequests, named, allMessages) { places, requests, (since, blocked), messages ->
+        val rows = combine(items, allRequests, named, allMessages) { places, requests, (since, blocked), messages ->
             mergeHistory(places, requests, blocked, clearedAt = since, nowMillis = System.currentTimeMillis(), messages = messages)
+        }
+        // A list cleared a moment ago is empty at once, while its Undo is still up.
+        combine(rows, clears.held) { list, held ->
+            val hiddenUntil = held[childId] ?: return@combine list
+            list.filter { it.atMillis > hiddenUntil }
         }.onEach { _loaded.value = true }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     }
 
@@ -336,13 +378,14 @@ class AlertsViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
-     * Clears the whole notifications feed for this child (every phone). Answered
-     * asks stay on record for the child, so they're only hidden from here.
+     * Clears the whole notifications feed for this child (every phone): the list is empty at
+     * once, and nothing is removed until [InboxClears.HOLD_MS] have passed, so [undoClear] brings
+     * it all back. Answered asks stay on record for the child, so they're only hidden from here.
      */
-    fun clearAll() {
-        BellLog.markCleared(appContext, childId)
-        viewModelScope.launch { kids.phonesOf(childId).forEach { geofenceRepository.clearEvents(it) } }
-    }
+    fun clearAll() = clears.hold(childId)
+
+    /** Takes back a "Clear the list" that has not been done yet. False when it already was. */
+    fun undoClear(): Boolean = clears.undo(childId)
 
     private companion object {
         const val GUARD_READ_TIMEOUT_MS = 15_000L

@@ -122,7 +122,13 @@ private const val PER_ROW = 3
 
 /** Family: a card for each child, "Add a child", the parents, then the tour, Settings, widgets and the guide. */
 @Composable
-internal fun FamilyList(cards: List<FamilyCard>, parents: List<ParentLine>, actions: FamilyActions) {
+internal fun FamilyList(
+    cards: List<FamilyCard>,
+    parents: List<ParentLine>,
+    actions: FamilyActions,
+    /** The parents whose removal waits on a child's phone, by email. */
+    removals: List<String> = emptyList(),
+) {
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
@@ -179,6 +185,8 @@ internal fun FamilyList(cards: List<FamilyCard>, parents: List<ParentLine>, acti
                 }
             }
         }
+        // A removal still waiting for the child's yes. It is only said here: the wait ends on the child's phone.
+        removals.forEach { RemovalWaitingNote(it) }
         FamilyGroup {
             FamilyRow(OkIcons.Tour, str(R.string.p_show_me_how_it_works), str(R.string.p_a_short_tour_on_the_real_screens), actions.onTour)
             FamilyRow(OkIcons.Settings, str(R.string.p_settings), str(R.string.px_language_text_size_account), actions.onSettings)
@@ -244,6 +252,28 @@ private fun FamilyHeading(text: String) {
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.heightIn(min = 42.dp).wrapContentHeight().semantics { heading() },
     )
+}
+
+/** "Removing … waits for a yes on a child's phone, up to 24 hours." */
+@Composable
+private fun RemovalWaitingNote(who: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(AppTheme.colors.soft)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Icon(OkIcons.Clock, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(22.dp))
+        Text(
+            str(R.string.pu_removing_x_waits_for_a_yes, who, REMOVAL_WAIT_HOURS.toString()),
+            style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+    }
 }
 
 /** A small centred line under the page's cards. */

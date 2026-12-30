@@ -84,11 +84,14 @@ class AskAnswers @Inject constructor(
     /**
      * An answer given where the ask is read (Home, a child's page): held, and said
      * in a note that names the child, with Undo. [allow] gives what one tap gives in
-     * the Inbox ([canAnswerInOneTap] says whether the ask has that).
+     * the Inbox ([canAnswerInOneTap] says whether the ask has that), or [give] minutes
+     * when the parent chose a length on the ask's own page.
      */
-    fun answerWithNote(phone: String, request: TimeRequest, childName: String, allow: Boolean) {
+    fun answerWithNote(phone: String, request: TimeRequest, childName: String, allow: Boolean, give: Int? = null) {
         val who = childName.ifBlank { str(R.string.p_your_child) }
-        val minutes = if (allow) AskText.quickApproveMinutes(request.kind, request.minutes) else 0
+        val quick = AskText.quickApproveMinutes(request.kind, request.minutes)
+        // A length is only ever given for an ask that one tap can answer: never for one that changes a rule for good.
+        val minutes = if (allow && quick > 0) give?.coerceAtLeast(1) ?: quick else 0
         if (allow && minutes <= 0) return
         hold(phone, request, minutes) { OkToasts.show(str(R.string.p_that_didnt_go_through_try_again)) }
         val given = str(R.string.pz_x_given_to_x, AskText.duration(minutes), who)

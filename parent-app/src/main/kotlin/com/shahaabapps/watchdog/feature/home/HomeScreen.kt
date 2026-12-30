@@ -99,10 +99,10 @@ class HomeActions(
     val openApps: (phoneId: String) -> Unit,
     val openMap: () -> Unit,
     /**
-     * The Inbox on one ask, with its answer open: for an Allow that changes a rule for good,
-     * and for an ask that is looked at before it is answered.
+     * One ask on its own page: from the notice's words, for an Allow that changes a rule
+     * for good, and for an ask that is looked at before it is answered.
      */
-    val answerAsk: (phoneId: String, requestId: String, allow: Boolean) -> Unit,
+    val openAsk: (phoneId: String, requestId: String) -> Unit,
     /** An app's rule page, in the Apps of the child whose phone this is. */
     val openApp: (phoneId: String, packageName: String) -> Unit,
     val openInbox: (phoneId: String) -> Unit,
@@ -302,8 +302,8 @@ private fun CatchingUpNote(atMillis: Long?, modifier: Modifier = Modifier) {
 
 /**
  * The first thing that needs the parent: a waiting ask, else a protection that is off.
- * "No" and "Allow" answer on Home ([onAnswer]); an Allow that changes a rule for good is
- * chosen in the Inbox, and an app to install is looked at there first.
+ * "No" and "Allow" answer on Home ([onAnswer]); the notice's words open the ask's own page,
+ * where an Allow that changes a rule for good is chosen and an app to install is looked at first.
  */
 @Composable
 private fun HomeNotice(
@@ -323,10 +323,11 @@ private fun HomeNotice(
             childName = kid.name,
             more = asks.size - 1,
             onAnswer = { allow ->
-                if (allow && !AskAnswers.canAnswerInOneTap(ask)) actions.answerAsk(phone, ask.id, true) else onAnswer(kid, ask, allow)
+                if (allow && !AskAnswers.canAnswerInOneTap(ask)) actions.openAsk(phone, ask.id) else onAnswer(kid, ask, allow)
             },
+            onOpen = { actions.openAsk(phone, ask.id) },
             onMore = { actions.openInbox(asks[1].second.childId.ifBlank { asks[1].first.phoneId }) },
-            onLook = if (ask.kind == RequestKind.ALLOW_INSTALL) ({ actions.answerAsk(phone, ask.id, true) }) else null,
+            onLook = if (ask.kind == RequestKind.ALLOW_INSTALL) ({ actions.openAsk(phone, ask.id) }) else null,
         )
         return
     }

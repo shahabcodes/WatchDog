@@ -80,6 +80,15 @@ internal fun numberStops(stops: List<TravelStopItem>): Map<String, Int> =
         .mapIndexed { i, item -> item.stop.id to (i + 1) }
         .toMap()
 
+/** How far through the day (0..1) the replay stands when the child got to a stop, for a day [rangeMs] long from [startMs]. */
+internal fun stopProgress(arrivalMillis: Long, startMs: Long, rangeMs: Long): Float =
+    if (rangeMs <= 0L) 0f else ((arrivalMillis - startMs).toFloat() / rangeMs).coerceIn(0f, 1f)
+
+/** The days "Which day?" offers at a tap: today, yesterday and the two days before, newest first. */
+internal fun quickDays(today: LocalDate): List<LocalDate> = (0L until QUICK_DAYS).map { today.minusDays(it) }
+
+private const val QUICK_DAYS = 4L
+
 /** What TalkBack says for a playback speed: "Normal speed", "2 times speed". */
 internal fun speedDescription(speed: Float): String =
     if (speed == 1f) str(R.string.p_normal_speed) else str(R.string.p_x_times_speed, speed.toInt())

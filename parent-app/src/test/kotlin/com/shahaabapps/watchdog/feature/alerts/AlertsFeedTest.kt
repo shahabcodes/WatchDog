@@ -5,6 +5,7 @@ import com.shahaabapps.core.model.GeofenceEvent
 import com.shahaabapps.core.model.InstallGuard
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.watchdog.messaging.BellLog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -85,5 +86,27 @@ class AlertsFeedTest {
         assertNull(guardAllowing(InstallGuard(enabled = false), "com.b"))
         assertNull(guardAllowing(InstallGuard(enabled = true, allowlist = false, packages = listOf("com.a")), "com.b"))
         assertNull(guardAllowing(InstallGuard(enabled = true, allowlist = true), ""))
+    }
+
+    // --- appOf
+
+    @Test fun `a row about an app opens that app on the phone it came from`() {
+        val asked = TimeRequest(id = "r", childId = "p2", kind = RequestKind.MORE_TIME, appPackage = "com.yt", appLabel = "YouTube")
+        assertEquals("p2" to "com.yt", appOf(FeedRow.Answered(asked)))
+        val tried = BellLog.Attempt("p1", "com.tt", "TikTok", "Closed by you", now, 1)
+        assertEquals("p1" to "com.tt", appOf(FeedRow.Blocked(tried)))
+    }
+
+    @Test fun `rows about no app, or an app with no rule page, lead nowhere`() {
+        // Staying up is about no app, even when the ask carries one.
+        val bedtime = TimeRequest(id = "r", childId = "p1", kind = RequestKind.EXTEND_BEDTIME, appPackage = "com.yt", appLabel = "YouTube")
+        assertNull(appOf(FeedRow.Answered(bedtime)))
+        // An app that was only asked to be installed has no rule page yet.
+        val install = TimeRequest(id = "r", childId = "p1", kind = RequestKind.ALLOW_INSTALL, appPackage = "com.x", appLabel = "X")
+        assertNull(appOf(FeedRow.Answered(install)))
+        // No package, or no phone to open it for.
+        assertNull(appOf(FeedRow.Answered(TimeRequest(id = "r", childId = "p1", kind = RequestKind.MORE_TIME, appLabel = "YouTube"))))
+        assertNull(appOf(FeedRow.Blocked(BellLog.Attempt("", "com.tt", "TikTok", "Closed by you", now, 1))))
+        assertNull(appOf(FeedRow.Place(AlertItem(event("e", 1), "Home", known = true))))
     }
 }

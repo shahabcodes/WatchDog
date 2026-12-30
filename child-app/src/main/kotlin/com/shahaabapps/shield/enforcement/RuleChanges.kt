@@ -32,6 +32,34 @@ internal object RuleChanges {
     /** Bedtime, school and quiet times as one value to compare. */
     fun focusMark(focus: FocusSettings): String = listOf(focus.bedtime, focus.school, focus.quietTimes).toString()
 
+    /** What a parent's "Close apps" did between two reads. */
+    enum class Closing { CLOSED, OPENED }
+
+    /**
+     * What to tell of a parent's "Close apps", from when it ran until at the last read
+     * ([beforeUntil]) and when it runs until now ([afterUntil]); null when a parent changed
+     * nothing that still matters at [nowMillis]. A closing that only ran out is not told.
+     * This only chooses words: what is closed, and until when, is decided elsewhere.
+     */
+    fun closing(beforeUntil: Long, afterUntil: Long, nowMillis: Long): Closing? = when {
+        afterUntil == beforeUntil -> null
+        afterUntil > nowMillis -> Closing.CLOSED
+        beforeUntil > nowMillis -> Closing.OPENED
+        else -> null
+    }
+
+    /** The headline for [what]: "Apps are closed for now" or "Screen time is back". */
+    fun closingTitle(what: Closing): String = when (what) {
+        Closing.CLOSED -> str(R.string.kw_apps_are_closed_for_now)
+        Closing.OPENED -> str(R.string.kr_screen_time_is_back)
+    }
+
+    /** The sentence under it; [opensAt] is the time of day the apps open again, as text. */
+    fun closingLine(what: Closing, opensAt: String): String = when (what) {
+        Closing.CLOSED -> str(R.string.kr_they_open_again_at_x_calls_still_work, opensAt)
+        Closing.OPENED -> str(R.string.kr_parent_opened_the_apps_again)
+    }
+
     /** One sentence per app whose rule differs between [old] and [new], by app name. */
     fun describe(old: Map<String, Mark>, new: Map<String, Mark>, label: (String) -> String): List<String> =
         (old.keys + new.keys).mapNotNull { pkg -> change(old[pkg], new[pkg], label(pkg)) }.sorted()

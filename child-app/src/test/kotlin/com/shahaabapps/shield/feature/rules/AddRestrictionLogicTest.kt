@@ -64,7 +64,7 @@ class AddRestrictionLogicTest {
     @Test
     fun `all sections show while there is something to add`() {
         val groups = kindGroups(nothingOn, emptyList())
-        assertEquals(listOf("Apps", "Focus times", "App installs", "Protection"), groups.map { it.first })
+        assertEquals(listOf("Apps", "Rest times", "Apps from downloaded files", "This phone"), groups.map { it.first })
         assertEquals(8, groups[0].second.size)
         assertEquals(
             listOf(ChildLockKind.INSTALL_ALL, ChildLockKind.INSTALL_BLOCK),
@@ -76,7 +76,7 @@ class AddRestrictionLogicTest {
     fun `stopping new apps is offered once, and protection goes when all is on`() {
         val locks = listOf(ChildLock(kind = ChildLockKind.INSTALL_ALL))
         val groups = kindGroups(everythingOn, locks)
-        assertEquals(listOf("Apps", "Focus times", "App installs"), groups.map { it.first })
+        assertEquals(listOf("Apps", "Rest times", "Apps from downloaded files"), groups.map { it.first })
         assertEquals(listOf(ChildLockKind.INSTALL_BLOCK), groups[2].second.map { it.first })
     }
 

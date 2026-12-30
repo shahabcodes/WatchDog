@@ -6,6 +6,7 @@ import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.core.model.TimeWindow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RuleChangesTest {
@@ -77,5 +78,40 @@ class RuleChangesTest {
         val bedtimeFlipped = base.copy(bedtime = base.bedtime.copy(enabled = !base.bedtime.enabled))
         assertEquals(RuleChanges.focusMark(base), RuleChanges.focusMark(phoneSchool))
         assertNotEquals(RuleChanges.focusMark(base), RuleChanges.focusMark(bedtimeFlipped))
+    }
+
+    @Test
+    fun `close apps is told when a parent closes them or moves the end`() {
+        val now = 1_000L
+        assertEquals(RuleChanges.Closing.CLOSED, RuleChanges.closing(beforeUntil = 0, afterUntil = 5_000, nowMillis = now))
+        assertEquals(RuleChanges.Closing.CLOSED, RuleChanges.closing(beforeUntil = 5_000, afterUntil = 9_000, nowMillis = now))
+        assertEquals(RuleChanges.Closing.CLOSED, RuleChanges.closing(beforeUntil = 500, afterUntil = 9_000, nowMillis = now))
+    }
+
+    @Test
+    fun `opening again is told only when a parent ended it early`() {
+        val now = 1_000L
+        assertEquals(RuleChanges.Closing.OPENED, RuleChanges.closing(beforeUntil = 5_000, afterUntil = 0, nowMillis = now))
+        assertEquals(RuleChanges.Closing.OPENED, RuleChanges.closing(beforeUntil = 5_000, afterUntil = 900, nowMillis = now))
+        // It ran out by itself, and the same read again: nothing new.
+        assertNull(RuleChanges.closing(beforeUntil = 500, afterUntil = 0, nowMillis = now))
+        assertNull(RuleChanges.closing(beforeUntil = 5_000, afterUntil = 5_000, nowMillis = now))
+        assertNull(RuleChanges.closing(beforeUntil = 0, afterUntil = 0, nowMillis = now))
+        // A closing that is already over when it is first read.
+        assertNull(RuleChanges.closing(beforeUntil = 0, afterUntil = 900, nowMillis = now))
+    }
+
+    @Test
+    fun `close apps is told in the child's words`() {
+        assertEquals("Apps are closed for now", RuleChanges.closingTitle(RuleChanges.Closing.CLOSED))
+        assertEquals(
+            "They open again at 6:00 PM. Calls still work.",
+            RuleChanges.closingLine(RuleChanges.Closing.CLOSED, "6:00 PM"),
+        )
+        assertEquals("Screen time is back", RuleChanges.closingTitle(RuleChanges.Closing.OPENED))
+        assertEquals(
+            "Your parent opened the apps again. Your other rules still count.",
+            RuleChanges.closingLine(RuleChanges.Closing.OPENED, ""),
+        )
     }
 }

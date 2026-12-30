@@ -18,11 +18,14 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.text.DateFormat
+import java.util.Date
 
 /**
  * Tells the child when a parent sets, changes or removes a restriction: an app's
- * rule, the focus times, or a restriction the child added themself. The phone
- * shouldn't change how it behaves without saying so.
+ * rule, the focus times, "Close apps" (and opening them again), or a restriction
+ * the child added themself. The phone shouldn't change how it behaves without
+ * saying so. It only tells: nothing here decides what is closed or when.
  *
  * Each read is compared with the last one this phone saw (kept in preferences, so
  * a change made while Shield wasn't running is still told). The first read after
@@ -66,8 +69,15 @@ internal class RuleChangeNotifier(
         val key = "focus_$childId"
         val now = RuleChanges.focusMark(focus)
         val before = prefs.getString(key, null)
-        prefs.edit().putString(key, now).apply()
+        // Until when a parent's "Close apps" ran at the last read; not known on the first one.
+        val closedKey = "closed_$childId"
+        val closedBefore = if (prefs.contains(closedKey)) prefs.getLong(closedKey, 0L) else null
+        prefs.edit().putString(key, now).putLong(closedKey, focus.closedUntilMillis).apply()
         if (before != null && before != now) show(FOCUS_ID, listOf(str(R.string.kw_parent_changed_focus_times)))
+        val closing = closedBefore?.let { RuleChanges.closing(it, focus.closedUntilMillis, System.currentTimeMillis()) } ?: return
+        // The time of day, written as the closed app's own page writes it.
+        val opensAt = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(focus.closedUntilMillis))
+        show(CLOSED_ID, listOf(RuleChanges.closingLine(closing, opensAt)), RuleChanges.closingTitle(closing))
     }
 
     /** Only a parent can remove what the child added, so one that's gone was removed by them. */
@@ -93,7 +103,7 @@ internal class RuleChangeNotifier(
         if (lines.isNotEmpty()) show(LOCKS_ID, lines)
     }
 
-    private fun show(id: Int, lines: List<String>) {
+    private fun show(id: Int, lines: List<String>, title: String = str(R.string.kw_your_rules_changed)) {
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return
         // Made again every time: an existing channel only takes the new name and description (the app's language).
         mgr.createNotificationChannel(
@@ -113,7 +123,7 @@ internal class RuleChangeNotifier(
         )
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle(str(R.string.kw_your_rules_changed))
+            .setContentTitle(title)
             .setContentText(text.substringBefore('\n'))
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
@@ -143,6 +153,7 @@ internal class RuleChangeNotifier(
         const val RULES_ID = 62
         const val FOCUS_ID = 63
         const val LOCKS_ID = 64
+        const val CLOSED_ID = 65
 
         /** A read counts once it has stood this long (a list still loading isn't a removal). */
         const val SETTLE_MS = 5_000L

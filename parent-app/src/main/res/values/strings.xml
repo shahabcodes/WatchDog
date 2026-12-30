@@ -1896,4 +1896,12 @@
     <string name="pv_ringing_x_phone">Ringing %1$s phone</string>
     <string name="pv_ringing_x_x">Ringing %1$s %2$s</string>
     <string name="pv_open_its_rule">Open its rule</string>
+    <string name="qb_drag_to_move_through_the_day">Drag to move through the day</string>
+    <string name="qb_drag_x_or_the_strip_to_go_back">Drag %1$s or the strip to go back</string>
+    <string name="qa_x_is_asking">%1$s is asking</string>
+    <string name="qa_open_it">Open it</string>
+    <string name="qc_give_time_to_x">Give time to %1$s</string>
+    <string name="qc_close_apps_for_x">Close apps for %1$s</string>
+    <string name="qc_open_apps_for_x">Open apps for %1$s</string>
+    <string name="qc_see_the_screen_of_x">See the screen of %1$s</string>
 </resources>

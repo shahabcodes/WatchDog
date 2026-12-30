@@ -29,7 +29,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,6 +61,7 @@ import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.CoordinatesPill
 import com.shahaabapps.watchdog.util.MapStyle
 import com.shahaabapps.watchdog.util.OpenFreeMapController
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 /**
@@ -115,6 +118,34 @@ internal fun FrameDayWithoutFix(
         }
     }
 }
+
+/**
+ * Whether the child is on the move right now (see [isMoving]), from what their phone has really
+ * reported: the end of today's path ([trail]) and the positions that arrived while this map was
+ * open. Looked at again every few seconds, since a child who stops may send nothing new.
+ */
+@Composable
+internal fun rememberMoving(childId: String, location: ChildLocation?, trail: List<TrailPoint>): Boolean {
+    val seen = remember(childId) { mutableStateListOf<TrailPoint>() }
+    LaunchedEffect(childId, location) {
+        if (location != null && location.timestampMillis > 0L && seen.lastOrNull()?.timestampMillis != location.timestampMillis) {
+            seen += TrailPoint(location.latitude, location.longitude, location.timestampMillis)
+            if (seen.size > SEEN_FIXES) seen.removeAt(0)
+        }
+    }
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(MOVING_CHECK_MS)
+            value = System.currentTimeMillis()
+        }
+    }
+    return isMoving(trail.takeLast(RECENT_TRAIL) + seen, now, location?.accuracyMeters ?: 0f)
+}
+
+/** How many of the positions seen on this map, and of the path's last points, say whether they are moving. */
+private const val SEEN_FIXES = 8
+private const val RECENT_TRAIL = 40
+private const val MOVING_CHECK_MS = 20_000L
 
 /** The Today replay's clock: [progress] runs 0..1 across the day's trail. */
 @Stable

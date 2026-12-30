@@ -32,10 +32,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -133,6 +133,9 @@ fun HomeScreen(
     val locating by viewModel.locating.collectAsStateWithLifecycle()
     val mapStyle by mapStyleViewModel.style.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf(HomeSheet.NONE) }
+    // The child a quick action was dropped on: its sheet opens on them. Null for a tap.
+    var sheetFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val drag = remember { ActionDrag() }
     val context = LocalContext.current
 
     val cards = kids.map { childCardText(it, live[it.key]) }
@@ -195,7 +198,12 @@ fun HomeScreen(
                         .clip(CircleShape)
                         .background(GRAB),
                 )
-                ChildCards(cards, onOpen = openKid, modifier = Modifier.padding(top = 1.dp + figureRoom(kids.size)).tourTarget("fam.cards"))
+                ChildCards(
+                    cards,
+                    onOpen = openKid,
+                    modifier = Modifier.padding(top = 1.dp + figureRoom(kids.size)).tourTarget("fam.cards"),
+                    drag = drag,
+                )
                 Box(Modifier.tourTarget("fam.notice")) {
                     HomeNotice(kids, live, actions) { kid, ask, allow -> viewModel.answerAsk(ask, kid.name, kid.phoneId, allow) }
                 }
@@ -203,15 +211,22 @@ fun HomeScreen(
                     QuickActions(
                         // With every child's apps closed, or every child in bedtime, the third action opens them.
                         allClosed = kids.all { closedDevice(live[it.key]) != null || asleepPhones(live[it.key]).isNotEmpty() },
-                        onGive = { sheet = HomeSheet.GIVE },
-                        onClose = { sheet = HomeSheet.CLOSE },
-                        onRing = { sheet = HomeSheet.RING },
-                        onSeeScreen = { sheet = HomeSheet.SCREEN },
+                        drag = drag,
+                        onPick = { action ->
+                            sheetFor = null
+                            sheet = action
+                        },
+                        // Dropped on a child, an action opens the sheet a tap opens, already on that child.
+                        onDrop = { action, key ->
+                            sheetFor = key
+                            sheet = action
+                        },
                     )
                 }
                 Box(Modifier.tourTarget("fam.today")) { Today(kids, live, actions) }
             }
         }
+        HeldAction(drag, kids)
     }
 
     HomeActionSheet(
@@ -219,9 +234,13 @@ fun HomeScreen(
         kids = kids,
         live = live,
         viewModel = viewModel,
-        onDismiss = { sheet = HomeSheet.NONE },
+        onDismiss = {
+            sheet = HomeSheet.NONE
+            sheetFor = null
+        },
         openApps = actions.openApps,
         openChild = actions.openChild,
+        first = sheetFor,
         // While a child is asking, Give time opens on them and on what they asked for.
         asking = giveStart(kids, live),
     )
@@ -341,43 +360,64 @@ private fun HomeNotice(
 
 /**
  * What can be done for the family from Home today: give time, ring a phone,
- * close apps and see a screen.
+ * close apps and see a screen. A tap opens the action's sheet ([onPick]); held
+ * and carried to a child's card ([drag]), it opens there on that child ([onDrop]).
  */
 @Composable
-private fun QuickActions(allClosed: Boolean, onGive: () -> Unit, onClose: () -> Unit, onRing: () -> Unit, onSeeScreen: () -> Unit) {
+private fun QuickActions(
+    allClosed: Boolean,
+    drag: ActionDrag,
+    onPick: (HomeSheet) -> Unit,
+    onDrop: (sheet: HomeSheet, kidKey: String) -> Unit,
+) {
+    val third = if (allClosed) {
+        QuickAction(HomeSheet.CLOSE, str(R.string.p_open_apps), OkIcons.Sun, ChildColor.YELLOW, opens = true)
+    } else {
+        QuickAction(HomeSheet.CLOSE, str(R.string.p_close_apps), OkIcons.Moon, ChildColor.VIOLET)
+    }
+    val all = listOf(
+        QuickAction(HomeSheet.GIVE, str(R.string.p_give_time), OkIcons.Clock, ChildColor.BLUE),
+        QuickAction(HomeSheet.RING, str(R.string.p_ring), OkIcons.Bell, ChildColor.CORAL),
+        third,
+        QuickAction(HomeSheet.SCREEN, str(R.string.p_see_screen), OkIcons.Screen, ChildColor.GREEN),
+    )
     Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-        ActionTile(str(R.string.p_give_time), OkIcons.Clock, ChildColor.BLUE, onGive, Modifier.weight(1f))
-        ActionTile(str(R.string.p_ring), OkIcons.Bell, ChildColor.CORAL, onRing, Modifier.weight(1f))
-        if (allClosed) {
-            ActionTile(str(R.string.p_open_apps), OkIcons.Sun, ChildColor.YELLOW, onClose, Modifier.weight(1f))
-        } else {
-            ActionTile(str(R.string.p_close_apps), OkIcons.Moon, ChildColor.VIOLET, onClose, Modifier.weight(1f))
+        all.forEach { action ->
+            ActionTile(action, drag, onClick = { onPick(action.sheet) }, onDrop = onDrop, modifier = Modifier.weight(1f))
         }
-        ActionTile(str(R.string.p_see_screen), OkIcons.Screen, ChildColor.GREEN, onSeeScreen, Modifier.weight(1f))
     }
 }
 
-/** One quick action: a tinted square holding its icon, with its name under it. */
+/** One quick action: a tinted square holding its icon, with its name under it. It fades while it is being carried. */
 @Composable
-private fun ActionTile(label: String, icon: ImageVector, color: ChildColor, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ActionTile(
+    action: QuickAction,
+    drag: ActionDrag,
+    onClick: () -> Unit,
+    onDrop: (sheet: HomeSheet, kidKey: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val interaction = remember { MutableInteractionSource() }
     val dark = AppTheme.colors.dark
+    val carried = drag.held?.sheet == action.sheet
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(7.dp),
         modifier = modifier
             .pressBounce(interaction)
             .clip(RoundedCornerShape(21.dp))
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .heldAction(action, drag) { let, key -> onDrop(let.sheet, key) }
+            .alpha(if (carried) CARRIED_ALPHA else 1f),
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(60.dp).clip(RoundedCornerShape(21.dp)).background(color.from(dark)),
+            modifier = Modifier.size(60.dp).clip(RoundedCornerShape(21.dp)).background(action.color.from(dark)),
         ) {
-            Icon(icon, contentDescription = null, tint = color.ink(dark), modifier = Modifier.size(31.dp))
+            Icon(action.icon, contentDescription = null, tint = action.color.ink(dark), modifier = Modifier.size(31.dp))
         }
         Text(
-            label,
+            action.label,
             style = OkType.small.copy(fontSize = 15.sp, lineHeight = 18.sp, fontWeight = OkWeight.Label, letterSpacing = (-0.018).em),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
@@ -449,4 +489,7 @@ private val NOTE_FILL = Color(0xFF14213D)
 private val NOTE_MARK = Color(0xFF4FA6FF)
 private const val NOTE_MARK_TURN = 45f
 private const val TODAY_ROWS = 4
+
+/** How faint a quick action's tile is while it is being carried. */
+private const val CARRIED_ALPHA = 0.35f
 private const val MINUTES_PER_HOUR = 60

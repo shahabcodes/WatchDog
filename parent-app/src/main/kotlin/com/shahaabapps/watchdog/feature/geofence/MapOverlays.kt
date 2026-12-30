@@ -300,7 +300,7 @@ internal fun DrawScope.drawAccuracyRing(controller: OpenFreeMapController, loc: 
     }
 }
 
-/** A repeating 0→1 pulse for the live-location dot; 0 (static) when reduced motion. */
+/** A repeating 0→1 pulse, 1.9 s a round, for the pin of a child on the move; 0 (no ring) when not asked to [animate]. */
 @Composable
 internal fun liveLocationPulse(animate: Boolean): Float {
     if (!animate) return 0f

@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.geofence
 
+import com.shahaabapps.core.model.GeoMath
 import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import kotlin.math.abs
@@ -33,6 +34,32 @@ internal fun fixAgeMs(timestampMillis: Long?, nowMillis: Long): Long? =
 
 /** Whether a fix of [ageMs] is stale (dims the dot and shows a chip). */
 internal fun isStaleFix(ageMs: Long?): Boolean = ageMs != null && ageMs > STALE_FIX_MS
+
+/** The child's latest position has to be this new for them to count as on the move. */
+internal const val MOVING_FRESH_MS = 3 * 60_000L
+
+/** How far back from their latest position the earlier ones are looked at. */
+internal const val MOVING_WINDOW_MS = 3 * 60_000L
+
+/** They have to be at least this far from where they were: nearer than this is the phone's position wandering. */
+internal const val MOVING_METERS = 50.0
+
+/**
+ * Whether a child is on the move, from the positions their phone has reported ([fixes], in any
+ * order): their latest one is no older than [MOVING_FRESH_MS] at [nowMs], and in the
+ * [MOVING_WINDOW_MS] before it they were somewhere at least [MOVING_METERS] away, or further than
+ * the latest position is sure of ([accuracyMeters]). One position alone says nothing.
+ */
+internal fun isMoving(fixes: List<TrailPoint>, nowMs: Long, accuracyMeters: Float = 0f): Boolean {
+    val last = fixes.maxByOrNull { it.timestampMillis } ?: return false
+    if (nowMs - last.timestampMillis > MOVING_FRESH_MS) return false
+    val least = maxOf(MOVING_METERS, accuracyMeters.toDouble())
+    return fixes.any { earlier ->
+        earlier.timestampMillis < last.timestampMillis &&
+            last.timestampMillis - earlier.timestampMillis <= MOVING_WINDOW_MS &&
+            GeoMath.distanceMeters(earlier.latitude, earlier.longitude, last.latitude, last.longitude) >= least
+    }
+}
 
 /** The letter on the child's map pin: their name's first letter, or "?". */
 internal fun childInitialOf(name: String?): String =

@@ -102,23 +102,24 @@ internal fun childCardText(kid: HomeKid, live: HomeLive?): ChildCardText {
 /**
  * The children's cards. One child has a wide card, two have tall ones, three
  * slim ones, and four or more small ones two to a row, the last on its own row
- * when the number is odd. No row is ever left half empty.
+ * when the number is odd. No row is ever left half empty. With [drag] each card is
+ * somewhere a held quick action can be dropped.
  */
 @Composable
-internal fun ChildCards(cards: List<ChildCardText>, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun ChildCards(cards: List<ChildCardText>, onOpen: (String) -> Unit, modifier: Modifier = Modifier, drag: ActionDrag? = null) {
     when (cardLayout(cards.size)) {
-        CardLayout.WIDE -> WideCard(cards[0], onOpen, modifier.fillMaxWidth())
+        CardLayout.WIDE -> WideCard(cards[0], onOpen, modifier.fillMaxWidth(), drag)
         CardLayout.TALL, CardLayout.SLIM -> {
             val slim = cards.size > 2
             // Equal heights: when one name wraps, the other cards grow with it.
             Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(if (slim) 8.dp else 9.dp)) {
-                cards.forEach { TallCard(it, slim, onOpen, Modifier.weight(1f).fillMaxHeight()) }
+                cards.forEach { TallCard(it, slim, onOpen, Modifier.weight(1f).fillMaxHeight(), drag) }
             }
         }
         CardLayout.SMALL -> Column(modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             smallCardRows(cards).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    row.forEach { SmallCard(it, wide = row.size == 1, onOpen, Modifier.weight(1f).fillMaxHeight()) }
+                    row.forEach { SmallCard(it, wide = row.size == 1, onOpen, Modifier.weight(1f).fillMaxHeight(), drag) }
                 }
             }
         }
@@ -127,7 +128,7 @@ internal fun ChildCards(cards: List<ChildCardText>, onOpen: (String) -> Unit, mo
 
 /** The card's coloured body: tappable as one button that reads the whole card out. */
 @Composable
-private fun Modifier.childCard(card: ChildCardText, small: Boolean, onOpen: (String) -> Unit): Modifier {
+private fun Modifier.childCard(card: ChildCardText, small: Boolean, onOpen: (String) -> Unit, drag: ActionDrag?): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val shape = if (small) Shapes.childCardSmall else Shapes.childCard
     val color = childColorOf(card.key)
@@ -142,6 +143,7 @@ private fun Modifier.childCard(card: ChildCardText, small: Boolean, onOpen: (Str
         R.string.p_asking_for_something,
     ) else "").filter { it.isNotBlank() }
     return this
+        .dropCard(drag, card.key, shape)
         .pressBounce(interaction)
         .clip(shape)
         .background(Brush.verticalGradient(listOf(from, lerp(from, color.to(dark), GRADIENT_END))))
@@ -151,7 +153,7 @@ private fun Modifier.childCard(card: ChildCardText, small: Boolean, onOpen: (Str
 
 /** One child: their figure on the left, standing on the bottom edge, and large words beside it. */
 @Composable
-private fun WideCard(card: ChildCardText, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun WideCard(card: ChildCardText, onOpen: (String) -> Unit, modifier: Modifier = Modifier, drag: ActionDrag? = null) {
     val photo = LocalChildPhotos.current[card.key] != null
     Box(modifier.padding(top = FIGURE_ABOVE)) {
         Row(
@@ -159,7 +161,7 @@ private fun WideCard(card: ChildCardText, onOpen: (String) -> Unit, modifier: Mo
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = CARD_HEIGHT)
-                .childCard(card, small = false, onOpen)
+                .childCard(card, small = false, onOpen, drag)
                 .padding(start = WIDE_TEXT_FROM, end = 12.dp, top = 12.dp, bottom = 12.dp),
         ) {
             Column {
@@ -181,7 +183,13 @@ private fun WideCard(card: ChildCardText, onOpen: (String) -> Unit, modifier: Mo
 
 /** Two or three children: the figure stands out of the top of the card and fades into the words. */
 @Composable
-private fun TallCard(card: ChildCardText, slim: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun TallCard(
+    card: ChildCardText,
+    slim: Boolean,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    drag: ActionDrag? = null,
+) {
     val figure = if (slim) SLIM_FIGURE else TALL_FIGURE
     val above = if (slim) SLIM_ABOVE else TALL_ABOVE
     Box(modifier.padding(top = FIGURE_GAP)) {
@@ -192,7 +200,7 @@ private fun TallCard(card: ChildCardText, slim: Boolean, onOpen: (String) -> Uni
                 .fillMaxWidth()
                 .fillMaxHeight()
                 .heightIn(min = CARD_HEIGHT)
-                .childCard(card, small = false, onOpen),
+                .childCard(card, small = false, onOpen, drag),
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -226,12 +234,18 @@ private fun TallCard(card: ChildCardText, slim: Boolean, onOpen: (String) -> Uni
 
 /** Four or more children: a face, then the words beside it. Alone on its row, the time moves to the far side. */
 @Composable
-private fun SmallCard(card: ChildCardText, wide: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun SmallCard(
+    card: ChildCardText,
+    wide: Boolean,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    drag: ActionDrag? = null,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .heightIn(min = 77.dp)
-            .childCard(card, small = true, onOpen)
+            .childCard(card, small = true, onOpen, drag)
             .padding(start = 9.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
     ) {
         Box {

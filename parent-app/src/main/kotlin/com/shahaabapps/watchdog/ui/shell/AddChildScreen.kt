@@ -26,14 +26,12 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,8 +51,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,12 +63,15 @@ import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
 import com.shahaabapps.watchdog.feature.dashboard.MergeState
 import com.shahaabapps.watchdog.feature.dashboard.QrImageDecoder
+import com.shahaabapps.watchdog.feature.kids.WhoseDevice
+import com.shahaabapps.watchdog.feature.kids.WhoseDeviceAsk
+import com.shahaabapps.watchdog.feature.kids.WhoseDeviceChoices
+import com.shahaabapps.watchdog.ui.PairingCodeInput
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -114,10 +113,20 @@ internal fun AddChildScreen(
     // The new device is being joined to a child already here: the page for that comes next, not another scan.
     val mergeState by viewModel.mergeState.collectAsStateWithLifecycle()
     val joining = mergeState is MergeState.Working || mergeState is MergeState.Done
+    // "Whose device is this?" is a page of this flow while it is open, not a sheet over it.
+    DisposableEffect(Unit) {
+        WhoseDevice.pages++
+        onDispose { WhoseDevice.pages-- }
+    }
+    val whose = WhoseDevice.ask.takeIf { linkState is LinkState.Success && !joining }
+    var whoseKey by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(enabled = typing && !approving) { typing = false }
+    // Leaving the question without an answer leaves the device a new child, as closing its sheet did.
+    BackHandler(enabled = whose != null) { whose?.onNewChild?.invoke() }
     // Back goes one page back: from "Approve" (which cancels the pairing) and from the typed code to the scanner.
     val back: (() -> Unit)? = when {
         approving -> ({ viewModel.clearLinkState() })
+        whose != null -> whose.onNewChild
         // Linked, and the next page hasn't opened: leaving must not keep this page on "checking" for the next visit.
         linkState is LinkState.Success && onBack != null -> ({ viewModel.clearLinkState(); onBack() })
         typing -> ({ typing = false })
@@ -127,6 +136,10 @@ internal fun AddChildScreen(
         if (approving) {
             // Code accepted; nothing is linked until the child's phone approves.
             Approving()
+            return@AddChildPage
+        }
+        if (whose != null) {
+            WhoseDevicePage(whose, whoseKey) { whoseKey = it }
             return@AddChildPage
         }
         if (linkState is LinkState.Linking || linkState is LinkState.Success || joining) {
@@ -190,20 +203,14 @@ private fun ColumnScope.TypeTheCode(linkState: LinkState, onConnect: (String) ->
     if (linkState is LinkState.Error) {
         Text(linkState.message, style = OkType.body, color = AppTheme.colors.destructive, textAlign = TextAlign.Center)
     }
-    OutlinedTextField(
-        value = typedCode,
-        onValueChange = { typedCode = it.take(MAX_TYPED) },
-        placeholder = { Text(str(R.string.p_abcd_efgh)) },
-        singleLine = true,
-        shape = Shapes.field,
-        keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.Characters,
-            autoCorrectEnabled = false,
-            imeAction = ImeAction.Go,
-        ),
-        keyboardActions = KeyboardActions(
-            onGo = { if (cleanCode.length == CODE_LENGTH) onConnect(cleanCode) },
-        ),
+    PairingCodeInput(
+        typed = typedCode,
+        onTyped = { typedCode = it.take(MAX_TYPED) },
+        length = CODE_LENGTH,
+        hint = str(R.string.p_abcd_efgh),
+        // A code that was not taken comes back to empty boxes, which shake their head once.
+        wrong = linkState is LinkState.Error && cleanCode.isEmpty(),
+        onGo = { if (cleanCode.length == CODE_LENGTH) onConnect(cleanCode) },
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.weight(1f))
@@ -213,6 +220,30 @@ private fun ColumnScope.TypeTheCode(linkState: LinkState, onConnect: (String) ->
         enabled = cleanCode.length == CODE_LENGTH,
     )
     CodeLifeNote()
+}
+
+/**
+ * "Whose device is this?", after a later pairing: a new child, or another device of a child already
+ * here. [picked] is that child's key, kept by the flow so it survives a turn of the phone.
+ */
+@Composable
+private fun ColumnScope.WhoseDevicePage(ask: WhoseDeviceAsk, picked: String?, onPicked: (String?) -> Unit) {
+    PageHeadline(str(R.string.p_whose_device_is_this))
+    Text(
+        str(R.string.p_it_is_linked_another_device_of_a),
+        style = OkType.body,
+        color = AppTheme.colors.secondaryLabel,
+        textAlign = TextAlign.Center,
+    )
+    WhoseDeviceChoices(ask.kids, picked, onPicked)
+    Spacer(Modifier.weight(1f))
+    CupertinoPrimaryButton(
+        str(R.string.p_t_continue),
+        onClick = {
+            val kid = ask.kids.firstOrNull { it.key == picked }
+            if (kid != null) ask.onPick(kid) else ask.onNewChild()
+        },
+    )
 }
 
 /**

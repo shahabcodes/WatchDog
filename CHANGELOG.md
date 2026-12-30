@@ -7,6 +7,9 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Hold a quick action on Home and drop it on a child: the same sheet opens, already on that child. A card slides down when an ask or a closed-app try arrives while Okiddo is open; tap it to answer.
+- The Inbox's "Earlier" is one list for the whole family. On the map, tap the day's title to pick another day, and drag the child's face along the day. A pin pulses only while the child is moving.
+- Code boxes pop, breathe, shake on a wrong code and turn green on a right one; the pairing code is typed in boxes. The mark on sign-in blinks and sways. "Whose device is this?" is a page. The tour and guide describe the new ask page.
 - An ask opens on its own page: the child, the app, minutes up and down in fives, "Not now" and "Give 20 min", with Undo. The Inbox lists every child's waiting asks together; "Clear the list" clears at once with Undo.
 - After Ring the sheet stays as "Ringing Emma's phone" and can send a message too. A new app opens four one-tap answers. A second child gets the "connected" page and a joined device its own page. On the map a numbered stop jumps the day to it, the day is picked from a short sheet, and deleting a place offers Undo.
 - Allow and No on a Home notice answer there, with Undo for 10 seconds; a child's page shows that child's waiting asks. Give time opens on the child who is asking. "Close apps" says who and for how long.

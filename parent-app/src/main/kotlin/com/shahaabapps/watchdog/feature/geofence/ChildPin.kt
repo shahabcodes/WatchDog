@@ -40,6 +40,11 @@ private val TagTextColor = Color.White
 private val TagFill = Color(0xFF14213D)
 private val RingBlue = Color(0xFF2468EE)
 
+/** The ring of a child on the move: how strong it starts, and where it starts and how far it spreads, in radii. */
+private const val PULSE_ALPHA = 0.32f
+private const val PULSE_FROM = 1.05f
+private const val PULSE_SPREAD = 1.6f
+
 /** The white gap between the blue ring and the face, as a share of the radius. */
 private const val RING_GAP = 0.93f
 
@@ -70,7 +75,10 @@ internal fun pinHalfWidthPx(name: String?, diameterPx: Float, labelTextPx: Float
 /** The room left between two pins set side by side. */
 private val PIN_GAP = 8.dp
 
-/** A child on the live map. [main] is the child the page is about: their pin pulses, and dims when the fix is old. */
+/**
+ * A child on the live map. [main] is the child the page is about: their pin pulses while they
+ * are on the move, and dims when the fix is old.
+ */
 internal class MapPin(val id: String, val lat: Double, val lng: Double, val who: PinIdentity, val main: Boolean = false)
 
 /**
@@ -146,7 +154,8 @@ internal fun DrawScope.drawChildPins(
  * The child's live location as their avatar: a gradient disc (the same colours
  * as their avatar everywhere else) with their initial, and a name tag under it,
  * so a parent of two can tell whose location this is. [faded] dims an old fix;
- * [pulse] (0..1) draws the expanding "live" ring.
+ * [pulse] (0..1) draws the soft ring that spreads from a child on the move; at 0, for
+ * a child who is still, there is none.
  */
 fun DrawScope.drawChildPin(
     controller: OpenFreeMapController,
@@ -166,8 +175,8 @@ fun DrawScope.drawChildPin(
     val main = who.colors.firstOrNull() ?: DefaultPinColor
     if (pulse > 0f) {
         drawCircle(
-            color = main.copy(alpha = 0.32f * (1f - pulse) * alpha),
-            radius = r * 1.05f + pulse * r * 1.6f,
+            color = main.copy(alpha = PULSE_ALPHA * (1f - pulse) * alpha),
+            radius = r * PULSE_FROM + pulse * r * PULSE_SPREAD,
             center = o,
         )
     }

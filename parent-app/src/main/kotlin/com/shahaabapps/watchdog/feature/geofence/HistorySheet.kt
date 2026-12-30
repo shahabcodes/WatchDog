@@ -54,6 +54,8 @@ internal fun HistorySheet(
     dateLabel: String,
     /** The child whose day this is, for the face on the strip's handle; null until they are loaded. */
     faceKey: String?,
+    /** Their name, for "Drag Emma or the strip to go back". */
+    childName: String,
     placesCount: Int,
     stops: List<TravelStopItem>,
     progress: Animatable<Float, *>,
@@ -76,7 +78,7 @@ internal fun HistorySheet(
     Column(modifier = modifier.fillMaxWidth()) {
         MapCredit()
         DaySheetBody {
-            MomentLine(playing, hasTrail, timeLabel)
+            MomentLine(playing, hasTrail, childName.takeIf { faceKey != null }, timeLabel)
             DayRibbon(
                 stops = stops,
                 startMs = startMs,
@@ -88,6 +90,7 @@ internal fun HistorySheet(
                 onScrub = onScrub,
                 // Each saved place's picture on its stay, as on the child's page.
                 icons = true,
+                timeLabel = timeLabel,
                 // 28 dp above the strip, less the room its handle takes.
                 modifier = Modifier.padding(top = 7.dp, bottom = 14.dp),
             )
@@ -140,12 +143,14 @@ private fun DaySheetBody(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** "3:02 PM" in large, and beside it what the strip is doing. */
+/** "3:02 PM" in large, and beside it what the strip is doing; [faceName] is the child whose face is on it. */
 @Composable
-private fun MomentLine(playing: Boolean, hasTrail: Boolean, timeLabel: () -> String) {
+private fun MomentLine(playing: Boolean, hasTrail: Boolean, faceName: String?, timeLabel: () -> String) {
     val hint = when {
         !hasTrail -> null
         playing -> str(R.string.pv_playing_the_day)
+        // Their face is on the strip to be dragged; until they are loaded there is only the strip.
+        faceName != null -> str(R.string.qb_drag_x_or_the_strip_to_go_back, faceName)
         else -> str(R.string.pv_drag_the_strip_to_go_back)
     }
     Row(

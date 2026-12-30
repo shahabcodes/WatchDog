@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -163,8 +164,8 @@ private fun ChildArrivedPage(
             ) {
                 // Their feet go 30 dp under the sheet's top edge.
                 ChildFigure(key, width = figure, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 30.dp), fade = false)
-                // A one-time tick and confetti burst over them.
-                var celebrating by remember { mutableStateOf(true) }
+                // A one-time tick and confetti burst over them: once, not again when the phone is turned.
+                var celebrating by rememberSaveable { mutableStateOf(true) }
                 androidx.compose.animation.AnimatedVisibility(
                     visible = celebrating,
                     exit = fadeOut(),

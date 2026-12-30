@@ -36,6 +36,7 @@ import com.shahaabapps.core.ui.tour.TourController
 import com.shahaabapps.core.ui.tour.TourExit
 import com.shahaabapps.core.ui.tour.TourHost
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.alerts.HistoryKid
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.character.childCharactersOf
 import com.shahaabapps.watchdog.feature.character.childColoursOf
@@ -112,9 +113,15 @@ fun ParentShell(
     }
     // The device just paired and joined to a child already here: "… has two devices now" once the join is done.
     var joinedPhoneId by rememberSaveable { mutableStateOf<String?>(null) }
+    // That join is done. Kept with the page's own state, so "… has two devices now" is still there
+    // after the phone is turned, or the app is brought back, when the join's own state is gone.
+    var joinDone by rememberSaveable { mutableStateOf(false) }
     // "Open Leo's page" on that screen opens the new device's page, once the shell is up.
     var pendingPage by rememberSaveable { mutableStateOf<String?>(null) }
     val mergeState by viewModel.mergeState.collectAsStateWithLifecycle()
+    LaunchedEffect(mergeState, joinedPhoneId) {
+        if (joinedPhoneId != null && mergeState is MergeState.Done) joinDone = true
+    }
 
     // Ask for notification permission on first launch (Android 13+).
     val notifContext = LocalContext.current
@@ -171,13 +178,14 @@ fun ParentShell(
     }
 
     // Shown once the join is done and the list has it: until then the child still reads as two.
-    val joinedKid = joinedPhoneId?.takeIf { mergeState is MergeState.Done }
+    val joinedKid = joinedPhoneId?.takeIf { joinDone || mergeState is MergeState.Done }
         ?.let { id -> groupKids(children).firstOrNull { it.merged && id in it.phoneIds } }
     if (joinedKid != null) {
         val family = remember(children) { groupKids(children) }
         val leave: (String?) -> Unit = { page ->
             pendingPage = page
             joinedPhoneId = null
+            joinDone = false
             viewModel.clearMergeState()
         }
         LighthouseType {
@@ -476,14 +484,37 @@ fun ParentShell(
                             selectedKid = selectedKid,
                             pairing = PairingEnds(
                                 onNewChild = { justConnected = true },
-                                onJoined = { joinedPhoneId = it },
+                                onJoined = {
+                                    joinDone = false
+                                    joinedPhoneId = it
+                                },
                                 // A join that failed is over: the device stays a child of its own.
-                                onJoinOver = { joinedPhoneId = null },
+                                onJoinOver = {
+                                    joinedPhoneId = null
+                                    joinDone = false
+                                },
                                 joining = joinedPhoneId != null,
                             ),
                             onMap = currentTab == Tab.MAP.route,
                         )
                         if (showChrome) ShellMenuCard(menu, selectedKid)
+                        // An ask or an alert that comes in while the app is open, over whatever page that is.
+                        ArrivalBannerHost(
+                            family = remember(kids) { kids.map { HistoryKid(it.key, it.name, it.phoneIds) } },
+                            place = ArrivalPlace(
+                                onInbox = currentTab == INBOX_ROUTE,
+                                askOnScreen = backEntry?.arguments?.getString("requestId")?.takeIf { currentTab == ASK_ROUTE },
+                                quiet = tour.active,
+                                open = { arrival ->
+                                    val ask = arrival.requestId
+                                    if (ask != null) {
+                                        navController.openAsk(arrival.phoneId, ask)
+                                    } else {
+                                        navController.navigate("$INBOX_ROUTE/${arrival.phoneId}") { launchSingleTop = true }
+                                    }
+                                },
+                            ),
+                        )
                     }
                 }
             }

@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.feature.security
 
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -45,6 +46,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,9 +80,14 @@ import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.OkSkyBack
 import com.shahaabapps.core.ui.components.RisingLetters
 import com.shahaabapps.core.ui.components.RisingPage
+import com.shahaabapps.core.ui.components.breathingEdge
+import com.shahaabapps.core.ui.components.goodTurn
+import com.shahaabapps.core.ui.components.goodWaveMillis
+import com.shahaabapps.core.ui.components.lingering
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.rise
 import com.shahaabapps.core.ui.components.shakeWhen
+import com.shahaabapps.core.ui.components.waitingBreath
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -118,7 +126,35 @@ internal class CodePageState(
     val error: String?,
     val code: String,
     val busy: Boolean,
-)
+    /** The code was right: the tiles turn green one after another. */
+    val good: Boolean = false,
+) {
+    /** This page as it is drawn for the moment after its code was taken: green, with nothing to press. */
+    fun accepted() = CodePageState(title, line, error = null, code = code, busy = true, good = true)
+}
+
+/** The six-number page as it was last drawn, kept by the screen it belongs to. */
+internal class CodePageMemory {
+    var last: CodePageState? = null
+}
+
+/**
+ * The six-number page for the moment after its code was taken, so its tiles can turn green before
+ * the screen moves on; null at any other time. [showing] is whether the screen is on that page now,
+ * and [accepted] whether, having left it, it left because the code was right.
+ */
+@Composable
+internal fun codeFarewell(memory: CodePageMemory, showing: Boolean, accepted: Boolean): CodePageState? {
+    val was = lingering(showing, goodWaveMillis(TOTP_CODE_LENGTH)) { from, to ->
+        val last = memory.last
+        from && !to && accepted && last != null && last.busy && last.code.length == TOTP_CODE_LENGTH
+    }
+    return if (was && !showing) memory.last?.accepted() else null
+}
+
+/** The page drawn by [codeFarewell]: the same page, with nothing on it to press. */
+@Composable
+internal fun CodeFarewellPage(page: CodePageState) = MfaCodePage(page, onBack = {}, onCode = {}, onComplete = {})
 
 /**
  * Six numbers from the authenticator app: the tiles on the sky, the number keys on the sheet.
@@ -132,7 +168,10 @@ internal fun MfaCodePage(
     onCode: (String) -> Unit,
     onComplete: () -> Unit,
     below: (@Composable ColumnScope.() -> Unit)? = null,
+    /** Where the page is kept for [codeFarewell]. */
+    memory: CodePageMemory? = null,
 ) {
+    if (memory != null && !state.good) SideEffect { memory.last = state }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val still = rememberReducedMotion()
@@ -174,7 +213,7 @@ internal fun MfaCodePage(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    CodeTiles(code, wrong = state.error != null)
+                    CodeTiles(code, wrong = state.error != null, good = state.good)
                 }
                 OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
             }
@@ -204,7 +243,8 @@ internal fun MfaCodePage(
                             }
                         }
                     },
-                    onDelete = { onCode(code.dropLast(1)) },
+                    // The row of a wrong code has emptied itself: deleting leaves it empty.
+                    onDelete = { onCode(if (state.error != null && code.length == TOTP_CODE_LENGTH) "" else code.dropLast(1)) },
                 )
                 below?.invoke(this)
             }
@@ -222,6 +262,16 @@ private const val WAITING_EDGE = 0.9f
 private const val DASH_ALPHA = 0.28f
 private val TILE_INK = Color(0xFF14213D)
 private val TILE_EDGE = Color(0xFF2468EE)
+private val TILE_WRONG = Color(0xFFE0463A)
+private val TILE_GOOD = Color(0xFF137A56)
+private val TILE_CORNER = 16.dp
+
+/** How long a wrong code stays, red, before its tiles turn back over: the shake and a moment more. */
+private const val WRONG_SHOWS_MS = 650L
+private const val TILE_COLOUR_MS = 200
+
+/** How much a tile swells as it turns green. */
+private const val GOOD_BUMP = 0.07f
 private val AMBER = Color(0xFFFFB01F)
 
 /** The six blues of the tiles, first to last. */
@@ -231,10 +281,22 @@ private val TILE_BLUES = listOf(
 
 /**
  * The code so far: a blue tile for each number typed, a white one for the next, pale ones after; the mark
- * sits over the next and hops there. A tile turns over to show its number; a [wrong] code shakes the row.
+ * sits over the next and hops there. A tile turns over to show its number, and the one that waits
+ * for the next breathes. A [wrong] code shakes the row, shows red and then turns its tiles back
+ * over, empty; a [good] one turns them green one after another.
  */
 @Composable
-internal fun CodeTiles(code: String, wrong: Boolean = false) {
+internal fun CodeTiles(typed: String, wrong: Boolean = false, good: Boolean = false) {
+    val full = typed.length == TOTP_CODE_LENGTH
+    var emptied by remember { mutableStateOf(false) }
+    LaunchedEffect(wrong, typed) {
+        emptied = false
+        if (wrong && full) {
+            delay(WRONG_SHOWS_MS)
+            emptied = true
+        }
+    }
+    val code = if (emptied && wrong && full) "" else typed
     val said = str(R.string.py_code_x_of_6_numbers, code.length)
     val still = rememberReducedMotion()
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -270,7 +332,11 @@ internal fun CodeTiles(code: String, wrong: Boolean = false) {
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.shakeWhen(wrong)) {
                     repeat(TOTP_CODE_LENGTH) { i ->
-                        CodeTile(code.getOrNull(i), current = i == code.length, blue = TILE_BLUES[i], width = tile)
+                        val face = when {
+                            wrong && full -> TILE_WRONG
+                            else -> lerp(TILE_BLUES[i], Color.White, TYPED_LIGHTEN)
+                        }
+                        CodeTile(code.getOrNull(i), current = i == code.length, face = face, turnsGood = goodTurn(good, i), width = tile)
                     }
                 }
             }
@@ -292,8 +358,8 @@ private const val FLIP_DEPTH = 14f
 private val FLIP_EASING = CubicBezierEasing(0.3f, 1.5f, 0.5f, 1f)
 
 @Composable
-private fun CodeTile(digit: Char?, current: Boolean, blue: Color, width: Dp) {
-    val shape = RoundedCornerShape(16.dp)
+private fun CodeTile(digit: Char?, current: Boolean, face: Color, turnsGood: State<Float>, width: Dp) {
+    val shape = RoundedCornerShape(TILE_CORNER)
     val still = rememberReducedMotion()
     // 0 = the empty face, 1 = turned over to the number. The number stays on its face while it turns back.
     val turned by animateFloatAsState(
@@ -304,6 +370,8 @@ private fun CodeTile(digit: Char?, current: Boolean, blue: Color, width: Dp) {
     var shown by remember { mutableStateOf(digit) }
     if (digit != null) shown = digit
     val back = turned > HALF
+    val typedFace by animateColorAsState(face, tween(if (still) 0 else TILE_COLOUR_MS), label = "codeTileFace")
+    val breath = waitingBreath(current && !back)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -313,12 +381,16 @@ private fun CodeTile(digit: Char?, current: Boolean, blue: Color, width: Dp) {
                 // Past half-way the back face is drawn, turned the rest of the way so it reads upright.
                 rotationX = (if (back) turned - 1f else turned) * HALF_TURN
                 cameraDistance = FLIP_DEPTH * density
+                // Turning green, it swells a little and settles.
+                val swell = 1f + GOOD_BUMP * sin(PI * turnsGood.value.coerceIn(0f, 1f)).toFloat()
+                scaleX = swell
+                scaleY = swell
             }
             .clip(shape)
             .then(
                 when {
-                    back -> Modifier.background(lerp(blue, Color.White, TYPED_LIGHTEN))
-                    current -> Modifier.background(Color.White).border(BorderStroke(3.dp, TILE_EDGE), shape)
+                    back -> Modifier.background(lerp(typedFace, TILE_GOOD, turnsGood.value.coerceIn(0f, 1f)))
+                    current -> Modifier.background(Color.White).breathingEdge(breath, TILE_EDGE, 3.dp, TILE_CORNER)
                     else -> Modifier
                         .background(Color.White.copy(alpha = WAITING_TILE))
                         .border(BorderStroke(2.dp, Color.White.copy(alpha = WAITING_EDGE)), shape)
@@ -328,10 +400,21 @@ private fun CodeTile(digit: Char?, current: Boolean, blue: Color, width: Dp) {
         if (back) {
             Text(shown?.toString().orEmpty(), color = Color.White, fontSize = 31.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
         } else {
-            Box(Modifier.size(width = 16.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(TILE_INK.copy(alpha = DASH_ALPHA)))
+            // The dash is the caret of the tile that waits: it comes and goes with the edge.
+            Box(
+                Modifier
+                    .size(width = 16.dp, height = 4.dp)
+                    .graphicsLayer { alpha = if (current) DASH_REST + (1f - DASH_REST) * breath.value else 1f }
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(TILE_INK.copy(alpha = if (current) DASH_CARET else DASH_ALPHA)),
+            )
         }
     }
 }
+
+/** The dash of the waiting tile: how dark at its darkest, and how much of that is left at its faintest. */
+private const val DASH_CARET = 0.6f
+private const val DASH_REST = 0.35f
 
 /** "A new code comes in 9 s", with a small ring that empties as the time runs out. */
 @Composable

@@ -102,11 +102,25 @@ fun MfaScreen(
     }
     BackHandler(enabled = !leaves, onBack = back)
 
+    // A right code keeps its page a moment longer, while its tiles turn green.
+    val codePage = remember { CodePageMemory() }
+    val onCodePage = (state.step == MfaStep.ENROLL && typingCode) || (state.step == MfaStep.REAUTH_CODE && !state.useBackupCode)
+    val codeTaken = state.error == null && (state.step == MfaStep.CODES || (state.step == MfaStep.OVERVIEW && state.info != null))
+    val farewell = codeFarewell(codePage, showing = onCodePage, accepted = codeTaken)
+    if (farewell != null) {
+        CodeFarewellPage(farewell)
+        return
+    }
+
     when (state.step) {
         MfaStep.OVERVIEW -> OverviewPage(state, viewModel, back)
         MfaStep.VERIFY_EMAIL -> VerifyEmailPage(state, viewModel, back)
         MfaStep.REAUTH -> PasswordPage(state, viewModel, back)
-        MfaStep.REAUTH_CODE -> if (state.useBackupCode) BackupCodePage(state, viewModel, back) else ReauthCodePage(state, viewModel, back)
+        MfaStep.REAUTH_CODE -> if (state.useBackupCode) {
+            BackupCodePage(state, viewModel, back)
+        } else {
+            ReauthCodePage(state, viewModel, back, codePage)
+        }
         MfaStep.ENROLL -> if (typingCode) {
             MfaCodePage(
                 state = CodePageState(
@@ -119,6 +133,7 @@ fun MfaScreen(
                 onBack = back,
                 onCode = viewModel::onCode,
                 onComplete = viewModel::confirmEnroll,
+                memory = codePage,
             )
         } else {
             ConnectPage(state, back, onAdded = { typingCode = true })
@@ -214,7 +229,7 @@ private fun PasswordPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () 
 
 /** The six numbers, when the account already has two steps: before new codes, or before turning it off. */
 @Composable
-private fun ReauthCodePage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit) {
+private fun ReauthCodePage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit, memory: CodePageMemory) {
     MfaCodePage(
         state = CodePageState(
             title = str(R.string.px_enter_your_6_digit_code),
@@ -238,6 +253,7 @@ private fun ReauthCodePage(state: MfaUiState, viewModel: MfaViewModel, onBack: (
         } else {
             null
         },
+        memory = memory,
     )
 }
 

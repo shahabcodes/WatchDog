@@ -107,6 +107,8 @@ fun DeleteAccountScreen(
                         value = state.code,
                         onValueChange = viewModel::onCode,
                         modifier = Modifier.fillMaxWidth(),
+                        // A code that was not taken shakes and empties its boxes: the next number starts a new one.
+                        wrong = state.error != null,
                     )
                     state.error?.let {
                         Text(it, style = OkType.body, color = AppTheme.colors.destructive)
@@ -114,7 +116,8 @@ fun DeleteAccountScreen(
                     OkDangerButton(
                         text = if (state.busy) str(R.string.p_deleting) else str(R.string.p_delete_my_account),
                         onClick = viewModel::submitCode,
-                        enabled = state.code.length == 6 && !state.busy,
+                        // The boxes of a code that was not taken are empty again: a new one is typed first.
+                        enabled = state.code.length == 6 && !state.busy && state.error == null,
                     )
                 }
             }

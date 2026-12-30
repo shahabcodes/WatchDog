@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
@@ -196,12 +197,18 @@ private const val SMILE_WAIT_MS = 750
 /** Below this much open, the lids are drawn in place of the flattened eyes. */
 private const val LIDS_SHOW = 0.3f
 
+/** How far the eyes move for a look aside, in the mark's own units. */
+private const val GLANCE_REACH = 0.13f
+
 /**
  * The mark: a head, a small sun and a wide smile, drawn so it stays sharp at any size.
  * [size] is the width of its box; the drawing itself fills about four fifths of it.
+ * It is alive while it waits: it sways a little, blinks and now and then looks aside
+ * (see MarkLife.kt), and stays still under reduced motion.
  */
 @Composable
 internal fun BrandMark(size: Dp, modifier: Modifier = Modifier, eyesClosed: Boolean = false, arriving: Boolean = false) {
+    val life = rememberMarkLife()
     // Arriving (the opening page): the head pops in, then the sun, then the smile draws itself.
     val arrive = arriving && !rememberReducedMotion()
     val headIn = remember { Animatable(if (arrive) 0f else 1f) }
@@ -225,37 +232,43 @@ internal fun BrandMark(size: Dp, modifier: Modifier = Modifier, eyesClosed: Bool
         val u = this.size.width / 2.7f
         val ox = 1.35f * u
         val oy = 1.3f * u
-        val smile = Path().apply {
-            moveTo(ox - 0.92f * u, oy + 0.02f * u)
-            cubicTo(ox - 0.72f * u, oy + 0.98f * u, ox + 0.70f * u, oy + 1.02f * u, ox + 0.94f * u, oy + 0.10f * u)
-        }
-        if (smileIn.value >= 1f) {
-            drawPath(smile, Color.White, style = Stroke(width = 0.37f * u, cap = StrokeCap.Round))
-        } else if (smileIn.value > 0f) {
-            val measure = PathMeasure().apply { setPath(smile, false) }
-            val part = Path()
-            measure.getSegment(0f, measure.length * smileIn.value, part, true)
-            drawPath(part, Color.White, style = Stroke(width = 0.37f * u, cap = StrokeCap.Round))
-        }
-        val open = (1f - shut).coerceIn(0f, 1f)
-        if (open < LIDS_SHOW) {
-            // It does not look while a password is typed: two closed lids in place of the head and the sun.
-            val lid = Path().apply {
-                moveTo(ox - 0.68f * u, oy - 0.40f * u)
-                quadraticTo(ox - 0.36f * u, oy - 0.10f * u, ox - 0.04f * u, oy - 0.40f * u)
+        val now = life?.value
+        // The whole mark sways about its middle; the eyes alone blink and look aside.
+        rotate(if (now == null) 0f else markSway(now), pivot = Offset(ox, oy)) {
+            val smile = Path().apply {
+                moveTo(ox - 0.92f * u, oy + 0.02f * u)
+                cubicTo(ox - 0.72f * u, oy + 0.98f * u, ox + 0.70f * u, oy + 1.02f * u, ox + 0.94f * u, oy + 0.10f * u)
             }
-            val sunLid = Path().apply {
-                moveTo(ox + 0.22f * u, oy - 0.18f * u)
-                quadraticTo(ox + 0.44f * u, oy + 0.02f * u, ox + 0.66f * u, oy - 0.18f * u)
+            if (smileIn.value >= 1f) {
+                drawPath(smile, Color.White, style = Stroke(width = 0.37f * u, cap = StrokeCap.Round))
+            } else if (smileIn.value > 0f) {
+                val measure = PathMeasure().apply { setPath(smile, false) }
+                val part = Path()
+                measure.getSegment(0f, measure.length * smileIn.value, part, true)
+                drawPath(part, Color.White, style = Stroke(width = 0.37f * u, cap = StrokeCap.Round))
             }
-            drawPath(lid, Color.White, style = Stroke(width = EYE_STROKE * u, cap = StrokeCap.Round))
-            drawPath(sunLid, SUN, style = Stroke(width = SUN_EYE_STROKE * u, cap = StrokeCap.Round))
-        } else {
-            // Closing, the head and the sun flatten towards their lids.
-            val head = 0.36f * u * headIn.value.coerceAtLeast(0f)
-            val sun = 0.235f * u * sunIn.value.coerceAtLeast(0f)
-            drawOval(Color.White, Offset(ox - 0.36f * u - head, oy - 0.36f * u - head * open), Size(head * 2, head * 2 * open))
-            drawOval(SUN, Offset(ox + 0.44f * u - sun, oy - 0.14f * u - sun * open), Size(sun * 2, sun * 2 * open))
+            val open = (1f - shut).coerceIn(0f, 1f)
+            val aside = if (now == null) 0f else markGlance(now) * GLANCE_REACH * u
+            if (open < LIDS_SHOW) {
+                // It does not look while a password is typed: two closed lids in place of the head and the sun.
+                val lid = Path().apply {
+                    moveTo(ox - 0.68f * u, oy - 0.40f * u)
+                    quadraticTo(ox - 0.36f * u, oy - 0.10f * u, ox - 0.04f * u, oy - 0.40f * u)
+                }
+                val sunLid = Path().apply {
+                    moveTo(ox + 0.22f * u, oy - 0.18f * u)
+                    quadraticTo(ox + 0.44f * u, oy + 0.02f * u, ox + 0.66f * u, oy - 0.18f * u)
+                }
+                drawPath(lid, Color.White, style = Stroke(width = EYE_STROKE * u, cap = StrokeCap.Round))
+                drawPath(sunLid, SUN, style = Stroke(width = SUN_EYE_STROKE * u, cap = StrokeCap.Round))
+            } else {
+                // Closing, the head and the sun flatten towards their lids; a blink flattens them for a moment.
+                val lids = open * (if (now == null) 1f else markBlink(now))
+                val head = 0.36f * u * headIn.value.coerceAtLeast(0f)
+                val sun = 0.235f * u * sunIn.value.coerceAtLeast(0f)
+                drawOval(Color.White, Offset(ox - 0.36f * u - head + aside, oy - 0.36f * u - head * lids), Size(head * 2, head * 2 * lids))
+                drawOval(SUN, Offset(ox + 0.44f * u - sun + aside, oy - 0.14f * u - sun * lids), Size(sun * 2, sun * 2 * lids))
+            }
         }
     }
 }

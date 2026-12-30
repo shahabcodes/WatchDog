@@ -147,7 +147,6 @@ fun GeofenceScreen(
     val placesNow by rememberUpdatedState(geofences)
     val selectedNow by rememberUpdatedState(selectedChildId)
     val selectChild by rememberUpdatedState(onSelectChild)
-    val livePulse = liveLocationPulse(animate = !rememberReducedMotion())
 
     // ---- History / playback (reuses the travel data for this child) ----
     val travelVm: TravelHistoryViewModel = hiltViewModel()
@@ -209,6 +208,10 @@ fun GeofenceScreen(
     // How stale the live fix is (null when unknown); dims the dot + shows a chip.
     val locationAgeMs = fixAgeMs(childLocation?.timestampMillis, System.currentTimeMillis())
     val liveStale = isStaleFix(locationAgeMs)
+    // The soft ring round their face runs only while they are on the move (prototype); a child who is still has none.
+    val moving = rememberMoving(viewModel.childId, childLocation, trail) && !liveStale
+    val reducedMotion = rememberReducedMotion()
+    val livePulse = liveLocationPulse(animate = moving && !historyMode && !reducedMotion)
 
     val who = child?.name?.ifBlank { null } ?: str(R.string.p_your_child)
     val day = dateLabel(travelState.date)
@@ -281,7 +284,7 @@ fun GeofenceScreen(
         MapTopControls(
             // Live: how to use the map, over where the child is. Today: the child and day, over what they were doing then.
             title = if (historyMode) {
-                MapTitle(str(R.string.px_x_comma_x, who, day.lowercaseToday())) {
+                MapTitle(str(R.string.px_x_comma_x, who, day.lowercaseToday()), onPick = { pickers.date = true }) {
                     if (trail.isEmpty()) {
                         daySummary(travelState.stops.size, dayDistanceKm, day)
                     } else {
@@ -357,6 +360,7 @@ fun GeofenceScreen(
                 dateLabel = day,
                 // Only once the child is known, so the strip never shows someone else's face.
                 faceKey = child?.kidKey,
+                childName = who,
                 placesCount = travelState.stops.size,
                 stops = travelState.stops,
                 progress = progress,

@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +50,18 @@ fun ChangePasswordScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+    // A right code keeps its page a moment longer, while its tiles turn green.
+    val codePage = remember { CodePageMemory() }
+    val farewell = codeFarewell(
+        codePage,
+        showing = state.step == ChangePasswordStep.CODE,
+        accepted = state.step == ChangePasswordStep.DONE,
+    )
+    if (farewell != null) {
+        CodeFarewellPage(farewell)
+        return
+    }
+
     // The six numbers have their own page, with the number keys, like every other place that asks for them.
     if (state.step == ChangePasswordStep.CODE) {
         MfaCodePage(
@@ -62,6 +75,7 @@ fun ChangePasswordScreen(
             onBack = onBack,
             onCode = viewModel::onCode,
             onComplete = viewModel::submitCode,
+            memory = codePage,
         )
         return
     }

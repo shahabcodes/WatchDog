@@ -138,7 +138,11 @@ internal val startChapters: List<GuideChapter> = listOf(
                 "Tap a card to open that child's page."),
             step("Switch children", "On a child's page, the pill beside Back goes to your other child, or lists them when you have " +
                 "more. Adding and removing children is in \"Family\"."),
-            step("Inbox", "Tap the bell at the top right of a child's page to open their asks and place alerts."),
+            step(
+                "Inbox",
+                "Tap the bell at the top right of a child's page to open the Inbox: every child's asks and alerts in one " +
+                    "list.",
+            ),
             step("Pull to refresh", "Swipe down from the top of Home to ask your children's phones for a fresh location."),
             step("Finish securing this connection", "If you see this banner, tap \"Verify\". On your " +
                 "child's phone, open Okiddo Kids → Me → Settings → \"Secure code\", then scan that code. " +

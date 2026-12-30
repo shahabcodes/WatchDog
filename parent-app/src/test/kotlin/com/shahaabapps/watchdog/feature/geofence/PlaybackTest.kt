@@ -170,6 +170,37 @@ class PlaybackTest {
     }
 
     @Test
+    fun `dragging the face moves the replay by the share of the strip it was dragged`() {
+        // A quarter of the strip to the right of where it was taken hold of.
+        assertEquals(0.75f, draggedProgress(from = 0.5f, dragPx = 100f, widthPx = 400f), 0f)
+        assertEquals(0.25f, draggedProgress(from = 0.5f, dragPx = -100f, widthPx = 400f), 0f)
+        // Not dragged yet: it stays where it was, so the face never jumps to the finger.
+        assertEquals(0.5f, draggedProgress(from = 0.5f, dragPx = 0f, widthPx = 400f), 0f)
+        // Past either end of the day it stops there.
+        assertEquals(1f, draggedProgress(from = 0.9f, dragPx = 300f, widthPx = 400f), 0f)
+        assertEquals(0f, draggedProgress(from = 0.1f, dragPx = -300f, widthPx = 400f), 0f)
+        // A strip that has not been measured yet moves nothing.
+        assertEquals(0.5f, draggedProgress(from = 0.5f, dragPx = 40f, widthPx = 0f), 0f)
+    }
+
+    @Test
+    fun `a dragged face gives the time and the place on the path for that moment`() {
+        val start = 8 * 60 * min
+        val trail = listOf(p(0.0, 0.0, start), p(10.0, 20.0, start + 60 * min), p(10.0, 40.0, start + 120 * min))
+        val range = trail.last().timestampMillis - start
+        // Dragged from the start of the day to a quarter of the way along a 400 px strip.
+        val at = draggedProgress(from = 0f, dragPx = 100f, widthPx = 400f)
+        val time = playbackTime(start, at, range)
+        assertEquals(start + 30 * min, time)
+        assertEquals(5.0 to 10.0, positionAt(trail, time))
+        // The moment and the share of the day say the same thing, both ways round.
+        assertEquals(at, stopProgress(time, start, range), 0f)
+        // Let go at the end of the day: the pin is where the path ends.
+        val end = playbackTime(start, draggedProgress(at, 900f, 400f), range)
+        assertEquals(10.0 to 40.0, positionAt(trail, end))
+    }
+
+    @Test
     fun `which day offers today and the three days before, newest first`() {
         val today = LocalDate.of(2026, 3, 2)
         assertEquals(

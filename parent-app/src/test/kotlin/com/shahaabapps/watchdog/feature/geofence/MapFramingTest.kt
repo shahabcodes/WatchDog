@@ -69,4 +69,36 @@ class MapFramingTest {
         val xs = spreadPins(listOf(PinSpot(120f, 0f, 30f), PinSpot(100f, 0f, 30f)), sameLine = 90f, gap = 10f)
         assertEquals(listOf(145f, 75f), xs)
     }
+
+    @Test fun aChildIsMovingWhenTheirLatestPositionsLieApart() {
+        val minute = 60_000L
+        // 0.001 of a degree of latitude is about 111 m.
+        val walking = listOf(TrailPoint(25.0, 51.0, now - 2 * minute), TrailPoint(25.001, 51.0, now - minute))
+        assertTrue(isMoving(walking, now))
+        // The order they are given in doesn't matter.
+        assertTrue(isMoving(walking.reversed(), now))
+        // One position alone, or none, says nothing.
+        assertFalse(isMoving(walking.takeLast(1), now))
+        assertFalse(isMoving(emptyList(), now))
+    }
+
+    @Test fun aChildWhoIsStillOrLastSeenLongAgoIsNotMoving() {
+        val minute = 60_000L
+        // About 22 m apart: the phone's position wandering, not a walk.
+        val still = listOf(TrailPoint(25.0, 51.0, now - 2 * minute), TrailPoint(25.0002, 51.0, now - minute))
+        assertFalse(isMoving(still, now))
+        // They walked, but the latest position is older than three minutes: nobody knows what they do now.
+        val old = listOf(TrailPoint(25.0, 51.0, now - 6 * minute), TrailPoint(25.001, 51.0, now - 4 * minute))
+        assertFalse(isMoving(old, now))
+        // They were far away ten minutes ago and have been at one spot since.
+        val arrived = listOf(
+            TrailPoint(25.01, 51.0, now - 10 * minute),
+            TrailPoint(25.0, 51.0, now - 2 * minute),
+            TrailPoint(25.0, 51.0, now - minute),
+        )
+        assertFalse(isMoving(arrived, now))
+        // 111 m is not a move when the position is only sure to 200 m.
+        val rough = listOf(TrailPoint(25.0, 51.0, now - 2 * minute), TrailPoint(25.001, 51.0, now - minute))
+        assertFalse(isMoving(rough, now, accuracyMeters = 200f))
+    }
 }

@@ -419,3 +419,19 @@ Seen working on the test phone: the answer page (20 min given, Undo offered), th
 Known gaps: turning the phone on the connected or joined page may return to the add page; the walk-through texts still describe the old ask dialog and a question before clearing; "Whose device is this?" is still a sheet.
 
 Still open: "Stop ringing"; family-wide Earlier history; dragging the face along the day; the fancier code-entry motion and the living mark; a banner when something arrives while the app is open; dragging an action onto a child; the kids items (yes arriving on a closed-app page, parents under Me with pictures, Message home and I need help, the closed-page motions in supervised files).
+
+### Built in the third round
+
+- Inbox "Earlier" is one family list (no child picker); each row names the child. History moved to `InboxHistoryViewModel`.
+- A banner slides down when an ask or a closed-app try arrives while the app is open (`ArrivalWatch`, `ShellBanners.kt`). Not for protection notices, arrivals at places or help messages.
+- Map: the replay title opens "Which day?"; the face on the strip drags; the live pin pulses only when the child moved 50 m in the last 3 minutes (thresholds chosen here, not tried outdoors).
+- Home: hold a quick action and drop it on a child; the usual sheet opens on that child (the design acts at once on drop; the app keeps the sheet and its confirms).
+- Code boxes: pop, breathing edge, shake and red on wrong, green wave on right (holds the page about half a second). Pairing code typed in eight boxes. The sign-in mark blinks and sways.
+- "Whose device is this?" is a page inside the add flow. "X has two devices now" survives rotation.
+- Tour and guide words describe the ask page, Undo, and the family Inbox (English in Kotlin, Arabic in `res/raw/guide_ar.json`).
+
+Seen working on the test phone: drag Ring onto Leo, family Earlier list, day sheet from the title, dragging the face, the arrival banner on the Apps page, sign out and sign in. Not tried on a phone: code box motion (the test account has no two-step sign-in), pairing boxes, "Whose device" page, rotation, the pulse while moving, tour words, Arabic.
+
+Changed on the way: Delete after a wrong full code clears the whole code; the delete-account button is off while its code step shows an error.
+
+Still open: "Stop ringing" (needs a new device command); dragging the pin on the map itself; pulse on the Home map; banner for protection notices; kids items (yes arriving on a closed-app page, parents under Me with pictures - needs a server change, Message home and I need help, closed-page motions in supervised files).

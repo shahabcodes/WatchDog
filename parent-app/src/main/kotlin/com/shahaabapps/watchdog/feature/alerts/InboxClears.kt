@@ -1,7 +1,6 @@
 package com.shahaabapps.watchdog.feature.alerts
 
 import android.content.Context
-import com.shahaabapps.core.firebase.child.KidDirectory
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.watchdog.messaging.BellLog
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -19,40 +18,48 @@ import javax.inject.Singleton
 
 /**
  * "Clear the list" in the Inbox, held for [HOLD_MS] before anything is removed: the
- * history is empty at once ([held]), and [undo] brings it back untouched. It outlives
- * the page, so leaving the Inbox still clears the list.
+ * family's history is empty at once ([held]), and [undo] brings it back untouched. It
+ * outlives the page, so leaving the Inbox still clears the list.
  */
 @Singleton
 class InboxClears @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val geofenceRepository: GeofenceRepository,
-    private val kids: KidDirectory,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val jobs = HashMap<String, Job>()
-    private val _held = MutableStateFlow<Map<String, Long>>(emptyMap())
+    private var job: Job? = null
 
-    /** The children whose list was cleared a moment ago and not removed yet, each with the moment it was cleared. */
-    val held: StateFlow<Map<String, Long>> = _held.asStateFlow()
+    /** The devices whose history the held clear removes. */
+    private var phones: Set<String> = emptySet()
+    private val _held = MutableStateFlow<Long?>(null)
 
-    /** Hides [childId]'s history now and removes it (on every phone of theirs) once the hold is over. */
-    fun hold(childId: String) {
-        _held.value = _held.value + (childId to System.currentTimeMillis())
-        jobs[childId]?.cancel()
-        jobs[childId] = scope.launch {
+    /** The moment the list was cleared, while that clear is not done yet; null when nothing is held. */
+    val held: StateFlow<Long?> = _held.asStateFlow()
+
+    /** Hides the history of [phoneIds] (every device of every child) now and removes it once the hold is over. */
+    fun hold(phoneIds: Collection<String>) {
+        // A second clear while one is held starts the wait again, for the devices of both.
+        phones = phones + phoneIds
+        _held.value = System.currentTimeMillis()
+        job?.cancel()
+        job = scope.launch {
             delay(HOLD_MS)
-            jobs.remove(childId)
-            BellLog.markCleared(appContext, childId)
-            runCatching { kids.phonesOf(childId).forEach { geofenceRepository.clearEvents(it) } }
-            _held.value = _held.value - childId
+            val all = phones
+            phones = emptySet()
+            job = null
+            all.forEach { BellLog.markCleared(appContext, it) }
+            all.forEach { phone -> runCatching { geofenceRepository.clearEvents(phone) } }
+            _held.value = null
         }
     }
 
     /** Takes back a held clear. False when the list was already removed. */
-    fun undo(childId: String): Boolean {
-        val job = jobs.remove(childId) ?: return false
-        job.cancel()
-        _held.value = _held.value - childId
+    fun undo(): Boolean {
+        val waiting = job ?: return false
+        waiting.cancel()
+        job = null
+        phones = emptySet()
+        _held.value = null
         return true
     }
 

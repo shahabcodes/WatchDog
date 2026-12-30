@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,10 +29,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +59,7 @@ import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.dashboard.MergeState
+import kotlinx.coroutines.delay
 
 /**
  * One answer in a list: a face or an icon, a title, a line under it, and a mark
@@ -245,14 +251,41 @@ private fun rulesCount(n: Int) = if (n == 1) str(R.string.pb_1_app_rule) else st
 
 private fun placesCount(n: Int) = if (n == 1) str(R.string.pb_1_place) else str(R.string.pb_x_places, n)
 
-/** After pairing: is the new device a new child, or another device of one already here? */
+/** "Whose device is this?", asked after a pairing: the children it could belong to, and what each answer does. */
+class WhoseDeviceAsk(val kids: List<KidView>, val onPick: (KidView) -> Unit, val onNewChild: () -> Unit)
+
+/**
+ * Where "Whose device is this?" waits to be asked. While an add-a-child page is open ([pages] of
+ * them) it asks the question as a page of that flow; anywhere else it is asked in a sheet.
+ */
+object WhoseDevice {
+    var ask: WhoseDeviceAsk? by mutableStateOf(null)
+    var pages: Int by mutableIntStateOf(0)
+}
+
+/** How long the sheet waits for an add-a-child page to take the question, before asking it itself. */
+private const val SHEET_WAITS_MS = 150L
+
+/**
+ * After pairing: is the new device a new child, or another device of one already here? Inside the
+ * add flow this is a page of that flow ([WhoseDevice]); the sheet is only for a pairing that ends
+ * while another page is open.
+ */
 @Composable
 fun AnotherPhoneDialog(
     kids: List<KidView>,
     onPick: (KidView) -> Unit,
     onNewChild: () -> Unit,
 ) {
-    var picked by remember { mutableStateOf<String?>(null) }
+    SideEffect { WhoseDevice.ask = WhoseDeviceAsk(kids, onPick, onNewChild) }
+    DisposableEffect(Unit) { onDispose { WhoseDevice.ask = null } }
+    var waited by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SHEET_WAITS_MS)
+        waited = true
+    }
+    if (WhoseDevice.pages > 0 || !waited) return
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
     // Closing the sheet without choosing leaves it as a new child, as "A new child" does.
     OkSheet(str(R.string.p_whose_device_is_this), onNewChild) {
         Text(
@@ -261,21 +294,7 @@ fun AnotherPhoneDialog(
             color = AppTheme.colors.secondaryLabel,
             modifier = Modifier.padding(bottom = 12.dp),
         )
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            ChoiceRow(str(R.string.p_a_new_child), str(
-                R.string.p_quick_setup_is_on_their_rules_page,
-            ), picked == null, leading = { PlusMark() }) { picked = null }
-            kids.forEach { kid ->
-                ChoiceRow(
-                    str(R.string.p_another_device_for_x, kid.name),
-                    kid.describe(),
-                    picked == kid.key,
-                    leading = { ChildFace(kid.name, kid.key, size = 40.dp) },
-                ) { picked = kid.key }
-            }
-        }
+        WhoseDeviceChoices(kids, picked) { picked = it }
         Spacer(Modifier.height(16.dp))
         OkButton(
             str(R.string.p_t_continue),
@@ -284,6 +303,31 @@ fun AnotherPhoneDialog(
                 if (kid != null) onPick(kid) else onNewChild()
             },
         )
+    }
+}
+
+/**
+ * The answers to "Whose device is this?": a new child, or another device for one already here.
+ * [picked] is that child's key; null is a new child.
+ */
+@Composable
+fun WhoseDeviceChoices(kids: List<KidView>, picked: String?, onPicked: (String?) -> Unit) {
+    val chosen = picked?.takeIf { key -> kids.any { it.key == key } }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
+        ChoiceRow(
+            str(R.string.p_a_new_child),
+            str(R.string.p_quick_setup_is_on_their_rules_page),
+            chosen == null,
+            leading = { PlusMark() },
+        ) { onPicked(null) }
+        kids.forEach { kid ->
+            ChoiceRow(
+                str(R.string.p_another_device_for_x, kid.name),
+                kid.describe(),
+                chosen == kid.key,
+                leading = { ChildFace(kid.name, kid.key, size = 40.dp) },
+            ) { onPicked(kid.key) }
+        }
     }
 }
 

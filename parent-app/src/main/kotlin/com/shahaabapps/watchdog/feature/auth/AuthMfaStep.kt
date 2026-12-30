@@ -36,12 +36,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,6 +108,19 @@ private fun clipboardText(context: Context): String {
     return clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
 }
 
+/** True while the app keeps the code page up after signing in, for its tiles to turn green. */
+internal val LocalCodeAccepted = staticCompositionLocalOf { false }
+
+/** Whether the sign-in code page is up with a code being checked, or one just taken: the app then keeps it up a moment. */
+internal object SignInCode {
+    @Volatile
+    var inFlight = false
+}
+
+/** The code typed at sign-in was right: the page has been left with all six numbers still on it and nothing wrong. */
+internal fun codeTaken(state: AuthUiState): Boolean =
+    !state.mfaRequired && state.mfaCode.length == TOTP_CODE_LENGTH && state.errorMessage == null
+
 /**
  * Two-step sign-in, shown after a correct password when the account has an
  * authenticator app: the six tiles on the sky, and the number keys on the sheet.
@@ -125,12 +141,17 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
     val dark = AppTheme.colors.dark
     // What the page says: asking, checking, or asking again after a wrong code.
     val wrong = state.errorMessage
+    // The code was right: the tiles turn green, one after another, before the app opens.
+    val good = LocalCodeAccepted.current || codeTaken(state)
+    val checking = state.isSubmitting || good
+    SideEffect { SignInCode.inFlight = good || (state.isSubmitting && code.length == TOTP_CODE_LENGTH) }
+    DisposableEffect(Unit) { onDispose { SignInCode.inFlight = false } }
     val title = when {
         wrong != null -> str(R.string.py_lets_try_again)
-        state.isSubmitting -> str(R.string.py_checking_your_code)
+        checking -> str(R.string.py_checking_your_code)
         else -> str(R.string.px_enter_your_6_digit_code)
     }
-    val under = wrong ?: if (state.isSubmitting) str(R.string.py_one_moment) else str(R.string.px_its_in_your_authenticator_app)
+    val under = wrong ?: if (checking) str(R.string.py_one_moment) else str(R.string.px_its_in_your_authenticator_app)
     BoxWithConstraints(modifier.fillMaxSize().background(authSkyBrush(dark))) {
         // The keys shrink on a short phone, as in the prototype: between 44 and 58 dp.
         val keyHeight = ((maxHeight - 560.dp) * 0.2f).coerceIn(44.dp, 58.dp)
@@ -162,7 +183,7 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    CodeTiles(code, wrong = wrong != null)
+                    CodeTiles(code, wrong = wrong != null, good = good)
                 }
                 OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
             }
@@ -178,10 +199,10 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
                 NextCodeLine()
                 NumberKeys(
                     keyHeight = keyHeight,
-                    enabled = !state.isSubmitting,
+                    enabled = !checking,
                     // After a wrong code the next number starts a new one.
                     onDigit = { if (code.length < TOTP_CODE_LENGTH) type(code + it) else if (state.errorMessage != null) type(it) },
-                    offerPaste = code.isEmpty() && !state.isSubmitting && canPaste,
+                    offerPaste = code.isEmpty() && !checking && canPaste,
                     onPaste = {
                         // A pasted code goes in one number at a time, as if typed.
                         val pasted = clipboardText(context).filter(Char::isDigit).take(TOTP_CODE_LENGTH)
@@ -192,7 +213,11 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
                             }
                         }
                     },
-                    onDelete = { viewModel.onMfaCodeChange(code.dropLast(1)) },
+                    // The row of a wrong code has emptied itself: deleting leaves it empty.
+                    onDelete = {
+                        val emptied = wrong != null && code.length == TOTP_CODE_LENGTH
+                        viewModel.onMfaCodeChange(if (emptied) "" else code.dropLast(1))
+                    },
                 )
                 // Back (the round button on the sky) leaves this step for the sign-in page.
                 QuietButton(str(R.string.px_use_a_backup_code)) { viewModel.toggleBackupCode() }

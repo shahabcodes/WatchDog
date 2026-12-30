@@ -32,6 +32,7 @@ import com.shahaabapps.watchdog.BuildConfig
 import com.shahaabapps.watchdog.billing.Subscription
 import com.shahaabapps.watchdog.feature.alerts.AlertsScreen
 import com.shahaabapps.watchdog.feature.alerts.AskAnswerScreen
+import com.shahaabapps.watchdog.feature.alerts.HistoryKid
 import com.shahaabapps.watchdog.feature.alerts.InboxActions
 import com.shahaabapps.watchdog.feature.alerts.InboxAsk
 import com.shahaabapps.watchdog.feature.alerts.InboxNotice
@@ -380,7 +381,7 @@ private fun NavGraphBuilder.childRoutes(
 
 /**
  * The Inbox: every child's waiting asks and what needs a look on the family's devices now, then
- * the history of the child picked. The asks and notices are the ones Home shows (an ask, a
+ * the family's history in one list. The asks and notices are the ones Home shows (an ask, a
  * protection that is off, USB debugging on), read from Home's own view model, and "How to fix"
  * leads where Home's does: that device's page.
  */
@@ -418,10 +419,10 @@ private fun NavGraphBuilder.inboxRoute(
                 onFix = { switchTab("${Tab.OVERVIEW.route}/${gap.phoneId}") },
             )
         }
+        // "Earlier" is the whole family's too: every child, on every device of theirs.
+        val family = remember(selection.kids) { selection.kids.map { HistoryKid(it.key, it.name, it.phoneIds) } }
         AlertsScreen(
-            children = selection.choices(),
-            selectedChildId = selection.currentChildId,
-            onSelectChild = { id -> switchTab("alerts/$id") },
+            family = family,
             asks = asks,
             notices = notices,
             actions = InboxActions(
@@ -434,9 +435,9 @@ private fun NavGraphBuilder.inboxRoute(
 }
 
 /** One ask on a page of its own ("ask/<phone>/<requestId>"), opened from Home, the Inbox or a child's page. */
-private const val ASK_ROUTE = "ask"
+internal const val ASK_ROUTE = "ask"
 
-private fun NavHostController.openAsk(phoneId: String, requestId: String) {
+internal fun NavHostController.openAsk(phoneId: String, requestId: String) {
     navigate("$ASK_ROUTE/$phoneId/${Uri.encode(requestId)}") { launchSingleTop = true }
 }
 

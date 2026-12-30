@@ -75,10 +75,17 @@ object FeatureGuides {
             "their phone, with a green or red dot. Tap \"Request\" on one that is off: your child gets a " +
             "notification that opens the right setting."),
         // Bell: the ask card's controls (one card, three steps)
-        step(ALERTS, "alerts.request", id = "alerts.approve", title = "Approve", text = "One tap gives what your child asked for, or 30 " +
-            "minutes. \"Other options\" lists other lengths, \"Until a time\", and for a closed app \"Always\" or \"With screenshots\"."),
-        step(ALERTS, "alerts.request", id = "alerts.notNow", title = "Not now", text = "Turns the ask down straight away; tap \"Undo\" " +
-            "within a few seconds to take it back. Your child is told kindly and can ask again later."),
+        step(
+            ALERTS, "alerts.request", id = "alerts.approve", title = "Approve",
+            text = "One tap gives what your child asked for, or 30 minutes. Tap the ask itself to open it on its own page: " +
+                "the minutes go up and down in fives, then \"Give …\" or \"Not now\", and \"Until a time, always, or with " +
+                "screenshots\" for the other ways to say yes.",
+        ),
+        step(
+            ALERTS, "alerts.request", id = "alerts.notNow", title = "Not now",
+            text = "Turns the ask down; \"Undo\" stays up for about ten seconds to take it back, and your child hears nothing " +
+                "until then. Your child is told kindly and can ask again later.",
+        ),
         // Manage children
         step("manage", "menu.rename", "Rename", "Changes the child's name in both apps.", scene = "manage.menu"),
         step("manage", "manage.merge", "Join a device already linked", "One child with two devices? Join them so they show as one child " +

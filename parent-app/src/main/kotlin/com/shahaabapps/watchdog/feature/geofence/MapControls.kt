@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,9 +52,10 @@ import com.shahaabapps.watchdog.R
 /**
  * What the top of the map says: a quiet line over the headline (prototype "Move,
  * turn and zoom" / "Leo is home"). [headline] is read while drawing, so a replay
- * that moves it repaints the words alone.
+ * that moves it repaints the words alone. With [onPick] the whole title is a
+ * button: in the replay "Emma, today" opens "Which day?".
  */
-internal class MapTitle(val small: String, val headline: () -> String)
+internal class MapTitle(val small: String, val onPick: (() -> Unit)? = null, val headline: () -> String)
 
 /** Outlining an area: how many corners so far, and what Undo and Finish do. */
 internal class AreaDraft(val points: Int, val onUndo: () -> Unit, val onFinish: () -> Unit)
@@ -147,14 +151,42 @@ private val HEAD_SMALL_NIGHT = Color(0xFFCFE0FD)
 /** "Move, turn and zoom" over where the child is, or the child and day over what they were doing. */
 @Composable
 private fun MapHeadline(title: MapTitle, night: Boolean) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).semantics(mergeDescendants = true) { heading() }) {
-        Text(
-            title.small,
-            style = OkType.body.copy(fontSize = 15.5.sp, lineHeight = 20.sp),
-            color = if (night) HEAD_SMALL_NIGHT else HEAD_SMALL,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+    val small = if (night) HEAD_SMALL_NIGHT else HEAD_SMALL
+    val pick = title.onPick
+    // The child and the day are tapped to pick another day: the two lines are one target, at least 48 dp tall.
+    val tap = if (pick == null) {
+        Modifier
+    } else {
+        Modifier
+            .heightIn(min = 48.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClickLabel = str(R.string.p_choose_a_date),
+                role = Role.Button,
+                onClick = pick,
+            )
+    }
+    Column(Modifier.fillMaxWidth().then(tap).padding(horizontal = 22.dp).semantics(mergeDescendants = true) { heading() }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title.small,
+                style = OkType.body.copy(fontSize = 15.5.sp, lineHeight = 20.sp),
+                color = small,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            // The same small arrow as on the day's button under the map: this opens a list.
+            if (pick != null) {
+                Icon(
+                    Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    tint = small,
+                    modifier = Modifier.padding(start = 3.dp).size(18.dp),
+                )
+            }
+        }
         Text(
             title.headline(),
             style = OkType.pageTitle.copy(fontSize = 25.sp, lineHeight = 26.sp),

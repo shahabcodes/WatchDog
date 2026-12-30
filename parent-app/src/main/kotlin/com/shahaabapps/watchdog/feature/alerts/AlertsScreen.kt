@@ -50,8 +50,6 @@ import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.feature.kids.ChildChoice
-import com.shahaabapps.watchdog.feature.kids.WhichChildRow
 import com.shahaabapps.watchdog.feature.usage.RuleChip
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.ui.IconEmpty
@@ -82,41 +80,37 @@ class InboxActions(
 
 @Composable
 fun AlertsScreen(
-    /** The family and the child shown, for the row that picks whose history this is. */
-    children: List<ChildChoice> = emptyList(),
-    selectedChildId: String = "",
-    onSelectChild: (String) -> Unit = {},
+    /** The family: "Earlier" is one history for every child, each row saying whose it is. */
+    family: List<HistoryKid> = emptyList(),
     /** Every child's asks waiting for an answer, newest first. */
     asks: List<InboxAsk> = emptyList(),
     /** What needs a look on the family's devices now (the notices Home shows), each with the way to its fix. */
     notices: List<InboxNotice> = emptyList(),
     actions: InboxActions = InboxActions(),
     viewModel: AlertsViewModel = hiltViewModel(),
+    earlier: InboxHistoryViewModel = hiltViewModel(),
 ) {
-    val name by viewModel.childName.collectAsStateWithLifecycle()
-    CompositionLocalProvider(LocalAsker provides name.ifBlank { str(R.string.p_your_child) }) {
-        // The history is one child's: with several children, a row picks whose.
-        val whichChild: (@Composable () -> Unit)? =
-            if (children.size > 1) ({ WhichChildRow(children, selectedChildId, onSelectChild) }) else null
-        AlertsScreenContent(viewModel, asks, notices, actions, whichChild)
-    }
+    LaunchedEffect(family) { earlier.show(family) }
+    AlertsScreenContent(viewModel, earlier, asks, notices, actions, several = family.size > 1)
 }
 
 @Composable
 private fun AlertsScreenContent(
     viewModel: AlertsViewModel,
+    /** The family's history, under "Earlier". */
+    earlier: InboxHistoryViewModel,
     /** The family's waiting asks. */
     requests: List<InboxAsk>,
     notices: List<InboxNotice>,
     actions: InboxActions,
-    whichChild: (@Composable () -> Unit)?,
+    /** More than one child: each row of the history says whose it is. */
+    several: Boolean,
 ) {
-    val allHistory by viewModel.history.collectAsStateWithLifecycle()
+    val allHistory by earlier.history.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf(InboxFilter.ALL) }
-    val history = remember(allHistory, filter) { allHistory.filter(filter::shows) }
-    val loaded by viewModel.loaded.collectAsStateWithLifecycle()
-    val icons by viewModel.appIcons.collectAsStateWithLifecycle()
-    val childKey by viewModel.childKey.collectAsStateWithLifecycle()
+    val history = remember(allHistory, filter) { allHistory.filter { filter.shows(it.row) } }
+    val loaded by earlier.loaded.collectAsStateWithLifecycle()
+    val icons by earlier.appIcons.collectAsStateWithLifecycle()
     // "2 min ago" moves on while the screen is open.
     val now by remember { tickerFlow(60_000L).map { System.currentTimeMillis() } }
         .collectAsState(System.currentTimeMillis())
@@ -162,11 +156,11 @@ private fun AlertsScreenContent(
     }
 
     // "Clear the list" needs no confirm: nothing is removed while its Undo is up
-    // (see AlertsViewModel.clearAll).
+    // (see InboxHistoryViewModel.clearAll). It clears every child's history, as the list shows every child's.
     fun clear() {
-        viewModel.clearAll()
+        earlier.clearAll()
         OkToasts.show(str(R.string.pv_cleared), str(R.string.p_undo)) {
-            if (!viewModel.undoClear()) OkToasts.show(str(R.string.pv_too_late_to_undo_the_list_is_cleared))
+            if (!earlier.undoClear()) OkToasts.show(str(R.string.pv_too_late_to_undo_the_list_is_cleared))
         }
     }
 
@@ -202,7 +196,7 @@ private fun AlertsScreenContent(
             if (nothingYet && !loaded) {
                 LoadingView()
             } else {
-                val grouped = groupByToday(history, LocalDate.now()) { it.atMillis }
+                val grouped = groupByToday(history, LocalDate.now()) { it.row.atMillis }
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -234,7 +228,6 @@ private fun AlertsScreenContent(
                     if (notices.isNotEmpty() && filter.showsNotices) item(key = "notices") { NoticeCard(notices, side) }
                     // "Earlier", then the chips that pick what the history shows; they run to both edges.
                     item(key = "earlier") { EarlierHeading(side) }
-                    if (whichChild != null) item(key = "who") { Box(side) { whichChild() } }
                     item(key = "filters") {
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -254,20 +247,20 @@ private fun AlertsScreenContent(
                     }
                     // Today is split by time of day, newest part first. The walk-through
                     // points at the newest group of history.
-                    val parts = grouped[true]?.let { groupByDayPart(it) { row -> row.atMillis } }.orEmpty()
+                    val parts = grouped[true]?.let { groupByDayPart(it) { row -> row.row.atMillis } }.orEmpty()
                     parts.forEachIndexed { i, (part, rows) ->
                         item(key = "part-${part.name}") { PartLabel(part.label, side) }
                         item(key = "rows-${part.name}") {
                             val target = if (i == 0) Modifier.tourTarget("alerts.history") else Modifier
-                            FeedCard(rows, icons, childKey, actions.openApp, side.then(target))
+                            FeedCard(rows, icons, several, actions.openApp, side.then(target))
                         }
                     }
-                    grouped[false]?.let { earlier ->
+                    grouped[false]?.let { before ->
                         val first = grouped[true] == null
                         item { PartLabel(str(R.string.px_before_today), side) }
                         item {
                             val target = if (first) Modifier.tourTarget("alerts.history") else Modifier
-                            FeedCard(earlier, icons, childKey, actions.openApp, side.then(target))
+                            FeedCard(before, icons, several, actions.openApp, side.then(target))
                         }
                     }
                     // "Clear the list" closes the history, as in the prototype.

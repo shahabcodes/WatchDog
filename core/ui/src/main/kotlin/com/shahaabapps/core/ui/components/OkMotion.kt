@@ -3,25 +3,38 @@ package com.shahaabapps.core.ui.components
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -30,7 +43,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 // The design's motion: short moves that land with a slight overshoot.
 
@@ -179,4 +194,112 @@ fun RisingLetters(
             },
         )
     }
+}
+
+// Typing a code: a number pops as it lands, the box that waits breathes, a right code turns green box by box.
+
+private const val POP_MS = 220
+private const val POP_FROM = 0.86f
+
+/**
+ * Pops a little, as a number landing in its box, each time [landed] becomes something new.
+ * Not for what is already there when it is first drawn, and not when it is taken away.
+ */
+@Composable
+fun Modifier.popWhen(landed: Any?, from: Float = POP_FROM): Modifier {
+    if (rememberReducedMotion()) return this
+    val size = remember { Animatable(1f) }
+    val seen = remember { arrayOf(landed) }
+    LaunchedEffect(landed) {
+        val fresh = landed != null && landed != seen[0]
+        seen[0] = landed
+        if (!fresh) return@LaunchedEffect
+        size.snapTo(from)
+        size.animateTo(1f, tween(POP_MS, easing = PopEasing))
+    }
+    return graphicsLayer {
+        scaleX = size.value
+        scaleY = size.value
+    }
+}
+
+private const val BREATH_MS = 800
+
+/** How faint the breathing edge is at its faintest. */
+private const val BREATH_REST = 0.4f
+
+/**
+ * The slow breath of the box that waits for the next number: 0 to 1 and back, for as long as it is
+ * [active]. It rests at 0 when it is not, and stays at 1 under reduced motion.
+ */
+@Composable
+fun waitingBreath(active: Boolean): State<Float> {
+    val still = rememberReducedMotion()
+    if (!active || still) return rememberUpdatedState(if (active) 1f else 0f)
+    return rememberInfiniteTransition(label = "waiting").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(BREATH_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "breath",
+    )
+}
+
+/** An edge drawn inside a box's rim that fades and returns with [breath]: [color], [width] wide, on [corner] corners. */
+fun Modifier.breathingEdge(breath: State<Float>, color: Color, width: Dp, corner: Dp): Modifier = drawWithContent {
+    drawContent()
+    val stroke = width.toPx()
+    val inset = stroke / 2
+    drawRoundRect(
+        color = color.copy(alpha = color.alpha * (BREATH_REST + (1f - BREATH_REST) * breath.value.coerceIn(0f, 1f))),
+        topLeft = Offset(inset, inset),
+        size = Size(size.width - stroke, size.height - stroke),
+        cornerRadius = CornerRadius((corner.toPx() - inset).coerceAtLeast(0f)),
+        style = Stroke(stroke),
+    )
+}
+
+private const val GOOD_MS = 200
+private const val GOOD_STEP_MS = 45
+private const val GOOD_REST_MS = 140
+
+/**
+ * How far box number [index] has turned to the good colour once the code is [good]: 0 to 1, each box
+ * a moment after the one before it. All at once under reduced motion, and when it is taken back.
+ */
+@Composable
+fun goodTurn(good: Boolean, index: Int): State<Float> = animateFloatAsState(
+    targetValue = if (good) 1f else 0f,
+    animationSpec = if (good && !rememberReducedMotion()) tween(GOOD_MS, index * GOOD_STEP_MS, FastOutSlowInEasing) else snap(),
+    label = "goodTurn",
+)
+
+/** How long [boxes] boxes take to turn good one after another, with a moment to see them. */
+fun goodWaveMillis(boxes: Int): Int = GOOD_MS + GOOD_STEP_MS * (boxes - 1).coerceAtLeast(0) + GOOD_REST_MS
+
+private class Kept<T>(val value: T)
+
+private class Lingering<T>(var last: T) {
+    var kept: Kept<T>? by mutableStateOf(null)
+}
+
+/**
+ * [now], except that for [ms] after it changes it stays what it was, when [linger] says the change is
+ * one to dwell on: a code that was right, before its page goes. It never dwells under reduced motion.
+ */
+@Composable
+fun <T> lingering(now: T, ms: Int, linger: (from: T, to: T) -> Boolean): T {
+    val still = rememberReducedMotion()
+    val hold = remember { Lingering(now) }
+    if (now != hold.last) {
+        if (!still && hold.kept == null && linger(hold.last, now)) hold.kept = Kept(hold.last)
+        hold.last = now
+    }
+    val kept = hold.kept
+    LaunchedEffect(kept) {
+        if (kept != null) {
+            delay(ms.toLong())
+            hold.kept = null
+        }
+    }
+    return if (kept != null) kept.value else now
 }

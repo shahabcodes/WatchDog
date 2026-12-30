@@ -84,6 +84,14 @@ internal fun numberStops(stops: List<TravelStopItem>): Map<String, Int> =
 internal fun stopProgress(arrivalMillis: Long, startMs: Long, rangeMs: Long): Float =
     if (rangeMs <= 0L) 0f else ((arrivalMillis - startMs).toFloat() / rangeMs).coerceIn(0f, 1f)
 
+/**
+ * Where the replay stands after the child's face on the strip was dragged [dragPx] sideways from
+ * [from] (0..1), on a strip [widthPx] wide: the face keeps its place under the finger from wherever
+ * it was taken hold of, and stops at the day's two ends.
+ */
+internal fun draggedProgress(from: Float, dragPx: Float, widthPx: Float): Float =
+    if (widthPx <= 0f) from.coerceIn(0f, 1f) else (from + dragPx / widthPx).coerceIn(0f, 1f)
+
 /** The days "Which day?" offers at a tap: today, yesterday and the two days before, newest first. */
 internal fun quickDays(today: LocalDate): List<LocalDate> = (0L until QUICK_DAYS).map { today.minusDays(it) }
 

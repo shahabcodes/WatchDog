@@ -69,21 +69,30 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Your child asks", "Your child can ask for more time, to unlock an app, to stay up " +
                 "later, to use an app during school, or to use a closed app with screenshots. Asks still " +
                 "waiting for you sit at the top of the Inbox."),
-            step("Approve", "One tap gives what your child asked for, or 30 minutes. \"Other options\" lists other lengths, \"Until a " +
-                "time\", and for a closed app \"Always\" or \"With screenshots\". That keeps screenshots on until you change it in " +
-                "Apps."),
-            step("Not now", "\"Not now\" turns the request down; it doesn't snooze it. Tap \"Undo\" within a few seconds to take it " +
-                "back. Your child is told kindly and can ask again later."),
-            step("From a notification", "\"Approve\" on the notification opens the options in Okiddo. " +
-                "\"Not now\" answers straight away, with Undo. Under \"Earlier\", the Inbox keeps " +
-                "answered asks and closed apps as \"Morning\", \"Afternoon\" and \"Evening\" for today, " +
-                "then \"Before today\". The chips \"All\", \"Asks\", \"Closed apps\" and \"Arrivals\" " +
-                "filter the list."),
+            step(
+                "Approve",
+                "On Home, an ask comes with \"Allow\" and \"No\", and the answer is given right on the card. In the Inbox, " +
+                    "one tap gives what your child asked for, or 30 minutes. Tap the ask itself to open it on its own page: " +
+                    "the minutes go up and down in fives, then \"Give …\" or \"Not now\". \"Until a time, always, or with " +
+                    "screenshots\" lists the other ways to say yes; with screenshots stays on until you change it in Apps.",
+            ),
+            step(
+                "Not now",
+                "\"Not now\" turns the ask down; it doesn't snooze it. \"Undo\" stays up for about ten seconds to take the " +
+                    "answer back, and your child hears nothing until then. Your child is told kindly and can ask again later.",
+            ),
+            step(
+                "From a notification",
+                "\"Approve\" on the notification opens the ask on its own page in Okiddo. \"Not now\" answers straight away, " +
+                    "with Undo. Under \"Earlier\", the Inbox keeps the whole family's answered asks and closed apps as " +
+                    "\"Morning\", \"Afternoon\" and \"Evening\" for today, then \"Before today\"; each row says which child. The " +
+                    "chips \"All\", \"Asks\", \"Closed apps\" and \"Arrivals\" filter the list.",
+            ),
             step(
                 "Place history",
-                "Today's parts and \"Before today\" also list arrivals and departures. \"Clear the " +
-                    "list\" at the bottom deletes this history for every parent, after asking you to " +
-                    "confirm.",
+                "Today's parts and \"Before today\" also list arrivals and departures. \"Clear the list\" at the bottom " +
+                    "clears it at once, for every child. \"Undo\" brings it back for about ten seconds; after that this history " +
+                    "is deleted for every parent.",
             ),
         ),
         tip = "Safety alerts, such as protection being turned off or fake GPS, arrive only as phone notifications. They don't appear on " +

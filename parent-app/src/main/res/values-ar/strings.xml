@@ -1894,4 +1894,12 @@
     <string name="pv_ringing_x_phone">يرن هاتف %1$s الآن</string>
     <string name="pv_ringing_x_x">يرن %1$s %2$s الآن</string>
     <string name="pv_open_its_rule">افتح قاعدته</string>
+    <string name="qb_drag_to_move_through_the_day">اسحب للتنقل خلال اليوم</string>
+    <string name="qb_drag_x_or_the_strip_to_go_back">اسحب %1$s أو الشريط للرجوع في الوقت</string>
+    <string name="qa_x_is_asking">%1$s لديه طلب</string>
+    <string name="qa_open_it">فتح</string>
+    <string name="qc_give_time_to_x">إضافة وقت لـ%1$s</string>
+    <string name="qc_close_apps_for_x">إغلاق تطبيقات %1$s</string>
+    <string name="qc_open_apps_for_x">فتح تطبيقات %1$s</string>
+    <string name="qc_see_the_screen_of_x">عرض شاشة %1$s</string>
 </resources>

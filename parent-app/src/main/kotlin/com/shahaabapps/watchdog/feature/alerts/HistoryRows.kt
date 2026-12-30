@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,30 +52,36 @@ import com.shahaabapps.watchdog.messaging.BellLog
 import com.shahaabapps.watchdog.messaging.homeMessageText
 
 /**
- * One card of history rows (places, answered asks, blocked attempts), divided by
- * hairlines. Rows about an app lead with it and show its icon ([icons]: package
- * to Base64 PNG), and open that app's rule page when tapped ([onOpenApp], by the
- * phone the row came from); the other rows lead nowhere.
+ * One card of the family's history rows (places, answered asks, blocked attempts), divided
+ * by hairlines. Each row is about one child: their name is in its words, and with [several]
+ * children it stands under the rows whose words don't say it. Rows about an app lead with it
+ * and show its icon ([icons]: package to Base64 PNG), and open that app's rule page when
+ * tapped ([onOpenApp], by the phone the row came from); the other rows lead nowhere.
  */
 @Composable
 internal fun FeedCard(
-    rows: List<FeedRow>,
+    rows: List<FamilyRow>,
     icons: Map<String, String>,
-    /** The child shown, for the face that leads an arrival. */
-    childKey: String,
+    /** The family has more than one child, so every row says whose it is. */
+    several: Boolean,
     onOpenApp: (phoneId: String, appPackage: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Flat, as every list card of the design: white on the pale page, no edge.
     Surface(shape = RoundedCornerShape(26.dp), color = AppTheme.colors.card, modifier = modifier.fillMaxWidth()) {
         Column {
-            rows.forEachIndexed { i, row ->
+            rows.forEachIndexed { i, item ->
+                val row = item.row
                 val open = appOf(row)?.let { (phone, pkg) -> { onOpenApp(phone, pkg) } }
-                when (row) {
-                    is FeedRow.Place -> AlertRow(row.item, childKey)
-                    is FeedRow.Answered -> AnsweredRow(row.request, icons[row.request.appPackage], open)
-                    is FeedRow.Message -> MessageRow(row.message)
-                    is FeedRow.Blocked -> BlockedRow(row.attempt, icons[row.attempt.appPackage], open)
+                val who = if (several) item.name else ""
+                // "Leo got home", "Leo tried Chrome": the row's own child, whoever the Inbox was opened from.
+                CompositionLocalProvider(LocalAsker provides item.name.ifBlank { str(R.string.p_your_child) }) {
+                    when (row) {
+                        is FeedRow.Place -> AlertRow(row.item, item.childKey)
+                        is FeedRow.Answered -> AnsweredRow(row.request, icons[row.request.appPackage], who, open)
+                        is FeedRow.Message -> MessageRow(row.message, who)
+                        is FeedRow.Blocked -> BlockedRow(row.attempt, icons[row.attempt.appPackage], open)
+                    }
                 }
                 if (i != rows.lastIndex) {
                     Box(
@@ -108,9 +115,9 @@ private fun AlertRow(item: AlertItem, childKey: String) {
     )
 }
 
-/** An answered ask: what was asked, app first, what was decided under it, and when at the end. */
+/** An answered ask: what was asked, app first, who asked ([who]; blank: not said) and what was decided under it, and when at the end. */
 @Composable
-private fun AnsweredRow(request: TimeRequest, icon: String?, onOpen: (() -> Unit)?) {
+private fun AnsweredRow(request: TimeRequest, icon: String?, who: String, onOpen: (() -> Unit)?) {
     val approved = request.status == RequestStatus.APPROVED
     val status = if (approved) Icons.Filled.CheckCircle else Icons.Filled.Cancel
     FeedLine(
@@ -120,6 +127,7 @@ private fun AnsweredRow(request: TimeRequest, icon: String?, onOpen: (() -> Unit
         },
         title = AskText.cardTitle(request.kind, request.appLabel, request.minutes),
         detail = listOf(
+            who,
             answeredDetail(
                 approved, request.grantUntilMillis, request.respondedAtMillis, request.phone, request.givenByParent,
                 withTime = false,
@@ -130,14 +138,14 @@ private fun AnsweredRow(request: TimeRequest, icon: String?, onOpen: (() -> Unit
     )
 }
 
-/** "I'm on my way" from the child's phone, or "Asked for help". */
+/** "I'm on my way" from the child's phone, or "Asked for help"; [who] sent it stands under it (blank: not said). */
 @Composable
-private fun MessageRow(message: HomeMessage) {
+private fun MessageRow(message: HomeMessage, who: String) {
     val help = message.kind == HomeMessageKind.HELP
     FeedLine(
         lead = { StatusTile(if (help) OkIcons.Siren else OkIcons.Chat, highlight = true) },
         title = homeMessageText(message.kind),
-        detail = listOf(str(R.string.msg_from_their_phone)),
+        detail = listOf(who, str(R.string.msg_from_their_phone)),
         time = timeLabel(message.createdAtMillis),
     )
 }

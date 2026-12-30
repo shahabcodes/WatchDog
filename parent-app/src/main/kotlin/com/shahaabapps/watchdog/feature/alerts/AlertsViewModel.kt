@@ -1,15 +1,12 @@
 package com.shahaabapps.watchdog.feature.alerts
 
-import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.child.KidDirectory
-import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.installguard.InstallGuardRepository
-import com.shahaabapps.core.firebase.message.MessageRepository
 import com.shahaabapps.core.firebase.protection.PendingAppsRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
@@ -22,9 +19,7 @@ import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.childlocks.PhoneHours
-import com.shahaabapps.watchdog.messaging.BellLog
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -41,7 +36,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
@@ -50,19 +44,16 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
-/** Feed of place arrival/departure alerts for the current child. */
+/** One child's asks and the answers to them; the Inbox's history is [InboxHistoryViewModel]'s. */
 
 /** How long a one-off read may take: a failed read is retried, not answered, so it needs a limit. */
 private const val ONE_READ_MS = 8_000L
 @HiltViewModel
 @Suppress("LongParameterList")
 class AlertsViewModel @Inject constructor(
-    @ApplicationContext private val appContext: Context,
     savedStateHandle: SavedStateHandle,
-    private val geofenceRepository: GeofenceRepository,
     private val requestRepository: RequestRepository,
     private val answers: AskAnswers,
-    private val messageRepository: MessageRepository,
     private val appRulesRepository: AppRulesRepository,
     private val pendingAppsRepository: PendingAppsRepository,
     private val kids: KidDirectory,
@@ -70,7 +61,6 @@ class AlertsViewModel @Inject constructor(
     private val installGuardRepository: InstallGuardRepository,
     private val usageRepository: UsageRepository,
     private val childDay: ChildDay,
-    private val clears: InboxClears,
     childRepository: ChildRepository,
 ) : ViewModel() {
 
@@ -121,21 +111,6 @@ class AlertsViewModel @Inject constructor(
             }) { lists -> lists.toList().flatten().sortedByDescending { it.createdAtMillis } }
         }
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
-
-    /** Messages home from every phone of this child, newest first. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val allMessages = phones
-        .flatMapLatest { all ->
-            combine(all.map { phone -> messageRepository.observe(phone).catch { emit(emptyList()) } }) { lists ->
-                lists.toList().flatten()
-            }
-        }
-        .onStart { emit(emptyList()) }
-
-    private val _loaded = MutableStateFlow(false)
-
-    /** Whether the feed has really been read: before that an empty list isn't "All quiet". */
-    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
     /** Whether this child's asks have been read: before that an ask that is not found may still arrive. */
     val asksRead: StateFlow<Boolean> = allRequests.map { true }
@@ -336,56 +311,6 @@ class AlertsViewModel @Inject constructor(
             } else _messages.tryEmit(FAILED)
         }
     }
-
-    /**
-     * The bell's history: place alerts, asks already answered (what was decided
-     * and when) and blocked-app attempts, newest first, since the last "Clear all".
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val history: StateFlow<List<FeedRow>> by lazy {
-        val attempts = phones.flatMapLatest { all ->
-            BellLog.changes.map {
-                val since = BellLog.clearedAt(appContext, childId)
-                since to BellLog.attempts(appContext, all, since)
-            }
-        }
-        // An attempt whose name couldn't be read at push time is named from the app list.
-        val named = combine(attempts, installedApps.onStart { emit(emptyMap()) }) { (since, blocked), apps ->
-            since to blocked.map { a -> if (a.label.isBlank()) a.copy(label = apps[a.appPackage]?.label.orEmpty()) else a }
-        }
-        val rows = combine(items, allRequests, named, allMessages) { places, requests, (since, blocked), messages ->
-            mergeHistory(places, requests, blocked, clearedAt = since, nowMillis = System.currentTimeMillis(), messages = messages)
-        }
-        // A list cleared a moment ago is empty at once, while its Undo is still up.
-        combine(rows, clears.held) { list, held ->
-            val hiddenUntil = held[childId] ?: return@combine list
-            list.filter { it.atMillis > hiddenUntil }
-        }.onEach { _loaded.value = true }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    }
-
-    // Join events with the current geofences so each alert shows the saved
-    // place's name, and so an event whose place no longer exists (or never had
-    // one) is marked unknown.
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val items: StateFlow<List<AlertItem>> = phones.flatMapLatest { all ->
-        // Places are shared by the child's phones, so this phone's list names them.
-        combine(
-            combine(all.map { phone ->
-                geofenceRepository.observeRecentEvents(phone, 50L).map { list -> list.map { phone to it } }
-            }) { lists -> lists.toList().flatten() },
-            geofenceRepository.observeGeofences(childId),
-        ) { events, geofences -> alertItems(events, geofences) { phone -> label(phone, all) } }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    /**
-     * Clears the whole notifications feed for this child (every phone): the list is empty at
-     * once, and nothing is removed until [InboxClears.HOLD_MS] have passed, so [undoClear] brings
-     * it all back. Answered asks stay on record for the child, so they're only hidden from here.
-     */
-    fun clearAll() = clears.hold(childId)
-
-    /** Takes back a "Clear the list" that has not been done yet. False when it already was. */
-    fun undoClear(): Boolean = clears.undo(childId)
 
     private companion object {
         const val GUARD_READ_TIMEOUT_MS = 15_000L

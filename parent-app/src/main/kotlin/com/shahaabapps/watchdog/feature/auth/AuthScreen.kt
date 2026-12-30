@@ -67,6 +67,8 @@ import com.shahaabapps.core.firebase.auth.PasswordRule
 import com.shahaabapps.core.ui.components.OkSkyBack
 import com.shahaabapps.core.ui.components.RiseEasing
 import com.shahaabapps.core.ui.components.RisingPage
+import com.shahaabapps.core.ui.components.goodWaveMillis
+import com.shahaabapps.core.ui.components.lingering
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.rise
 import com.shahaabapps.core.ui.text.str
@@ -188,13 +190,17 @@ fun AuthScreen(
     BackHandler(enabled = systemBack, onBack = back)
 
     // Each page by its depth, so the slide knows which way it goes.
-    val page = when {
+    val target = when {
         state.mfaRequired && !state.useBackupCode -> PAGE_CODE
         state.mfaRequired -> PAGE_BACKUP
         forgotSent -> PAGE_INBOX
         state.isSignUp -> PAGE_SIGN_UP
         else -> PAGE_SIGN_IN
     }
+    // A right code keeps its page a moment longer, while its tiles turn green.
+    val held = LocalCodeAccepted.current
+    val lingered = lingering(target, goodWaveMillis(TOTP_CODE_LENGTH)) { from, _ -> from == PAGE_CODE && codeTaken(state) }
+    val page = if (held) PAGE_CODE else lingered
     PageSlide(page, modifier) { shown ->
         when (shown) {
             // Two-step sign-in: shown after a correct password when the account has an authenticator app.

@@ -31,8 +31,12 @@ object Walkthrough {
             "child's page, or pull down on Home for fresh locations."),
         step(FAMILY, "fam.cards", "Your children", "A card for each child: where they are and the time they have left today. Tap a card " +
             "to open that child's page."),
-        step(FAMILY, "fam.notice", "What needs you", "An ask from a child, or something switched off on a phone, shows here with its " +
-            "answer beside it."),
+        step(
+            FAMILY, "fam.notice", "What needs you",
+            "An ask from a child shows here with \"Allow\" and \"No\": the answer is given right on the card, and \"Undo\" " +
+                "takes it back for about ten seconds. Tap the words to open the ask on its own page. Something switched " +
+                "off on a phone shows here too.",
+        ),
         step(
             FAMILY, "fam.actions", "Give time, Ring, Close apps, See screen",
             "Give time adds minutes to an app today without changing its rule. Ring a phone loudly, even " +
@@ -41,12 +45,19 @@ object Walkthrough {
         ),
         step(FAMILY, "fam.today", "Today", "The latest arrivals, answered asks and closed apps across the family. \"See all\" opens " +
             "the Inbox."),
-        step(FAMILY, "nav.bar", "Getting around", "\"Menu\" opens Home, Apps, Rules, the Inbox, the Map, Family and Settings. Apps, " +
-            "Rules, Inbox and Map each have a row at the top to pick the child."),
+        step(
+            FAMILY, "nav.bar", "Getting around",
+            "\"Menu\" opens Home, Apps, Rules, the Inbox, the Map, Family and Settings. Apps, Rules and Map each have a " +
+                "row at the top to pick the child; the Inbox is one list for the whole family.",
+        ),
 
         // ---- A child's page ----
         step(HOME, "home.switcher", "Another child", "The pill beside Back goes to your other child, or lists them when you have more."),
-        step(HOME, "home.bell", "Inbox", "The bell opens this child's asks and alerts. A dot means an ask is waiting for you."),
+        step(
+            HOME, "home.bell", "Inbox",
+            "The bell opens the Inbox: every child's asks and alerts in one list. A dot means an ask is waiting for " +
+                "you.",
+        ),
         step(HOME, "home.status", "Where they are", "The place they're at or near, whether the phone is online, and its battery."),
         step(HOME, "home.screentime", "Time left today", "What is left across the apps with a daily limit. The tiles under it are those " +
             "apps; tap one for its rule, or the number for every app."),
@@ -136,14 +147,27 @@ object Walkthrough {
             "with Undo. Limits and hours follow your child's time zone, set in Rules.", scene = "activity.rule"),
 
         // ---- Inbox ----
-        step(ALERTS, "alerts.title", "Inbox", "Asks, closed apps and place alerts for this child. Safety alerts arrive " +
-            "only as phone notifications."),
-        step(ALERTS, "alerts.request", "An ask", "Your child's ask, with the app and when it came in. Approve or answer " +
-            "\"Not now\" right here."),
-        step(ALERTS, "alerts.history", "History", "Today by time of day, then \"Before today\": answered " +
-            "asks with what you decided, closed apps your child tried to open, and arrivals and " +
-            "departures."),
-        step(ALERTS, "alerts.clear", "Clear the list", "Deletes this history for every parent, after asking you to confirm."),
+        step(
+            ALERTS, "alerts.title", "Inbox",
+            "Asks, closed apps and place alerts for every child, in one list. What needs a look on a phone shows " +
+                "under the asks.",
+        ),
+        step(
+            ALERTS, "alerts.request", "An ask",
+            "Your child's ask, with the app and when it came in. Answer \"Not now\" right here, or tap the ask to open " +
+                "it on its own page: the minutes go up and down in fives, then \"Give …\" or \"Not now\", with \"Undo\" for " +
+                "about ten seconds.",
+        ),
+        step(
+            ALERTS, "alerts.history", "History",
+            "Today by time of day, then \"Before today\", for the whole family: answered asks with what you decided, " +
+                "closed apps a child tried to open, and arrivals and departures. Each row says which child.",
+        ),
+        step(
+            ALERTS, "alerts.clear", "Clear the list",
+            "Clears the list at once, for every child. \"Undo\" brings it back for about ten seconds; after that this " +
+                "history is deleted for every parent.",
+        ),
 
         // ---- Your children sheet ----
         step(HOME, "sheet.child", "Your children", "Tap a child to switch the whole app to them. The tick marks who you're " +

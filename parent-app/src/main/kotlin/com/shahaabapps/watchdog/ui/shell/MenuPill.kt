@@ -1,12 +1,17 @@
 package com.shahaabapps.watchdog.ui.shell
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
@@ -24,7 +29,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
@@ -37,7 +41,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -79,8 +83,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.LetterEasing
 import com.shahaabapps.core.ui.components.pressBounce
@@ -226,8 +232,14 @@ internal fun MenuPill(
     modifier: Modifier = Modifier,
     page: Color = Color.Unspecified,
     slide: MenuSlide? = null,
+    besideNote: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    // A note takes the row: the button steps to the side as a round one, and comes back after.
+    val aside = besideNote && !open
+    val still = rememberReducedMotion()
+    val turn = if (still) snap() else tween<Float>(ASIDE_MS, easing = LetterEasing)
+    val side by animateFloatAsState(if (aside) 1f else 0f, turn, label = "menuAside")
     // Dark on a light page, light on a dark one, so it stands off both.
     val fill = MaterialTheme.colorScheme.onBackground
     val ink = MaterialTheme.colorScheme.background
@@ -244,8 +256,8 @@ internal fun MenuPill(
     }
     Box(
         // 24 dp from the bottom of the screen, and never closer than 10 dp to the phone's own navigation bar.
-        modifier.fillMaxWidth().then(fade).padding(bottom = maxOf(PILL_FROM_BOTTOM, bars + 10.dp), top = 6.dp),
-        contentAlignment = Alignment.Center,
+        modifier.fillMaxWidth().then(fade).padding(bottom = pillFromBottom(bars), top = 6.dp).padding(horizontal = ASIDE_EDGE),
+        contentAlignment = BiasAlignment(-side, 0f),
     ) {
         Box {
             Row(
@@ -263,11 +275,22 @@ internal fun MenuPill(
                         if (waiting > 0 && !open) contentDescription = str(R.string.p_menu_x_waiting_for_an_answer, waiting)
                     }
                     .heightIn(min = 56.dp)
-                    .padding(start = 21.dp, end = 26.dp),
+                    .padding(start = lerp(21.dp, ASIDE_PAD, side), end = lerp(26.dp, ASIDE_PAD, side)),
             ) {
                 Icon(if (open) OkIcons.Close else OkIcons.Menu, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(if (open) str(R.string.p_close) else str(R.string.p_menu), style = OkType.button.copy(fontSize = 17.sp), color = ink)
+                AnimatedVisibility(
+                    visible = !aside,
+                    enter = if (still) EnterTransition.None else expandHorizontally(tween(ASIDE_MS)) + fadeIn(tween(ASIDE_MS)),
+                    exit = if (still) ExitTransition.None else shrinkHorizontally(tween(ASIDE_MS)) + fadeOut(tween(ASIDE_MS)),
+                ) {
+                    Text(
+                        if (open) str(R.string.p_close) else str(R.string.p_menu),
+                        style = OkType.button.copy(fontSize = 17.sp),
+                        color = ink,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
+                }
             }
             if (waiting > 0 && !open) CountBadge(waiting, onPill = true, Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-9).dp))
         }
@@ -520,3 +543,12 @@ private const val TILE_PRESSED = 1.06f
 private const val TILE_PRESS_MS = 140
 
 private fun <T> grow() = tween<T>(GROW_MS, easing = LetterEasing)
+
+/** How far the Menu button sits from the bottom: 24 dp, and never closer than 10 dp to the phone's own navigation bar. */
+internal fun pillFromBottom(bars: Dp): Dp = maxOf(PILL_FROM_BOTTOM, bars + 10.dp)
+
+/** Where a note starts when it sits beside the round Menu button. */
+internal val NOTE_BESIDE_MENU = 84.dp
+private val ASIDE_EDGE = 16.dp
+private val ASIDE_PAD = 16.dp
+private const val ASIDE_MS = 220

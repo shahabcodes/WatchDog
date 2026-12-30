@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -77,7 +78,7 @@ private val TOAST_ACTION = Color(0xFFFFC23D)
 
 /** Shows the current note: a dark bar that rises a little and fades in, then leaves by itself. */
 @Composable
-fun OkToastHost(modifier: Modifier = Modifier) {
+fun OkToastHost(modifier: Modifier = Modifier, start: Dp = 18.dp, end: Dp = 18.dp, minHeight: Dp = 56.dp) {
     val latest by OkToasts.now.collectAsState()
     // The bar keeps the last note's words while it fades out.
     var drawn by remember { mutableStateOf<OkToastNote?>(null) }
@@ -104,16 +105,16 @@ fun OkToastHost(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier
-            .padding(horizontal = 18.dp)
+            .padding(start = start, end = end)
             .fillMaxWidth()
             .graphicsLayer {
                 translationY = (1f - shown.value) * POP_FROM.toPx()
                 alpha = shown.value.coerceIn(0f, 1f)
             }
-            .shadow(10.dp, RoundedCornerShape(23.dp))
-            .clip(RoundedCornerShape(23.dp))
+            .shadow(10.dp, RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(TOAST_GROUND)
-            .heightIn(min = 56.dp)
+            .heightIn(min = minHeight)
             .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
     ) {

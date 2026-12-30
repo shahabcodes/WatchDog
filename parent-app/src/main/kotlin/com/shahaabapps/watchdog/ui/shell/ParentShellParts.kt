@@ -3,12 +3,16 @@ package com.shahaabapps.watchdog.ui.shell
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +23,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.components.OkToastHost
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.ChildColor
@@ -99,7 +104,14 @@ internal fun menuEntries(
 @Composable
 internal fun ShellBottomBar(menu: ShellMenu, page: Color) {
     Column {
-        MenuPill(open = menu.open, waiting = menu.waiting.values.sum(), onToggle = menu.toggle, page = page, slide = menu.slide)
+        MenuPill(
+            open = menu.open,
+            waiting = menu.waiting.values.sum(),
+            onToggle = menu.toggle,
+            page = page,
+            slide = menu.slide,
+            besideNote = OkToasts.now.collectAsState().value != null,
+        )
         // Back closes the open menu first.
         BackHandler(enabled = menu.open, onBack = menu.toggle)
     }
@@ -208,11 +220,19 @@ internal fun BoxScope.ShellOverlays(
         }
         SyncPill(pending = syncPending, online = online, childName = selectedKid.name, modifier = place)
     }
-    // What just happened ("Leo got 15 more minutes"), above the Menu button on every page.
-    OkToastHost(Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomBarInset.current + TOAST_ABOVE_MENU))
+    // What just happened ("Leo got 15 more minutes"), beside the Menu button, which steps aside for it.
+    val bars = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    OkToastHost(
+        Modifier.align(Alignment.BottomCenter).padding(bottom = pillFromBottom(bars) - NOTE_BELOW_MENU),
+        start = NOTE_BESIDE_MENU,
+        end = NOTE_FROM_EDGE,
+        minHeight = NOTE_HEIGHT,
+    )
 }
 
-private val TOAST_ABOVE_MENU = 10.dp
+private val NOTE_BELOW_MENU = 3.dp
+private val NOTE_FROM_EDGE = 14.dp
+private val NOTE_HEIGHT = 62.dp
 
 /** How far above Home's cards the sync note ends, and how far under the status bar it starts on the Map. */
 private val SYNC_ABOVE_CARDS = 30.dp

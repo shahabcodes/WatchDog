@@ -143,7 +143,7 @@ internal fun NavGraphBuilder.parentNavGraph(
 }
 
 /** The family as Home and its sheets know it: each child with the device opened for them and every device they have. */
-private fun homeKids(children: List<ChildAccount>, selection: KidSelection): List<HomeKid> {
+internal fun homeKids(children: List<ChildAccount>, selection: KidSelection): List<HomeKid> {
     val phones = children.associateBy { it.childId }
     return selection.kids.map { kid ->
         val shown = phones[selection.phoneToOpen(kid)] ?: kid.phones.first()

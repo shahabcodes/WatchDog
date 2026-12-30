@@ -18,6 +18,7 @@ import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.home.Whereabouts
+import com.shahaabapps.watchdog.feature.home.stopRings
 import com.shahaabapps.watchdog.feature.overview.DashboardMemory
 import com.shahaabapps.watchdog.feature.travel.AddressResolver
 import com.shahaabapps.watchdog.feature.usage.ChildLabel
@@ -110,6 +111,11 @@ class GeofenceViewModel @Inject constructor(
 
     fun ringDevice(message: String) {
         viewModelScope.launch { deviceRepository.sendRing(childId, message) }
+    }
+
+    /** Stops the ring on this device. [onDone] hears whether the device took it. */
+    fun stopRing(onDone: (Boolean) -> Unit) {
+        viewModelScope.launch { onDone(stopRings(deviceRepository, listOf(childId))) }
     }
 
     fun saveGeofence(

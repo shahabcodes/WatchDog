@@ -89,6 +89,7 @@ import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.DeviceAdmin
 import com.shahaabapps.shield.enforcement.EnforcementPermissions
 import com.shahaabapps.shield.enforcement.ProtectionLocalStore
+import com.shahaabapps.shield.ui.kidTap
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -327,10 +328,9 @@ internal fun KidLeaf(icon: ImageVector, hue: KidHue, title: String, sub: String?
     Column(
         modifier = modifier
             .heightIn(min = 116.dp)
-            .clip(LEAF)
+            .kidTap(LEAF, onClick = onClick)
             .background(kidColors.card)
             .border(1.5.dp, kidColors.line, LEAF)
-            .clickable(role = Role.Button, onClick = onClick)
             .padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -400,8 +400,9 @@ internal fun KidAppTile(
     onClickLabel: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val tap = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.clip(Shapes.card).then(tap)) {
+    // A tile that opens something gives a little under the finger; one that only shows is still.
+    val tap = if (onClick == null) Modifier.clip(Shapes.card) else Modifier.kidTap(Shapes.card, onClickLabel, onClick)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.then(tap)) {
         Box {
             KidAppIcon(iconBase64, label, size = 62.dp, dim = dim)
             if (eye) {

@@ -1,5 +1,8 @@
 package com.shahaabapps.watchdog.feature.home
 
+import com.shahaabapps.core.model.ChildLocation
+import com.shahaabapps.core.model.TrailPoint
+import com.shahaabapps.watchdog.feature.geofence.isMoving
 import com.shahaabapps.watchdog.util.snapshotHalfSpanDegrees
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -63,6 +66,32 @@ internal fun <T> groupPins(spots: List<Pair<T, PinSpot>>, within: Float): List<P
         group.map { it.first } to PinSpot(x, y)
     }
 }
+
+/**
+ * The positions Home has seen a device report while it was open, with [fix] added at the end:
+ * the last [keep] of them, oldest first. A fix with no time, or with the time of the last one
+ * seen (the same position read again), adds nothing.
+ */
+internal fun withFix(seen: List<TrailPoint>, fix: ChildLocation?, keep: Int = SEEN_FIXES): List<TrailPoint> {
+    if (fix == null || fix.timestampMillis <= 0L || seen.lastOrNull()?.timestampMillis == fix.timestampMillis) return seen
+    return (seen + TrailPoint(fix.latitude, fix.longitude, fix.timestampMillis)).takeLast(keep)
+}
+
+/**
+ * The children on the move, by key: for each child in [shown] (their key to the device whose
+ * position Home shows for them, and that position) the positions that device was [seen] to
+ * report say so, as on the live map. Home reads no path: a child is on the move here only after
+ * Home has seen them in two places.
+ */
+internal fun movingKeys(
+    shown: Map<String, Pair<String, ChildLocation>>,
+    seen: Map<String, List<TrailPoint>>,
+    nowMs: Long,
+): Set<String> =
+    shown.filter { (_, device) -> isMoving(seen[device.first].orEmpty(), nowMs, device.second.accuracyMeters) }.keys
+
+/** How many of a device's positions Home keeps, to tell whether its child is on the move. */
+internal const val SEEN_FIXES = 8
 
 private fun log2(value: Double): Double = ln(value) / ln(2.0)
 

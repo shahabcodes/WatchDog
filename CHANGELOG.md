@@ -7,6 +7,8 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- "Stop ringing" on the ringing sheet stops the device and closes its ring screen; the sheet says when the child stopped it. The card that slides down also comes for a message home, a call for help, a place reached or left and a new protection notice. On Home a pin pulses while the child is moving, and a dropped action glides into the card.
+- Okiddo Kids: when a parent says yes while a closed page is up, the page says "+30 min, Chrome is open again" for a moment before it opens the app; closed pages and tiles have the design's small motions; "Supervised by" shows each parent with a picture beside the email.
 - Hold a quick action on Home and drop it on a child: the same sheet opens, already on that child. A card slides down when an ask or a closed-app try arrives while Okiddo is open; tap it to answer.
 - The Inbox's "Earlier" is one list for the whole family. On the map, tap the day's title to pick another day, and drag the child's face along the day. A pin pulses only while the child is moving.
 - Code boxes pop, breathe, shake on a wrong code and turn green on a right one; the pairing code is typed in boxes. The mark on sign-in blinks and sways. "Whose device is this?" is a page. The tour and guide describe the new ask page.

@@ -1,7 +1,6 @@
 package com.shahaabapps.shield.feature.kid
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,11 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,6 +44,7 @@ import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.status.rememberSetupStepsLeft
 import com.shahaabapps.shield.ui.isAppDark
+import com.shahaabapps.shield.ui.kidTap
 
 // Kid tabs follow Shield's Appearance setting (light or dark), see KidColors.
 private val NAVY: Color @Composable get() = kidColors.ink
@@ -138,9 +136,8 @@ private fun MeCard(name: String, look: KidLook, colour: ChildColor, onPicture: (
             .padding(top = 26.dp)
             .fillMaxWidth()
             .height(138.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(colour.brush(dark))
-            .clickable(role = Role.Button, onClickLabel = str(R.string.k_change_my_picture), onClick = onPicture),
+            .kidTap(RoundedCornerShape(26.dp), onClickLabel = str(R.string.k_change_my_picture), onClick = onPicture)
+            .background(colour.brush(dark)),
     ) {
         CompositionLocalProvider(
             LocalChildPhotos provides (look.photo?.let { mapOf(look.childId to it) } ?: emptyMap()),

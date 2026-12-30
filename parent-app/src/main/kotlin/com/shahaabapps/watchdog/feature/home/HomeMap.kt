@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,18 +34,60 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.ui.components.ChildFace
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.geofence.liveLocationPulse
 import com.shahaabapps.watchdog.util.MapStyle
 import com.shahaabapps.watchdog.util.OpenFreeMapSnapshot
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-/** A child to show on Home's map. */
-internal data class MapChild(val key: String, val name: String, val point: MapPoint)
+/** A child to show on Home's map; [moving] while they are on the move, when their pin pulses as on the live map. */
+internal data class MapChild(val key: String, val name: String, val point: MapPoint, val moving: Boolean = false)
+
+/**
+ * The children who are on the move, by key, from the positions Home saw their devices report
+ * ([fixes], by device). Looked at again every few seconds, since a child who stops may send nothing new.
+ */
+@Composable
+internal fun rememberMovingKids(kids: List<HomeKid>, live: Map<String, HomeLive>, fixes: Map<String, List<TrailPoint>>): Set<String> {
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(MOVING_CHECK_MS)
+            value = System.currentTimeMillis()
+        }
+    }
+    val shown = kids.mapNotNull { kid ->
+        val state = live[kid.key] ?: return@mapNotNull null
+        // A position remembered from last time is not one the device just reported.
+        val location = state.location?.takeUnless { state.remembered } ?: return@mapNotNull null
+        // The device whose position stands for the child, as the summary picks it.
+        val phone = state.device(kid.phoneId)?.phoneId ?: state.devices.firstOrNull()?.phoneId ?: return@mapNotNull null
+        kid.key to (phone to location)
+    }.toMap()
+    return movingKeys(shown, fixes, now)
+}
+
+/**
+ * The soft ring that spreads from the pin of a child on the move, in their colour, round a face
+ * of [face]: the live map's ring. It repaints by itself, so the pins around it are not drawn again.
+ */
+@Composable
+private fun MovingRing(childKey: String, face: Dp, modifier: Modifier = Modifier) {
+    val color = childColorOf(childKey).from(false)
+    val pulse = liveLocationPulse(animate = true)
+    Canvas(modifier.size(face)) {
+        val r = size.minDimension / 2f
+        drawCircle(color = color.copy(alpha = RING_ALPHA * (1f - pulse)), radius = r * RING_FROM + pulse * r * RING_SPREAD)
+    }
+}
 
 /**
  * The top of Home: a still picture of the streets with each child's face where
@@ -64,6 +108,7 @@ internal fun HomeMap(
     val page = if (AppTheme.colors.dark) AppTheme.colors.groupedBackground else AppTheme.colors.card
     // Smaller pins once there are more than two children to fit.
     val face = if (familySize > 2) FACE_SMALL else FACE
+    val still = rememberReducedMotion()
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -156,6 +201,8 @@ internal fun HomeMap(
                     if (together) {
                         Box(Modifier.size(widthDp, heightDp).softShadow(8.dp, CircleShape).clip(CircleShape).background(Color.White))
                     }
+                    // A child on the move has the live map's ring round their face; children standing together have none.
+                    if (!together && !still && group[0].moving) MovingRing(group[0].key, pinFace)
                     shown.forEachIndexed { i, child ->
                         val at = Modifier.zIndex(i + 1f).padding(start = edge + GROUP_STEP * i, top = edge)
                         ChildFace(
@@ -233,6 +280,12 @@ private val FADE_ENDS_ABOVE = 64.dp
 private val CREDIT_INK = Color(0xFF394A66)
 private val PIN_COUNT = Color(0xFF14213D)
 private const val MAP_SHARE = 0.455f
+
+/** The ring of a child on the move, as the live map draws it: how strong it starts, where it starts and how far it spreads, in radii. */
+private const val RING_ALPHA = 0.32f
+private const val RING_FROM = 1.05f
+private const val RING_SPREAD = 1.6f
+private const val MOVING_CHECK_MS = 20_000L
 private const val MAX_FACES = 3
 private const val SAME_PLACE = 0.8f
 private const val TIP_WIDTH = 0.75f

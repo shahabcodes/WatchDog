@@ -31,6 +31,7 @@ import com.shahaabapps.core.model.GeofenceTransition
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.alerts.AskAnswers
@@ -56,8 +57,10 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -175,6 +178,14 @@ class HomeViewModel @Inject constructor(
 
     private val kids = MutableStateFlow<List<HomeKidIds>>(emptyList())
 
+    private val _fixes = MutableStateFlow<Map<String, List<TrailPoint>>>(emptyMap())
+
+    /**
+     * The last few positions each device reported while Home was open, by device, oldest first:
+     * kept in memory only, to tell a child on the move from one who is still. Nothing more is read for it.
+     */
+    internal val fixes: StateFlow<Map<String, List<TrailPoint>>> = _fixes
+
     /** The family as the shell lists it. Called again when a child is added, removed or merged. */
     fun show(family: List<HomeKidIds>) {
         if (family == kids.value) return
@@ -234,6 +245,7 @@ class HomeViewModel @Inject constructor(
         val id = phone.id
         val whereabouts = combine(
             deviceRepository.observeLocation(id).distinctUntilChanged()
+                .onEach { location -> _fixes.update { seen -> seen + (id to withFix(seen[id].orEmpty(), location)) } }
                 .map<ChildLocation?, Fix?> { Fix(it, remembered = false) }
                 .onStart { emit(DashboardMemory.location(id)?.let { Fix(it, remembered = true) }) },
             geofenceRepository.observeGeofences(id).map<List<Geofence>, List<Geofence>?> { it }.onStart { emit(null) },
@@ -362,6 +374,16 @@ class HomeViewModel @Inject constructor(
         val phones = phonesOf(keys, only)
         Diag.info("home", "ring phones=${phones.size}")
         viewModelScope.launch { phones.forEach { deviceRepository.sendRing(it, message) } }
+    }
+
+    /** True once the child stopped, on their device, the ring that [ring] started with the same [keys] and [only]. */
+    fun ringAnswered(keys: Set<String>, only: Set<String>): Flow<Boolean> = ringOver(deviceRepository, phonesOf(keys, only))
+
+    /** Stops the ring on the devices [ring] rang with the same [keys] and [only]. [onDone] hears whether every one took it. */
+    fun stopRing(keys: Set<String>, only: Set<String>, onDone: (Boolean) -> Unit) {
+        val phones = phonesOf(keys, only)
+        Diag.info("home", "stopRing phones=${phones.size}")
+        viewModelScope.launch { onDone(stopRings(deviceRepository, phones)) }
     }
 
     /** Asks [key]'s device [phoneId] for a picture of its screen now. That device's page shows it when it arrives. */

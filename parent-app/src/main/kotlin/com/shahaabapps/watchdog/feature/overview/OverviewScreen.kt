@@ -53,6 +53,7 @@ import com.shahaabapps.watchdog.feature.home.DeviceLive
 import com.shahaabapps.watchdog.feature.home.HomeKid
 import com.shahaabapps.watchdog.feature.home.HomeLive
 import com.shahaabapps.watchdog.feature.home.HomePhone
+import com.shahaabapps.watchdog.feature.home.RingFollow
 import com.shahaabapps.watchdog.feature.home.RingSheet
 import com.shahaabapps.watchdog.feature.home.Whereabouts
 import com.shahaabapps.watchdog.feature.home.clock
@@ -458,10 +459,10 @@ fun OverviewScreen(
         RingSheet(
             kids = listOf(HomeKid(kidKeyOf(selectedId), childName, selectedId, listOf(HomePhone(selectedId, "", LocalDeviceKind.current)))),
             onDismiss = { showRingSheet = false },
-            onRing = { _, message, _ ->
-                viewModel.ringDevice(message)
-                say(str(R.string.px_ringing_x, childName))
-                showRingSheet = false
+            // The sheet stays open and says that it rings, with "Stop ringing"; "Done" closes it.
+            onRing = { _, message, _ -> viewModel.ringDevice(message) },
+            follow = remember(viewModel) {
+                RingFollow(answered = { _, _ -> viewModel.ringAnswered() }, stop = { _, _, onDone -> viewModel.stopRing(onDone) })
             },
         )
     }

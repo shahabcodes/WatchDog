@@ -24,11 +24,14 @@ import com.shahaabapps.core.model.LocationStatus
 import com.shahaabapps.core.model.TrackingMode
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.home.ringOver
+import com.shahaabapps.watchdog.feature.home.stopRings
 import com.shahaabapps.watchdog.feature.travel.AddressResolver
 import com.shahaabapps.watchdog.util.MINUTE_MS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -268,6 +271,14 @@ class OverviewViewModel @Inject constructor(
 
     fun ringDevice(message: String) {
         viewModelScope.launch { deviceRepository.sendRing(childId, message) }
+    }
+
+    /** True once the child stopped, on this device, the ring that [ringDevice] started. */
+    fun ringAnswered(): Flow<Boolean> = ringOver(deviceRepository, listOf(childId))
+
+    /** Stops the ring on this device. [onDone] hears whether the device took it. */
+    fun stopRing(onDone: (Boolean) -> Unit) {
+        viewModelScope.launch { onDone(stopRings(deviceRepository, listOf(childId))) }
     }
 
     /** Ask the child to grant a missing permission (pushes a tap-to-fix prompt). */

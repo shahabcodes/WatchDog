@@ -5,13 +5,29 @@ import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.ui.components.SettleEasing
+import com.shahaabapps.core.ui.components.pressBounce
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 
 // How the kids app's pages change places, as the design moves them. The callers pass
 // stillPages() instead when the phone asks for less motion.
@@ -58,3 +74,38 @@ internal fun swapPages(): ContentTransform = ContentTransform(
         scaleOut(tween(SWAP_OUT_MS, easing = EaseIn), targetScale = SWAP_OUT_SCALE),
     sizeTransform = null,
 )
+
+/** A note landing on a kids page comes up this far, over this long. */
+private val LAND_FROM = 14.dp
+private const val LAND_MS = 220
+
+/** It is fully drawn before it has landed: a share of the way in. */
+private const val LAND_FADE_RATE = 2f
+
+/**
+ * A tile or card of the kids pages that is tapped: it gives a little under the finger and springs back with a
+ * slight overshoot, is cut to [shape] and takes the tap. What follows it (the fill, the edge, what is inside) is
+ * drawn within. The spring is still where the phone asks for less motion; the tap is the same either way.
+ */
+@Composable
+internal fun Modifier.kidTap(shape: Shape, onClickLabel: String? = null, onClick: () -> Unit): Modifier {
+    val press = remember { MutableInteractionSource() }
+    return pressBounce(press)
+        .clip(shape)
+        .clickable(press, LocalIndication.current, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
+}
+
+/**
+ * A note that has just appeared on a kids page (an ask was sent, an answer came): it comes up a little and
+ * settles with a slight overshoot. Drawing only, and still where the phone asks for less motion.
+ */
+@Composable
+internal fun Modifier.kidLand(): Modifier {
+    if (rememberReducedMotion()) return this
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(LAND_MS, easing = SettleEasing)) }
+    return graphicsLayer {
+        translationY = (1f - shown.value) * LAND_FROM.toPx()
+        alpha = (shown.value * LAND_FADE_RATE).coerceIn(0f, 1f)
+    }
+}

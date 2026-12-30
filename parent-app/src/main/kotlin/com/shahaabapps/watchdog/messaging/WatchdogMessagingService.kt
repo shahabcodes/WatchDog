@@ -124,6 +124,8 @@ class WatchdogMessagingService : FirebaseMessagingService() {
     private fun handleOtherPush(message: RemoteMessage) {
         // Anything else (a new app, a place alert…) may change what the widgets show.
         WidgetRefreshWorker.refreshNow(this)
+        // "Leo stopped the ring" about a ring this phone stopped itself a moment ago: the parent knows.
+        if (message.data["kind"] == OwnRingStops.KIND && OwnRingStops.memory.isOwn(System.currentTimeMillis())) return
         // Foreground messages (and other data-only messages) land here; post manually.
         val notif = message.notification
         // An alert the server names by kind is said in this phone's language; any other keeps the server's words.

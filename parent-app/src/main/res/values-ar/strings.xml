@@ -1902,4 +1902,9 @@
     <string name="qc_close_apps_for_x">إغلاق تطبيقات %1$s</string>
     <string name="qc_open_apps_for_x">فتح تطبيقات %1$s</string>
     <string name="qc_see_the_screen_of_x">عرض شاشة %1$s</string>
+    <string name="qd_stop_ringing">إيقاف الرنين</string>
+    <string name="qd_stopped_ringing_x_phone">تم إيقاف رنين هاتف %1$s</string>
+    <string name="qd_stopped_ringing_x_x">تم إيقاف رنين %2$s الخاص بـ %1$s</string>
+    <string name="qd_stopped_ringing_x">تم إيقاف الرنين عند %1$s</string>
+    <string name="qd_tap_to_see_the_map">اضغط لعرض الخريطة</string>
 </resources>

@@ -30,6 +30,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -50,6 +53,13 @@ class RingController @Inject constructor(
     private var lastMessage: String = ""
     private var mediaSession: MediaSession? = null
     private var screenOffReceiver: BroadcastReceiver? = null
+
+    /** True while the child's own button stops the ring, so that stop is not told as one from elsewhere. */
+    private var stopping = false
+    private val _endedElsewhere = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** A ring that was sounding was stopped from elsewhere (a parent stopped it): the ring screen closes. */
+    val endedElsewhere: SharedFlow<Unit> = _endedElsewhere.asSharedFlow()
 
     fun start(message: String) {
         lastMessage = message
@@ -73,7 +83,9 @@ class RingController @Inject constructor(
      * background (that left the alarm playing).
      */
     fun dismiss() {
+        stopping = true
         stop()
+        stopping = false
         val childId = authRepository.currentUserIdOrNull() ?: return
         scope.launch { runCatching { deviceRepository.clearRing(childId) } }
     }
@@ -139,9 +151,11 @@ class RingController @Inject constructor(
 
     /** Fully stop: silence the alarm, clear the notification, cancel any snooze. */
     fun stop() {
+        val wasRinging = player != null
         stopAlarmOnly()
         cancelSnoozeAlarm()
         notificationManager().cancel(RING_NOTIFICATION_ID)
+        if (wasRinging && !stopping) _endedElsewhere.tryEmit(Unit)
     }
 
     fun lastMessage(): String = lastMessage

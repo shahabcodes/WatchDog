@@ -9,7 +9,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +55,8 @@ import com.shahaabapps.shield.feature.ask.kidAskSummary
 import com.shahaabapps.shield.feature.ask.sentAgo
 import com.shahaabapps.shield.feature.message.MessageHomeTiles
 import com.shahaabapps.shield.ui.isAppDark
+import com.shahaabapps.shield.ui.kidLand
+import com.shahaabapps.shield.ui.kidTap
 import java.time.LocalTime
 
 // Kid tabs follow Shield's Appearance setting (light or dark), see KidColors.
@@ -209,7 +209,12 @@ private fun AskWaiting(title: String, line: String, onCancel: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth().clip(TILE).background(kidColors.chip).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .kidLand()
+            .clip(TILE)
+            .background(kidColors.chip)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         WaitingDot()
         Column(modifier = Modifier.weight(1f)) {
@@ -249,9 +254,8 @@ private fun SetupStat(bad: Boolean, title: String, line: String, onClick: () -> 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(TILE)
+            .kidTap(TILE, onClick = onClick)
             .background(fill)
-            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 13.dp),
     ) {
         KidIconBox(

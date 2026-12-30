@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.components.rememberReducedMotion
@@ -69,6 +70,7 @@ import com.shahaabapps.shield.feature.kid.KidFace
 import com.shahaabapps.shield.feature.kid.KidPicture
 import com.shahaabapps.shield.ui.SystemBarIcons
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 // The ring page is warm amber while it rings and mint once answered, with dark words on both.
@@ -120,6 +122,8 @@ class RingActivity : ComponentActivity() {
         message = intent?.getStringExtra(EXTRA_MESSAGE).orEmpty()
 
         registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        // A parent stopped the ring from their phone: nothing is left to answer here.
+        lifecycleScope.launch { ringController.endedElsewhere.collect { finish() } }
 
         // Only a picture: the character the child chose on this phone. Anything wrong with it shows the tick.
         val childKey = authRepository.currentUserIdOrNull()

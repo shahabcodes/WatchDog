@@ -435,3 +435,17 @@ Seen working on the test phone: drag Ring onto Leo, family Earlier list, day she
 Changed on the way: Delete after a wrong full code clears the whole code; the delete-account button is off while its code step shows an error.
 
 Still open: "Stop ringing" (needs a new device command); dragging the pin on the map itself; pulse on the Home map; banner for protection notices; kids items (yes arriving on a closed-app page, parents under Me with pictures - needs a server change, Message home and I need help, closed-page motions in supervised files).
+
+### Built in the fourth round
+
+- "Stop ringing": no new device command was needed. The parent sets the ring inactive (`DeviceRepository.clearRing`, already allowed by the rules), the device stops, and its ring screen closes (`RingController.endedElsewhere`). The parent's own "stopped the ring" notice is dropped for 30 s (`OwnRingStops`).
+- Banner kinds added: message home, asked for help (stays 12 s), place reached or left, new protection notice.
+- Home map: a single child's pin pulses while moving (fixes seen while Home is open). The dragged chip glides back or into the card.
+- Kids, ordinary files: "Supervised by" rows with the grown-up picture chosen from the account id; press bounce on tiles.
+- Kids, supervised files (own commit): the closed page shows a parent's yes for 1.5 s before it opens the app exactly as before; entrance motion on the closed page. The check that decides is unchanged.
+
+Seen working on the test phones: Stop ringing (ring screen opened and closed), "+30 min / Chrome is open again / They said yes" on a closed page after Allow. Not tried: the new banner kinds, the Home pulse, the chip landing, tile bounce, "Supervised by" pictures (the local functions server did not answer, the card stayed on "Checking").
+
+Known: the other parent's push still says the child stopped the ring when a parent did (server text). The yes says "They said yes", not who. No "Call" under a parent on Me.
+
+Still open: dragging the pin on the map itself; Message home and I need help are built but switched off in release builds (`MessageHome.LIVE`) until it is confirmed the messages rule is live; items held for approval (PIN on the settings cover, screenshots chip).

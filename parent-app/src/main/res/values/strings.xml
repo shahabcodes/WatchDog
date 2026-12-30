@@ -1904,4 +1904,9 @@
     <string name="qc_close_apps_for_x">Close apps for %1$s</string>
     <string name="qc_open_apps_for_x">Open apps for %1$s</string>
     <string name="qc_see_the_screen_of_x">See the screen of %1$s</string>
+    <string name="qd_stop_ringing">Stop ringing</string>
+    <string name="qd_stopped_ringing_x_phone">Stopped ringing %1$s\'s phone</string>
+    <string name="qd_stopped_ringing_x_x">Stopped ringing %1$s\'s %2$s</string>
+    <string name="qd_stopped_ringing_x">Stopped ringing %1$s</string>
+    <string name="qd_tap_to_see_the_map">Tap to see the map</string>
 </resources>

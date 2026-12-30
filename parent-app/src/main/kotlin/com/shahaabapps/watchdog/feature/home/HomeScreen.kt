@@ -150,8 +150,11 @@ fun HomeScreen(
             inBed = l?.focus?.kind == FocusKind.BEDTIME,
         )
     }
+    // A child on the move has a ring round their pin, from the positions Home saw their device report.
+    val fixes by viewModel.fixes.collectAsStateWithLifecycle()
+    val moving = rememberMovingKids(kids, live, fixes)
     val onMap = kids.mapNotNull { kid ->
-        live[kid.key]?.location?.let { MapChild(kid.key, kid.name, MapPoint(it.latitude, it.longitude)) }
+        live[kid.key]?.location?.let { MapChild(kid.key, kid.name, MapPoint(it.latitude, it.longitude), kid.key in moving) }
     }
     // A position from last time shows at once, with a note until the latest arrives.
     val catchingUp = kids.any { live[it.key]?.remembered == true }
@@ -407,7 +410,7 @@ private fun ActionTile(
             .pressBounce(interaction)
             .clip(RoundedCornerShape(21.dp))
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .heldAction(action, drag) { let, key -> onDrop(let.sheet, key) }
+            .heldAction(action, drag, icon = 60.dp) { let, key -> onDrop(let.sheet, key) }
             .alpha(if (carried) CARRIED_ALPHA else 1f),
     ) {
         Box(

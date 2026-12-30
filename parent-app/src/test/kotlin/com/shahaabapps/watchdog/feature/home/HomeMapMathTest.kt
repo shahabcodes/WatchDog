@@ -1,7 +1,10 @@
 package com.shahaabapps.watchdog.feature.home
 
+import com.shahaabapps.core.model.ChildLocation
+import com.shahaabapps.core.model.TrailPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -52,5 +55,62 @@ class HomeMapMathTest {
         assertEquals(listOf("leo", "emma"), pins[0].first)
         assertEquals(105f, pins[0].second.x, 0.01f)
         assertEquals(listOf("omar"), pins[1].first)
+    }
+
+    private val minute = 60_000L
+    private val now = 1_700_000_000_000L
+
+    private fun fix(point: MapPoint, at: Long, accuracy: Float = 10f) = ChildLocation(point.lat, point.lng, accuracy, at)
+
+    @Test fun aPositionSeenIsKeptAtTheEnd() {
+        val seen = withFix(withFix(emptyList(), fix(home, now - minute)), fix(school, now))
+        assertEquals(listOf(now - minute, now), seen.map { it.timestampMillis })
+        assertEquals(school.lat, seen.last().latitude, 0.0)
+    }
+
+    @Test fun theSamePositionReadAgainAddsNothing() {
+        val seen = withFix(emptyList(), fix(home, now))
+        assertSame(seen, withFix(seen, fix(home, now)))
+        // No position, or one with no time, adds nothing either.
+        assertSame(seen, withFix(seen, null))
+        assertSame(seen, withFix(seen, fix(school, 0L)))
+    }
+
+    @Test fun onlyTheLastFewPositionsAreKept() {
+        var seen = emptyList<TrailPoint>()
+        repeat(SEEN_FIXES + 3) { i -> seen = withFix(seen, fix(home, now + i)) }
+        assertEquals(SEEN_FIXES, seen.size)
+        assertEquals(now + SEEN_FIXES + 2, seen.last().timestampMillis)
+    }
+
+    @Test fun aChildSeenInOnePlaceOnlyIsNotOnTheMove() {
+        val seen = mapOf("phone" to withFix(emptyList(), fix(home, now)))
+        assertEquals(emptySet<String>(), movingKeys(mapOf("leo" to ("phone" to fix(home, now))), seen, now))
+        // Nothing seen at all says nothing.
+        assertEquals(emptySet<String>(), movingKeys(mapOf("leo" to ("phone" to fix(home, now))), emptyMap(), now))
+    }
+
+    @Test fun aChildSeenInTwoPlacesAMinuteApartIsOnTheMove() {
+        val seen = mapOf(
+            "phone" to withFix(withFix(emptyList(), fix(home, now - minute)), fix(school, now)),
+            "tablet" to withFix(withFix(emptyList(), fix(home, now - minute)), fix(home, now)),
+        )
+        val shown = mapOf("leo" to ("phone" to fix(school, now)), "emma" to ("tablet" to fix(home, now)))
+        assertEquals(setOf("leo"), movingKeys(shown, seen, now))
+    }
+
+    @Test fun aChildWhoStoppedAWhileAgoIsNotOnTheMove() {
+        val seen = mapOf("phone" to withFix(withFix(emptyList(), fix(home, now - minute)), fix(school, now)))
+        val shown = mapOf("leo" to ("phone" to fix(school, now)))
+        assertEquals(emptySet<String>(), movingKeys(shown, seen, now + 4 * minute))
+    }
+
+    @Test fun theOtherDeviceMovingDoesNotMoveTheChildShown() {
+        // Leo is shown where his phone is; his tablet travelling in a bag says nothing of that pin.
+        val seen = mapOf(
+            "phone" to withFix(emptyList(), fix(home, now)),
+            "tablet" to withFix(withFix(emptyList(), fix(home, now - minute)), fix(school, now)),
+        )
+        assertEquals(emptySet<String>(), movingKeys(mapOf("leo" to ("phone" to fix(home, now))), seen, now))
     }
 }

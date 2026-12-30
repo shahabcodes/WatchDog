@@ -41,6 +41,7 @@ import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.profile.ProfileViewModel
 import com.shahaabapps.shield.minuteOfDay
 import com.shahaabapps.shield.ui.isAppDark
+import com.shahaabapps.shield.ui.kidLand
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -62,6 +63,7 @@ internal fun NotNowNote() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
+            .kidLand()
             .clip(RoundedCornerShape(24.dp))
             .background(KidHues.Coral.bg)
             .padding(horizontal = 14.dp, vertical = 12.dp),

@@ -498,21 +498,20 @@ fun ParentShell(
                             onMap = currentTab == Tab.MAP.route,
                         )
                         if (showChrome) ShellMenuCard(menu, selectedKid)
-                        // An ask or an alert that comes in while the app is open, over whatever page that is.
+                        // An ask, a message, a place or a notice that comes in while the app is open, over whatever page that is.
                         ArrivalBannerHost(
                             family = remember(kids) { kids.map { HistoryKid(it.key, it.name, it.phoneIds) } },
+                            // What each device reports about its protection, as Home reads it for its warning card.
+                            guards = remember(children, kids, currentChildId) {
+                                homeKids(children, KidSelection(kids, selectedKid, currentChildId) { phoneToOpen(it) })
+                            },
                             place = ArrivalPlace(
                                 onInbox = currentTab == INBOX_ROUTE,
                                 askOnScreen = backEntry?.arguments?.getString("requestId")?.takeIf { currentTab == ASK_ROUTE },
+                                childPage = routeChildId?.takeIf { currentTab == Tab.OVERVIEW.route },
+                                mapOf = routeChildId?.takeIf { currentTab == Tab.MAP.route },
                                 quiet = tour.active,
-                                open = { arrival ->
-                                    val ask = arrival.requestId
-                                    if (ask != null) {
-                                        navController.openAsk(arrival.phoneId, ask)
-                                    } else {
-                                        navController.navigate("$INBOX_ROUTE/${arrival.phoneId}") { launchSingleTop = true }
-                                    }
-                                },
+                                open = { arrival -> openArrival(arrival, navController, switchTab) },
                             ),
                         )
                     }
@@ -525,7 +524,7 @@ fun ParentShell(
 }
 
 /** The Inbox's route, before its child ("alerts/<childId>"). */
-private const val INBOX_ROUTE = "alerts"
+internal const val INBOX_ROUTE = "alerts"
 
 private fun isTab(entry: NavBackStackEntry): Boolean =
     Tab.entries.any { entry.destination.route?.startsWith("${it.route}/") == true }

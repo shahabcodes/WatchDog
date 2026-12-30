@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
@@ -86,6 +87,7 @@ internal fun HomeActionSheet(
             onDismiss = onDismiss,
             // The sheet stays open and says that it rings; "Done" closes it.
             onRing = { keys, message, only -> viewModel.ring(keys, message, only) },
+            follow = remember(viewModel) { RingFollow(viewModel::ringAnswered, viewModel::stopRing) },
         )
         HomeSheet.SCREEN -> SeeScreenSheet(
             kids = kids,

@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -43,13 +44,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.OkButton
+import com.shahaabapps.core.ui.components.OkDangerButton
 import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.components.OkSmallButton
+import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -88,14 +93,15 @@ private fun only(chosen: Set<String>, kids: List<HomeKid>): HomeKid? = kids.sing
  * that says what it will do ("Ring Leo's phone"). One child is rung at a time.
  * With one child the "who" step is skipped. A child with several devices starts on
  * their phone. Once it rings the sheet stays open and says so ("Ringing Leo's phone"),
- * with the ready messages to send after it and "Done"; a caller that closes the sheet
- * in [onRing] never shows that.
+ * with the ready messages to send after it, "Stop ringing" and "Done". [follow] stops it and
+ * tells when the child stopped it on the device, which the sheet then says instead.
  */
 @Composable
 internal fun RingSheet(
     kids: List<HomeKid>,
     onDismiss: () -> Unit,
     onRing: (keys: Set<String>, message: String, only: Set<String>) -> Unit,
+    follow: RingFollow,
     first: String? = null,
 ) {
     var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(firstKey(kids, first))) }
@@ -107,13 +113,27 @@ internal fun RingSheet(
     val devices = kids.any { it.merged || onlyTablet(it) != null }
     val inWords = phone?.inWords ?: onlyTablet(kid)
     if (ringing) {
+        val who = whoLabel(chosen, kids)
+        val rung = setOfNotNull(phone?.id)
+        val answered by remember(follow, chosen, rung) { follow.answered(chosen, rung) }.collectAsStateWithLifecycle(false)
         RingingSheet(
-            title = ringingLabel(whoLabel(chosen, kids), inWords, merged = kid?.merged == true),
+            // Once they stopped it on the device, that is what the sheet says.
+            title = if (answered) str(R.string.ps_x_stopped_the_ring, who) else ringingLabel(who, inWords, merged = kid?.merged == true),
             sent = message,
             onDismiss = onDismiss,
             onMessage = { text ->
                 message = text
-                onRing(chosen, text, setOfNotNull(phone?.id))
+                onRing(chosen, text, rung)
+            },
+            // Nothing to stop once the child stopped it.
+            onStop = if (answered) {
+                null
+            } else {
+                {
+                    val stopped = stoppedLabel(who, inWords, merged = kid?.merged == true)
+                    follow.stop(chosen, rung) { ok -> OkToasts.show(if (ok) stopped else str(R.string.p_that_didnt_go_through_try_again)) }
+                    onDismiss()
+                }
             },
         )
         return
@@ -159,13 +179,14 @@ internal fun RingSheet(
 
 /**
  * The Ring sheet once it rings: what is ringing, how it is stopped on the device, the ready
- * messages (each rings again with that message, [onMessage]) and "Done". [sent] is the
- * message that went with the last ring ("" for none). There is no way to stop it from here.
+ * messages (each rings again with that message, [onMessage]), "Stop ringing" ([onStop]; null
+ * once the child stopped it, when there is nothing left to stop) and "Done". [sent] is the
+ * message that went with the last ring ("" for none).
  */
 @Composable
-private fun RingingSheet(title: String, sent: String, onDismiss: () -> Unit, onMessage: (String) -> Unit) {
+private fun RingingSheet(title: String, sent: String, onDismiss: () -> Unit, onMessage: (String) -> Unit, onStop: (() -> Unit)?) {
     OkSheet(title, onDismiss) {
-        SheetNote(str(R.string.p_it_rings_loudly_even_on_silent), 16.dp)
+        if (onStop != null) SheetNote(str(R.string.p_it_rings_loudly_even_on_silent), 16.dp)
         SheetLabel(str(if (sent.isBlank()) R.string.pv_send_a_message_too else R.string.pv_message_sent), 1)
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             RING_MESSAGES.chunked(2).forEach { row ->
@@ -183,7 +204,13 @@ private fun RingingSheet(title: String, sent: String, onDismiss: () -> Unit, onM
             SheetNote(str(R.string.pv_x_in_quotes, sent), 0.dp)
         }
         Spacer(Modifier.height(16.dp))
-        OkButton(str(R.string.p_done), onClick = onDismiss)
+        if (onStop != null) {
+            OkDangerButton(str(R.string.qd_stop_ringing), onClick = onStop, icon = OkIcons.Bell)
+            Spacer(Modifier.height(9.dp))
+            OkSoftButton(str(R.string.p_done), onClick = onDismiss)
+        } else {
+            OkButton(str(R.string.p_done), onClick = onDismiss)
+        }
     }
 }
 

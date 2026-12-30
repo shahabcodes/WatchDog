@@ -387,3 +387,17 @@ Okiddo Kids:
 - A yes that arrives while a closed-app page is up reopens the app silently.
 - No notes after sending or cancelling an ask; a failed ask looks sent.
 - Parents under Me are plain emails.
+
+### Built after the comparisons
+
+- Home: Allow and No answer in place, held 10 seconds so Undo is real; an install ask shows "Look"; Today rows about an app open its rule; Give time opens on the asking child; Close apps says who and how long.
+- A child's page shows that child's waiting asks. The Inbox uses Okiddo's note bar, with a 10 second Undo for "Not now".
+- Rules: a note after each save or failed save; Undo after Bedtime or School is switched off or its times change. Confirm dialogs are unchanged.
+- Apps: reopening a closed app brings back its screenshots; Undo lasts 10 seconds; "Remove every rule" stays on the page.
+- Find: Enter opens the first result; Bedtime, School time, New apps, Pop-ups, Time zone, Places and Downloaded files open the right place.
+- Menu "History" opens the day replay; the Rules "Places" row opens the saved places; the Inbox tile counts every child; a saved place on the map opens when tapped; Refresh says it asked.
+- Okiddo Kids: notes after an ask is sent, cancelled or fails; a time-up app on My apps opens the ask for more time.
+
+Seen working on the test phones: No, Undo and Allow on Home; Find with Enter; Menu History; the kids notes. Not tried on a phone: the Rules notes and Undo, reopening an app with screenshots, tapping a saved place, the child-page ask cards.
+
+Still open from the lists above: the ringing page, the full answer page for an ask, one Inbox for the whole family, tappable history rows, numbered stops and dragging on the map, Undo in place of the confirm for clearing the list and deleting a place, the four one-tap answers for a new app, the "connected" page for a second child or device, a waiting parent removal on Family, notes for "Rules for everyone", a day picker sheet, and the kids items other than notes and the My apps ask.

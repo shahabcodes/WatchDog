@@ -28,10 +28,12 @@ import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.core.model.GeoMath
 import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.model.GeofenceTransition
+import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.alerts.AskAnswers
 import com.shahaabapps.watchdog.feature.kids.deviceInWords
 import com.shahaabapps.watchdog.feature.overview.DashboardMemory
 import com.shahaabapps.watchdog.feature.overview.DashboardStore
@@ -140,6 +142,8 @@ internal data class HomeEvent(
     val phoneId: String,
     val title: String,
     val detail: String = "",
+    /** The app the line is about, when its rule page can be opened from it; "" otherwise. */
+    val appPackage: String = "",
 )
 
 /**
@@ -163,6 +167,7 @@ class HomeViewModel @Inject constructor(
     private val childDay: ChildDay,
     private val addressResolver: AddressResolver,
     private val dashboardStore: DashboardStore,
+    private val answers: AskAnswers,
     profileRepository: ProfileRepository,
     authRepository: AuthRepository,
     @ApplicationContext private val appContext: Context,
@@ -197,7 +202,7 @@ class HomeViewModel @Inject constructor(
     private fun liveOf(kid: HomeKidIds): Flow<HomeLive> {
         val devices = combine(kid.phones.map(::deviceOf)) { it.toList() }
         val happened = combine(placeEventsOf(kid), attemptEventsOf(kid)) { places, attempts -> places + attempts }
-        return combine(devices, requestsOf(kid), happened, stayUpOf(kid)) { all, requests, places, stayUp ->
+        return combine(devices, requestsOf(kid), happened, stayUpOf(kid), answers.held) { all, requests, places, stayUp, held ->
             val answered = requests.filter { it.status != RequestStatus.PENDING && it.respondedAtMillis > 0 }.map { r ->
                 HomeEvent(
                     atMillis = r.respondedAtMillis,
@@ -209,12 +214,15 @@ class HomeViewModel @Inject constructor(
                         r.status == RequestStatus.APPROVED -> str(R.string.p_you_said_yes)
                         else -> str(R.string.p_you_said_not_now)
                     },
+                    // An app that was only asked to be installed has no rule page yet.
+                    appPackage = if (r.kind == RequestKind.ALLOW_INSTALL) "" else r.appPackage,
                 )
             }
             homeLive(
                 shownId = kid.phoneId,
                 devices = all,
-                asks = requests.filter { it.status == RequestStatus.PENDING },
+                // An ask answered a moment ago is gone from Home while its Undo is still up.
+                asks = requests.filter { it.status == RequestStatus.PENDING && it.id !in held },
                 today = (answered + places).filter { it.atMillis >= startOfToday() }.sortedByDescending { it.atMillis }.take(TODAY_ROWS),
                 stayUp = stayUp,
             )
@@ -334,6 +342,13 @@ class HomeViewModel @Inject constructor(
             _locating.value = false
         }
     }
+
+    /**
+     * Answers [ask] of the child called [childName] where it is read: "Not now", or what one tap on
+     * Allow gives in the Inbox. The answer is held for its Undo, and a note names the child.
+     */
+    fun answerAsk(ask: TimeRequest, childName: String, phoneId: String, allow: Boolean) =
+        answers.answerWithNote(ask.childId.ifBlank { phoneId }, ask, childName, allow)
 
     /** The devices of the children in [keys]; [only] narrows it to those devices (empty means all of them). */
     private fun phonesOf(keys: Set<String>, only: Set<String>): List<String> =

@@ -292,7 +292,8 @@ private fun AllWindowPage(
             apps = apps,
             who = who,
             note = if (differs && first != null) str(saveSets, first.name) else null,
-            save = { edited ->
+            // Every child's times are sent by the page's own model, which says so itself when one did not save.
+            save = { edited, _ ->
                 if (shown != null) {
                     val after = windowOf(edited, kind)
                     vm.saveWindow(kind, sent ?: windowOf(shown, kind), after)

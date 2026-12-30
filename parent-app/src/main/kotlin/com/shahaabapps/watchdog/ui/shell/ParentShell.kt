@@ -42,6 +42,8 @@ import com.shahaabapps.watchdog.feature.character.childColoursOf
 import com.shahaabapps.watchdog.feature.childphoto.ChildPhotosViewModel
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
+import com.shahaabapps.watchdog.feature.geofence.MapDayAsk
+import com.shahaabapps.watchdog.feature.geofence.MapPlacesAsk
 import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.Walkthrough
@@ -348,9 +350,14 @@ fun ParentShell(
             val phone = phoneToOpen(kid)
             menuEntries(
                 route = route,
-                waiting = waitingByPhone[kid.phoneIds.first()] ?: 0,
+                // Every child's waiting asks, as the dot on the Menu pill counts them.
+                waiting = waitingByPhone.values.sum(),
                 goHome = { navController.popBackStack(HOME_ROUTE, inclusive = false) },
-                openTab = { tab -> switchTab("${tab.route}/$phone") },
+                openTab = { tab ->
+                    // The Menu's Map tile is "History", where they went: the Map opens on the day, ready to replay.
+                    if (tab == Tab.MAP) MapDayAsk.ask(phone)
+                    switchTab("${tab.route}/$phone")
+                },
                 openScreen = { screen -> navController.navigate(screen) { launchSingleTop = true } },
                 inbox = "alerts/$phone",
                 rules = "$RULES_ROUTE/$phone",
@@ -360,7 +367,11 @@ fun ParentShell(
     val shellNav = ShellNav(
         openBedtime = { navController.navigate(focusPageRoute(currentChildId, BEDTIME_PAGE)) { launchSingleTop = true } },
         openSchool = { navController.navigate(focusPageRoute(currentChildId, SCHOOL_PAGE)) { launchSingleTop = true } },
-        openPlaces = { switchTab("${Tab.MAP.route}/$currentChildId") },
+        // The Map, on its list of saved places.
+        openPlaces = {
+            MapPlacesAsk.ask(currentChildId)
+            switchTab("${Tab.MAP.route}/$currentChildId")
+        },
         openApps = { switchTab("${Tab.SCREENTIME.route}/$currentChildId") },
         openGuide = { navController.navigate("guide") { launchSingleTop = true } },
         startTour = startWalkthrough,

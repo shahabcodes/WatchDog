@@ -4,12 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -17,24 +13,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
-import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.backMove
 import com.shahaabapps.watchdog.util.forwardMove
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
-/** How long the rule page's "saved" line (with Undo) stays, as a short snackbar does. */
+/** How long the rule page's "saved" line stays, and how long while it offers Undo (as a note with Undo does anywhere else). */
 private const val PAGE_NOTICE_MS = 5_000L
+private const val PAGE_UNDO_MS = 10_000L
 
 /**
  * The Apps tab: the child's apps with today's use, and (tap one) that app's rule
@@ -64,8 +59,7 @@ fun UsageScreen(
     val restModel: HoursRestViewModel = hiltViewModel()
     LaunchedEffect(selectedChildId) { restModel.show(selectedChildId) }
     val rest by restModel.rest.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val pageNotice = ruleNotices(viewModel, snackbarHostState)
+    val pageNotice = ruleNotices(viewModel)
 
     // Opened once, as soon as it's asked for (the page itself waits for the rule to
     // load); saved, so coming back to the tab doesn't reopen it.
@@ -141,10 +135,8 @@ fun UsageScreen(
                         onSave = { ready, draft, onFailed ->
                             viewModel.saveRule(ready.app, draft, clearReview = ready.newApp, onFailed = onFailed)
                         },
-                        onRemove = { ready ->
-                            viewModel.clearRule(ready.app.packageName)
-                            viewModel.closeRule()
-                        },
+                        // The page stays: it now shows the app with no rule, and its foot offers Undo.
+                        onRemove = { ready -> viewModel.clearRule(ready.app.packageName) },
                         onViewShots = { pkg ->
                             viewModel.closeRule()
                             onOpenWatched(pkg)
@@ -164,44 +156,38 @@ fun UsageScreen(
                 )
             }
         }
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = LocalBottomBarInset.current)
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-        )
     }
 }
 
 /**
- * Shows what each rule change did (what, for whom, Undo). Over the list it's a
- * snackbar; on an app's rule page it's the line under the tiles (returned here),
- * so it never covers the tiles the parent is still tapping.
+ * Shows what each rule change did (what, for whom, Undo). Over the list it's the
+ * app's own note at the foot of the page; on an app's rule page it's the line under
+ * the tiles (returned here), so it never covers the tiles the parent is still tapping.
+ * Either stays ten seconds while it offers Undo, and Undo answers "Put back".
  */
 @Composable
-private fun ruleNotices(viewModel: UsageViewModel, snackbarHostState: SnackbarHostState): MutableState<RuleNotice?> {
+private fun ruleNotices(viewModel: UsageViewModel): MutableState<RuleNotice?> {
     val pageNotice = remember { mutableStateOf<RuleNotice?>(null) }
+    var undoNote by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(viewModel) {
         // The latest change replaces whatever is still showing.
         viewModel.notices.collectLatest { notice ->
             if (viewModel.rulePageOpen) {
                 pageNotice.value = notice
                 try {
-                    delay(PAGE_NOTICE_MS)
+                    delay(if (notice.undo != null) PAGE_UNDO_MS else PAGE_NOTICE_MS)
                 } finally {
                     if (pageNotice.value === notice) pageNotice.value = null
                 }
             } else {
-                val result = snackbarHostState.showSnackbar(
-                    message = notice.message,
-                    actionLabel = if (notice.undo != null) str(R.string.p_undo) else null,
-                    withDismissAction = notice.undo == null,
-                    duration = SnackbarDuration.Short,
-                )
-                if (result == SnackbarResult.ActionPerformed) notice.undo?.invoke()
+                OkToasts.show(notice.message, notice.undo?.let { str(R.string.p_undo) }, notice.undo)
+                undoNote = if (notice.undo != null) OkToasts.now.value?.id else null
             }
         }
+    }
+    // Undo is done by this page's model: once the page is left, a note that still offers it is taken down.
+    DisposableEffect(viewModel) {
+        onDispose { undoNote?.let(OkToasts::clear) }
     }
     return pageNotice
 }

@@ -98,6 +98,24 @@ internal fun rememberMapPalette(): MapPalette {
     }
 }
 
+/** How far from the middle of a saved place's pin a tap still counts as on it: half the pin, and a finger's width more. */
+private const val PLACE_TAP_REACH = 0.9f
+
+/** The saved place whose pin a tap at [tapLat], [tapLng] landed on, if any; the one drawn last (on top) wins. */
+internal fun placeTapped(
+    controller: OpenFreeMapController,
+    places: List<Geofence>,
+    tapLat: Double,
+    tapLng: Double,
+    placePx: Float,
+): Geofence? {
+    val tap = controller.toScreen(tapLat, tapLng) ?: return null
+    return places.lastOrNull { place ->
+        val pin = controller.toScreen(place.latitude, place.longitude) ?: return@lastOrNull false
+        (pin - tap).getDistance() <= placePx * PLACE_TAP_REACH
+    }
+}
+
 /** Saved places: their circles or areas (faint in history mode, for context) and, live, their pins. */
 internal fun DrawScope.drawSavedPlaces(
     controller: OpenFreeMapController,

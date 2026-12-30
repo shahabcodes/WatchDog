@@ -71,7 +71,10 @@ import com.shahaabapps.watchdog.feature.focus.OpenRow
 import com.shahaabapps.watchdog.feature.focus.RuleDivider
 import com.shahaabapps.watchdog.feature.focus.RuleRow
 import com.shahaabapps.watchdog.feature.focus.RulesFocusCard
+import com.shahaabapps.watchdog.feature.focus.SaveNote
 import com.shahaabapps.watchdog.feature.focus.isLongWindow
+import com.shahaabapps.watchdog.feature.focus.savedNote
+import com.shahaabapps.watchdog.feature.focus.switchedWords
 import com.shahaabapps.watchdog.feature.focus.windowOf
 import com.shahaabapps.watchdog.feature.focus.withWindowSwitched
 import com.shahaabapps.watchdog.feature.focus.zoneCity
@@ -116,8 +119,9 @@ fun RulesScreen(
     val installVm: InstallGuardViewModel = hiltViewModel()
     val installGuard by installVm.loadedGuard.collectAsStateWithLifecycle()
     // An inner page drawn in place of Rules: Bedtime, School or Tell me when.
-    // "Find anything" may have asked for one of them: Rules then opens on it, once.
-    var page by rememberSaveable { mutableStateOf(RulesPageAsk.take(selectedChildId)) }
+    // "Find anything" may have asked for one of them, or for one of Rules' sheets: Rules then opens on it, once.
+    val asked = remember { RulesPageAsk.take(selectedChildId) }
+    var page by rememberSaveable { mutableStateOf(asked?.takeIf { it in RULES_PAGES }) }
     // "Both" / "Everyone": the rules of every child at once, in place of this child's. A guide walks through one
     // child's Rules, so it is not shown while one runs.
     var all by rememberSaveable { mutableStateOf(false) }
@@ -142,18 +146,34 @@ fun RulesScreen(
     // The guides open the protection sheet for its steps: all of it, as they describe it.
     TourScene("home.protection") { protectionPart = null; showProtectionSheet = it }
     val openPart: (ProtectionPart) -> Unit = { protectionPart = it; showProtectionSheet = true }
+    LaunchedEffect(asked) {
+        when (asked) {
+            RULES_SHEET_NEW_APPS -> openPart(ProtectionPart.NewApps)
+            RULES_SHEET_POPUPS -> openPart(ProtectionPart.Popups)
+            RULES_SHEET_ZONE -> showZoneSheet = true
+        }
+    }
     // Until this child's data arrives, the name from the family list.
     val childName = state.childName.ifBlank { children.firstOrNull { it.id == selectedChildId }?.name.orEmpty() }
 
-    val saveProtection: ProtectionSave = { uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts ->
+    // "Tell me when": each switch is saved as it is turned, and nothing is said unless it did not save.
+    val saveAlerts: ProtectionSave = { uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts ->
         protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked)
+    }
+    // A choice made in a sheet: "Saved", and for a new PIN that it should be written down.
+    val saveProtection: ProtectionSave = { uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts ->
+        val said = if (newPin != null) SaveNote(str(R.string.pw_pin_saved_write_it_down)) else savedNote()
+        protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked, said)
     }
     // A switch of "Keep the app on their phone", saved at once: only that switch changes, the PIN stays as it is.
     val setKeep: (Boolean, Boolean) -> Unit = { blocked, lock ->
         val now = protection
         val tell = protectionAlerts
         if (now != null && tell != null) {
-            protectionVm.save(blocked, now.blockNewApps, lock, now.multiWindowBlock, null, tell, now.newAppsBlocked)
+            // Only the PIN switched off has words of its own; nothing here is undone from the note.
+            val pinOff = now.uninstallBlocked && !blocked
+            val said = if (pinOff) SaveNote(str(R.string.pw_anyone_can_remove_okiddo_kids_now)) else savedNote()
+            protectionVm.save(blocked, now.blockNewApps, lock, now.multiWindowBlock, null, tell, now.newAppsBlocked, said)
         }
     }
     // Switching one of the two OFF takes protection away, so it is asked about first:
@@ -202,6 +222,13 @@ fun RulesScreen(
     // would close the phone most of the day is asked about first, as on the page; so is switching one off.
     var askLong by remember { mutableStateOf<Pair<FocusKind, FocusSettings>?>(null) }
     var askWindowOff by remember { mutableStateOf<Pair<FocusKind, FocusSettings>?>(null) }
+    // What is said once a switched window is saved. Off can be undone: the times as they were are written back.
+    val switchedNote: (FocusKind, FocusSettings) -> SaveNote = { kind, next ->
+        val before = focus
+        val on = windowOf(next, kind).enabled
+        val name = str(if (kind == FocusKind.Bedtime) R.string.p_bedtime else R.string.p_school)
+        SaveNote(switchedWords(name, on, childName), if (on || before == null) null else ({ focusVm.putBack(before) }))
+    }
     val switchWindow: (FocusKind, Boolean) -> Unit = { kind, on ->
         val saved = focus
         // Null while unread, and when the times can't be opened on this phone: no switch is drawn then, and nothing is saved.
@@ -210,7 +237,7 @@ fun RulesScreen(
             when {
                 !on -> askWindowOff = kind to next
                 isLongWindow(windowOf(next, kind)) -> askLong = kind to next
-                else -> focusVm.save(next)
+                else -> focusVm.save(next, switchedNote(kind, next))
             }
         }
     }
@@ -221,7 +248,7 @@ fun RulesScreen(
             confirmText = str(R.string.py_rules_turn_it_off),
             cancelText = str(R.string.py_rules_keep_it_on),
             // Saved only here.
-            onConfirm = { askWindowOff = null; focusVm.save(next) },
+            onConfirm = { askWindowOff = null; focusVm.save(next, switchedNote(kind, next)) },
             onDismiss = { askWindowOff = null },
         )
     }
@@ -230,7 +257,7 @@ fun RulesScreen(
             name = str(if (kind == FocusKind.Bedtime) R.string.p_bedtime else R.string.p_school),
             window = windowOf(next, kind),
             childName = childName,
-            onConfirm = { askLong = null; focusVm.save(next) },
+            onConfirm = { askLong = null; focusVm.save(next, switchedNote(kind, next)) },
             onDismiss = { askLong = null },
         )
     }
@@ -257,7 +284,7 @@ fun RulesScreen(
             childName = childName,
             onClose = { page = null },
             // Each switch is saved as it is turned; the page stays open.
-            onSave = saveProtection,
+            onSave = saveAlerts,
         )
     }
     if (page != null) return
@@ -390,11 +417,19 @@ private const val PAGE_BEDTIME = "bedtime"
 private const val PAGE_SCHOOL = "school"
 private const val PAGE_ALERTS = "alerts"
 
-/** "Tell me when", as [RulesPageAsk] names it. */
+/** "Tell me when", Bedtime and School, as [RulesPageAsk] names them. */
 internal const val RULES_PAGE_ALERTS = PAGE_ALERTS
+internal const val RULES_PAGE_BEDTIME = PAGE_BEDTIME
+internal const val RULES_PAGE_SCHOOL = PAGE_SCHOOL
+private val RULES_PAGES = setOf(PAGE_BEDTIME, PAGE_SCHOOL, PAGE_ALERTS)
+
+/** The sheets of Rules that [RulesPageAsk] can ask for: Rules opens with the sheet over it. */
+internal const val RULES_SHEET_NEW_APPS = "newapps"
+internal const val RULES_SHEET_POPUPS = "popups"
+internal const val RULES_SHEET_ZONE = "zone"
 
 /**
- * A page inside Rules that the next Rules screen of one child should open on:
+ * A page inside Rules (or one of its sheets) that the next Rules screen of one child should open on:
  * "Find anything" sets it just before it opens Rules, and Rules takes it once.
  */
 internal object RulesPageAsk {

@@ -101,7 +101,8 @@ internal class WindowSource(
     val apps: List<InstalledApp>,
     val who: String,
     val note: String? = null,
-    val save: (FocusSettings) -> Unit,
+    /** Saves the times; the note, when there is one, is for the place they are sent to to say once they are saved. */
+    val save: (FocusSettings, SaveNote?) -> Unit,
 )
 
 /** What Back and "Done" do while the editor is on the page: a change still waiting is sent first. Null without an editor. */
@@ -196,9 +197,18 @@ private fun WindowPageEditor(
     val latest by rememberUpdatedState(initial)
     val dest by rememberUpdatedState(source)
     val change: (FocusWindow) -> Unit = { next -> window = if (bedtime) next else followWeekend(window, next, AppLook.schoolDays()) }
+    val settingsWith: (FocusWindow) -> FocusSettings = { if (bedtime) latest.copy(bedtime = it) else latest.copy(school = it) }
     val send: (FocusWindow) -> Unit = { next ->
+        val before = sent
         sent = next
-        dest.save(if (bedtime) latest.copy(bedtime = next) else latest.copy(school = next))
+        // Undo writes the window back as it was last sent from here, and the page shows it again.
+        val undo = {
+            window = before
+            sent = before
+            if (!onHalfHours(before.startMinute, before.endMinute)) custom = true
+            dest.save(settingsWith(before), SaveNote(str(R.string.pw_put_back)))
+        }
+        dest.save(settingsWith(next), windowNote(look.title, dest.who, bedtime, before, next, undo))
     }
     LaunchedEffect(window) {
         if (window == sent) return@LaunchedEffect

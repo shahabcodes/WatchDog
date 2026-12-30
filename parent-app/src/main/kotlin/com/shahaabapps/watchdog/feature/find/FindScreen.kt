@@ -28,6 +28,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +65,7 @@ import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.geofence.MapPlacesAsk
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.ui.IconEmpty
 
@@ -95,6 +97,11 @@ internal fun FindScreen(
     val child = children.firstOrNull { it.key == chosenKey } ?: shown
     val closed = appsClosed(child.key)
     val open: (FindTarget) -> Unit = { onOpen(it, child) }
+    val openItem: (FindItem) -> Unit = { item ->
+        // "Places" is the Map on its list of saved places: asked for just before the Map opens.
+        if (item.places) MapPlacesAsk.ask(child.id)
+        open(item.target)
+    }
     val isTablet = tablet(child.key)
     val items = remember(child.name, closed, isTablet) { findItems(child.name, closed, isTablet) }
     val found = remember(query, items) { hunt(query, items).take(MAX_FOUND) }
@@ -107,16 +114,28 @@ internal fun FindScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            item(key = "field") { FindField(query) { query = it } }
+            // The keyboard's Search key opens what was found first: a page, else an app.
+            val openFirst = {
+                val first = found.firstOrNull()
+                val app = apps.firstOrNull()
+                when {
+                    // Nothing typed: nothing was looked for, so nothing opens.
+                    query.isBlank() -> Unit
+                    first != null -> openItem(first)
+                    app != null -> open(FindTarget.Page(appRoute(app)))
+                    else -> Unit
+                }
+            }
+            item(key = "field") { FindField(query, onSearch = openFirst) { query = it } }
             // The design shows whose page this is for a family of one child too: their one pill, picked.
             item(key = "who") { WhoChips(children, child.key) { chosenKey = it } }
             if (query.isBlank()) {
                 item(key = "now-title") { Heading(str(R.string.py_do_it_now)) }
                 item(key = "now") { NowTiles(remember(child.name, closed, isTablet) { findNow(child.name, closed, isTablet) }, open) }
                 item(key = "often-title") { Heading(str(R.string.find_often)) }
-                item(key = "often") { FoundCard(items.filter { it.often }, open) }
+                item(key = "often") { FoundCard(items.filter { it.often }, openItem) }
             } else {
-                foundItems(found, apps, appsLoaded = phones != null, onOpen = open)
+                foundItems(found, apps, appsLoaded = phones != null, onItem = openItem, onOpen = open)
             }
         }
     }
@@ -159,12 +178,18 @@ private fun WhoChips(children: List<ChildChoice>, chosenKey: String, onChoose: (
 }
 
 /** What was found: the pages, then the apps. "Nothing" waits for the apps, which may still hold the answer. */
-private fun LazyListScope.foundItems(found: List<FindItem>, apps: List<FoundApp>, appsLoaded: Boolean, onOpen: (FindTarget) -> Unit) {
+private fun LazyListScope.foundItems(
+    found: List<FindItem>,
+    apps: List<FoundApp>,
+    appsLoaded: Boolean,
+    onItem: (FindItem) -> Unit,
+    onOpen: (FindTarget) -> Unit,
+) {
     if (found.isEmpty() && apps.isEmpty()) {
         if (appsLoaded) item(key = "none") { NothingFound(onOpen) }
         return
     }
-    if (found.isNotEmpty()) item(key = "found") { FoundCard(found, onOpen) }
+    if (found.isNotEmpty()) item(key = "found") { FoundCard(found, onItem) }
     if (apps.isNotEmpty()) {
         item(key = "apps-title") { Heading(str(R.string.p_apps)) }
         item(key = "apps") { AppsCard(apps, onOpen) }
@@ -227,7 +252,7 @@ private fun Heading(text: String) {
 }
 
 @Composable
-private fun FindField(value: String, onChange: (String) -> Unit) {
+private fun FindField(value: String, onSearch: () -> Unit, onChange: (String) -> Unit) {
     val label = str(R.string.find_anything)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -250,6 +275,7 @@ private fun FindField(value: String, onChange: (String) -> Unit) {
                 textStyle = FIELD_TEXT.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Start),
                 cursorBrush = SolidColor(AppTheme.colors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
             )
         }
@@ -257,10 +283,10 @@ private fun FindField(value: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun FoundCard(items: List<FindItem>, onOpen: (FindTarget) -> Unit) {
+private fun FoundCard(items: List<FindItem>, onOpen: (FindItem) -> Unit) {
     Column(Modifier.fillMaxWidth().clip(LIST_SHAPE).background(AppTheme.colors.card)) {
         items.forEachIndexed { i, item ->
-            FoundRow(item.title, item.detail, last = i == items.lastIndex, onClick = { onOpen(item.target) }) {
+            FoundRow(item.title, item.detail, last = i == items.lastIndex, onClick = { onOpen(item) }) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(AppTheme.colors.accent.copy(alpha = 0.12f)),
@@ -276,18 +302,19 @@ private fun FoundCard(items: List<FindItem>, onOpen: (FindTarget) -> Unit) {
 private fun whereLine(app: FoundApp): String =
     if (app.device.isEmpty()) str(R.string.find_x_s_phone, app.kidName) else str(R.string.pn_find_child_device, app.kidName, app.device)
 
+/** The same route a blocked-app alert opens: that device's Apps list, on this app's rule page. */
+private fun appRoute(app: FoundApp): String = "screentime/${app.phoneId}?app=${Uri.encode(app.packageName)}"
+
 /** The apps found by name. A tap opens that app's rule page on that device's Apps list. */
 @Composable
 private fun AppsCard(apps: List<FoundApp>, onOpen: (FindTarget) -> Unit) {
     Column(Modifier.fillMaxWidth().clip(LIST_SHAPE).background(AppTheme.colors.card)) {
         apps.forEachIndexed { i, app ->
-            // The same route a blocked-app alert opens: that device's Apps list, on this app's rule page.
-            val route = "screentime/${app.phoneId}?app=${Uri.encode(app.packageName)}"
             FoundRow(
                 title = app.label,
                 detail = whereLine(app),
                 last = i == apps.lastIndex,
-                onClick = { onOpen(FindTarget.Page(route)) },
+                onClick = { onOpen(FindTarget.Page(appRoute(app))) },
             ) {
                 AppIcon(app.icon, app.label)
             }

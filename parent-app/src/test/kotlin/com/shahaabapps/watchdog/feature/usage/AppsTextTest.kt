@@ -213,4 +213,28 @@ class AppsTextTest {
         assertEquals("about twice a minute", watchRate(30))
         assertEquals("about 4 times a minute", watchRate(15))
     }
+
+    @Test
+    fun `an app closed with screenshots opens with them again`() {
+        val watched = RuleDraft.of(rule(watch = 30), newApp = false, newAppBlocked = false)
+        val closed = watched.opened(false)
+        assertEquals(Access.BLOCKED, closed.access)
+        // The closed rule keeps the rate, so the page reads it back after the app was left and opened again.
+        val saved = closed.toRule("com.yt", "YouTube")
+        assertTrue(saved.blocked)
+        assertFalse(saved.watched)
+        assertEquals(30, saved.watchEverySeconds)
+        val reopened = RuleDraft.of(saved, newApp = false, newAppBlocked = false).opened(true)
+        assertEquals(Access.WATCHED, reopened.access)
+        assertEquals(30, reopened.toRule("com.yt", "YouTube").watchEverySeconds)
+    }
+
+    @Test
+    fun `an app closed without screenshots opens without them`() {
+        val closed = RuleDraft.of(rule(limit = 30), newApp = false, newAppBlocked = false).opened(false)
+        assertEquals(0, closed.toRule("com.yt", "YouTube").watchEverySeconds)
+        val reopened = RuleDraft.of(closed.toRule("com.yt", "YouTube"), newApp = false, newAppBlocked = false).opened(true)
+        assertEquals(Access.ALLOWED, reopened.access)
+        assertEquals(30, reopened.limit)
+    }
 }

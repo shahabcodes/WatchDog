@@ -240,7 +240,8 @@ internal fun CloseAppsSheet(
     kids: List<HomeKid>,
     live: Map<String, HomeLive>,
     onDismiss: () -> Unit,
-    onClose: (keys: Set<String>, untilMillis: Long) -> Unit,
+    /** [howLong] is what was chosen; null when the apps are opened again (0 for [untilMillis]). */
+    onClose: (keys: Set<String>, untilMillis: Long, howLong: CloseFor?) -> Unit,
     first: String? = null,
     onOpenAtBedtime: ((keys: Set<String>) -> Unit)? = null,
 ) {
@@ -277,7 +278,7 @@ internal fun CloseAppsSheet(
                 openLabel(name, one = kid != null),
                 icon = OkIcons.Sun,
                 onClick = {
-                    if (shut.isNotEmpty()) onClose(shut.map { it.key }.toSet(), 0L)
+                    if (shut.isNotEmpty()) onClose(shut.map { it.key }.toSet(), 0L, null)
                     if (inBed.isNotEmpty()) onOpenAtBedtime?.invoke(inBed.map { it.key }.toSet())
                 },
             )
@@ -298,7 +299,7 @@ internal fun CloseAppsSheet(
             }
             Spacer(Modifier.height(gap))
             SheetNote(closeNote(devices), gap)
-            OkButton(closeLabel(name, one = kid != null), onClick = { onClose(chosen, closeUntil(howLong, ZonedDateTime.now())) })
+            OkButton(closeLabel(name, one = kid != null), onClick = { onClose(chosen, closeUntil(howLong, ZonedDateTime.now()), howLong) })
         }
     }
 }
@@ -371,6 +372,8 @@ internal fun giveChoices(kids: List<HomeKid>, live: Map<String, HomeLive>, devic
  * For several children at once every app with a limit gets it. A child with no
  * limit is told so, with the way to set one ([onSetLimit], by their phone).
  * For one child who is in bedtime it also offers every app for one more hour.
+ * With [start] (a child is asking) and no [first], it opens on that child, the
+ * minutes and the app they asked for.
  */
 @Composable
 internal fun GiveTimeSheet(
@@ -381,12 +384,15 @@ internal fun GiveTimeSheet(
     onSetLimit: (phoneId: String) -> Unit = {},
     first: String? = null,
     onOpenAtBedtime: ((keys: Set<String>, only: Set<String>) -> Unit)? = null,
+    start: GiveStart? = null,
 ) {
-    var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(firstKey(kids, first))) }
+    // The child who is asking, unless the sheet was opened for another one.
+    val asked = start?.takeIf { first == null && kids.any { kid -> kid.key == it.key } }
+    var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(firstKey(kids, asked?.key ?: first))) }
     var several by rememberSaveable { mutableStateOf(false) }
     var device by rememberSaveable { mutableStateOf(ALL_DEVICES) }
-    var picked by rememberSaveable { mutableStateOf("") }
-    var minutes by rememberSaveable { mutableIntStateOf(GIVE_MINUTES.first()) }
+    var picked by rememberSaveable { mutableStateOf(asked?.appPackage.orEmpty()) }
+    var minutes by rememberSaveable { mutableIntStateOf(asked?.minutes ?: GIVE_MINUTES.first()) }
     val name = whoLabel(chosen, kids)
     val kid = only(chosen, kids)
     val phone = kid?.phones?.firstOrNull { it.id == device }

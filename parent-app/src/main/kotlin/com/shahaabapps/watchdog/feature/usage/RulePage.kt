@@ -191,7 +191,7 @@ private fun RuleReady(
                 // What was folded open may not apply any more.
                 hoursOpen = false
                 safetyOpen = false
-                change(draft.copy(access = it))
+                change(draft.opened(it != Access.BLOCKED))
             },
             onHelp = { help = RuleHelp.ACCESS },
             modifier = Modifier.tourTarget("rule.block"),

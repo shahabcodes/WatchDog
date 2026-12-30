@@ -77,7 +77,19 @@ internal data class RuleDraft(
     val closeWhenHidden: Boolean = false,
     /** The days of each of [windows], in the same order (1 = Monday). A window with none here is on every day. */
     val windowDays: List<Set<Int>> = emptyList(),
+    /** While closed: the app had screenshots when it was closed, so opening it brings them back. */
+    val reopenWatched: Boolean = false,
 ) {
+    /**
+     * This rule with the app opened or closed by its one switch. Closing remembers that the app had
+     * screenshots; opening brings them back, so an app is never opened with less than it was closed with.
+     */
+    fun opened(open: Boolean): RuleDraft = when {
+        open == (access != Access.BLOCKED) -> this
+        open -> copy(access = if (reopenWatched) Access.WATCHED else Access.ALLOWED, reopenWatched = false)
+        else -> copy(access = Access.BLOCKED, reopenWatched = access == Access.WATCHED)
+    }
+
     /** The set hours with their days, as the "Hours" control shows and changes them. */
     val spans: List<HourSpan>
         get() = windows.mapIndexed { index, window -> HourSpan(window.first, window.second, daysOf(index)) }
@@ -117,7 +129,8 @@ internal data class RuleDraft(
         dailyLimitMinutes = limit,
         blocked = access == Access.BLOCKED,
         schedule = scheduleOf(windows, windowDays),
-        watchEverySeconds = if (access == Access.WATCHED) watchEvery else 0,
+        // Kept while closed for an app that had screenshots (Shield takes none of a closed app): see [opened].
+        watchEverySeconds = if (access == Access.WATCHED || (access == Access.BLOCKED && reopenWatched)) watchEvery else 0,
         scheduleBlocks = scheduleBlocks,
         noFloating = noFloating,
         checkPictures = checkPictures,
@@ -141,6 +154,7 @@ internal data class RuleDraft(
             pictureLevel = rule?.pictureLevel ?: PictureCheck.EXPLICIT,
             pictureHold = rule?.pictureHoldMinutes ?: PictureCheck.DEFAULT_HOLD,
             closeWhenHidden = rule?.closeWhenHidden == true,
+            reopenWatched = rule?.blocked == true && rule.watchEverySeconds > 0,
         )
     }
 }

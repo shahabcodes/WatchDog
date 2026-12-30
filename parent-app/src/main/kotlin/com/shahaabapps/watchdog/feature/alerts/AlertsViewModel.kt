@@ -21,15 +21,9 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.childlocks.PhoneHours
 import com.shahaabapps.watchdog.messaging.BellLog
-import com.shahaabapps.watchdog.messaging.RequestNotices
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +58,7 @@ class AlertsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val geofenceRepository: GeofenceRepository,
     private val requestRepository: RequestRepository,
+    private val answers: AskAnswers,
     private val messageRepository: MessageRepository,
     private val appRulesRepository: AppRulesRepository,
     private val pendingAppsRepository: PendingAppsRepository,
@@ -136,12 +131,8 @@ class AlertsViewModel @Inject constructor(
     /** Whether the feed has really been read: before that an empty list isn't "All quiet". */
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
-    /** Asks turned down a moment ago: hidden while their Undo is on screen, sent after. */
-    private val decliningIds = MutableStateFlow<Set<String>>(emptySet())
-    private val declineJobs = HashMap<String, Job>()
-
-    /** The child's pending "asks" awaiting a parent decision. */
-    val pendingRequests: StateFlow<List<TimeRequest>> = combine(allRequests, decliningIds) { list, hidden ->
+    /** The child's pending "asks" awaiting a parent decision; one answered a moment ago is hidden while its Undo is up. */
+    val pendingRequests: StateFlow<List<TimeRequest>> = combine(allRequests, answers.held) { list, hidden ->
         list.filter { it.status == RequestStatus.PENDING && it.id !in hidden }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -168,13 +159,9 @@ class AlertsViewModel @Inject constructor(
         grantUntilMillis: Long,
         appPackage: String? = null,
     ): Boolean {
-        val r = requestRepository.respond(phone, requestId, approved, grantUntilMillis)
-        if (r is AppResult.Success) {
-            RequestNotices.answered(appContext, requestId, phone, appPackage)
-            return true
-        }
-        _messages.tryEmit(FAILED)
-        return false
+        val sent = answers.send(phone, requestId, approved, grantUntilMillis, appPackage)
+        if (!sent) _messages.tryEmit(FAILED)
+        return sent
     }
 
     private fun requestOf(requestId: String): TimeRequest? = pendingRequests.value.firstOrNull { it.id == requestId }
@@ -195,32 +182,25 @@ class AlertsViewModel @Inject constructor(
 
     /**
      * "Not now": the ask leaves the list at once, but is only sent after
-     * [UNDO_MS], so Undo can take it back before the child ever hears of it. It
-     * runs outside this screen's scope, so leaving the screen still sends it.
+     * [AskAnswers.HOLD_MS], so Undo can take it back before the child ever hears of
+     * it. It is held outside this screen's scope, so leaving the screen still sends it.
      */
     fun notNow(request: TimeRequest) {
-        val phone = request.childId.ifBlank { childId }
-        decliningIds.value = decliningIds.value + request.id
-        declineJobs[request.id]?.cancel()
-        declineJobs[request.id] = commitScope.launch {
-            delay(UNDO_MS)
-            declineJobs.remove(request.id)
-            answer(phone, request.id, false, 0L, request.appPackage)
-            decliningIds.value = decliningIds.value - request.id
-        }
+        answers.hold(phoneOf(request), request, grantMinutes = 0) { _messages.tryEmit(FAILED) }
     }
 
     /** Takes back a "Not now" whose answer hasn't been sent yet. */
     fun undoNotNow(requestId: String) {
-        val job = declineJobs.remove(requestId)
-        if (job == null) {
-            // Already sent (the snackbar can stay up longer with TalkBack on).
-            _messages.tryEmit(str(R.string.p_too_late_to_undo_that_answer_was))
-            return
-        }
-        job.cancel()
-        decliningIds.value = decliningIds.value - requestId
+        // Already sent: say so rather than seem to have taken it back.
+        if (!answers.undo(requestId)) _messages.tryEmit(str(R.string.p_too_late_to_undo_that_answer_was))
     }
+
+    /**
+     * An answer given on the child's own page, as Home gives it: "Not now", or what one
+     * tap on Allow gives, held for Undo and said in a note that names the child.
+     */
+    fun answerHere(request: TimeRequest, name: String, allow: Boolean) =
+        answers.answerWithNote(phoneOf(request), request, name, allow)
 
     /**
      * Approve supervised access: the app becomes Supervised (unblocked, a screenshot
@@ -365,14 +345,8 @@ class AlertsViewModel @Inject constructor(
     }
 
     private companion object {
-        const val UNDO_MS = 5_000L
         const val GUARD_READ_TIMEOUT_MS = 15_000L
         const val FAILED = "Couldn't send that. Check the connection and try again."
-
-        /** Outlives the screen, so a "Not now" is still sent after leaving it. */
-        val commitScope = CoroutineScope(
-            SupervisorJob() + Dispatchers.Main.immediate,
-        )
     }
 
     /** The child's rules read once, or none when the read doesn't answer in time. */

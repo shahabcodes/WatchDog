@@ -5,13 +5,21 @@ import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.overview.RULES_PAGE_ALERTS
+import com.shahaabapps.watchdog.feature.overview.RULES_PAGE_BEDTIME
+import com.shahaabapps.watchdog.feature.overview.RULES_PAGE_SCHOOL
+import com.shahaabapps.watchdog.feature.overview.RULES_SHEET_NEW_APPS
+import com.shahaabapps.watchdog.feature.overview.RULES_SHEET_POPUPS
+import com.shahaabapps.watchdog.feature.overview.RULES_SHEET_ZONE
 
 /** Where a found thing opens. A tab is one of a child's main pages; a page stacks on top. */
 internal sealed interface FindTarget {
     data class ChildTab(val tab: String) : FindTarget
     data class ChildPage(val page: String) : FindTarget
 
-    /** One of the pages inside a child's Rules ("Tell me when"): Rules opens showing it, and Back leaves it for Rules. */
+    /**
+     * One of the pages inside a child's Rules ("Tell me when", Bedtime, School): Rules opens showing it, and Back
+     * leaves it for Rules. Or one of Rules' sheets (new apps, pop-ups, the time zone): Rules opens with it over it.
+     */
     data class RulesPage(val page: String) : FindTarget
     data class Page(val route: String) : FindTarget
     data object Tour : FindTarget
@@ -38,6 +46,8 @@ internal class FindItem(
     val words: String,
     /** Listed before anything is typed. */
     val often: Boolean = false,
+    /** The saved places: the Map it opens shows their list, not where the child is. */
+    val places: Boolean = false,
 )
 
 /**
@@ -83,15 +93,32 @@ internal fun findItems(name: String, closed: Boolean = false, tablet: Boolean = 
         ),
         FindItem(OkIcons.Lock, str(R.string.find_close_an_app), phone, FindTarget.ChildTab("screentime"), "block stop lock ban close"),
         FindItem(
-            OkIcons.Moon, str(R.string.find_bedtime), str(R.string.p_rules), FindTarget.ChildPage("rules"), "sleep night rest bed", true,
+            OkIcons.Moon, str(R.string.find_bedtime), str(R.string.p_rules),
+            FindTarget.RulesPage(RULES_PAGE_BEDTIME), "sleep night rest bed", true,
         ),
         FindItem(
             OkIcons.School, str(R.string.find_school_time), str(R.string.p_rules),
-            FindTarget.ChildPage("rules"), "school class lesson focus study",
+            FindTarget.RulesPage(RULES_PAGE_SCHOOL), "school class lesson focus study",
         ),
         FindItem(
-            OkIcons.Box, str(R.string.find_new_apps), str(R.string.p_rules),
-            FindTarget.ChildPage("installguard"), "install download play store new", true,
+            OkIcons.Plus, str(R.string.find_new_apps), str(R.string.p_rules),
+            FindTarget.RulesPage(RULES_SHEET_NEW_APPS), "install play store new wait decide review", true,
+        ),
+        FindItem(
+            OkIcons.Box, str(R.string.px_downloaded_files), str(R.string.p_rules),
+            FindTarget.ChildPage("installguard"), "install download file apk sideload outside play store",
+        ),
+        FindItem(
+            OkIcons.Popup, str(R.string.px_pop_ups_and_split_screen), str(R.string.p_rules),
+            FindTarget.RulesPage(RULES_SHEET_POPUPS), "popup pop up split screen small window floating picture",
+        ),
+        FindItem(
+            OkIcons.Zone, str(R.string.p_time_zone), str(R.string.p_rules),
+            FindTarget.RulesPage(RULES_SHEET_ZONE), "timezone zone travel abroad clock country city",
+        ),
+        FindItem(
+            OkIcons.Pin, str(R.string.p_places), str(R.string.p_map),
+            FindTarget.ChildTab("map"), "place places saved home school arrive leave geofence add", places = true,
         ),
         FindItem(
             OkIcons.Shield, str(R.string.find_protection), str(R.string.p_rules),

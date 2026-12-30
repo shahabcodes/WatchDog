@@ -101,7 +101,7 @@ class UsageViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _notices = Channel<RuleNotice>(Channel.BUFFERED)
-    /** Rule saves report here (a snackbar) instead of the full-screen celebration. */
+    /** Rule saves report here (a note at the foot of the page) instead of the full-screen celebration. */
     val notices: Flow<RuleNotice> = _notices.receiveAsFlow()
 
     private fun notify(message: String, undo: (() -> Unit)? = null) {
@@ -353,17 +353,18 @@ class UsageViewModel @Inject constructor(
     internal fun setOpen(row: AppRow, open: Boolean) {
         if (open == !row.blocked) return
         val draft = RuleDraft.of(row.rule, row.newApp, row.newAppsBlocked)
-        saveRule(row.app, draft.copy(access = if (open) Access.ALLOWED else Access.BLOCKED), clearReview = row.newApp)
+        saveRule(row.app, draft.opened(open), clearReview = row.newApp)
     }
 
-    /** Undo: put back the rule that was there before (or none). */
+    /** Undo: put back the rule that was there before (or none), and say so once it is. */
     private fun restore(packageName: String, previous: AppRule?) {
         viewModelScope.launch {
-            if (previous != null) {
+            val back = if (previous != null) {
                 appRulesRepository.saveAppRule(childId, previous)
             } else {
                 appRulesRepository.deleteAppRule(childId, packageName)
             }
+            notify(if (back is AppResult.Success) str(R.string.pw_put_back) else couldNotSave)
         }
     }
 

@@ -166,4 +166,29 @@ class GiveTimeTest {
         assertEquals("Apps are open for one more hour", bedtimeHourText(true, setOf("leo", "emma"), kids))
         assertEquals("That didn't go through. Try again.", bedtimeHourText(false, setOf("leo"), kids))
     }
+
+    @Test
+    fun closingAppsSaysWhoAndHowLong() {
+        val kids = listOf("leo" to "Leo", "emma" to "Emma").map { (key, name) ->
+            HomeKid(key, name, "p-$key", listOf(HomePhone("p-$key", "")))
+        }
+        assertEquals("Leo's apps are closed for 1 hour", closedText(setOf("leo"), kids, CloseFor.HOUR))
+        assertEquals("Leo's apps are closed until morning", closedText(setOf("leo"), kids, CloseFor.MORNING))
+        assertEquals("Apps are closed for both for 30 min", closedText(setOf("leo", "emma"), kids, CloseFor.HALF_HOUR))
+        assertEquals("Apps are closed for both until morning", closedText(setOf("leo", "emma"), kids, CloseFor.MORNING))
+    }
+
+    @Test
+    fun giveTimeOpensOnTheChildWhoIsAsking_withWhatTheyAskedFor() {
+        val kids = listOf("leo" to "Leo", "emma" to "Emma").map { (key, name) ->
+            HomeKid(key, name, "p-$key", listOf(HomePhone("p-$key", "")))
+        }
+        assertNull(giveStart(kids, emptyMap()))
+        val ask = TimeRequest(id = "r1", kind = RequestKind.MORE_TIME, appPackage = "yt", minutes = 30, createdAtMillis = 9)
+        val live = mapOf("emma" to HomeLive(asks = listOf(ask)))
+        assertEquals(GiveStart("emma", 30, "yt"), giveStart(kids, live))
+        // A length the sheet does not offer starts on the shortest one.
+        val odd = mapOf("emma" to HomeLive(asks = listOf(ask.copy(minutes = 90))))
+        assertEquals(GiveStart("emma", 15, "yt"), giveStart(kids, odd))
+    }
 }

@@ -7,6 +7,9 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Allow and No on a Home notice answer there, with Undo for 10 seconds; a child's page shows that child's waiting asks. Give time opens on the child who is asking. "Close apps" says who and for how long.
+- Rules say when a change is saved or did not go through, with Undo after a Bedtime or School change. Reopening a closed app brings back its screenshots. Find opens the first result on Enter and goes straight to Bedtime and School; Menu "History" opens the day replay; a saved place on the map opens when tapped.
+- Okiddo Kids: "Sent to your parents", "Ask cancelled", or that an ask did not go through; a time-up app on My apps opens the ask for more time.
 - Motion from the design: pages slide in over the one before, titles rise letter by letter, fields shake on a mistake, the sign-in button turns into a spinner, code tiles flip, the menu and its tiles spring, the day's bars grow, and a new screenshot "prints" in. All of it stays off when the phone's animations are off.
 - "See screen" now opens the picture by itself when it arrives, with a note at the foot of the page while the device is asked.
 - Notes such as "Emma has 15 more minutes of Chrome" are Okiddo's own bar above the Menu button, not the phone's grey one. Ring and "Locate now" say that they asked.

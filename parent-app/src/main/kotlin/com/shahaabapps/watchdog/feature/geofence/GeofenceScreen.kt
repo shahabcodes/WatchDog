@@ -29,6 +29,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.Geofence
 import com.shahaabapps.core.ui.components.LocalChildPhotos
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.childCharacterOf
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.text.str
@@ -84,7 +85,8 @@ fun GeofenceScreen(
 
     // The place being added (pin or area), and its sheets.
     val draft = remember { PlaceDraft() }
-    var showList by remember { mutableStateOf(false) }
+    // The list of saved places: closed, unless "Places" elsewhere asked for it just before opening this Map.
+    var showList by remember { mutableStateOf(MapPlacesAsk.take(viewModel.childId)) }
     var showStyle by remember { mutableStateOf(false) }
     var showStops by remember { mutableStateOf(false) }
     var editingGeofence by remember { mutableStateOf<Geofence?>(null) }
@@ -141,6 +143,7 @@ fun GeofenceScreen(
     )
     // The map keeps its tap listener: it reads the pins and the child as they are now.
     val pinsNow by rememberUpdatedState(livePins)
+    val placesNow by rememberUpdatedState(geofences)
     val selectedNow by rememberUpdatedState(selectedChildId)
     val selectChild by rememberUpdatedState(onSelectChild)
     val livePulse = liveLocationPulse(animate = !rememberReducedMotion())
@@ -210,7 +213,14 @@ fun GeofenceScreen(
                     val tapped = if (draft.placing) null else {
                         with(density) { pinTapped(controller, pinsNow, lat, lng, palette.childPx, palette.labelPx) }
                     }
-                    if (tapped != null && tapped != selectedNow) selectChild(tapped) else draft.tap(lat, lng)
+                    // A tap on a saved place's pin opens that place (prototype); not while one is being added.
+                    val onPlace = !draft.placing && tapped == null
+                    val place = if (onPlace) placeTapped(controller, placesNow, lat, lng, palette.placePx) else null
+                    when {
+                        place != null -> editingGeofence = place
+                        tapped != null && tapped != selectedNow -> selectChild(tapped)
+                        else -> draft.tap(lat, lng)
+                    }
                 }
             },
             overlay = {
@@ -362,7 +372,11 @@ fun GeofenceScreen(
                     at = childLocation?.let { it.latitude to it.longitude },
                     ageMs = locationAgeMs,
                     refreshing = refreshing,
-                    onRefresh = { viewModel.refreshLocation() },
+                    onRefresh = {
+                        // Said once per ask: a second tap while the phone is still being asked does nothing.
+                        if (!refreshing) OkToasts.show(str(R.string.px_asking_where_x_is, who))
+                        viewModel.refreshLocation()
+                    },
                     onFind = { childLocation?.let { runCatching { controller.animateTo(it.latitude, it.longitude, 17.5) } } },
                     onToday = { historyMode = true },
                 ),

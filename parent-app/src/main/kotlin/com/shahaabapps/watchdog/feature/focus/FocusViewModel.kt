@@ -3,12 +3,16 @@ package com.shahaabapps.watchdog.feature.focus
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.focus.FocusRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.InstalledApp
+import com.shahaabapps.core.ui.components.OkToasts
+import com.shahaabapps.core.ui.text.str
+import com.shahaabapps.watchdog.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -71,14 +75,33 @@ class FocusViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChildZones())
 
     fun setZone(zoneId: String) {
-        viewModelScope.launch { timeZoneRepository.setZone(childId, zoneId) }
+        viewModelScope.launch {
+            tellSaved(timeZoneRepository.setZone(childId, zoneId) is AppResult.Success, savedNote())
+        }
     }
 
-    fun save(settings: FocusSettings) {
+    /** Saves [settings]. [note] is said once they are saved; that they were not is said either way. */
+    fun save(settings: FocusSettings, note: SaveNote? = null) {
         if (read.value?.settings == null) return
         viewModelScope.launch {
-            focusRepository.save(childId, settings)
+            tellSaved(focusRepository.save(childId, settings) is AppResult.Success, note)?.let { undoNote = it }
         }
+    }
+
+    /** The note last put up with Undo. Its Undo saves through this model, so it goes when the model does. */
+    private var undoNote: Long? = null
+
+    override fun onCleared() {
+        undoNote?.let(OkToasts::clear)
+    }
+
+    /**
+     * Undo: writes the bedtime and school of [previous] back over what is saved now, and says "Put back"
+     * once they are. Anything else saved since (apps closed for now) is left as it is.
+     */
+    fun putBack(previous: FocusSettings) {
+        val now = read.value?.settings ?: return
+        save(now.copy(bedtime = previous.bedtime, school = previous.school), SaveNote(str(R.string.pw_put_back)))
     }
 }
 

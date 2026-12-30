@@ -435,7 +435,6 @@
     <string name="p_x_has_x_more_minutes_of_x" formatted="false" tools:ignore="StringFormatCount">icu:{1, plural, one{لدى {10} دقيقة واحدة إضافية على {12}} two{لدى {10} دقيقتين إضافية على {12}} few{لدى {10} {11} دقائق إضافية على {12}} many{لدى {10} {11} دقيقة إضافية على {12}} other{لدى {10} {11} دقيقة إضافية على {12}}}</string>
     <string name="p_loading_x_s_phone">جارٍ تحميل هاتف %1$s…</string>
     <string name="p_screenshots">لقطات الشاشة</string>
-    <string name="p_x_s_apps_are_closed">أُغلقت تطبيقات %1$s</string>
     <string name="p_x_s_apps_are_open_again">تطبيقات %1$s مفتوحة من جديد</string>
     <string name="p_offline_seen_x">غير متصل · آخر ظهور %1$s</string>
     <string name="p_offline">غير متصل</string>
@@ -1853,4 +1852,18 @@
     <string name="px_try_again">حاول مرة أخرى</string>
     <string name="px_ringing_x">جارٍ الرنين عند %1$s الآن</string>
     <string name="px_asking_where_x_is">جارٍ السؤال عن مكان %1$s…</string>
+    <string name="pz_x_given_to_x">تمت إضافة %1$s إلى %2$s</string>
+    <string name="pz_x_sees_not_right_now">تظهر لـ %1$s عبارة «ليس الآن»</string>
+    <string name="pz_x_s_apps_are_closed_for_x">تطبيقات %1$s مغلقة لمدة %2$s</string>
+    <string name="pz_x_s_apps_are_closed_until_morning">تطبيقات %1$s مغلقة حتى الصباح</string>
+    <string name="pz_apps_are_closed_for_x_for_x">التطبيقات مغلقة لـ %1$s لمدة %2$s</string>
+    <string name="pz_apps_are_closed_for_x_until_morning">التطبيقات مغلقة لـ %1$s حتى الصباح</string>
+    <string name="pw_x_is_on_for_x">%1$s مفعّل لـ %2$s</string>
+    <string name="pw_x_is_off_for_x">%1$s متوقف لـ %2$s</string>
+    <string name="pw_bedtime_is_x">وقت النوم %1$s</string>
+    <string name="pw_x_from_x_to_x">%1$s: من %2$s إلى %3$s</string>
+    <string name="pw_saved">تم الحفظ</string>
+    <string name="pw_pin_saved_write_it_down">تم حفظ الرمز. اكتبه في مكان آمن</string>
+    <string name="pw_anyone_can_remove_okiddo_kids_now">يمكن لأي شخص إزالة Okiddo Kids الآن</string>
+    <string name="pw_put_back">تمت الإعادة</string>
 </resources>

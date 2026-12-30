@@ -42,6 +42,7 @@ import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.alerts.AlertsViewModel
 import com.shahaabapps.watchdog.feature.character.CharacterSheet
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel
@@ -54,6 +55,7 @@ import com.shahaabapps.watchdog.feature.home.HomePhone
 import com.shahaabapps.watchdog.feature.home.RingSheet
 import com.shahaabapps.watchdog.feature.home.Whereabouts
 import com.shahaabapps.watchdog.feature.home.clock
+import com.shahaabapps.watchdog.feature.home.closedText
 import com.shahaabapps.watchdog.feature.home.isHomePlace
 import com.shahaabapps.watchdog.feature.home.placeLine
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
@@ -77,6 +79,8 @@ fun OverviewScreen(
     onOpenMap: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenAlerts: () -> Unit = {},
+    /** The Inbox on one ask of this child (by the phone that asked), with its answers open. */
+    onOpenAsk: (phoneId: String, requestId: String) -> Unit = { _, _ -> },
     childNames: List<Pair<String, String>> = emptyList(),
     selectedId: String = "",
     onSelectChild: (String) -> Unit = {},
@@ -109,6 +113,9 @@ fun OverviewScreen(
     val pendingCounts by remember(switcherIds) { asksVm.counts(switcherIds) }.collectAsStateWithLifecycle(emptyMap())
     val otherAsks = pendingCounts.filterKeys { it != selectedId }.values.sum()
     val ownAsks = pendingCounts[selectedId] ?: 0
+    // This child's waiting asks, answered at the top of the sheet as Home answers them.
+    val alertsVm: AlertsViewModel = hiltViewModel()
+    val waiting by alertsVm.pendingRequests.collectAsStateWithLifecycle()
     val uninstallWanted by viewModel.uninstallProtectionWanted.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // Until this child's data arrives (seconds on a slow connection), the name from the
@@ -213,6 +220,15 @@ fun OverviewScreen(
                         placesCount = state.placesCount,
                         bedtime = focus?.bedtime?.let { if (it.enabled) clock(it.startMinute) else str(R.string.p_off) },
                         weekMinutes = weekMinutes.takeIf { it.isNotEmpty() }?.sum(),
+                        top = {
+                            WaitingAsks(
+                                asks = waiting,
+                                childName = childName,
+                                childKey = kidKeyOf(selectedId),
+                                onAnswer = { ask, allow -> alertsVm.answerHere(ask, childName, allow) },
+                                onOpen = { ask -> onOpenAsk(ask.childId.ifBlank { selectedId }, ask.id) },
+                            )
+                        },
                         actions = SummaryActions(
                             openApp = onOpenApp,
                             openApps = { onOpenApp("") },
@@ -414,13 +430,15 @@ fun OverviewScreen(
                 }
             },
             onDismiss = { showCloseSheet = false },
-            onClose = { _, until ->
+            onClose = { keys, until, howLong ->
                 showCloseSheet = false
+                // Said with the family as the sheet knew it: this one child.
+                val closed = howLong?.let { closedText(keys, listOf(HomeKid(key, childName, selectedId, emptyList())), it) }
                 summaryVm.closeApps(phonesOf(selectedId), until) { ok ->
                     say(
                         when {
                             !ok -> str(R.string.p_that_didnt_go_through_try_again)
-                            until > 0 -> str(R.string.p_x_s_apps_are_closed, childName)
+                            closed != null -> closed
                             else -> str(R.string.p_x_s_apps_are_open_again, childName)
                         },
                     )

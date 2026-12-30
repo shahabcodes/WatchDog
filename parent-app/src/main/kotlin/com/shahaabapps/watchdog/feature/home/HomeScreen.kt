@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.DevicePermissions
+import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.OkRoundButton
 import com.shahaabapps.core.ui.components.pressBounce
@@ -65,6 +67,7 @@ import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.alerts.AskAnswers
 import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.MapStyleViewModel
@@ -95,8 +98,13 @@ class HomeActions(
     /** A child's Apps, by their phone: where a time limit is set. */
     val openApps: (phoneId: String) -> Unit,
     val openMap: () -> Unit,
-    /** The Inbox on one ask, with the answer already chosen. */
+    /**
+     * The Inbox on one ask, with its answer open: for an Allow that changes a rule for good,
+     * and for an ask that is looked at before it is answered.
+     */
     val answerAsk: (phoneId: String, requestId: String, allow: Boolean) -> Unit,
+    /** An app's rule page, in the Apps of the child whose phone this is. */
+    val openApp: (phoneId: String, packageName: String) -> Unit,
     val openInbox: (phoneId: String) -> Unit,
     val openSettings: () -> Unit,
     val openGuide: () -> Unit,
@@ -188,7 +196,9 @@ fun HomeScreen(
                         .background(GRAB),
                 )
                 ChildCards(cards, onOpen = openKid, modifier = Modifier.padding(top = 1.dp + figureRoom(kids.size)).tourTarget("fam.cards"))
-                Box(Modifier.tourTarget("fam.notice")) { HomeNotice(kids, live, actions) }
+                Box(Modifier.tourTarget("fam.notice")) {
+                    HomeNotice(kids, live, actions) { kid, ask, allow -> viewModel.answerAsk(ask, kid.name, kid.phoneId, allow) }
+                }
                 Box(Modifier.tourTarget("fam.actions")) {
                     QuickActions(
                         // With every child's apps closed, or every child in bedtime, the third action opens them.
@@ -212,6 +222,8 @@ fun HomeScreen(
         onDismiss = { sheet = HomeSheet.NONE },
         openApps = actions.openApps,
         openChild = actions.openChild,
+        // While a child is asking, Give time opens on them and on what they asked for.
+        asking = giveStart(kids, live),
     )
 }
 
@@ -288,10 +300,19 @@ private fun CatchingUpNote(atMillis: Long?, modifier: Modifier = Modifier) {
     }
 }
 
-/** The first thing that needs the parent: a waiting ask, else a protection that is off. */
+/**
+ * The first thing that needs the parent: a waiting ask, else a protection that is off.
+ * "No" and "Allow" answer on Home ([onAnswer]); an Allow that changes a rule for good is
+ * chosen in the Inbox, and an app to install is looked at there first.
+ */
 @Composable
-private fun HomeNotice(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: HomeActions) {
-    val asks = kids.flatMap { kid -> live[kid.key]?.asks.orEmpty().map { kid to it } }.sortedByDescending { it.second.createdAtMillis }
+private fun HomeNotice(
+    kids: List<HomeKid>,
+    live: Map<String, HomeLive>,
+    actions: HomeActions,
+    onAnswer: (kid: HomeKid, ask: TimeRequest, allow: Boolean) -> Unit,
+) {
+    val asks = waitingAsks(kids, live)
     val first = asks.firstOrNull()
     if (first != null) {
         val (kid, ask) = first
@@ -301,8 +322,11 @@ private fun HomeNotice(kids: List<HomeKid>, live: Map<String, HomeLive>, actions
             ask = ask,
             childName = kid.name,
             more = asks.size - 1,
-            onAnswer = { allow -> actions.answerAsk(phone, ask.id, allow) },
+            onAnswer = { allow ->
+                if (allow && !AskAnswers.canAnswerInOneTap(ask)) actions.answerAsk(phone, ask.id, true) else onAnswer(kid, ask, allow)
+            },
             onMore = { actions.openInbox(asks[1].second.childId.ifBlank { asks[1].first.phoneId }) },
+            onLook = if (ask.kind == RequestKind.ALLOW_INSTALL) ({ actions.answerAsk(phone, ask.id, true) }) else null,
         )
         return
     }
@@ -392,7 +416,11 @@ private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: Hom
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 68.dp)
-                    .clickable(role = Role.Button) { actions.openInbox(event.phoneId) },
+                    // A line about an app opens that app's rule page; any other one the Inbox.
+                    .clickable(role = Role.Button) {
+                        val app = event.appPackage
+                        if (app.isBlank()) actions.openInbox(event.phoneId) else actions.openApp(event.phoneId, app)
+                    },
             ) {
                 ChildFace(kids.firstOrNull { it.key == event.kidKey }?.name.orEmpty(), event.kidKey, size = 38.dp)
                 Column(Modifier.weight(1f)) {

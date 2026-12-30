@@ -435,7 +435,6 @@
     <string name="p_x_has_x_more_minutes_of_x">%1$s has %2$s more minutes of %3$s</string>
     <string name="p_loading_x_s_phone">Loading %1$s\'s phone…</string>
     <string name="p_screenshots">Screenshots</string>
-    <string name="p_x_s_apps_are_closed">%1$s\'s apps are closed</string>
     <string name="p_x_s_apps_are_open_again">%1$s\'s apps are open again</string>
     <string name="p_offline_seen_x">Offline · seen %1$s</string>
     <string name="p_offline">Offline</string>
@@ -1855,4 +1854,18 @@
     <string name="px_try_again">Try again</string>
     <string name="px_ringing_x">Ringing %1$s now</string>
     <string name="px_asking_where_x_is">Asking where %1$s is…</string>
+    <string name="pz_x_given_to_x">%1$s given to %2$s</string>
+    <string name="pz_x_sees_not_right_now">%1$s sees \"Not right now\"</string>
+    <string name="pz_x_s_apps_are_closed_for_x">%1$s\'s apps are closed for %2$s</string>
+    <string name="pz_x_s_apps_are_closed_until_morning">%1$s\'s apps are closed until morning</string>
+    <string name="pz_apps_are_closed_for_x_for_x">Apps are closed for %1$s for %2$s</string>
+    <string name="pz_apps_are_closed_for_x_until_morning">Apps are closed for %1$s until morning</string>
+    <string name="pw_x_is_on_for_x">%1$s is on for %2$s</string>
+    <string name="pw_x_is_off_for_x">%1$s is off for %2$s</string>
+    <string name="pw_bedtime_is_x">Bedtime is %1$s</string>
+    <string name="pw_x_from_x_to_x">%1$s: %2$s to %3$s</string>
+    <string name="pw_saved">Saved</string>
+    <string name="pw_pin_saved_write_it_down">PIN saved. Write it down</string>
+    <string name="pw_anyone_can_remove_okiddo_kids_now">Anyone can remove Okiddo Kids now</string>
+    <string name="pw_put_back">Put back</string>
 </resources>

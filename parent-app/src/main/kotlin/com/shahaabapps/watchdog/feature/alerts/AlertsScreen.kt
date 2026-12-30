@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,10 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +27,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +42,7 @@ import com.shahaabapps.core.common.flow.tickerFlow
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -64,7 +59,6 @@ import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.ui.IconEmpty
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** Who's asking: the child's name, or "Your child" before it's known. */
@@ -109,27 +103,20 @@ private fun AlertsScreenContent(
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val icons by viewModel.appIcons.collectAsStateWithLifecycle()
     val childKey by viewModel.childKey.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     // "2 min ago" moves on while the screen is open.
     val now by remember { tickerFlow(60_000L).map { System.currentTimeMillis() } }
         .collectAsState(System.currentTimeMillis())
     LaunchedEffect(viewModel) {
-        viewModel.messages.collect { snackbar.showSnackbar(it, withDismissAction = true) }
+        // Said in the shell's own note bar, which sits above the Menu button.
+        viewModel.messages.collect { OkToasts.show(it) }
     }
 
     // "Not now" needs no confirm: it's gentle, and Undo takes it back while
     // the answer is still held (see AlertsViewModel.notNow).
     fun notNow(req: TimeRequest) {
         viewModel.notNow(req)
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            val result = snackbar.showSnackbar(
-                str(R.string.pb_told_x_not_now, name.ifBlank { str(R.string.pb_your_child) }),
-                actionLabel = str(R.string.p_undo),
-                duration = SnackbarDuration.Short,
-            )
-            if (result == SnackbarResult.ActionPerformed) viewModel.undoNotNow(req.id)
+        OkToasts.show(str(R.string.pb_told_x_not_now, name.ifBlank { str(R.string.pb_your_child) }), str(R.string.p_undo)) {
+            viewModel.undoNotNow(req.id)
         }
     }
 
@@ -274,14 +261,6 @@ private fun AlertsScreenContent(
                 }
             }
         }
-        SnackbarHost(
-            hostState = snackbar,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = LocalBottomBarInset.current)
-                .padding(Spacing.lg),
-        )
     }
 }
 

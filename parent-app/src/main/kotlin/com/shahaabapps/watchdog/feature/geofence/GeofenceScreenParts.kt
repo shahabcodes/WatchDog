@@ -144,6 +144,26 @@ internal object MapDayAsk {
     }
 }
 
+/**
+ * "Places" on Rules, and "Places" in Find anything: the next Map of that child should open on
+ * the list of saved places. Asked just before the Map is opened, and taken once by it.
+ */
+internal object MapPlacesAsk {
+    @Volatile
+    private var asked: String? = null
+
+    fun ask(childId: String) {
+        asked = childId
+    }
+
+    /** Whether the places were asked for [childId]; either way nothing stays asked. */
+    fun take(childId: String): Boolean {
+        val child = asked
+        asked = null
+        return child != null && child == childId
+    }
+}
+
 /** Playback for the Map tab's Today view; resets when the day or data changes or Today is left. */
 @Composable
 internal fun rememberDayPlayback(historyMode: Boolean, date: LocalDate, trailSize: Int, rangeMs: Long): DayPlayback {

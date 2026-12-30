@@ -41,7 +41,14 @@ import com.shahaabapps.watchdog.feature.kids.deviceWord
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
 import com.shahaabapps.watchdog.feature.overview.protectionGaps
 
-/** The first ask waiting for an answer, with No and Allow, and how many more wait behind it. */
+/** Every ask waiting for an answer in the family, newest first, each with the child who asks. */
+internal fun waitingAsks(kids: List<HomeKid>, live: Map<String, HomeLive>): List<Pair<HomeKid, TimeRequest>> =
+    kids.flatMap { kid -> live[kid.key]?.asks.orEmpty().map { kid to it } }.sortedByDescending { it.second.createdAtMillis }
+
+/**
+ * The first ask waiting for an answer, with No and Allow, and how many more wait behind it.
+ * An ask that is looked at before it is answered (an app to install) has one button, [onLook].
+ */
 @Composable
 internal fun AskCard(
     ask: TimeRequest,
@@ -50,12 +57,17 @@ internal fun AskCard(
     onAnswer: (allow: Boolean) -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
+    onLook: (() -> Unit)? = null,
 ) {
     Box(modifier.fillMaxWidth()) {
         val fill = if (AppTheme.colors.dark) AppTheme.colors.notice else ASK_FILL
         Notice(fill, NOTICE_SECOND, icon = null, iconTint = Color.Unspecified, askTitle(ask), askDetail(ask, childName)) {
-            OkSmallButton(str(R.string.p_no), onClick = { onAnswer(false) }, fill = AppTheme.colors.card)
-            OkSmallButton(str(R.string.p_allow), onClick = { onAnswer(true) }, filled = true)
+            if (onLook != null) {
+                OkSmallButton(str(R.string.py_look), onClick = onLook, filled = true)
+            } else {
+                OkSmallButton(str(R.string.p_no), onClick = { onAnswer(false) }, fill = AppTheme.colors.card)
+                OkSmallButton(str(R.string.p_allow), onClick = { onAnswer(true) }, filled = true)
+            }
         }
         if (more > 0) {
             Row(

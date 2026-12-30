@@ -270,6 +270,8 @@ private fun NavGraphBuilder.homeRoute(
                     val action = if (allow) WatchdogMessagingService.ACTION_APPROVE else WatchdogMessagingService.ACTION_REJECT
                     navController.navigate("alerts/$phone?requestId=$requestId&action=$action") { popUpTo(inbox) { inclusive = true } }
                 },
+                // That app's rule page in the child's Apps, as a closed-app alert opens it.
+                openApp = { phone, pkg -> switchTab("${Tab.SCREENTIME.route}/$phone?app=${Uri.encode(pkg)}") },
                 openInbox = { phone -> navController.navigate("alerts/$phone") { launchSingleTop = true } },
                 openSettings = { navController.navigate("settings") },
                 openGuide = { navController.navigate("guide") { launchSingleTop = true } },
@@ -290,6 +292,12 @@ private fun NavGraphBuilder.overviewRoute(
         OverviewScreen(
             onOpenMap = { switchTab("${Tab.MAP.route}/$currentChildId") },
             onOpenAlerts = { navController.navigate("alerts/$currentChildId") { launchSingleTop = true } },
+            // The Inbox on one ask with its answers open, as a notification's Approve opens it.
+            onOpenAsk = { phone, requestId ->
+                navController.navigate("alerts/$phone?requestId=$requestId&action=${WatchdogMessagingService.ACTION_APPROVE}") {
+                    launchSingleTop = true
+                }
+            },
             childNames = selection.kids.map {
                 (if (it == selection.selectedKid) currentChildId else selection.phoneToOpen(it)) to it.name
             },

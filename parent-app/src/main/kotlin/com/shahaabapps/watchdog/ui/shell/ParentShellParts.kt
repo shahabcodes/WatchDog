@@ -82,7 +82,7 @@ internal fun menuEntries(
         MenuEntry(str(R.string.p_inbox), str(
             R.string.p_asks_and_alerts,
         ), OkIcons.Bell, ChildColor.CORAL, badge = waiting) { openScreen(inbox) },
-        // The Map page, by what the Menu calls it: where they went.
+        // The Map page, by what the Menu calls it: where they went. The shell opens it on the day's replay.
         MenuEntry(str(R.string.py_history), str(
             R.string.py_where_they_went,
         ), OkIcons.Route, ChildColor.BLUE, current = screen == Tab.MAP.route) {

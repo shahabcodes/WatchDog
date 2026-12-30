@@ -25,7 +25,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.DeviceKind
+import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.ChildFigure
@@ -65,6 +68,9 @@ import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.alerts.LocalAsker
+import com.shahaabapps.watchdog.feature.alerts.RequestCard
+import com.shahaabapps.watchdog.feature.alerts.quickApproveLabel
 import com.shahaabapps.watchdog.feature.home.FocusKind
 import com.shahaabapps.watchdog.feature.home.FocusNow
 import com.shahaabapps.watchdog.feature.home.clock
@@ -75,6 +81,7 @@ import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.deviceIcon
 import com.shahaabapps.watchdog.feature.kids.inWords
+import com.shahaabapps.watchdog.messaging.AskText
 
 /** What the cover of a child's page says and where it leads. */
 internal class CoverState(
@@ -274,6 +281,8 @@ internal fun ChildSummarySheet(
     actions: SummaryActions,
     modifier: Modifier = Modifier,
     grants: GrantsNow? = null,
+    /** What stands first on the sheet: the child's waiting asks. */
+    top: @Composable () -> Unit = {},
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -284,6 +293,7 @@ internal fun ChildSummarySheet(
             .padding(start = 20.dp, end = 20.dp, top = 9.dp, bottom = 18.dp),
     ) {
         Box(Modifier.align(Alignment.CenterHorizontally).size(width = 42.dp, height = 5.dp).clip(CircleShape).background(GRAB))
+        top()
         // The page below is this device's: its place, battery, time used and time left.
         DeviceSwitch()
         // A bedtime a parent opened for an hour is not on: the sheet says the time left again, with its tiles.
@@ -337,6 +347,41 @@ internal fun ChildSummarySheet(
             val bed = tile.tourTarget("home.focus").tourTarget("home.bedtime")
             LinkTile(str(R.string.p_bedtime), bedtime ?: "…", OkIcons.Moon, Hue.VIOLET, actions.openBedtime, bed)
             LinkTile(str(R.string.p_this_week), week, OkIcons.Chart, Hue.BLUE, actions.openWeek, tile)
+        }
+    }
+}
+
+/**
+ * The child's waiting asks at the top of their sheet, on the Inbox's own cards:
+ * "Not now" and "Allow 15 min" answer here ([onAnswer]), as on Home. An ask with
+ * no one-tap answer says "Look", and that and a tap on a card open it in the Inbox ([onOpen]).
+ */
+@Composable
+internal fun WaitingAsks(
+    asks: List<TimeRequest>,
+    childName: String,
+    childKey: String,
+    onAnswer: (ask: TimeRequest, allow: Boolean) -> Unit,
+    onOpen: (ask: TimeRequest) -> Unit,
+) {
+    if (asks.isEmpty()) return
+    val now = remember(asks) { System.currentTimeMillis() }
+    CompositionLocalProvider(LocalAsker provides childName) {
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            asks.forEach { ask ->
+                key(ask.childId, ask.id) {
+                    val quick = AskText.quickApproveMinutes(ask.kind, ask.minutes)
+                    RequestCard(
+                        request = ask,
+                        childKey = childKey,
+                        now = now,
+                        approveLabel = quickApproveLabel(quick),
+                        onApprove = { if (quick > 0) onAnswer(ask, true) else onOpen(ask) },
+                        onOptions = if (quick > 0) ({ onOpen(ask) }) else null,
+                        onNotNow = { onAnswer(ask, false) },
+                    )
+                }
+            }
         }
     }
 }

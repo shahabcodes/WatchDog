@@ -234,4 +234,5 @@ internal fun attemptEvent(kidName: String, kidKey: String, attempt: BellLog.Atte
         phoneId = attempt.childId,
         title = "$kidName: ${blockedTitle(attempt.label, attempt.reason)}",
         detail = listOf(attempt.reason, attemptsLabel(attempt.count, attempt.reason)).filter { it.isNotBlank() }.joinToString(" · "),
+        appPackage = attempt.appPackage,
     )

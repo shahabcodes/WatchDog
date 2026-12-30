@@ -142,7 +142,7 @@
     <string name="k_preparing">جارٍ التحضير…</string>
     <string name="k_version_x_x">الإصدار %1$s (%2$s)</string>
     <string name="k_version">الإصدار —</string>
-    <string name="k_maps_openfreemap_openstreetmap">الخرائط © OpenFreeMap · مساهمو OpenStreetMap</string>
+    <string name="k_maps_openfreemap_openstreetmap">الخرائط © OpenFreeMap © مساهمو OpenStreetMap</string>
     <string name="k_set_up">الإعداد</string>
     <string name="k_asked_x">طلبتَ %1$s</string>
     <string name="k_asked_for_x">طلبتَ %1$s</string>
@@ -609,4 +609,11 @@
     <string name="kr_screen_time_is_back">عاد وقت الشاشة</string>
     <string name="kr_they_open_again_at_x_calls_still_work">تُفتح من جديد الساعة %1$s. المكالمات تعمل.</string>
     <string name="kr_parent_opened_the_apps_again">فتح أحد والديك التطبيقات من جديد. قواعدك الأخرى ما زالت سارية.</string>
+    <!-- Words matched to the design's own: tiles, the app sheet, Me and Settings. -->
+    <string name="ks_all_used">انتهى وقته</string>
+    <string name="ks_you_already_asked">طلبتَ بالفعل</string>
+    <string name="ks_x_youll_hear">%1$s. سيصلك إشعار عند الرد.</string>
+    <string name="ks_cancel_the_ask">إلغاء الطلب</string>
+    <string name="ks_not_your_calls">لا مكالماتك</string>
+    <string name="ks_sharing_your_keys_again">جارٍ مشاركة مفاتيحك من جديد</string>
 </resources>

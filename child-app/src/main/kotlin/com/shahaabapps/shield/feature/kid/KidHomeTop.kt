@@ -123,8 +123,11 @@ internal fun shortClock(minuteOfDay: Int): String = clock(minuteOfDay).replace("
 internal fun homeApps(apps: List<KidApp>): List<KidApp> =
     apps.sortedWith(compareByDescending<KidApp> { it.limitMinutes != null }.thenByDescending { it.minutes }).take(HOME_APPS)
 
-/** The line under an app on Home. */
-internal fun homeAppLine(app: KidApp, nowMillis: Long): String {
+/**
+ * The line under an app on Home and on My apps. An app whose time is used up says "All used" there,
+ * and "Time is up" on its tile in the ask for more time ([inAskSheet]).
+ */
+internal fun homeAppLine(app: KidApp, nowMillis: Long, inAskSheet: Boolean = false): String {
     val limit = app.limitMinutes
     return when {
         // A rest time closes it whatever its own rule says: the tile says which.
@@ -133,7 +136,7 @@ internal fun homeAppLine(app: KidApp, nowMillis: Long): String {
         app.blocked -> str(R.string.k_closed)
         app.closedByHours -> str(R.string.kv_closed_now)
         limit == null -> str(R.string.k_open)
-        app.minutes >= limit -> str(R.string.k_time_is_up)
+        app.minutes >= limit -> str(if (inAskSheet) R.string.k_time_is_up else R.string.ks_all_used)
         else -> str(R.string.kc_x_left, formatDur(limit - app.minutes))
     }
 }

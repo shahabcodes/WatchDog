@@ -18,7 +18,6 @@ import com.shahaabapps.shield.R
 import com.shahaabapps.shield.feature.rules.DAY_SHORT_NAMES
 import com.shahaabapps.shield.feature.rules.WEEKDAYS
 import com.shahaabapps.shield.feature.rules.WEEKEND
-import com.shahaabapps.shield.feature.rules.clock
 
 // Kid tabs follow Shield's Appearance setting (light or dark), see KidColors.
 private val MUTED: Color @Composable get() = kidColors.muted
@@ -62,8 +61,8 @@ internal fun scheduleLine(window: FocusWindow): String =
     } else {
         str(
             R.string.kv_x_to_x_days,
-            clock(window.startMinute),
-            clock(window.endMinute),
+            shortClock(window.startMinute),
+            shortClock(window.endMinute),
             daysLabel(window.days).lowercase(AppText.locale()),
         )
     }

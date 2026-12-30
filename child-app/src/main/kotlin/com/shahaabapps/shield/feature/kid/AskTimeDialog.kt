@@ -26,12 +26,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.OkButton
+import com.shahaabapps.core.ui.components.OkPlainSheet
 import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -61,6 +64,7 @@ private fun minutesLabel(minutes: Int): String =
 /**
  * "Ask for more time": pick how long and which app, then send. It opens on [first]
  * when that app can be asked for, else on the app whose time is up, or on "Every app".
+ * Opened from the tile of an app whose time is used up, it is about that app alone ([AskOneAppSheet]).
  */
 @Composable
 internal fun AskTimeSheet(
@@ -69,23 +73,23 @@ internal fun AskTimeSheet(
     onSend: (minutes: Int, app: KidApp?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var minutes by remember { mutableIntStateOf(DEFAULT_ASK_MINUTES) }
     val choices = remember(apps) { askableApps(apps) }
+    val now = remember { System.currentTimeMillis() }
+    val only = choices.firstOrNull { it.packageName == first?.packageName }?.takeIf { homeAppTimeUp(it, now) }
+    if (only != null) {
+        AskOneAppSheet(only, onSend = { onSend(it, only) }, onDismiss = onDismiss)
+        return
+    }
+    var minutes by remember { mutableIntStateOf(DEFAULT_ASK_MINUTES) }
     var app by remember {
         mutableStateOf(
             choices.firstOrNull { it.packageName == first?.packageName }
                 ?: choices.firstOrNull { it.minutes >= (it.limitMinutes ?: Int.MAX_VALUE) },
         )
     }
-    val now = remember { System.currentTimeMillis() }
     OkSheet(str(R.string.k_ask_for_more_time), onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            KidLabel(str(R.string.kz_how_long), size = 17.5.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
-                ASK_MINUTE_CHOICES.forEach { m ->
-                    MinutesChip(minutesLabel(m), selected = minutes == m, modifier = Modifier.weight(1f)) { minutes = m }
-                }
-            }
+            HowLong(minutes) { minutes = it }
             if (choices.isNotEmpty()) {
                 KidLabel(str(R.string.kz_for_which_app), size = 17.5.sp)
                 // Three to a row; a last row of two shares the width, as a last row of one does.
@@ -98,7 +102,7 @@ internal fun AskTimeSheet(
                             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                         ) {
                             row.forEach { a ->
-                                val line = if (a == null) null else homeAppLine(a, now)
+                                val line = if (a == null) null else homeAppLine(a, now, inAskSheet = true)
                                 AppChoice(a, line, app == a, Modifier.weight(1f).fillMaxHeight()) { app = a }
                             }
                         }
@@ -106,7 +110,7 @@ internal fun AskTimeSheet(
                 }
             }
             OkButton(
-                str(R.string.kz_ask_for_x, minutesLabel(minutes)),
+                str(R.string.kz_ask_for_x, longDur(minutes)),
                 onClick = { onSend(minutes, app) },
                 icon = OkIcons.Send,
                 modifier = Modifier.padding(top = 4.dp),
@@ -117,6 +121,59 @@ internal fun AskTimeSheet(
                 fontSize = 16.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** "How long?" over the three amounts. */
+@Composable
+private fun HowLong(minutes: Int, onPick: (Int) -> Unit) {
+    KidLabel(str(R.string.kz_how_long), size = 17.5.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
+        ASK_MINUTE_CHOICES.forEach { m ->
+            MinutesChip(minutesLabel(m), selected = minutes == m, modifier = Modifier.weight(1f)) { onPick(m) }
+        }
+    }
+}
+
+/**
+ * The ask for one app whose time for today is used up: its tile beside "That's all your YouTube
+ * for today", how long to ask for, and the button. It sends the same ask as the sheet above.
+ */
+@Composable
+private fun AskOneAppSheet(app: KidApp, onSend: (minutes: Int) -> Unit, onDismiss: () -> Unit) {
+    var minutes by remember { mutableIntStateOf(DEFAULT_ASK_MINUTES) }
+    OkPlainSheet(onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.padding(bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
+            ) {
+                KidAppIcon(app.iconBase64, app.label, size = 60.dp)
+                Column {
+                    Text(
+                        str(R.string.kw_thats_all_your_x_for_today, app.label),
+                        color = kidColors.ink,
+                        fontSize = 19.sp,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        str(R.string.kc3_you_used_your_x, longDur(app.limitMinutes ?: 0)),
+                        color = kidColors.muted,
+                        fontSize = 15.sp,
+                        lineHeight = 20.sp,
+                    )
+                }
+            }
+            HowLong(minutes) { minutes = it }
+            OkButton(
+                str(R.string.kz_ask_for_x, longDur(minutes)),
+                onClick = { onSend(minutes) },
+                icon = OkIcons.Send,
+                modifier = Modifier.padding(top = 4.dp),
             )
         }
     }

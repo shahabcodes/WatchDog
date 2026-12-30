@@ -18,13 +18,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.OkButton
-import com.shahaabapps.core.ui.components.OkSheet
+import com.shahaabapps.core.ui.components.OkPlainSheet
 import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -167,6 +169,16 @@ private fun AppGroup(title: String, tiles: List<MyAppTile>, onOpen: (MyAppTile) 
     }
 }
 
+/** The bold line beside the app's tile, and the grey one under it. */
+private class SheetWords(val title: String, val line: String)
+
+/** What the sheet says first: that an ask is waiting, that the app is closed, or the app and its rule. */
+private fun sheetWords(tile: MyAppTile, blocked: Boolean, waiting: Boolean, askedAtMillis: Long): SheetWords = when {
+    waiting -> SheetWords(str(R.string.ks_you_already_asked), str(R.string.ks_x_youll_hear, sentAgo(askedAtMillis)))
+    blocked && tile.closed -> SheetWords(str(R.string.kw_x_is_closed, tile.app.label), str(R.string.kv_block_closed))
+    else -> SheetWords(tile.app.label, listOf(tile.line, tile.app.detail).filter { it.isNotBlank() }.joinToString("\n"))
+}
+
 /** What the rule on one app is, and the asks a child can send about it. */
 @Composable
 private fun AppSheet(tile: MyAppTile, state: MyAppsState, viewModel: MyAppsViewModel, onDismiss: () -> Unit) {
@@ -176,25 +188,25 @@ private fun AppSheet(tile: MyAppTile, state: MyAppsState, viewModel: MyAppsViewM
     val hours = state.restricted.firstOrNull { it.packageName == app.packageName && it.hasHours }
     val waiting = if (blocked) app.asked else hours?.askedHours == true
     val asked = if (blocked) app else hours
-    OkSheet(app.label, onDismiss) {
+    val words = sheetWords(tile, blocked, waiting, asked?.askedAtMillis ?: 0L)
+    // No title of its own: the app's tile, with what is true of it beside it.
+    OkPlainSheet(onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.padding(bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
+            ) {
                 KidAppIcon(app.iconBase64, app.label, size = 60.dp)
                 Column {
-                    Text(
-                        if (waiting) str(R.string.kx_asked_your_parent) else tile.line,
-                        color = kidColors.ink,
-                        fontSize = 16.5.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    val under = if (waiting) sentAgo(asked?.askedAtMillis ?: 0L) else app.detail
-                    if (under.isNotBlank()) Text(under, color = kidColors.muted, fontSize = 15.sp, lineHeight = 20.sp)
+                    Text(words.title, color = kidColors.ink, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+                    if (words.line.isNotBlank()) Text(words.line, color = kidColors.muted, fontSize = 15.sp, lineHeight = 20.sp)
                 }
             }
             when {
-                waiting -> OkSoftButton(str(R.string.k_cancel), onClick = { viewModel.cancelAsk(asked?.askId.orEmpty()) })
+                waiting -> OkSoftButton(str(R.string.ks_cancel_the_ask), onClick = { viewModel.cancelAsk(asked?.askId.orEmpty()) })
                 blocked -> {
-                    OkButton(str(R.string.k_ask_to_allow_it), onClick = { viewModel.askAllow(app) }, icon = OkIcons.Send)
+                    OkButton(str(R.string.kv_ask_to_open_it), onClick = { viewModel.askAllow(app) }, icon = OkIcons.Send)
                     OkSoftButton(str(R.string.k_ask_to_use_it_with_screenshots), onClick = { viewModel.askSupervised(app) })
                     SheetNote(str(R.string.k_ask_to_use_it_with_screenshots_2))
                 }

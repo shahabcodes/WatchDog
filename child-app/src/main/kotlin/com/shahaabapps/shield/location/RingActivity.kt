@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -83,6 +84,11 @@ private val SNOOZE_FILL = Color(0x1A14213D)
 /** One ring spreads and fades in this long, slowing towards the end (a look only: the alarm's own timing is elsewhere). */
 private const val RING_MS = 1800
 private val RING_EASE = CubicBezierEasing(0f, 0f, 0.58f, 1f)
+
+/** The badge rocks this far each way, once in this long, while the phone rings. */
+private const val WOBBLE_DEGREES = 5f
+private const val WOBBLE_MS = 500
+private const val WOBBLE_QUARTER = 0.25f
 
 /** The picture at the top is this big where there is room for it. */
 private val BEACON_SIZE = 250.dp
@@ -297,9 +303,12 @@ private fun Beacon(ringing: Boolean, face: (@Composable () -> Unit)?) {
                     .border(5.dp * scale, Color.White.copy(alpha = 0.5f), CircleShape),
             )
         }
+        // While it rings the badge rocks a little from side to side, like a bell.
+        val tilt = if (ringing && !reduceMotion) wobble() else 0f
         Box(
             modifier = Modifier
                 .size(180.dp * scale)
+                .rotate(tilt)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.8f))
                 .padding(6.dp * scale)
@@ -318,6 +327,29 @@ private fun Beacon(ringing: Boolean, face: (@Composable () -> Unit)?) {
                 )
             }
         }
+    }
+}
+
+/** The badge's lean in degrees: to one side, back through upright to the other, and back, twice a second. */
+@Composable
+private fun wobble(): Float {
+    val transition = rememberInfiniteTransition(label = "wobble")
+    val turn = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = WOBBLE_MS, easing = LinearEasing), RepeatMode.Restart),
+        label = "wobbleTurn",
+    ).value
+    return wobbleAt(turn)
+}
+
+/** Where the lean is at [turn] (0 to 1) of one rock: upright, +5° a quarter in, -5° three quarters in, upright. */
+internal fun wobbleAt(turn: Float): Float {
+    val perTurn = WOBBLE_DEGREES / WOBBLE_QUARTER
+    return when {
+        turn < WOBBLE_QUARTER -> turn * perTurn
+        turn < 1f - WOBBLE_QUARTER -> WOBBLE_DEGREES - (turn - WOBBLE_QUARTER) * perTurn
+        else -> (turn - 1f) * perTurn
     }
 }
 

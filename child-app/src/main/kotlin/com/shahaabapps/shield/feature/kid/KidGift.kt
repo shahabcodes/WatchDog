@@ -18,8 +18,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -84,19 +87,26 @@ internal fun KidGift(grant: TimeRequest, look: KidLook, app: KidApp?, onDone: ()
             .clickable(onClickLabel = str(R.string.k_close), onClick = onDone)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
-        Box(Modifier.size(width = 330.dp, height = 300.dp)) {
+        Box(Modifier.size(width = 260.dp, height = 250.dp)) {
             CompositionLocalProvider(
                 LocalChildPhotos provides (look.photo?.let { mapOf(look.childId to it) } ?: emptyMap()),
                 LocalChildCharacters provides mapOf(look.childId to look.character),
             ) {
-                ChildFigure(childKey = look.childId, width = 310.dp, modifier = Modifier.align(Alignment.TopCenter))
+                // The picture melts into the blue at its foot.
+                ChildFigure(childKey = look.childId, width = 260.dp, modifier = Modifier.align(Alignment.TopCenter).fadeAtFoot())
             }
             if (app != null) {
                 KidAppIcon(
                     app.iconBase64,
                     app.label,
                     size = 92.dp,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp).softShadow(10.dp, GIFT_ICON),
+                    // A white ring round the app's tile, over the picture's lower corner.
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(bottom = 13.dp)
+                        .softShadow(10.dp, GIFT_RING)
+                        .background(Color.White, GIFT_RING)
+                        .padding(5.dp),
                 )
             }
         }
@@ -123,4 +133,17 @@ internal fun KidGift(grant: TimeRequest, look: KidLook, app: KidApp?, onDone: ()
 
 private val GIFT_TOP = Color(0xFF2F7BFF)
 private val GIFT_END = Color(0xFF7DB8FF)
-private val GIFT_ICON = RoundedCornerShape(26.dp)
+private val GIFT_RING = RoundedCornerShape(31.dp)
+
+/** Where the picture starts to fade, and where nothing of it is left, as parts of its height. */
+private const val FADE_FROM = 0.72f
+private const val FADE_GONE = 0.97f
+
+private fun Modifier.fadeAtFoot(): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        drawRect(
+            Brush.verticalGradient(0f to Color.Black, FADE_FROM to Color.Black, FADE_GONE to Color.Transparent, 1f to Color.Transparent),
+            blendMode = BlendMode.DstIn,
+        )
+    }

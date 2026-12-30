@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.OkButton
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.themeName
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -124,7 +125,12 @@ fun SettingsScreen(
                     sub = if (resyncBusy) str(R.string.k_re_sharing_your_key_with_the) else str(R.string.kz_share_keys_note),
                     leading = { KidIconBox(OkIcons.Sync, KidHues.Blue) },
                     divider = true,
-                    onClick = { if (!resyncBusy) secureCodeViewModel.resyncSecurity() },
+                    onClick = {
+                        if (!resyncBusy) {
+                            secureCodeViewModel.resyncSecurity()
+                            OkToasts.show(str(R.string.ks_sharing_your_keys_again))
+                        }
+                    },
                 )
                 KidRow(
                     title = str(R.string.kw3_whats_new),
@@ -137,7 +143,7 @@ fun SettingsScreen(
                     KidRow(
                         title = str(R.string.kz_take_off),
                         sub = str(R.string.kz_needs_pin),
-                        leading = { KidIconBox(OkIcons.Key, KidHues.Blue) },
+                        leading = { KidIconBox(OkIcons.Key, KidHues.Yellow) },
                         divider = true,
                         onClick = { context.startActivity(Intent(context, PinUnlockActivity::class.java)) },
                     )

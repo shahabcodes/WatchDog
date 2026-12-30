@@ -48,9 +48,9 @@ class ScheduleCardTest {
             ),
         )
         compose.onNodeWithText("School").assertIsDisplayed()
-        compose.onNodeWithText("8:00 AM to 3:30 PM, weekdays").assertIsDisplayed()
+        compose.onNodeWithText("8 AM to 3:30 PM, weekdays").assertIsDisplayed()
         compose.onNodeWithText("Bedtime").assertIsDisplayed()
-        compose.onNodeWithText("9:00 PM to 7:00 AM, every day").assertIsDisplayed()
+        compose.onNodeWithText("9 PM to 7 AM, every day").assertIsDisplayed()
     }
 
     @Test
@@ -58,6 +58,6 @@ class ScheduleCardTest {
         val lunch = FocusWindow(enabled = true, startMinute = 12 * 60, endMinute = 13 * 60, days = setOf(6, 7))
         show(FocusSettings(quietTimes = listOf(lunch)))
         compose.onNodeWithText("Quiet time, yours").assertIsDisplayed()
-        compose.onNodeWithText("12:00 PM to 1:00 PM, weekends").assertIsDisplayed()
+        compose.onNodeWithText("12 PM to 1 PM, weekends").assertIsDisplayed()
     }
 }

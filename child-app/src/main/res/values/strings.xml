@@ -145,7 +145,7 @@
     <string name="k_preparing">Preparing…</string>
     <string name="k_version_x_x">Version %1$s (%2$s)</string>
     <string name="k_version">Version —</string>
-    <string name="k_maps_openfreemap_openstreetmap">Maps © OpenFreeMap · OpenStreetMap contributors</string>
+    <string name="k_maps_openfreemap_openstreetmap">Maps © OpenFreeMap © OpenStreetMap contributors</string>
     <string name="k_set_up">SET UP</string>
     <string name="k_asked_x">Asked %1$s</string>
     <string name="k_asked_for_x">Asked for %1$s</string>
@@ -612,4 +612,11 @@
     <string name="kr_screen_time_is_back">Screen time is back</string>
     <string name="kr_they_open_again_at_x_calls_still_work">They open again at %1$s. Calls still work.</string>
     <string name="kr_parent_opened_the_apps_again">Your parent opened the apps again. Your other rules still count.</string>
+    <!-- Words matched to the design's own: tiles, the app sheet, Me and Settings. -->
+    <string name="ks_all_used">All used</string>
+    <string name="ks_you_already_asked">You already asked</string>
+    <string name="ks_x_youll_hear">%1$s. You\'ll hear when they answer.</string>
+    <string name="ks_cancel_the_ask">Cancel the ask</string>
+    <string name="ks_not_your_calls">Not your calls</string>
+    <string name="ks_sharing_your_keys_again">Sharing your keys again</string>
 </resources>

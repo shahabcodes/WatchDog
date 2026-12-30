@@ -58,6 +58,7 @@ import com.shahaabapps.core.firebase.message.MessageRepository
 import com.shahaabapps.core.model.HomeMessageKind
 import com.shahaabapps.core.ui.components.OkDangerButton
 import com.shahaabapps.core.ui.components.OkSheet
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -161,8 +162,13 @@ fun MessageHomeTiles(modifier: Modifier = Modifier, viewModel: MessageHomeViewMo
             Sent.FAILED -> str(R.string.msg_failed)
             null -> return@LaunchedEffect
         }
-        Toast.makeText(context, note, Toast.LENGTH_LONG).show()
-        if (sent != Sent.FAILED) sheet = null
+        if (sent == Sent.FAILED) {
+            // The sheet stays open over the page, so this one is the phone's own note, drawn above it.
+            Toast.makeText(context, note, Toast.LENGTH_LONG).show()
+        } else {
+            sheet = null
+            OkToasts.show(note)
+        }
         viewModel.noteShown()
     }
 

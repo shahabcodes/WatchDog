@@ -95,7 +95,7 @@ internal fun KidMe(
             KidLabel(str(R.string.kz_what_they_can_see))
             Column {
                 SeeLine(OkIcons.Map, str(R.string.k_where_this_phone_is))
-                SeeLine(OkIcons.Clock, str(R.string.kz_which_apps_how_long))
+                SeeLine(OkIcons.Clock, str(R.string.kz_which_apps_how_long), hue = KidHues.Blue)
                 SeeLine(OkIcons.Screen, str(R.string.kz_your_screen_when_they_ask))
                 SeeLine(OkIcons.Eye, str(R.string.k_apps_with_screenshots))
                 SeeLine(OkIcons.Battery, str(R.string.kz_your_battery))
@@ -104,6 +104,7 @@ internal fun KidMe(
             Column {
                 SeeLine(OkIcons.Chat, str(R.string.kz_not_your_messages), seen = false)
                 SeeLine(OkIcons.Picture, str(R.string.kz_not_your_photos), seen = false)
+                SeeLine(OkIcons.Call, str(R.string.ks_not_your_calls), seen = false)
             }
             Text(str(R.string.kz_screenshot_shows), color = MUTED, fontSize = 15.sp, lineHeight = 20.sp)
         }
@@ -172,15 +173,15 @@ private fun MeCard(name: String, look: KidLook, colour: ChildColor, onPicture: (
     }
 }
 
-/** One thing a parent can see, or (greyed) cannot. */
+/** One thing a parent can see (its icon in [hue]), or (greyed) cannot. */
 @Composable
-private fun SeeLine(icon: ImageVector, text: String, seen: Boolean = true) {
+private fun SeeLine(icon: ImageVector, text: String, seen: Boolean = true, hue: KidHue = KidHues.Green) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = if (seen) kidColors.accent else MUTED, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = if (seen) hue.ink else MUTED, modifier = Modifier.size(22.dp))
         Text(text, color = if (seen) NAVY else MUTED, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
     }
 }

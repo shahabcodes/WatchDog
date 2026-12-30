@@ -43,6 +43,11 @@ class SupervisedByViewModel @Inject constructor(
     /** Null until known. An empty entry is an account with no email: its words are read when shown. */
     val emails: StateFlow<List<String>?> = _emails.asStateFlow()
 
+    private val _failed = MutableStateFlow(false)
+
+    /** The last look failed and nothing is saved from before: say so, don't keep "Checking…". */
+    val failed: StateFlow<Boolean> = _failed.asStateFlow()
+
     /** Re-reads the list (call when the linked parents change). */
     fun refresh() {
         viewModelScope.launch {
@@ -52,6 +57,7 @@ class SupervisedByViewModel @Inject constructor(
                 _emails.value = list
                 prefs.edit().putString(KEY, list.joinToString("\n") { it.ifBlank { NO_EMAIL } }).apply()
             }
+            _failed.value = r !is AppResult.Success
         }
     }
 
@@ -68,10 +74,12 @@ class SupervisedByViewModel @Inject constructor(
 fun SupervisedByCard(linkedParentIds: List<String>, viewModel: SupervisedByViewModel = hiltViewModel()) {
     LaunchedEffect(linkedParentIds) { viewModel.refresh() }
     val emails by viewModel.emails.collectAsStateWithLifecycle()
+    val failed by viewModel.failed.collectAsStateWithLifecycle()
     KidCard(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 14.dp), spacing = 2.dp) {
         KidLabel(str(R.string.kz_supervised_by))
         val list = emails
         when {
+            list == null && failed -> Text(str(R.string.kc5_couldnt_check_right_now), color = kidColors.muted, fontSize = 15.sp)
             list == null -> Text(str(R.string.k_checking), color = kidColors.muted, fontSize = 15.sp)
             list.isEmpty() -> Text(str(R.string.k_no_parent_is_linked), color = kidColors.muted, fontSize = 15.sp)
             else -> list.forEach {

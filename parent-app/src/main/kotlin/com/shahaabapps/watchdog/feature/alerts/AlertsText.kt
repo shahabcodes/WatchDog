@@ -164,6 +164,29 @@ internal fun answeredDetail(
     ).filter { it.isNotBlank() }.joinToString(" · ")
 }
 
+/**
+ * Under an answered ask in the Inbox, as the prototype says it: "You said yes, 15 min", "You said
+ * yes, until 9:00 PM" for a longer yes, "You said yes" for one with no end, "You said not now".
+ * Time a parent gave without being asked ([given]) says "Given". The [phone] it was on follows.
+ */
+internal fun youSaid(
+    approved: Boolean,
+    grantUntilMillis: Long,
+    respondedAtMillis: Long,
+    phone: String = "",
+    given: Boolean = false,
+): String {
+    val said = when {
+        given -> str(R.string.pb_given)
+        !approved -> str(R.string.qk_you_said_not_now)
+        grantUntilMillis <= 0 -> str(R.string.qk_you_said_yes)
+        isShortGrant(grantUntilMillis, respondedAtMillis) ->
+            str(R.string.qk_you_said_yes_x, AskText.duration(grantMinutes(grantUntilMillis, respondedAtMillis)))
+        else -> str(R.string.qk_you_said_yes_until_x, timeLabel(grantUntilMillis))
+    }
+    return listOf(said, phone).filter { it.isNotBlank() }.joinToString(" \u00b7 ")
+}
+
 /** Whole minutes from [fromMillis] to [untilMillis] (0 when the start is unknown). */
 private fun grantMinutes(untilMillis: Long, fromMillis: Long): Int =
     if (fromMillis <= 0) 0 else ((untilMillis - fromMillis + MINUTE_MS / 2) / MINUTE_MS).toInt()

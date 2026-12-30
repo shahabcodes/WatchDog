@@ -1,6 +1,8 @@
 package com.shahaabapps.watchdog.feature.auth
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,10 +21,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -37,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.ChildCharacter
+import com.shahaabapps.core.ui.components.SettleEasing
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.rise
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -52,18 +60,20 @@ private val WELCOME_OVERLAP = 26.dp
 @Composable
 internal fun WelcomeScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(AUTH_PAGE)) {
-        Box(Modifier.fillMaxWidth().height(maxHeight - WELCOME_SHEET).authSky(AppTheme.colors.dark)) {
-            // The parents at the back, the children in front, as in the prototype.
-            Figure(com.shahaabapps.core.ui.R.drawable.ok_grownup_dad, wide = 236.dp, across = (-88).dp, up = 118.dp)
-            Figure(com.shahaabapps.core.ui.R.drawable.ok_grownup_nadia, wide = 236.dp, across = 84.dp, up = 126.dp)
-            Figure(ChildCharacter.EMMA.picture, wide = 216.dp, across = (-82).dp, up = 8.dp)
-            Figure(ChildCharacter.LEO.picture, wide = 216.dp, across = 86.dp, up = 14.dp)
+        // The sky comes to its height from where the page before left it; the sheet's edge follows it.
+        val tall by rememberSky(maxHeight - WELCOME_SHEET)
+        Box(Modifier.fillMaxWidth().height(tall).authSky(AppTheme.colors.dark)) {
+            // The parents at the back, the children in front, as in the prototype. They step up one after another.
+            Figure(com.shahaabapps.core.ui.R.drawable.ok_grownup_dad, wide = 236.dp, across = (-88).dp, up = 118.dp, turn = 0)
+            Figure(com.shahaabapps.core.ui.R.drawable.ok_grownup_nadia, wide = 236.dp, across = 84.dp, up = 126.dp, turn = 1)
+            Figure(ChildCharacter.EMMA.picture, wide = 216.dp, across = (-82).dp, up = 8.dp, turn = 2)
+            Figure(ChildCharacter.LEO.picture, wide = 216.dp, across = 86.dp, up = 14.dp, turn = 3)
         }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .heightIn(min = WELCOME_SHEET + WELCOME_OVERLAP)
+                .heightIn(min = maxOf(WELCOME_SHEET, maxHeight - tall) + WELCOME_OVERLAP)
                 .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                 .background(AUTH_PAGE)
                 .navigationBarsPadding()
@@ -101,13 +111,31 @@ internal fun WelcomeScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
 
 /** One of the family standing on the sky: [across] from the middle, [up] from the sky's bottom edge. */
 @Composable
-private fun BoxScope.Figure(@DrawableRes picture: Int, wide: Dp, across: Dp, up: Dp) {
+private fun BoxScope.Figure(@DrawableRes picture: Int, wide: Dp, across: Dp, up: Dp, turn: Int) {
+    val still = rememberReducedMotion()
+    val seen = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (!still) seen.animateTo(1f, tween(FIGURE_MS, FIGURE_WAIT_MS + turn * FIGURE_STEP_MS, SettleEasing))
+    }
     Image(
         painter = painterResource(picture),
         contentDescription = null,
-        modifier = Modifier.align(Alignment.BottomCenter).offset(x = across, y = -up).size(wide),
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .offset(x = across, y = -up)
+            .size(wide)
+            .graphicsLayer {
+                alpha = seen.value.coerceIn(0f, 1f)
+                translationY = (1f - seen.value) * FIGURE_FROM.toPx()
+            },
     )
 }
+
+/** Each of the family comes up from this far below, one a little after the other, once the sky is on its way. */
+private val FIGURE_FROM = 46.dp
+private const val FIGURE_MS = 520
+private const val FIGURE_WAIT_MS = 260
+private const val FIGURE_STEP_MS = 70
 
 /** The name as it is drawn: small letters, tight, blue, with the last letter in amber. */
 @Composable

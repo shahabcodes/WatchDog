@@ -1,6 +1,10 @@
 package com.shahaabapps.watchdog.feature.overview
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.childCharacterOf
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
@@ -43,11 +48,11 @@ import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.alerts.AlertsViewModel
+import com.shahaabapps.watchdog.feature.alerts.timeLabel
 import com.shahaabapps.watchdog.feature.character.CharacterSheet
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
-import com.shahaabapps.watchdog.feature.geofence.MapPlacesAsk
 import com.shahaabapps.watchdog.feature.home.CloseAppsSheet
 import com.shahaabapps.watchdog.feature.home.DeviceLive
 import com.shahaabapps.watchdog.feature.home.HomeKid
@@ -69,6 +74,8 @@ import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupViewModel
 import com.shahaabapps.watchdog.feature.screenshot.ScreenshotSection
 import com.shahaabapps.watchdog.feature.screenshot.ScreenshotViewModel
 import com.shahaabapps.watchdog.feature.screenshot.SeeScreenWatch
+import com.shahaabapps.watchdog.feature.travel.TravelHistoryUiState
+import com.shahaabapps.watchdog.feature.travel.TravelHistoryViewModel
 import com.shahaabapps.watchdog.feature.usage.UsageViewModel
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
@@ -117,7 +124,16 @@ fun OverviewScreen(
     val ownAsks = pendingCounts[selectedId] ?: 0
     // This child's waiting asks, answered at the top of the sheet as Home answers them.
     val alertsVm: AlertsViewModel = hiltViewModel()
-    val waiting by alertsVm.pendingRequests.collectAsStateWithLifecycle()
+    val everyAsk by alertsVm.pendingRequests.collectAsStateWithLifecycle()
+    // With several devices the page is one device's: an ask made on another one waits on that device's page
+    // (and on Home and in the Inbox), as in the design.
+    val severalDevices = phonesOf(selectedId).size > 1
+    val waiting = remember(everyAsk, selectedId, severalDevices) {
+        everyAsk.filter { !severalDevices || it.childId.isBlank() || it.childId == selectedId }
+    }
+    // The day's stays, which "Today's places" draws too: how many there are, and since when the child is where they are.
+    val travelVm: TravelHistoryViewModel = hiltViewModel()
+    val still = rememberReducedMotion()
     val uninstallWanted by viewModel.uninstallProtectionWanted.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // Until this child's data arrives (seconds on a slow connection), the name from the
@@ -154,8 +170,10 @@ fun OverviewScreen(
     val usageVm: UsageViewModel = hiltViewModel()
     val apps by usageVm.uiState.collectAsStateWithLifecycle()
     val allowedUntil by usageVm.allowedUntil.collectAsStateWithLifecycle()
-    // What a switch did, with no list to show a snackbar over.
-    LaunchedEffect(usageVm) { usageVm.notices.collect { say(it.message) } }
+    // What a switch did ("YouTube is closed"), with its Undo when it has one, as on the Apps list.
+    LaunchedEffect(usageVm) {
+        usageVm.notices.collect { OkToasts.show(it.message, it.undo?.let { str(R.string.p_undo) }, it.undo) }
+    }
     val locksVm: ChildLocksViewModel = hiltViewModel()
     val ownRules by locksVm.locks.collectAsStateWithLifecycle()
     val quickVm: QuickSetupViewModel = hiltViewModel()
@@ -198,13 +216,14 @@ fun OverviewScreen(
                     near = nearLabel,
                 )
                 val others = childNames.filter { it.first != selectedId }
+                val day by travelVm.day.collectAsStateWithLifecycle()
                 Column {
                     ChildCover(
                         state = CoverState(
                             name = childName,
                             childKey = kidKeyOf(selectedId),
                             place = placeLine(where),
-                            status = coverStatus(state),
+                            status = coverStatus(state, sinceMillis(day).takeIf { childLocation != null }),
                             others = others.map { kidKeyOf(it.first) to it.second },
                             waitingAsks = ownAsks,
                             othersWaiting = otherAsks,
@@ -219,7 +238,7 @@ fun OverviewScreen(
                         childName = childName,
                         summary = summary,
                         grants = grants,
-                        placesCount = state.placesCount,
+                        placesToday = day.stops.size.takeIf { !day.loading },
                         bedtime = focus?.bedtime?.let { if (it.enabled) clock(it.startMinute) else str(R.string.p_off) },
                         weekMinutes = weekMinutes.takeIf { it.isNotEmpty() }?.sum(),
                         // Not before this device's day has been read: "0m" would not be true.
@@ -239,8 +258,14 @@ fun OverviewScreen(
                             ring = { showRingSheet = true },
                             give = { app, minutes ->
                                 summaryVm.give(app, minutes) { ok ->
-                                    val done = str(R.string.p_x_has_x_more_minutes_of_x, childName, minutes, app.label)
-                                    say(if (ok) done else str(R.string.p_that_didnt_go_through_try_again))
+                                    if (ok) {
+                                        // "15 more minutes of Roblox", with Undo: it takes the same minutes back off.
+                                        OkToasts.show(str(R.string.qk_kid_x_more_minutes_of_x, minutes, app.label), str(R.string.p_undo)) {
+                                            summaryVm.shorten(app, minutes) { taken -> say(putBack(taken != null && taken > 0)) }
+                                        }
+                                    } else {
+                                        say(str(R.string.p_that_didnt_go_through_try_again))
+                                    }
                                 }
                             },
                             closeApps = { showCloseSheet = true },
@@ -249,23 +274,25 @@ fun OverviewScreen(
                                 scope.launch { listState.scrollToKey("screen") }
                             },
                             openPhone = onOpenPhone,
-                            // The Map, on its list of saved places: where the Rules "Places" row leads too.
-                            openPlaces = {
-                                MapPlacesAsk.ask(selectedId)
-                                onOpenMap()
-                            },
+                            // The Map's replay of this child's day, as the design's "Places, 4 today" tile opens it.
+                            openPlaces = onReplayDay,
                             // Bedtime is a page of its own; the old sheet only opens for the walk-through's steps.
                             openBedtime = shellNav.openBedtime,
-                            openWeek = { scope.launch { listState.scrollToKey("week") } },
+                            // "This week" stays on the page: it glides down until "Last 7 days" is in the middle.
+                            openWeek = { scope.launch { listState.scrollToKey("week", centre = true, still = still) } },
                             shorten = { app ->
                                 summaryVm.shorten(app) { taken ->
-                                    say(
-                                        when {
-                                            taken == null -> str(R.string.p_that_didnt_go_through_try_again)
-                                            taken > 0 -> str(R.string.ph2_x_has_x_minutes_less_of_x, childName, taken, app.label)
-                                            else -> str(R.string.ph2_x_has_no_extra_time_of_x, childName, app.label)
-                                        },
-                                    )
+                                    when {
+                                        taken == null -> say(str(R.string.p_that_didnt_go_through_try_again))
+                                        // "15 minutes less of Roblox", with Undo: it gives the same minutes again.
+                                        taken > 0 -> {
+                                            val less = str(R.string.qk_kid_x_minutes_less_of_x, taken, app.label)
+                                            OkToasts.show(less, str(R.string.p_undo)) {
+                                                summaryVm.give(app, taken) { ok -> say(putBack(ok)) }
+                                            }
+                                        }
+                                        else -> say(str(R.string.ph2_x_has_no_extra_time_of_x, childName, app.label))
+                                    }
                                 }
                             },
                             openAtBedtime = {
@@ -353,7 +380,16 @@ fun OverviewScreen(
                 }
             }
             // Today's places: where the child has stayed today, with the way to replay the day on the Map.
-            if (!state.loading) item(key = "places") { TodayPlaces(kidKeyOf(selectedId), onReplayDay) }
+            if (!state.loading) {
+                item(key = "places") {
+                    val here by viewModel.childLocation.collectAsStateWithLifecycle()
+                    Column {
+                        TodayPlaces(kidKeyOf(selectedId), onReplayDay)
+                        // Where the child is, in numbers; a tap opens the Map on them.
+                        here?.let { PlaceCoordinates(it.latitude, it.longitude, onOpenMap, Modifier.padding(horizontal = SHEET_SIDE)) }
+                    }
+                }
+            }
             // Screenshots: the latest few in a strip.
             item(key = "screen") {
                 ScreenshotSection(onSeeAll = onOpenShots, modifier = Modifier.padding(horizontal = SHEET_SIDE))
@@ -490,21 +526,51 @@ fun OverviewScreen(
     }
 }
 
-/** The cover's last line: whether the phone is reachable, and its battery. */
-private fun coverStatus(state: OverviewUiState): String = when {
+/**
+ * The cover's last line. A phone that answers says since when the child has been where they are
+ * ("since 4:46 PM", [since]; the battery when that is not known); one that does not says so.
+ */
+private fun coverStatus(state: OverviewUiState, since: Long?): String = when {
     state.loading -> ""
+    state.online && since != null -> str(R.string.qk_kid_since_x, timeLabel(since))
     state.online -> str(R.string.pa_online_x, state.batteryPercent)
     state.lastSeenMillis > 0 -> str(R.string.p_offline_seen_x, relativeTime(state.lastSeenMillis))
     else -> str(R.string.p_offline)
 }
 
-/** Scrolls until the item with [key] is on screen. */
-private suspend fun LazyListState.scrollToKey(key: Any) {
-    for (index in 0 until layoutInfo.totalItemsCount) {
-        if (layoutInfo.visibleItemsInfo.any { it.key == key }) return
-        animateScrollToItem(index)
+/**
+ * When the child came to where they are now: the start of today's latest stay, while they are still
+ * at it (the day lists where they are now as its own stop once they have moved on). Null while the
+ * day is being read, on a day with no stay, and once they have left the last one.
+ */
+internal fun sinceMillis(day: TravelHistoryUiState): Long? =
+    day.stops.firstOrNull()?.takeIf { !day.loading && !it.current }?.stop?.arrivalMillis?.takeIf { it > 0L }
+
+/** What Undo says: "Put back", or that it did not go through. */
+private fun putBack(done: Boolean): String = str(if (done) R.string.pw_put_back else R.string.p_that_didnt_go_through_try_again)
+
+/**
+ * Scrolls until the item with [key] is on screen; with [centre], on until it stands in the middle
+ * of the page. It glides, a page at a time, unless motion is reduced ([still]).
+ */
+private suspend fun LazyListState.scrollToKey(key: Any, centre: Boolean = false, still: Boolean = false) {
+    var pages = 0
+    while (layoutInfo.visibleItemsInfo.none { it.key == key } && pages++ < MOST_PAGES) {
+        val page = (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset) * PAGE_PART
+        val moved = if (still) scrollBy(page) else animateScrollBy(page, tween(PAGE_MS, easing = LinearEasing))
+        if (moved == 0f) return
     }
+    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return
+    val to = if (centre) (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset - item.size) / 2 else 0
+    val by = (item.offset - to).toFloat()
+    if (still) scrollBy(by) else animateScrollBy(by, tween(SETTLE_MS))
 }
+
+/** How much of a page one glide covers, how long it and the last settling take, and how many pages at most. */
+private const val PAGE_PART = 0.8f
+private const val PAGE_MS = 160
+private const val SETTLE_MS = 320
+private const val MOST_PAGES = 12
 
 /** The room under a card of "Needs a look". */
 private val SECTION_GAP = 12.dp

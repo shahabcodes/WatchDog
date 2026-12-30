@@ -27,14 +27,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,12 +48,12 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,20 +61,26 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.firebase.auth.TotpEnrollment
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
-import com.shahaabapps.core.ui.components.OkField
 import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.RisingLetters
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.rise
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.auth.AuthButton
+import com.shahaabapps.watchdog.feature.auth.AuthNote
+import com.shahaabapps.watchdog.feature.auth.CodeTicket
 import com.shahaabapps.watchdog.feature.auth.FieldLabel
 import com.shahaabapps.watchdog.feature.auth.LhPasswordField
+import com.shahaabapps.watchdog.feature.auth.MarkMood
 import com.shahaabapps.watchdog.util.SecureScreen
 import com.shahaabapps.watchdog.util.copySensitive
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** How tall the sky is on each page, from the top of the screen. */
 private val SKY_OVERVIEW = 286.dp
@@ -106,7 +116,21 @@ fun MfaScreen(
     val codePage = remember { CodePageMemory() }
     val onCodePage = (state.step == MfaStep.ENROLL && typingCode) || (state.step == MfaStep.REAUTH_CODE && !state.useBackupCode)
     val codeTaken = state.error == null && (state.step == MfaStep.CODES || (state.step == MfaStep.OVERVIEW && state.info != null))
-    val farewell = codeFarewell(codePage, showing = onCodePage, accepted = codeTaken)
+    // What the code did, said over the tiles as they go in. The page remembers what it was asked for.
+    var asked by remember { mutableStateOf(state.intent) }
+    state.intent?.let { asked = it }
+    val did = when {
+        state.step == MfaStep.OVERVIEW -> R.string.qi_two_steps_are_off to R.string.qi_only_your_password_from_now_on
+        asked == MfaIntent.REGENERATE -> R.string.qi_here_are_new_codes to R.string.qi_the_old_ones_stopped_working
+        else -> R.string.qi_two_steps_are_on to R.string.qi_keep_the_backup_codes_on_the_next_page
+    }
+    val farewell = codeFarewell(
+        codePage,
+        showing = onCodePage,
+        accepted = codeTaken,
+        doneTitle = str(did.first),
+        doneLine = str(did.second),
+    )
     if (farewell != null) {
         CodeFarewellPage(farewell, codePage)
         return
@@ -145,10 +169,15 @@ fun MfaScreen(
 /** Off: "Add a second key". On: how many backup codes are left, new ones, and turning it off. */
 @Composable
 private fun OverviewPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit) {
+    // The second key: dragged up to its place, or sent there by the button. Both ask for the same thing.
+    val key = remember { SecondKey() }
+    val still = rememberReducedMotion()
+    val scope = rememberCoroutineScope()
     MfaStage(
         skyHeight = SKY_OVERVIEW,
         onBack = onBack,
-        sky = { if (state.enrolled) CodesRingArt(state.codeStatus?.remaining) else TwoKeysArt() },
+        over = if (state.enrolled) null else { { SecondKeyLayer(key) } },
+        sky = { if (state.enrolled) CodesRingArt(state.codeStatus?.remaining) else TwoKeysArt(key) },
     ) {
         StepTitle(str(if (state.enrolled) R.string.px_two_step_sign_in_is_on else R.string.px_add_a_second_key))
         Lead(str(if (state.enrolled) R.string.px_after_your_password_okiddo_asks else R.string.px_your_password_is_the_first))
@@ -159,7 +188,12 @@ private fun OverviewPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () 
             OkSoftButton(str(R.string.p_get_new_backup_codes), viewModel::startRegenerate)
             QuietButton(str(R.string.px_turn_it_off), viewModel::startDisable, danger = true)
         } else {
-            CupertinoPrimaryButton(text = str(R.string.px_turn_it_on), onClick = viewModel::startEnable)
+            SecondKeyRow(key, onPlaced = viewModel::startEnable)
+            CupertinoPrimaryButton(
+                text = str(R.string.px_turn_it_on),
+                onClick = { scope.launch { key.place(still, then = viewModel::startEnable) } },
+                enabled = !key.sent,
+            )
         }
     }
 }
@@ -191,13 +225,23 @@ private fun VerifyEmailPage(state: MfaUiState, viewModel: MfaViewModel, onBack: 
 /** The password again, before anything about two-step sign-in changes. */
 @Composable
 private fun PasswordPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit) {
-    // The mark does not look while a hidden password is typed, as on Sign in.
+    // The mark does not look while a hidden password is typed, peeks at a shown one, and shakes its head at a wrong one.
+    val mood = remember { MarkMood() }
     var hiding by remember { mutableStateOf(false) }
+    var peeking by remember { mutableStateOf(false) }
+    LaunchedEffect(hiding, peeking) {
+        when {
+            hiding -> mood.password(hidden = true)
+            peeking -> mood.password(hidden = false)
+            else -> mood.rest()
+        }
+    }
+    LaunchedEffect(state.error) { if (state.error != null) mood.shake() }
     MfaStage(
         skyHeight = SKY_PASSWORD,
         onBack = onBack,
-        typingSky = { TypingMarkArt(eyesClosed = hiding) },
-        sky = { MarkArt(eyesClosed = hiding) },
+        typingSky = { TypingMarkArt(eyesClosed = false, mood = mood) },
+        sky = { MarkArt(mood = mood) },
     ) {
         StepTitle(str(R.string.p_confirm_your_password))
         Lead(
@@ -216,13 +260,16 @@ private fun PasswordPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () 
                 onValueChange = viewModel::onPassword,
                 isError = state.error != null,
                 onHiding = { hiding = it },
+                onPeeking = { peeking = it },
             )
         }
         state.error?.let { ErrorText(it) }
-        CupertinoPrimaryButton(
+        // The button turns into a circle with a spinner while the password is checked, as on Sign in.
+        AuthButton(
             text = str(R.string.p_t_continue),
+            enabled = state.password.isNotEmpty(),
+            loading = state.busy,
             onClick = viewModel::submitReauth,
-            enabled = state.password.isNotEmpty() && !state.busy,
         )
     }
 }
@@ -260,15 +307,27 @@ private fun ReauthCodePage(state: MfaUiState, viewModel: MfaViewModel, onBack: (
 /** Lost the authenticator: one of the ten codes turns two-step sign-in off. */
 @Composable
 private fun BackupCodePage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit) {
-    MfaStage(skyHeight = SKY_PASSWORD, onBack = onBack, sky = { MarkArt() }) {
+    val mood = remember { MarkMood() }
+    val typed = state.backupCode.length
+    LaunchedEffect(typed) { if (typed > 0) mood.follow(typed * 2) else mood.rest() }
+    LaunchedEffect(state.error) { if (state.error != null) mood.shake() }
+    MfaStage(
+        skyHeight = SKY_PASSWORD,
+        onBack = onBack,
+        typingSky = { TypingMarkArt(eyesClosed = false, mood = mood) },
+        sky = { MarkArt(mood = mood) },
+    ) {
         StepTitle(str(R.string.px_type_one_of_your_ten_codes))
         Lead(str(R.string.px_each_code_works_once))
-        OkField(
-            str(R.string.p_backup_code), state.backupCode, viewModel::onBackupCode,
-            placeholder = "XXXXX-XXXXX", isError = state.error != null, keyboardType = KeyboardType.Ascii,
+        // The same ticket of ten places as on the sign-in page.
+        CodeTicket(
+            value = state.backupCode,
+            onValueChange = viewModel::onBackupCode,
+            isError = state.error != null,
+            label = str(R.string.p_backup_code),
         )
         state.error?.let { ErrorText(it) }
-        Lead(str(R.string.px_this_turns_two_step_sign_in_off))
+        AuthNote(OkIcons.Key, NOTE_AMBER, str(R.string.px_this_turns_two_step_sign_in_off))
         CupertinoPrimaryButton(
             text = str(R.string.px_turn_it_off),
             onClick = viewModel::submitReauthCode,
@@ -282,21 +341,31 @@ private fun BackupCodePage(state: MfaUiState, viewModel: MfaViewModel, onBack: (
 private fun ConnectPage(state: MfaUiState, onBack: () -> Unit, onAdded: () -> Unit) {
     val context = LocalContext.current
     var showKey by rememberSaveable { mutableStateOf(false) }
+    // The key was copied: its groups turn green one after another and the button says so for a moment.
+    var copies by remember { mutableIntStateOf(0) }
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copies) {
+        if (copies == 0) return@LaunchedEffect
+        copied = true
+        delay(COPIED_MS)
+        copied = false
+    }
     MfaStage(skyHeight = SKY_WIRE, onBack = onBack, sky = { MfaWire(0) }) {
         StepTitle(str(if (showKey) R.string.py_or_type_in_this_key else R.string.p_scan_this_code))
         Lead(str(if (showKey) R.string.py_in_your_authenticator_app_choose else R.string.py_use_google_authenticator_or_a))
         state.error?.let { ErrorText(it) }
         val enrollment = state.enrollment
         if (enrollment != null) {
-            ConnectCard(enrollment, showKey, onFlip = { showKey = !showKey })
+            ConnectCard(enrollment, showKey, copied, onFlip = { showKey = !showKey })
             Lead(str(R.string.py_is_that_app_on_this_phone), centered = true)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OkSoftButton(str(R.string.py_open_the_app), { openAuthenticator(context, enrollment.otpauthUrl) }, Modifier.weight(1f))
                 OkSoftButton(
-                    str(R.string.py_copy_the_key),
+                    str(if (copied) R.string.qi_copied else R.string.py_copy_the_key),
                     {
                         showKey = true
                         copySensitive(context, str(R.string.p_t_2fa_key), enrollment.sharedKey)
+                        copies++
                         OkToasts.show(str(R.string.py_key_copied))
                     },
                     Modifier.weight(1f),
@@ -306,6 +375,16 @@ private fun ConnectPage(state: MfaUiState, onBack: () -> Unit, onAdded: () -> Un
         }
     }
 }
+
+/** How long "Copied" stays, and how far apart the boxes turn green. */
+private const val COPIED_MS = 2400L
+private const val COPIED_STEP_MS = 60
+private const val COPIED_TURN_MS = 250
+private const val TICK_STEP_MS = 45
+private const val TICK_POP_MS = 350
+private val TICK_POP = CubicBezierEasing(0.3f, 2f, 0.45f, 1f)
+private val COPIED_GREEN = Color(0xFF19A373)
+private val NOTE_AMBER = Color(0xFFC77700)
 
 private const val FLIP_MS = 650
 private const val HALF_TURN = 180f
@@ -320,7 +399,7 @@ private val SHINE = Color(0xFF4FA6FF)
 
 /** The QR code on its white card; a tap turns the card over to the setup key, and back. */
 @Composable
-private fun ColumnScope.ConnectCard(enrollment: TotpEnrollment, showKey: Boolean, onFlip: () -> Unit) {
+private fun ColumnScope.ConnectCard(enrollment: TotpEnrollment, showKey: Boolean, copied: Boolean, onFlip: () -> Unit) {
     val said = str(if (showKey) R.string.py_setup_key_tap_to_see_the_qr_code else R.string.py_qr_code_tap_to_see_the_key)
     val still = rememberReducedMotion()
     val flip = tween<Float>(if (still) 0 else FLIP_MS, easing = FLIP_EASING)
@@ -345,9 +424,9 @@ private fun ColumnScope.ConnectCard(enrollment: TotpEnrollment, showKey: Boolean
     ) {
         if (back) {
             Text(str(R.string.py_setup_key), style = SMALL, color = AppTheme.colors.secondaryLabel)
-            enrollment.sharedKey.chunked(KEY_GROUP).chunked(2).forEach { pair ->
+            enrollment.sharedKey.chunked(KEY_GROUP).chunked(2).forEachIndexed { row, pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    pair.forEach { group -> KeyGroup(group) }
+                    pair.forEachIndexed { col, group -> KeyGroup(group, copied, place = row * 2 + col) }
                 }
             }
             Text(str(R.string.py_show_qr_code), style = SMALL, color = AppTheme.colors.accent)
@@ -379,20 +458,27 @@ private fun Modifier.qrShine(still: Boolean): Modifier {
 }
 
 private const val SHINE_ALPHA = 0.8f
+private const val COPIED_WASH = 0.16f
 private const val HALF = 0.5f
 
-/** Four letters of the setup key in their own box. */
+/** Four letters of the setup key in their own box. Once [copied] it turns green, each box a little after the one before. */
 @Composable
-private fun KeyGroup(text: String) {
+private fun KeyGroup(text: String, copied: Boolean, place: Int) {
     val shape = RoundedCornerShape(12.dp)
+    val still = rememberReducedMotion()
+    val green by animateFloatAsState(
+        if (copied) 1f else 0f,
+        tween(if (still) 0 else COPIED_TURN_MS, if (still || !copied) 0 else place * COPIED_STEP_MS),
+        label = "keyCopied",
+    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .width(76.dp)
             .height(32.dp)
             .clip(shape)
-            .background(AppTheme.colors.groupedBackground)
-            .border(1.5.dp, AppTheme.colors.strongLine, shape),
+            .background(lerp(AppTheme.colors.groupedBackground, COPIED_GREEN, green * COPIED_WASH))
+            .border(1.5.dp, lerp(AppTheme.colors.strongLine, COPIED_GREEN, green), shape),
     ) {
         Text(text, style = KEY_TEXT, color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
     }
@@ -412,22 +498,34 @@ private fun openAuthenticator(context: Context, otpauthUrl: String) {
 private fun CodesPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val allCodes = state.backupCodes.joinToString("\n")
+    // Copied: a tick pops on each box, one after another, and the button says so for a moment.
+    var copies by remember { mutableIntStateOf(0) }
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copies) {
+        if (copies == 0) return@LaunchedEffect
+        copied = true
+        delay(COPIED_MS)
+        copied = false
+    }
     MfaStage(skyHeight = SKY_WIRE, onBack = onBack, sky = { MfaWire(2) }) {
         StepTitle(str(R.string.p_save_your_backup_codes))
         Lead(str(R.string.px_each_one_signs_you_in_once))
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             state.backupCodes.chunked(2).forEachIndexed { row, pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                    pair.forEachIndexed { col, c -> BackupCodeChip(c, Modifier.weight(1f).fallIn(row * 2 + col)) }
+                    pair.forEachIndexed { col, c ->
+                        BackupCodeChip(c, Modifier.weight(1f).fallIn(row * 2 + col), copied, place = row * 2 + col)
+                    }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OkSoftButton(
-                str(R.string.p_copy_all),
+                str(if (copied) R.string.qi_copied else R.string.p_copy_all),
                 {
                     copySensitive(context, str(R.string.p_backup_codes), allCodes)
+                    copies++
                     OkToasts.show(str(R.string.p_backup_codes_copied))
                 },
                 Modifier.weight(1f),
@@ -502,10 +600,16 @@ private fun Modifier.fallIn(place: Int): Modifier {
     }
 }
 
-/** One backup code in its own box, so ten of them read as ten. */
+/** One backup code in its own box, so ten of them read as ten. Once [copied] a green tick pops on its corner. */
 @Composable
-private fun BackupCodeChip(code: String, modifier: Modifier = Modifier) {
+private fun BackupCodeChip(code: String, modifier: Modifier = Modifier, copied: Boolean = false, place: Int = 0) {
     val shape = RoundedCornerShape(12.dp)
+    val still = rememberReducedMotion()
+    val tick by animateFloatAsState(
+        if (copied) 1f else 0f,
+        if (still || !copied) tween(0) else tween(TICK_POP_MS, place * TICK_STEP_MS, TICK_POP),
+        label = "codeCopied",
+    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -520,6 +624,23 @@ private fun BackupCodeChip(code: String, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
         )
+        if (tick > 0f) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 8.dp)
+                    .size(18.dp)
+                    .graphicsLayer {
+                        scaleX = tick
+                        scaleY = tick
+                    }
+                    .clip(CircleShape)
+                    .background(COPIED_GREEN),
+            ) {
+                Icon(OkIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+            }
+        }
     }
 }
 

@@ -98,10 +98,18 @@ internal class ChildSummaryViewModel @Inject constructor(
     }.map<GrantsNow, GrantsNow?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), null)
 
-    /** Takes 15 minutes off the extra time [app] has running. [onDone] hears the minutes taken, or null when it failed. */
-    fun shorten(app: LimitedApp, onDone: (Int?) -> Unit) {
+    /**
+     * Takes [minutes] (15 unless said) off the extra time [app] has running. [onDone] hears the minutes
+     * taken, or null when it failed.
+     */
+    fun shorten(app: LimitedApp, minutes: Int? = null, onDone: (Int?) -> Unit) {
         viewModelScope.launch {
-            onDone((requestRepository.shorten(childId, app.packageName) as? AppResult.Success)?.data)
+            val done = if (minutes == null) {
+                requestRepository.shorten(childId, app.packageName)
+            } else {
+                requestRepository.shorten(childId, app.packageName, minutes)
+            }
+            onDone((done as? AppResult.Success)?.data)
         }
     }
 

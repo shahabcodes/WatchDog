@@ -82,10 +82,11 @@ internal const val SIGN_UP_STEPS = 3
 
 /**
  * The three steps on the sky: a white line that dips where the parent is, the
- * mark sitting on it there, and the steps' names under it.
+ * mark sitting on it there, and the steps' names under it. Once [lifting] (the account was made)
+ * the mark leaves the line and flies off.
  */
 @Composable
-internal fun StepWire(step: Int, modifier: Modifier = Modifier) {
+internal fun StepWire(step: Int, modifier: Modifier = Modifier, lifting: Boolean = false) {
     val names = listOf(str(R.string.p_email), str(R.string.p_password), str(R.string.px_step_agree))
     // The line and the mark keep their left-to-right order; the names follow the language.
     BoxWithConstraints(modifier.fillMaxWidth().height(150.dp)) {
@@ -126,6 +127,7 @@ internal fun StepWire(step: Int, modifier: Modifier = Modifier) {
             Box(Modifier.fillMaxSize()) {
                 // It sits a little bigger on the password step, as in the prototype.
                 val grow by animateFloatAsState(if (step == 1) PASSWORD_STEP_SCALE else 1f, label = "wireMarkScale")
+                val lift = liftOff(lifting)
                 BrandMark(
                     size = 112.dp,
                     modifier = Modifier
@@ -137,6 +139,7 @@ internal fun StepWire(step: Int, modifier: Modifier = Modifier) {
                             scaleX = grow
                             scaleY = grow
                             transformOrigin = TransformOrigin(MARK_ORIGIN_X, MARK_ORIGIN_Y)
+                            lifted(lift.value)
                         },
                 )
             }

@@ -64,16 +64,12 @@
     <string name="p_allow_this_install">السماح بهذا التثبيت؟</string>
     <string name="p_allow">سماح</string>
     <string name="p_allow_it_with_screenshots">السماح به مع لقطات شاشة؟</string>
-    <string name="p_how_should_it_be_allowed">كيف تريد السماح به؟</string>
-    <string name="p_allow_for_how_long">السماح لأي مدة؟</string>
     <string name="p_until_x">حتى %1$s</string>
     <string name="p_until_a_time">حتى وقت معيّن…</string>
-    <string name="p_tap_to_change_the_time">اضغط لتغيير الوقت</string>
     <string name="p_always">دائماً</string>
     <string name="p_opened_for_good_no_screenshots_any">مفتوح دائماً، بلا لقطات شاشة. تبقى الحدود والأوقات المحددة سارية.</string>
     <string name="p_with_screenshots">مع لقطات شاشة</string>
     <string name="p_opened_and_you_get_screenshots">مفتوح، وتصلك لقطات شاشة أثناء استخدامه.</string>
-    <string name="p_available_until">متاح حتى</string>
     <string name="p_set">تعيين</string>
     <string name="p_other_options">خيارات أخرى</string>
     <string name="p_hide_password">إخفاء كلمة المرور</string>
@@ -234,7 +230,6 @@
     <string name="p_nothing_yet">لا شيء بعد.</string>
     <string name="p_ring_a_device">رنين جهاز</string>
     <string name="p_which_device">أي جهاز؟</string>
-    <string name="p_it_rings_loudly_even_on_silent">يرن بصوت عالٍ حتى في الوضع الصامت. يوقفه الطفل بزر الصوت أو زر التشغيل.</string>
     <string name="p_add_a_message_if_you_like">أضف رسالة إن أحببت</string>
     <string name="p_or_write_your_own">أو اكتب رسالتك</string>
     <string name="p_ring_x">رنين %1$s</string>
@@ -427,7 +422,6 @@
     <string name="p_discard">تجاهل</string>
     <string name="p_keep_editing">متابعة التعديل</string>
     <string name="p_loading_the_focus_times">جارٍ تحميل أوقات التركيز…</string>
-    <string name="p_x_has_x_more_minutes_of_x" formatted="false" tools:ignore="StringFormatCount">icu:{1, plural, one{لدى {10} دقيقة واحدة إضافية على {12}} two{لدى {10} دقيقتين إضافية على {12}} few{لدى {10} {11} دقائق إضافية على {12}} many{لدى {10} {11} دقيقة إضافية على {12}} other{لدى {10} {11} دقيقة إضافية على {12}}}</string>
     <string name="p_loading_x_s_phone">جارٍ تحميل هاتف %1$s…</string>
     <string name="p_screenshots">لقطات الشاشة</string>
     <string name="p_x_s_apps_are_open_again">تطبيقات %1$s مفتوحة من جديد</string>
@@ -574,7 +568,6 @@
     <string name="p_enter_your_6_digit_code">أدخل الرمز من 6 أرقام</string>
     <string name="p_its_in_your_authenticator_app">تجده في تطبيق المصادقة.</string>
     <string name="p_password_changed">تغيّرت كلمة المرور</string>
-    <string name="p_use_your_new_password_next_time">استخدم كلمة مرورك الجديدة عند تسجيل الدخول في المرة القادمة، على أي هاتف.</string>
     <string name="p_your_current_password_is_incorrect">كلمة مرورك الحالية غير صحيحة.</string>
     <string name="p_couldnt_change_your_password">تعذّر تغيير كلمة مرورك</string>
     <string name="p_this_cant_be_undone">لا يمكن التراجع عن هذا</string>
@@ -866,7 +859,7 @@
     <string name="p_removal_waiting_for_approval_on_x">الإزالة في انتظار الموافقة على هاتف %1$s</string>
     <string name="p_enable_camera">تشغيل الكاميرا</string>
     <string name="p_youve_been_signed_out_sign_in">تم تسجيل خروجك. سجّل الدخول من جديد لإرسال تغييراتك.</string>
-    <string name="p_saved_will_reach_x_s_phone_when">تم الحفظ – يصل إلى هاتف %1$s عند عودة الاتصال</string>
+    <string name="p_saved_will_reach_x_s_phone_when">تم الحفظ. يصل إلى هاتف %1$s عند عودة الاتصال</string>
     <string name="p_syncing">جارٍ المزامنة…</string>
     <string name="p_waiting_to_sync">في انتظار المزامنة</string>
     <string name="p_synced">تمت المزامنة</string>
@@ -922,7 +915,6 @@
     <string name="p_approve_for_x">موافقة لـ %1$s</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_language_auto">تلقائي</string>
-    <string name="settings_language_note">«تلقائي» يتبع لغة الهاتف. يُفتح Okiddo من جديد عند تغييرها.</string>
     <string name="msg_here">أنا هنا</string>
     <string name="msg_on_my_way">أنا في الطريق</string>
     <string name="msg_call_me">هل تتصل بي؟</string>
@@ -987,7 +979,6 @@
     <string name="settings_weekend_fri_sat">الجمعة والسبت</string>
     <string name="settings_weekend_sat_sun">السبت والأحد</string>
     <string name="settings_weekend_auto_note">«تلقائي» يتبع منطقتك: %1$s.</string>
-    <string name="settings_weekend_note">أوقات المدرسة الجديدة تبدأ بالأيام الأخرى. الأيام التي اخترتها من قبل تبقى كما هي.</string>
     <string name="settings_fri_and_sat">الجمعة والسبت</string>
     <string name="settings_sat_and_sun">السبت والأحد</string>
     <string name="map_style">النمط</string>
@@ -1013,9 +1004,6 @@
     <string name="pa_the_phone">الهاتف</string>
     <string name="pa_x_requested">تم طلب %1$s</string>
     <string name="pa_x_s_rules">قواعد %1$s</string>
-    <string name="pa_daily_average_over_x_day">المعدل اليومي خلال %1$s يوم</string>
-    <string name="pa_daily_average_over_x_days" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{المعدل اليومي خلال يوم واحد} two{المعدل اليومي خلال يومين} few{المعدل اليومي خلال {10} أيام} many{المعدل اليومي خلال {10} يوماً} other{المعدل اليومي خلال {10} يوماً}}</string>
-    <string name="pa_x_total">الإجمالي %1$s</string>
     <string name="pa_x_min" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{دقيقة واحدة} two{دقيقتان} few{{10} دقائق} many{{10} دقيقة} other{{10} دقيقة}}</string>
     <string name="pa_t_1_hour">ساعة واحدة</string>
     <string name="pa_x_hours" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{ساعة واحدة} two{ساعتان} few{{10} ساعات} many{{10} ساعة} other{{10} ساعة}}</string>
@@ -1105,7 +1093,6 @@
     <string name="pb_approved_for_child_x">تمت الموافقة لـ %1$s</string>
     <string name="pb_approved_for_x_for_x">تمت الموافقة لـ %1$s لمدة %2$s</string>
     <string name="pb_approved_for_x_until_x">تمت الموافقة لـ %1$s حتى %2$s</string>
-    <string name="pb_told_x_not_now">تم إبلاغ %1$s: ليس الآن</string>
     <string name="pb_x_will_work_at_any_time">سيعمل %1$s في أي وقت. يبقى حده اليومي إن وُجد.</string>
     <string name="pb_x_can_then_be_installed">يمكن بعدها تثبيت %1$s من خارج متجر Play</string>
     <string name="pb_x_can_then_be_installed_on_x">يمكن بعدها تثبيت %1$s من خارج متجر Play على %2$s</string>
@@ -1650,7 +1637,7 @@
     <string name="py_code">الرمز</string>
     <string name="py_code_x_of_6_numbers">%1$s من 6 أرقام</string>
     <string name="py_copy_the_key">نسخ المفتاح</string>
-    <string name="py_for_the_google_play_version">لنسخة Google Play</string>
+    <string name="py_for_the_google_play_version">لنسخة Google Play. تُدار من Google Play</string>
     <string name="py_for_your_security_before_new_codes">لحمايتك، قبل الحصول على رموز احتياطية جديدة.</string>
     <string name="py_for_your_security_before_two_step_off">لحمايتك، قبل إيقاف التحقق بخطوتين.</string>
     <string name="py_for_your_security_before_two_step_on">لحمايتك، قبل تشغيل التحقق بخطوتين.</string>
@@ -1820,7 +1807,6 @@
     <string name="ph2_got_x_more_minutes_at_bedtime">حصل على %1$s دقيقة إضافية وقت النوم</string>
     <string name="ph2_minus_15_min">− 15 دقيقة</string>
     <string name="ph2_take_15_minutes_off_x">اخصم 15 دقيقة من %1$s</string>
-    <string name="ph2_x_has_x_minutes_less_of_x">نقص وقت %1$s على %3$s بمقدار %2$s دقيقة</string>
     <string name="ph2_x_has_no_extra_time_of_x">ليس لدى %1$s وقت إضافي على %2$s لخصمه</string>
     <string name="pf2_colour">اللون</string>
     <string name="pf2_colour_x">اللون %1$s</string>
@@ -1898,8 +1884,6 @@
     <string name="qb_drag_x_or_the_strip_to_go_back">اسحب %1$s أو الشريط للرجوع في الوقت</string>
     <string name="qa_x_is_asking">%1$s لديه طلب</string>
     <string name="qa_open_it">فتح</string>
-    <string name="qc_give_time_to_x">إضافة وقت لـ%1$s</string>
-    <string name="qc_close_apps_for_x">إغلاق تطبيقات %1$s</string>
     <string name="qc_open_apps_for_x">فتح تطبيقات %1$s</string>
     <string name="qc_see_the_screen_of_x">عرض شاشة %1$s</string>
     <string name="qd_stop_ringing">إيقاف الرنين</string>
@@ -1915,4 +1899,39 @@
     <string name="qh_welcome_back_x">أهلاً بعودتك يا %1$s</string>
     <string name="qh_your_family_is_right_here">عائلتك هنا بقربك.</string>
     <string name="qh_you_are_signed_out_this_phone_gets_no_alerts">تم تسجيل خروجك. لن تصل التنبيهات إلى هذا الهاتف حتى تسجّل الدخول.</string>
+    <string name="qk_set_auto_follows_the_phone">«تلقائي» يتبع الهاتف.</string>
+    <string name="qk_set_school_days_follow_it">أيام المدرسة تتبعها.</string>
+    <string name="qk_set_weekend_is_x">عطلة نهاية الأسبوع: %1$s</string>
+    <string name="qk_set_x_maps_credit">%1$s. الخرائط © OpenFreeMap © المساهمون في OpenStreetMap</string>
+    <string name="qk_kid_since_x">منذ %1$s</string>
+    <string name="qk_kid_x_today">%1$s اليوم</string>
+    <string name="qk_kid_x_more_minutes_of_x">%1$s دقيقة إضافية لتطبيق %2$s</string>
+    <string name="qk_kid_x_minutes_less_of_x">%1$s دقيقة أقل لتطبيق %2$s</string>
+    <string name="qk_kid_coordinates_x">الإحداثيات %1$s</string>
+    <string name="qk_kid_open_the_map">فتح الخريطة</string>
+    <string name="qj_give_x_minutes_to_x">منح %2$s %1$s دقيقة</string>
+    <string name="qj_close_all_apps_for_x">إغلاق كل تطبيقات %1$s</string>
+    <string name="qj_it_rings_loudly_until_x_answers">يرن بصوت عالٍ، حتى في الوضع الصامت، إلى أن يرد %1$s.</string>
+    <string name="qj_loud_even_on_silent_it_stops_when_x_answers">صوت عالٍ، حتى في الوضع الصامت. يتوقف عندما يرد %1$s.</string>
+    <string name="qi_sent_again">أُرسل مرة أخرى</string>
+    <string name="qi_two_steps_are_on">تم تفعيل الخطوتين</string>
+    <string name="qi_keep_the_backup_codes_on_the_next_page">احتفظ بالرموز الاحتياطية في الصفحة التالية.</string>
+    <string name="qi_here_are_new_codes">هذه رموز جديدة</string>
+    <string name="qi_the_old_ones_stopped_working">الرموز القديمة لم تعد تعمل.</string>
+    <string name="qi_two_steps_are_off">تم إيقاف الخطوتين</string>
+    <string name="qi_only_your_password_from_now_on">كلمة المرور فقط من الآن.</string>
+    <string name="qi_drag_it_up_to_its_place">اسحبه إلى مكانه في الأعلى</string>
+    <string name="qi_or_press_the_button">أو اضغط الزر</string>
+    <string name="qi_copied">تم النسخ</string>
+    <string name="qk_you_said_yes">وافقتَ</string>
+    <string name="qk_you_said_yes_x">وافقتَ، %1$s</string>
+    <string name="qk_you_said_yes_until_x">وافقتَ، حتى %1$s</string>
+    <string name="qk_you_said_not_now">اخترتَ: ليس الآن</string>
+    <string name="qk_minutes">دقائق</string>
+    <string name="qk_slide_to_change">اسحب للتغيير</string>
+    <string name="qk_minutes_to_give">الدقائق الممنوحة</string>
+    <string name="qk_midnight">منتصف الليل</string>
+    <string name="qk_give_until_midnight">امنح حتى منتصف الليل</string>
+    <string name="qk_give_until_x">امنح حتى %1$s</string>
+    <string name="qk_one_every_minute_while_its_open">لقطة كل دقيقة ما دام مفتوحاً</string>
 </resources>

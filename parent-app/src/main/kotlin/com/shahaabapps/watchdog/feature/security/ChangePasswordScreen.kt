@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,6 +37,7 @@ import com.shahaabapps.core.firebase.auth.PasswordRule
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.OkField
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -80,6 +82,14 @@ fun ChangePasswordScreen(
         return
     }
 
+    // Changed: the page goes back to Settings, which says "Password changed" in its note bar.
+    val changed = state.step == ChangePasswordStep.DONE
+    LaunchedEffect(changed) {
+        if (changed) {
+            OkToasts.show(str(R.string.p_password_changed))
+            onBack()
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -89,9 +99,7 @@ fun ChangePasswordScreen(
         // The button stays at the foot of the page, under whatever the fields need.
         PinnedPage(
             bottom = {
-                if (state.step == ChangePasswordStep.DONE) {
-                    CupertinoPrimaryButton(text = str(R.string.p_done), onClick = onBack)
-                } else {
+                if (!changed) {
                     CupertinoPrimaryButton(
                         text = if (state.busy) str(R.string.p_changing) else str(R.string.p_change_password),
                         onClick = viewModel::submit,
@@ -100,10 +108,7 @@ fun ChangePasswordScreen(
                 }
             },
         ) {
-            if (state.step == ChangePasswordStep.DONE) {
-                Text(str(R.string.p_password_changed), style = OkType.sheetTitle, color = MaterialTheme.colorScheme.onBackground)
-                Text(str(R.string.p_use_your_new_password_next_time), style = OkType.body, color = AppTheme.colors.secondaryLabel)
-            } else {
+            if (!changed) {
                 OkField(str(R.string.p_current_password), state.current, viewModel::onCurrent, password = true)
                 BrandBox()
                 OkField(

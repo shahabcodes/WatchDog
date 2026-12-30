@@ -42,7 +42,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -61,9 +64,11 @@ import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.geofence.MapPlacesAsk
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
@@ -155,13 +160,15 @@ private fun WhoChips(children: List<ChildChoice>, chosenKey: String, onChoose: (
     ) {
         children.forEach { child ->
             val on = child.key == chosenKey
+            // The chosen pill is filled with that child's own colour, at its strongest: white words read on it.
+            val fill = childColorOf(child.key).ink(dark = false)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .height(48.dp)
                     .clip(CircleShape)
-                    .background(if (on) AppTheme.colors.primary else AppTheme.colors.card)
+                    .background(if (on) fill else AppTheme.colors.card)
                     .then(if (on) Modifier else Modifier.border(1.5.dp, AppTheme.colors.strongLine, CircleShape))
                     .selectable(selected = on, role = Role.Tab) { onChoose(child.key) }
                     .padding(start = 5.dp, end = 16.dp),
@@ -170,7 +177,7 @@ private fun WhoChips(children: List<ChildChoice>, chosenKey: String, onChoose: (
                 Text(
                     child.name,
                     style = OkType.label.copy(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
-                    color = if (on) AppTheme.colors.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    color = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -231,7 +238,7 @@ private fun NowTile(tile: FindNow, modifier: Modifier, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 13.dp),
     ) {
-        Icon(tile.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(32.dp))
+        Icon(tile.icon, contentDescription = null, tint = colorOf(tile.icon).ink(AppTheme.colors.dark), modifier = Modifier.size(32.dp))
         Text(
             tile.title,
             style = OkType.label.copy(fontSize = 16.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
@@ -239,6 +246,15 @@ private fun NowTile(tile: FindNow, modifier: Modifier, onClick: () -> Unit) {
             modifier = Modifier.padding(top = 10.dp),
         )
     }
+}
+
+/** The colour a picture is drawn in, by what it shows: the screen green, night violet, a bell or a place coral, the rest blue. */
+private fun colorOf(icon: ImageVector): ChildColor = when (icon) {
+    OkIcons.Camera -> ChildColor.GREEN
+    OkIcons.Moon, OkIcons.Popup -> ChildColor.VIOLET
+    OkIcons.Sun, OkIcons.Tour, OkIcons.Stars -> ChildColor.YELLOW
+    OkIcons.Bell, OkIcons.Siren, OkIcons.Pin -> ChildColor.CORAL
+    else -> ChildColor.BLUE
 }
 
 @Composable
@@ -254,13 +270,17 @@ private fun Heading(text: String) {
 @Composable
 private fun FindField(value: String, onSearch: () -> Unit, onChange: (String) -> Unit) {
     val label = str(R.string.find_anything)
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(18.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(shape)
             .background(AppTheme.colors.card)
+            // A blue edge while it is being typed in.
+            .then(if (focused) Modifier.border(2.dp, AppTheme.colors.primary, shape) else Modifier)
             .padding(horizontal = 16.dp),
     ) {
         Icon(OkIcons.Search, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(22.dp))
@@ -276,7 +296,7 @@ private fun FindField(value: String, onSearch: () -> Unit, onChange: (String) ->
                 cursorBrush = SolidColor(AppTheme.colors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.semantics { contentDescription = label },
             )
         }
     }
@@ -287,11 +307,13 @@ private fun FoundCard(items: List<FindItem>, onOpen: (FindItem) -> Unit) {
     Column(Modifier.fillMaxWidth().clip(LIST_SHAPE).background(AppTheme.colors.card)) {
         items.forEachIndexed { i, item ->
             FoundRow(item.title, item.detail, last = i == items.lastIndex, onClick = { onOpen(item) }) {
+                val color = colorOf(item.icon)
+                val dark = AppTheme.colors.dark
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(AppTheme.colors.accent.copy(alpha = 0.12f)),
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(color.from(dark)),
                 ) {
-                    Icon(item.icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(24.dp))
+                    Icon(item.icon, contentDescription = null, tint = color.ink(dark), modifier = Modifier.size(24.dp))
                 }
             }
         }

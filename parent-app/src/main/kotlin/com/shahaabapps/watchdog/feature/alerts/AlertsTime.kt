@@ -33,6 +33,14 @@ private val dateFmt: DateTimeFormatter
 internal fun clockLabel(minuteOfDay: Int): String =
     LocalTime.of(minuteOfDay / MINUTES_PER_HOUR, minuteOfDay % MINUTES_PER_HOUR).format(clockFmt)
 
+/** A clock time as a chip says it: "7 PM" on the hour, "6:30 PM" otherwise. */
+internal fun shortClockLabel(minuteOfDay: Int): String {
+    val time = LocalTime.of(minuteOfDay / MINUTES_PER_HOUR % HOURS_PER_DAY, minuteOfDay % MINUTES_PER_HOUR)
+    return time.format(DateTimeFormatter.ofPattern(if (time.minute == 0) "h a" else "h:mm a", AppText.locale()))
+}
+
+private const val HOURS_PER_DAY = 24
+
 /** The next time today/tomorrow matching [minuteOfDay], as wall-clock millis. */
 internal fun minuteOfDayToFutureMillis(
     minuteOfDay: Int,

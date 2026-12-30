@@ -1,7 +1,9 @@
 package com.shahaabapps.core.ui.components
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,6 +52,7 @@ fun CupertinoSegmentedControl(
     val dark = AppTheme.colors.dark
     val track = RoundedCornerShape(18.dp)
     val thumb = RoundedCornerShape(14.dp)
+    val still = rememberReducedMotion()
 
     Box(
         modifier = modifier
@@ -61,7 +64,7 @@ fun CupertinoSegmentedControl(
             val segWidth = maxWidth / count
             val thumbOffset by animateDpAsState(
                 targetValue = segWidth * selectedIndex,
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = 520f),
+                animationSpec = if (still) snap() else tween(THUMB_MS, easing = THUMB_EASING),
                 label = "segThumb",
             )
 
@@ -106,3 +109,7 @@ fun CupertinoSegmentedControl(
         }
     }
 }
+
+/** The thumb slides to the chosen name in 260 ms and lands a little past it, as the design's does. */
+private const val THUMB_MS = 260
+private val THUMB_EASING = CubicBezierEasing(0.3f, 1.2f, 0.4f, 1f)

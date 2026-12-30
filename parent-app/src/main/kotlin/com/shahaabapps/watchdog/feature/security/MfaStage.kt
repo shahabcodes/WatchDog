@@ -1,15 +1,19 @@
 package com.shahaabapps.watchdog.feature.security
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -40,6 +44,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +62,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -72,8 +81,10 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.BrandMark
 import com.shahaabapps.watchdog.feature.auth.Envelope
+import com.shahaabapps.watchdog.feature.auth.MarkMood
 import com.shahaabapps.watchdog.feature.auth.TypingMark
 import com.shahaabapps.watchdog.feature.auth.authSky
+import kotlinx.coroutines.launch
 
 // The two-step pages in Settings: the blue sky with its picture, and the sheet that rides up over its bottom edge.
 
@@ -88,7 +99,7 @@ private val SHEET = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
 /**
  * One two-step page: [sky] is the picture on the blue, [sheet] the words and buttons under it.
  * The sky folds away while the keyboard is up, so the field and its button stay in view; [typingSky]
- * is what stays on the strip that is left.
+ * is what stays on the strip that is left, and [over] is drawn over the whole page.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -97,6 +108,7 @@ internal fun MfaStage(
     onBack: () -> Unit,
     centered: Boolean = false,
     typingSky: (@Composable BoxScope.() -> Unit)? = null,
+    over: (@Composable BoxScope.() -> Unit)? = null,
     sky: @Composable BoxScope.() -> Unit,
     sheet: @Composable ColumnScope.() -> Unit,
 ) {
@@ -125,24 +137,34 @@ internal fun MfaStage(
                 content = sheet,
             )
         }
+        over?.invoke(this)
     }
 }
 
 /** The mark alone on the sky, clear of the sheet's top edge. Its eyes shut while a hidden password is typed. */
 @Composable
-internal fun BoxScope.MarkArt(eyesClosed: Boolean = false) {
-    BrandMark(size = 112.dp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp), eyesClosed = eyesClosed)
+internal fun BoxScope.MarkArt(eyesClosed: Boolean = false, mood: MarkMood? = null) {
+    BrandMark(
+        size = 112.dp,
+        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp),
+        eyesClosed = eyesClosed,
+        mood = mood,
+    )
 }
 
 /** The same mark, small, for the strip of sky left while the keyboard is up. */
 @Composable
-internal fun BoxScope.TypingMarkArt(eyesClosed: Boolean) {
-    TypingMark(eyesClosed = eyesClosed, sheetOverlap = SHEET_OVERLAP)
+internal fun BoxScope.TypingMarkArt(eyesClosed: Boolean, mood: MarkMood? = null) {
+    TypingMark(eyesClosed = eyesClosed, sheetOverlap = SHEET_OVERLAP, mood = mood)
 }
 
-/** "Password" and "Code": the first key in its place, the second place still empty, and the mark between them. */
+/**
+ * "Password" and "Code": the first key in its place, the second place still empty, and the mark between
+ * them. With [key] the empty place says where it is, lights up as the key comes near and takes it.
+ */
 @Composable
-internal fun BoxScope.TwoKeysArt() {
+internal fun BoxScope.TwoKeysArt(key: SecondKey? = null) {
+    val reach = with(LocalDensity.current) { SLOT_NEAR.toPx() }
     // The picture keeps its left-to-right order in every language.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
@@ -152,14 +174,21 @@ internal fun BoxScope.TwoKeysArt() {
         ) {
             KeySlot(OkIcons.Lock, str(R.string.p_password), filled = true)
             BrandMark(size = 96.dp, modifier = Modifier.offset(y = 10.dp))
-            KeySlot(OkIcons.Key, str(R.string.py_code), filled = false)
+            KeySlot(
+                OkIcons.Key,
+                str(R.string.py_code),
+                filled = key?.placed == true,
+                hot = key != null && key.held && key.near(reach),
+                modifier = Modifier.onGloballyPositioned { key?.slot = it.centreInWindow() },
+            )
         }
     }
 }
 
 /** A place for a key: a dashed square. The one that has its key is brighter. */
 @Composable
-private fun KeySlot(icon: ImageVector, label: String, filled: Boolean) {
+private fun KeySlot(icon: ImageVector, label: String, filled: Boolean, modifier: Modifier = Modifier, hot: Boolean = false) {
+    val lit by animateFloatAsState(if (hot) 1f else 0f, label = "slotHot")
     // The place still waiting for its key breathes, to say "this one is next".
     val breath = if (!filled && !rememberReducedMotion()) {
         rememberInfiniteTransition(label = "slot").animateFloat(
@@ -174,15 +203,17 @@ private fun KeySlot(icon: ImageVector, label: String, filled: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier
+            modifier = modifier
                 .size(84.dp)
                 .graphicsLayer {
-                    scaleX = breath?.value ?: 1f
-                    scaleY = breath?.value ?: 1f
+                    val size = (breath?.value ?: 1f) + (SLOT_HOT_SCALE - 1f) * lit
+                    scaleX = size
+                    scaleY = size
                 }
                 .drawBehind {
                     val corner = CornerRadius(24.dp.toPx())
                     if (filled) drawRoundRect(Color.White.copy(alpha = SLOT_FILL), cornerRadius = corner)
+                    if (lit > 0f) drawRoundRect(Color.White.copy(alpha = lit), cornerRadius = corner)
                     drawRoundRect(
                         Color.White.copy(alpha = SLOT_EDGE),
                         cornerRadius = corner,
@@ -205,6 +236,10 @@ private const val SLOT_PULSE_MS = 1000
 private const val SLOT_FILL = 0.18f
 private const val SLOT_EDGE = 0.95f
 private const val SLOT_EMPTY = 0.55f
+
+/** The empty place as the key comes within reach: white, and this much bigger. */
+private const val SLOT_HOT_SCALE = 1.18f
+private val SLOT_NEAR = 74.dp
 
 /** An envelope with an amber seal, for "Verify your email first": it flies in and its flap closes. */
 @Composable
@@ -229,7 +264,22 @@ private const val SPENT_SCALE = 0.74f
  */
 @Composable
 internal fun BoxScope.CodesRingArt(remaining: Int?) {
-    Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp).size(RING_BOX), contentAlignment = Alignment.Center) {
+    val still = rememberReducedMotion()
+    // A tap gives the ring a push: it spins on and slows down.
+    val push = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = 34.dp)
+            .size(RING_BOX)
+            .pointerInput(still) {
+                detectTapGestures {
+                    if (!still) scope.launch { push.animateTo(push.value + PUSH_TURN, tween(PUSH_MS, easing = LinearOutSlowInEasing)) }
+                }
+            },
+    ) {
         // The ring of codes turns slowly around the mark.
         val turn = if (rememberReducedMotion()) {
             null
@@ -242,7 +292,7 @@ internal fun BoxScope.CodesRingArt(remaining: Int?) {
             )
         }
         if (remaining != null) {
-            Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = turn?.value ?: 0f }) {
+            Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = (turn?.value ?: 0f) + push.value }) {
                 val reach = RING_REACH.toPx()
                 repeat(CODES_IN_A_SET) { i ->
                     val on = i < remaining
@@ -260,6 +310,8 @@ internal fun BoxScope.CodesRingArt(remaining: Int?) {
             }
         }
         BrandMark(size = 72.dp)
+        // No codes left: the tick gives way to a red "!".
+        val none = remaining == 0
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -270,13 +322,22 @@ internal fun BoxScope.CodesRingArt(remaining: Int?) {
                 .background(Color.White)
                 .padding(2.dp)
                 .clip(CircleShape)
-                .background(GOOD),
+                .background(if (none) NONE_LEFT else GOOD),
         ) {
-            Icon(OkIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+            if (none) {
+                Text("!", color = Color.White, fontSize = 15.sp, lineHeight = 15.sp, fontWeight = FontWeight.ExtraBold)
+            } else {
+                Icon(OkIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+            }
         }
     }
 }
 
+private val NONE_LEFT = Color(0xFFE0463A)
+
+/** A push turns the ring this much further, slowing all the way. */
+private const val PUSH_TURN = 211f
+private const val PUSH_MS = 2000
 private val RING_BOX = 212.dp
 private val RING_REACH = 86.dp
 private val MARK_WIDE = 14.dp

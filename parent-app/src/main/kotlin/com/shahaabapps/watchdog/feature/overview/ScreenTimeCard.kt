@@ -18,7 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -27,12 +30,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.shortDuration
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppFonts
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
+import java.time.format.TextStyle as DayLetter
 
 /** Screen-time card: big number, vs-yesterday delta, 7-day sparkline, stacked bar, app rows. */
 @Composable
@@ -148,102 +154,98 @@ private val USAGE_PALETTE = listOf(
 
 internal fun formatDuration(minutes: Int): String = shortDuration(minutes)
 
-private val WEEK_LETTERS = listOf("M", "T", "W", "T", "F", "S", "S")
-
 /** Average minutes a day over every day shown (days without use count as 0). */
 internal fun weeklyAverage(days: List<DayUsage>): Int =
     if (days.isEmpty()) 0 else days.sumOf { it.minutes } / days.size
 
-/** The tallest bar in the This week chart; the value label sits in a band above it. */
+/** The tallest bar of "Last 7 days", the room the letters under the bars take, and the whole chart's height. */
 private val WEEK_BAR_MAX = 96.dp
-private val WEEK_VALUE_BAND = 26.dp
+private val WEEK_LETTER_ROOM = 26.dp
+private val WEEK_HEIGHT = 134.dp
 
+/** The room at the end of the chart, where the average is written on its line. */
+private val WEEK_END_ROOM = 44.dp
+private val WEEK_BAR_LEAST = 4.dp
+private val WEEK_TODAY = Color(0xFF2F7BFF)
+private val WEEK_TEXT = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal)
+
+/** A chart with no day over an hour is still drawn against an hour, so a few minutes do not fill it. */
+private const val WEEK_LEAST_TOP = 60
+private const val DASH_ON = 6f
+private const val DASH_OFF = 5f
+
+/**
+ * "Last 7 days" as the design draws it, straight on the sheet: seven bars with the day's letter
+ * under each, today's in blue, and a dashed line across at the daily average with the average
+ * written at its end.
+ */
 @Composable
 internal fun WeeklyTrendChart(days: List<DayUsage>) {
-    val max = (days.maxOfOrNull { it.minutes } ?: 0).coerceAtLeast(1)
-    val total = days.sumOf { it.minutes }
-    // Over every day shown: dividing by the days with data made 2 days of use
-    // read as a 16-hour daily average under a 7-day chart.
+    val top = maxOf(days.maxOfOrNull { it.minutes } ?: 0, WEEK_LEAST_TOP)
     val average = weeklyAverage(days)
-    val restBar = restBarColor()
-
-    CupertinoCard {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        str(if (days.size == 1) R.string.pa_daily_average_over_x_day else R.string.pa_daily_average_over_x_days, days.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AppTheme.colors.secondaryLabel,
-                    )
-                    Text(
-                        formatDuration(average),
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
-                Text(
-                    str(R.string.pa_x_total, formatDuration(total)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppTheme.colors.secondaryLabel,
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                // Bars and their values share one fixed-height area, so a value
-                // label can't push its day letter down (the tallest days lost theirs).
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(WEEK_BAR_MAX + WEEK_VALUE_BAND),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    days.forEach { day ->
-                        WeekBar(day, max, if (day.isToday) AppTheme.colors.accent else restBar, Modifier.weight(1f))
-                    }
-                }
-                // Day letters in their own row, on one baseline.
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    days.forEach { day ->
-                        Text(
-                            WEEK_LETTERS[day.date.dayOfWeek.value - 1],
-                            fontSize = 11.sp,
-                            fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
-                            color = if (day.isToday) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
+    val line = AppTheme.colors.strongLine
+    val up = WEEK_LETTER_ROOM + WEEK_BAR_MAX * (average.toFloat() / top).coerceIn(0f, 1f)
+    Box(Modifier.fillMaxWidth().height(WEEK_HEIGHT)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(end = WEEK_END_ROOM),
+        ) {
+            days.forEach { day -> WeekBar(day, top, if (day.isToday) WEEK_TODAY else line, Modifier.weight(1f)) }
         }
+        // The average: a dashed line over the bars, its number on the sheet's own colour at the end.
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(bottom = up)
+                .height(2.dp)
+                .drawBehind {
+                    drawLine(
+                        line,
+                        Offset(0f, size.height / 2f),
+                        Offset(size.width, size.height / 2f),
+                        strokeWidth = size.height,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH_ON.dp.toPx(), DASH_OFF.dp.toPx())),
+                    )
+                },
+        )
+        Text(
+            formatDuration(average),
+            style = WEEK_TEXT.copy(fontWeight = FontWeight.SemiBold),
+            color = AppTheme.colors.secondaryLabel,
+            maxLines = 1,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = up - 8.dp)
+                .background(AppTheme.colors.card)
+                .padding(start = 6.dp),
+        )
     }
 }
 
+/** One day: its bar standing on the letter of the day. */
 @Composable
-private fun WeekBar(day: DayUsage, max: Int, color: Color, modifier: Modifier = Modifier) {
+private fun WeekBar(day: DayUsage, top: Int, color: Color, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxHeight(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom,
     ) {
-        if (day.minutes > 0) {
-            Text(
-                formatDuration(day.minutes),
-                fontSize = 9.sp,
-                lineHeight = 10.sp,
-                color = AppTheme.colors.secondaryLabel,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(WEEK_BAR_MAX * (day.minutes.toFloat() / max).coerceIn(0.03f, 1f))
-                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
+                .height(maxOf(WEEK_BAR_LEAST, WEEK_BAR_MAX * (day.minutes.toFloat() / top).coerceIn(0f, 1f)))
+                .clip(RoundedCornerShape(8.dp))
                 .background(color),
+        )
+        Text(
+            day.date.dayOfWeek.getDisplayName(DayLetter.NARROW, AppText.locale()),
+            style = if (day.isToday) WEEK_TEXT.copy(fontWeight = FontWeight.SemiBold) else WEEK_TEXT,
+            color = if (day.isToday) MaterialTheme.colorScheme.onSurface else AppTheme.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.height(WEEK_LETTER_ROOM).padding(top = 6.dp),
         )
     }
 }

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.theme.AppTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -74,7 +75,8 @@ private const val SHOWN_WITH_ACTION_MS = 10_000L
 private val POP_FROM = 20.dp
 private val POP_EASING = CubicBezierEasing(0.3f, 1.4f, 0.4f, 1f)
 private val TOAST_GROUND = Color(0xFF14213D)
-private val TOAST_ACTION = Color(0xFFFFC23D)
+private val TOAST_GROUND_DARK = Color(0xFF2F56B8)
+private val TOAST_ACTION = Color(0xFFFFC95E)
 
 /** Shows the current note: a dark bar that rises a little and fades in, then leaves by itself. */
 @Composable
@@ -113,7 +115,8 @@ fun OkToastHost(modifier: Modifier = Modifier, start: Dp = 18.dp, end: Dp = 18.d
             }
             .shadow(10.dp, RoundedCornerShape(20.dp))
             .clip(RoundedCornerShape(20.dp))
-            .background(TOAST_GROUND)
+            // On a dark page the note is lighter than the page, so it still stands off it.
+            .background(if (AppTheme.colors.dark) TOAST_GROUND_DARK else TOAST_GROUND)
             .heightIn(min = minHeight)
             .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
@@ -121,16 +124,16 @@ fun OkToastHost(modifier: Modifier = Modifier, start: Dp = 18.dp, end: Dp = 18.d
         Text(
             note.text,
             color = Color.White,
-            fontSize = 15.5.sp,
+            fontSize = 16.sp,
             lineHeight = 21.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f).padding(vertical = 6.dp),
         )
         if (note.action != null) {
             Text(
                 note.action,
                 color = TOAST_ACTION,
-                fontSize = 15.5.sp,
+                fontSize = 16.5.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(15.dp))

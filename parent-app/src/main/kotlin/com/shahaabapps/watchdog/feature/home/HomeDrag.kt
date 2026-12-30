@@ -1,66 +1,64 @@
 package com.shahaabapps.watchdog.feature.home
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.components.SettleEasing
 import com.shahaabapps.core.ui.components.rememberReducedMotion
-import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.watchdog.R
+import kotlin.math.exp
 import kotlin.math.hypot
-import kotlin.math.roundToInt
+import kotlin.math.pow
 
-// Home's quick actions can be picked up: press and hold one, carry it to a child's card and let go.
-// Letting go there opens the same sheet a tap opens, already on that child. A tap is still a tap.
+// Home's quick actions can be picked up: press one and it lifts off its tile; carry it to a child's
+// card (or their face on the map) and let go, and it is done for that child. A tap is still a tap.
 
 /** One of Home's quick actions: the sheet it opens, its name and how it is drawn. */
 internal class QuickAction(
@@ -72,11 +70,11 @@ internal class QuickAction(
     val opens: Boolean = false,
 )
 
-/** What letting go will do, said over the held action: "Give time to Leo", "Ring Leo". */
+/** What letting go will do, said over the held action: "Give 15 minutes to Leo", "Ring Leo". */
 internal fun dropLabel(action: QuickAction, name: String): String = when (action.sheet) {
-    HomeSheet.GIVE -> str(R.string.qc_give_time_to_x, name)
+    HomeSheet.GIVE -> str(R.string.qj_give_x_minutes_to_x, DROP_MINUTES, name)
     HomeSheet.RING -> str(R.string.p_ring_x, name)
-    HomeSheet.CLOSE -> str(if (action.opens) R.string.qc_open_apps_for_x else R.string.qc_close_apps_for_x, name)
+    HomeSheet.CLOSE -> str(if (action.opens) R.string.qc_open_apps_for_x else R.string.qj_close_all_apps_for_x, name)
     HomeSheet.SCREEN -> str(R.string.qc_see_the_screen_of_x, name)
     HomeSheet.NONE -> ""
 }
@@ -100,6 +98,15 @@ internal fun distanceTo(box: Rect, at: Offset): Float {
     return hypot(across, down)
 }
 
+/** A child's face on the map is somewhere to drop an action too; it goes by this before the child's key. */
+private const val PIN = "pin:"
+
+/** The name a child's face on the map goes by among the places to drop an action. */
+internal fun pinTarget(kidKey: String): String = PIN + kidKey
+
+/** The child a place to drop an action belongs to: their card goes by their key, their face on the map by [pinTarget]. */
+internal fun kidOf(target: String): String = target.removePrefix(PIN)
+
 /**
  * A held action that was let go, on its way: from where it was let go ([from]) into the card of
  * the child it was dropped on ([key]), or back to its own tile over open ground (no [key]).
@@ -107,23 +114,42 @@ internal fun distanceTo(box: Rect, at: Offset): Float {
  */
 internal class Landing(val from: Offset, val to: Offset, val key: String?, val done: (String?) -> Unit)
 
+/** An action just went into the card or face [key], at [at]: that one pops and small bits fly out of it. */
+internal class Burst(val key: String, val at: Offset)
+
 /** A quick action held over Home: which one, where it is, and the child whose card it is over. */
 @Stable
 internal class ActionDrag {
     var held: QuickAction? by mutableStateOf(null)
         private set
 
-    /** Where the held action floats, in the window the page is drawn in. */
+    /** Where the held action is wanted, a little above the finger, in the window the page is drawn in. */
     var at: Offset by mutableStateOf(Offset.Zero)
         private set
 
-    /** The child it would be dropped on, by key; null over open ground. */
+    /** The card or face it would be dropped on (see [kidOf]); null over open ground. */
     var over: String? by mutableStateOf(null)
         private set
 
     /** The way the action takes after it was let go; null while it is held, and once it has landed. */
     var landing: Landing? by mutableStateOf(null)
         private set
+
+    /** The middle of the tile it was lifted off, where it goes back to. */
+    var home: Offset by mutableStateOf(Offset.Zero)
+        private set
+
+    /** Where it is drawn: it follows [at] a moment behind, and leans the way it is going. */
+    var shown: Offset by mutableStateOf(Offset.Zero)
+    var tilt: Float by mutableFloatStateOf(0f)
+    var grow: Float by mutableFloatStateOf(1f)
+
+    /** The card an action has just gone into, until its pop is over. */
+    var burst: Burst? by mutableStateOf(null)
+        private set
+
+    /** Where the page's own window starts on the screen, for drawing the held action over a sheet. */
+    var windowOnScreen: Offset = Offset.Zero
 
     private val cards = mutableMapOf<String, Rect>()
     private var travelled = 0f
@@ -137,9 +163,16 @@ internal class ActionDrag {
         if (over == key) over = null
     }
 
-    fun lift(action: QuickAction, at: Offset) {
+    /** The middle of the card or face [key], if it is on the page. */
+    fun centerOf(key: String?): Offset? = key?.let { cards[it]?.center }
+
+    fun lift(action: QuickAction, at: Offset, home: Offset = at) {
         held = action
         this.at = at
+        this.home = home
+        shown = home
+        tilt = 0f
+        grow = 1f
         over = null
         landing = null
         travelled = 0f
@@ -182,7 +215,13 @@ internal class ActionDrag {
     fun landed(way: Landing) {
         if (landing !== way) return
         cancel()
+        if (way.key != null) burst = Burst(way.key, way.to)
         way.done(way.key)
+    }
+
+    /** The pop of [done] is over. */
+    fun settled(done: Burst) {
+        if (burst === done) burst = null
     }
 
     fun cancel() {
@@ -192,9 +231,22 @@ internal class ActionDrag {
     }
 }
 
+/** How a press on a quick action ended. */
+private enum class HeldEnd {
+    /** Let go without being carried: a tap, which the tile's own click hears. */
+    TAPPED,
+
+    /** Carried and let go. */
+    CARRIED,
+
+    /** The page took the finger for a scroll before the action was carried anywhere. */
+    LOST,
+}
+
 /**
- * Press and hold to pick [action] up, carry it, and let go over a child's card: [onDrop] hears
- * which action and which child. It goes after the tile's own click, so a tap stays a tap.
+ * A press lifts [action] off its tile at once. Held for a moment and then moved, it is carried; let go
+ * over a child's card [onDrop] hears which action and which child. A finger that moves off straight away
+ * is scrolling the page, and carries nothing. It goes after the tile's own click, so a tap stays a tap.
  */
 @Composable
 internal fun Modifier.heldAction(action: QuickAction, drag: ActionDrag, icon: Dp, onDrop: (QuickAction, String) -> Unit): Modifier {
@@ -215,160 +267,276 @@ internal fun Modifier.heldAction(action: QuickAction, drag: ActionDrag, icon: Dp
         .pointerInput(drag) {
             val reach = DROP_REACH.toPx()
             val from = CARRY_FROM.toPx()
-            val lift = Offset(0f, HELD_ABOVE_FINGER.toPx())
-            detectDragGesturesAfterLongPress(
-                onDragStart = { down ->
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    drag.lift(current, origin.value + down - lift)
-                },
-                onDrag = { change, by ->
-                    change.consume()
-                    val was = drag.over
-                    drag.carry(by, reach, from)
-                    val now = drag.over
-                    if (now != null && now != was) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                },
-                onDragEnd = {
-                    val let = drag.held
-                    if (still) {
-                        // No landing to watch: it is let go at once.
-                        val key = drag.drop()
-                        if (let != null && key != null) dropped(let, key)
-                    } else {
-                        // It glides back to its tile, or shrinks into the card, and the sheet opens after that.
-                        drag.release(home.value) { key -> if (let != null && key != null) dropped(let, key) }
-                    }
-                },
-                onDragCancel = { drag.cancel() },
-            )
+            val above = Offset(0f, HELD_ABOVE_FINGER.toPx())
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val let = current
+                drag.lift(let, origin.value + down.position - above, home.value)
+                var end: HeldEnd? = null
+                try {
+                    end = followHeld(down, drag, reach, from, haptics)
+                } finally {
+                    // The press was taken away before it ended: nothing is held any more.
+                    if (end == null) drag.cancel()
+                }
+                when {
+                    // No landing to watch: it is let go at once.
+                    still -> drag.drop()?.takeIf { end == HeldEnd.CARRIED }?.let { dropped(let, kidOf(it)) }
+                    // It springs back to its tile, or flies into the card, and only then is it done.
+                    else -> drag.release(home.value) { key -> if (key != null) dropped(let, kidOf(key)) }
+                }
+            }
         }
 }
 
+/** Follows the finger that pressed a quick action until it is lifted, or until the page takes it for a scroll. */
+private suspend fun AwaitPointerEventScope.followHeld(
+    down: PointerInputChange,
+    drag: ActionDrag,
+    reach: Float,
+    from: Float,
+    haptics: HapticFeedback,
+): HeldEnd {
+    var last = down.position
+    var carried = false
+    while (true) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return HeldEnd.LOST
+        val far = (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+        val waited = change.uptimeMillis - down.uptimeMillis >= HOLD_MS
+        // Something else has the finger, or it moved off before it had been held: the page is being scrolled.
+        val scrolling = change.isConsumed || (far && !waited)
+        when {
+            !change.pressed -> return lifted(change, carried)
+            !carried && scrolling -> return HeldEnd.LOST
+            carried || waited -> {
+                carried = carried || far
+                val was = drag.over
+                drag.carry(change.position - last, reach, from)
+                last = change.position
+                change.consume()
+                val now = drag.over
+                if (now != null && now != was) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        }
+    }
+}
+
+/** The finger came up: a carried action is let go, an unmoved one was a tap. */
+private fun lifted(change: PointerInputChange, carried: Boolean): HeldEnd {
+    if (carried) change.consume()
+    return if (carried) HeldEnd.CARRIED else HeldEnd.TAPPED
+}
+
 /**
- * A child's card as somewhere an action can be dropped. While one is held every card wears a blue
- * edge; the card it is over lifts a little and its edge turns amber.
+ * A child's card as somewhere an action can be dropped: the card a held action is over lifts a little
+ * inside a white and an amber ring, and pops once the action has gone into it.
  */
 @Composable
 internal fun Modifier.dropCard(drag: ActionDrag?, key: String, shape: Shape): Modifier {
     if (drag == null) return this
     DisposableEffect(drag, key) { onDispose { drag.forget(key) } }
-    val carried = drag.held != null
-    // Once it is let go only the card it goes into keeps its edge.
-    val aimed = carried && drag.landing == null
-    val over = carried && drag.over == key
+    val over = drag.held != null && drag.over == key
     val still = rememberReducedMotion()
-    val lift by animateFloatAsState(
-        if (over) OVER_SCALE else 1f,
-        if (still) snap() else tween(LIFT_MS, easing = SettleEasing),
-        label = "dropLift",
-    )
-    val edge by animateColorAsState(
-        when {
-            over -> OVER_EDGE
-            aimed -> AppTheme.colors.accent.copy(alpha = AIMED_ALPHA)
-            else -> Color.Transparent
-        },
-        if (still) snap() else tween(LIFT_MS),
-        label = "dropEdge",
-    )
+    val hot by animateFloatAsState(if (over) 1f else 0f, if (still) snap() else tween(HOT_MS), label = "dropHot")
+    val pop = popOf(drag, key, still)
     return this
         .onGloballyPositioned { drag.place(key, it.boundsInRoot()) }
         .graphicsLayer {
-            scaleX = lift
-            scaleY = lift
+            scaleX = (1f + (OVER_SCALE - 1f) * hot) * pop.value
+            scaleY = scaleX
         }
-        .border(EDGE_WIDTH, edge, shape)
+        .drawWithContent {
+            drawContent()
+            if (hot > 0f) hotRings(shape, hot)
+        }
+}
+
+/** The two rings round the card a held action is over: the page's white, then amber, both outside the card. */
+private fun ContentDrawScope.hotRings(shape: Shape, strength: Float) {
+    listOf(Triple(Color.White, RING_WHITE, 0.dp), Triple(OVER_EDGE, RING_AMBER, RING_WHITE)).forEach { (color, width, inside) ->
+        val out = inside.toPx() + width.toPx() / 2f
+        val outline = shape.createOutline(Size(size.width + 2 * out, size.height + 2 * out), layoutDirection, this)
+        translate(-out, -out) { drawOutline(outline, color.copy(alpha = strength), style = Stroke(width.toPx())) }
+    }
+}
+
+/** A child's face on the map as somewhere an action can be dropped: it swells while one is held over it. */
+@Composable
+internal fun Modifier.dropPin(drag: ActionDrag?, kidKey: String): Modifier {
+    if (drag == null) return this
+    val key = pinTarget(kidKey)
+    DisposableEffect(drag, key) { onDispose { drag.forget(key) } }
+    val over = drag.held != null && drag.over == key
+    val still = rememberReducedMotion()
+    val hot by animateFloatAsState(if (over) PIN_OVER_SCALE else 1f, if (still) snap() else tween(HOT_MS), label = "pinHot")
+    val pop = popOf(drag, key, still)
+    return this
+        .onGloballyPositioned { drag.place(key, it.boundsInRoot()) }
+        .graphicsLayer {
+            scaleX = hot * pop.value
+            scaleY = scaleX
+        }
+}
+
+/** The pop of the card or face [key] once an action has gone into it: up to 1.16, a little under, and back. */
+@Composable
+private fun popOf(drag: ActionDrag, key: String, still: Boolean): Animatable<Float, *> {
+    val pop = remember { Animatable(1f) }
+    val burst = drag.burst?.takeIf { it.key == key }
+    LaunchedEffect(burst) {
+        if (burst == null || still) return@LaunchedEffect
+        pop.snapTo(1f)
+        pop.animateTo(
+            1f,
+            keyframes {
+                durationMillis = POP_MS
+                POP_BIG at POP_BIG_AT
+                POP_SMALL at POP_SMALL_AT
+            },
+        )
+    }
+    return pop
 }
 
 /**
- * The held action, floating a little above the finger over the whole page, with what letting go
- * will do written over it once it is over a child. Let go over open ground it glides back to its
- * tile ([GLIDE_BACK_MS]); let go on a child it shrinks into their card ([INTO_CARD_MS]) before
- * the sheet opens. It takes no touches and is not read out: every action is also a tap.
+ * The held action over the whole page: it follows the finger a moment behind, leaning the way it goes, with
+ * what letting go will do written over it once it is over a child. Let go over open ground it springs back
+ * to its tile; let go on a child it turns and shrinks into their card, which pops. It takes no touches and
+ * is not read out: every action is also a tap.
  */
 @Composable
 internal fun HeldAction(drag: ActionDrag, kids: List<HomeKid>) {
     val origin = remember { mutableStateOf(Offset.Zero) }
+    val width = remember { mutableFloatStateOf(0f) }
+    val still = rememberReducedMotion()
+    val density = LocalDensity.current.density
+    val view = LocalView.current
     val way = drag.landing
-    // How far along its landing the action is, 0..1.
-    val landed = remember { Animatable(0f) }
-    LaunchedEffect(way) {
-        landed.snapTo(0f)
-        if (way != null) {
-            val takes = if (way.key != null) INTO_CARD_MS else GLIDE_BACK_MS
-            landed.animateTo(1f, tween(takes, easing = FastOutSlowInEasing)) { drag.glide(way, value) }
-            drag.landed(way)
+    val held = drag.held
+    LaunchedEffect(held, way) {
+        when {
+            held == null -> Unit
+            way != null -> land(drag, way, still)
+            else -> chase(drag, density, still)
         }
     }
-    Box(Modifier.fillMaxSize().onGloballyPositioned { origin.value = it.positionInRoot() }) {
-        val held = drag.held ?: return@Box
-        // Once it is let go the words have been said.
-        val name = kids.firstOrNull { it.key == drag.over }?.name.takeIf { way == null }
-        val into = way?.key != null
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.clearAndSetSemantics { }.layout { measurable, constraints ->
-                val chip = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                // It takes no room: it is set so the tile's middle is where the action is held.
-                layout(0, 0) {
-                    val at = drag.at - origin.value
-                    val most = (constraints.maxWidth - chip.width).coerceAtLeast(0)
-                    val x = (at.x - chip.width / 2f).roundToInt().coerceIn(0, most)
-                    chip.place(x, (at.y + HELD_SIZE.toPx() / 2f - chip.height).roundToInt())
-                }
-            },
-        ) {
-            if (name != null) {
-                Text(
-                    dropLabel(held, name),
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    lineHeight = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(HELD_LABEL).padding(horizontal = 13.dp, vertical = 8.dp),
-                )
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(HELD_SIZE)
-                    // Into a card it shrinks and fades as it goes; back to its tile it only moves.
-                    .graphicsLayer {
-                        val gone = if (into) landed.value else 0f
-                        scaleX = 1f - gone * (1f - INTO_CARD_SCALE)
-                        scaleY = scaleX
-                        alpha = 1f - gone * (1f - INTO_CARD_ALPHA)
-                    }
-                    .softShadow(18.dp, HELD_SHAPE)
-                    .clip(HELD_SHAPE)
-                    .background(Color.White),
-            ) {
-                Icon(held.icon, contentDescription = null, tint = held.color.ink(dark = false), modifier = Modifier.size(33.dp))
-            }
+    Box(
+        Modifier.fillMaxSize().onGloballyPositioned {
+            origin.value = it.positionInRoot()
+            width.floatValue = it.size.width.toFloat()
+            val at = IntArray(2).also(view::getLocationOnScreen)
+            drag.windowOnScreen = Offset(at[0].toFloat(), at[1].toFloat())
+        },
+    ) {
+        BurstBits(drag, origin.value, still)
+        if (held != null) {
+            // Once it is let go the words have been said.
+            val name = kids.firstOrNull { it.key == drag.over?.let(::kidOf) }?.name.takeIf { way == null }
+            HeldMark(held, drag, origin.value, width.floatValue, name?.let { dropLabel(held, it) })
         }
     }
 }
 
-/** How near a card the held action has to be to land on it, and how far it is carried before any card counts. */
-private val DROP_REACH = 20.dp
+/** Frame by frame while it is held: the drawn action closes in on where it is wanted, and is drawn towards a card it is over. */
+private suspend fun chase(drag: ActionDrag, density: Float, still: Boolean) {
+    var last = withFrameNanos { it }
+    while (true) {
+        val now = withFrameNanos { it }
+        val dt = ((now - last) / NANOS_PER_SECOND).coerceAtMost(LONGEST_STEP)
+        last = now
+        val card = drag.centerOf(drag.over)
+        val goal = if (card == null) drag.at else drag.at + (card - drag.at) * PULL_TO_CARD
+        val size = if (card == null) LIFTED_SCALE else OVER_CARD_SCALE
+        if (still) {
+            drag.shown = goal
+            drag.grow = size
+        } else {
+            val before = drag.shown.x
+            drag.shown += (goal - drag.shown) * (1f - exp(-dt * CHASE))
+            val lean = ((drag.shown.x - before) / density * LEAN_PER_DP).coerceIn(-LEAN_MOST, LEAN_MOST)
+            drag.tilt += (lean - drag.tilt) * perFrame(LEAN_EASE, dt)
+            drag.grow += (size - drag.grow) * perFrame(GROW_EASE, dt)
+        }
+    }
+}
+
+/** A share closed per frame at sixty frames a second, as the share closed in [dt] seconds. */
+private fun perFrame(share: Float, dt: Float): Float = 1f - (1f - share).pow(dt * FRAMES_PER_SECOND)
+
+/** The landing: into a card it turns and shrinks on its way to the middle; over open ground it springs back to its tile. */
+private suspend fun land(drag: ActionDrag, way: Landing, still: Boolean) {
+    if (still) {
+        drag.landed(way)
+        return
+    }
+    val into = way.key != null
+    val from = drag.shown
+    val lean = drag.tilt
+    val size = drag.grow
+    Animatable(0f).animateTo(1f, tween(if (into) INTO_CARD_MS else SPRING_BACK_MS, easing = if (into) INTO_CARD else SPRING_BACK)) {
+        drag.glide(way, value)
+        drag.shown = from + (way.to - from) * value
+        drag.tilt = lean + ((if (into) INTO_CARD_TURN else 0f) - lean) * value
+        drag.grow = size + ((if (into) INTO_CARD_SCALE else 1f) - size) * value
+    }
+    drag.landed(way)
+}
+
+/** The small bits that fly out of a card an action has just gone into, and fall. */
+@Composable
+private fun BurstBits(drag: ActionDrag, origin: Offset, still: Boolean) {
+    val burst = drag.burst ?: return
+    val time = remember(burst) { Animatable(0f) }
+    LaunchedEffect(burst) {
+        if (!still) time.animateTo(BURST_MS.toFloat(), tween(BURST_MS, easing = LinearEasing))
+        // The card's own pop takes a little less; both are over by now.
+        drag.settled(burst)
+    }
+    if (still) return
+    Canvas(Modifier.fillMaxSize()) { drawBurst(burst.at - origin, time.value) }
+}
+
+/** Where the held action is wanted above the finger, how near a card it has to be, and how far it is carried before a card counts. */
+private val HELD_ABOVE_FINGER = 26.dp
+private val DROP_REACH = 40.dp
 private val CARRY_FROM = 16.dp
 
-/** The held tile floats this far above the finger, so it can be seen. */
-private val HELD_ABOVE_FINGER = 40.dp
-private val HELD_SIZE = 62.dp
-private val HELD_SHAPE = RoundedCornerShape(21.dp)
-private val HELD_LABEL = Color(0xFF14213D)
+/** How long a tile is held before it can be carried: a finger that moves off sooner is scrolling the page. */
+private const val HOLD_MS = 140L
 
-/** The landing: how long the glide back to the tile takes, how long the fall into a card, and how small and faint it ends there. */
-private const val GLIDE_BACK_MS = 220
-private const val INTO_CARD_MS = 160
-private const val INTO_CARD_SCALE = 0.3f
-private const val INTO_CARD_ALPHA = 0.2f
+/** What a drop of Give time gives. */
+internal const val DROP_MINUTES = 15
 
+/** How fast the drawn action closes in on the finger, how it leans, and how it swells: lifted, and over a card. */
+private const val CHASE = 26f
+private const val LEAN_PER_DP = 3f
+private const val LEAN_MOST = 38f
+private const val LEAN_EASE = 0.22f
+private const val GROW_EASE = 0.2f
+private const val LIFTED_SCALE = 1.12f
+private const val OVER_CARD_SCALE = 1.25f
+private const val PULL_TO_CARD = 0.45f
+private const val NANOS_PER_SECOND = 1_000_000_000f
+private const val FRAMES_PER_SECOND = 60f
+private const val LONGEST_STEP = 0.05f
+
+/** The landing: back to the tile with a little overshoot, or into a card, turning and shrinking. */
+private const val SPRING_BACK_MS = 380
+private val SPRING_BACK = CubicBezierEasing(0.3f, 1.5f, 0.5f, 1f)
+private const val INTO_CARD_MS = 260
+private val INTO_CARD = CubicBezierEasing(0.5f, 0f, 0.8f, 0.6f)
+private const val INTO_CARD_TURN = 80f
+private const val INTO_CARD_SCALE = 0.35f
+
+/** The card under a held action, and its pop once the action is in it. */
 private const val OVER_SCALE = 1.045f
-private const val LIFT_MS = 200
-private const val AIMED_ALPHA = 0.55f
+private const val PIN_OVER_SCALE = 1.12f
+private const val HOT_MS = 200
 private val OVER_EDGE = Color(0xFFFFC23D)
-private val EDGE_WIDTH = 3.dp
+private val RING_WHITE = 3.dp
+private val RING_AMBER = 4.dp
+private const val POP_MS = 520
+private const val POP_BIG = 1.16f
+private const val POP_BIG_AT = 182
+private const val POP_SMALL = 0.96f
+private const val POP_SMALL_AT = 364

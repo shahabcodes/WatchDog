@@ -215,13 +215,16 @@ private fun ParentAppRoot(
     val shown = lingering(ticked, CODE_RING_ACCEPT_MS, done = { SignInCode.ring.closed }, restMs = CODE_RING_WELCOME_MS) { from, _ ->
         from == ParentAppState.SignedOut && SignInCode.inFlight
     }
+    // The welcome page that follows the opening page brings its sky down from the whole screen.
+    val opened = remember { booleanArrayOf(false) }
+    if (shown == ParentAppState.Loading) opened[0] = true
     when (val current = shown) {
         ParentAppState.Loading -> LoadingScreen()
         ParentAppState.SignedOut -> CompositionLocalProvider(
             LocalCodeAccepted provides (ticked != ParentAppState.SignedOut),
             LocalSignedInAs provides signedInAs(state),
         ) {
-            AuthFlow()
+            AuthFlow(opening = opened[0])
         }
         is ParentAppState.NeedsProfile -> ProfileSetupScreen(onSaved = { /* state reacts automatically */ })
         is ParentAppState.Ready -> {

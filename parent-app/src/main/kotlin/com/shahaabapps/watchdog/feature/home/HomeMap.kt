@@ -103,6 +103,8 @@ internal fun HomeMap(
     onOpenMap: () -> Unit,
     onOpenChild: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** With it, a child's own face is somewhere a held quick action can be dropped. */
+    drag: ActionDrag? = null,
 ) {
     // White over the streets in the light theme, the page's navy in the dark one.
     val page = if (AppTheme.colors.dark) AppTheme.colors.groupedBackground else AppTheme.colors.card
@@ -175,6 +177,8 @@ internal fun HomeMap(
                     Modifier
                         .wrapContentSize(unbounded = true)
                         .offset { IntOffset((spot.x - width / 2f).roundToInt(), (spot.y - heightPx - tipPx).roundToInt()) }
+                        // Children standing together share a pin, which is no one child's.
+                        .then(if (together) Modifier else Modifier.dropPin(drag, group[0].key))
                         .clickable(
                             role = Role.Button,
                             onClickLabel = if (group.size == 1) str(

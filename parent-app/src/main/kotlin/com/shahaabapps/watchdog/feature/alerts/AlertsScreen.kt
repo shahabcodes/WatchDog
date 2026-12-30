@@ -54,7 +54,6 @@ import com.shahaabapps.watchdog.feature.usage.RuleChip
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.ui.IconEmpty
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
-import com.shahaabapps.watchdog.util.MINUTE_MS
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
@@ -121,20 +120,12 @@ private fun AlertsScreenContent(
         viewModel.messages.collect { OkToasts.show(it) }
     }
 
-    // "Not now" needs no confirm: it's gentle, and Undo takes it back while
-    // the answer is still held (see AlertsViewModel.notNow).
-    fun notNow(ask: InboxAsk) {
-        viewModel.notNow(ask.request)
-        OkToasts.show(str(R.string.pb_told_x_not_now, ask.name.ifBlank { str(R.string.pb_your_child) }), str(R.string.p_undo)) {
-            viewModel.undoNotNow(ask.request.id)
-        }
-    }
+    // Neither answer needs a confirm: it is held while its note with Undo is up, and Undo takes
+    // it back before the child ever hears of it (see AskAnswers.answerWithNote).
+    fun notNow(ask: InboxAsk) = viewModel.answerHere(ask.request, ask.name, allow = false)
 
-    // One tap on Approve: what the child asked for, or half an hour.
-    fun quickApprove(ask: InboxAsk) {
-        val minutes = AskText.quickApproveMinutes(ask.request.kind, ask.request.minutes)
-        viewModel.approve(ask.request, ask.name, System.currentTimeMillis() + minutes * MINUTE_MS)
-    }
+    // One tap on Allow: what the child asked for, or half an hour.
+    fun quickApprove(ask: InboxAsk) = viewModel.answerHere(ask.request, ask.name, allow = true)
 
     // An ask opened for more (the top of its card, "Look", or a notification's Approve)
     // has a page of its own, where a yes that changes a rule for good is confirmed.
@@ -162,7 +153,7 @@ private fun AlertsScreenContent(
     fun clear() {
         earlier.clearAll()
         OkToasts.show(str(R.string.pv_cleared), str(R.string.p_undo)) {
-            if (!earlier.undoClear()) OkToasts.show(str(R.string.pv_too_late_to_undo_the_list_is_cleared))
+            OkToasts.show(str(if (earlier.undoClear()) R.string.pw_put_back else R.string.pv_too_late_to_undo_the_list_is_cleared))
         }
     }
 

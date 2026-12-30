@@ -216,7 +216,8 @@ private fun NavGraphBuilder.findRoute(
         )
         HomeActionSheet(
             sheet = sheet,
-            kids = kids,
+            // The child is already picked on the page: the sheet is theirs alone, with no one to choose.
+            kids = kids.filter { it.key == sheetFor }.ifEmpty { kids },
             live = live,
             viewModel = home,
             onDismiss = { sheet = HomeSheet.NONE },

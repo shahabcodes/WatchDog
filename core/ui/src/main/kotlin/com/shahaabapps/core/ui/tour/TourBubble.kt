@@ -121,13 +121,13 @@ internal fun TourBubble(tour: TourController, step: TourStep) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(AppTheme.colors.gold)
+                        .background(AppTheme.colors.primary)
                         .clickable { tour.next() }
                         .padding(horizontal = 18.dp, vertical = 9.dp),
                 ) {
                     Text(
                         if (last) str(R.string.ui_done) else str(R.string.ui_next),
-                        color = AppTheme.colors.onGold,
+                        color = AppTheme.colors.onPrimary,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                     )

@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.feature.overview
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,7 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,9 +24,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +65,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 // The child's page under its summary: Apps, Needs a look, Last 7 days, Screenshots and More,
 // each under a heading on the same white sheet.
@@ -207,6 +214,43 @@ internal fun TodayPlaces(childKey: String, onReplay: () -> Unit, viewModel: Trav
         }
     }
 }
+
+/**
+ * Where the child is, in numbers, under the day's strip: a pin, the coordinates to five places
+ * and a small arrow. A tap opens the Map on the child. The numbers read left to right in every language.
+ */
+@Composable
+internal fun PlaceCoordinates(latitude: Double, longitude: Double, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val numbers = String.format(Locale.US, "%.5f, %.5f", latitude, longitude)
+    val grey = AppTheme.colors.secondaryLabel
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            modifier = modifier
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button, onClickLabel = str(R.string.qk_kid_open_the_map), onClick = onOpen)
+                .heightIn(min = 48.dp)
+                .semantics(mergeDescendants = true) { contentDescription = str(R.string.qk_kid_coordinates_x, numbers) },
+        ) {
+            Icon(OkIcons.Pin, contentDescription = null, tint = Hue.CORAL.ink(AppTheme.colors.dark), modifier = Modifier.size(19.dp))
+            Text(numbers, style = STRIP_TIME.copy(fontWeight = FontWeight.Medium), color = grey)
+            // The small "opens elsewhere" arrow: up and to the right.
+            Canvas(Modifier.size(11.dp)) {
+                val wide = ARROW_STROKE.dp.toPx()
+                val tip = Offset(size.width, 0f)
+                drawLine(grey, Offset(0f, size.height), tip, wide, StrokeCap.Round)
+                drawLine(grey, Offset(size.width * ARROW_HEAD, 0f), tip, wide, StrokeCap.Round)
+                drawLine(grey, Offset(size.width, size.height * (1f - ARROW_HEAD)), tip, wide, StrokeCap.Round)
+            }
+        }
+    }
+}
+
+private const val ARROW_STROKE = 1.6f
+
+/** Where the arrow's head begins, as a part of its width. */
+private const val ARROW_HEAD = 0.4f
 
 /** The time written under the middle of the strip: 2 PM. */
 private const val STRIP_MIDDLE_MINUTE = 14 * 60

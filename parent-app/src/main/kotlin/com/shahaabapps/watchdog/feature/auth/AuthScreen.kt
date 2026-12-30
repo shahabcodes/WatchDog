@@ -2,41 +2,24 @@ package com.shahaabapps.watchdog.feature.auth
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -48,7 +31,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -60,101 +42,63 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.firebase.auth.PasswordRule
-import com.shahaabapps.core.ui.components.OkSkyBack
-import com.shahaabapps.core.ui.components.RiseEasing
+import com.shahaabapps.core.ui.components.OkToastHost
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.RisingPage
 import com.shahaabapps.core.ui.components.lingering
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.rise
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.watchdog.R
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /**
  * Signed-out flow: the Welcome landing screen first, then the sign in / sign up
  * / reset form. Welcome is the entry; the form's back button returns to it.
+ * With [opening] it follows the opening page: the sky comes down from the whole screen.
  */
 @Composable
 fun AuthFlow(
+    opening: Boolean = false,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
     var showWelcome by rememberSaveable { mutableStateOf(true) }
     LighthouseType {
-        PageSlide(page = if (showWelcome) 0 else 1) { page ->
-            if (page == 0) {
-                RisingPage(page) {
-                    WelcomeScreen(
-                        onCreateAccount = { viewModel.setMode(AuthMode.SIGN_UP); showWelcome = false },
-                        onSignIn = { viewModel.setMode(AuthMode.SIGN_IN); showWelcome = false },
-                    )
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val sky = remember { SkyMemory(if (opening) maxHeight else null) }
+            CompositionLocalProvider(LocalSkyMemory provides sky) {
+                StagePage(page = if (showWelcome) 0 else 1) { page ->
+                    if (page == 0) {
+                        RisingPage(page) {
+                            WelcomeScreen(
+                                onCreateAccount = { viewModel.setMode(AuthMode.SIGN_UP); showWelcome = false },
+                                onSignIn = { viewModel.setMode(AuthMode.SIGN_IN); showWelcome = false },
+                            )
+                        }
+                    } else {
+                        AuthScreen(onBack = { showWelcome = true }, systemBack = true, viewModel = viewModel)
+                    }
                 }
-            } else {
-                AuthScreen(onBack = { showWelcome = true }, systemBack = true, viewModel = viewModel)
             }
+            // "Sent again": said at the top of these pages, clear of the sheet.
+            OkToastHost(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = TOAST_FROM_TOP))
         }
     }
 }
 
-private const val PAGE_MS = 340
-
-/** How far the page underneath slips aside, as a share of its width, and how much it dims. */
-private const val PAGE_SLIP = 0.28f
-private const val PAGE_DIM = 0.75f
-private val PAGE_EASING = CubicBezierEasing(0.22f, 0.8f, 0.2f, 1f)
-
-/**
- * One signed-out page giving way to the next: a deeper page slides in over the one it covers,
- * which slips aside and dims; going back runs it the other way. [page] grows with depth.
- */
-@Composable
-internal fun PageSlide(page: Int, modifier: Modifier = Modifier, content: @Composable (Int) -> Unit) {
-    if (rememberReducedMotion()) {
-        Box(modifier) { content(page) }
-        return
-    }
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val side = if (rtl) -1 else 1
-    AnimatedContent(
-        targetState = page,
-        modifier = modifier,
-        transitionSpec = {
-            val move = tween<IntOffset>(PAGE_MS, easing = PAGE_EASING)
-            val fade = tween<Float>(PAGE_MS, easing = PAGE_EASING)
-            if (targetState > initialState) {
-                (slideInHorizontally(move) { it * side } togetherWith
-                    slideOutHorizontally(move) { (-it * PAGE_SLIP * side).toInt() } + fadeOut(fade, targetAlpha = PAGE_DIM))
-                    .apply { targetContentZIndex = 1f }
-            } else {
-                (slideInHorizontally(move) { (-it * PAGE_SLIP * side).toInt() } + fadeIn(fade, initialAlpha = PAGE_DIM) togetherWith
-                    slideOutHorizontally(move) { it * side })
-                    .apply { targetContentZIndex = -1f }
-            }
-        },
-        label = "authPage",
-        content = { content(it) },
-    )
-}
+private val TOAST_FROM_TOP = 58.dp
 
 /** How tall the sky is above each sheet, status bar included. */
 private val SKY = 246.dp
 private val SKY_SIGN_UP = 272.dp
 private val SKY_FORGOT = 340.dp
-
-/** The sky while the keyboard is up, under the status bar: just room for the back button above the sheet's edge. */
-private val SKY_TYPING = 88.dp
-
-/** How far the sheet rides up over the sky. */
-private val SHEET_OVERLAP = 26.dp
 
 @Composable
 fun AuthScreen(
@@ -168,8 +112,9 @@ fun AuthScreen(
     // Creating an account is three short steps over the same form: e-mail, password, agree.
     var step by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(state.mode) { if (!state.isSignUp && !state.signedIn) step = 0 }
-    // The mark closes its eyes while a hidden password is typed.
-    var hiding by remember { mutableStateOf(false) }
+    // The mark looks at what is typed, shuts its eyes for a hidden password and shakes its head at a mistake.
+    val mood = remember { MarkMood() }
+    LaunchedEffect(state.errorMessage) { if (state.errorMessage != null) mood.shake() }
 
     // "Send it again" clears the note for a moment; stay on "Check your inbox" while it sends.
     var sentBefore by remember { mutableStateOf(false) }
@@ -191,7 +136,7 @@ fun AuthScreen(
     // The phone's own Back does what the round button does, instead of leaving the app.
     BackHandler(enabled = systemBack, onBack = back)
 
-    // Each page by its depth, so the slide knows which way it goes.
+    // Each page by its depth.
     val target = when {
         state.mfaRequired && !state.useBackupCode -> PAGE_CODE
         state.mfaRequired -> PAGE_BACKUP
@@ -202,23 +147,32 @@ fun AuthScreen(
     // Signed in, the page stays the one that did it until the app opens: its button ticked, its code circling the mark.
     val stays = remember { intArrayOf(target) }
     if (!state.signedIn) stays[0] = target
-    // A password that was taken shows its tick on the button before the code page slides in.
+    // A password that was taken shows its tick on the button, and the mark flies off, before the code page comes.
     val lingered = lingering(stays[0], PASSWORD_TICK_MS) { from, to -> from == PAGE_SIGN_IN && to == PAGE_CODE }
     // A right code keeps its page up while its petals circle the mark and spiral into it: the app says for how long.
     val page = if (LocalCodeAccepted.current) PAGE_CODE else lingered
-    PageSlide(page, modifier) { shown ->
+    // What the page sent was taken: the mark lifts off.
+    val taken = state.signedIn || (state.mfaRequired && page == PAGE_SIGN_IN)
+    StagePage(page, modifier) { shown ->
         when (shown) {
             // Two-step sign-in: shown after a correct password when the account has an authenticator app.
             PAGE_CODE -> MfaCodeScreen(state, viewModel, onBack = back)
-            PAGE_BACKUP -> AuthStage(SKY, back, sky = { StageMark() }) { BackupCodeStep(state, viewModel) }
+            PAGE_BACKUP -> AuthStage(
+                SKY,
+                back,
+                typingSky = { TypingMark(eyesClosed = false, sheetOverlap = SHEET_OVERLAP, mood = mood) },
+                sky = { StageMark(mood, lifting = taken) },
+            ) {
+                BackupCodeStep(state, viewModel, mood)
+            }
             PAGE_INBOX -> AuthStage(SKY_FORGOT, back, centered = true, sky = { Envelope(again = state.isSubmitting) }) {
-                ForgotSent(email = state.email, sending = state.isSubmitting, onAgain = viewModel::submit)
+                ForgotSent(email = state.email, sending = state.isSubmitting, sent = state.infoMessage != null, onAgain = viewModel::submit)
             }
             PAGE_SIGN_UP -> AuthStage(
                 SKY_SIGN_UP,
                 back,
                 part = step,
-                sky = { StepWire(step, Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp)) },
+                sky = { StepWire(step, Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp), lifting = taken) },
             ) {
                 SignUpStep(state, viewModel, step, agreed, onAgreed = { agreed = it }, onStep = { step = it })
             }
@@ -226,17 +180,20 @@ fun AuthScreen(
                 SKY,
                 back,
                 // With the keyboard up the sky is a strip: the mark stays on it, small, so its closed eyes are still seen.
-                typingSky = { TypingMark(eyesClosed = hiding, sheetOverlap = SHEET_OVERLAP) },
-                sky = { StageMark(eyesClosed = hiding) },
+                typingSky = { TypingMark(eyesClosed = false, sheetOverlap = SHEET_OVERLAP, mood = mood) },
+                sky = { StageMark(mood, lifting = taken) },
             ) {
-                SignInForm(state, viewModel, onHiding = { hiding = it })
+                SignInForm(state, viewModel, mood)
             }
         }
     }
 }
 
-/** How long the sign-in button shows its tick, once the password was taken, before the page goes on. */
-internal const val PASSWORD_TICK_MS = 350
+/**
+ * How long a page stays once what it sent was taken: its button shows the tick, the mark waits a
+ * moment and flies off, and the next page comes when it is most of the way gone.
+ */
+internal const val PASSWORD_TICK_MS = 950
 
 private const val PAGE_SIGN_IN = 1
 private const val PAGE_SIGN_UP = 2
@@ -244,106 +201,29 @@ private const val PAGE_INBOX = 3
 private const val PAGE_CODE = 4
 private const val PAGE_BACKUP = 5
 
-/**
- * A signed-out page: the sky with a round back button and whatever sits on it,
- * and the sheet that rides up over its bottom edge. The sky folds away while
- * the keyboard is up so the form has room; [typingSky] is what stays on the strip that is left.
- */
-@OptIn(ExperimentalLayoutApi::class)
+/** Tells the app that this page's word was taken ([taken]), so it keeps the page up for the tick; forgotten when the page goes. */
 @Composable
-private fun AuthStage(
-    skyHeight: Dp,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    centered: Boolean = false,
-    part: Int = 0,
-    typingSky: (@Composable BoxScope.() -> Unit)? = null,
-    sky: @Composable BoxScope.() -> Unit,
-    sheet: @Composable ColumnScope.() -> Unit,
-) {
-    val typing = WindowInsets.isImeVisible
-    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val tall by animateDpAsState(if (typing) statusBar + SKY_TYPING else skyHeight, label = "authSky")
-    Box(modifier.fillMaxSize().background(AUTH_PAGE).imePadding()) {
-        Box(Modifier.fillMaxWidth().height(tall).authSky(AppTheme.colors.dark)) {
-            if (!typing) sky() else typingSky?.invoke(this)
-            OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
-        }
-        // Each part of the sheet rises in turn when the page opens; a later step of the same page slides in from the side.
-        val slid = remember { Animatable(0f) }
-        var partShown by remember { mutableIntStateOf(part) }
-        val still = rememberReducedMotion()
-        LaunchedEffect(part) {
-            if (part == partShown || still) return@LaunchedEffect
-            val from = if (part > partShown) 1f else -1f
-            partShown = part
-            slid.snapTo(from)
-            slid.animateTo(0f, tween(STEP_SLIDE_MS, easing = RiseEasing))
-        }
-        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        RisingPage(page = Unit) {
-            Column(
-                horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
-                verticalArrangement = Arrangement.spacedBy(13.dp),
-                modifier = Modifier
-                    .padding(top = tall - SHEET_OVERLAP)
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(AUTH_PAGE)
-                    .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
-                    .padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 26.dp)
-                    .graphicsLayer {
-                        translationX = slid.value * STEP_SLIDE.toPx() * if (rtl) -1 else 1
-                        alpha = 1f - abs(slid.value)
-                    },
-                content = sheet,
-            )
-        }
-    }
-}
-
-private const val STEP_SLIDE_MS = 500
-private val STEP_SLIDE = 70.dp
-
-/** The mark fades in a moment after its page opens. */
-private const val MARK_FADE_MS = 240
-private const val MARK_FADE_WAIT_MS = 460
-
-/** The mark on the sky, a little left of the middle, clear of the sheet's top edge. */
-@Composable
-private fun BoxScope.StageMark(eyesClosed: Boolean = false) {
-    val seen = remember { Animatable(0f) }
-    val still = rememberReducedMotion()
-    LaunchedEffect(Unit) {
-        if (still) seen.snapTo(1f) else seen.animateTo(1f, tween(MARK_FADE_MS, delayMillis = MARK_FADE_WAIT_MS))
-    }
-    BrandMark(
-        size = 126.dp,
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .offset(x = (-5).dp)
-            .padding(bottom = 36.dp)
-            .graphicsLayer { alpha = seen.value },
-        eyesClosed = eyesClosed,
-    )
+internal fun TellsItWasTaken(taken: Boolean) {
+    SideEffect { SignInCode.passwordTaken = taken }
+    DisposableEffect(Unit) { onDispose { SignInCode.passwordTaken = false } }
 }
 
 /**
  * Sign in. "Forgot password?" sends the reset link to the e-mail already typed
  * here, as in the design: there is no page of its own to ask for it again. While
  * it sends the link reads "Sending a link"; if it fails the reason is said under
- * the e-mail.
+ * the e-mail. The button can always be pressed: what is missing is then said under its field.
  */
 @Composable
-private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel, onHiding: (Boolean) -> Unit) {
+private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel, mood: MarkMood) {
     val forgot = state.isForgot
-    // "Forgot password?" was tapped before an e-mail was typed.
-    var needEmail by remember { mutableStateOf(false) }
+    // The address was left, or sent, while it does not read as one; or the password is too short to be anyone's.
+    var emailChecked by remember { mutableStateOf(false) }
+    var passwordChecked by remember { mutableStateOf(false) }
+    var asked by remember { mutableIntStateOf(0) }
     // The password was taken: the code page is next, or the app itself.
     val taken = state.mfaRequired || state.signedIn
-    SideEffect { SignInCode.passwordTaken = state.signedIn }
-    DisposableEffect(Unit) { onDispose { SignInCode.passwordTaken = false } }
+    TellsItWasTaken(state.signedIn)
     // Signed out of an account this phone was signed in to: it says what that costs. Not on a new install.
     val context = LocalContext.current
     if (remember { SignedOutNote.shows(context) }) {
@@ -351,23 +231,55 @@ private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel,
     }
     SheetTitle(str(R.string.p_welcome_back))
     Mut(str(R.string.p_sign_in_to_check_in_on_your_family))
-    EmailField(state, viewModel, error = if (forgot) state.errorMessage else null, required = needEmail)
+    var emailFocused by remember { mutableStateOf(false) }
+    var hiding by remember { mutableStateOf(false) }
+    var peeking by remember { mutableStateOf(false) }
+    MarkWatches(mood, emailFocused, state.email.length, hiding, peeking)
+    EmailField(
+        state,
+        onChange = {
+            emailChecked = false
+            mood.nudge()
+            viewModel.onEmailChange(it)
+        },
+        error = if (forgot) state.errorMessage else null,
+        checked = emailChecked,
+        again = asked,
+        onFocus = { focused ->
+            emailFocused = focused
+            // Leaving an address that does not read as one says so.
+            if (!focused && state.emailInvalid) emailChecked = true
+        },
+    )
+    // The app forgets the password the moment it is taken: the field keeps as many dots while the tick shows.
+    var dots by remember { mutableIntStateOf(0) }
+    if (!state.signedIn) dots = state.password.length
+    val wrongPassword = (!forgot && state.errorMessage != null) || passwordChecked
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.rise()) {
         FieldLabel(str(R.string.p_password))
         LhPasswordField(
-            value = state.password,
-            onValueChange = viewModel::onPasswordChange,
-            isError = !forgot && state.errorMessage != null,
-            onHiding = onHiding,
+            value = if (state.signedIn) DOT.repeat(dots) else state.password,
+            onValueChange = {
+                if (!state.signedIn) {
+                    passwordChecked = false
+                    viewModel.onPasswordChange(it)
+                }
+            },
+            isError = wrongPassword,
+            again = asked,
+            onHiding = { hiding = it },
+            onPeeking = { peeking = it },
         )
         if (!forgot) state.errorMessage?.let { FieldError(it) }
+        if (passwordChecked) FieldError(str(R.string.p_your_password_is_incorrect))
     }
     val sendingLink = forgot && state.isSubmitting
     AuthLink(
         if (sendingLink) str(R.string.py_sending_a_link) else str(R.string.p_forgot_password),
         onClick = {
             if (state.email.isEmpty() || state.emailInvalid) {
-                needEmail = true
+                emailChecked = true
+                asked++
             } else if (!state.isSubmitting) {
                 viewModel.setMode(AuthMode.FORGOT)
                 viewModel.submit()
@@ -377,34 +289,79 @@ private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel,
     )
     AuthButton(
         text = str(R.string.p_sign_in),
-        // What sign-in itself needs, also after a reset link could not be sent.
-        enabled = state.copy(mode = AuthMode.SIGN_IN).canSubmit,
+        enabled = !sendingLink,
         loading = (state.isSubmitting && !forgot) || taken,
         onClick = {
-            if (forgot) viewModel.setMode(AuthMode.SIGN_IN)
-            viewModel.submit()
+            asked++
+            when {
+                state.email.isEmpty() || state.emailInvalid -> {
+                    emailChecked = true
+                    mood.shake()
+                }
+                // What sign-in itself needs, also after a reset link could not be sent: nothing shorter is sent.
+                !state.copy(mode = AuthMode.SIGN_IN).canSubmit -> {
+                    passwordChecked = true
+                    mood.shake()
+                }
+                else -> {
+                    if (forgot) viewModel.setMode(AuthMode.SIGN_IN)
+                    viewModel.submit()
+                }
+            }
         },
         done = taken,
     )
     AuthLinkLine(str(R.string.px_auth_new_here), str(R.string.p_create_an_account)) { viewModel.setMode(AuthMode.SIGN_UP) }
 }
 
+/** What stands in for each character of a password that the app has already forgotten. */
+private const val DOT = "\u2022"
+
+/**
+ * Keeps the mark's [mood] in step with the form: it follows the e-mail as it is typed, shuts its
+ * eyes for a hidden password, peeks at a shown one, and rests when nothing has the keyboard.
+ */
+@Composable
+private fun MarkWatches(mood: MarkMood, emailFocused: Boolean, typed: Int, hiding: Boolean, peeking: Boolean) {
+    val side = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    LaunchedEffect(emailFocused, typed, hiding, peeking, side) {
+        when {
+            hiding -> mood.password(hidden = true)
+            peeking -> mood.password(hidden = false)
+            emailFocused -> mood.follow(typed, side)
+            else -> mood.rest()
+        }
+    }
+}
+
 /** The bell of the note that says this phone is signed out. */
 private val SIGNED_OUT_BELL = Color(0xFFE0463A)
 
-/** The e-mail field with its name, the tick once it reads as an address, and what is wrong with it. */
+/**
+ * The e-mail field with its name, the tick once it reads as an address, and what is wrong with it.
+ * It only says an address is wrong once it was [checked]: left, or sent. [again] shakes it once more.
+ */
 @Composable
-private fun EmailField(state: AuthUiState, viewModel: AuthViewModel, error: String?, required: Boolean = false) {
-    val wrong = state.emailInvalid || (required && state.email.isEmpty())
+private fun EmailField(
+    state: AuthUiState,
+    onChange: (String) -> Unit,
+    error: String?,
+    checked: Boolean,
+    again: Any? = null,
+    onFocus: ((Boolean) -> Unit)? = null,
+) {
+    val wrong = checked && (state.emailInvalid || state.email.isEmpty())
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.rise().padding(top = 4.dp)) {
         FieldLabel(str(R.string.p_email))
         LhField(
             value = state.email,
-            onValueChange = viewModel::onEmailChange,
+            onValueChange = onChange,
             placeholder = "you@example.com",
             keyboardType = KeyboardType.Email,
             isError = wrong || error != null,
+            onFocus = onFocus,
             trailing = { FieldTick(state.email.isNotEmpty() && !state.emailInvalid) },
+            again = again,
         )
         if (wrong) FieldError(str(R.string.py_that_email_doesnt_look_right))
         error?.let { FieldError(it) }
@@ -422,46 +379,11 @@ private fun ColumnScope.SignUpStep(
     onStep: (Int) -> Unit,
 ) {
     when (step) {
-        0 -> {
-            SheetTitle(str(R.string.px_what_is_your_email))
-            Mut(str(R.string.p_one_account_per_parent_your))
-            EmailField(state, viewModel, error = null)
-            AuthButton(
-                text = str(com.shahaabapps.core.ui.R.string.ui_next),
-                enabled = state.email.isNotEmpty() && !state.emailInvalid,
-                loading = false,
-                onClick = { onStep(1) },
-                tall = false,
-            )
-            AuthLinkLine(str(R.string.p_already_have_an_account), str(R.string.p_sign_in)) { viewModel.setMode(AuthMode.SIGN_IN) }
-        }
-        1 -> {
-            SheetTitle(str(R.string.px_make_a_password))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FieldLabel(str(R.string.p_password))
-                LhPasswordField(value = state.password, onValueChange = viewModel::onPasswordChange)
-            }
-            PasswordRules(state.password)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FieldLabel(str(R.string.px_password_again))
-                LhPasswordField(
-                    value = state.confirmPassword,
-                    onValueChange = viewModel::onConfirmPasswordChange,
-                    isError = state.passwordsMismatch,
-                    matches = state.confirmPassword.isNotEmpty() && state.confirmPassword == state.password,
-                )
-                if (state.passwordsMismatch) FieldError(str(R.string.p_passwords_dont_match))
-            }
-            AuthButton(
-                text = str(com.shahaabapps.core.ui.R.string.ui_next),
-                enabled = PasswordRule.problem(state.password) == null && state.confirmPassword == state.password,
-                loading = false,
-                onClick = { onStep(SIGN_UP_STEPS - 1) },
-                tall = false,
-            )
-        }
+        0 -> SignUpEmail(state, viewModel, onNext = { onStep(1) })
+        1 -> SignUpPassword(state, viewModel, onNext = { onStep(SIGN_UP_STEPS - 1) })
         else -> {
             val says = str(R.string.p_im_the_parent_or_guardian_and)
+            TellsItWasTaken(state.signedIn)
             SheetTitle(str(R.string.px_sign_here))
             // "Terms" and "Privacy Policy" are plain words: the app has no page or address for them yet.
             Mut(says)
@@ -470,17 +392,115 @@ private fun ColumnScope.SignUpStep(
             AuthButton(
                 text = str(R.string.p_create_account),
                 enabled = state.canSubmit && agreed,
-                loading = state.isSubmitting,
+                loading = state.isSubmitting || state.signedIn,
                 onClick = viewModel::submit,
+                done = state.signedIn,
             )
         }
     }
 }
 
-/** "Check your inbox", after a reset link was asked for. */
+/** Step 1: the e-mail. "Next" can always be pressed; an address that does not read as one is then said to be wrong. */
 @Composable
-private fun ColumnScope.ForgotSent(email: String, sending: Boolean, onAgain: () -> Unit) {
+private fun ColumnScope.SignUpEmail(state: AuthUiState, viewModel: AuthViewModel, onNext: () -> Unit) {
+    var checked by remember { mutableStateOf(false) }
+    var asked by remember { mutableIntStateOf(0) }
+    SheetTitle(str(R.string.px_what_is_your_email))
+    Mut(str(R.string.p_one_account_per_parent_your))
+    EmailField(
+        state,
+        onChange = {
+            checked = false
+            viewModel.onEmailChange(it)
+        },
+        error = null,
+        checked = checked,
+        again = asked,
+    )
+    AuthButton(
+        text = str(com.shahaabapps.core.ui.R.string.ui_next),
+        enabled = true,
+        loading = false,
+        onClick = {
+            if (state.email.isEmpty() || state.emailInvalid) {
+                checked = true
+                asked++
+            } else {
+                onNext()
+            }
+        },
+        tall = false,
+    )
+    AuthLinkLine(str(R.string.p_already_have_an_account), str(R.string.p_sign_in)) { viewModel.setMode(AuthMode.SIGN_IN) }
+}
+
+/**
+ * Step 2: the password, twice. "Next" can always be pressed; what the password still needs, or that
+ * the two differ, is then said under its field and goes at the next key. The rule itself is unchanged.
+ */
+@Composable
+private fun ColumnScope.SignUpPassword(state: AuthUiState, viewModel: AuthViewModel, onNext: () -> Unit) {
+    var checked by remember { mutableStateOf(false) }
+    var matchChecked by remember { mutableStateOf(false) }
+    var asked by remember { mutableIntStateOf(0) }
+    val problem = PasswordRule.problem(state.password)
+    val differs = state.confirmPassword != state.password
+    SheetTitle(str(R.string.px_make_a_password))
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FieldLabel(str(R.string.p_password))
+        LhPasswordField(
+            value = state.password,
+            onValueChange = {
+                checked = false
+                viewModel.onPasswordChange(it)
+            },
+            isError = checked && problem != null,
+            again = asked,
+        )
+        if (checked && problem != null) FieldError(problem)
+    }
+    PasswordRules(state.password)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FieldLabel(str(R.string.px_password_again))
+        LhPasswordField(
+            value = state.confirmPassword,
+            onValueChange = {
+                matchChecked = false
+                viewModel.onConfirmPasswordChange(it)
+            },
+            isError = matchChecked && differs,
+            matches = state.confirmPassword.isNotEmpty() && !differs,
+            again = asked,
+        )
+        if (matchChecked && differs) FieldError(str(R.string.p_passwords_dont_match))
+    }
+    AuthButton(
+        text = str(com.shahaabapps.core.ui.R.string.ui_next),
+        enabled = true,
+        loading = false,
+        onClick = {
+            asked++
+            when {
+                problem != null -> checked = true
+                differs -> matchChecked = true
+                else -> onNext()
+            }
+        },
+        tall = false,
+    )
+}
+
+/** "Check your inbox", after a reset link was asked for. Sending it again says "Sent again" once it has gone. */
+@Composable
+private fun ColumnScope.ForgotSent(email: String, sending: Boolean, sent: Boolean, onAgain: () -> Unit) {
     val context = LocalContext.current
+    var again by remember { mutableStateOf(false) }
+    LaunchedEffect(sending, sent) {
+        if (again && !sending && sent) {
+            again = false
+            OkToasts.show(str(R.string.qi_sent_again))
+        }
+    }
     SheetTitle(str(R.string.p_check_your_inbox), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     Mut(str(R.string.py_we_sent_a_link_to_x, email), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     AuthButton(
@@ -501,7 +521,10 @@ private fun ColumnScope.ForgotSent(email: String, sending: Boolean, onAgain: () 
         text = str(R.string.px_reset_send_it_again),
         enabled = !sending,
         loading = sending,
-        onClick = onAgain,
+        onClick = {
+            again = true
+            onAgain()
+        },
         tall = false,
         soft = true,
     )

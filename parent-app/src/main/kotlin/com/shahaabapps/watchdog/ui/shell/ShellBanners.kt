@@ -4,6 +4,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,6 +21,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,7 +33,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +49,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -64,7 +69,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import com.shahaabapps.core.ui.components.ChildFace
-import com.shahaabapps.core.ui.components.RiseEasing
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -340,31 +344,40 @@ internal fun BoxScope.ArrivalBannerHost(
     )
 }
 
-/** The banner itself: it slides down from the top edge and back up; with reduced motion it only fades. */
+/**
+ * The banner itself: it drops in from the top edge, tipped back at first and straightening as it lands, and is
+ * gone at once when its time is up. With reduced motion it only fades in.
+ */
 @Composable
 private fun ArrivalBanner(arrival: Arrival?, onOpen: (Arrival) -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    // The last words stay while the banner leaves.
-    var drawn by remember { mutableStateOf<Arrival?>(null) }
-    if (arrival != null) drawn = arrival
+    val now = arrival ?: return
     val still = rememberReducedMotion()
-    AnimatedVisibility(
-        visible = arrival != null,
-        enter = if (still) {
-            fadeIn(tween(BANNER_MS))
-        } else {
-            slideInVertically(tween(BANNER_MS, easing = RiseEasing)) { -it } + fadeIn(tween(BANNER_MS))
+    // 0 while it is still above the page, 1 once it has landed; a new arrival drops in again.
+    val landed = remember(now.id) { Animatable(0f) }
+    LaunchedEffect(now.id) {
+        landed.animateTo(1f, tween(if (still) BANNER_FADE_MS else BANNER_DROP_MS, easing = if (still) LinearEasing else BANNER_DROP))
+    }
+    Box(
+        modifier.graphicsLayer {
+            val left = 1f - landed.value
+            if (still) {
+                alpha = landed.value.coerceIn(0f, 1f)
+            } else if (left != 0f) {
+                transformOrigin = TransformOrigin(BANNER_MIDDLE, 0f)
+                cameraDistance = BANNER_CAMERA
+                translationY = -BANNER_ABOVE * size.height * left
+                rotationX = BANNER_TIP * left
+            }
         },
-        exit = if (still) fadeOut(tween(BANNER_MS)) else slideOutVertically(tween(BANNER_MS)) { -it } + fadeOut(tween(BANNER_MS)),
-        modifier = modifier,
     ) {
-        drawn?.let { BannerCard(it, onOpen, onDismiss) }
+        BannerCard(now, onOpen, onDismiss)
     }
 }
 
 /** The child's face, what happened in bold and the ask or the reason under it. A tap opens it; a swipe up sends it away. */
 @Composable
 private fun BannerCard(arrival: Arrival, onOpen: (Arrival) -> Unit, onDismiss: () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(26.dp)
     // How far the banner has been pushed up, in pixels (never down).
     var pulled by remember(arrival.id) { mutableFloatStateOf(0f) }
     val away = with(LocalDensity.current) { BANNER_SWIPE.toPx() }
@@ -374,13 +387,14 @@ private fun BannerCard(arrival: Arrival, onOpen: (Arrival) -> Unit, onDismiss: (
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .statusBarsPadding()
-            .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 16.dp)
+            .padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 16.dp)
             .widthIn(max = 520.dp)
             .fillMaxWidth()
             .offset { IntOffset(0, pulled.roundToInt()) }
-            .shadow(12.dp, shape)
+            .shadow(18.dp, shape, ambientColor = BANNER_SHADE, spotColor = BANNER_SHADE)
             .clip(shape)
-            .background(AppTheme.colors.card)
+            // White with dark words on a light page and on a dark one: it is not part of the page under it.
+            .background(Color.White)
             .draggable(
                 state = rememberDraggableState { delta -> pulled = (pulled + delta).coerceAtMost(0f) },
                 orientation = Orientation.Vertical,
@@ -405,16 +419,16 @@ private fun BannerCard(arrival: Arrival, onOpen: (Arrival) -> Unit, onDismiss: (
         Column(Modifier.weight(1f)) {
             Text(
                 arrival.title,
-                style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
-                color = if (arrival.urgent) AppTheme.colors.destructive else MaterialTheme.colorScheme.onSurface,
+                style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold),
+                color = if (arrival.urgent) AppTheme.colors.destructive else BANNER_INK,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (arrival.line.isNotBlank()) {
                 Text(
                     arrival.line,
-                    style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
-                    color = AppTheme.colors.secondaryLabel,
+                    style = OkType.small.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+                    color = BANNER_SECOND,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -427,8 +441,20 @@ private fun BannerCard(arrival: Arrival, onOpen: (Arrival) -> Unit, onDismiss: (
     }
 }
 
-/** The banner's slide in and out, how long it stays (a call for help longer), and how far up a swipe sends it away. */
-private const val BANNER_MS = 260
+/**
+ * The banner's drop: from just above the page, tipped back about its top edge, landing a little past its place.
+ * Then how long it stays (a call for help longer), and how far up a swipe sends it away.
+ */
+private const val BANNER_DROP_MS = 400
+private const val BANNER_FADE_MS = 200
+private val BANNER_DROP = CubicBezierEasing(0.2f, 1.1f, 0.4f, 1f)
+private const val BANNER_ABOVE = 1.1f
+private const val BANNER_TIP = 50f
+private const val BANNER_CAMERA = 4.4f
+private const val BANNER_MIDDLE = 0.5f
+private val BANNER_SHADE = Color(0xFF14213D)
+private val BANNER_INK = Color(0xFF14213D)
+private val BANNER_SECOND = Color(0xFF5B6780)
 private const val BANNER_STAYS_MS = 5_200L
 private const val HELP_STAYS_MS = 12_000L
 private val BANNER_SWIPE = 24.dp

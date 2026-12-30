@@ -1,8 +1,11 @@
 package com.shahaabapps.core.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,6 +40,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -254,6 +259,27 @@ fun OkSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnSco
     }
 }
 
+/** The same sheet with no title of its own: what it holds starts with a picture. */
+@Composable
+fun OkBareSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    OkSheetFrame(onDismiss, content = content)
+}
+
+/** A sheet comes up leaning out of the page and straightens as it lands. Flat under reduced motion. */
+@Composable
+private fun Modifier.sheetRise(): Modifier {
+    if (rememberReducedMotion()) return this
+    val lean = remember { Animatable(SHEET_LEAN) }
+    LaunchedEffect(lean) { lean.animateTo(0f, tween(SHEET_RISE_MS, easing = SHEET_RISE)) }
+    return graphicsLayer {
+        if (lean.value != 0f) {
+            transformOrigin = TransformOrigin(SHEET_MIDDLE, 1f)
+            cameraDistance = SHEET_CAMERA
+            rotationX = lean.value
+        }
+    }
+}
+
 /** A sheet's title: 25 sp, at the start edge, 30 dp under the sheet's top. */
 @Composable
 internal fun OkSheetTitle(title: String, modifier: Modifier = Modifier) {
@@ -280,6 +306,7 @@ internal fun OkSheetFrame(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetRise(),
         sheetState = rememberModalBottomSheetState(
             skipPartiallyExpanded = true,
             confirmValueChange = if (dismissible) ANY_VALUE else STAY_OPEN,
@@ -324,6 +351,13 @@ private const val TILE_TRACKING = -0.018f
 private val SHADOW = Color(0xFF5B7BB5)
 private const val PRESSED_SCALE = 0.96f
 private const val DISABLED = 0.4f
+
+/** How a sheet rises: how far it leans at first, about its bottom edge, and how long it takes to straighten. */
+private const val SHEET_LEAN = -38f
+private const val SHEET_RISE_MS = 340
+private const val SHEET_MIDDLE = 0.5f
+private const val SHEET_CAMERA = 6f
+private val SHEET_RISE = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1f)
 
 /** Behind an open sheet: the page dims to navy, not grey. */
 private val SHEET_SCRIM = Color(0x8014213D)

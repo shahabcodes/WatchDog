@@ -7,9 +7,16 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
 
 // The mark is alive while it waits, as in the prototype: it sways a little, blinks every few
@@ -69,3 +76,97 @@ internal fun markGlance(seconds: Float): Float {
 
 /** How far the mark leans at [seconds], in degrees: a slow sway from side to side. */
 internal fun markSway(seconds: Float): Float = SWAY_DEGREES * sin(2 * PI * seconds / SWAY_EVERY_S).toFloat()
+
+/**
+ * What the mark is doing for the page it is on, beyond its idle life: it looks at what is typed, leans
+ * that way, shuts its eyes for a hidden password, shakes its head at a mistake and hops when poked.
+ * The page sets these; the mark springs to them. It holds no word of what was typed.
+ */
+@Stable
+internal class MarkMood {
+    /** Where the eyes look: -1 towards the start of what is typed, 1 towards its end, 0 straight ahead. */
+    var look by mutableFloatStateOf(0f)
+
+    /** How far the head leans, in degrees. */
+    var lean by mutableFloatStateOf(0f)
+
+    /** A hidden password is being typed: it does not look. */
+    var eyesClosed by mutableStateOf(false)
+
+    /** How many times it has been told no, been poked, and felt a key. */
+    var shakes by mutableIntStateOf(0)
+        private set
+    var pokes by mutableIntStateOf(0)
+        private set
+    var nudges by mutableIntStateOf(0)
+        private set
+
+    /** It shakes its head. */
+    fun shake() {
+        shakes++
+    }
+
+    /** It hops. */
+    fun poke() {
+        pokes++
+    }
+
+    /** A key was typed: the head gives a little. */
+    fun nudge() {
+        nudges++
+    }
+
+    /** It looks at a line of [length] characters being typed: at its start while it is short, then at its end. */
+    fun follow(length: Int, side: Int = 1) {
+        val along = (length / FOLLOW_FULL).coerceIn(0f, 1f)
+        val to = if (along < FOLLOW_TURNS) -1f else 1f
+        look = to * side
+        lean = to * side * (FOLLOW_LEAN - FOLLOW_LEAN_LESS * abs(along - FOLLOW_MIDDLE)) * HEAD_SHARE
+        eyesClosed = false
+    }
+
+    /** A password is being typed: eyes shut while it is [hidden], a peek while it is shown. */
+    fun password(hidden: Boolean) {
+        look = 0f
+        lean = (if (hidden) HIDING_LEAN else PEEK_LEAN) * HEAD_SHARE
+        eyesClosed = hidden
+    }
+
+    /** Nothing is being typed. */
+    fun rest() {
+        look = 0f
+        lean = 0f
+        eyesClosed = false
+    }
+}
+
+/** The prototype counts a line as full at 22 characters, and the eyes cross over at 42% of that. */
+private const val FOLLOW_FULL = 22f
+private const val FOLLOW_TURNS = 0.42f
+private const val FOLLOW_MIDDLE = 0.5f
+private const val FOLLOW_LEAN = 26f
+private const val FOLLOW_LEAN_LESS = 6f
+
+/** The head turns by this share of what the prototype calls its lean. */
+private const val HEAD_SHARE = 0.22f
+private const val HIDING_LEAN = 9f
+private const val PEEK_LEAN = -5f
+
+/** A head-shake: three quarters of a second, the eyes flicking from side to side, the head held a little aside. */
+internal const val MARK_SHAKE_S = 0.75f
+private const val SHAKE_FLICK = 19f
+internal const val MARK_SHAKE_LEAN = 4f * HEAD_SHARE
+
+/** Which way the eyes are flicked [seconds] into a head-shake: -1 or 1. */
+internal fun markShakeLook(seconds: Float): Float = if (sin(SHAKE_FLICK * seconds) > 0f) 1f else -1f
+
+/** A hop is a throw: up at 330 a second against a pull of 1500, so it is back down after 0.44 s. */
+private const val HOP_LAUNCH = 330f
+private const val HOP_PULL = 750f
+internal const val MARK_HOP_S = HOP_LAUNCH / HOP_PULL
+
+/** How far a hop has it off the ground [seconds] in, in the prototype's own units (36 at the top). */
+internal fun markHop(seconds: Float): Float {
+    if (seconds <= 0f || seconds >= MARK_HOP_S) return 0f
+    return HOP_LAUNCH * seconds - HOP_PULL * seconds * seconds
+}

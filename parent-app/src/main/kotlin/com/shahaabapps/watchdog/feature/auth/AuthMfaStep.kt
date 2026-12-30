@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,9 +29,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Backspace
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -40,7 +36,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,12 +46,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -69,7 +61,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,23 +77,16 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.security.CodeFlightLayer
+import com.shahaabapps.watchdog.feature.security.CodeFlights
 import com.shahaabapps.watchdog.feature.security.CodeTiles
 import com.shahaabapps.watchdog.feature.security.KeyColors
-import com.shahaabapps.watchdog.feature.security.NumberKey
+import com.shahaabapps.watchdog.feature.security.NextCodeLine
+import com.shahaabapps.watchdog.feature.security.NumberKeys
 import com.shahaabapps.watchdog.feature.security.PASTE_STEP_MS
 import com.shahaabapps.watchdog.feature.security.hasTextToPaste
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-/** An authenticator shows a new code this often. */
-private const val TOTP_PERIOD_SECONDS = 30L
-private const val MILLIS_PER_SECOND = 1000L
-private const val FULL_TURN = 360f
-private const val QUARTER_TURN_BACK = -90f
-
-/** Seconds until the authenticator app moves on to its next code. */
-private fun secondsToNextCode(): Int =
-    (TOTP_PERIOD_SECONDS - (System.currentTimeMillis() / MILLIS_PER_SECOND) % TOTP_PERIOD_SECONDS).toInt()
 
 /** What is on the clipboard, as text; empty when there is nothing to paste. */
 private fun clipboardText(context: Context): String {
@@ -160,6 +144,7 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
     val wrong = state.errorMessage
     val checking = state.isSubmitting || good
     val ring = SignInCode.ring
+    val flights = remember { CodeFlights() }
     SideEffect { SignInCode.inFlight = good || (state.isSubmitting && code.length == TOTP_CODE_LENGTH) }
     DisposableEffect(Unit) { onDispose { SignInCode.inFlight = false } }
     // The welcome comes as the petals start in; at once when nothing flies.
@@ -208,7 +193,16 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    CodeTiles(code, wrong = wrong != null, good = good, checking = state.isSubmitting, ring = ring)
+                    CodeTiles(
+                        code,
+                        wrong = wrong != null,
+                        good = good,
+                        checking = state.isSubmitting,
+                        ring = ring,
+                        flights = flights,
+                        // A finger rubbed across the tiles takes the numbers off from where it began.
+                        onRub = if (checking || wrong != null) null else { from -> viewModel.onMfaCodeChange(code.take(from)) },
+                    )
                 }
                 OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
             }
@@ -221,12 +215,19 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
                     .navigationBarsPadding()
                     .padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 16.dp),
             ) {
-                NextCodeLine()
+                NextCodeLine(track = AUTH_LINE2, words = LABEL)
                 NumberKeys(
                     keyHeight = keyHeight,
                     enabled = !checking,
                     // After a wrong code the next number starts a new one.
-                    onDigit = { if (code.length < TOTP_CODE_LENGTH) type(code + it) else if (state.errorMessage != null) type(it) },
+                    onDigit = {
+                        if (code.length < TOTP_CODE_LENGTH) {
+                            if (!still) flights.fly(it, code.length)
+                            type(code + it)
+                        } else if (state.errorMessage != null) {
+                            type(it)
+                        }
+                    },
                     offerPaste = code.isEmpty() && !checking && canPaste,
                     onPaste = {
                         // A pasted code goes in one number at a time, as if typed.
@@ -243,104 +244,15 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
                         val emptied = wrong != null && code.length == TOTP_CODE_LENGTH
                         viewModel.onMfaCodeChange(if (emptied) "" else code.dropLast(1))
                     },
+                    colors = KeyColors(AUTH_LINE2, AUTH_CARD, AUTH_LINE, AUTH_SOFT),
+                    ink = TITLE_INK,
+                    flights = flights,
                 )
                 // Back (the round button on the sky) leaves this step for the sign-in page.
                 QuietButton(str(R.string.px_use_a_backup_code)) { viewModel.toggleBackupCode() }
             }
         }
-    }
-}
-
-/** The ring that counts down: the prototype's own values. */
-private val RING_ORANGE = Color(0xFFFF9A2E)
-private val RING_STROKE = 3.3.dp
-
-/** "A new code comes in 9 s", with a small ring that empties as the time runs out. */
-@Composable
-private fun NextCodeLine() {
-    var left by remember { mutableIntStateOf(secondsToNextCode()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            left = secondsToNextCode()
-            delay(MILLIS_PER_SECOND)
-        }
-    }
-    val track = AUTH_LINE2
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Canvas(Modifier.size(20.dp)) {
-            val stroke = Stroke(width = RING_STROKE.toPx(), cap = StrokeCap.Round)
-            val inset = stroke.width / 2f
-            val box = Size(size.width - stroke.width, size.height - stroke.width)
-            drawArc(track, 0f, FULL_TURN, useCenter = false, topLeft = Offset(inset, inset), size = box, style = stroke)
-            drawArc(
-                RING_ORANGE,
-                startAngle = QUARTER_TURN_BACK,
-                sweepAngle = FULL_TURN * left / TOTP_PERIOD_SECONDS,
-                useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = box,
-                style = stroke,
-            )
-        }
-        Text(str(R.string.px_a_new_code_comes_in_x_s, left), color = LABEL, fontSize = 14.5.sp)
-    }
-}
-
-/** The number keys: 1 to 9, then Paste, 0 and delete. Always left to right. */
-@Composable
-private fun NumberKeys(
-    keyHeight: Dp,
-    enabled: Boolean,
-    offerPaste: Boolean,
-    onDigit: (String) -> Unit,
-    onPaste: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val colors = KeyColors(AUTH_LINE2, AUTH_CARD, AUTH_LINE)
-    val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("p", "0", "x"))
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-            rows.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { key ->
-                        NumberKey(
-                            height = keyHeight,
-                            enabled = enabled,
-                            onClick = {
-                                when (key) {
-                                    "p" -> onPaste()
-                                    "x" -> onDelete()
-                                    else -> onDigit(key)
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            pulse = key == "p" && offerPaste,
-                            colors = colors,
-                        ) {
-                            when (key) {
-                                "p" -> Text(
-                                    str(R.string.px_code_paste),
-                                    color = if (offerPaste) Color.White else TITLE_INK,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                "x" -> Icon(
-                                    Icons.AutoMirrored.Outlined.Backspace,
-                                    contentDescription = str(R.string.p_delete),
-                                    tint = TITLE_INK,
-                                    modifier = Modifier.size(26.dp),
-                                )
-                                else -> Text(key, color = TITLE_INK, fontSize = 25.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        CodeFlightLayer(flights)
     }
 }
 
@@ -364,7 +276,11 @@ internal fun QuietButton(text: String, onClick: () -> Unit) {
  * ticket of ten places, then what using it does.
  */
 @Composable
-internal fun ColumnScope.BackupCodeStep(state: AuthUiState, viewModel: AuthViewModel) {
+internal fun ColumnScope.BackupCodeStep(state: AuthUiState, viewModel: AuthViewModel, mood: MarkMood) {
+    // The mark reads along as the code is typed.
+    val typed = state.backupCode.length
+    LaunchedEffect(typed) { if (typed > 0) mood.follow(typed * 2) else mood.rest() }
+    TellsItWasTaken(state.signedIn)
     SheetTitle(str(R.string.px_type_one_of_your_ten_codes))
     Mut(str(R.string.px_each_code_works_once))
     CodeTicket(
@@ -378,8 +294,9 @@ internal fun ColumnScope.BackupCodeStep(state: AuthUiState, viewModel: AuthViewM
     AuthButton(
         text = str(R.string.p_sign_in),
         enabled = !state.isSubmitting && mfaCodeReady(state.useBackupCode, state.backupCode, state.mfaCode),
-        loading = state.isSubmitting,
+        loading = state.isSubmitting || state.signedIn,
         onClick = viewModel::submitMfa,
+        done = state.signedIn,
     )
     // Back (the round button on the sky) returns to the authenticator code.
 }
@@ -392,7 +309,7 @@ private const val TICKET_POP_FROM = 0.8f
 
 /** The backup code on a ticket: ten places with a line under each, torn in the middle. One hidden field takes the typing. */
 @Composable
-private fun CodeTicket(value: String, onValueChange: (String) -> Unit, isError: Boolean, label: String) {
+internal fun CodeTicket(value: String, onValueChange: (String) -> Unit, isError: Boolean, label: String) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(18.dp)

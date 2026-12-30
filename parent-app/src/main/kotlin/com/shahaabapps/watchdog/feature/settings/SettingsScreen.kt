@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +45,7 @@ import com.shahaabapps.core.model.IsoDays
 import com.shahaabapps.core.ui.components.CupertinoSegmentedControl
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
@@ -121,7 +123,7 @@ fun SettingsScreen(
                         options = modes.map { names[it.ordinal] },
                         selectedIndex = modes.indexOf(mode),
                         onSelect = { viewModel.setThemeMode(modes[it]) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(top = AFTER_TITLE),
                     )
                     CardNote(str(R.string.px_auto_follows_the_phones_light_or))
                 }
@@ -207,7 +209,7 @@ fun SettingsScreen(
                 )
             }
 
-            VersionLine(version, onWhatsNew = { whatsNew = true }, modifier = Modifier.tourTarget("settings.about"))
+            VersionLine(version, Modifier.tourTarget("settings.about"))
         }
     }
 
@@ -256,22 +258,17 @@ private fun twoStepLine(line: TwoStepLine?): String = when {
     else -> str(R.string.py_on)
 }
 
-/** The foot of Settings: "Okiddo 0.1.409 · What's new", where the last two words open that page. */
+/** The foot of Settings, in small grey words: "Okiddo 0.1.409", then whose maps these are. */
 @Composable
-private fun VersionLine(version: String?, onWhatsNew: () -> Unit, modifier: Modifier = Modifier) {
+private fun VersionLine(version: String?, modifier: Modifier = Modifier) {
     val name = listOfNotNull(str(R.string.p_okiddo), version).joinToString(" ")
-    Row(
-        horizontalArrangement = Arrangement.Center,
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(Shapes.secondButton)
-            .clickable(role = Role.Button, onClick = onWhatsNew)
-            .padding(vertical = 10.dp),
-    ) {
-        val whatsNew = str(com.shahaabapps.core.ui.R.string.ui_whats_new)
-        Text("$name · ", style = VERSION_TEXT, color = AppTheme.colors.secondaryLabel)
-        Text(whatsNew, style = VERSION_TEXT, fontWeight = FontWeight.Bold, color = AppTheme.colors.accent)
-    }
+    Text(
+        str(R.string.qk_set_x_maps_credit, name),
+        style = VERSION_TEXT,
+        color = AppTheme.colors.secondaryLabel,
+        textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp),
+    )
 }
 
 /** A white card holding one or more named choices, one under the other. */
@@ -285,39 +282,50 @@ private fun SettingsCard(content: @Composable () -> Unit) {
 /** What a choice does, in second text under it. */
 @Composable
 private fun CardNote(text: String) {
-    Text(text, style = OkType.body, color = AppTheme.colors.secondaryLabel)
+    Text(text, style = OkType.body, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = AFTER_TITLE))
 }
 
-/** The map styles as chips in one row that scrolls, with what the chosen one does under it. */
+/** The map styles as chips in one row that scrolls from one edge of the card to the other, Auto first. */
 @Composable
 private fun MapStyleChips(selected: MapStyle, onSelect: (MapStyle) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
-        ) {
-            // Chosen is navy with white words (the other way round on dark), like every other chip.
-            val chosenFill = MaterialTheme.colorScheme.onBackground
-            val chosenInk = AppTheme.colors.groupedBackground
-            MapStyle.entries.forEach { style ->
-                val on = style == selected
-                Text(
-                    style.label,
-                    style = CHIP_TEXT,
-                    color = if (on) chosenInk else MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier
-                        .clip(CHIP)
-                        .background(if (on) chosenFill else AppTheme.colors.card)
-                        .then(if (on) Modifier else Modifier.border(1.5.dp, AppTheme.colors.strongLine, CHIP))
-                        .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(style) })
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = 16.dp)
-                        .wrapContentHeight(),
-                )
-            }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .padding(top = AFTER_TITLE)
+            .toCardEdges()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = CARD_SIDE)
+            .selectableGroup(),
+    ) {
+        // Chosen is navy with white words (the other way round on dark), like every other chip.
+        val chosenFill = MaterialTheme.colorScheme.onBackground
+        val chosenInk = AppTheme.colors.groupedBackground
+        MAP_STYLES.forEach { style ->
+            val on = style == selected
+            Text(
+                style.label,
+                style = CHIP_TEXT,
+                color = if (on) chosenInk else MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .clip(CHIP)
+                    .background(if (on) chosenFill else AppTheme.colors.card)
+                    .then(if (on) Modifier else Modifier.border(1.5.dp, AppTheme.colors.strongLine, CHIP))
+                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(style) })
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 16.dp)
+                    .wrapContentHeight(),
+            )
         }
-        CardNote(selected.description)
     }
+}
+
+/** Widens a row by the card's side padding on both sides, so what scrolls in it runs under the card's edges. */
+private fun Modifier.toCardEdges(): Modifier = layout { measurable, constraints ->
+    val side = CARD_SIDE.roundToPx()
+    val wide = if (constraints.hasBoundedWidth) constraints.maxWidth + 2 * side else constraints.maxWidth
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = wide))
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else placeable.width
+    layout(width, placeable.height) { placeable.place((width - placeable.width) / 2, 0) }
 }
 
 /** Auto (the phone's language), English or Arabic. Okiddo opens again so every page follows the choice. */
@@ -327,7 +335,7 @@ private fun LanguagePicker() {
     val current = remember { AppText.language(context) }
     val auto = str(R.string.settings_language_auto)
     val choices = listOf(AppText.AUTO to auto, AppText.ENGLISH to "English", AppText.ARABIC to "العربية")
-    ChoiceSegments(choices, current, str(R.string.settings_language_note)) { changeLanguage(context, it) }
+    ChoiceSegments(choices, current, str(R.string.qk_set_auto_follows_the_phone)) { changeLanguage(context, it) }
 }
 
 /** Normal or Large, for every text in Okiddo. */
@@ -347,20 +355,24 @@ private fun WeekendPicker(onChanged: (oldWeekend: Set<Int>, newWeekend: Set<Int>
         WeekendChoice.FRI_SAT to str(R.string.settings_weekend_fri_sat),
         WeekendChoice.SAT_SUN to str(R.string.settings_weekend_sat_sun),
     )
-    val friday = IsoDays.FRIDAY in AppLook.weekendDays()
-    val days = if (friday) str(R.string.settings_fri_and_sat) else str(R.string.settings_sat_and_sun)
+    val days = weekendName()
     val note = if (AppLook.weekend == WeekendChoice.AUTO) {
-        str(R.string.settings_weekend_auto_note, days) + " " + str(R.string.settings_weekend_note)
+        str(R.string.settings_weekend_auto_note, days)
     } else {
-        str(R.string.settings_weekend_note)
+        str(R.string.qk_set_school_days_follow_it)
     }
     ChoiceSegments(choices, AppLook.weekend, note) { choice ->
         val before = AppLook.weekendDays()
         AppLook.chooseWeekend(context, choice)
+        OkToasts.show(str(R.string.qk_set_weekend_is_x, weekendName()))
         // School times already saved keep their days: the parent is asked whether they should follow.
         onChanged(before, AppLook.weekendDays())
     }
 }
+
+/** The weekend in force, in words: "Friday and Saturday", or "Saturday and Sunday". */
+private fun weekendName(): String =
+    if (IsoDays.FRIDAY in AppLook.weekendDays()) str(R.string.settings_fri_and_sat) else str(R.string.settings_sat_and_sun)
 
 /** Two or three choices side by side where exactly one is chosen, with a line under them saying what the choice does. */
 @Composable
@@ -369,7 +381,7 @@ private fun <T> ChoiceSegments(choices: List<Pair<T, String>>, current: T, note:
         options = choices.map { it.second },
         selectedIndex = choices.indexOfFirst { it.first == current }.coerceAtLeast(0),
         onSelect = { index -> choices[index].first.let { if (it != current) onPick(it) } },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(top = AFTER_TITLE),
     )
     if (note != null) CardNote(note)
 }
@@ -384,5 +396,14 @@ private fun changeLanguage(context: Context, tag: String) {
 }
 
 private val CHIP = RoundedCornerShape(16.dp)
+
+/** A card's own side padding, which the map chips scroll across. */
+private val CARD_SIDE = 16.dp
+
+/** Added over the 8 dp between a card's parts, so a control sits 12 dp under its title and a note 12 dp under its control. */
+private val AFTER_TITLE = 4.dp
+
+/** The map styles in the order of the chips: Auto first, as it is the one that follows the day. */
+private val MAP_STYLES = listOf(MapStyle.AUTO) + MapStyle.entries.filter { it != MapStyle.AUTO }
 private val VERSION_TEXT = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 19.sp)
 private val CHIP_TEXT = OkType.small.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)

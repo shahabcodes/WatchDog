@@ -97,7 +97,8 @@ class AskAnswers @Inject constructor(
         val given = str(R.string.pz_x_given_to_x, AskText.duration(minutes), who)
         val said = if (allow) given else str(R.string.pz_x_sees_not_right_now, who)
         OkToasts.show(said, str(R.string.p_undo)) {
-            if (!undo(request.id)) OkToasts.show(str(R.string.p_too_late_to_undo_that_answer_was))
+            // Taken back before the child heard of it, or said plainly that it was too late.
+            OkToasts.show(str(if (undo(request.id)) R.string.pw_put_back else R.string.p_too_late_to_undo_that_answer_was))
         }
     }
 

@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -137,6 +138,8 @@ fun HomeScreen(
     var sheet by rememberSaveable { mutableStateOf(HomeSheet.NONE) }
     // The child a quick action was dropped on: its sheet opens on them. Null for a tap.
     var sheetFor by rememberSaveable { mutableStateOf<String?>(null) }
+    // Ring was dropped on a child: its sheet opens already ringing them.
+    var ringNow by rememberSaveable { mutableStateOf(false) }
     val drag = remember { ActionDrag() }
     val context = LocalContext.current
 
@@ -178,7 +181,9 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             Box {
-                Box(Modifier.tourTarget("fam.map")) { HomeMap(onMap, kids.size, mapStyle, top + SHEET_OVERLAP, actions.openMap, openKid) }
+                Box(Modifier.tourTarget("fam.map")) {
+                    HomeMap(onMap, kids.size, mapStyle, top + SHEET_OVERLAP, actions.openMap, openKid, drag = drag)
+                }
                 HomeTop(greeting(LocalTime.now().hour, parentName), headline(whereabouts), actions)
                 if (catchingUp) {
                     CatchingUpNote(rememberedAt, Modifier.align(Alignment.BottomCenter).padding(bottom = SHEET_OVERLAP + 30.dp))
@@ -219,12 +224,14 @@ fun HomeScreen(
                         drag = drag,
                         onPick = { action ->
                             sheetFor = null
+                            ringNow = false
                             sheet = action
                         },
-                        // Dropped on a child, an action opens the sheet a tap opens, already on that child.
+                        // Dropped on a child, an action is done for them at once; where there is more to choose, its sheet opens on them.
                         onDrop = { action, key ->
                             sheetFor = key
-                            sheet = action
+                            ringNow = action.sheet == HomeSheet.RING
+                            sheet = dropAction(action, key, kids, live, viewModel, actions.openChild)
                         },
                     )
                 }
@@ -234,21 +241,26 @@ fun HomeScreen(
         HeldAction(drag, kids)
     }
 
-    HomeActionSheet(
-        sheet = sheet,
-        kids = kids,
-        live = live,
-        viewModel = viewModel,
-        onDismiss = {
-            sheet = HomeSheet.NONE
-            sheetFor = null
-        },
-        openApps = actions.openApps,
-        openChild = actions.openChild,
-        first = sheetFor,
-        // While a child is asking, Give time opens on them and on what they asked for.
-        asking = giveStart(kids, live),
-    )
+    // A tapped action is still springing back to its tile while its sheet rises: the sheet draws it over itself.
+    CompositionLocalProvider(LocalHeldOverSheet provides drag) {
+        HomeActionSheet(
+            sheet = sheet,
+            kids = kids,
+            live = live,
+            viewModel = viewModel,
+            onDismiss = {
+                sheet = HomeSheet.NONE
+                sheetFor = null
+                ringNow = false
+            },
+            openApps = actions.openApps,
+            openChild = actions.openChild,
+            first = sheetFor,
+            // While a child is asking, Give time opens on them and on what they asked for.
+            asking = giveStart(kids, live),
+            ringing = ringNow,
+        )
+    }
 }
 
 /** The greeting and headline over the top of the map, with settings and help beside them. */
@@ -373,7 +385,7 @@ private fun QuickActions(
     allClosed: Boolean,
     drag: ActionDrag,
     onPick: (HomeSheet) -> Unit,
-    onDrop: (sheet: HomeSheet, kidKey: String) -> Unit,
+    onDrop: (action: QuickAction, kidKey: String) -> Unit,
 ) {
     val third = if (allClosed) {
         QuickAction(HomeSheet.CLOSE, str(R.string.p_open_apps), OkIcons.Sun, ChildColor.YELLOW, opens = true)
@@ -399,7 +411,7 @@ private fun ActionTile(
     action: QuickAction,
     drag: ActionDrag,
     onClick: () -> Unit,
-    onDrop: (sheet: HomeSheet, kidKey: String) -> Unit,
+    onDrop: (action: QuickAction, kidKey: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -412,7 +424,7 @@ private fun ActionTile(
             .pressBounce(interaction)
             .clip(RoundedCornerShape(21.dp))
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .heldAction(action, drag, icon = 60.dp) { let, key -> onDrop(let.sheet, key) }
+            .heldAction(action, drag, icon = 60.dp) { let, key -> onDrop(let, key) }
             .alpha(if (carried) CARRIED_ALPHA else 1f),
     ) {
         Box(

@@ -2,9 +2,12 @@ package com.shahaabapps.watchdog.feature.auth
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -12,6 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -36,6 +40,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,9 +64,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -208,10 +214,17 @@ private const val GLANCE_REACH = 0.13f
  * (see MarkLife.kt), and stays still under reduced motion.
  */
 @Composable
-internal fun BrandMark(size: Dp, modifier: Modifier = Modifier, eyesClosed: Boolean = false, arriving: Boolean = false) {
+internal fun BrandMark(
+    size: Dp,
+    modifier: Modifier = Modifier,
+    eyesClosed: Boolean = false,
+    arriving: Boolean = false,
+    mood: MarkMood? = null,
+) {
     val life = rememberMarkLife()
+    val still = rememberReducedMotion()
     // Arriving (the opening page): the head pops in, then the sun, then the smile draws itself.
-    val arrive = arriving && !rememberReducedMotion()
+    val arrive = arriving && !still
     val headIn = remember { Animatable(if (arrive) 0f else 1f) }
     val sunIn = remember { Animatable(if (arrive) 0f else 1f) }
     val smileIn = remember { Animatable(if (arrive) 0f else 1f) }
@@ -224,18 +237,26 @@ internal fun BrandMark(size: Dp, modifier: Modifier = Modifier, eyesClosed: Bool
     }
     // 0 = eyes open, 1 = shut. They close quickly and spring open.
     val shut by animateFloatAsState(
-        if (eyesClosed) 1f else 0f,
-        animationSpec = if (rememberReducedMotion()) tween(0) else spring(dampingRatio = 0.6f, stiffness = 500f),
+        if (eyesClosed || mood?.eyesClosed == true) 1f else 0f,
+        animationSpec = if (still) tween(0) else spring(dampingRatio = 0.6f, stiffness = 500f),
         label = "markEyes",
     )
-    Canvas(modifier.size(width = size, height = size * (2.6f / 2.7f))) {
+    val moves = rememberMarkMoves(mood, still)
+    Canvas(modifier.size(width = size, height = size * (2.6f / 2.7f)).pokes(mood)) {
         // The prototype's drawing: a box from -1.35,-1.3 that is 2.7 wide and 2.6 tall.
         val u = this.size.width / 2.7f
         val ox = 1.35f * u
         val oy = 1.3f * u
         val now = life?.value
-        // The whole mark sways about its middle; the eyes alone blink and look aside.
-        rotate(if (now == null) 0f else markSway(now), pivot = Offset(ox, oy)) {
+        val shaking = moves.shake.value
+        val lean = if (shaking > 0f) MARK_SHAKE_LEAN else moves.lean.value + moves.nudge.value
+        val squash = moves.squash.value
+        // The whole mark sways about its middle, hops and squashes as it lands; the eyes alone blink and look aside.
+        withTransform({
+            translate(top = -markHop(moves.hop.value) * HOP_SHARE * u)
+            rotate((if (now == null) 0f else markSway(now)) + lean, pivot = Offset(ox, oy))
+            scale(1f + SQUASH_WIDE * squash, 1f - SQUASH_FLAT * squash, pivot = Offset(ox, oy))
+        }) {
             val smile = Path().apply {
                 moveTo(ox - 0.92f * u, oy + 0.02f * u)
                 cubicTo(ox - 0.72f * u, oy + 0.98f * u, ox + 0.70f * u, oy + 1.02f * u, ox + 0.94f * u, oy + 0.10f * u)
@@ -249,7 +270,9 @@ internal fun BrandMark(size: Dp, modifier: Modifier = Modifier, eyesClosed: Bool
                 drawPath(part, Color.White, style = Stroke(width = 0.37f * u, cap = StrokeCap.Round))
             }
             val open = (1f - shut).coerceIn(0f, 1f)
-            val aside = if (now == null) 0f else markGlance(now) * GLANCE_REACH * u
+            val glance = if (now == null) 0f else markGlance(now)
+            val looks = if (shaking > 0f) markShakeLook(shaking) else moves.look.value + glance
+            val aside = looks.coerceIn(-1f, 1f) * GLANCE_REACH * u
             if (open < LIDS_SHOW) {
                 // It does not look while a password is typed: two closed lids in place of the head and the sun.
                 val lid = Path().apply {
@@ -274,16 +297,93 @@ internal fun BrandMark(size: Dp, modifier: Modifier = Modifier, eyesClosed: Bool
     }
 }
 
+/** A tap on a mark that has a [mood] makes it hop. Nothing is said of it to a screen reader. */
+private fun Modifier.pokes(mood: MarkMood?): Modifier =
+    if (mood == null) this else pointerInput(mood) { detectTapGestures { mood.poke() } }
+
+/** The mark's springs: where its eyes and head are on the way to what its mood asks, and its hop and head-shake. */
+private class MarkMoves(
+    val look: State<Float>,
+    val lean: State<Float>,
+    val nudge: Animatable<Float, AnimationVector1D>,
+    val shake: Animatable<Float, AnimationVector1D>,
+    val hop: Animatable<Float, AnimationVector1D>,
+    val squash: Animatable<Float, AnimationVector1D>,
+)
+
+@Composable
+private fun rememberMarkMoves(mood: MarkMood?, still: Boolean): MarkMoves {
+    val look = animateFloatAsState(
+        mood?.look ?: 0f,
+        if (still) snap() else spring(LOOK_DAMPING, LOOK_STIFF),
+        label = "markLook",
+    )
+    val lean = animateFloatAsState(
+        mood?.lean ?: 0f,
+        if (still) snap() else spring(LEAN_DAMPING, LEAN_STIFF),
+        label = "markLean",
+    )
+    val nudge = remember { Animatable(0f) }
+    val shake = remember { Animatable(0f) }
+    val hop = remember { Animatable(0f) }
+    val squash = remember { Animatable(0f) }
+    val shakes = mood?.shakes ?: 0
+    val pokes = mood?.pokes ?: 0
+    val nudges = mood?.nudges ?: 0
+    LaunchedEffect(shakes) {
+        if (shakes == 0 || still) return@LaunchedEffect
+        shake.snapTo(SHAKE_STARTS)
+        shake.animateTo(MARK_SHAKE_S, tween((MARK_SHAKE_S * MILLIS_IN_SECOND).toInt(), easing = LinearEasing))
+        shake.snapTo(0f)
+    }
+    LaunchedEffect(pokes) {
+        if (pokes == 0 || still) return@LaunchedEffect
+        hop.snapTo(0f)
+        hop.animateTo(MARK_HOP_S, tween((MARK_HOP_S * MILLIS_IN_SECOND).toInt(), easing = LinearEasing))
+        hop.snapTo(0f)
+        // It lands with weight: a squash that springs back.
+        squash.snapTo(0f)
+        squash.animateTo(0f, spring(SQUASH_DAMPING, SQUASH_STIFF), initialVelocity = SQUASH_KICK)
+    }
+    LaunchedEffect(nudges) {
+        if (nudges == 0 || still) return@LaunchedEffect
+        nudge.animateTo(0f, spring(LEAN_DAMPING, LEAN_STIFF), initialVelocity = NUDGE_KICK * (mood?.look ?: 0f))
+    }
+    return remember(look, lean) { MarkMoves(look, lean, nudge, shake, hop, squash) }
+}
+
+/** The prototype's springs, as a damping ratio and a stiffness: eyes 320 / 21, head 170 / 14, squash 420 / 17. */
+private const val LOOK_STIFF = 320f
+private const val LOOK_DAMPING = 0.587f
+private const val LEAN_STIFF = 170f
+private const val LEAN_DAMPING = 0.537f
+private const val SQUASH_STIFF = 420f
+private const val SQUASH_DAMPING = 0.415f
+
+/** How hard it lands from a hop, and how hard a typed key pushes its head, in what they move a second. */
+private const val SQUASH_KICK = 3.96f
+private const val NUDGE_KICK = 10f
+
+/** A squash makes it this much wider and flatter. */
+private const val SQUASH_WIDE = 0.35f
+private const val SQUASH_FLAT = 0.7f
+
+/** A hop of 36 in the prototype is this many of the mark's own units. */
+private const val HOP_SHARE = 0.012f
+private const val MILLIS_IN_SECOND = 1000
+private const val SHAKE_STARTS = 0.001f
+
 /**
  * The mark, small, on the strip of sky that is left while the keyboard is up, clear of the sheet
  * that rides [sheetOverlap] over it: there too it shuts its eyes while a hidden password is typed.
  */
 @Composable
-internal fun BoxScope.TypingMark(eyesClosed: Boolean, sheetOverlap: Dp) {
+internal fun BoxScope.TypingMark(eyesClosed: Boolean, sheetOverlap: Dp, mood: MarkMood? = null) {
     BrandMark(
         size = TYPING_MARK,
         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = sheetOverlap + TYPING_MARK_GAP),
         eyesClosed = eyesClosed,
+        mood = mood,
     )
 }
 
@@ -319,7 +419,10 @@ internal fun FieldError(text: String) {
     Text(text, color = AUTH_BAD, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.rise())
 }
 
-/** A white box with a thin line, 58 dp tall; the line turns blue while typing and red on a mistake. */
+/**
+ * A white box with a thin line, 58 dp tall; the line turns blue while typing and red on a mistake.
+ * It shakes as it turns wrong, and once more each time [again] changes while it is.
+ */
 @Composable
 internal fun LhField(
     value: String,
@@ -330,6 +433,7 @@ internal fun LhField(
     isError: Boolean = false,
     onFocus: ((Boolean) -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
+    again: Any? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -358,7 +462,7 @@ internal fun LhField(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 58.dp)
-            .shakeWhen(isError)
+            .shakeWhen(isError, again)
             .clip(shape)
             .background(AUTH_CARD)
             .border(edge, shape),
@@ -427,7 +531,8 @@ internal fun CheckStroke(drawn: Float, color: Color, modifier: Modifier = Modifi
 /**
  * A password field with "Show" at its end. With [matches] set it is the second
  * password: the tick shows once both are the same, in place of "Show".
- * [onHiding] hears whether a hidden password is being typed (the mark closes its eyes).
+ * [onHiding] hears whether a hidden password is being typed (the mark closes its eyes), and
+ * [onPeeking] whether a shown one is (it peeks).
  */
 @Composable
 internal fun LhPasswordField(
@@ -437,10 +542,13 @@ internal fun LhPasswordField(
     isError: Boolean = false,
     matches: Boolean? = null,
     onHiding: ((Boolean) -> Unit)? = null,
+    onPeeking: ((Boolean) -> Unit)? = null,
+    again: Any? = null,
 ) {
     var visible by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
     if (onHiding != null) LaunchedEffect(focused, visible) { onHiding(focused && !visible) }
+    if (onPeeking != null) LaunchedEffect(focused, visible) { onPeeking(focused && visible) }
     val says = if (visible) str(R.string.p_hide_password) else str(R.string.p_show_password)
     LhField(
         value = value,
@@ -450,6 +558,7 @@ internal fun LhPasswordField(
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         isError = isError,
         onFocus = { focused = it },
+        again = again,
         trailing = {
             if (matches != null) {
                 FieldTick(matches)

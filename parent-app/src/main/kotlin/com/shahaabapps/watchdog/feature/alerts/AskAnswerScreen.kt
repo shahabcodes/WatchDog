@@ -1,13 +1,7 @@
 package com.shahaabapps.watchdog.feature.alerts
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,8 +36,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -58,14 +56,13 @@ import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.components.OkButton
-import com.shahaabapps.core.ui.components.OkChip
 import com.shahaabapps.core.ui.components.OkEmpty
-import com.shahaabapps.core.ui.components.OkRoundButton
+import com.shahaabapps.core.ui.components.OkSkyBack
 import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.RisingPage
-import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.rise
+import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -73,6 +70,8 @@ import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.overview.coverBrush
+import com.shahaabapps.watchdog.feature.overview.coverColors
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.util.MINUTE_MS
 import kotlinx.coroutines.flow.map
@@ -101,12 +100,12 @@ fun AskAnswerScreen(onBack: () -> Unit, viewModel: AlertsViewModel = hiltViewMod
     LaunchedEffect(answered, gone, busy) { if (answered && gone && !busy) onBack() }
 
     val shown = request ?: last.takeIf { answered }
-    val tint = childColorOf(childKey)
-    val dark = AppTheme.colors.dark
+    // The child's own deep colour, as on the cover of their page.
+    val cover = coverColors(childColorOf(childKey))
     RisingPage(shown?.id) {
-        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tint.from(dark), tint.to(dark))))) {
+        Column(Modifier.fillMaxSize().drawBehind { drawRect(coverBrush(cover, size)) }) {
             Box(Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp)) {
-                OkRoundButton(OkIcons.Back, str(R.string.p_back), onBack)
+                OkSkyBack(onBack)
             }
             when {
                 shown != null -> AskPage(shown, name, childKey, viewModel, enabled = !busy && !gone) { answered = true }
@@ -136,14 +135,15 @@ private fun ColumnScope.AnsweredCard(onBack: () -> Unit) {
 @Composable
 private fun AnswerCard(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(Shapes.sheet)
+            .clip(CARD_SHAPE)
             .background(AppTheme.colors.card)
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 22.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 30.dp),
         content = content,
     )
 }
@@ -167,29 +167,37 @@ private fun ColumnScope.AskPage(
     var more by rememberSaveable { mutableStateOf(false) }
     var confirm by rememberSaveable { mutableStateOf(false) }
 
-    AskHero(childKey, request, icons[request.appPackage], Modifier.weight(1f))
+    val icon = icons[request.appPackage]
+    AskHero(childKey, request, icon, Modifier.weight(1f))
     AnswerCard {
         Text(
             askLine(who, request.kind, request.appLabel, request.minutes),
-            style = OkType.headline,
+            style = OkType.headline.copy(fontSize = 25.sp, lineHeight = 29.sp),
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.rise().semantics { heading() },
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().rise().semantics { heading() },
         )
         Text(
+            // "3 min ago. 1 h used today", as the prototype joins them.
             listOfNotNull(
                 askWhen(request.createdAtMillis, now, request.phone),
                 used?.let { str(R.string.py_x_used_today, AskText.duration(it)) },
-            ).joinToString(" · "),
+            ).joinToString(". "),
             style = OkType.body,
             color = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.rise(),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().rise(),
         )
-        if (quick > 0) MinutesToGive(minutes) { minutes = it } else Text(ruleLine(request), style = OkType.body, modifier = Modifier.rise())
+        if (quick > 0) {
+            MinutesToGive(minutes, most = maxOf(GIVE_MOST, quick)) { minutes = it }
+        } else {
+            Text(ruleLine(request), style = OkType.body, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().rise())
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.rise()) {
             OkSoftButton(
                 str(R.string.p_not_now),
                 onClick = { onAnswered(); viewModel.answerHere(request, name, allow = false) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(min = 60.dp),
                 enabled = enabled,
             )
             OkButton(
@@ -204,82 +212,129 @@ private fun ColumnScope.AskPage(
                 },
                 modifier = Modifier.weight(YES_WIDTH),
                 enabled = enabled,
-                big = false,
             )
         }
         if (quick > 0) MoreLink(canApproveForGood(request.kind, request.appPackage), enabled) { more = true }
     }
-    if (more) MoreAnswersSheet(request, name, viewModel, onAnswered) { more = false }
+    if (more) {
+        MoreAnswersSheet(
+            ask = AskShown(request, name, childKey, icon),
+            minutes = minutes,
+            onMinutes = { minutes = it },
+            viewModel = viewModel,
+            onAnswered = onAnswered,
+            onDismiss = { more = false },
+        )
+    }
     // A yes that changes a rule for good is confirmed first, as it always was.
     if (confirm) ApproveDialogs(request, viewModel, onDismiss = { confirm = false }, onAnswered = onAnswered)
 }
 
-/** The child's figure with the app's icon at their side, as large as the room over the card allows. */
+/**
+ * The child's figure in two pale rings, with the app's tile at their shoulder, as large as the
+ * room over the card allows.
+ */
 @Composable
 private fun AskHero(childKey: String, request: TimeRequest, icon: String?, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
         val wide = minOf(maxHeight, maxWidth, FIGURE_MOST)
         if (wide < FIGURE_LEAST) return@BoxWithConstraints
-        Box(Modifier.rise()) {
+        Box(
+            Modifier.rise().drawBehind {
+                drawCircle(Color.White.copy(alpha = RING_OUTER), size.width * RING_OUTER_OF_FIGURE)
+                drawCircle(Color.White.copy(alpha = RING_INNER), size.width * RING_INNER_OF_FIGURE)
+            },
+        ) {
             ChildFigure(childKey, wide, fade = false)
             if (AskText.isAboutApp(request.kind, request.appLabel)) {
-                AppIcon(icon, request.appLabel, Modifier.align(Alignment.BottomEnd).padding(bottom = 10.dp), size = wide * APP_OF_FIGURE)
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = wide * APP_FROM_END, bottom = wide * APP_FROM_FOOT)
+                        .softShadow(8.dp, APP_SHAPE)
+                        .clip(APP_SHAPE)
+                        .background(Color.White)
+                        .padding(4.dp),
+                ) {
+                    AppIcon(icon, request.appLabel, size = wide * APP_OF_FIGURE)
+                }
             }
         }
     }
 }
 
-/** The length to give: 5 minutes less or more around the number, and three usual lengths under it. */
+/**
+ * The length to give: 5 minutes less or more around the number, on one soft bar, and three usual
+ * lengths under it. The number, the chosen chip and the button change together, at once.
+ */
 @Composable
-private fun MinutesToGive(minutes: Int, onChange: (Int) -> Unit) {
-    val reduced = rememberReducedMotion()
+private fun MinutesToGive(minutes: Int, most: Int, onChange: (Int) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    fun step(to: Int) {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onChange(to)
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier.fillMaxWidth().rise(),
+        modifier = Modifier.fillMaxWidth().rise().clip(STEPPER_SHAPE).background(AppTheme.colors.soft).padding(8.dp),
     ) {
         StepButton(OkIcons.Minus, str(R.string.pv_5_minutes_less), enabled = minutes > GIVE_STEP) {
-            onChange((minutes - GIVE_STEP).coerceAtLeast(GIVE_STEP))
+            step((minutes - GIVE_STEP).coerceAtLeast(GIVE_STEP))
         }
-        AnimatedContent(
-            targetState = minutes,
-            transitionSpec = {
-                if (reduced) EnterTransition.None togetherWith ExitTransition.None
-                else fadeIn(tween(NUMBER_MS)) togetherWith fadeOut(tween(NUMBER_MS))
-            },
-            label = "minutes",
-        ) { shown ->
-            Text(
-                AskText.duration(shown),
-                style = OkType.bigNumber.copy(fontSize = 38.sp, lineHeight = 44.sp),
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-        }
-        StepButton(OkIcons.Plus, str(R.string.pv_5_minutes_more), enabled = minutes < GIVE_MOST) {
-            onChange((minutes + GIVE_STEP).coerceAtMost(GIVE_MOST))
+        Text(
+            AskText.duration(minutes),
+            style = OkType.bigNumber.copy(fontSize = 34.sp, lineHeight = 40.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        StepButton(OkIcons.Plus, str(R.string.pv_5_minutes_more), enabled = minutes < most) {
+            step((minutes + GIVE_STEP).coerceAtMost(most))
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().rise()) {
         GIVE_CHIPS.forEach { m ->
-            OkChip(AskText.duration(m), selected = minutes == m, onClick = { onChange(m) }, modifier = Modifier.weight(1f), onCard = true)
+            GiveChip(AskText.duration(m), minutes == m, Modifier.weight(1f)) { onChange(m) }
         }
     }
 }
 
-/** A round soft button with one mark: less, more. 56 dp. */
+/** One usual length: 56 dp tall, blue when it is the one chosen, white with a thin line when not. */
+@Composable
+private fun GiveChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .clip(Shapes.secondButton)
+            .background(if (selected) AppTheme.colors.primary else AppTheme.colors.card)
+            .then(if (selected) Modifier else Modifier.border(1.5.dp, AppTheme.colors.strongLine, Shapes.secondButton))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 6.dp),
+    ) {
+        Text(
+            text,
+            style = OkType.label.copy(fontSize = 17.sp, lineHeight = 20.sp),
+            color = if (selected) AppTheme.colors.onPrimary else MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** A white button with one mark, on the soft bar: less, more. 48 dp. */
 @Composable
 private fun StepButton(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(56.dp)
+            .size(48.dp)
             .alpha(if (enabled) 1f else STEP_OFF)
-            .clip(CircleShape)
-            .background(AppTheme.colors.soft)
+            .softShadow(2.dp, STEP_SHAPE)
+            .clip(STEP_SHAPE)
+            .background(AppTheme.colors.card)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
     ) {
-        Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp))
+        Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -323,13 +378,25 @@ private const val YES_WIDTH = 1.55f
 /** One step of the length to give, which is also the least. */
 private const val GIVE_STEP = 5
 
-/** The most the stepper gives: four hours, the longest grant the history still reads as a length. */
-private const val GIVE_MOST = 240
+/** The most the stepper gives, as the prototype's: two hours. An ask for more than that can still be given whole. */
+private const val GIVE_MOST = 120
 private val GIVE_CHIPS = listOf(15, 30, 60)
-private const val NUMBER_MS = 160
 private const val STEP_OFF = 0.4f
-private val FIGURE_MOST = 230.dp
+private val FIGURE_MOST = 300.dp
 private val FIGURE_LEAST = 90.dp
 
-/** The app's icon beside the figure, as a part of the figure's width. */
-private const val APP_OF_FIGURE = 0.3f
+/** The app's tile beside the figure, as parts of the figure's width: its size, and how far in from the end and the foot. */
+private const val APP_OF_FIGURE = 0.22f
+private const val APP_FROM_END = 0.06f
+private const val APP_FROM_FOOT = 0.2f
+private val APP_SHAPE = RoundedCornerShape(16.dp)
+
+/** The two pale rings behind the figure: how wide (as radii, in figure widths) and how faint. */
+private const val RING_OUTER_OF_FIGURE = 0.77f
+private const val RING_INNER_OF_FIGURE = 0.5f
+private const val RING_OUTER = 0.15f
+private const val RING_INNER = 0.17f
+
+private val CARD_SHAPE = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
+private val STEPPER_SHAPE = RoundedCornerShape(28.dp)
+private val STEP_SHAPE = RoundedCornerShape(21.dp)

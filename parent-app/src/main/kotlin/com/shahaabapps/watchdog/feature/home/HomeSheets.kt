@@ -3,9 +3,11 @@ package com.shahaabapps.watchdog.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -49,11 +54,11 @@ import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.CupertinoTextField
+import com.shahaabapps.core.ui.components.OkBareSheet
 import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.OkDangerButton
 import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.components.OkSmallButton
-import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -92,9 +97,10 @@ private fun only(chosen: Set<String>, kids: List<HomeKid>): HomeKid? = kids.sing
  * Ring: who, which device when that child has several, a message, and one button
  * that says what it will do ("Ring Leo's phone"). One child is rung at a time.
  * With one child the "who" step is skipped. A child with several devices starts on
- * their phone. Once it rings the sheet stays open and says so ("Ringing Leo's phone"),
- * with the ready messages to send after it, "Stop ringing" and "Done". [follow] stops it and
- * tells when the child stopped it on the device, which the sheet then says instead.
+ * their phone. Once it rings the sheet stays open and says so under a swinging bell
+ * ("Ringing Leo's phone"), with the ready messages to send after it and "Stop ringing".
+ * [follow] stops it and tells when the child stopped it on the device: the sheet then
+ * closes and a note says so. With [startRinging] it rings [first] as it opens.
  */
 @Composable
 internal fun RingSheet(
@@ -103,42 +109,59 @@ internal fun RingSheet(
     onRing: (keys: Set<String>, message: String, only: Set<String>) -> Unit,
     follow: RingFollow,
     first: String? = null,
+    startRinging: Boolean = false,
 ) {
     var chosen by rememberSaveable(stateSaver = KeysSaver) { mutableStateOf(setOf(firstKey(kids, first))) }
     var device by rememberSaveable { mutableStateOf(firstDevice(only(chosen, kids))) }
     var message by rememberSaveable { mutableStateOf("") }
-    var ringing by rememberSaveable { mutableStateOf(false) }
+    var ringing by rememberSaveable { mutableStateOf(startRinging) }
+    // Rung as the sheet opened, once: not again when the phone is turned.
+    var rungAtOpen by rememberSaveable { mutableStateOf(false) }
     val kid = only(chosen, kids)
     val phone = kid?.phones?.firstOrNull { it.id == device }
     val devices = kids.any { it.merged || onlyTablet(it) != null }
     val inWords = phone?.inWords ?: onlyTablet(kid)
+    val who = whoLabel(chosen, kids)
     if (ringing) {
-        val who = whoLabel(chosen, kids)
         val rung = setOfNotNull(phone?.id)
+        LaunchedEffect(Unit) {
+            if (startRinging && !rungAtOpen) {
+                rungAtOpen = true
+                onRing(chosen, "", rung)
+            }
+        }
         val answered by remember(follow, chosen, rung) { follow.answered(chosen, rung) }.collectAsStateWithLifecycle(false)
+        // Once they stopped it on the device there is nothing left to stop: the sheet goes and a note says so.
+        LaunchedEffect(answered) {
+            if (answered) {
+                OkToasts.show(str(R.string.ps_x_stopped_the_ring, who))
+                onDismiss()
+            }
+        }
         RingingSheet(
-            // Once they stopped it on the device, that is what the sheet says.
-            title = if (answered) str(R.string.ps_x_stopped_the_ring, who) else ringingLabel(who, inWords, merged = kid?.merged == true),
+            title = ringingLabel(who, inWords, merged = kid?.merged == true),
+            who = who,
             sent = message,
             onDismiss = onDismiss,
             onMessage = { text ->
                 message = text
                 onRing(chosen, text, rung)
             },
-            // Nothing to stop once the child stopped it.
-            onStop = if (answered) {
-                null
-            } else {
-                {
-                    val stopped = stoppedLabel(who, inWords, merged = kid?.merged == true)
-                    follow.stop(chosen, rung) { ok -> OkToasts.show(if (ok) stopped else str(R.string.p_that_didnt_go_through_try_again)) }
-                    onDismiss()
-                }
+            onStop = {
+                val stopped = stoppedLabel(who, inWords, merged = kid?.merged == true)
+                follow.stop(chosen, rung) { ok -> OkToasts.show(if (ok) stopped else str(R.string.p_that_didnt_go_through_try_again)) }
+                onDismiss()
             },
         )
         return
     }
-    OkSheet(str(if (devices) R.string.p_ring_a_device else R.string.py_ring_a_phone), onDismiss) {
+    // With the child already known the sheet is named for them: "Ring Leo's phone".
+    val title = when {
+        kids.size == 1 -> ringLabel(who, inWords, merged = kid?.merged == true)
+        devices -> str(R.string.p_ring_a_device)
+        else -> str(R.string.py_ring_a_phone)
+    }
+    ActionSheet(title, onDismiss) {
         val gap = sheetGap(kids.size)
         if (kids.size > 1) {
             WhoRow(kids, chosen, everyone = false) { chosen = it; device = firstDevice(only(it, kids)) }
@@ -149,7 +172,7 @@ internal fun RingSheet(
             DeviceRow(kid.phones, phone?.id ?: ALL_DEVICES, all = true) { device = it }
             Spacer(Modifier.height(gap))
         }
-        SheetNote(str(R.string.p_it_rings_loudly_even_on_silent), gap)
+        SheetNote(str(R.string.qj_it_rings_loudly_until_x_answers, who), gap)
         SheetLabel(str(R.string.p_add_a_message_if_you_like), kids.size)
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             RING_MESSAGES.chunked(2).forEach { row ->
@@ -166,7 +189,7 @@ internal fun RingSheet(
         CupertinoTextField(value = message, onValueChange = { message = it }, placeholder = str(R.string.p_or_write_your_own))
         Spacer(Modifier.height(gap))
         OkButton(
-            ringLabel(whoLabel(chosen, kids), inWords, merged = kid?.merged == true),
+            ringLabel(who, inWords, merged = kid?.merged == true),
             icon = OkIcons.Bell,
             onClick = {
                 message = message.trim()
@@ -178,24 +201,46 @@ internal fun RingSheet(
 }
 
 /**
- * The Ring sheet once it rings: what is ringing, how it is stopped on the device, the ready
- * messages (each rings again with that message, [onMessage]), "Stop ringing" ([onStop]; null
- * once the child stopped it, when there is nothing left to stop) and "Done". [sent] is the
- * message that went with the last ring ("" for none).
+ * The Ring sheet once it rings: the swinging bell, what is ringing ([title]) and that it stops when
+ * [who] answers, the ready messages in one row that scrolls sideways (each rings again with that
+ * message, [onMessage]) and "Stop ringing" ([onStop]). [sent] is the message that went with the
+ * last ring ("" for none). A drag down or a tap outside closes the sheet and leaves it ringing.
  */
 @Composable
-private fun RingingSheet(title: String, sent: String, onDismiss: () -> Unit, onMessage: (String) -> Unit, onStop: (() -> Unit)?) {
-    OkSheet(title, onDismiss) {
-        if (onStop != null) SheetNote(str(R.string.p_it_rings_loudly_even_on_silent), 16.dp)
+private fun RingingSheet(title: String, who: String, sent: String, onDismiss: () -> Unit, onMessage: (String) -> Unit, onStop: () -> Unit) {
+    OkBareSheet(onDismiss) {
+        // The bell hangs from the sheet's top edge: the picture starts above the sheet's own first line.
+        RingingBell(ringing = true, Modifier.offset(y = -BELL_RISES))
+        Text(
+            title,
+            style = OkType.sheetTitle.copy(fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = (-0.03).em),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().semantics { heading() },
+        )
+        Text(
+            str(R.string.qj_loud_even_on_silent_it_stops_when_x_answers, who),
+            style = OkType.body.copy(fontSize = 15.sp, lineHeight = 20.sp),
+            color = AppTheme.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 12.dp),
+        )
         SheetLabel(str(if (sent.isBlank()) R.string.pv_send_a_message_too else R.string.pv_message_sent), 1)
-        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            RING_MESSAGES.chunked(2).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    row.forEach { text ->
-                        // The one that was sent stays marked; tapping it again does not ring a second time.
-                        ReadyMessage(text, chosen = sent == text, modifier = Modifier.weight(1f)) { if (sent != text) onMessage(text) }
-                    }
+        // One row, out to both edges of the sheet, that scrolls sideways.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .layout { measurable, constraints ->
+                    val side = SHEET_SIDE.roundToPx()
+                    val row = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + 2 * side))
+                    layout(constraints.maxWidth, row.height) { row.place(-side, 0) }
                 }
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = SHEET_SIDE),
+        ) {
+            RING_MESSAGES.forEach { text ->
+                // The one that was sent stays marked; tapping it again does not ring a second time.
+                ReadyMessage(text, chosen = sent == text, side = 16.dp) { if (sent != text) onMessage(text) }
             }
         }
         // A message of the parent's own that went with the ring.
@@ -204,13 +249,20 @@ private fun RingingSheet(title: String, sent: String, onDismiss: () -> Unit, onM
             SheetNote(str(R.string.pv_x_in_quotes, sent), 0.dp)
         }
         Spacer(Modifier.height(16.dp))
-        if (onStop != null) {
-            OkDangerButton(str(R.string.qd_stop_ringing), onClick = onStop, icon = OkIcons.Bell)
-            Spacer(Modifier.height(9.dp))
-            OkSoftButton(str(R.string.p_done), onClick = onDismiss)
-        } else {
-            OkButton(str(R.string.p_done), onClick = onDismiss)
-        }
+        OkDangerButton(str(R.string.qd_stop_ringing), onClick = onStop)
+    }
+}
+
+/** How far the bell's picture rises over the ringing sheet's first line, and the room at a sheet's sides. */
+private val BELL_RISES = 14.dp
+private val SHEET_SIDE = 20.dp
+
+/** A sheet opened from Home: over it, for a moment, the tapped action still springing back to its tile. */
+@Composable
+private fun ActionSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    OkSheet(title, onDismiss) {
+        HeldOverSheet()
+        content()
     }
 }
 
@@ -240,7 +292,7 @@ internal fun SeeScreenSheet(
     var device by rememberSaveable { mutableStateOf("") }
     val kid = kids.firstOrNull { it.key == choice } ?: kids.first()
     val phone = kid.phones.firstOrNull { it.id == device } ?: kid.phones.firstOrNull { it.id == kid.phoneId } ?: kid.phones.first()
-    OkSheet(str(R.string.p_see_a_screen), onDismiss) {
+    ActionSheet(str(R.string.p_see_a_screen), onDismiss) {
         val gap = sheetGap(kids.size)
         if (kids.size > 1) {
             WhoRow(kids, setOf(choice), everyone = false) { choice = it.first(); device = "" }
@@ -337,7 +389,13 @@ internal fun CloseAppsSheet(
     // Every chosen child is closed one way or the other: the sheet opens their apps instead.
     val opening = picked.isNotEmpty() && shut.size + inBed.size == picked.size && (shut.isNotEmpty() || !closing)
     val devices = picked.maxOfOrNull { it.phones.size } ?: 1
-    OkSheet(str(if (opening) R.string.py_open_the_apps_again else R.string.p_close_all_apps), onDismiss) {
+    // With the child already known the sheet is named for them: "Close Leo's apps".
+    val title = when {
+        opening -> str(R.string.py_open_the_apps_again)
+        kids.size == 1 -> closeLabel(name, one = true)
+        else -> str(R.string.p_close_all_apps)
+    }
+    ActionSheet(title, onDismiss) {
         val gap = sheetGap(kids.size)
         if (kids.size > 1) {
             // "Everyone" chooses them all at once, so it also ends choosing one by one.
@@ -483,7 +541,7 @@ internal fun GiveTimeSheet(
     // In bedtime on the device(s) chosen: the sheet also offers every app for one more hour.
     val asleep = kid != null && asleepPhones(live[kid.key]).any { phone == null || it == phone.id }
     val bedtimeHour: (() -> Unit)? = onOpenAtBedtime?.takeIf { asleep }?.let { open -> { open(chosen, setOfNotNull(phone?.id)) } }
-    OkSheet(str(R.string.p_give_more_time), onDismiss) {
+    ActionSheet(str(R.string.p_give_more_time), onDismiss) {
         val gap = sheetGap(kids.size)
         if (kids.size > 1) {
             WhoRow(kids, chosen, everyone = true, several = several, onEveryone = { several = false }) {
@@ -503,7 +561,7 @@ internal fun GiveTimeSheet(
             SheetNote(str(R.string.py_x_has_no_time_limits, name), gap)
             OkButton(str(R.string.py_set_a_time_limit), onClick = { onSetLimit(phone?.id ?: kid.phoneId) })
             BedtimeHour(bedtimeHour, gap)
-            return@OkSheet
+            return@ActionSheet
         }
         SheetLabel(str(R.string.p_how_long), kids.size)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -893,7 +951,7 @@ private fun EveryoneMark(size: Dp) {
 
 /** A ready-made message for Ring: tap to use it, tap again to take it back. */
 @Composable
-private fun ReadyMessage(text: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun ReadyMessage(text: String, chosen: Boolean, modifier: Modifier = Modifier, side: Dp = 8.dp, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     val ink = MaterialTheme.colorScheme.onSurface
     Box(
@@ -904,7 +962,7 @@ private fun ReadyMessage(text: String, chosen: Boolean, modifier: Modifier = Mod
             .background(if (chosen) ink else AppTheme.colors.card)
             .border(1.5.dp, if (chosen) ink else AppTheme.colors.strongLine, shape)
             .selectable(selected = chosen, role = Role.Checkbox, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = side, vertical = 4.dp),
     ) {
         Text(
             text,

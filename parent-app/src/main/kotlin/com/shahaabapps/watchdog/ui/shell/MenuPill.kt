@@ -246,7 +246,8 @@ internal fun MenuPill(
     val bars = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val fade = Modifier.drawBehind {
         // Under the open menu the page is dimmed instead.
-        if (open || page == Color.Unspecified) return@drawBehind
+        // A note lies on this row: the fade would wash it out.
+        if (open || besideNote || page == Color.Unspecified) return@drawBehind
         val top = size.height - FADE_HEIGHT.toPx()
         drawRect(
             Brush.verticalGradient(0f to Color.Transparent, FADE_FULL_AT to page, startY = top, endY = size.height),

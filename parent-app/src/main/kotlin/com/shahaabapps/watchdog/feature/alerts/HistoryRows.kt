@@ -1,7 +1,6 @@
 package com.shahaabapps.watchdog.feature.alerts
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,7 +43,6 @@ import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.geofence.arrivalLine
 import com.shahaabapps.watchdog.feature.home.isHomePlace
-import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.BellLog
 import com.shahaabapps.watchdog.messaging.homeMessageText
 
@@ -84,7 +79,7 @@ internal fun FeedCard(
                             item.childKey,
                             placeMomentOf(row)?.let { (phone, at) -> { onOpenPlace(phone, at) } },
                         )
-                        is FeedRow.Answered -> AnsweredRow(row.request, icons[row.request.appPackage], who, open)
+                        is FeedRow.Answered -> AnsweredRow(row.request, item.childKey, open)
                         is FeedRow.Message -> MessageRow(row.message, who)
                         is FeedRow.Blocked -> BlockedRow(row.attempt, icons[row.attempt.appPackage], open)
                     }
@@ -123,23 +118,18 @@ private fun AlertRow(item: AlertItem, childKey: String, onReplay: (() -> Unit)?)
     )
 }
 
-/** An answered ask: what was asked, app first, who asked ([who]; blank: not said) and what was decided under it, and when at the end. */
+/**
+ * An answered ask, as the prototype's Inbox lists it: the child's face, the ask in a sentence
+ * ("Leo asks for 15 more minutes of YouTube"), what the parent said under it, and when at the end.
+ */
 @Composable
-private fun AnsweredRow(request: TimeRequest, icon: String?, who: String, onOpen: (() -> Unit)?) {
+private fun AnsweredRow(request: TimeRequest, childKey: String, onOpen: (() -> Unit)?) {
     val approved = request.status == RequestStatus.APPROVED
-    val status = if (approved) Icons.Filled.CheckCircle else Icons.Filled.Cancel
     FeedLine(
-        lead = {
-            if (AskText.isAboutApp(request.kind, request.appLabel)) AppTile(icon, request.appLabel, status, approved)
-            else StatusTile(status, approved)
-        },
-        title = AskText.cardTitle(request.kind, request.appLabel, request.minutes),
+        lead = { Avatar(LocalAsker.current, null, Modifier.padding(horizontal = 3.dp), size = 38.dp, childId = childKey) },
+        title = askLine(LocalAsker.current, request.kind, request.appLabel, request.minutes),
         detail = listOf(
-            who,
-            answeredDetail(
-                approved, request.grantUntilMillis, request.respondedAtMillis, request.phone, request.givenByParent,
-                withTime = false,
-            ),
+            youSaid(approved, request.grantUntilMillis, request.respondedAtMillis, request.phone, request.givenByParent),
         ),
         time = answeredTime(approved, request.grantUntilMillis, request.respondedAtMillis),
         onOpen = onOpen,
@@ -163,7 +153,8 @@ private fun MessageRow(message: HomeMessage, who: String) {
 private fun BlockedRow(attempt: BellLog.Attempt, icon: String?, onOpen: (() -> Unit)?) {
     FeedLine(
         lead = {
-            if (attempt.label.isNotBlank()) AppTile(icon, attempt.label, Icons.Filled.Block, highlight = false)
+            // The app's own tile, with nothing on it, as the prototype's closed-app rows.
+            if (attempt.label.isNotBlank()) AppIcon(icon, attempt.label, size = 42.dp)
             else StatusTile(Icons.Filled.Block, highlight = false)
         },
         title = triedLine(LocalAsker.current, attempt.label, attempt.reason, attempt.count),
@@ -192,30 +183,6 @@ private fun StatusTile(icon: ImageVector, highlight: Boolean) {
             tint = if (highlight) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
             modifier = Modifier.size(20.dp),
         )
-    }
-}
-
-/** The app's icon, as on the ask cards, with a small status badge on its corner. */
-@Composable
-private fun AppTile(icon: String?, label: String, status: ImageVector, highlight: Boolean) {
-    Box(modifier = Modifier.size(46.dp)) {
-        AppIcon(icon, label, size = 42.dp)
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(AppTheme.colors.card)
-                .border(1.5.dp, AppTheme.colors.card, CircleShape),
-        ) {
-            Icon(
-                status,
-                contentDescription = null,
-                tint = if (highlight) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
-                modifier = Modifier.size(16.dp),
-            )
-        }
     }
 }
 

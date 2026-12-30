@@ -27,6 +27,8 @@ internal fun HomeActionSheet(
     openChild: (phoneId: String) -> Unit,
     first: String? = null,
     asking: GiveStart? = null,
+    /** Ring opens already ringing [first]: the action was dropped on them. */
+    ringing: Boolean = false,
 ) {
     if (kids.isEmpty()) return
     when (sheet) {
@@ -42,13 +44,7 @@ internal fun HomeActionSheet(
             },
             onGive = { keys, only, apps, minutes ->
                 onDismiss()
-                val name = whoLabel(keys, kids).replaceFirstChar { it.uppercase() }
-                val what = apps.singleOrNull()?.label ?: str(R.string.pb_every_app)
-                val given = if (keys.size > 1) R.string.pb_x_have_x_more_minutes_of_x else R.string.pb_x_has_x_more_minutes_of_x
-                viewModel.giveTime(keys, only, apps, minutes) { ok ->
-                    val text = if (ok) str(given, name, minutes, what) else str(R.string.p_that_didnt_go_through_try_again)
-                    OkToasts.show(text)
-                }
+                giveAndTell(viewModel, kids, keys, only, apps, minutes)
             },
             onOpenAtBedtime = { keys, only ->
                 onDismiss()
@@ -84,6 +80,7 @@ internal fun HomeActionSheet(
         HomeSheet.RING -> RingSheet(
             kids = kids,
             first = first,
+            startRinging = ringing,
             onDismiss = onDismiss,
             // The sheet stays open and says that it rings; "Done" closes it.
             onRing = { keys, message, only -> viewModel.ring(keys, message, only) },

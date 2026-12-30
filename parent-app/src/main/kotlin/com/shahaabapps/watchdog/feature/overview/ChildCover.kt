@@ -63,6 +63,7 @@ import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.childColorOf
@@ -90,7 +91,7 @@ internal class CoverState(
     val childKey: String,
     /** "At home", "Near Main Street", "Finding…". */
     val place: String,
-    /** "Online · 62%", "Offline · last seen 4:46 PM"; empty while loading. */
+    /** "since 4:46 PM", or "Offline · last seen 4:46 PM" when the phone does not answer; empty while loading. */
     val status: String,
     /** The other children (key, name), for the switch pill; empty with one child. */
     val others: List<Pair<String, String>>,
@@ -285,7 +286,8 @@ internal fun noLimitsYet(summary: ChildSummary?, focus: FocusNow?): Boolean =
 internal fun ChildSummarySheet(
     childName: String,
     summary: ChildSummary?,
-    placesCount: Int,
+    /** How many places the child stayed at today; null until the day has been read. */
+    placesToday: Int?,
     bedtime: String?,
     weekMinutes: Int?,
     actions: SummaryActions,
@@ -305,9 +307,9 @@ internal fun ChildSummarySheet(
             .padding(start = 20.dp, end = 20.dp, top = 9.dp, bottom = 18.dp),
     ) {
         Box(Modifier.align(Alignment.CenterHorizontally).size(width = 42.dp, height = 5.dp).clip(CircleShape).background(GRAB))
-        top()
         // The page below is this device's: its place, battery, time used and time left.
         DeviceSwitch()
+        top()
         // A bedtime a parent opened for an hour is not on: the sheet says the time left again, with its tiles.
         val focus = shownFocus(summary?.focus, opened = grants?.stayUp == true)
         TimeLeft(summary, focus, usedMinutes, actions.openApps)
@@ -331,7 +333,7 @@ internal fun ChildSummarySheet(
             AppTiles(shown, app.packageName) { if (it == app.packageName) actions.openApp(it) else picked = it }
             // "- 15 min" only while the app has extra time running that it can take from.
             val running = grants?.shortenable?.contains(app.packageName) == true
-            MoreTime(app, actions.give, onShorten = if (running) actions.shorten else null)
+            MoreTime(app, actions.give, actions.shorten, canShorten = running)
         }
         val dark = AppTheme.colors.dark
         Row(Modifier.fillMaxWidth()) {
@@ -356,7 +358,7 @@ internal fun ChildSummarySheet(
             OkActionTile(device, deviceIcon(kind), blue.fill(dark), blue.ink(dark), actions.openPhone, phone)
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            val places = if (placesCount == 1) str(R.string.pa_t_1_saved) else str(R.string.pa_x_saved, placesCount)
+            val places = placesToday?.let { str(R.string.qk_kid_x_today, it) } ?: "…"
             val tile = Modifier.weight(1f).fillMaxHeight()
             val week = weekMinutes?.let(::duration) ?: "…"
             LinkTile(str(R.string.p_places), places, OkIcons.Pin, Hue.CORAL, actions.openPlaces, tile.tourTarget("home.locate"))
@@ -424,8 +426,8 @@ private fun TimeLeft(summary: ChildSummary?, focus: FocusNow?, usedMinutes: Int?
             FocusKind.CLOSED -> str(R.string.p_apps_are_closed)
         }
         noLimits -> usedMinutes?.let(::duration) ?: "…"
-        summary.leftMinutes > 0 -> duration(summary.leftMinutes)
-        else -> str(R.string.p_no_time_left)
+        // "0m" when nothing is left, as the design writes it.
+        else -> duration(summary.leftMinutes.coerceAtLeast(0))
     }
     Row(
         verticalAlignment = Alignment.Bottom,
@@ -463,45 +465,22 @@ private fun TimeLeft(summary: ChildSummary?, focus: FocusNow?, usedMinutes: Int?
 }
 
 /**
- * "+ 15 min" and "+ 30 min" for the picked app, and a line saying what they do.
- * With [onShorten], "- 15 min" comes first: it takes from extra time that is running.
+ * "- 15 min", "+ 15 min" and "+ 30 min" for the picked app, and a line saying what they do.
+ * "- 15 min" takes from extra time that is running: it is always there, as in the design, and
+ * pale and still while the app has none ([canShorten] false).
  */
 @Composable
-private fun MoreTime(app: LimitedApp, onGive: (LimitedApp, Int) -> Unit, onShorten: ((LimitedApp) -> Unit)? = null) {
+private fun MoreTime(app: LimitedApp, onGive: (LimitedApp, Int) -> Unit, onShorten: (LimitedApp) -> Unit, canShorten: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            if (onShorten != null) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 56.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(AppTheme.colors.soft)
-                        .clickable(role = Role.Button, onClickLabel = str(R.string.ph2_take_15_minutes_off_x, app.label)) {
-                            onShorten(app)
-                        },
-                ) {
-                    Text(
-                        str(R.string.ph2_minus_15_min),
-                        style = OkType.label.copy(fontSize = 16.5.sp),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+            Box(Modifier.weight(1f)) {
+                val less = str(R.string.ph2_take_15_minutes_off_x, app.label)
+                TimeButton(str(R.string.ph2_minus_15_min), less, filled = false, enabled = canShorten) { onShorten(app) }
             }
             MORE_MINUTES.forEach { minutes ->
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 56.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(AppTheme.colors.primary)
-                        .clickable(role = Role.Button, onClickLabel = str(R.string.p_give_x_x_more_minutes_today, app.label, minutes)) {
-                            onGive(app, minutes)
-                        },
-                ) {
-                    Text(str(R.string.p_x_min, minutes), style = OkType.label.copy(fontSize = 16.5.sp), color = Color.White)
+                Box(Modifier.weight(1f)) {
+                    val more = str(R.string.p_give_x_x_more_minutes_today, app.label, minutes)
+                    TimeButton(str(R.string.p_x_min, minutes), more, filled = true, enabled = true) { onGive(app, minutes) }
                 }
             }
         }
@@ -517,7 +496,37 @@ private fun MoreTime(app: LimitedApp, onGive: (LimitedApp, Int) -> Unit, onShort
     }
 }
 
+/** One of the three buttons under the app tiles: 56 tall, blue when it gives, soft when it takes, pale when it cannot. */
+@Composable
+private fun TimeButton(text: String, does: String, filled: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val ink = if (filled) Color.White else MaterialTheme.colorScheme.onSurface
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .pressBounce(interaction, enabled)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (filled) AppTheme.colors.primary else AppTheme.colors.soft.copy(alpha = if (enabled) 1f else OFF_FILL))
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = does,
+                onClick = onClick,
+            ),
+    ) {
+        Text(text, style = OkType.label.copy(fontSize = 16.5.sp), color = if (enabled) ink else ink.copy(alpha = OFF_INK), maxLines = 1)
+    }
+}
+
 private val MORE_MINUTES = listOf(15, 30)
+
+/** How faint the words of a button that cannot be used are. */
+private const val OFF_INK = 0.38f
+private const val OFF_FILL = 0.55f
 
 /** Up to four apps with a daily limit, the one closest to its limit first; the [picked] one is outlined. */
 @Composable
@@ -668,6 +677,9 @@ private val COVERS = listOf(
     listOf(Color(0xFF8A5A00), Color(0xFFB97A06), Color(0xFFFFC23D)),
     listOf(Color(0xFFB72465), Color(0xFFDC3F7E), Color(0xFFF98CB6)),
 )
+
+/** The cover colours of the child with [color]: their own page, and the page of an ask of theirs. */
+internal fun coverColors(color: ChildColor): List<Color> = COVERS[color.ordinal % COVERS.size]
 
 /** The gradient runs down and a little across (155 degrees), its middle colour at 62 %. */
 private const val COVER_DX = 0.4226f

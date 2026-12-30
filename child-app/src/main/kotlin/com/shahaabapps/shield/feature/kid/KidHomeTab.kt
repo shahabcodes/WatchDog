@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,14 +46,12 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.components.OkButton
-import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
 import com.shahaabapps.shield.enforcement.ProtectionStatusViewModel
 import com.shahaabapps.shield.enforcement.SetupChecks
-import com.shahaabapps.shield.feature.ask.AskSaid
 import com.shahaabapps.shield.feature.ask.AskViewModel
 import com.shahaabapps.shield.feature.ask.kidAskSummary
 import com.shahaabapps.shield.feature.ask.sentAgo
@@ -78,13 +75,6 @@ internal fun KidHome(
 ) {
     val askVm: AskViewModel = hiltViewModel()
     val pendingAsk by askVm.pending.collectAsStateWithLifecycle()
-    // "Sent to your parents", or that it did not go, the moment it is known.
-    val askNotes = mapOf(
-        AskSaid.SENT to str(R.string.kv_sent_to_your_parents),
-        AskSaid.CANCELLED to str(R.string.ky_ask_cancelled),
-        AskSaid.FAILED to str(R.string.ky_that_didnt_go_through),
-    )
-    LaunchedEffect(askVm) { askVm.said.collect { OkToasts.show(askNotes.getValue(it)) } }
     val answeredNo by askVm.recentNo.collectAsStateWithLifecycle()
     val rest = restNow(state.focus, liftedUntilMillis = state.restLiftedUntilMillis)
     val context = LocalContext.current

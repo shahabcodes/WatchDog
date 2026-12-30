@@ -28,10 +28,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.components.OkToastHost
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.feature.ask.AskSaid
 import com.shahaabapps.shield.feature.ask.AskViewModel
 import com.shahaabapps.shield.feature.rules.AddRestrictionScreen
 import com.shahaabapps.shield.feature.rules.RulesScreen
@@ -135,6 +137,7 @@ private fun KidPages(child: ChildAccount, viewModel: ProtectedViewModel) {
         }
         // A parent just gave time: say so once, over whatever page is open.
         GiftHost(child, state.apps)
+        AskNotes()
         // Short notes ("Sent to your parents"), above the Menu button.
         OkToastHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = NOTE_ABOVE_MENU))
     }
@@ -258,3 +261,14 @@ private fun GiftHost(child: ChildAccount, apps: List<KidApp>) {
 
 /** How far above the bottom of the screen a short note sits, clear of the Menu button. */
 private val NOTE_ABOVE_MENU = 92.dp
+
+/** Says what became of an ask just sent or cancelled, on whichever page it was sent from. */
+@Composable
+private fun AskNotes(askVm: AskViewModel = hiltViewModel()) {
+    val notes = mapOf(
+        AskSaid.SENT to str(R.string.kv_sent_to_your_parents),
+        AskSaid.CANCELLED to str(R.string.ky_ask_cancelled),
+        AskSaid.FAILED to str(R.string.ky_that_didnt_go_through),
+    )
+    LaunchedEffect(askVm) { askVm.said.collect { OkToasts.show(notes.getValue(it)) } }
+}

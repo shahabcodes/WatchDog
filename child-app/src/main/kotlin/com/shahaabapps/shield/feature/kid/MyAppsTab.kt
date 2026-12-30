@@ -29,6 +29,7 @@ import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.feature.ask.AskViewModel
 import com.shahaabapps.shield.feature.ask.sentAgo
 
 /** One app's tile on "My apps": the app, the short line under it, whether it is closed right now, and its eye. */
@@ -77,6 +78,13 @@ internal fun KidMyApps(
     val tiles = myAppTiles(state, today, now)
     // Kept by package, so the sheet follows the app as its ask is sent or answered.
     var openPackage by remember { mutableStateOf<String?>(null) }
+    // An app whose time is used up opens the ask for more time, as its tile on Home does.
+    var moreTimeFor by remember { mutableStateOf<KidApp?>(null) }
+    val askVm: AskViewModel = hiltViewModel()
+    val open: (MyAppTile) -> Unit = { tile ->
+        val used = today.firstOrNull { it.packageName == tile.app.packageName }
+        if (used != null && homeAppTimeUp(used, now)) moreTimeFor = used else openPackage = tile.app.packageName
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -91,8 +99,8 @@ internal fun KidMyApps(
             // Not loaded yet: say so, never an empty list.
             KidLoadingCard(str(R.string.k_loading_your_apps))
         } else {
-            AppGroup(str(R.string.kz_open_now), tiles.filter { !it.closed }) { openPackage = it.app.packageName }
-            AppGroup(str(R.string.k_closed), tiles.filter { it.closed }) { openPackage = it.app.packageName }
+            AppGroup(str(R.string.kz_open_now), tiles.filter { !it.closed }, open)
+            AppGroup(str(R.string.k_closed), tiles.filter { it.closed }, open)
             if (tiles.any { it.eye }) KidNote(OkIcons.Eye, KidHues.Green, str(R.string.kz_eye_note))
         }
         KidLeafPair {
@@ -102,6 +110,17 @@ internal fun KidMyApps(
     }
     tiles.firstOrNull { it.app.packageName == openPackage }?.let { tile ->
         AppSheet(tile, state, viewModel, onDismiss = { openPackage = null })
+    }
+    moreTimeFor?.let { app ->
+        AskTimeSheet(
+            apps = today,
+            first = app,
+            onSend = { minutes, picked ->
+                askVm.askMoreTime(minutes, picked?.packageName.orEmpty(), picked?.label.orEmpty())
+                moreTimeFor = null
+            },
+            onDismiss = { moreTimeFor = null },
+        )
     }
 }
 

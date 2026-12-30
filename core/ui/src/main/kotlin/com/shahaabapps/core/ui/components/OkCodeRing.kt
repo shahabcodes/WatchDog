@@ -10,15 +10,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 // A code being checked: its boxes leave their places one after another and circle a point (the
-// page's mark) for as long as the answer takes. A right code spirals into that point; a wrong one
-// flies back to its places. One clock drives all of it; the geometry is in plain functions.
+// page's mark) for as long as the answer takes. On the ring each box is a petal, pointing away from
+// the mark. A right code spirals into that point; a wrong one flies back to its places, a box again.
+// One clock drives all of it; the geometry is in plain functions.
 
 /** What is happening to the code whose boxes these are. */
 enum class CodeRingPhase {
@@ -35,8 +45,14 @@ enum class CodeRingPhase {
     Rejected,
 }
 
-/** How long a page stays after a right code, for its boxes to spiral in and the mark to swell. */
-const val CODE_RING_ACCEPT_MS = 1100
+/**
+ * The longest a page stays after a right code. It goes sooner: [CODE_RING_WELCOME_MS] after its boxes
+ * have spiralled into the mark (see [CodeRingState.closed]).
+ */
+const val CODE_RING_ACCEPT_MS = 3500
+
+/** How long a page stays once a right code is all the way in, the mark swollen and ticked. */
+const val CODE_RING_WELCOME_MS = 900
 
 /** Leaving their places takes this long; coming back, [RING_LAND_S]; spiralling in, [RING_JOIN_S]. */
 private const val RING_LIFT_S = 0.95f
@@ -44,11 +60,17 @@ private const val RING_LAND_S = 0.6f
 private const val RING_JOIN_S = 0.6f
 
 /**
- * After an answer that came sooner than the lift, the boxes keep circling this long at most, so the
- * motion is seen. With [RING_LAND_S] it keeps a wrong code's shake within a second of its answer, and
- * with [RING_JOIN_S] a right code's spiral inside [CODE_RING_ACCEPT_MS].
+ * After a wrong answer that came sooner than the lift, the boxes keep circling this long at most, so
+ * the motion is seen. With [RING_LAND_S] it keeps a wrong code's shake within a second of its answer.
  */
 private const val RING_ANSWER_WAIT_S = 0.35f
+
+/**
+ * A right code's boxes are seen circling: they do not start to spiral in until this long after they
+ * began to leave their places, however soon the answer came. With [RING_JOIN_S] and
+ * [CODE_RING_WELCOME_MS] the page has gone on well inside [CODE_RING_ACCEPT_MS] of the answer.
+ */
+private const val RING_SHOW_S = 1.6f
 
 /** The ring turns this fast, in radians a second, and this much faster as a right code spirals in. */
 private const val RING_TURN = 2.7f
@@ -93,35 +115,49 @@ private const val LONGEST_FRAME_S = 0.05f
 
 /**
  * Where the ring is: [lift] 0 (boxes in their places) to 1 (all on the ring), [join] 0 to 1 (spiralled
- * into the centre), the ring's [angle] in radians, and [waited], the seconds since the answer came.
+ * into the centre), the ring's [angle] in radians, [waited], the seconds since the answer came, and
+ * [aloft], the seconds since the first box began to leave its place.
  */
-data class CodeRingMotion(val lift: Float = 0f, val join: Float = 0f, val angle: Float = RING_START, val waited: Float = 0f) {
+data class CodeRingMotion(
+    val lift: Float = 0f,
+    val join: Float = 0f,
+    val angle: Float = RING_START,
+    val waited: Float = 0f,
+    val aloft: Float = 0f,
+) {
     /** Every box is in its place. */
     val resting: Boolean get() = lift <= 0f && join <= 0f
 }
 
 /**
- * The ring [seconds] later. While [CodeRingPhase.Checking] the boxes lift and circle. An answer that
- * comes before they are all up lets them go on a moment ([RING_ANSWER_WAIT_S] at most); then a right
- * code spirals in and a wrong one, or a code taken away, comes back down.
+ * The ring [seconds] later. While [CodeRingPhase.Checking] the boxes lift and circle. A wrong answer
+ * that comes before they are all up lets them go on a moment ([RING_ANSWER_WAIT_S] at most); then it,
+ * or a code taken away, comes back down. A right code goes on circling until it has been seen
+ * ([RING_SHOW_S] from the start of the lift), and then spirals in.
  */
 fun advanceCodeRing(now: CodeRingMotion, phase: CodeRingPhase, seconds: Float): CodeRingMotion {
-    val answered = phase == CodeRingPhase.Accepted || phase == CodeRingPhase.Rejected
-    val waited = when {
-        !answered -> 0f
-        now.lift >= 1f -> maxOf(now.waited + seconds, RING_ANSWER_WAIT_S)
-        else -> now.waited + seconds
-    }
+    val waited = waitedOn(now, phase, seconds)
     val settled = waited >= RING_ANSWER_WAIT_S
     val up = when (phase) {
         CodeRingPhase.Checking, CodeRingPhase.Accepted -> true
         CodeRingPhase.Rejected -> now.lift > 0f && !settled
         CodeRingPhase.Idle -> false
     }
-    val joining = phase == CodeRingPhase.Accepted && settled
     val lift = (now.lift + if (up) seconds / RING_LIFT_S else -seconds / RING_LAND_S).coerceIn(0f, 1f)
+    val aloft = if (up || lift > 0f) now.aloft + seconds else 0f
+    val joining = phase == CodeRingPhase.Accepted && now.lift >= 1f && aloft >= RING_SHOW_S
     val join = (now.join + (if (joining) seconds else -seconds) / RING_JOIN_S).coerceIn(0f, 1f)
-    return CodeRingMotion(lift, join, turnedOn(now.angle, lift, join, seconds), waited)
+    return CodeRingMotion(lift, join, turnedOn(now.angle, lift, join, seconds), waited, aloft)
+}
+
+/** How long the ring has had its answer, [seconds] on; a ring that is already up has waited long enough. */
+private fun waitedOn(now: CodeRingMotion, phase: CodeRingPhase, seconds: Float): Float {
+    val answered = phase == CodeRingPhase.Accepted || phase == CodeRingPhase.Rejected
+    return when {
+        !answered -> 0f
+        now.lift >= 1f -> maxOf(now.waited + seconds, RING_ANSWER_WAIT_S)
+        else -> now.waited + seconds
+    }
 }
 
 /** The ring's angle [seconds] on: it turns with the lift, faster as it closes, and starts over once every box is home. */
@@ -156,6 +192,62 @@ private fun alongRing(angle: Float): Float {
     return if (degrees > HALF_TURN) degrees - WHOLE_TURN else degrees
 }
 
+/** How far box number [index] has gone from its place to its seat on the ring, 0 to 1, for a ring at [lift]. */
+fun codeRingGone(lift: Float, index: Int): Float = easeInOut((lift * RING_REACH - index * RING_STAGGER).coerceIn(0f, 1f))
+
+/** A box that has gone further than this from its place ([codeRingGone]) is a petal; nearer, a box again. */
+const val CODE_RING_PETAL_FROM = 0.32f
+
+/** Whether box number [index] is a petal, for a ring at [lift]. */
+fun codeRingPetal(lift: Float, index: Int): Boolean = codeRingGone(lift, index) > CODE_RING_PETAL_FROM
+
+/**
+ * The petal, in shares of its box across and down, from its tip round by the right: pointed at both
+ * ends, widest a little below the middle. Under it, the eight points of the whole box it grows from.
+ */
+private val PETAL = floatArrayOf(0.5f, 0f, 0.72f, 0.26f, 0.8f, 0.56f, 0.62f, 0.84f, 0.5f, 1f, 0.38f, 0.84f, 0.2f, 0.56f, 0.28f, 0.26f)
+private val PETAL_BOX = floatArrayOf(0.5f, 0f, 1f, 0f, 1f, 0.5f, 1f, 1f, 0.5f, 1f, 0f, 1f, 0f, 0.5f, 0f, 0f)
+
+/**
+ * The outline that cuts a box into a petal, [morph] of the way there (0 = the whole box, 1 = the
+ * petal): eight points, in shares of the box across and down.
+ */
+fun codePetalPoints(morph: Float): List<Offset> {
+    val m = morph.coerceIn(0f, 1f)
+    return List(PETAL.size / 2) { i ->
+        val x = PETAL_BOX[2 * i] + (PETAL[2 * i] - PETAL_BOX[2 * i]) * m
+        val y = PETAL_BOX[2 * i + 1] + (PETAL[2 * i + 1] - PETAL_BOX[2 * i + 1]) * m
+        Offset(x, y)
+    }
+}
+
+/**
+ * A box of [size] with [corner] round corners turning into a petal, [morph] of the way there: the
+ * round box, cut by [codePetalPoints]. The whole round box at 0, the petal alone at 1.
+ */
+fun codePetalPath(size: Size, corner: Float, morph: Float): Path {
+    val box = Path().apply { addRoundRect(RoundRect(size.toRect(), CornerRadius(corner))) }
+    if (morph <= 0f) return box
+    val cut = Path().apply {
+        codePetalPoints(morph).forEachIndexed { i, at ->
+            if (i == 0) moveTo(at.x * size.width, at.y * size.height) else lineTo(at.x * size.width, at.y * size.height)
+        }
+        close()
+    }
+    return if (morph >= 1f) cut else Path.combine(PathOperation.Intersect, box, cut)
+}
+
+/**
+ * Fills this box as [codePetalPath] has it at [morph], in [color]. As it becomes a petal one half of
+ * it, down its length, takes on [facet], so the petal reads as folded.
+ */
+fun DrawScope.drawCodePetal(morph: Float, corner: Float, color: Color, facet: Color) {
+    val path = codePetalPath(size, corner, morph)
+    drawPath(path, color)
+    if (morph <= 0f) return
+    clipPath(path) { drawRect(facet, size = Size(size.width / 2f, size.height), alpha = morph.coerceIn(0f, 1f)) }
+}
+
 /**
  * Box number [index] of a code, for a ring at [lift], [join] and [angle] (see [CodeRingMotion]). Its
  * place is [home] and the ring's centre is [centre], both in the unit of [radius] and [arc]; so is
@@ -172,7 +264,7 @@ fun codeRingPose(
     radius: Float = CODE_RING_RADIUS,
     arc: Float = CODE_RING_ARC,
 ): CodeRingPose {
-    val gone = easeInOut((lift * RING_REACH - index * RING_STAGGER).coerceIn(0f, 1f))
+    val gone = codeRingGone(lift, index)
     if (gone <= 0f) return CodeRingPose.Home
     val joined = smooth(join.coerceIn(0f, 1f))
     val at = angle + index * RING_STEP
@@ -201,6 +293,15 @@ class CodeRingState {
 
     /** A right code is all but in: the mark may show that it was right. */
     val done: Boolean by derivedStateOf { motion.join > JOIN_DONE }
+
+    /** A right code has begun to spiral in: the page may say so. */
+    val closing: Boolean by derivedStateOf { motion.join > 0f }
+
+    /** A right code is all the way in. The page goes on [CODE_RING_WELCOME_MS] after this. */
+    val closed: Boolean by derivedStateOf { motion.join >= 1f }
+
+    /** Box number [index] is far enough from its place to be a petal. Changes only as it becomes one, and a box again. */
+    fun petal(index: Int): Boolean = codeRingPetal(motion.lift, index)
 
     internal fun step(phase: CodeRingPhase, seconds: Float) {
         motion = advanceCodeRing(motion, phase, seconds)

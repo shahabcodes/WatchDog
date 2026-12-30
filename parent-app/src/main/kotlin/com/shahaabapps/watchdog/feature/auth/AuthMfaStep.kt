@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.CodeRingState
 import com.shahaabapps.core.ui.components.OkSkyBack
 import com.shahaabapps.core.ui.components.PopEasing
 import com.shahaabapps.core.ui.components.RisingLetters
@@ -108,18 +110,28 @@ private fun clipboardText(context: Context): String {
     return clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
 }
 
-/** True while the app keeps the code page up after signing in, for its tiles to spiral into the mark. */
+/** True while the app keeps the code page up after signing in, for its petals to circle the mark and spiral into it. */
 internal val LocalCodeAccepted = staticCompositionLocalOf { false }
 
-/** Whether the sign-in code page is up with a code being checked, or one just taken: the app then keeps it up a moment. */
+/**
+ * Who has just signed in, while a signed-out page is still up to say so: their first name, empty when
+ * it is not known yet. Null while nobody is signed in.
+ */
+internal val LocalSignedInAs = staticCompositionLocalOf<String?> { null }
+
+/** What the signed-out pages tell the app of a sign-in that is under way, so it keeps them up a moment once it is done. */
 internal object SignInCode {
+    /** The code page is up with a code being checked, or one just taken. */
     @Volatile
     var inFlight = false
-}
 
-/** The code typed at sign-in was right: the page has been left with all six numbers still on it and nothing wrong. */
-internal fun codeTaken(state: AuthUiState): Boolean =
-    !state.mfaRequired && state.mfaCode.length == TOTP_CODE_LENGTH && state.errorMessage == null
+    /** The sign-in page is up and its password was taken, with no code to ask for. */
+    @Volatile
+    var passwordTaken = false
+
+    /** The ring of the code page: the app keeps the page up until a right code has spiralled all the way in. */
+    val ring = CodeRingState()
+}
 
 /**
  * Two-step sign-in, shown after a correct password when the account has an
@@ -132,7 +144,12 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
     val scope = rememberCoroutineScope()
     val still = rememberReducedMotion()
     val canPaste = remember { hasTextToPaste(context) }
-    val code = state.mfaCode
+    // The app forgets the code the moment it is taken: the page keeps its six numbers for the tiles' last flight.
+    var whole by remember { mutableStateOf("") }
+    if (state.mfaCode.length == TOTP_CODE_LENGTH) whole = state.mfaCode
+    // The code was right: the petals circle, then spiral into the mark, before the app opens.
+    val good = LocalCodeAccepted.current || state.signedIn
+    val code = if (good) whole else state.mfaCode
     val type: (String) -> Unit = { typed ->
         val digits = typed.filter(Char::isDigit).take(TOTP_CODE_LENGTH)
         viewModel.onMfaCodeChange(digits)
@@ -141,17 +158,25 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
     val dark = AppTheme.colors.dark
     // What the page says: asking, checking, or asking again after a wrong code.
     val wrong = state.errorMessage
-    // The code was right: the tiles spiral into the mark before the app opens.
-    val good = LocalCodeAccepted.current || codeTaken(state)
     val checking = state.isSubmitting || good
+    val ring = SignInCode.ring
     SideEffect { SignInCode.inFlight = good || (state.isSubmitting && code.length == TOTP_CODE_LENGTH) }
     DisposableEffect(Unit) { onDispose { SignInCode.inFlight = false } }
+    // The welcome comes as the petals start in; at once when nothing flies.
+    val welcomed = good && (still || ring.closing)
+    val name = LocalSignedInAs.current
     val title = when {
         wrong != null -> str(R.string.py_lets_try_again)
+        welcomed && !name.isNullOrBlank() -> str(R.string.qh_welcome_back_x, name)
+        welcomed -> str(R.string.p_welcome_back)
         checking -> str(R.string.py_checking_your_code)
         else -> str(R.string.px_enter_your_6_digit_code)
     }
-    val under = wrong ?: if (checking) str(R.string.py_one_moment) else str(R.string.px_its_in_your_authenticator_app)
+    val under = wrong ?: when {
+        welcomed -> str(R.string.qh_your_family_is_right_here)
+        checking -> str(R.string.py_one_moment)
+        else -> str(R.string.px_its_in_your_authenticator_app)
+    }
     BoxWithConstraints(modifier.fillMaxSize().background(authSkyBrush(dark))) {
         // The keys shrink on a short phone, as in the prototype: between 44 and 58 dp.
         val keyHeight = ((maxHeight - 560.dp) * 0.2f).coerceIn(44.dp, 58.dp)
@@ -183,7 +208,7 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    CodeTiles(code, wrong = wrong != null, good = good, checking = state.isSubmitting)
+                    CodeTiles(code, wrong = wrong != null, good = good, checking = state.isSubmitting, ring = ring)
                 }
                 OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
             }

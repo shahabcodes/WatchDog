@@ -82,6 +82,7 @@ import com.shahaabapps.core.ui.components.SettleEasing
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.rise
 import com.shahaabapps.core.ui.components.shakeWhen
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -472,7 +473,11 @@ internal fun LhPasswordField(
     )
 }
 
-/** The main button of a signed-out screen: 58 dp for the one that finishes a page, 54 dp for the others. */
+/**
+ * The main button of a signed-out screen: 58 dp for the one that finishes a page, 54 dp for the others.
+ * While [loading] it is a circle with a spinner; once [done] (what it sent was taken) the circle turns
+ * green and a tick pops in where the spinner was.
+ */
 @Composable
 internal fun AuthButton(
     text: String,
@@ -481,6 +486,7 @@ internal fun AuthButton(
     onClick: () -> Unit,
     tall: Boolean = true,
     soft: Boolean = false,
+    done: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -495,6 +501,16 @@ internal fun AuthButton(
         if (loading) 1f else 0f,
         tween(if (still) 0 else BUTTON_MORPH_MS, easing = SettleEasing),
         label = "authButtonBusy",
+    )
+    val ticked by animateFloatAsState(
+        if (done) 1f else 0f,
+        tween(if (still || !done) 0 else BUTTON_TICK_MS, easing = PopEasing),
+        label = "authButtonTick",
+    )
+    val ground by animateColorAsState(
+        if (done) AUTH_GOOD else if (soft) AUTH_SOFT else NAVY,
+        tween(if (still || !done) 0 else BUTTON_TICK_MS),
+        label = "authButtonGround",
     )
     val tallness = if (tall) 58.dp else 54.dp
     Box(
@@ -512,7 +528,7 @@ internal fun AuthButton(
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .alpha(if (enabled || loading) 1f else 0.42f)
             .clip(RoundedCornerShape(lerp(18.dp, tallness / 2, busy.coerceIn(0f, 1f))))
-            .background(if (soft) AUTH_SOFT else NAVY)
+            .background(ground)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -523,11 +539,24 @@ internal fun AuthButton(
             .padding(horizontal = 20.dp * (1f - busy.coerceIn(0f, 1f)), vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (busy > 0f) {
+        if (busy > 0f && !done) {
             CircularProgressIndicator(
                 color = if (soft) NAVY else Color.White,
                 strokeWidth = 2.dp,
                 modifier = Modifier.size(22.dp).graphicsLayer { alpha = busy.coerceIn(0f, 1f) },
+            )
+        }
+        if (done) {
+            Icon(
+                OkIcons.Check,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(28.dp).graphicsLayer {
+                    val size = TICK_FROM + (1f - TICK_FROM) * ticked
+                    scaleX = size
+                    scaleY = size
+                    alpha = ticked.coerceIn(0f, 1f)
+                },
             )
         }
         if (busy < 1f) {
@@ -551,6 +580,10 @@ internal fun AuthButton(
 }
 
 private const val BUTTON_MORPH_MS = 420
+
+/** The tick of a button whose word was taken: it pops in from this size, in this long, as the button turns green. */
+private const val BUTTON_TICK_MS = 300
+private const val TICK_FROM = 0.3f
 
 /** The words are gone by a third of the way to the circle. */
 private const val LABEL_LEAVES = 3f

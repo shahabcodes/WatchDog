@@ -108,20 +108,70 @@ class CodeRingTest {
     }
 
     @Test fun aRightCodeSpiralsInWithinItsHold() {
-        val hold = CODE_RING_ACCEPT_MS / 1000f
-        // The answer came after the lift, half-way through it, and before a box had moved.
-        for (lifted in listOf(1f, 0.5f, 0f)) {
-            val start = CodeRingMotion(lift = lifted)
+        // All the way in, with the moment the page then stays, inside the longest the page may stay.
+        val hold = (CODE_RING_ACCEPT_MS - CODE_RING_WELCOME_MS) / 1000f
+        // The answer came before a box had moved, half-way through the lift, and after it.
+        for (lifted in listOf(0f, 0.5f, 1f)) {
+            val start = run(CodeRingMotion(), CodeRingPhase.Checking, lifted * 0.95f)
             val end = run(start, CodeRingPhase.Accepted, hold)
             assertEquals(1f, end.join, 0f)
         }
-        // It does not start to close before the boxes are up, unless that takes too long.
-        assertEquals(0f, run(CodeRingMotion(lift = 0.9f), CodeRingPhase.Accepted, 0.05f).join, 0f)
-        assertTrue(run(CodeRingMotion(lift = 1f), CodeRingPhase.Accepted, 0.05f).join > 0f)
+    }
+
+    @Test fun aRightCodeIsSeenCirclingFirst() {
+        // However soon the answer, the boxes circle until 1.6 s after they began to leave; then 0.6 s in.
+        val soon = run(CodeRingMotion(), CodeRingPhase.Checking, 0.2f)
+        assertEquals(0f, run(soon, CodeRingPhase.Accepted, 1.3f).join, 0f)
+        val closing = run(soon, CodeRingPhase.Accepted, 1.7f)
+        assertTrue(closing.join > 0f && closing.join < 1f)
+        assertEquals(1f, run(soon, CodeRingPhase.Accepted, 2.1f).join, 0f)
+        // An answer that took longer than that closes at once.
+        val late = run(CodeRingMotion(), CodeRingPhase.Checking, 2f)
+        assertTrue(run(late, CodeRingPhase.Accepted, 0.05f).join > 0f)
+    }
+
+    @Test fun theTimeAloftStartsOverOnceEveryBoxIsHome() {
+        val up = run(CodeRingMotion(), CodeRingPhase.Checking, 1f)
+        assertEquals(1f, up.aloft, 0.02f)
+        assertEquals(0f, run(up, CodeRingPhase.Idle, 1f).aloft, 0f)
+    }
+
+    @Test fun aBoxIsAPetalOnceItIsAThirdOfTheWayOut() {
+        repeat(6) { i ->
+            assertTrue(!codeRingPetal(0f, i))
+            assertTrue(codeRingPetal(1f, i))
+        }
+        // They turn one after another, like they leave.
+        assertTrue(codeRingPetal(0.4f, 0) && !codeRingPetal(0.4f, 5))
+        assertTrue(codeRingGone(0.4f, 0) > CODE_RING_PETAL_FROM)
+    }
+
+    @Test fun thePetalGrowsOutOfTheWholeBox() {
+        val box = codePetalPoints(0f)
+        val petal = codePetalPoints(1f)
+        assertEquals(8, box.size)
+        // The whole box: every point on its edge. The tip and the foot stay where they are.
+        box.forEach { assertTrue(it.x == 0f || it.x == 1f || it.y == 0f || it.y == 1f) }
+        assertEquals(Offset(0.5f, 0f), petal[0])
+        assertEquals(Offset(0.5f, 1f), petal[4])
+        // The same on both sides of its length, and widest a little below the middle.
+        for (i in 1..3) {
+            assertEquals(1f - petal[i].x, petal[8 - i].x, 0.0001f)
+            assertEquals(petal[i].y, petal[8 - i].y, 0.0001f)
+        }
+        assertEquals(0.8f, petal[2].x, 0.0001f)
+        assertEquals(0.56f, petal[2].y, 0.0001f)
+        // Half-way there, half-way between.
+        val half = codePetalPoints(0.5f)
+        assertEquals(0.9f, half[2].x, 0.0001f)
+        assertEquals(0.53f, half[2].y, 0.0001f)
+        // Never past either end.
+        assertEquals(box, codePetalPoints(-1f))
+        assertEquals(petal, codePetalPoints(2f))
     }
 
     @Test fun aRightCodeTurnsFaster() {
-        val closed = run(CodeRingMotion(lift = 1f), CodeRingPhase.Accepted, 0.7f)
+        val closed = run(CodeRingMotion(lift = 1f, aloft = 2f), CodeRingPhase.Accepted, 0.7f)
         val later = run(closed, CodeRingPhase.Accepted, 0.25f)
         val turned = (later.angle - closed.angle).mod((2 * PI).toFloat())
         assertEquals(7.7f * 0.25f, turned, 0.1f)

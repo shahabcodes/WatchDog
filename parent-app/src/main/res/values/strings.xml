@@ -1914,4 +1914,7 @@
     <string name="qg_x_has_no_time_limits_yet">%1$s has no time limits yet.</string>
     <string name="qg_set_up_in_one_minute">Set up in one minute</string>
     <string name="qg_place_sport">Sport</string>
+    <string name="qh_welcome_back_x">Welcome back, %1$s</string>
+    <string name="qh_your_family_is_right_here">Your family is right here.</string>
+    <string name="qh_you_are_signed_out_this_phone_gets_no_alerts">You are signed out. This phone gets no alerts until you sign in.</string>
 </resources>

@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -46,6 +47,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 // The design's motion: short moves that land with a slight overshoot.
 
@@ -284,10 +287,12 @@ private class Lingering<T>(var last: T) {
 
 /**
  * [now], except that for [ms] after it changes it stays what it was, when [linger] says the change is
- * one to dwell on: a code that was right, before its page goes. It never dwells under reduced motion.
+ * one to dwell on: a code that was right, before its page goes. With [done] it stays only until what
+ * it dwells on is over ([done] says so) and [restMs] more, and never longer than [ms]. It never
+ * dwells under reduced motion.
  */
 @Composable
-fun <T> lingering(now: T, ms: Int, linger: (from: T, to: T) -> Boolean): T {
+fun <T> lingering(now: T, ms: Int, done: (() -> Boolean)? = null, restMs: Int = 0, linger: (from: T, to: T) -> Boolean): T {
     val still = rememberReducedMotion()
     val hold = remember { Lingering(now) }
     if (now != hold.last) {
@@ -295,9 +300,17 @@ fun <T> lingering(now: T, ms: Int, linger: (from: T, to: T) -> Boolean): T {
         hold.last = now
     }
     val kept = hold.kept
+    val over by rememberUpdatedState(done)
     LaunchedEffect(kept) {
         if (kept != null) {
-            delay(ms.toLong())
+            withTimeoutOrNull(ms.toLong()) {
+                if (over == null) {
+                    delay(ms.toLong())
+                } else {
+                    snapshotFlow { over?.invoke() == true }.first { it }
+                    delay(restMs.toLong())
+                }
+            }
             hold.kept = null
         }
     }

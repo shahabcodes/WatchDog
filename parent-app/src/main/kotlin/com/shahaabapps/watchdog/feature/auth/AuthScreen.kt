@@ -37,7 +37,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -64,13 +66,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.firebase.auth.PasswordRule
-import com.shahaabapps.core.ui.components.CODE_RING_ACCEPT_MS
 import com.shahaabapps.core.ui.components.OkSkyBack
 import com.shahaabapps.core.ui.components.RiseEasing
 import com.shahaabapps.core.ui.components.RisingPage
 import com.shahaabapps.core.ui.components.lingering
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.rise
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
@@ -165,7 +167,7 @@ fun AuthScreen(
     var agreed by remember { mutableStateOf(false) }
     // Creating an account is three short steps over the same form: e-mail, password, agree.
     var step by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(state.mode) { if (!state.isSignUp) step = 0 }
+    LaunchedEffect(state.mode) { if (!state.isSignUp && !state.signedIn) step = 0 }
     // The mark closes its eyes while a hidden password is typed.
     var hiding by remember { mutableStateOf(false) }
 
@@ -197,10 +199,13 @@ fun AuthScreen(
         state.isSignUp -> PAGE_SIGN_UP
         else -> PAGE_SIGN_IN
     }
-    // A right code keeps its page a moment longer, while its tiles spiral into the mark.
-    val held = LocalCodeAccepted.current
-    val lingered = lingering(target, CODE_RING_ACCEPT_MS) { from, _ -> from == PAGE_CODE && codeTaken(state) }
-    val page = if (held) PAGE_CODE else lingered
+    // Signed in, the page stays the one that did it until the app opens: its button ticked, its code circling the mark.
+    val stays = remember { intArrayOf(target) }
+    if (!state.signedIn) stays[0] = target
+    // A password that was taken shows its tick on the button before the code page slides in.
+    val lingered = lingering(stays[0], PASSWORD_TICK_MS) { from, to -> from == PAGE_SIGN_IN && to == PAGE_CODE }
+    // A right code keeps its page up while its petals circle the mark and spiral into it: the app says for how long.
+    val page = if (LocalCodeAccepted.current) PAGE_CODE else lingered
     PageSlide(page, modifier) { shown ->
         when (shown) {
             // Two-step sign-in: shown after a correct password when the account has an authenticator app.
@@ -229,6 +234,9 @@ fun AuthScreen(
         }
     }
 }
+
+/** How long the sign-in button shows its tick, once the password was taken, before the page goes on. */
+internal const val PASSWORD_TICK_MS = 350
 
 private const val PAGE_SIGN_IN = 1
 private const val PAGE_SIGN_UP = 2
@@ -332,6 +340,15 @@ private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel,
     val forgot = state.isForgot
     // "Forgot password?" was tapped before an e-mail was typed.
     var needEmail by remember { mutableStateOf(false) }
+    // The password was taken: the code page is next, or the app itself.
+    val taken = state.mfaRequired || state.signedIn
+    SideEffect { SignInCode.passwordTaken = state.signedIn }
+    DisposableEffect(Unit) { onDispose { SignInCode.passwordTaken = false } }
+    // Signed out of an account this phone was signed in to: it says what that costs. Not on a new install.
+    val context = LocalContext.current
+    if (remember { SignedOutNote.shows(context) }) {
+        AuthNote(OkIcons.Bell, SIGNED_OUT_BELL, str(R.string.qh_you_are_signed_out_this_phone_gets_no_alerts))
+    }
     SheetTitle(str(R.string.p_welcome_back))
     Mut(str(R.string.p_sign_in_to_check_in_on_your_family))
     EmailField(state, viewModel, error = if (forgot) state.errorMessage else null, required = needEmail)
@@ -362,14 +379,18 @@ private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel,
         text = str(R.string.p_sign_in),
         // What sign-in itself needs, also after a reset link could not be sent.
         enabled = state.copy(mode = AuthMode.SIGN_IN).canSubmit,
-        loading = state.isSubmitting && !forgot,
+        loading = (state.isSubmitting && !forgot) || taken,
         onClick = {
             if (forgot) viewModel.setMode(AuthMode.SIGN_IN)
             viewModel.submit()
         },
+        done = taken,
     )
     AuthLinkLine(str(R.string.px_auth_new_here), str(R.string.p_create_an_account)) { viewModel.setMode(AuthMode.SIGN_UP) }
 }
+
+/** The bell of the note that says this phone is signed out. */
+private val SIGNED_OUT_BELL = Color(0xFFE0463A)
 
 /** The e-mail field with its name, the tick once it reads as an address, and what is wrong with it. */
 @Composable

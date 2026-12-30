@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.messaging.FirebaseMessaging
@@ -8,8 +9,10 @@ import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
 import com.shahaabapps.core.firebase.profile.ProfileRepository
 import com.shahaabapps.core.model.UserProfile
 import com.shahaabapps.watchdog.feature.alerts.LastPlaces
+import com.shahaabapps.watchdog.feature.auth.SignedOutNote
 import com.shahaabapps.watchdog.feature.overview.DashboardMemory
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +41,7 @@ class ParentAppViewModel @Inject constructor(
     profileRepository: ProfileRepository,
     private val messagingTokenRepository: MessagingTokenRepository,
     private val dashboardStore: com.shahaabapps.watchdog.feature.overview.DashboardStore,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     /** Stores this device's FCM token so the geofence function can push to it. */
@@ -53,6 +57,8 @@ class ParentAppViewModel @Inject constructor(
     val state: StateFlow<ParentAppState> = authRepository.currentUserId
         .distinctUntilChanged()
         .onEach {
+            // Signed out of an account this phone was signed in to: the sign-in page will say what that costs.
+            SignedOutNote.onAccount(context, signedIn = it != null)
             if (it == null) {
                 DashboardMemory.clear()
                 LastPlaces.clear()

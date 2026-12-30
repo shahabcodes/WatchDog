@@ -21,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +37,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.ui.components.CODE_RING_ACCEPT_MS
+import com.shahaabapps.core.ui.components.CODE_RING_WELCOME_MS
 import com.shahaabapps.core.ui.components.CelebrationHost
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.RisingLetters
 import com.shahaabapps.core.ui.components.RisingPage
 import com.shahaabapps.core.ui.components.lingering
@@ -48,6 +51,8 @@ import com.shahaabapps.watchdog.billing.PaywallViewModel
 import com.shahaabapps.watchdog.feature.auth.AuthFlow
 import com.shahaabapps.watchdog.feature.auth.BrandMark
 import com.shahaabapps.watchdog.feature.auth.LocalCodeAccepted
+import com.shahaabapps.watchdog.feature.auth.LocalSignedInAs
+import com.shahaabapps.watchdog.feature.auth.PASSWORD_TICK_MS
 import com.shahaabapps.watchdog.feature.auth.SignInCode
 import com.shahaabapps.watchdog.feature.auth.authSky
 import com.shahaabapps.watchdog.feature.profile.ProfileSetupScreen
@@ -200,11 +205,22 @@ private fun ParentAppRoot(
     val stateName = state::class.simpleName
     LaunchedEffect(stateName) { Diag.info("app", "state $stateName") }
 
-    // A right sign-in code keeps its page a moment longer, while its tiles spiral into the mark.
-    val shown = lingering(state, CODE_RING_ACCEPT_MS) { from, _ -> from == ParentAppState.SignedOut && SignInCode.inFlight }
+    // Somebody signed in here, just now (not: the app opened signed in): Home greets them once.
+    val greeting = remember { Greeting(state) }
+    greeting.see(state)
+    // A password taken with no code to ask for keeps the sign-in page a moment, for the tick on its button.
+    val ticked = lingering(state, PASSWORD_TICK_MS) { from, _ -> from == ParentAppState.SignedOut && SignInCode.passwordTaken }
+    // A right sign-in code keeps its page until its petals have circled the mark and spiralled into it, and a
+    // moment more for the welcome: the ring says when, and it is never longer than CODE_RING_ACCEPT_MS.
+    val shown = lingering(ticked, CODE_RING_ACCEPT_MS, done = { SignInCode.ring.closed }, restMs = CODE_RING_WELCOME_MS) { from, _ ->
+        from == ParentAppState.SignedOut && SignInCode.inFlight
+    }
     when (val current = shown) {
         ParentAppState.Loading -> LoadingScreen()
-        ParentAppState.SignedOut -> CompositionLocalProvider(LocalCodeAccepted provides (state != ParentAppState.SignedOut)) {
+        ParentAppState.SignedOut -> CompositionLocalProvider(
+            LocalCodeAccepted provides (ticked != ParentAppState.SignedOut),
+            LocalSignedInAs provides signedInAs(state),
+        ) {
             AuthFlow()
         }
         is ParentAppState.NeedsProfile -> ProfileSetupScreen(onSaved = { /* state reacts automatically */ })
@@ -222,6 +238,10 @@ private fun ParentAppRoot(
             if (locked) {
                 PaywallScreen(paywall)
             } else {
+                // Said by the shell's own note bar, beside the Menu button.
+                LaunchedEffect(Unit) {
+                    if (greeting.take()) OkToasts.show(str(R.string.qh_welcome_back_x, firstName(current.profile.name)))
+                }
                 ParentShell(
                     deepLink = deepLink,
                     onDeepLinkHandled = onDeepLinkHandled,
@@ -229,6 +249,31 @@ private fun ParentAppRoot(
             }
         }
     }
+}
+
+/** Whether Home owes a "Welcome back": only when the app went from signed out straight to an account that is set up. */
+private class Greeting(private var last: ParentAppState) {
+    private var owed = false
+
+    fun see(now: ParentAppState) {
+        if (now == last) return
+        if (now is ParentAppState.Ready && last == ParentAppState.SignedOut) owed = true
+        if (now == ParentAppState.SignedOut) owed = false
+        last = now
+    }
+
+    /** True once for each sign-in. */
+    fun take(): Boolean = owed.also { owed = false }
+}
+
+/** The first of a person's names. */
+private fun firstName(name: String): String = name.trim().substringBefore(' ')
+
+/** Who [state] says is signed in, for the signed-out page still up: null if nobody, empty if their name is not known. */
+private fun signedInAs(state: ParentAppState): String? = when (state) {
+    is ParentAppState.Ready -> firstName(state.profile.name)
+    is ParentAppState.NeedsProfile -> ""
+    else -> null
 }
 
 /** Opening: the sky, the white mark a little above the middle and the name under it. */

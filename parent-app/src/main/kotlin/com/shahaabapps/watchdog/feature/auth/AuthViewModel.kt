@@ -35,6 +35,11 @@ data class AuthUiState(
     /** On the MFA step: signing in with a backup code instead of the authenticator. */
     val useBackupCode: Boolean = false,
     val backupCode: String = "",
+    /**
+     * Somebody is signed in: what was typed was taken, and the app is about to open. Until it does the
+     * page stays as it was, to show that (the tick on the button, the code circling the mark).
+     */
+    val signedIn: Boolean = false,
 ) {
     val isSignUp: Boolean get() = mode == AuthMode.SIGN_UP
     val isForgot: Boolean get() = mode == AuthMode.FORGOT
@@ -77,8 +82,11 @@ class AuthViewModel @Inject constructor(
                             password = "", confirmPassword = "", mfaCode = "", backupCode = "",
                             mfaRequired = false, useBackupCode = false, isSubmitting = false,
                             errorMessage = null, infoMessage = null, mode = AuthMode.SIGN_IN,
+                            signedIn = true,
                         )
                     }
+                } else {
+                    _uiState.update { it.copy(signedIn = false) }
                 }
             }
         }
@@ -136,7 +144,7 @@ class AuthViewModel @Inject constructor(
                     } else {
                         when (val result = authRepository.signInWithEmail(current.email, current.password)) {
                             is AppResult.Success -> when (result.data) {
-                                is SignInOutcome.Success -> _uiState.update { it.copy(isSubmitting = false) }
+                                is SignInOutcome.Success -> _uiState.update { it.copy(isSubmitting = false, signedIn = true) }
                                 SignInOutcome.MfaRequired -> _uiState.update {
                                     it.copy(isSubmitting = false, mfaRequired = true, mfaCode = "")
                                 }
@@ -175,7 +183,7 @@ class AuthViewModel @Inject constructor(
         _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
         viewModelScope.launch {
             when (val result = authRepository.resolveMfa(code)) {
-                is AppResult.Success -> _uiState.update { it.copy(isSubmitting = false, mfaRequired = false) }
+                is AppResult.Success -> _uiState.update { it.copy(isSubmitting = false, mfaRequired = false, signedIn = true) }
                 is AppResult.Failure -> _uiState.update {
                     it.copy(isSubmitting = false, errorMessage = saidBy(result.error, R.string.p_incorrect_code))
                 }
@@ -194,7 +202,7 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = authRepository.signInWithBackupCode(s.email, s.password, s.backupCode)) {
                 is AppResult.Success -> _uiState.update {
-                    it.copy(isSubmitting = false, mfaRequired = false, useBackupCode = false, backupCode = "")
+                    it.copy(isSubmitting = false, mfaRequired = false, useBackupCode = false, backupCode = "", signedIn = true)
                 }
                 is AppResult.Failure -> _uiState.update {
                     it.copy(isSubmitting = false, errorMessage = saidBy(result.error, R.string.p_wrong_backup_code))

@@ -50,6 +50,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -81,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.shahaabapps.core.ui.components.CODE_RING_ACCEPT_MS
+import com.shahaabapps.core.ui.components.CODE_RING_WELCOME_MS
 import com.shahaabapps.core.ui.components.CodeRingClock
 import com.shahaabapps.core.ui.components.CodeRingPhase
 import com.shahaabapps.core.ui.components.CodeRingState
@@ -90,6 +93,7 @@ import com.shahaabapps.core.ui.components.RisingLetters
 import com.shahaabapps.core.ui.components.RisingPage
 import com.shahaabapps.core.ui.components.breathingEdge
 import com.shahaabapps.core.ui.components.codeRingTile
+import com.shahaabapps.core.ui.components.drawCodePetal
 import com.shahaabapps.core.ui.components.goodTurn
 import com.shahaabapps.core.ui.components.lingering
 import com.shahaabapps.core.ui.components.rememberReducedMotion
@@ -151,13 +155,14 @@ internal class CodePageMemory {
 }
 
 /**
- * The six-number page for the moment after its code was taken, so its tiles can spiral into the mark
- * before the screen moves on; null at any other time. [showing] is whether the screen is on that page now,
- * and [accepted] whether, having left it, it left because the code was right.
+ * The six-number page for the moment after its code was taken, so its petals are seen circling the mark
+ * and spiral into it before the screen moves on; null at any other time. It stays until they are in and
+ * a moment more, by the ring's own word. [showing] is whether the screen is on that page now, and
+ * [accepted] whether, having left it, it left because the code was right.
  */
 @Composable
 internal fun codeFarewell(memory: CodePageMemory, showing: Boolean, accepted: Boolean): CodePageState? {
-    val was = lingering(showing, CODE_RING_ACCEPT_MS) { from, to ->
+    val was = lingering(showing, CODE_RING_ACCEPT_MS, done = { memory.ring.closed }, restMs = CODE_RING_WELCOME_MS) { from, to ->
         val last = memory.last
         from && !to && accepted && last != null && last.busy && last.code.length == TOTP_CODE_LENGTH
     }
@@ -302,6 +307,29 @@ private val TILE_BLUES = listOf(
     Color(0xFF1B5BE0), Color(0xFF2468EE), Color(0xFF2F7BFF), Color(0xFF3F8BFF), Color(0xFF5A9DFF), Color(0xFF6FAEFF),
 )
 
+/** How long the whole code is seen in its row before its tiles leave to circle the mark. */
+private const val LAST_NUMBER_MS = 420L
+
+/** A tile turns into a petal, and back, in this long. */
+private const val PETAL_MS = 420
+
+/** A petal is its tile's blue with this much white in it, and one half of it, down its length, has this much more. */
+private const val PETAL_LIGHTEN = 0.2f
+private const val PETAL_FACET = 0.16f
+
+/** A tile's number is gone by half of the way to a petal. */
+private const val PETAL_NUMBER_LEAVES = 2f
+
+/**
+ * How far tile number [index] is turned into a petal, 0 to 1: it turns as it leaves its place for the
+ * [ring], and turns back as it comes home. Never under reduced motion, where no tile leaves.
+ */
+@Composable
+private fun petalMorph(ring: CodeRingState, index: Int): State<Float> {
+    val petal by remember(ring, index) { derivedStateOf { ring.petal(index) } }
+    return animateFloatAsState(if (petal) 1f else 0f, tween(PETAL_MS, easing = FastOutSlowInEasing), label = "codePetal")
+}
+
 /**
  * How many numbers of a code are still on their tiles: all of them, until it is [wrong]; then, after
  * a moment to see it, they go one by one from the last. All at once when [still].
@@ -328,9 +356,10 @@ private fun numbersKept(typed: String, wrong: Boolean, still: Boolean): Int {
 /**
  * The code so far: a blue tile for each number typed, a white one for the next, pale ones after; the mark
  * sits over the next and hops there. A tile turns over to show its number, and the one that waits
- * for the next breathes. While the code is [checking] the tiles leave their places and circle the
- * mark ([ring]). A [good] code spirals into it; a [wrong] one flies back, shakes the row, shows red
- * and then drops its numbers one by one. Under reduced motion the tiles stay where they are.
+ * for the next breathes. While the code is [checking] the tiles leave their places, turn into petals
+ * and circle the mark ([ring]). A [good] code goes on circling until it has been seen, then spirals
+ * into the mark; a [wrong] one flies back, tiles again, shakes the row, shows red and then drops its
+ * numbers one by one. Under reduced motion the tiles stay where they are, and a good code turns them green.
  */
 @Composable
 internal fun CodeTiles(
@@ -342,10 +371,19 @@ internal fun CodeTiles(
 ) {
     val full = typed.length == TOTP_CODE_LENGTH
     val still = rememberReducedMotion()
+    // The last number is seen on its tile before any tile leaves. Only the flight waits: the code is already sent.
+    var seen by remember { mutableStateOf(false) }
+    LaunchedEffect(full) {
+        seen = false
+        if (full) {
+            delay(LAST_NUMBER_MS)
+            seen = true
+        }
+    }
     val phase = when {
         good -> CodeRingPhase.Accepted
         wrong && full -> CodeRingPhase.Rejected
-        checking && full -> CodeRingPhase.Checking
+        checking && full && seen -> CodeRingPhase.Checking
         else -> CodeRingPhase.Idle
     }
     CodeRingClock(ring, phase)
@@ -366,7 +404,13 @@ internal fun CodeTiles(
             // The ring's centre is the mark's own, once it is in the middle. In dp, from the corner of this box.
             val centre = Offset(wide.value / 2, markTall.value / 2)
             Column {
-                CodeMark(x = if (centred) (wide - MARK_SIZE) / 2 else step * next + (tile - MARK_SIZE) / 2, next = next, ring = ring)
+                CodeMark(
+                    x = if (centred) (wide - MARK_SIZE) / 2 else step * next + (tile - MARK_SIZE) / 2,
+                    next = next,
+                    ring = ring,
+                    // With nothing to fly in, the tick comes as soon as the code is right.
+                    ticked = ring.done || (still && good),
+                )
                 // No clip here or above the row, so a tile can leave it.
                 Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP), modifier = Modifier.shakeWhen(landedWrong)) {
                     repeat(TOTP_CODE_LENGTH) { i ->
@@ -375,7 +419,9 @@ internal fun CodeTiles(
                             code.getOrNull(i),
                             current = i == code.length,
                             face = if (landedWrong) TILE_WRONG else lerp(TILE_BLUES[i], Color.White, TYPED_LIGHTEN),
-                            turnsGood = goodTurn(good, i),
+                            // The petals stay blue; only tiles that do not fly turn green.
+                            turnsGood = goodTurn(good && still, i),
+                            petal = petalMorph(ring, i),
                             width = tile,
                             modifier = Modifier.zIndex(if (flying) 1f else 0f).codeRingTile(ring, i, home, centre),
                         )
@@ -395,10 +441,10 @@ private val TICK_SIZE = 22.dp
 
 /**
  * The mark over the tiles, [x] from the row's start. Each move to another tile ([next]) is a small
- * hop. As a right code reaches it ([ring]) it swells and shows a tick.
+ * hop. As a right code reaches it ([ring]) it swells, and once it is [ticked] it shows a tick.
  */
 @Composable
-private fun CodeMark(x: Dp, next: Int, ring: CodeRingState) {
+private fun CodeMark(x: Dp, next: Int, ring: CodeRingState, ticked: Boolean) {
     val still = rememberReducedMotion()
     val markX by animateDpAsState(x, tween(if (still) 0 else MARK_HOP_MS, easing = FastOutSlowInEasing), label = "mfaCodeMark")
     val hop = remember { Animatable(1f) }
@@ -430,7 +476,7 @@ private fun CodeMark(x: Dp, next: Int, ring: CodeRingState) {
                 transformOrigin = TransformOrigin(HALF, 1f)
             },
         )
-        GoodTick(shown = ring.done, modifier = Modifier.align(Alignment.BottomEnd))
+        GoodTick(shown = ticked, modifier = Modifier.align(Alignment.BottomEnd))
     }
 }
 
@@ -468,8 +514,20 @@ private const val HALF_TURN = 180f
 private const val FLIP_DEPTH = 14f
 private val FLIP_EASING = CubicBezierEasing(0.3f, 1.5f, 0.5f, 1f)
 
+/**
+ * One tile of the code: empty, waiting ([current]) or turned over to its [digit] on [face]. As it
+ * becomes a [petal] (0 to 1) its number fades and its face is cut to the petal, lighter down one half.
+ */
 @Composable
-private fun CodeTile(digit: Char?, current: Boolean, face: Color, turnsGood: State<Float>, width: Dp, modifier: Modifier = Modifier) {
+private fun CodeTile(
+    digit: Char?,
+    current: Boolean,
+    face: Color,
+    turnsGood: State<Float>,
+    petal: State<Float>,
+    width: Dp,
+    modifier: Modifier = Modifier,
+) {
     val shape = RoundedCornerShape(TILE_CORNER)
     val still = rememberReducedMotion()
     // 0 = the empty face, 1 = turned over to the number. The number stays on its face while it turns back.
@@ -497,19 +555,32 @@ private fun CodeTile(digit: Char?, current: Boolean, face: Color, turnsGood: Sta
                 scaleX = swell
                 scaleY = swell
             }
-            .clip(shape)
             .then(
                 when {
-                    back -> Modifier.background(lerp(typedFace, TILE_GOOD, turnsGood.value.coerceIn(0f, 1f)))
-                    current -> Modifier.background(Color.White).breathingEdge(breath, TILE_EDGE, 3.dp, TILE_CORNER)
+                    // Drawn, not clipped: the face is the tile's round box, or what of it the petal leaves.
+                    back -> Modifier.drawBehind {
+                        val morph = petal.value.coerceIn(0f, 1f)
+                        val tile = lerp(typedFace, TILE_GOOD, turnsGood.value.coerceIn(0f, 1f))
+                        val blue = lerp(tile, lerp(typedFace, Color.White, PETAL_LIGHTEN - TYPED_LIGHTEN), morph)
+                        drawCodePetal(morph, TILE_CORNER.toPx(), blue, lerp(blue, Color.White, PETAL_FACET))
+                    }
+                    current -> Modifier.clip(shape).background(Color.White).breathingEdge(breath, TILE_EDGE, 3.dp, TILE_CORNER)
                     else -> Modifier
+                        .clip(shape)
                         .background(Color.White.copy(alpha = WAITING_TILE))
                         .border(BorderStroke(2.dp, Color.White.copy(alpha = WAITING_EDGE)), shape)
                 },
             ),
     ) {
         if (back) {
-            Text(shown?.toString().orEmpty(), color = Color.White, fontSize = 31.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
+            Text(
+                shown?.toString().orEmpty(),
+                color = Color.White,
+                fontSize = 31.sp,
+                lineHeight = 31.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.graphicsLayer { alpha = 1f - (petal.value * PETAL_NUMBER_LEAVES).coerceIn(0f, 1f) },
+            )
         } else {
             // The dash is the caret of the tile that waits: it comes and goes with the edge.
             Box(

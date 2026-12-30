@@ -1912,4 +1912,7 @@
     <string name="qg_x_has_no_time_limits_yet">لا حدود وقت لدى %1$s بعد.</string>
     <string name="qg_set_up_in_one_minute">إعداد في دقيقة واحدة</string>
     <string name="qg_place_sport">الرياضة</string>
+    <string name="qh_welcome_back_x">أهلاً بعودتك يا %1$s</string>
+    <string name="qh_your_family_is_right_here">عائلتك هنا بقربك.</string>
+    <string name="qh_you_are_signed_out_this_phone_gets_no_alerts">تم تسجيل خروجك. لن تصل التنبيهات إلى هذا الهاتف حتى تسجّل الدخول.</string>
 </resources>

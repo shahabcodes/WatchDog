@@ -432,6 +432,7 @@
     <string name="kq_reason_notifications">For answers to your asks</string>
     <string name="kq_reason_full_screen">So you can find your phone</string>
     <string name="kq_reason_background">So nothing stops halfway</string>
+    <string name="kq_they_said_yes">They said yes</string>
     <string name="kl_language">Language</string>
     <string name="kl_auto">Auto</string>
     <string name="kp_setup">Setup</string>

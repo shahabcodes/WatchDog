@@ -1,5 +1,6 @@
 package com.shahaabapps.shield.enforcement
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -49,15 +50,20 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.SettleEasing
+import com.shahaabapps.core.ui.components.popWhen
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -86,6 +92,8 @@ private val SOFT_BUTTON = Color(0xFFE9EFF8)
 private val NOT_NOW_PAPER = Color(0xFFFFE9E3)
 private val WAITING_DOT = Color(0xFFF9A01F)
 private val HEART = Color(0xFFE8513B)
+private val YES_PAPER = Color(0xFFDBF6EC)
+private val YES_TICK = Color(0xFF12966B)
 private val NIGHT_BADGE = Color(0xFF322F66)
 private val NIGHT_BADGE_INK = Color(0xFFB9ACFF)
 private val QUIET_BADGE = Color(0xFFECE8FF)
@@ -139,6 +147,11 @@ internal fun BlockContent(
     stillOpen: List<OpenApp> = emptyList(),
     /** The closed app, for its own picture beside the child's; blank (or not found) shows the plain icon. */
     appPackage: String = "",
+    /**
+     * A parent's yes, for the moment before the page closes by itself: its words stand where the title and
+     * the asks were. Null at every other time. It only changes what is drawn.
+     */
+    saidYes: SaidYes? = null,
 ) {
     // Bedtime is always night-blue; every other closed screen is light paper.
     val bedtime = variant == BlockVariant.BEDTIME
@@ -167,6 +180,12 @@ internal fun BlockContent(
     // Waiting from the tap until the parent answers or the child cancels; an ask
     // already waiting from earlier counts too.
     val asked = tapped || waitingAsk
+    // The words under the title: the yes, else that the ask is waiting ("You can ask … below" is stale once it is sent).
+    val words = when {
+        saidYes != null -> saidYes.line
+        asked -> waitingMessage()
+        else -> blockMessage(variant, label, reason)
+    }
 
     Column(
         modifier = Modifier
@@ -181,35 +200,50 @@ internal fun BlockContent(
         // Everything but the way home, from the top down. On a short screen the picture gives way first.
         Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
-                BlockHero(face, icon, badgePackage, badge, Modifier.weight(1f, fill = false))
+                // The picture settles into place, and pops once more when a yes arrives.
+                BlockHero(
+                    face,
+                    icon,
+                    badgePackage,
+                    badge,
+                    Modifier.weight(1f, fill = false).arrive(fromScale = HERO_FROM).popWhen(saidYes),
+                )
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    title,
+                    saidYes?.title?.ifBlank { null } ?: title,
                     color = fg,
                     fontSize = 30.sp,
                     fontWeight = OkWeight.PageTitle,
                     textAlign = TextAlign.Center,
                     lineHeight = 34.sp,
                     style = LocalTextStyle.current.tracked(TITLE_TRACKING),
-                    modifier = Modifier.padding(horizontal = 6.dp),
+                    // The words rise into place, and again when they become the words of a yes.
+                    modifier = Modifier.padding(horizontal = 6.dp).arrive(WORDS_DELAY_MS, rise = WORDS_RISE, again = saidYes != null),
                 )
                 Spacer(Modifier.height(9.dp))
-                Text(
-                    // "You can ask … below" is stale once the ask is sent.
-                    if (asked) waitingMessage() else blockMessage(variant, label, reason),
-                    color = sub,
-                    fontSize = 17.sp,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 24.sp,
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                )
+                if (words.isNotBlank()) {
+                    Text(
+                        words,
+                        color = sub,
+                        fontSize = 17.sp,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 24.sp,
+                        modifier = Modifier
+                            .padding(horizontal = 6.dp)
+                            .arrive(WORDS_DELAY_MS + WORDS_STEP_MS, rise = WORDS_RISE, again = saidYes != null),
+                    )
+                }
                 Spacer(Modifier.height(20.dp))
             }
-            if (askHeld && canAskHere && !asked) {
+            val notNowShows = askHeld && canAskHere && !asked
+            if (notNowShows && saidYes == null) {
                 NotNowCard()
                 Spacer(Modifier.height(9.dp))
             }
-            if (asked) {
+            if (saidYes != null) {
+                // The yes stands where the asks were until the page closes: there is nothing left to ask for.
+                YesCard()
+            } else if (asked) {
                 // A status, not a button: a dot and words, with Cancel as the only action.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -259,8 +293,10 @@ internal fun BlockContent(
                         .fillMaxWidth()
                         .heightIn(min = 60.dp)
                         .clip(RoundedCornerShape(21.dp))
-                        .background(MAIN_BLUE)
                         .clickable { tapped = true; onAsk() }
+                        // Inside the tap: the button springs up to its size, and where it is tapped never changes.
+                        .arrive(BUTTON_DELAY_MS, fromScale = BUTTON_FROM, fade = false)
+                        .background(MAIN_BLUE, RoundedCornerShape(21.dp))
                         .padding(horizontal = 20.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -280,8 +316,9 @@ internal fun BlockContent(
                             .fillMaxWidth()
                             .heightIn(min = 54.dp)
                             .clip(RoundedCornerShape(18.dp))
-                            .background(if (bedtime) Color.White.copy(alpha = 0.16f) else SOFT_BUTTON)
                             .clickable { tapped = true; second.onClick() }
+                            .arrive(BUTTON_DELAY_MS + BUTTON_STEP_MS, fromScale = BUTTON_FROM, fade = false)
+                            .background(if (bedtime) Color.White.copy(alpha = 0.16f) else SOFT_BUTTON, RoundedCornerShape(18.dp))
                             .padding(horizontal = 20.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -392,6 +429,7 @@ private fun NotNowCard() {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .arrive(fromScale = CARD_FROM)
             .clip(RoundedCornerShape(24.dp))
             .background(NOT_NOW_PAPER)
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -409,6 +447,84 @@ private fun NotNowCard() {
         }
     }
 }
+
+/**
+ * The parent said yes: a green note where the asks were, read out as it arrives. It is up for the moment
+ * before the page closes by itself, and has nothing to tap.
+ */
+@Composable
+private fun YesCard() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .arrive(fromScale = CARD_FROM)
+            .clip(RoundedCornerShape(24.dp))
+            .background(YES_PAPER)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .arrive(TICK_DELAY_MS, fromScale = TICK_FROM)
+                .clip(RoundedCornerShape(15.dp))
+                .background(Color.White),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(OkIcons.Check, contentDescription = null, tint = YES_TICK, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(str(R.string.kq_they_said_yes), color = INK, fontWeight = OkWeight.Title, fontSize = 16.sp, modifier = Modifier.weight(1f))
+    }
+}
+
+/**
+ * How a part of the closed page arrives: from [fromScale] of its size and [rise] lower, landing with a slight
+ * overshoot [ARRIVE_MS] after [delayMs], and once more whenever [again] changes. With [fade] it also fades in.
+ * It is drawing only: the part takes its room from the first frame, the page's paper behind it is never moved
+ * or faded, and nothing that can be tapped sits inside a part that fades. Still where the phone asks for less motion.
+ */
+@Composable
+private fun Modifier.arrive(
+    delayMs: Int = 0,
+    fromScale: Float = 1f,
+    rise: Dp = 0.dp,
+    fade: Boolean = true,
+    again: Any? = null,
+): Modifier {
+    if (rememberReducedMotion()) return this
+    val shown = remember(again) { Animatable(0f) }
+    LaunchedEffect(again) { shown.animateTo(1f, tween(ARRIVE_MS, delayMs, SettleEasing)) }
+    return graphicsLayer {
+        val t = shown.value
+        val scale = fromScale + (1f - fromScale) * t
+        scaleX = scale
+        scaleY = scale
+        translationY = (1f - t) * rise.toPx()
+        if (fade) alpha = (t * FADE_RATE).coerceIn(0f, 1f)
+    }
+}
+
+/** Each part takes this long to arrive, and is fully drawn well before it has landed. */
+private const val ARRIVE_MS = 260
+private const val FADE_RATE = 2.5f
+
+/** The picture starts a little small; the words start a little low and follow it, the second line after the title. */
+private const val HERO_FROM = 0.86f
+private val WORDS_RISE = 16.dp
+private const val WORDS_DELAY_MS = 40
+private const val WORDS_STEP_MS = 30
+
+/** The ask buttons spring up to their size after the words, the second after the first. */
+private const val BUTTON_FROM = 0.92f
+private const val BUTTON_DELAY_MS = 90
+private const val BUTTON_STEP_MS = 40
+
+/** A note (yes, not now) pops in a little small; the tick in the yes note pops after it. */
+private const val CARD_FROM = 0.9f
+private const val TICK_FROM = 0.4f
+private const val TICK_DELAY_MS = 120
 
 /** The amber dot of a waiting ask. It fades in and out slowly, and stays still where the phone asks for less motion. */
 @Composable

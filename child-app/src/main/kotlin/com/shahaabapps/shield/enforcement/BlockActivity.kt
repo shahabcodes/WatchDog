@@ -65,6 +65,12 @@ class BlockActivity : ComponentActivity() {
     private var trustedNow by mutableLongStateOf(0L)
     private var phoneNow by mutableLongStateOf(0L)
 
+    /**
+     * A parent's yes for this page, shown for [SAID_YES_MS] before the page closes as it always has after one.
+     * Null until the page's own check counts an approval. Only for the words: it opens and closes nothing.
+     */
+    private var saidYes by mutableStateOf<SaidYes?>(null)
+
     /** Apps the child can open instead; empty until read, and when there are none. */
     private var stillOpen by mutableStateOf<List<OpenApp>>(emptyList())
 
@@ -110,6 +116,7 @@ class BlockActivity : ComponentActivity() {
                         onDismiss = ::goHome,
                         stillOpen = stillOpen,
                         appPackage = pkg,
+                        saidYes = saidYes,
                         face = if (childKey != null && character != null) {
                             { KidFace(childKey, character) }
                         } else {
@@ -129,8 +136,8 @@ class BlockActivity : ComponentActivity() {
     }
 
     /**
-     * If the parent approves while this screen is up, dismiss it and reopen the
-     * app — no need for the child to back out and relaunch.
+     * If the parent approves while this screen is up, say so for a moment, then dismiss it and
+     * reopen the app — no need for the child to back out and relaunch.
      */
     private fun watchAnswers(pkg: String, variant: BlockVariant, ruleUpdatedAt: Long) {
         val childId = authRepository.currentUserIdOrNull() ?: return
@@ -142,7 +149,11 @@ class BlockActivity : ComponentActivity() {
         val shownAt = TrustedClock.now() - CLOCK_SLACK_MS
         lifecycleScope.launch {
             requestRepository.observe(childId, RECENT_REQUESTS).collectLatest { reqs ->
-                if (approvedForBlockScreen(reqs, pkg, shownAt, TrustedClock.now(), ruleUpdatedAt, stayUp)) openAppAndFinish(pkg)
+                val now = TrustedClock.now()
+                if (approvedForBlockScreen(reqs, pkg, shownAt, now, ruleUpdatedAt, stayUp)) {
+                    val grant = yesForBlockScreen(reqs, pkg, shownAt, now, ruleUpdatedAt, stayUp)
+                    sayYesThenOpen(pkg, saidYesWords(grant, intent.getStringExtra(EXTRA_APP_LABEL).orEmpty()))
+                }
                 // "Not now": say so here and let the child ask again later.
                 lastDeniedForBlockScreen(reqs, pkg, shownAt, stayUp)?.let { if (it > notNowAt) notNowAt = it }
                 askDeniedAt = notNowForAskAgain(reqs, pkg, bedtime)
@@ -167,6 +178,20 @@ class BlockActivity : ComponentActivity() {
     private fun readClocks() {
         trustedNow = TrustedClock.now()
         phoneNow = System.currentTimeMillis()
+    }
+
+    /**
+     * The approval the page's check counted: the page says yes for [SAID_YES_MS], then opens the app and closes
+     * exactly as it did at once before. Only the first approval starts it. Nothing opens while the yes is up,
+     * and nothing at all if the child has left for the home screen meanwhile.
+     */
+    private fun sayYesThenOpen(pkg: String, yes: SaidYes) {
+        if (saidYes != null) return
+        saidYes = yes
+        lifecycleScope.launch {
+            delay(SAID_YES_MS)
+            if (!isFinishing) openAppAndFinish(pkg)
+        }
     }
 
     /** Relaunch the just-approved app (the grant is now active) and close the block. */

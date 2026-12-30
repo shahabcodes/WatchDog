@@ -429,6 +429,7 @@
     <string name="kq_reason_notifications">للرد على طلباتك</string>
     <string name="kq_reason_full_screen">لتتمكن من العثور على هاتفك</string>
     <string name="kq_reason_background">كي لا يتوقف شيء في المنتصف</string>
+    <string name="kq_they_said_yes">تمت الموافقة</string>
     <string name="kl_language">اللغة</string>
     <string name="kl_auto">تلقائي</string>
     <string name="kp_setup">الإعداد</string>

@@ -8,6 +8,8 @@ import com.shahaabapps.core.model.TimeWindow
 import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.feature.ask.grantedMinutes
+import com.shahaabapps.shield.feature.kid.longDur
 
 // Words of the closed page that need a number (hours, a limit, how long ago), and the hour without ask
 // buttons after "Not now". Nothing here decides what is closed or what an approval opens.
@@ -115,3 +117,47 @@ internal fun sentAgo(askedAt: Long, now: Long): String {
         )
     }
 }
+
+/**
+ * What the closed page says for the moment after a parent's yes, before it closes as it always has after one:
+ * [title] in place of the page's title ("+15 min"; blank keeps the page's own) and [line] under it. Words only.
+ */
+internal data class SaidYes(val title: String, val line: String)
+
+/** How long the page shows a parent's yes before it closes. It only ever makes the page close later. */
+internal const val SAID_YES_MS = 1_500L
+
+/** The asks whose yes gives minutes; the others change a rule, so their yes has no "+15 min". */
+private val GIVES_MINUTES =
+    setOf(RequestKind.MORE_TIME, RequestKind.UNLOCK_APP, RequestKind.EXTEND_BEDTIME, RequestKind.USE_IN_SCHOOL)
+
+/**
+ * The approval [approvedForBlockScreen] counts for this page, for the words of its yes; null where that check
+ * counts none. It puts that same check to each ask in turn, so the page never says yes to an ask the check
+ * does not count. Words only: whether the page closes is still that check's answer, not this one's.
+ */
+internal fun yesForBlockScreen(
+    requests: List<TimeRequest>,
+    pkg: String,
+    shownAt: Long,
+    now: Long,
+    ruleUpdatedAt: Long = 0L,
+    stayUp: Boolean = true,
+): TimeRequest? = requests.firstOrNull { approvedForBlockScreen(listOf(it), pkg, shownAt, now, ruleUpdatedAt, stayUp) }
+
+/**
+ * The words of a parent's yes: "+15 min" over "YouTube is open again" where [grant] gives minutes, the stay-up
+ * line for staying up, and "YouTube is open again" alone where it changed a rule. [label] is the page's app,
+ * for an ask that names none. Words only.
+ */
+internal fun saidYesWords(grant: TimeRequest?, label: String): SaidYes {
+    val app = grant?.appLabel.orEmpty().ifBlank { label }
+    val openAgain = if (app.isBlank()) "" else str(R.string.kv_x_is_open_again, app)
+    return when {
+        grant == null || grant.kind !in GIVES_MINUTES -> SaidYes(openAgain, "")
+        grant.kind == RequestKind.EXTEND_BEDTIME -> SaidYes(plusMinutes(grant), str(R.string.kv_you_can_stay_up))
+        else -> SaidYes(plusMinutes(grant), openAgain)
+    }
+}
+
+private fun plusMinutes(grant: TimeRequest): String = str(R.string.kv_plus_x, longDur(grantedMinutes(grant)))

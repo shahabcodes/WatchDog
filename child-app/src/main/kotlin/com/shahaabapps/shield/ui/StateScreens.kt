@@ -1,8 +1,10 @@
 package com.shahaabapps.shield.ui
 
 import android.content.Context
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.AppLoader
+import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -159,15 +163,22 @@ fun PageButton(
         PageButtonKind.White -> SKY_INK
         PageButtonKind.Ghost -> Color.White
     }
+    val press = remember { MutableInteractionSource() }
+    val tap = if (onClick == null) {
+        Modifier
+    } else {
+        Modifier.clickable(press, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxWidth()
             // Plain words are 46 px in the prototype; 48 keeps the touch size.
             .heightIn(min = if (kind == PageButtonKind.Plain) 48.dp else 54.dp)
+            .pressBounce(press, enabled)
             .clip(RoundedCornerShape(18.dp))
             .background(fill)
-            .then(if (onClick == null) Modifier else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick))
+            .then(tap)
             .padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
         Text(text, style = StartType.button, color = ink, textAlign = TextAlign.Center)

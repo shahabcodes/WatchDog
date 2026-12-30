@@ -1,5 +1,10 @@
 package com.shahaabapps.shield.feature.kid
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +24,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -35,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.Shapes
@@ -89,7 +97,10 @@ internal fun KidTime(state: KidUiState) {
                 AppBar(rows)
                 val most = rows.maxOf { it.minutes }.coerceAtLeast(1)
                 KidCard {
-                    rows.forEachIndexed { index, app -> TimeRow(app, most, divider = index > 0) }
+                    rows.forEachIndexed { index, app ->
+                        // Each app keeps its own bar while the list changes order.
+                        key(app.packageName) { TimeRow(app, most, divider = index > 0) }
+                    }
                 }
             }
         } else if (state.loading) {
@@ -135,12 +146,62 @@ private fun AppBar(apps: List<KidApp>) {
             app.iconBase64?.let { readKidIcon(it).tint } ?: SPARE_COLORS[spare++ % SPARE_COLORS.size]
         }
     }
-    Row(Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(8.dp))) {
-        tints?.let { colors ->
-            used.forEachIndexed { index, app ->
-                Box(Modifier.weight(app.minutes.toFloat()).fillMaxHeight().background(colors.getOrElse(index) { SPARE_COLORS.last() }))
+    Box(Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(8.dp))) {
+        tints?.let { AppBarPieces(used, it) }
+    }
+}
+
+/** The pieces of the strip: they grow out from the start when first shown, and change width smoothly after that. */
+@Composable
+private fun AppBarPieces(used: List<KidApp>, colors: List<Color>) {
+    val change: AnimationSpec<Float> = if (rememberReducedMotion()) snap() else tween(BAR_MS)
+    Row(Modifier.fillMaxWidth(grown(1f)).fillMaxHeight()) {
+        used.forEachIndexed { index, app ->
+            key(app.packageName) {
+                val share by animateFloatAsState(app.minutes.toFloat(), change, label = "appShare")
+                Box(
+                    Modifier
+                        .weight(share.coerceAtLeast(SMALLEST_SHARE))
+                        .fillMaxHeight()
+                        .background(colors.getOrElse(index) { SPARE_COLORS.last() }),
+                )
             }
         }
+    }
+}
+
+/**
+ * [target] for a bar: reached from nothing the first time it is shown and from where it was
+ * after that, over [BAR_MS]. Under reduced motion it is [target] at once.
+ */
+@Composable
+private fun grown(target: Float): Float {
+    val still = rememberReducedMotion()
+    val value = remember { Animatable(0f) }
+    LaunchedEffect(target, still) {
+        if (still) value.snapTo(target) else value.animateTo(target, tween(BAR_MS))
+    }
+    return if (still) target else value.value
+}
+
+/** How much of an app's time is used, as a bar on its track. */
+@Composable
+private fun TimeBar(part: Float, limited: Boolean) {
+    Box(
+        Modifier
+            .padding(top = 7.dp)
+            .fillMaxWidth()
+            .height(7.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(if (isAppDark) kidColors.line else BAR_TRACK),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(grown(part).coerceIn(0f, 1f))
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(4.dp))
+                .background(if (limited) BLUE else NO_LIMIT),
+        )
     }
 }
 
@@ -184,22 +245,7 @@ private fun TimeRow(app: KidApp, most: Int, divider: Boolean) {
                     // Always show the minutes so the list adds up to the total above.
                     Text(longDur(app.minutes), color = MUTED, fontWeight = FontWeight.Medium, fontSize = 15.sp, maxLines = 1)
                 }
-                Box(
-                    Modifier
-                        .padding(top = 7.dp)
-                        .fillMaxWidth()
-                        .height(7.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(if (isAppDark) kidColors.line else BAR_TRACK),
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth(part.coerceIn(0f, 1f))
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(if (limit != null) BLUE else NO_LIMIT),
-                    )
-                }
+                TimeBar(part.coerceIn(0f, 1f), limited = limit != null)
                 if (line != null) Text(line, color = MUTED, fontSize = 15.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 2.dp))
             }
         }
@@ -277,6 +323,12 @@ private const val WEEK_FLOOR_MINUTES = 15
 private val BLUE = Color(0xFF2F7BFF)
 private val NO_LIMIT = Color(0xFFA9BBD6)
 private val BAR_TRACK = Color(0xFFE7ECF4)
+
+/** A bar takes this long to grow, and to change when its number does. */
+private const val BAR_MS = 400
+
+/** A piece of the strip is never given less room than this while it changes. */
+private const val SMALLEST_SHARE = 0.01f
 
 /** For an app with no icon, or an icon with no colour of its own. No red: red would read as "used up". */
 private val SPARE_COLORS = listOf(

@@ -16,9 +16,11 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.firebase.auth.AuthRepository
+import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
@@ -327,13 +330,15 @@ private fun Ripple(p: Float, scale: Float) {
 
 @Composable
 private fun WhiteButton(text: String, onClick: () -> Unit) {
+    val press = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(54.dp)
+            .pressBounce(press)
             .clip(RoundedCornerShape(18.dp))
             .background(Color.White)
-            .clickable(onClick = onClick),
+            .clickable(press, LocalIndication.current, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, color = INK, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -342,13 +347,15 @@ private fun WhiteButton(text: String, onClick: () -> Unit) {
 
 @Composable
 private fun SoftButton(text: String, onClick: () -> Unit) {
+    val press = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(54.dp)
+            .pressBounce(press)
             .clip(RoundedCornerShape(18.dp))
             .background(SNOOZE_FILL)
-            .clickable(onClick = onClick),
+            .clickable(press, LocalIndication.current, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, color = INK, fontSize = 17.sp, fontWeight = FontWeight.Bold)

@@ -49,6 +49,11 @@ class ScreenshotViewModel @Inject constructor(
     private val _captureState = MutableStateFlow<CaptureState>(CaptureState.Idle)
     val captureState: StateFlow<CaptureState> = _captureState.asStateFlow()
 
+    private val _arrived = MutableStateFlow<Long?>(null)
+
+    /** The picture the parent asked for, once it is here: the page opens it by itself, then calls [arrivedShown]. */
+    val arrived: StateFlow<Long?> = _arrived.asStateFlow()
+
     // Whether the parent is waiting on a capture. A capture is matched by the
     // CHILD's own timestamps (newer than the child's last status / screenshot seen
     // before the request), never against this phone's clock: the two phones'
@@ -102,6 +107,8 @@ class ScreenshotViewModel @Inject constructor(
         LocalScreenshotStore.migrateLegacyLayout(context, parentUid, childId)
         LocalScreenshotStore.pruneOlderThan(context, parentUid, childId, LOCAL_RETENTION_MS)
         refresh()
+        // Asked for from Home a moment ago: this page waits for that picture as if it had asked itself.
+        PendingCapture.take(childId)?.let { askedAt -> waitFor(askedAt) }
         // Pull any new backend screenshots down to local storage, then clear them
         // from the backend so nothing is kept server-side.
         viewModelScope.launch {
@@ -125,6 +132,7 @@ class ScreenshotViewModel @Inject constructor(
                                     waiting = false
                                     timeoutJob?.cancel()
                                     _captureState.value = CaptureState.Idle
+                                    _arrived.value = millis
                                 }
                             }
                             is AppResult.Failure -> {
@@ -146,6 +154,23 @@ class ScreenshotViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** The page has opened the picture that arrived. */
+    fun arrivedShown() {
+        _arrived.value = null
+    }
+
+    /** Waits for a capture that was already asked for at [askedAt], without asking again. */
+    private fun waitFor(askedAt: Long) {
+        requestedAt = askedAt
+        lastSentAt = askedAt
+        // The child's status from before the request does not count; its clock may be a little off ours.
+        statusAtRequest = askedAt - CLOCK_SLACK_MS
+        newestShotAtRequest = _shots.value.maxOfOrNull { it.capturedAtMillis } ?: 0L
+        waiting = true
+        _captureState.value = CaptureState.Working(str(R.string.p_waking_the_device))
+        armTimeout(CAPTURE_TIMEOUT_MS)
     }
 
     fun request() {
@@ -228,6 +253,7 @@ class ScreenshotViewModel @Inject constructor(
         // Keep local screenshots for two weeks, then auto-delete.
         const val LOCAL_RETENTION_MS = 14 * DAY_MS
         const val CAPTURE_TIMEOUT_MS = 45_000L
+        const val CLOCK_SLACK_MS = 60_000L
         /**
          * Gap kept between this phone's requests: just over the server's and
          * Shield's repeat window (3 s; Shield before 0.1.378 used 10 s).

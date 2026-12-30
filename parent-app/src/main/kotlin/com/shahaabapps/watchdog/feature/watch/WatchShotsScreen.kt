@@ -153,6 +153,15 @@ fun WatchShotsScreen(
     var viewingMine by remember { mutableStateOf<Int?>(null) }
     /** The shot open in the viewer, by its file. */
     var viewing by remember { mutableStateOf<File?>(null) }
+    // The picture asked for with "See the screen now" opens by itself as soon as it is here.
+    val arrived by shotVm.arrived.collectAsStateWithLifecycle()
+    LaunchedEffect(arrived, mine) {
+        val index = mine.indexOfFirst { it.capturedAtMillis == arrived }
+        if (index >= 0) {
+            viewingMine = index
+            shotVm.arrivedShown()
+        }
+    }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var confirm by remember { mutableStateOf<DeleteAsk?>(null) }
     fun labelOf(pkg: String) = state.appsByPackage[pkg]?.label?.ifBlank { null } ?: pkg

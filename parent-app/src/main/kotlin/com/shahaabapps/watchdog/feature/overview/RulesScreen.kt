@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.overview
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -45,6 +43,7 @@ import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.OkSkeleton
 import com.shahaabapps.core.ui.components.OkSkeletonCard
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.StatusChip
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -129,7 +128,6 @@ fun RulesScreen(
     LaunchedEffect(selectedChildId) { quickVm.show(selectedChildId) }
     val quick by quickVm.state.collectAsStateWithLifecycle()
     var showQuickSetup by rememberSaveable { mutableStateOf(false) }
-    val quickContext = LocalContext.current
     // Asked for on the connected screen: opens by itself once the child's rules have been read as none.
     LaunchedEffect(quick, selectedChildId) {
         val state = quick ?: return@LaunchedEffect
@@ -350,7 +348,7 @@ fun RulesScreen(
     if (showQuickSetup && quickState != null) {
         val done: (Boolean) -> Unit = { ok ->
             val text = if (ok) str(R.string.p_x_s_first_rules_are_set, childName) else str(R.string.p_some_of_it_didnt_go_through_check)
-            Toast.makeText(quickContext, text, Toast.LENGTH_LONG).show()
+            OkToasts.show(text)
         }
         QuickSetupSheet(
             childName = childName,

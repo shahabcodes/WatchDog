@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.usage
 
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -45,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.ui.components.OkChip
 import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
@@ -91,7 +90,6 @@ internal fun HoursBox(
     onChange: (List<HourSpan>) -> Unit,
     onHelp: () -> Unit,
 ) {
-    val context = LocalContext.current
     val today = remember { LocalDate.now().dayOfWeek.value }
     var custom by rememberSaveable { mutableStateOf(false) }
     // The day whose group of days is shown; today until another chip is picked.
@@ -104,7 +102,7 @@ internal fun HoursBox(
     val keep: (List<BitSet>) -> Unit = { next ->
         val packed = packWeek(next)
         if (packed == null) {
-            Toast.makeText(context, str(R.string.ph_leave_some_time_open), Toast.LENGTH_SHORT).show()
+            OkToasts.show(str(R.string.ph_leave_some_time_open))
         } else {
             onChange(packed)
         }
@@ -125,7 +123,7 @@ internal fun HoursBox(
                 shown = shownSpans(spans, blocks),
                 bits = current.bits,
                 onChange = onChange,
-                onRefuse = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
+                onRefuse = { OkToasts.show(it) },
             )
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

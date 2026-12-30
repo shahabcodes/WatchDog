@@ -120,47 +120,59 @@ private fun paintOf(slot: Int): BarPaint {
 private fun paintOf(tint: Color): BarPaint =
     BarPaint(front = tint, side = mix(tint, Color.White, SIDE_LIGHT), roof = mix(tint, Color.White, ROOF_LIGHT))
 
-/** The bars of [row] for the window [start] to [end]. Each open half hour stands in the colour of its time of day. */
+/**
+ * The bars of [row] for the window [start] to [end]. Each open half hour stands in the colour of its time of day.
+ * With [motion] the bars rise and sink; without it they are simply drawn as they are.
+ */
 @Composable
-internal fun RowCanvas(row: Int, start: Int, end: Int, rtl: Boolean) {
+internal fun RowCanvas(row: Int, start: Int, end: Int, rtl: Boolean, motion: BarMotion? = null) {
     val idle = if (AppTheme.colors.dark) STUB_DARK else STUB
     val paints = remember(row) { List(ROW_BARS) { column -> paintOf(slotOf(cellIn(row, column))) } }
     Canvas(modifier = Modifier.fillMaxSize()) {
         val ends = openEnds(start, end)
         for (column in 0 until ROW_BARS) {
-            val slot = slotOf(cellIn(row, column))
+            val cell = cellIn(row, column)
+            val slot = slotOf(cell)
             val part = openPart(slot, start, end)
-            drawBar(column, part, paints[column], idle, rtl)
-            if (part != null && slot == ends?.first) drawGrip(column, part, first = true, rtl = rtl)
-            if (part != null && slot == ends?.second) drawGrip(column, part, first = false, rtl = rtl)
+            val now = motion.frameOf(cell, part)
+            val own = paints[column]
+            val tint = now.tint(idle, own.front)
+            drawBar(column, now, if (tint == own.front) own else paintOf(tint), idle, rtl)
+            if (part != null && now.grips && slot == ends?.first) drawGrip(column, part, first = true, rtl = rtl)
+            if (part != null && now.grips && slot == ends?.second) drawGrip(column, part, first = false, rtl = rtl)
         }
     }
 }
 
 /** One half hour: a stub on the ground, and a bar standing over the open part of it. */
-private fun DrawScope.drawBar(column: Int, part: BarPart?, paint: BarPaint, idle: Color, rtl: Boolean) {
+private fun DrawScope.drawBar(column: Int, now: BarFrame, paint: BarPaint, idle: Color, rtl: Boolean) {
     val bar = barWidth(size.width)
     val left = barLeft(column, size.width, rtl)
     val ground = size.height - GROUND_GAP.toPx()
     val stub = STUB_HEIGHT.toPx()
     drawRoundRect(idle, Offset(left, ground - stub), Size(bar, stub), CornerRadius(STUB_ROUND.toPx()))
-    if (part == null) return
+    val part = now.part ?: return
     // The part runs along the day, so right-to-left it is counted from the bar's right side.
     val inset = if (rtl) 1f - part.to else part.from
-    drawStandingBar(left + inset * bar, (part.to - part.from) * bar, ground, paint)
+    drawStandingBar(left + inset * bar, (part.to - part.from) * bar, ground, paint, now.rise)
 }
 
-/** A standing bar [width] wide from [left] on [ground]: its front, its lit side and its slanted roof. */
-private fun DrawScope.drawStandingBar(left: Float, width: Float, ground: Float, paint: BarPaint) {
-    val box = BarBox(Rect(Offset(left, ground - BAR_HEIGHT.toPx()), Size(width, BAR_HEIGHT.toPx())))
+/**
+ * A standing bar [width] wide from [left] on [ground]: its front, its lit side and its slanted roof.
+ * [rise] is how far it stands, 1 being its full height.
+ */
+private fun DrawScope.drawStandingBar(left: Float, width: Float, ground: Float, paint: BarPaint, rise: Float) {
+    if (rise <= 0f) return
+    val height = BAR_HEIGHT.toPx() * rise
+    val box = BarBox(Rect(Offset(left, ground - height), Size(width, height)))
     drawPath(frontPath(box), paint.front)
     drawPath(sidePath(box), paint.side)
     drawPath(roofPath(box), paint.roof)
 }
 
 /** The same bar in the colour [tint], for a page that draws its own set of open half hours. */
-internal fun DrawScope.drawStandingBar(left: Float, width: Float, ground: Float, tint: Color) {
-    drawStandingBar(left, width, ground, paintOf(tint))
+internal fun DrawScope.drawStandingBar(left: Float, width: Float, ground: Float, tint: Color, rise: Float = 1f) {
+    drawStandingBar(left, width, ground, paintOf(tint), rise)
 }
 
 /** The grip in the first or the last open bar: the ends a parent pulls. */

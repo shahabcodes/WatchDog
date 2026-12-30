@@ -150,7 +150,10 @@ internal fun HourBars(
         ) {
             BarRows(shown?.first ?: start, shown?.second ?: end, rtl, band)
             EndsForTalkBack(start, end, onChange, Modifier.matchParentSize())
-            bubble?.let { TimeBubble(it, bubbleWords(it.pull == Pull.Start, start, end, ends), Modifier.matchParentSize()) }
+            rememberFadingBubble(bubble)?.let {
+                val words = bubbleWords(it.value.pull == Pull.Start, start, end, ends)
+                TimeBubble(it.value, words, Modifier.matchParentSize(), it.alpha)
+            }
             if (frame != null) {
                 if (shown != null && bubble == null) {
                     val pull = demoPull(area, rtl, start, end)
@@ -268,6 +271,7 @@ private fun holdAfter(change: PointerInputChange?, from: Offset, slop: Float): H
 @Composable
 private fun BarRows(start: Int, end: Int, rtl: Boolean, band: TrackBand) {
     val track = if (AppTheme.colors.dark) TRACK_DARK else TRACK
+    val motion = rememberBarMotion(List(SLOTS) { cell -> openPart(slotOf(cell), start, end) })
     Column(modifier = Modifier.fillMaxWidth()) {
         ROW_NAMES.forEachIndexed { row, name ->
             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
@@ -293,7 +297,7 @@ private fun BarRows(start: Int, end: Int, rtl: Boolean, band: TrackBand) {
                         .clip(RoundedCornerShape(13.dp))
                         .background(track),
                 ) {
-                    RowCanvas(row, start, end, rtl)
+                    RowCanvas(row, start, end, rtl, motion)
                 }
                 HourLabels(row)
             }
@@ -301,36 +305,43 @@ private fun BarRows(start: Int, end: Int, rtl: Boolean, band: TrackBand) {
     }
 }
 
-/** The time of the end being pulled, floating above the row under the finger. Sighted help only. */
+/**
+ * The time of the end being pulled, floating above the row under the finger. Sighted help only.
+ * [alpha] is how strongly it shows, as it fades in and out.
+ */
 @Composable
-private fun TimeBubble(bubble: Bubble, words: String, modifier: Modifier = Modifier) {
+private fun TimeBubble(bubble: Bubble, words: String, modifier: Modifier = Modifier, alpha: () -> Float = { 1f }) {
     val shape = RoundedCornerShape(12.dp)
     Box(
         modifier = modifier.clearAndSetSemantics { }.layout { measurable, constraints ->
             val placeable = measurable.measure(Constraints())
             val width = constraints.maxWidth.toFloat()
-            val x = bubbleLeft(bubble.x, placeable.width.toFloat(), width, BUBBLE_OVERHANG.toPx()).roundToInt()
-            val y = bubble.row * constraints.maxHeight / ROWS - BUBBLE_LIFT.roundToPx()
+            // What is placed is the bubble with the room for its shadow round it.
+            val room = BUBBLE_SHADOW_ROOM.toPx()
+            val x = bubbleLeft(bubble.x, placeable.width.toFloat(), width, BUBBLE_OVERHANG.toPx() + room).roundToInt()
+            val y = bubble.row * constraints.maxHeight / ROWS - BUBBLE_LIFT.roundToPx() - room.roundToInt()
             // The finger's place is counted from the left in every language, so this is not mirrored.
             layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x, y) }
         },
     ) {
         val dark = AppTheme.colors.dark
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .shadow(6.dp, shape)
-                .background(if (dark) BUBBLE_DARK else BUBBLE, shape)
-                .heightIn(min = 37.dp)
-                .padding(horizontal = 14.dp),
-        ) {
-            Text(
-                words,
-                style = OkType.label.copy(fontWeight = FontWeight.Bold),
-                color = if (dark) BUBBLE else Color.White,
-                maxLines = 1,
-                softWrap = false,
-            )
+        BubbleFade(alpha) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .shadow(6.dp, shape)
+                    .background(if (dark) BUBBLE_DARK else BUBBLE, shape)
+                    .heightIn(min = 37.dp)
+                    .padding(horizontal = 14.dp),
+            ) {
+                Text(
+                    words,
+                    style = OkType.label.copy(fontWeight = FontWeight.Bold),
+                    color = if (dark) BUBBLE else Color.White,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
         }
     }
 }

@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.CelebrationHost
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -40,6 +42,8 @@ import com.shahaabapps.shield.ui.ShieldSurfaces
 import com.shahaabapps.shield.ui.SystemBarIcons
 import com.shahaabapps.shield.ui.ThemeViewModel
 import com.shahaabapps.shield.ui.isAppDark
+import com.shahaabapps.shield.ui.stillPages
+import com.shahaabapps.shield.ui.swapPages
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -111,21 +115,34 @@ private fun ChildAppRoot(
     val lightPage = !isAppDark && !KidBars.nightHome
     SystemBarIcons(lightBackground = lightPage && !onSky, lightNavigation = lightPage)
 
-    when (val current = state) {
-        // "Setting up Shield…" only before this phone was ever set up; after that a
-        // plain "Loading…", so a normal launch doesn't look like a reset.
-        ChildAppState.Loading -> LoadingScreen(firstRun = !ShieldLaunches.wasSetUp(LocalContext.current))
-        is ChildAppState.Error -> ErrorScreen(message = current.message, onRetry = viewModel::retry)
-        is ChildAppState.NeedsProfile -> ProfileSetupScreen(onSaved = { /* state reacts automatically */ })
-        is ChildAppState.Pairing -> when {
-            // Saving a name there goes on to the first pairing page; "This phone was here before" comes back here.
-            welcomeBack && whoAgain -> ProfileSetupScreen(onSaved = { whoAgain = false })
-            else -> LighthouseType { PairingScreen(child = current.child, onBack = { whoAgain = true }) }
-        }
-        is ChildAppState.Protected -> {
-            val context = LocalContext.current
-            LaunchedEffect(Unit) { ShieldLaunches.markSetUp(context) }
-            LighthouseType { KidShell(child = current.child) }
+    val still = rememberReducedMotion()
+    AnimatedContent(
+        targetState = state,
+        // Paired: the pairing page fades and shrinks a touch, then Home is there. Every other change is at once.
+        transitionSpec = {
+            val paired = initialState is ChildAppState.Pairing && targetState is ChildAppState.Protected
+            if (paired && !still) swapPages() else stillPages()
+        },
+        // The same kind of page stays the same page while what it shows changes.
+        contentKey = { it::class },
+        label = "childApp",
+    ) { current ->
+        when (current) {
+            // "Setting up Shield…" only before this phone was ever set up; after that a
+            // plain "Loading…", so a normal launch doesn't look like a reset.
+            ChildAppState.Loading -> LoadingScreen(firstRun = !ShieldLaunches.wasSetUp(LocalContext.current))
+            is ChildAppState.Error -> ErrorScreen(message = current.message, onRetry = viewModel::retry)
+            is ChildAppState.NeedsProfile -> ProfileSetupScreen(onSaved = { /* state reacts automatically */ })
+            is ChildAppState.Pairing -> when {
+                // Saving a name there goes on to the first pairing page; "This phone was here before" comes back here.
+                current.child.profile.name.isBlank() && whoAgain -> ProfileSetupScreen(onSaved = { whoAgain = false })
+                else -> LighthouseType { PairingScreen(child = current.child, onBack = { whoAgain = true }) }
+            }
+            is ChildAppState.Protected -> {
+                val context = LocalContext.current
+                LaunchedEffect(Unit) { ShieldLaunches.markSetUp(context) }
+                LighthouseType { KidShell(child = current.child) }
+            }
         }
     }
     // A parent who redeemed a pairing code waits for approval on this phone

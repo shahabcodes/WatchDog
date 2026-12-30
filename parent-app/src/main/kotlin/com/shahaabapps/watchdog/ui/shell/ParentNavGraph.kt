@@ -2,23 +2,31 @@ package com.shahaabapps.watchdog.ui.shell
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
-import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
 import com.shahaabapps.watchdog.BuildConfig
 import com.shahaabapps.watchdog.billing.Subscription
@@ -67,6 +75,7 @@ import com.shahaabapps.watchdog.feature.settings.SettingsScreen
 import com.shahaabapps.watchdog.feature.usage.UsageScreen
 import com.shahaabapps.watchdog.feature.watch.WatchShotsScreen
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
+import androidx.navigation.compose.composable as plainComposable
 
 /** The children as the shell shows them: every kid, the one picked, and the phone on screen. */
 internal class KidSelection(
@@ -90,6 +99,20 @@ internal class GuideActions(
 )
 
 private val childArg = listOf(navArgument("childId") { type = NavType.StringType })
+
+/**
+ * A destination laid on the app's own ground. A page slides in over the one before it, the
+ * whole width, so each has to hide what is under it, also where it paints no ground itself.
+ */
+private fun NavGraphBuilder.composable(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
+) {
+    plainComposable(route, arguments) { entry ->
+        Box(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) { content(entry) }
+    }
+}
 
 /**
  * The shell's destinations: Home, each child's pages ("<tab>/<childId>") and the

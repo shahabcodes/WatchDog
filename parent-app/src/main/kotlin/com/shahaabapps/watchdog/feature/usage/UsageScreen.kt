@@ -2,7 +2,6 @@ package com.shahaabapps.watchdog.feature.usage
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -29,10 +28,8 @@ import com.shahaabapps.core.ui.tour.TourScene
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
-import com.shahaabapps.watchdog.util.backEnter
-import com.shahaabapps.watchdog.util.backExit
-import com.shahaabapps.watchdog.util.forwardEnter
-import com.shahaabapps.watchdog.util.forwardExit
+import com.shahaabapps.watchdog.util.backMove
+import com.shahaabapps.watchdog.util.forwardMove
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -92,7 +89,8 @@ fun UsageScreen(
         AnimatedContent(
             targetState = page != null,
             transitionSpec = {
-                if (targetState) forwardEnter() togetherWith forwardExit() else backEnter() togetherWith backExit()
+                // The app's page lies over the list, going in and coming out.
+                if (targetState) forwardMove() else backMove()
             },
             label = str(R.string.p_app_rule_page),
         ) { open ->

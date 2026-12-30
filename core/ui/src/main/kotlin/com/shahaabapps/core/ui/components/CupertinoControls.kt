@@ -1,9 +1,11 @@
 package com.shahaabapps.core.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -55,11 +57,15 @@ fun CupertinoSwitch(
         if (still) snap() else spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "switch",
     )
-    val track = when {
-        checked -> SWITCH_ON
-        AppTheme.colors.dark -> SWITCH_OFF_DARK
-        else -> SWITCH_OFF_LIGHT
-    }
+    val track by animateColorAsState(
+        when {
+            checked -> SWITCH_ON
+            AppTheme.colors.dark -> SWITCH_OFF_DARK
+            else -> SWITCH_OFF_LIGHT
+        },
+        if (still) snap() else tween(SWITCH_FADE_MS),
+        label = "track",
+    )
     val tap = if (onCheckedChange == null) {
         Modifier
     } else {
@@ -167,6 +173,9 @@ fun CupertinoTextButton(
 private val SWITCH_ON = Color(0xFF1FAF73)
 private val SWITCH_OFF_LIGHT = Color(0xFFC6D0DF)
 private val SWITCH_OFF_DARK = Color(0xFF41527E)
+
+/** The track takes this long to change colour. */
+private const val SWITCH_FADE_MS = 200
 private val SWITCH_WIDTH = 58.dp
 private val SWITCH_HEIGHT = 32.dp
 private val SWITCH_THUMB = 26.dp

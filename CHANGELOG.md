@@ -7,6 +7,9 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Motion from the design: pages slide in over the one before, titles rise letter by letter, fields shake on a mistake, the sign-in button turns into a spinner, code tiles flip, the menu and its tiles spring, the day's bars grow, and a new screenshot "prints" in. All of it stays off when the phone's animations are off.
+- "See screen" now opens the picture by itself when it arrives, with a note at the foot of the page while the device is asked.
+- Notes such as "Emma has 15 more minutes of Chrome" are Okiddo's own bar above the Menu button, not the phone's grey one. Ring and "Locate now" say that they asked.
 - Fixed: Okiddo closed when signing in to an account with two-step sign-in, as soon as the code page opened.
 - Okiddo Kids: a home-screen card "This phone is supervised", "What's new" in Settings, and the asking parent's face on approval prompts. The small-window cover offers "Open full screen" and "Go to home screen"; a set-hours page says "Ask to open it now".
 - Okiddo Kids Home shows the day Home during an hour a parent gave, and at a rest time each app says why it is closed.

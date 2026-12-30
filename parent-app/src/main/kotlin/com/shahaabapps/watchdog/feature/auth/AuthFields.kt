@@ -1,7 +1,12 @@
 package com.shahaabapps.watchdog.feature.auth
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -47,13 +52,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -65,12 +73,19 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.components.PopEasing
+import com.shahaabapps.core.ui.components.RisingLetters
+import com.shahaabapps.core.ui.components.SettleEasing
+import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.components.rise
+import com.shahaabapps.core.ui.components.shakeWhen
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -172,12 +187,39 @@ internal fun Modifier.authSky(dark: Boolean): Modifier = this
 private const val EYE_STROKE = 0.17f
 private const val SUN_EYE_STROKE = 0.14f
 
+private const val ARRIVE_POP_MS = 600
+private const val HEAD_WAIT_MS = 150
+private const val SUN_WAIT_MS = 400
+private const val SMILE_MS = 700
+private const val SMILE_WAIT_MS = 750
+
+/** Below this much open, the lids are drawn in place of the flattened eyes. */
+private const val LIDS_SHOW = 0.3f
+
 /**
  * The mark: a head, a small sun and a wide smile, drawn so it stays sharp at any size.
  * [size] is the width of its box; the drawing itself fills about four fifths of it.
  */
 @Composable
-internal fun BrandMark(size: Dp, modifier: Modifier = Modifier, eyesClosed: Boolean = false) {
+internal fun BrandMark(size: Dp, modifier: Modifier = Modifier, eyesClosed: Boolean = false, arriving: Boolean = false) {
+    // Arriving (the opening page): the head pops in, then the sun, then the smile draws itself.
+    val arrive = arriving && !rememberReducedMotion()
+    val headIn = remember { Animatable(if (arrive) 0f else 1f) }
+    val sunIn = remember { Animatable(if (arrive) 0f else 1f) }
+    val smileIn = remember { Animatable(if (arrive) 0f else 1f) }
+    if (arrive) {
+        LaunchedEffect(Unit) {
+            launch { headIn.animateTo(1f, tween(ARRIVE_POP_MS, HEAD_WAIT_MS, PopEasing)) }
+            launch { sunIn.animateTo(1f, tween(ARRIVE_POP_MS, SUN_WAIT_MS, PopEasing)) }
+            smileIn.animateTo(1f, tween(SMILE_MS, SMILE_WAIT_MS, FastOutSlowInEasing))
+        }
+    }
+    // 0 = eyes open, 1 = shut. They close quickly and spring open.
+    val shut by animateFloatAsState(
+        if (eyesClosed) 1f else 0f,
+        animationSpec = if (rememberReducedMotion()) tween(0) else spring(dampingRatio = 0.6f, stiffness = 500f),
+        label = "markEyes",
+    )
     Canvas(modifier.size(width = size, height = size * (2.6f / 2.7f))) {
         // The prototype's drawing: a box from -1.35,-1.3 that is 2.7 wide and 2.6 tall.
         val u = this.size.width / 2.7f
@@ -187,8 +229,16 @@ internal fun BrandMark(size: Dp, modifier: Modifier = Modifier, eyesClosed: Bool
             moveTo(ox - 0.92f * u, oy + 0.02f * u)
             cubicTo(ox - 0.72f * u, oy + 0.98f * u, ox + 0.70f * u, oy + 1.02f * u, ox + 0.94f * u, oy + 0.10f * u)
         }
-        drawPath(smile, Color.White, style = Stroke(width = 0.37f * u, cap = StrokeCap.Round))
-        if (eyesClosed) {
+        if (smileIn.value >= 1f) {
+            drawPath(smile, Color.White, style = Stroke(width = 0.37f * u, cap = StrokeCap.Round))
+        } else if (smileIn.value > 0f) {
+            val measure = PathMeasure().apply { setPath(smile, false) }
+            val part = Path()
+            measure.getSegment(0f, measure.length * smileIn.value, part, true)
+            drawPath(part, Color.White, style = Stroke(width = 0.37f * u, cap = StrokeCap.Round))
+        }
+        val open = (1f - shut).coerceIn(0f, 1f)
+        if (open < LIDS_SHOW) {
             // It does not look while a password is typed: two closed lids in place of the head and the sun.
             val lid = Path().apply {
                 moveTo(ox - 0.68f * u, oy - 0.40f * u)
@@ -201,8 +251,11 @@ internal fun BrandMark(size: Dp, modifier: Modifier = Modifier, eyesClosed: Bool
             drawPath(lid, Color.White, style = Stroke(width = EYE_STROKE * u, cap = StrokeCap.Round))
             drawPath(sunLid, SUN, style = Stroke(width = SUN_EYE_STROKE * u, cap = StrokeCap.Round))
         } else {
-            drawCircle(Color.White, radius = 0.36f * u, center = Offset(ox - 0.36f * u, oy - 0.36f * u))
-            drawCircle(SUN, radius = 0.235f * u, center = Offset(ox + 0.44f * u, oy - 0.14f * u))
+            // Closing, the head and the sun flatten towards their lids.
+            val head = 0.36f * u * headIn.value.coerceAtLeast(0f)
+            val sun = 0.235f * u * sunIn.value.coerceAtLeast(0f)
+            drawOval(Color.White, Offset(ox - 0.36f * u - head, oy - 0.36f * u - head * open), Size(head * 2, head * 2 * open))
+            drawOval(SUN, Offset(ox + 0.44f * u - sun, oy - 0.14f * u - sun * open), Size(sun * 2, sun * 2 * open))
         }
     }
 }
@@ -226,19 +279,19 @@ private val TYPING_MARK_GAP = 4.dp
 /** The title at the top of a sheet: 29 sp. */
 @Composable
 internal fun SheetTitle(text: String, modifier: Modifier = Modifier, textAlign: TextAlign? = null) {
-    Text(
+    RisingLetters(
         text,
         style = OkType.sheetTitle.copy(fontSize = 29.sp, lineHeight = 32.sp),
         color = TITLE_INK,
         textAlign = textAlign,
-        modifier = modifier.semantics { heading() },
+        modifier = modifier.rise().semantics { heading() },
     )
 }
 
 /** The line under a title, in the second text colour. */
 @Composable
 internal fun Mut(text: String, modifier: Modifier = Modifier, textAlign: TextAlign? = null) {
-    Text(text, fontSize = 16.sp, lineHeight = 22.sp, color = LABEL, textAlign = textAlign, modifier = modifier)
+    Text(text, fontSize = 16.sp, lineHeight = 22.sp, color = LABEL, textAlign = textAlign, modifier = modifier.rise())
 }
 
 @Composable
@@ -249,7 +302,7 @@ internal fun FieldLabel(text: String) {
 /** What went wrong, under the field it is about. */
 @Composable
 internal fun FieldError(text: String) {
-    Text(text, color = AUTH_BAD, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+    Text(text, color = AUTH_BAD, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.rise())
 }
 
 /** A white box with a thin line, 58 dp tall; the line turns blue while typing and red on a mistake. */
@@ -268,11 +321,17 @@ internal fun LhField(
     val focused by interaction.collectIsFocusedAsState()
     if (onFocus != null) LaunchedEffect(focused) { onFocus(focused) }
     val shape = RoundedCornerShape(18.dp)
-    val edge = when {
-        isError -> BorderStroke(2.5.dp, BAD_EDGE)
-        focused -> BorderStroke(2.5.dp, NAVY)
-        else -> BorderStroke(1.5.dp, AUTH_LINE2)
-    }
+    val edgeColor by animateColorAsState(
+        when {
+            isError -> BAD_EDGE
+            focused -> NAVY
+            else -> AUTH_LINE2
+        },
+        tween(EDGE_MS),
+        label = "fieldEdge",
+    )
+    val edgeWidth by animateDpAsState(if (isError || focused) 2.5.dp else 1.5.dp, tween(EDGE_MS), label = "fieldEdgeWidth")
+    val edge = BorderStroke(edgeWidth, edgeColor)
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -285,6 +344,7 @@ internal fun LhField(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 58.dp)
+            .shakeWhen(isError)
             .clip(shape)
             .background(AUTH_CARD)
             .border(edge, shape),
@@ -302,19 +362,51 @@ internal fun LhField(
     )
 }
 
+private const val EDGE_MS = 200
+
 /** The green tick at the end of a field once what is in it is right. It keeps its place while hidden. */
 @Composable
 internal fun FieldTick(on: Boolean) {
+    val still = rememberReducedMotion()
+    val grow by animateFloatAsState(if (on) 1f else 0f, tween(if (still) 0 else TICK_POP_MS, easing = PopEasing), label = "tickPop")
+    val drawn by animateFloatAsState(
+        if (on) 1f else 0f,
+        tween(if (still) 0 else TICK_DRAW_MS, delayMillis = if (still || !on) 0 else TICK_DRAW_WAIT_MS),
+        label = "tickDraw",
+    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .padding(end = 14.dp)
             .size(30.dp)
-            .alpha(if (on) 1f else 0f)
+            .graphicsLayer { scaleX = grow.coerceAtLeast(0f); scaleY = grow.coerceAtLeast(0f) }
             .clip(CircleShape)
             .background(AUTH_GOOD),
     ) {
-        Icon(OkIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
+        CheckStroke(drawn, Color.White, Modifier.size(19.dp))
+    }
+}
+
+private const val TICK_POP_MS = 350
+private const val TICK_DRAW_MS = 300
+private const val TICK_DRAW_WAIT_MS = 120
+
+/** A tick drawn as one stroke, [drawn] of the way along: 0 is nothing, 1 the whole tick. */
+@Composable
+internal fun CheckStroke(drawn: Float, color: Color, modifier: Modifier = Modifier, stroke: Float = 3.2f) {
+    Canvas(modifier) {
+        if (drawn <= 0f) return@Canvas
+        // The prototype's tick in a 24 box: 5,12.5 -> 10,17.5 -> 19,7.
+        val k = size.width / 24f
+        val whole = Path().apply {
+            moveTo(5f * k, 12.5f * k)
+            lineTo(10f * k, 17.5f * k)
+            lineTo(19f * k, 7f * k)
+        }
+        val measure = PathMeasure().apply { setPath(whole, false) }
+        val part = Path()
+        measure.getSegment(0f, measure.length * drawn.coerceIn(0f, 1f), part, true)
+        drawPath(part, color, style = Stroke(width = stroke * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -379,18 +471,34 @@ internal fun AuthButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val still = rememberReducedMotion()
     val scale by animateFloatAsState(
         if (pressed && enabled && !loading) 0.97f else 1f,
         animationSpec = spring(dampingRatio = 0.5f, stiffness = 600f),
         label = "authButtonScale",
     )
+    // Busy, the button draws itself in to a circle and its words give way to the spinner.
+    val busy by animateFloatAsState(
+        if (loading) 1f else 0f,
+        tween(if (still) 0 else BUTTON_MORPH_MS, easing = SettleEasing),
+        label = "authButtonBusy",
+    )
+    val tallness = if (tall) 58.dp else 54.dp
     Box(
         modifier = Modifier
+            .rise()
             .fillMaxWidth()
-            .heightIn(min = if (tall) 58.dp else 54.dp)
+            .layout { measurable, constraints ->
+                val full = constraints.maxWidth
+                val round = tallness.roundToPx()
+                val wide = (full + (round - full) * busy.coerceIn(0f, 1f)).toInt().coerceIn(round.coerceAtMost(full), full)
+                val placeable = measurable.measure(constraints.copy(minWidth = wide, maxWidth = wide))
+                layout(full, placeable.height) { placeable.place((full - wide) / 2, 0) }
+            }
+            .heightIn(min = tallness)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .alpha(if (enabled || loading) 1f else 0.42f)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(lerp(18.dp, tallness / 2, busy.coerceIn(0f, 1f))))
             .background(if (soft) AUTH_SOFT else NAVY)
             .clickable(
                 interactionSource = interaction,
@@ -399,22 +507,41 @@ internal fun AuthButton(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp * (1f - busy.coerceIn(0f, 1f)), vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (loading) {
-            CircularProgressIndicator(color = if (soft) NAVY else Color.White, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
-        } else {
+        if (busy > 0f) {
+            CircularProgressIndicator(
+                color = if (soft) NAVY else Color.White,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(22.dp).graphicsLayer { alpha = busy.coerceIn(0f, 1f) },
+            )
+        }
+        if (busy < 1f) {
             Text(
                 text,
                 color = if (soft) TITLE_INK else Color.White,
                 fontSize = if (tall) 18.sp else 17.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
+                maxLines = if (busy > 0f) 1 else Int.MAX_VALUE,
+                softWrap = busy == 0f,
+                modifier = Modifier.graphicsLayer {
+                    val gone = (busy * LABEL_LEAVES).coerceIn(0f, 1f)
+                    alpha = 1f - gone
+                    scaleX = 1f - LABEL_SHRINK * gone
+                    scaleY = 1f - LABEL_SHRINK * gone
+                },
             )
         }
     }
 }
+
+private const val BUTTON_MORPH_MS = 420
+
+/** The words are gone by a third of the way to the circle. */
+private const val LABEL_LEAVES = 3f
+private const val LABEL_SHRINK = 0.4f
 
 /** A link in the words of a sheet: "Forgot password?", "Create an account". */
 @Composable
@@ -432,7 +559,7 @@ internal fun AuthLink(text: String, onClick: () -> Unit, modifier: Modifier = Mo
 @Composable
 internal fun AuthLinkLine(lead: String, link: String, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.rise().fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -449,6 +576,7 @@ internal fun AuthNote(icon: ImageVector, tint: Color, text: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
+            .rise()
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(AUTH_SOFT)

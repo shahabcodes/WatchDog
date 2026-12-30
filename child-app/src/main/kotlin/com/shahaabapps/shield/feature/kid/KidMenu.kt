@@ -1,12 +1,23 @@
 package com.shahaabapps.shield.feature.kid
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,13 +39,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -42,6 +57,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.pressBounce
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -72,6 +89,38 @@ private val ENTRY_DARK = Color(0xFF22305A)
 private val ENTRY_LINE = Color(0xFF46526B)
 private const val PER_ROW = 2
 private const val FADE_FULL = 0.62f
+
+// The card comes up from the pill: it fades in quickly while it rises and grows, landing a little past and back.
+private val CardEasing = CubicBezierEasing(0.2f, 1.2f, 0.4f, 1f)
+private const val CARD_FADE_MS = 160
+private const val CARD_MOVE_MS = 280
+private const val CARD_FROM_SCALE = 0.95f
+private val CARD_RISE = 18.dp
+private val CARD_FOOT = TransformOrigin(0.5f, 1f)
+
+/** A place in the menu grows a little under the finger. */
+private const val ENTRY_PRESSED_SCALE = 1.06f
+private const val ENTRY_PRESS_MS = 140
+
+/** How the card of places arrives; nothing moves when the phone asks for less motion. */
+@Composable
+private fun cardEnter(): EnterTransition {
+    if (rememberReducedMotion()) return EnterTransition.None
+    val rise = with(LocalDensity.current) { CARD_RISE.roundToPx() }
+    return fadeIn(tween(CARD_FADE_MS)) +
+        slideInVertically(tween(CARD_MOVE_MS, easing = CardEasing)) { rise } +
+        scaleIn(tween(CARD_MOVE_MS, easing = CardEasing), initialScale = CARD_FROM_SCALE, transformOrigin = CARD_FOOT)
+}
+
+/** The same way back down. */
+@Composable
+private fun cardExit(): ExitTransition {
+    if (rememberReducedMotion()) return ExitTransition.None
+    val rise = with(LocalDensity.current) { CARD_RISE.roundToPx() }
+    return fadeOut(tween(CARD_FADE_MS)) +
+        slideOutVertically(tween(CARD_MOVE_MS, easing = CardEasing)) { rise } +
+        scaleOut(tween(CARD_MOVE_MS, easing = CardEasing), targetScale = CARD_FROM_SCALE, transformOrigin = CARD_FOOT)
+}
 
 /**
  * The floating "Menu" pill at the bottom of Shield, and the card of pages it
@@ -112,7 +161,7 @@ internal fun KidMenu(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
         ) {
-            AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(open, enter = cardEnter(), exit = cardExit()) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(9.dp),
                     modifier = Modifier
@@ -134,13 +183,15 @@ internal fun KidMenu(
             // Navy with white words; in dark it turns over to white with navy words.
             val pillFill = if (isAppDark) Color.White else PILL
             val pillInk = if (isAppDark) PILL else Color.White
+            val pillPress = remember { MutableInteractionSource() }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
+                    .pressBounce(pillPress)
                     .softShadow(12.dp, CircleShape)
                     .clip(CircleShape)
                     .background(pillFill)
-                    .clickable(role = Role.Button, onClick = onToggle)
+                    .clickable(interactionSource = pillPress, indication = LocalIndication.current, role = Role.Button, onClick = onToggle)
                     .semantics { stateDescription = if (open) str(R.string.k_open) else str(R.string.k_closed) }
                     .heightIn(min = 56.dp)
                     .padding(start = 21.dp, end = 26.dp),
@@ -162,15 +213,26 @@ internal fun KidMenu(
 @Composable
 private fun MenuEntry(entry: KidMenuEntry, modifier: Modifier = Modifier) {
     val dark = isAppDark
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val grown = pressed && !rememberReducedMotion()
+    val scale by animateFloatAsState(if (grown) ENTRY_PRESSED_SCALE else 1f, tween(ENTRY_PRESS_MS), label = "menuEntry")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
         modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(ENTRY_SHAPE)
             .background(if (dark) ENTRY_DARK else entry.hue.bg)
             .then(if (entry.selected) Modifier.border(2.5.dp, CHOSEN, ENTRY_SHAPE) else Modifier)
             // A tab, so TalkBack says which one is selected.
-            .selectable(selected = entry.selected, role = Role.Tab, onClick = entry.onClick)
+            .selectable(
+                selected = entry.selected,
+                interactionSource = press,
+                indication = LocalIndication.current,
+                role = Role.Tab,
+                onClick = entry.onClick,
+            )
             .semantics { contentDescription = "${entry.label}, ${entry.line}" }
             .heightIn(min = 78.dp)
             .padding(horizontal = 13.dp, vertical = 8.dp),

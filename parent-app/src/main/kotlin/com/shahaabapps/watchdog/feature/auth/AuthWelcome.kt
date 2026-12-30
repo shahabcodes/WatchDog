@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.ChildCharacter
+import com.shahaabapps.core.ui.components.rise
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.R
@@ -70,7 +71,13 @@ internal fun WelcomeScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(13.dp),
         ) {
             Wordmark()
-            Text(str(R.string.p_time_apps_and_places_for_your), color = LABEL, fontSize = 19.sp, lineHeight = 26.sp)
+            Text(
+                str(R.string.p_time_apps_and_places_for_your),
+                color = LABEL,
+                fontSize = 19.sp,
+                lineHeight = 26.sp,
+                modifier = Modifier.rise(),
+            )
             AuthButton(text = str(R.string.p_create_an_account), enabled = true, loading = false, onClick = onCreateAccount, tall = false)
             AuthButton(
                 text = str(R.string.p_i_already_have_an_account),
@@ -86,7 +93,7 @@ internal fun WelcomeScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
                 fontSize = 14.5.sp,
                 lineHeight = 20.sp,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.rise().fillMaxWidth(),
             )
         }
     }
@@ -117,7 +124,7 @@ private fun Wordmark() {
         lineHeight = 46.sp,
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = (-0.065).em,
-        modifier = Modifier.semantics {
+        modifier = Modifier.rise().semantics {
             heading()
             contentDescription = name
         },

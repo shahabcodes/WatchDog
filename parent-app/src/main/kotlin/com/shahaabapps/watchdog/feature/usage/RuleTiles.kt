@@ -1,5 +1,10 @@
 package com.shahaabapps.watchdog.feature.usage
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,16 +23,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -46,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.PictureCheck
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
@@ -78,6 +85,16 @@ private val LABEL = OkType.label.copy(fontSize = 20.sp, lineHeight = 24.sp, font
 private val SQUARE_ON = Color(0xB8FFFFFF)
 private val SQUARE_ON_DARK = Color(0x1FFFFFFF)
 private val LINE_ON = Color(0xFF46526B)
+
+/** A row's arrow turning over and a tile filling with its colour take this long. */
+private const val FADE_MS = 200
+
+/** The arrow of an open row points up. */
+private const val HALF_TURN = 180f
+
+/** The 200 ms of a tile or an arrow changing; at once when the phone has animations turned off. */
+@Composable
+private fun <T> fade(): AnimationSpec<T> = if (rememberReducedMotion()) snap() else tween(FADE_MS)
 
 @Composable
 internal fun fadedAlpha(enabled: Boolean): Float = when {
@@ -149,11 +166,13 @@ internal fun FoldRow(
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
+        // One arrow that turns over, rather than two swapped.
+        val turn by animateFloatAsState(if (open) HALF_TURN else 0f, fade(), label = "fold")
         Icon(
-            if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+            Icons.Filled.ExpandMore,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(24.dp).rotate(turn),
         )
     }
 }
@@ -305,11 +324,14 @@ private fun SafetyTile(tile: TileSpec, onHelp: () -> Unit, modifier: Modifier = 
     val hue = if (on) tile.hue else Hue.NEUTRAL
     val onWord = str(R.string.p_on)
     val offWord = str(R.string.p_off)
+    // The tile's colour comes and goes; its thin edge goes with it.
+    val fill by animateColorAsState(if (on) hue.fill(dark) else AppTheme.colors.card, fade(), label = "tile")
+    val edge by animateColorAsState(if (on) Color.Transparent else AppTheme.colors.separator, fade(), label = "edge")
     Box(
         modifier
             .clip(TILE_SHAPE)
-            .background(if (on) hue.fill(dark) else AppTheme.colors.card)
-            .then(if (on) Modifier else Modifier.border(1.5.dp, AppTheme.colors.separator, TILE_SHAPE))
+            .background(fill)
+            .border(1.5.dp, edge, TILE_SHAPE)
             .combinedClickable(
                 role = Role.Switch,
                 onLongClickLabel = str(R.string.p_what_is_this),
@@ -323,11 +345,15 @@ private fun SafetyTile(tile: TileSpec, onHelp: () -> Unit, modifier: Modifier = 
             .padding(14.dp),
     ) {
         Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().heightIn(min = TILE_INNER_HEIGHT)) {
-            val square = when {
-                !on -> Hue.NEUTRAL.fill(dark)
-                dark -> SQUARE_ON_DARK
-                else -> SQUARE_ON
-            }
+            val square by animateColorAsState(
+                when {
+                    !on -> Hue.NEUTRAL.fill(dark)
+                    dark -> SQUARE_ON_DARK
+                    else -> SQUARE_ON
+                },
+                fade(),
+                label = "square",
+            )
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(42.dp).clip(TILE_SQUARE_SHAPE).background(square)) {
                 Icon(tile.icon, contentDescription = null, tint = hue.ink(dark), modifier = Modifier.size(24.dp))
             }

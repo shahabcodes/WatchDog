@@ -1,5 +1,7 @@
 package com.shahaabapps.shield.feature.kid
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,10 +15,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -29,6 +33,7 @@ import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.LocalChildCharacters
 import com.shahaabapps.core.ui.components.LocalChildPhotos
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.MILLIS_PER_MINUTE
@@ -41,6 +46,9 @@ import kotlinx.coroutines.delay
 
 /** How long the news stays up when it is not tapped away. */
 private const val GIFT_SHOWN_MS = 3_000L
+
+/** The page fades in over this long. */
+private const val GIFT_FADE_MS = 250
 
 /** Whether [grant] still gives something at [nowMillis]: old news is not shown as new. */
 internal fun giftStillOn(grant: TimeRequest, nowMillis: Long): Boolean {
@@ -62,11 +70,16 @@ internal fun KidGift(grant: TimeRequest, look: KidLook, app: KidApp?, onDone: ()
         delay(GIFT_SHOWN_MS)
         onDone()
     }
+    // It fades in over the page that was open; at once when the phone asks for less motion.
+    val still = rememberReducedMotion()
+    val shown = remember(grant.id) { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(grant.id) { shown.animateTo(1f, tween(GIFT_FADE_MS)) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxSize()
+            .graphicsLayer { alpha = shown.value }
             .background(Brush.verticalGradient(listOf(GIFT_TOP, GIFT_END)))
             .clickable(onClickLabel = str(R.string.k_close), onClick = onDone)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },

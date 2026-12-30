@@ -2,6 +2,12 @@ package com.shahaabapps.shield.feature.kid
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +46,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.components.OkButton
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.shield.R
@@ -203,13 +211,29 @@ private fun AskWaiting(title: String, line: String, onCancel: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().clip(TILE).background(kidColors.chip).padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        Box(Modifier.padding(horizontal = 9.dp).size(13.dp).clip(CircleShape).background(WAITING))
+        WaitingDot()
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = NAVY, fontSize = 16.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold)
             Text(line, color = if (isAppDark) kidColors.heroSub else SENT_LINE, fontSize = 14.5.sp, lineHeight = 19.sp)
         }
         KidMiniButton(str(R.string.k_cancel), onCancel, fill = Color.White)
     }
+}
+
+/** The amber dot of a waiting ask. It dims and comes back slowly, and stays still where the phone asks for less motion. */
+@Composable
+private fun WaitingDot() {
+    val alpha = if (rememberReducedMotion()) {
+        1f
+    } else {
+        rememberInfiniteTransition(label = "waiting").animateFloat(
+            initialValue = 1f,
+            targetValue = DOT_DIM,
+            animationSpec = infiniteRepeatable(tween(DOT_HALF_BLINK_MS, easing = EaseInOut), RepeatMode.Reverse),
+            label = "waitingDot",
+        ).value
+    }
+    Box(Modifier.padding(horizontal = 9.dp).size(13.dp).alpha(alpha).clip(CircleShape).background(WAITING))
 }
 
 /** "You're protected" in green, or what is left of setup in pale red. Opens Setup. */
@@ -254,3 +278,7 @@ private val BAD_LIGHT = Color(0xFFFFE9E3)
 private val BAD_DARK = Color(0xFF4A2A33)
 private const val ICON_ON_LIGHT = 0.7f
 private const val ICON_ON_DARK = 0.12f
+
+/** The waiting dot dims to this and back, [DOT_HALF_BLINK_MS] each way. */
+private const val DOT_DIM = 0.35f
+private const val DOT_HALF_BLINK_MS = 900

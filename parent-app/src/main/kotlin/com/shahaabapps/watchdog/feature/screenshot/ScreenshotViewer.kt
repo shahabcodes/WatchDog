@@ -3,6 +3,10 @@ package com.shahaabapps.watchdog.feature.screenshot
 import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +67,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.core.view.WindowCompat
 import com.shahaabapps.core.ui.components.ConfirmDialog
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkType
@@ -109,6 +119,9 @@ internal fun ScreenshotViewer(
         pageCount = { shots.size },
     )
     val scope = rememberCoroutineScope()
+    // The picture the viewer opens on prints in, once; the ones swiped to are simply there.
+    val firstPage = remember { pagerState.currentPage }
+    val printed = rememberPrintIn()
     // A tap on the picture hides the bars, like a photo gallery.
     var barsVisible by remember { mutableStateOf(true) }
     // 0 = normal, 1 = at the dismiss threshold; fades the page as you drag down.
@@ -132,12 +145,14 @@ internal fun ScreenshotViewer(
                 ViewerHeader(title = caption?.invoke(current) ?: shotCaption(current.capturedAtMillis), onBack = onClose)
             }
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { index ->
-                ZoomableImage(
-                    shot = shots[index],
-                    onTap = { barsVisible = !barsVisible },
-                    onDismissProgress = { dismissProgress = it },
-                    onDismiss = onClose,
-                )
+                Box(if (index == firstPage) Modifier.printIn { printed.value } else Modifier) {
+                    ZoomableImage(
+                        shot = shots[index],
+                        onTap = { barsVisible = !barsVisible },
+                        onDismissProgress = { dismissProgress = it },
+                        onDismiss = onClose,
+                    )
+                }
             }
             ViewerBars(barsVisible, dismissProgress) {
                 PageStepper(page = page, count = shots.size) { to -> scope.launch { pagerState.animateScrollToPage(to) } }
@@ -152,6 +167,45 @@ internal fun ScreenshotViewer(
         }
     }
 }
+
+/** How far the first picture has printed in: 0 as the viewer opens, 1 once it is all there. Always 1 with animations off. */
+@Composable
+private fun rememberPrintIn(): Animatable<Float, AnimationVector1D> {
+    val still = rememberReducedMotion()
+    val printed = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { printed.animateTo(1f, tween(PRINT_MS, easing = PrintEasing)) }
+    return printed
+}
+
+/**
+ * A picture coming out of a printer: it shows from its top edge down while it slides up into
+ * place, washed out at first and then in its own colours. [printed] runs from 0 to 1.
+ */
+private fun Modifier.printIn(printed: () -> Float): Modifier = this
+    // Its own layer while it prints, so the wash lies on the picture alone and not on the night around it.
+    .graphicsLayer { compositingStrategy = if (printed() < 1f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+    .drawWithContent {
+        val done = printed().coerceIn(0f, 1f)
+        if (done >= 1f) {
+            drawContent()
+            return@drawWithContent
+        }
+        translate(top = (1f - done) * PRINT_RISE.toPx()) {
+            clipRect(bottom = size.height * done) {
+                this@drawWithContent.drawContent()
+                drawRect(Color.White.copy(alpha = (1f - done) * PRINT_WASH), blendMode = BlendMode.SrcAtop)
+            }
+        }
+    }
+
+private const val PRINT_MS = 1000
+private val PrintEasing = CubicBezierEasing(0.2f, 0.8f, 0.3f, 1f)
+
+/** The picture starts this far below its place. */
+private val PRINT_RISE = 70.dp
+
+/** How much white lies on the picture as it starts to print. */
+private const val PRINT_WASH = 0.7f
 
 /**
  * The viewer's window: the whole screen, the strip beside the camera included. A dialog is otherwise

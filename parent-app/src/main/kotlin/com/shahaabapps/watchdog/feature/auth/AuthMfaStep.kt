@@ -2,7 +2,8 @@ package com.shahaabapps.watchdog.feature.auth
 
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +53,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -65,17 +66,28 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.OkSkyBack
+import com.shahaabapps.core.ui.components.PopEasing
+import com.shahaabapps.core.ui.components.RisingLetters
+import com.shahaabapps.core.ui.components.RisingPage
+import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.components.rise
+import com.shahaabapps.core.ui.components.shakeWhen
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.security.CodeTiles
+import com.shahaabapps.watchdog.feature.security.KeyColors
+import com.shahaabapps.watchdog.feature.security.NumberKey
+import com.shahaabapps.watchdog.feature.security.PASTE_STEP_MS
+import com.shahaabapps.watchdog.feature.security.hasTextToPaste
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** An authenticator shows a new code this often. */
 private const val TOTP_PERIOD_SECONDS = 30L
@@ -101,6 +113,9 @@ private fun clipboardText(context: Context): String {
 @Composable
 internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val still = rememberReducedMotion()
+    val canPaste = remember { hasTextToPaste(context) }
     val code = state.mfaCode
     val type: (String) -> Unit = { typed ->
         val digits = typed.filter(Char::isDigit).take(TOTP_CODE_LENGTH)
@@ -127,22 +142,27 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
                         .statusBarsPadding()
                         .padding(start = 22.dp, end = 22.dp, top = 60.dp, bottom = 24.dp),
                 ) {
-                    Text(
-                        title,
-                        style = OkType.sheetTitle.copy(fontSize = 28.sp, lineHeight = 31.sp),
-                        color = Color.White,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        under,
-                        color = if (wrong != null) Color(0xFFFFE0DA) else Color.White.copy(alpha = 0.92f),
-                        fontSize = 16.5.sp,
-                        lineHeight = 22.sp,
-                        fontWeight = if (wrong != null) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                    RisingPage(page = Unit) {
+                        RisingLetters(
+                            title,
+                            style = OkType.sheetTitle.copy(fontSize = 28.sp, lineHeight = 31.sp),
+                            color = Color.White,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    }
+                    // The line under the title rises in again each time it says something new.
+                    RisingPage(page = under) {
+                        Text(
+                            under,
+                            color = if (wrong != null) Color(0xFFFFE0DA) else Color.White.copy(alpha = 0.92f),
+                            fontSize = 16.5.sp,
+                            lineHeight = 22.sp,
+                            fontWeight = if (wrong != null) FontWeight.SemiBold else FontWeight.Normal,
+                            modifier = Modifier.padding(top = 4.dp).rise(),
+                        )
+                    }
                     Spacer(Modifier.weight(1f))
-                    CodeTiles(code)
+                    CodeTiles(code, wrong = wrong != null)
                 }
                 OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
             }
@@ -161,7 +181,17 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
                     enabled = !state.isSubmitting,
                     // After a wrong code the next number starts a new one.
                     onDigit = { if (code.length < TOTP_CODE_LENGTH) type(code + it) else if (state.errorMessage != null) type(it) },
-                    onPaste = { clipboardText(context).takeIf { it.any(Char::isDigit) }?.let(type) },
+                    offerPaste = code.isEmpty() && !state.isSubmitting && canPaste,
+                    onPaste = {
+                        // A pasted code goes in one number at a time, as if typed.
+                        val pasted = clipboardText(context).filter(Char::isDigit).take(TOTP_CODE_LENGTH)
+                        scope.launch {
+                            for (n in 1..pasted.length) {
+                                type(pasted.take(n))
+                                if (n < pasted.length && !still) delay(PASTE_STEP_MS)
+                            }
+                        }
+                    },
                     onDelete = { viewModel.onMfaCodeChange(code.dropLast(1)) },
                 )
                 // Back (the round button on the sky) leaves this step for the sign-in page.
@@ -171,62 +201,9 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
     }
 }
 
-/** The edge of the tile that takes the next number, and the ring that counts down: the prototype's own values. */
-private val TILE_EDGE = Color(0xFF2468EE)
+/** The ring that counts down: the prototype's own values. */
 private val RING_ORANGE = Color(0xFFFF9A2E)
 private val RING_STROKE = 3.3.dp
-
-/** The six blues of the tiles, first to last. */
-private val TILE_BLUES = listOf(
-    Color(0xFF1B5BE0), Color(0xFF2468EE), Color(0xFF2F7BFF), Color(0xFF3F8BFF), Color(0xFF5A9DFF), Color(0xFF6FAEFF),
-)
-
-/** The code so far: a blue tile for each number typed, a white one for the next, pale ones after; the mark sits over the next. */
-@Composable
-private fun CodeTiles(code: String) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        BoxWithConstraints(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }) {
-            val tile = (maxWidth - 8.dp * (TOTP_CODE_LENGTH - 1)) / TOTP_CODE_LENGTH
-            val next = code.length.coerceAtMost(TOTP_CODE_LENGTH - 1)
-            val markX by animateDpAsState((tile + 8.dp) * next + tile / 2 - 32.dp, label = "codeMark")
-            Column {
-                BrandMark(size = 64.dp, modifier = Modifier.offset { IntOffset(markX.roundToPx(), 0) })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    repeat(TOTP_CODE_LENGTH) { i ->
-                        CodeTile(code.getOrNull(i), current = i == code.length, blue = TILE_BLUES[i], width = tile)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CodeTile(digit: Char?, current: Boolean, blue: Color, width: Dp) {
-    val shape = RoundedCornerShape(16.dp)
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .width(width)
-            .height(64.dp)
-            .clip(shape)
-            .then(
-                when {
-                    digit != null -> Modifier.background(lerp(blue, Color.White, 0.16f))
-                    current -> Modifier.background(Color.White).border(BorderStroke(3.dp, TILE_EDGE), shape)
-                    else -> Modifier
-                        .background(Color.White.copy(alpha = 0.72f))
-                        .border(BorderStroke(2.dp, Color.White.copy(alpha = 0.9f)), shape)
-                },
-            ),
-    ) {
-        if (digit != null) {
-            Text(digit.toString(), color = Color.White, fontSize = 31.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
-        } else {
-            Box(Modifier.size(width = 16.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(INK_ON_PALE.copy(alpha = 0.28f)))
-        }
-    }
-}
 
 /** "A new code comes in 9 s", with a small ring that empties as the time runs out. */
 @Composable
@@ -265,7 +242,15 @@ private fun NextCodeLine() {
 
 /** The number keys: 1 to 9, then Paste, 0 and delete. Always left to right. */
 @Composable
-private fun NumberKeys(keyHeight: Dp, enabled: Boolean, onDigit: (String) -> Unit, onPaste: () -> Unit, onDelete: () -> Unit) {
+private fun NumberKeys(
+    keyHeight: Dp,
+    enabled: Boolean,
+    offerPaste: Boolean,
+    onDigit: (String) -> Unit,
+    onPaste: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val colors = KeyColors(AUTH_LINE2, AUTH_CARD, AUTH_LINE)
     val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("p", "0", "x"))
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
@@ -283,11 +268,13 @@ private fun NumberKeys(keyHeight: Dp, enabled: Boolean, onDigit: (String) -> Uni
                                 }
                             },
                             modifier = Modifier.weight(1f),
+                            pulse = key == "p" && offerPaste,
+                            colors = colors,
                         ) {
                             when (key) {
                                 "p" -> Text(
                                     str(R.string.px_code_paste),
-                                    color = TITLE_INK,
+                                    color = if (offerPaste) Color.White else TITLE_INK,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -304,32 +291,6 @@ private fun NumberKeys(keyHeight: Dp, enabled: Boolean, onDigit: (String) -> Uni
                 }
             }
         }
-    }
-}
-
-/** One key: white, with a thin edge and a 3 dp ledge under it. */
-@Composable
-private fun NumberKey(
-    height: Dp,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val shape = RoundedCornerShape(17.dp)
-    Box(
-        modifier = modifier
-            .height(height + 3.dp)
-            .clip(shape)
-            .background(AUTH_LINE2)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(bottom = 3.dp)
-            .clip(shape)
-            .background(AUTH_CARD)
-            .border(BorderStroke(1.dp, AUTH_LINE), shape),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
     }
 }
 
@@ -376,6 +337,8 @@ internal fun ColumnScope.BackupCodeStep(state: AuthUiState, viewModel: AuthViewM
 /** Letters and numbers a backup code shows on the ticket: two groups of five. */
 private const val TICKET_PLACES = 10
 private const val TICKET_GROUP = 5
+private const val TICKET_POP_MS = 300
+private const val TICKET_POP_FROM = 0.8f
 
 /** The backup code on a ticket: ten places with a line under each, torn in the middle. One hidden field takes the typing. */
 @Composable
@@ -384,6 +347,7 @@ private fun CodeTicket(value: String, onValueChange: (String) -> Unit, isError: 
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(18.dp)
     val shown = value.filter { it.isLetterOrDigit() }.take(TICKET_PLACES)
+    val still = rememberReducedMotion()
     val edge = when {
         isError -> BorderStroke(2.5.dp, Color(0xFFE0463A))
         focused -> BorderStroke(2.5.dp, NAVY)
@@ -410,6 +374,7 @@ private fun CodeTicket(value: String, onValueChange: (String) -> Unit, isError: 
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(78.dp)
+                        .shakeWhen(isError)
                         .clip(shape)
                         .background(AUTH_CARD)
                         .border(edge, shape)
@@ -432,12 +397,22 @@ private fun CodeTicket(value: String, onValueChange: (String) -> Unit, isError: 
                                     drawLine(under, Offset(0f, y), Offset(size.width, y), strokeWidth = 3.dp.toPx())
                                 },
                         ) {
+                            // Each character pops as it is typed.
+                            val typed = shown.getOrNull(i)
+                            val pop = remember { Animatable(1f) }
+                            LaunchedEffect(typed) {
+                                if (typed != null && !still) {
+                                    pop.snapTo(TICKET_POP_FROM)
+                                    pop.animateTo(1f, tween(TICKET_POP_MS, easing = PopEasing))
+                                }
+                            }
                             Text(
-                                shown.getOrNull(i)?.toString().orEmpty(),
+                                typed?.toString().orEmpty(),
                                 color = TITLE_INK,
                                 fontSize = 22.sp,
                                 lineHeight = 22.sp,
                                 fontWeight = FontWeight.Bold,
+                                modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
                             )
                         }
                     }

@@ -1,5 +1,7 @@
 package com.shahaabapps.watchdog.feature.usage
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -15,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,6 +26,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -34,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -150,7 +156,7 @@ private fun CoverTop(state: RuleCoverState, onBack: () -> Unit, modifier: Modifi
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 10.dp)) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(ICON_RINGED).clip(RoundedCornerShape(25.dp)).background(RING),
+                modifier = Modifier.bounceIn(app.packageName).size(ICON_RINGED).clip(RoundedCornerShape(25.dp)).background(RING),
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -172,6 +178,33 @@ private fun CoverTop(state: RuleCoverState, onBack: () -> Unit, modifier: Modifi
         }
     }
 }
+
+/** The icon lands with a bounce when the page of [app] opens: small, then a little too big, then its own size. */
+@Composable
+private fun Modifier.bounceIn(app: String): Modifier {
+    if (rememberReducedMotion()) return this
+    val scale = remember(app) { Animatable(BOUNCE_FROM) }
+    LaunchedEffect(app) {
+        scale.animateTo(
+            1f,
+            keyframes {
+                durationMillis = BOUNCE_MS
+                BOUNCE_FROM at 0
+                BOUNCE_OVER at BOUNCE_OVER_MS
+            },
+        )
+    }
+    return graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+    }
+}
+
+/** The icon's bounce: from 0.4 of its size to 1.1 at 60% of the way, home after 460 ms. */
+private const val BOUNCE_MS = 460
+private const val BOUNCE_OVER_MS = 276
+private const val BOUNCE_FROM = 0.4f
+private const val BOUNCE_OVER = 1.1f
 
 /** The rounded top of the page's sheet, at the cover's foot: the sheet's own 26 of room above its first line. */
 private val COVER_FOOT = 26.dp

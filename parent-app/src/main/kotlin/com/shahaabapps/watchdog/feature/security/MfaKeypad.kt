@@ -2,12 +2,24 @@ package com.shahaabapps.watchdog.feature.security
 
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,7 +47,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +58,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -59,6 +75,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.OkSkyBack
+import com.shahaabapps.core.ui.components.RisingLetters
+import com.shahaabapps.core.ui.components.RisingPage
+import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.components.rise
+import com.shahaabapps.core.ui.components.shakeWhen
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -67,6 +88,9 @@ import com.shahaabapps.watchdog.feature.auth.BrandMark
 import com.shahaabapps.watchdog.feature.auth.TOTP_CODE_LENGTH
 import com.shahaabapps.watchdog.feature.auth.authSky
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.sin
 
 // The six-number page of two-step sign-in inside Settings: the same look as the one at sign-in
 // (feature/auth/AuthMfaStep.kt), over this screen's own view model.
@@ -110,6 +134,9 @@ internal fun MfaCodePage(
     below: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val still = rememberReducedMotion()
+    val canPaste = remember { hasTextToPaste(context) }
     val code = state.code
     val type: (String) -> Unit = { typed ->
         val digits = typed.filter(Char::isDigit).take(TOTP_CODE_LENGTH)
@@ -127,22 +154,27 @@ internal fun MfaCodePage(
                         .statusBarsPadding()
                         .padding(start = 22.dp, end = 22.dp, top = 68.dp, bottom = 24.dp),
                 ) {
-                    Text(
-                        state.title,
-                        style = OkType.sheetTitle.copy(fontSize = 28.sp, lineHeight = 31.sp),
-                        color = Color.White,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        state.error ?: state.line,
-                        color = if (state.error != null) ERROR_ON_SKY else Color.White.copy(alpha = LINE_ON_SKY),
-                        fontSize = 16.5.sp,
-                        lineHeight = 22.sp,
-                        fontWeight = if (state.error != null) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                    RisingPage(page = Unit) {
+                        RisingLetters(
+                            state.title,
+                            style = OkType.sheetTitle.copy(fontSize = 28.sp, lineHeight = 31.sp),
+                            color = Color.White,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    }
+                    // The line under the title rises in again each time it says something new.
+                    RisingPage(page = state.error ?: state.line) {
+                        Text(
+                            state.error ?: state.line,
+                            color = if (state.error != null) ERROR_ON_SKY else Color.White.copy(alpha = LINE_ON_SKY),
+                            fontSize = 16.5.sp,
+                            lineHeight = 22.sp,
+                            fontWeight = if (state.error != null) FontWeight.SemiBold else FontWeight.Normal,
+                            modifier = Modifier.padding(top = 4.dp).rise(),
+                        )
+                    }
                     Spacer(Modifier.weight(1f))
-                    CodeTiles(code)
+                    CodeTiles(code, wrong = state.error != null)
                 }
                 OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
             }
@@ -161,7 +193,17 @@ internal fun MfaCodePage(
                     enabled = !state.busy,
                     // After a wrong code the next number starts a new one.
                     onDigit = { if (code.length < TOTP_CODE_LENGTH) type(code + it) else if (state.error != null) type(it) },
-                    onPaste = { clipboardText(context).takeIf { it.any(Char::isDigit) }?.let(type) },
+                    offerPaste = code.isEmpty() && !state.busy && canPaste,
+                    onPaste = {
+                        // A pasted code goes in one number at a time, as if typed.
+                        val pasted = clipboardText(context).filter(Char::isDigit).take(TOTP_CODE_LENGTH)
+                        scope.launch {
+                            for (n in 1..pasted.length) {
+                                type(pasted.take(n))
+                                if (n < pasted.length && !still) delay(PASTE_STEP_MS)
+                            }
+                        }
+                    },
                     onDelete = { onCode(code.dropLast(1)) },
                 )
                 below?.invoke(this)
@@ -187,18 +229,46 @@ private val TILE_BLUES = listOf(
     Color(0xFF1B5BE0), Color(0xFF2468EE), Color(0xFF2F7BFF), Color(0xFF3F8BFF), Color(0xFF5A9DFF), Color(0xFF6FAEFF),
 )
 
-/** The code so far: a blue tile for each number typed, a white one for the next, pale ones after; the mark sits over the next. */
+/**
+ * The code so far: a blue tile for each number typed, a white one for the next, pale ones after; the mark
+ * sits over the next and hops there. A tile turns over to show its number; a [wrong] code shakes the row.
+ */
 @Composable
-internal fun CodeTiles(code: String) {
+internal fun CodeTiles(code: String, wrong: Boolean = false) {
     val said = str(R.string.py_code_x_of_6_numbers, code.length)
+    val still = rememberReducedMotion()
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = said }) {
             val tile = (maxWidth - 8.dp * (TOTP_CODE_LENGTH - 1)) / TOTP_CODE_LENGTH
             val next = code.length.coerceAtMost(TOTP_CODE_LENGTH - 1)
-            val markX by animateDpAsState((tile + 8.dp) * next + tile / 2 - 32.dp, label = "mfaCodeMark")
+            val markX by animateDpAsState(
+                (tile + 8.dp) * next + tile / 2 - 32.dp,
+                tween(if (still) 0 else MARK_HOP_MS, easing = FastOutSlowInEasing),
+                label = "mfaCodeMark",
+            )
+            // Each move to another tile is a small hop.
+            val hop = remember { Animatable(1f) }
+            var sitsOn by remember { mutableIntStateOf(next) }
+            LaunchedEffect(next) {
+                if (next == sitsOn || still) return@LaunchedEffect
+                sitsOn = next
+                hop.snapTo(0f)
+                hop.animateTo(1f, tween(MARK_HOP_MS, easing = LinearEasing))
+            }
             Column {
-                BrandMark(size = 64.dp, modifier = Modifier.offset { IntOffset(markX.roundToPx(), 0) })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BrandMark(
+                    size = 64.dp,
+                    modifier = Modifier
+                        .offset { IntOffset(markX.roundToPx(), 0) }
+                        .graphicsLayer {
+                            translationY = -MARK_HOP_HIGH.toPx() * sin(PI * hop.value).toFloat()
+                            // It squashes a little as it lands.
+                            val landing = ((hop.value - LANDING_FROM) / (1f - LANDING_FROM)).coerceIn(0f, 1f)
+                            scaleY = 1f - LANDING_SQUASH * sin(PI * landing).toFloat()
+                            transformOrigin = TransformOrigin(HALF, 1f)
+                        },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.shakeWhen(wrong)) {
                     repeat(TOTP_CODE_LENGTH) { i ->
                         CodeTile(code.getOrNull(i), current = i == code.length, blue = TILE_BLUES[i], width = tile)
                     }
@@ -208,18 +278,46 @@ internal fun CodeTiles(code: String) {
     }
 }
 
+private const val MARK_HOP_MS = 270
+private val MARK_HOP_HIGH = 34.dp
+private const val LANDING_FROM = 0.75f
+private const val LANDING_SQUASH = 0.14f
+private const val HALF = 0.5f
+
+/** A tile turning over: how long, how long it waits, and how far back the eye sits. */
+private const val FLIP_MS = 460
+private const val FLIP_WAIT_MS = 130
+private const val HALF_TURN = 180f
+private const val FLIP_DEPTH = 14f
+private val FLIP_EASING = CubicBezierEasing(0.3f, 1.5f, 0.5f, 1f)
+
 @Composable
 private fun CodeTile(digit: Char?, current: Boolean, blue: Color, width: Dp) {
     val shape = RoundedCornerShape(16.dp)
+    val still = rememberReducedMotion()
+    // 0 = the empty face, 1 = turned over to the number. The number stays on its face while it turns back.
+    val turned by animateFloatAsState(
+        if (digit != null) 1f else 0f,
+        tween(if (still) 0 else FLIP_MS, if (still || digit == null) 0 else FLIP_WAIT_MS, FLIP_EASING),
+        label = "codeTile",
+    )
+    var shown by remember { mutableStateOf(digit) }
+    if (digit != null) shown = digit
+    val back = turned > HALF
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .width(width)
             .height(64.dp)
+            .graphicsLayer {
+                // Past half-way the back face is drawn, turned the rest of the way so it reads upright.
+                rotationX = (if (back) turned - 1f else turned) * HALF_TURN
+                cameraDistance = FLIP_DEPTH * density
+            }
             .clip(shape)
             .then(
                 when {
-                    digit != null -> Modifier.background(lerp(blue, Color.White, TYPED_LIGHTEN))
+                    back -> Modifier.background(lerp(blue, Color.White, TYPED_LIGHTEN))
                     current -> Modifier.background(Color.White).border(BorderStroke(3.dp, TILE_EDGE), shape)
                     else -> Modifier
                         .background(Color.White.copy(alpha = WAITING_TILE))
@@ -227,8 +325,8 @@ private fun CodeTile(digit: Char?, current: Boolean, blue: Color, width: Dp) {
                 },
             ),
     ) {
-        if (digit != null) {
-            Text(digit.toString(), color = Color.White, fontSize = 31.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
+        if (back) {
+            Text(shown?.toString().orEmpty(), color = Color.White, fontSize = 31.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
         } else {
             Box(Modifier.size(width = 16.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(TILE_INK.copy(alpha = DASH_ALPHA)))
         }
@@ -272,7 +370,14 @@ private fun NextCodeLine() {
 
 /** The number keys: 1 to 9, then Paste, 0 and delete. Always left to right. */
 @Composable
-private fun NumberKeys(keyHeight: Dp, enabled: Boolean, onDigit: (String) -> Unit, onPaste: () -> Unit, onDelete: () -> Unit) {
+private fun NumberKeys(
+    keyHeight: Dp,
+    enabled: Boolean,
+    offerPaste: Boolean,
+    onDigit: (String) -> Unit,
+    onPaste: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("p", "0", "x"))
     val ink = MaterialTheme.colorScheme.onBackground
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -291,9 +396,15 @@ private fun NumberKeys(keyHeight: Dp, enabled: Boolean, onDigit: (String) -> Uni
                                 }
                             },
                             modifier = Modifier.weight(1f),
+                            pulse = key == "p" && offerPaste,
                         ) {
                             when (key) {
-                                "p" -> Text(str(R.string.px_code_paste), color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                                "p" -> Text(
+                                    str(R.string.px_code_paste),
+                                    color = if (offerPaste) Color.White else ink,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
                                 "x" -> Icon(
                                     Icons.AutoMirrored.Outlined.Backspace,
                                     contentDescription = str(R.string.p_delete),
@@ -310,28 +421,78 @@ private fun NumberKeys(keyHeight: Dp, enabled: Boolean, onDigit: (String) -> Uni
     }
 }
 
-/** One key: the card's colour, with a thin edge and a 3 dp ledge under it. */
+/** How a key goes down under a finger: it sinks onto its ledge and draws in a little. */
+private const val KEY_PRESS_MS = 120
+private const val KEY_PRESSED_SCALE = 0.96f
+private val KEY_LEDGE = 3.dp
+
+/** The Paste key's slow pulse while there is something to paste. */
+private const val PULSE_MS = 650
+private const val PULSE_TO = 1.06f
+
+/**
+ * One key: the card's colour, with a thin edge and a 3 dp ledge under it. Pressed, it sinks onto the
+ * ledge. With [pulse] it is the main colour and breathes, to say "this one".
+ */
 @Composable
 internal fun NumberKey(
     height: Dp,
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    pulse: Boolean = false,
+    colors: KeyColors = KeyColors(AppTheme.colors.strongLine, AppTheme.colors.card, AppTheme.colors.separator),
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(17.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val still = rememberReducedMotion()
+    val down by animateFloatAsState(if (pressed && enabled && !still) 1f else 0f, tween(KEY_PRESS_MS), label = "keyDown")
+    val breath = if (pulse && !still) {
+        val beat = rememberInfiniteTransition(label = "pastePulse")
+        val spec = infiniteRepeatable<Float>(tween(PULSE_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse)
+        beat.animateFloat(1f, PULSE_TO, spec, label = "paste")
+    } else {
+        null
+    }
     Box(
         modifier = modifier
-            .height(height + 3.dp)
+            .height(height + KEY_LEDGE)
+            .graphicsLayer {
+                val size = (1f - (1f - KEY_PRESSED_SCALE) * down) * (breath?.value ?: 1f)
+                scaleX = size
+                scaleY = size
+            }
             .clip(shape)
-            .background(AppTheme.colors.strongLine)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(bottom = 3.dp)
+            .background(colors.ledge)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(top = KEY_LEDGE * down, bottom = KEY_LEDGE * (1f - down))
             .clip(shape)
-            .background(AppTheme.colors.card)
-            .border(BorderStroke(1.dp, AppTheme.colors.separator), shape),
+            .background(if (pulse) AppTheme.colors.accent else colors.face)
+            .border(BorderStroke(1.dp, colors.edge), shape),
         contentAlignment = Alignment.Center,
     ) {
         content()
     }
 }
+
+/** What a key is drawn in: the ledge under it, its face and its thin edge. */
+internal class KeyColors(val ledge: Color, val face: Color, val edge: Color)
+
+/** Whether there is text waiting to be pasted. Only asks what kind of thing is there, never reads it. */
+internal fun hasTextToPaste(context: Context): Boolean {
+    val board = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
+    return runCatching {
+        board.hasPrimaryClip() && board.primaryClipDescription?.hasMimeType("text/*") == true
+    }.getOrDefault(false)
+}
+
+/** How long between the numbers of a pasted code as they go in one by one. */
+internal const val PASTE_STEP_MS = 95L

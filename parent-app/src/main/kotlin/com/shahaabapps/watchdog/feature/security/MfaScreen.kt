@@ -3,8 +3,16 @@ package com.shahaabapps.watchdog.feature.security
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,6 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +59,10 @@ import com.shahaabapps.core.firebase.auth.TotpEnrollment
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.OkField
 import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.components.OkToasts
+import com.shahaabapps.core.ui.components.RisingLetters
+import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.components.rise
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -265,7 +281,7 @@ private fun ConnectPage(state: MfaUiState, onBack: () -> Unit, onAdded: () -> Un
                     {
                         showKey = true
                         copySensitive(context, str(R.string.p_t_2fa_key), enrollment.sharedKey)
-                        Toast.makeText(context, str(R.string.py_key_copied), Toast.LENGTH_SHORT).show()
+                        OkToasts.show(str(R.string.py_key_copied))
                     },
                     Modifier.weight(1f),
                 )
@@ -275,23 +291,43 @@ private fun ConnectPage(state: MfaUiState, onBack: () -> Unit, onAdded: () -> Un
     }
 }
 
-/** The QR code on its white card; a tap turns it over to the setup key, and back. */
+private const val FLIP_MS = 650
+private const val HALF_TURN = 180f
+private const val FLIP_DEPTH = 12f
+private val FLIP_EASING = CubicBezierEasing(0.35f, 1.35f, 0.45f, 1f)
+
+/** The shine that runs down the QR code: one sweep, then a rest, over and over. */
+private const val SHINE_MS = 3200
+private const val SHINE_WAIT_MS = 1500
+private const val SHINE_SWEEP = 0.55f
+private val SHINE = Color(0xFF4FA6FF)
+
+/** The QR code on its white card; a tap turns the card over to the setup key, and back. */
 @Composable
 private fun ColumnScope.ConnectCard(enrollment: TotpEnrollment, showKey: Boolean, onFlip: () -> Unit) {
     val said = str(if (showKey) R.string.py_setup_key_tap_to_see_the_qr_code else R.string.py_qr_code_tap_to_see_the_key)
+    val still = rememberReducedMotion()
+    val flip = tween<Float>(if (still) 0 else FLIP_MS, easing = FLIP_EASING)
+    val turned by animateFloatAsState(if (showKey) 1f else 0f, flip, label = "connectCard")
+    val back = turned > HALF
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
         modifier = Modifier
             .align(Alignment.CenterHorizontally)
             .size(CONNECT_CARD)
+            .graphicsLayer {
+                // Past half-way the other face is drawn, turned the rest of the way so it reads the right way round.
+                rotationY = (if (back) turned - 1f else turned) * HALF_TURN
+                cameraDistance = FLIP_DEPTH * density
+            }
             .clip(CARD)
             .background(AppTheme.colors.card)
             .clickable(role = Role.Button, onClick = onFlip)
             .semantics { contentDescription = said }
             .padding(14.dp),
     ) {
-        if (showKey) {
+        if (back) {
             Text(str(R.string.py_setup_key), style = SMALL, color = AppTheme.colors.secondaryLabel)
             enrollment.sharedKey.chunked(KEY_GROUP).chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -301,10 +337,33 @@ private fun ColumnScope.ConnectCard(enrollment: TotpEnrollment, showKey: Boolean
             Text(str(R.string.py_show_qr_code), style = SMALL, color = AppTheme.colors.accent)
         } else {
             // The code itself is always dark on white, so every scanner reads it.
-            QrImage(content = enrollment.otpauthUrl, modifier = Modifier.size(170.dp))
+            QrImage(content = enrollment.otpauthUrl, modifier = Modifier.size(170.dp).qrShine(still))
         }
     }
 }
+
+/** A thin blue line of light that sweeps down the code now and then. */
+@Composable
+private fun Modifier.qrShine(still: Boolean): Modifier {
+    if (still) return this
+    val sweep by rememberInfiniteTransition(label = "qrShine").animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(tween(SHINE_MS, SHINE_WAIT_MS, LinearEasing), RepeatMode.Restart),
+        label = "qrShineSweep",
+    )
+    return drawWithContent {
+        drawContent()
+        val along = sweep / SHINE_SWEEP
+        if (along <= 1f) {
+            val y = size.height * along
+            drawLine(SHINE.copy(alpha = SHINE_ALPHA), Offset(0f, y), Offset(size.width, y), strokeWidth = 3.dp.toPx())
+        }
+    }
+}
+
+private const val SHINE_ALPHA = 0.8f
+private const val HALF = 0.5f
 
 /** Four letters of the setup key in their own box. */
 @Composable
@@ -328,7 +387,7 @@ private fun openAuthenticator(context: Context, otpauthUrl: String) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(otpauthUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }.onFailure {
-        Toast.makeText(context, str(R.string.py_no_authenticator_app_on_this_phone), Toast.LENGTH_LONG).show()
+        OkToasts.show(str(R.string.py_no_authenticator_app_on_this_phone))
     }
 }
 
@@ -341,9 +400,9 @@ private fun CodesPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> 
         StepTitle(str(R.string.p_save_your_backup_codes))
         Lead(str(R.string.px_each_one_signs_you_in_once))
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            state.backupCodes.chunked(2).forEach { pair ->
+            state.backupCodes.chunked(2).forEachIndexed { row, pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                    pair.forEach { c -> BackupCodeChip(c, Modifier.weight(1f)) }
+                    pair.forEachIndexed { col, c -> BackupCodeChip(c, Modifier.weight(1f).fallIn(row * 2 + col)) }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
@@ -353,7 +412,7 @@ private fun CodesPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> 
                 str(R.string.p_copy_all),
                 {
                     copySensitive(context, str(R.string.p_backup_codes), allCodes)
-                    Toast.makeText(context, str(R.string.p_backup_codes_copied), Toast.LENGTH_SHORT).show()
+                    OkToasts.show(str(R.string.p_backup_codes_copied))
                 },
                 Modifier.weight(1f),
             )
@@ -377,12 +436,12 @@ private fun CodesPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () -> 
 /** The name of a step, as the page's heading. */
 @Composable
 private fun StepTitle(text: String, centered: Boolean = false) {
-    Text(
+    RisingLetters(
         text,
         style = OkType.headline.copy(fontSize = 28.sp, lineHeight = 31.sp),
         color = MaterialTheme.colorScheme.onBackground,
         textAlign = if (centered) TextAlign.Center else null,
-        modifier = Modifier.semantics { heading() },
+        modifier = Modifier.rise().semantics { heading() },
     )
 }
 
@@ -394,8 +453,37 @@ private fun Lead(text: String, centered: Boolean = false) {
         style = OkType.body,
         color = AppTheme.colors.secondaryLabel,
         textAlign = if (centered) TextAlign.Center else null,
-        modifier = if (centered) Modifier.fillMaxWidth() else Modifier,
+        modifier = if (centered) Modifier.rise().fillMaxWidth() else Modifier.rise(),
     )
+}
+
+private const val FALL_MS = 550
+private const val FALL_WAIT_MS = 200
+private const val FALL_STEP_MS = 55
+private val FALL_FROM = 210.dp
+private val FALL_FAN = 14.dp
+private const val FALL_TURN = 9f
+private const val FALL_SMALL = 0.4f
+private const val FALL_MIDDLE = 4.5f
+private val FALL_EASING = CubicBezierEasing(0.2f, 1.25f, 0.4f, 1f)
+
+/** A backup code dropping into its place from above, fanned out like a dealt hand; [place] is its number, 0 to 9. */
+@Composable
+private fun Modifier.fallIn(place: Int): Modifier {
+    if (rememberReducedMotion()) return this
+    val landed = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { landed.animateTo(1f, tween(FALL_MS, FALL_WAIT_MS + place * FALL_STEP_MS, FALL_EASING)) }
+    return graphicsLayer {
+        val left = 1f - landed.value
+        val off = place - FALL_MIDDLE
+        translationX = -off * FALL_FAN.toPx() * left
+        translationY = -FALL_FROM.toPx() * left
+        rotationZ = off * FALL_TURN * left
+        val size = 1f - (1f - FALL_SMALL) * left
+        scaleX = size
+        scaleY = size
+        alpha = (landed.value * 2f).coerceIn(0f, 1f)
+    }
 }
 
 /** One backup code in its own box, so ten of them read as ten. */

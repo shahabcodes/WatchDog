@@ -35,6 +35,7 @@ import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.deviceInWords
 import com.shahaabapps.watchdog.feature.overview.DashboardMemory
 import com.shahaabapps.watchdog.feature.overview.DashboardStore
+import com.shahaabapps.watchdog.feature.screenshot.PendingCapture
 import com.shahaabapps.watchdog.feature.travel.AddressResolver
 import com.shahaabapps.watchdog.messaging.BellLog
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -352,6 +353,8 @@ class HomeViewModel @Inject constructor(
     fun seeScreen(key: String, phoneId: String) {
         val kid = kids.value.firstOrNull { it.key == key } ?: return
         val phone = phoneId.takeIf { it in kid.phoneIds } ?: kid.phoneId
+        // The device's page, opened next, waits for this picture and shows it when it arrives.
+        PendingCapture.asked(phone)
         viewModelScope.launch { screenshotRepository.requestCapture(phone) }
     }
 

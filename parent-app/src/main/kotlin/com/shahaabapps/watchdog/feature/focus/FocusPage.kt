@@ -1,5 +1,8 @@
 package com.shahaabapps.watchdog.feature.focus
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -369,6 +372,9 @@ private fun QuickBedtimes(start: Int, onPick: (Int) -> Unit) {
     }
 }
 
+/** The switch tile takes this long to change colour. */
+private const val TILE_FADE_MS = 200
+
 /**
  * The window's switch as a tile: its icon, its name and "Tap to switch it off".
  * On, the tile takes the icon's pale colour. The whole tile is the switch.
@@ -376,12 +382,16 @@ private fun QuickBedtimes(start: Int, onPick: (Int) -> Unit) {
 @Composable
 private fun SwitchTile(look: WindowLook, on: Boolean, onChange: (Boolean) -> Unit) {
     val shape = RoundedCornerShape(24.dp)
+    // The tile's colour comes and goes rather than jumping.
+    val fade = if (rememberReducedMotion()) snap<Color>() else tween(TILE_FADE_MS)
+    val fill by animateColorAsState(if (on) look.hue.fill() else AppTheme.colors.card, fade, label = "tile")
+    val edge by animateColorAsState(if (on) Color.Transparent else AppTheme.colors.separator, fade, label = "edge")
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (on) look.hue.fill() else AppTheme.colors.card)
-            .border(1.5.dp, if (on) Color.Transparent else AppTheme.colors.separator, shape)
+            .background(fill)
+            .border(1.5.dp, edge, shape)
             .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
             .padding(14.dp),
     ) {

@@ -2,8 +2,10 @@ package com.shahaabapps.shield.feature.message
 
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +58,7 @@ import com.shahaabapps.core.firebase.message.MessageRepository
 import com.shahaabapps.core.model.HomeMessageKind
 import com.shahaabapps.core.ui.components.OkDangerButton
 import com.shahaabapps.core.ui.components.OkSheet
+import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -242,14 +245,16 @@ private val HELP_SCRIM = Color(0x8014213D)
 @Composable
 private fun ReadyMessage(text: String, enabled: Boolean, onClick: () -> Unit) {
     val fill = if (AppTheme.colors.dark) AppTheme.colors.soft else READY_FILL
+    val press = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
+            .pressBounce(press, enabled)
             .clip(Shapes.secondButton)
             .background(if (enabled) fill else fill.copy(alpha = BUSY))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(press, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 13.dp),
     ) {
         Text(text, style = OkType.button.copy(fontSize = 17.sp), color = MaterialTheme.colorScheme.onSurface)
@@ -259,9 +264,15 @@ private fun ReadyMessage(text: String, enabled: Boolean, onClick: () -> Unit) {
 /** The quiet way out under the red button: grey words, no fill. */
 @Composable
 private fun NotNow(onClick: () -> Unit) {
+    val press = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(Shapes.secondButton).clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .pressBounce(press)
+            .clip(Shapes.secondButton)
+            .clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick),
     ) {
         Text(str(R.string.msg_not_now), style = OkType.button.copy(fontSize = 17.sp), color = AppTheme.colors.secondaryLabel)
     }

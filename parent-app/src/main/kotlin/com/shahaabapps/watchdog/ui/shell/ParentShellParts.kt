@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.components.OkToastHost
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.ChildColor
@@ -180,7 +181,11 @@ internal fun BoxScope.ShellOverlays(
         }
         SyncPill(pending = syncPending, online = online, childName = selectedKid.name, modifier = place)
     }
+    // What just happened ("Leo got 15 more minutes"), above the Menu button on every page.
+    OkToastHost(Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomBarInset.current + TOAST_ABOVE_MENU))
 }
+
+private val TOAST_ABOVE_MENU = 10.dp
 
 /** How far above Home's cards the sync note ends, and how far under the status bar it starts on the Map. */
 private val SYNC_ABOVE_CARDS = 30.dp

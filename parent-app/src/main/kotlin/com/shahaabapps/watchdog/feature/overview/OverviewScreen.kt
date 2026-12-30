@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.overview
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,11 +28,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.LocalChildPhotos
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.childCharacterOf
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -65,6 +64,7 @@ import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupSheet
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupViewModel
 import com.shahaabapps.watchdog.feature.screenshot.ScreenshotSection
 import com.shahaabapps.watchdog.feature.screenshot.ScreenshotViewModel
+import com.shahaabapps.watchdog.feature.screenshot.SeeScreenWatch
 import com.shahaabapps.watchdog.feature.usage.UsageViewModel
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
@@ -136,8 +136,7 @@ fun OverviewScreen(
     val summary by summaryVm.summary.collectAsStateWithLifecycle()
     val grants by summaryVm.grants.collectAsStateWithLifecycle()
     var showCloseSheet by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    fun say(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+    fun say(text: String) = OkToasts.show(text)
     val screenshotVm: ScreenshotViewModel = hiltViewModel()
     val characterVm: ChildCharacterViewModel = hiltViewModel()
     val scope = rememberCoroutineScope()
@@ -340,7 +339,10 @@ fun OverviewScreen(
                     ownRules = ownRules?.size,
                     actions = MoreActions(
                         openOwnRules = onOpenChildLocks,
-                        locate = { viewModel.refresh() },
+                        locate = {
+                            viewModel.refresh()
+                            say(str(R.string.px_asking_where_x_is, childName))
+                        },
                         nameAndPicture = { showCharacterSheet = true },
                         quickSetup = quick?.let { { showQuickSetup = true } },
                     ),
@@ -427,6 +429,7 @@ fun OverviewScreen(
         )
     }
 
+    SeeScreenWatch(screenshotVm)
     if (showRingSheet) {
         // The same sheet as Home's Ring, for this one child and the device shown.
         RingSheet(
@@ -434,6 +437,7 @@ fun OverviewScreen(
             onDismiss = { showRingSheet = false },
             onRing = { _, message, _ ->
                 viewModel.ringDevice(message)
+                say(str(R.string.px_ringing_x, childName))
                 showRingSheet = false
             },
         )

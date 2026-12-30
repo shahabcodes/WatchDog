@@ -1,6 +1,13 @@
 package com.shahaabapps.watchdog.feature.security
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +54,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -55,11 +64,14 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.ui.components.OkSkyBack
+import com.shahaabapps.core.ui.components.RisingPage
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.BrandMark
+import com.shahaabapps.watchdog.feature.auth.Envelope
 import com.shahaabapps.watchdog.feature.auth.TypingMark
 import com.shahaabapps.watchdog.feature.auth.authSky
 
@@ -97,19 +109,22 @@ internal fun MfaStage(
             if (!typing) sky() else typingSky?.invoke(this)
             OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
         }
-        Column(
-            horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .padding(top = tall - SHEET_OVERLAP)
-                .fillMaxSize()
-                .clip(SHEET)
-                .background(AppTheme.colors.groupedBackground)
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 26.dp),
-            content = sheet,
-        )
+        // The parts of the sheet rise in one after another when the page opens.
+        RisingPage(page = Unit) {
+            Column(
+                horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier
+                    .padding(top = tall - SHEET_OVERLAP)
+                    .fillMaxSize()
+                    .clip(SHEET)
+                    .background(AppTheme.colors.groupedBackground)
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 26.dp),
+                content = sheet,
+            )
+        }
     }
 }
 
@@ -145,11 +160,26 @@ internal fun BoxScope.TwoKeysArt() {
 /** A place for a key: a dashed square. The one that has its key is brighter. */
 @Composable
 private fun KeySlot(icon: ImageVector, label: String, filled: Boolean) {
+    // The place still waiting for its key breathes, to say "this one is next".
+    val breath = if (!filled && !rememberReducedMotion()) {
+        rememberInfiniteTransition(label = "slot").animateFloat(
+            1f,
+            SLOT_PULSE_TO,
+            infiniteRepeatable(tween(SLOT_PULSE_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "slotPulse",
+        )
+    } else {
+        null
+    }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(84.dp)
+                .graphicsLayer {
+                    scaleX = breath?.value ?: 1f
+                    scaleY = breath?.value ?: 1f
+                }
                 .drawBehind {
                     val corner = CornerRadius(24.dp.toPx())
                     if (filled) drawRoundRect(Color.White.copy(alpha = SLOT_FILL), cornerRadius = corner)
@@ -170,40 +200,25 @@ private fun KeySlot(icon: ImageVector, label: String, filled: Boolean) {
     }
 }
 
+private const val SLOT_PULSE_TO = 1.07f
+private const val SLOT_PULSE_MS = 1000
 private const val SLOT_FILL = 0.18f
 private const val SLOT_EDGE = 0.95f
 private const val SLOT_EMPTY = 0.55f
 
-/** An envelope with an amber seal, for "Verify your email first". */
+/** An envelope with an amber seal, for "Verify your email first": it flies in and its flap closes. */
 @Composable
-internal fun BoxScope.EnvelopeArt() {
-    Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp).size(width = 150.dp, height = 105.dp)) {
-        // The prototype's drawing: 120 wide, 84 tall.
-        val k = size.width / ENVELOPE_WIDE
-        fun at(x: Float, y: Float) = Offset(x * k, y * k)
-        drawRect(Color.White, topLeft = at(4f, 6f), size = Size(112f * k, 72f * k))
-        val back = Path().apply {
-            moveTo(4f * k, 78f * k); lineTo(48f * k, 40f * k); lineTo(72f * k, 40f * k); lineTo(116f * k, 78f * k); close()
-        }
-        drawPath(back, ENVELOPE_BACK)
-        val flap = Path().apply { moveTo(4f * k, 6f * k); lineTo(60f * k, 50f * k); lineTo(116f * k, 6f * k); close() }
-        drawPath(flap, ENVELOPE_FLAP)
-        val seal = Path().apply {
-            moveTo(60f * k, 38f * k); lineTo(69f * k, 47f * k); lineTo(60f * k, 56f * k); lineTo(51f * k, 47f * k); close()
-        }
-        drawPath(seal, AMBER)
-    }
+internal fun BoxScope.EnvelopeArt(again: Boolean = false) {
+    Envelope(again = again, wide = 150.dp, up = 46.dp)
 }
 
-private const val ENVELOPE_WIDE = 120f
-private val ENVELOPE_BACK = Color(0xFFE4E0FA)
-private val ENVELOPE_FLAP = Color(0xFFCFC9EC)
-private val AMBER = Color(0xFFFFB01F)
 private val GOOD = Color(0xFF19A373)
 
 /** How many backup codes a full set has: one white mark around the smile for each. */
 private const val CODES_IN_A_SET = 10
 private const val FULL_TURN = 360f
+/** One slow turn of the ring. */
+private const val RING_TURN_MS = 48_000
 private const val SPENT_ALPHA = 0.26f
 private const val SPENT_SCALE = 0.74f
 
@@ -215,8 +230,19 @@ private const val SPENT_SCALE = 0.74f
 @Composable
 internal fun BoxScope.CodesRingArt(remaining: Int?) {
     Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp).size(RING_BOX), contentAlignment = Alignment.Center) {
+        // The ring of codes turns slowly around the mark.
+        val turn = if (rememberReducedMotion()) {
+            null
+        } else {
+            rememberInfiniteTransition(label = "ring").animateFloat(
+                0f,
+                FULL_TURN,
+                infiniteRepeatable(tween(RING_TURN_MS, easing = LinearEasing)),
+                label = "ringTurn",
+            )
+        }
         if (remaining != null) {
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = turn?.value ?: 0f }) {
                 val reach = RING_REACH.toPx()
                 repeat(CODES_IN_A_SET) { i ->
                     val on = i < remaining

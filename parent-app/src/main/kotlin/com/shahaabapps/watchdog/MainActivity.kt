@@ -13,13 +13,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
@@ -34,6 +35,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.common.Diag
 import com.shahaabapps.core.ui.components.CelebrationHost
+import com.shahaabapps.core.ui.components.RisingLetters
+import com.shahaabapps.core.ui.components.RisingPage
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -224,19 +227,32 @@ private fun ParentAppRoot(
 private fun LoadingScreen() {
     BoxWithConstraints(Modifier.fillMaxSize().authSky(dark = AppTheme.colors.dark)) {
         val middle = maxHeight / 2
-        BrandMark(OPENING_MARK, Modifier.align(Alignment.TopCenter).padding(top = (middle - OPENING_MARK_ABOVE).coerceAtLeast(0.dp)))
-        Text(
-            str(R.string.py_okiddo),
-            color = androidx.compose.ui.graphics.Color.White,
-            fontSize = 50.sp,
-            lineHeight = 54.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.06).em,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = middle + OPENING_NAME_BELOW),
+        BrandMark(
+            OPENING_MARK,
+            Modifier.align(Alignment.TopCenter).padding(top = (middle - OPENING_MARK_ABOVE).coerceAtLeast(0.dp)),
+            arriving = true,
         )
+        // The name's letters rise in one by one once the mark has drawn itself.
+        RisingPage(page = Unit) {
+            RisingLetters(
+                str(R.string.py_okiddo),
+                style = LocalTextStyle.current.copy(
+                    fontSize = 50.sp,
+                    lineHeight = 54.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.06).em,
+                ),
+                color = androidx.compose.ui.graphics.Color.White,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = middle + OPENING_NAME_BELOW),
+                startMs = NAME_WAIT_MS,
+                stepMs = NAME_STEP_MS,
+            )
+        }
     }
 }
 
+private const val NAME_WAIT_MS = 1250
+private const val NAME_STEP_MS = 70
 private val OPENING_MARK = 210.dp
 private val OPENING_MARK_ABOVE = 190.dp
 private val OPENING_NAME_BELOW = 44.dp

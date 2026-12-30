@@ -2,9 +2,17 @@ package com.shahaabapps.shield.feature.kid
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +37,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,22 +51,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import androidx.core.content.ContextCompat
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.components.pressBounce
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.shortDuration
@@ -71,6 +90,7 @@ import com.shahaabapps.shield.enforcement.DeviceAdmin
 import com.shahaabapps.shield.enforcement.EnforcementPermissions
 import com.shahaabapps.shield.enforcement.ProtectionLocalStore
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 // Kid tabs follow Shield's Appearance setting (light or dark), see KidColors.
 private val NAVY: Color @Composable get() = kidColors.ink
@@ -79,6 +99,18 @@ private val SEGMENT: Color @Composable get() = kidColors.segment
 private val SEG_FONT = 15.sp
 private val SEG_MIN_FONT = 10.sp
 private const val SEG_SHRINK = 0.92f
+
+// The thumb slides to the chosen side, a little past and back, while the words change colour.
+private val SegEasing = CubicBezierEasing(0.3f, 1.2f, 0.4f, 1f)
+private const val SEG_SLIDE_MS = 260
+private const val SEG_INK_MS = 200
+
+/** Where the chosen [KidSeg] of a row is, so the row can slide its thumb there. */
+private class SegThumb {
+    var spot by mutableStateOf<Rect?>(null)
+}
+
+private val LocalSegThumb = compositionLocalOf<SegThumb?> { null }
 
 /** The child's avatar colours: the same as in Watch Dog, seeded by the kid key. */
 internal fun avatarBrush(child: ChildAccount) =
@@ -119,9 +151,32 @@ internal fun rememberSetupStatus(): SetupStatus {
 /** The grey track a row of [KidSeg] sits in. */
 @Composable
 internal fun KidSegRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier = modifier.fillMaxWidth().clip(SEG_TRACK).background(kidColors.track).padding(4.dp).selectableGroup(),
-        content = content,
+    val thumb = remember { SegThumb() }
+    Box(modifier.fillMaxWidth().clip(SEG_TRACK).background(kidColors.track).padding(4.dp)) {
+        thumb.spot?.let { SegThumbBox(it, Modifier.matchParentSize()) }
+        CompositionLocalProvider(LocalSegThumb provides thumb) {
+            Row(modifier = Modifier.fillMaxWidth().selectableGroup(), content = content)
+        }
+    }
+}
+
+/** The white thumb under the chosen segment. It slides when another is chosen; it jumps when the phone asks for less motion. */
+@Composable
+private fun SegThumbBox(spot: Rect, modifier: Modifier = Modifier) {
+    val move: AnimationSpec<Float> = if (rememberReducedMotion()) snap() else tween(SEG_SLIDE_MS, easing = SegEasing)
+    val left = animateFloatAsState(spot.left, move, label = "segLeft")
+    val width = animateFloatAsState(spot.width, move, label = "segWidth")
+    Box(
+        modifier
+            .layout { measurable, constraints ->
+                val size = Constraints.fixed(width.value.roundToInt().coerceAtLeast(0), spot.height.roundToInt())
+                val placeable = measurable.measure(size)
+                // Placed from the left edge whatever the reading direction: that is how the segment was measured.
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(left.value.roundToInt(), spot.top.roundToInt()) }
+            }
+            .softShadow(3.dp, SEG_THUMB)
+            .clip(SEG_THUMB)
+            .background(SEGMENT),
     )
 }
 
@@ -131,19 +186,35 @@ internal fun KidSeg(label: String, selected: Boolean, modifier: Modifier = Modif
     // shrink it until it does rather than cut its last letter.
     var size by remember(label) { mutableStateOf(SEG_FONT) }
     var fitted by remember(label) { mutableStateOf(false) }
+    // In a row the row draws the thumb, so it can slide. Outside one, and until the row knows where
+    // this segment is, the thumb is drawn here as before.
+    val thumb = LocalSegThumb.current
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    val spot = bounds
+    if (thumb != null && selected && spot != null) SideEffect { thumb.spot = spot }
+    val own = selected && thumb?.spot == null
+    val ink by animateColorAsState(
+        if (selected) NAVY else kidColors.muted,
+        if (rememberReducedMotion()) snap() else tween(SEG_INK_MS),
+        label = "segInk",
+    )
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .then(if (selected) Modifier.softShadow(3.dp, SEG_THUMB) else Modifier)
+            .onGloballyPositioned { at ->
+                val from = at.parentCoordinates?.localPositionOf(at, Offset.Zero) ?: Offset.Zero
+                bounds = Rect(from, at.size.toSize())
+            }
+            .then(if (own) Modifier.softShadow(3.dp, SEG_THUMB) else Modifier)
             .clip(SEG_THUMB)
-            .background(if (selected) SEGMENT else Color.Transparent)
+            .background(if (own) SEGMENT else Color.Transparent)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
-            color = if (selected) NAVY else kidColors.muted,
+            color = ink,
             fontWeight = FontWeight.SemiBold,
             fontSize = size,
             maxLines = 1,
@@ -301,13 +372,15 @@ internal fun KidNote(icon: ImageVector, hue: KidHue, text: String, modifier: Mod
 /** A small button at the end of a row: "Cancel", "Why", "Turn on". */
 @Composable
 internal fun KidMiniButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, fill: Color = kidColors.soft) {
+    val press = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .heightIn(min = 48.dp)
+            .pressBounce(press)
             .clip(Shapes.card)
             .background(fill)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick)
             .padding(horizontal = 15.dp, vertical = 8.dp),
     ) {
         val ink = if (fill == Color.White) MINI_INK else kidColors.ink

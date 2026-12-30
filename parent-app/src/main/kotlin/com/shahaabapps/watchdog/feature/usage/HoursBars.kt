@@ -54,6 +54,10 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.focus.BAR_UNITS
+import com.shahaabapps.watchdog.feature.focus.BUBBLE_SHADOW_ROOM
+import com.shahaabapps.watchdog.feature.focus.BarMotion
+import com.shahaabapps.watchdog.feature.focus.BarPart
+import com.shahaabapps.watchdog.feature.focus.BubbleFade
 import com.shahaabapps.watchdog.feature.focus.GRIP_UNITS
 import com.shahaabapps.watchdog.feature.focus.ROWS
 import com.shahaabapps.watchdog.feature.focus.ROW_BARS
@@ -63,7 +67,10 @@ import com.shahaabapps.watchdog.feature.focus.barWidth
 import com.shahaabapps.watchdog.feature.focus.cellAt
 import com.shahaabapps.watchdog.feature.focus.dayTint
 import com.shahaabapps.watchdog.feature.focus.drawStandingBar
+import com.shahaabapps.watchdog.feature.focus.frameOf
 import com.shahaabapps.watchdog.feature.focus.inTrack
+import com.shahaabapps.watchdog.feature.focus.rememberBarMotion
+import com.shahaabapps.watchdog.feature.focus.rememberFadingBubble
 import com.shahaabapps.watchdog.feature.focus.rowAt
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
@@ -162,7 +169,7 @@ internal fun HoursBars(bits: BitSet, events: SlideEvents, modifier: Modifier = M
                 },
         ) {
             BarRows(bits, band)
-            bubble?.let { SlideBubbleBox(it, Modifier.matchParentSize()) }
+            rememberFadingBubble(bubble)?.let { SlideBubbleBox(it.value, Modifier.matchParentSize(), it.alpha) }
         }
     }
 }
@@ -240,6 +247,7 @@ private suspend fun AwaitPointerEventScope.followSlide(start: PointerInputChange
 @Composable
 private fun BarRows(bits: BitSet, band: TrackBand) {
     val dark = AppTheme.colors.dark
+    val motion = rememberBarMotion(List(ROWS * ROW_BARS) { cell -> cellPart(bits, cell)?.let { BarPart(it.first, it.second) } })
     Column(modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }) {
         ROW_NAMES.forEachIndexed { row, name ->
             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
@@ -263,7 +271,7 @@ private fun BarRows(bits: BitSet, band: TrackBand) {
                         .clip(RoundedCornerShape(13.dp))
                         .background(if (dark) TRACK_DARK else TRACK),
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) { drawRow(bits, row, if (dark) STUB_DARK else STUB) }
+                    Canvas(modifier = Modifier.fillMaxSize()) { drawRow(bits, row, if (dark) STUB_DARK else STUB, motion) }
                 }
                 HourNames(row)
             }
@@ -289,8 +297,11 @@ private fun HourNames(row: Int) {
     }
 }
 
-/** One row: a stub for every half hour, a bar over the open part of each, and a grip at both ends of a long open stretch. */
-private fun DrawScope.drawRow(bits: BitSet, row: Int, idle: Color) {
+/**
+ * One row: a stub for every half hour, a bar over the open part of each, and a grip at both ends of a long open stretch.
+ * With [motion] the bars rise and sink; without it they are simply drawn as they are.
+ */
+private fun DrawScope.drawRow(bits: BitSet, row: Int, idle: Color, motion: BarMotion?) {
     val bar = barWidth(size.width)
     val ground = size.height - GROUND_GAP.toPx()
     val grips = gripCells(bits)
@@ -298,13 +309,14 @@ private fun DrawScope.drawRow(bits: BitSet, row: Int, idle: Color) {
         val cell = row * ROW_BARS + column
         val left = barLeft(column, size.width, false)
         drawRoundRect(idle, Offset(left, ground - STUB_HEIGHT.toPx()), Size(bar, STUB_HEIGHT.toPx()), CornerRadius(STUB_ROUND.toPx()))
-        val part = cellPart(bits, cell) ?: continue
-        val tint = dayTint(clockAt(cell * SLOT_MINUTES + SLOT_MINUTES / 2))
-        drawStandingBar(left + part.first * bar, (part.second - part.first) * bar, ground, tint)
+        val now = motion.frameOf(cell, cellPart(bits, cell)?.let { BarPart(it.first, it.second) })
+        val part = now.part ?: continue
+        val tint = now.tint(idle, dayTint(clockAt(cell * SLOT_MINUTES + SLOT_MINUTES / 2)))
+        drawStandingBar(left + part.from * bar, (part.to - part.from) * bar, ground, tint, now.rise)
         val grip = bar * GRIP_UNITS / BAR_UNITS
         val inset = bar * GRIP_INSET_UNITS / BAR_UNITS
-        if (cell in grips.first) drawGrip(left + part.first * bar + inset, grip)
-        if (cell in grips.second) drawGrip(left + part.second * bar - inset - grip, grip)
+        if (now.grips && cell in grips.first) drawGrip(left + part.from * bar + inset, grip)
+        if (now.grips && cell in grips.second) drawGrip(left + part.to * bar - inset - grip, grip)
     }
 }
 
@@ -324,35 +336,42 @@ private fun DrawScope.drawGrip(left: Float, width: Float) {
     )
 }
 
-/** What the slide is doing, floating above the row under the finger. Sighted help only. */
+/**
+ * What the slide is doing, floating above the row under the finger. Sighted help only.
+ * [alpha] is how strongly it shows, as it fades in and out.
+ */
 @Composable
-private fun SlideBubbleBox(bubble: SlideBubble, modifier: Modifier = Modifier) {
+private fun SlideBubbleBox(bubble: SlideBubble, modifier: Modifier = Modifier, alpha: () -> Float = { 1f }) {
     val shape = RoundedCornerShape(12.dp)
     Box(
         modifier = modifier.clearAndSetSemantics { }.layout { measurable, constraints ->
             val placeable = measurable.measure(Constraints())
-            val over = BUBBLE_OVERHANG.roundToPx()
+            // What is placed is the bubble with the room for its shadow round it.
+            val room = BUBBLE_SHADOW_ROOM.roundToPx()
+            val over = BUBBLE_OVERHANG.roundToPx() + room
             val most = (constraints.maxWidth - placeable.width + over).coerceAtLeast(-over)
             val x = (bubble.x - placeable.width / 2f).roundToInt().coerceIn(-over, most)
-            val y = bubble.row * constraints.maxHeight / ROWS - BUBBLE_LIFT.roundToPx()
+            val y = bubble.row * constraints.maxHeight / ROWS - BUBBLE_LIFT.roundToPx() - room
             layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x, y) }
         },
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .shadow(6.dp, shape)
-                .background(if (bubble.closes) BUBBLE_CLOSES else BUBBLE, shape)
-                .heightIn(min = 37.dp)
-                .padding(horizontal = 14.dp),
-        ) {
-            Text(
-                bubble.words,
-                style = OkType.label.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
-                maxLines = 1,
-                softWrap = false,
-            )
+        BubbleFade(alpha) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .shadow(6.dp, shape)
+                    .background(if (bubble.closes) BUBBLE_CLOSES else BUBBLE, shape)
+                    .heightIn(min = 37.dp)
+                    .padding(horizontal = 14.dp),
+            ) {
+                Text(
+                    bubble.words,
+                    style = OkType.label.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
         }
     }
 }

@@ -1,16 +1,20 @@
 package com.shahaabapps.watchdog.ui.shell
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -39,6 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +54,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.LetterEasing
 import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.softShadow
@@ -167,7 +175,8 @@ internal fun BoxScope.MenuCard(
     onFind: () -> Unit,
 ) {
     val still = rememberReducedMotion()
-    AnimatedVisibility(open, enter = fadeIn(tween(FADE_MS)), exit = fadeOut(tween(FADE_MS))) {
+    val rise = with(LocalDensity.current) { RISE.roundToPx() }
+    AnimatedVisibility(open, enter = fadeIn(tween(SCRIM_MS)), exit = fadeOut(tween(SCRIM_MS))) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -183,8 +192,11 @@ internal fun BoxScope.MenuCard(
     val origin = TransformOrigin(0.5f, 1f)
     AnimatedVisibility(
         open,
-        enter = fadeIn(tween(FADE_MS)) + if (still) fadeIn() else scaleIn(tween(GROW_MS), initialScale = SMALL, transformOrigin = origin),
-        exit = fadeOut(tween(FADE_MS)) + if (still) fadeOut() else scaleOut(tween(FADE_MS), targetScale = SMALL, transformOrigin = origin),
+        // It comes up out of the pill: a little smaller and lower, landing just past its place. Closing runs it back.
+        enter = fadeIn(tween(FADE_MS)) +
+            if (still) fadeIn() else scaleIn(grow(), initialScale = SMALL, transformOrigin = origin) + slideInVertically(grow()) { rise },
+        exit = fadeOut(tween(FADE_MS)) +
+            if (still) fadeOut() else scaleOut(grow(), targetScale = SMALL, transformOrigin = origin) + slideOutVertically(grow()) { rise },
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .padding(horizontal = 16.dp)
@@ -261,6 +273,18 @@ private fun SettingsButton(entry: MenuEntry, modifier: Modifier = Modifier) {
     }
 }
 
+/** A menu tile swells a little under the finger. */
+@Composable
+private fun Modifier.pressGrow(interaction: MutableInteractionSource): Modifier {
+    val pressed by interaction.collectIsPressedAsState()
+    val still = rememberReducedMotion()
+    val scale by animateFloatAsState(if (pressed && !still) TILE_PRESSED else 1f, tween(TILE_PRESS_MS), label = "tile")
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
 @Composable
 private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier) {
     val dark = AppTheme.colors.dark
@@ -275,7 +299,7 @@ private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .fillMaxHeight()
                 .heightIn(min = 78.dp)
-                .pressBounce(interaction)
+                .pressGrow(interaction)
                 .clip(shape)
                 .background(fill)
                 .then(if (entry.current) Modifier.border(BorderStroke(2.5.dp, AppTheme.colors.primary), shape) else Modifier)
@@ -325,5 +349,17 @@ private val PILL_FROM_BOTTOM = 24.dp
 private const val FADE_FULL_AT = 0.62f
 private const val MAX_COUNT = 9
 private const val FADE_MS = 160
-private const val GROW_MS = 240
-private const val SMALL = 0.9f
+
+/** The dimming of the page behind the menu. */
+private const val SCRIM_MS = 220
+private const val GROW_MS = 280
+private const val SMALL = 0.95f
+
+/** The menu starts this far below its place. */
+private val RISE = 18.dp
+
+/** A pressed tile's size, and how long it takes to get there. */
+private const val TILE_PRESSED = 1.06f
+private const val TILE_PRESS_MS = 140
+
+private fun <T> grow() = tween<T>(GROW_MS, easing = LetterEasing)

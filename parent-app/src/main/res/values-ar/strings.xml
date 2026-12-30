@@ -1850,4 +1850,7 @@
     <string name="pr5_these_are_x_s_change_sets_both">مختلف بين الطفلين. هذه أوقات %1$s. أي تغيير هنا يضبطها للطفلين.</string>
     <string name="pr5_these_are_x_s_change_sets_all">تختلف بينهم. هذه أوقات %1$s. أي تغيير هنا يضبطها لكل طفل.</string>
     <string name="pr5_age_x">العمر %1$s</string>
+    <string name="px_try_again">حاول مرة أخرى</string>
+    <string name="px_ringing_x">جارٍ الرنين عند %1$s الآن</string>
+    <string name="px_asking_where_x_is">جارٍ السؤال عن مكان %1$s…</string>
 </resources>

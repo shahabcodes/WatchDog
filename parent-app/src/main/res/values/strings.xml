@@ -1852,4 +1852,7 @@
     <string name="pr5_these_are_x_s_change_sets_both">Not the same for both. These are %1$s\'s. A change here sets them for both.</string>
     <string name="pr5_these_are_x_s_change_sets_all">Not the same for all. These are %1$s\'s. A change here sets them for every child.</string>
     <string name="pr5_age_x">Age %1$s</string>
+    <string name="px_try_again">Try again</string>
+    <string name="px_ringing_x">Ringing %1$s now</string>
+    <string name="px_asking_where_x_is">Asking where %1$s is…</string>
 </resources>

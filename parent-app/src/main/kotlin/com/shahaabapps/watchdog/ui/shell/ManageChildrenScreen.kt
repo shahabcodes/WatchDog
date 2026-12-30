@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.ui.shell
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -18,6 +17,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.components.LocalChildPhotos
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.childCharacterOf
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.childColorOf
@@ -128,12 +128,12 @@ internal fun ManageChildrenScreen(
         )
     }
     LaunchedEffect(photos) {
-        photos.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+        photos.messages.collect { OkToasts.show(it) }
     }
     // The child's character and colour: stored with the child, so Okiddo Kids draws the same.
     val characterVm: ChildCharacterViewModel = hiltViewModel()
     LaunchedEffect(characterVm) {
-        characterVm.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+        characterVm.messages.collect { OkToasts.show(it) }
     }
     // Every device of the child a device belongs to: a picture or a date of birth is stored on each.
     val devicesOf: (ChildAccount) -> List<String> = { kidOf[it.childId]?.phoneIds ?: listOf(it.childId) }
@@ -145,7 +145,7 @@ internal fun ManageChildrenScreen(
             onSave = { born ->
                 birthDateOf = null
                 viewModel.setBirthDate(devicesOf(child), born) { why ->
-                    if (why != null) Toast.makeText(context, why, Toast.LENGTH_SHORT).show()
+                    if (why != null) OkToasts.show(why)
                 }
             },
         )

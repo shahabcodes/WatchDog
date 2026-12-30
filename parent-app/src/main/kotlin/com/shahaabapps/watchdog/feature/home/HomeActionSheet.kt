@@ -1,8 +1,7 @@
 package com.shahaabapps.watchdog.feature.home
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 
@@ -26,7 +25,6 @@ internal fun HomeActionSheet(
     first: String? = null,
 ) {
     if (kids.isEmpty()) return
-    val context = LocalContext.current
     when (sheet) {
         HomeSheet.GIVE -> GiveTimeSheet(
             kids = kids,
@@ -44,13 +42,13 @@ internal fun HomeActionSheet(
                 val given = if (keys.size > 1) R.string.pb_x_have_x_more_minutes_of_x else R.string.pb_x_has_x_more_minutes_of_x
                 viewModel.giveTime(keys, only, apps, minutes) { ok ->
                     val text = if (ok) str(given, name, minutes, what) else str(R.string.p_that_didnt_go_through_try_again)
-                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+                    OkToasts.show(text)
                 }
             },
             onOpenAtBedtime = { keys, only ->
                 onDismiss()
                 viewModel.openAtBedtime(keys, only) { ok ->
-                    Toast.makeText(context, bedtimeHourText(ok, keys, kids), Toast.LENGTH_SHORT).show()
+                    OkToasts.show(bedtimeHourText(ok, keys, kids))
                 }
             },
         )
@@ -67,13 +65,13 @@ internal fun HomeActionSheet(
                         until > 0 -> str(R.string.p_apps_are_closed)
                         else -> str(R.string.p_apps_are_open_again)
                     }
-                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+                    OkToasts.show(text)
                 }
             },
             onOpenAtBedtime = { keys ->
                 onDismiss()
                 viewModel.openAtBedtime(keys, emptySet()) { ok ->
-                    Toast.makeText(context, bedtimeHourText(ok, keys, kids), Toast.LENGTH_SHORT).show()
+                    OkToasts.show(bedtimeHourText(ok, keys, kids))
                 }
             },
         )
@@ -83,6 +81,7 @@ internal fun HomeActionSheet(
             onDismiss = onDismiss,
             onRing = { keys, message, only ->
                 viewModel.ring(keys, message, only)
+                OkToasts.show(str(R.string.px_ringing_x, kids.filter { it.key in keys }.joinToString(", ") { it.name }))
                 onDismiss()
             },
         )

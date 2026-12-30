@@ -1,10 +1,12 @@
 """Asks: block screen -> request -> parent answers in the bell -> child sees it.
 
 Child texts: S/enforcement/BlockText.kt, BlockContent.kt:108,126, S/feature/ask/NotNowNotifier.kt.
-Parent texts: W/feature/alerts/RequestCard.kt, W/messaging/AskText.kt cardTitle.
+Parent texts: W/feature/alerts/RequestCard.kt, W/feature/alerts/AlertsText.kt askLine (a waiting ask reads
+"Emma asks to open Calendar"; W/messaging/AskText.kt cardTitle, "Calendar — unlock", is only its row once answered).
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from harness.apps import expect_blocked, expect_opens, open_bell, select_child, target_app
@@ -36,10 +38,20 @@ def _ask_from_block_screen(ctx: Context, pkg: str, label: str) -> tuple[str, dic
 
 
 def _answer_in_bell(ctx: Context, label: str, button: Sel) -> None:
-    """Opens the bell and taps [button] on the card titled "<label> — unlock"."""
+    """Opens the Inbox and taps [button] on the waiting card that reads "<child> asks to open <label>"."""
     select_child(ctx, ctx.cfg.child_name)
     dev = open_bell(ctx)
-    title = dev.wait_for(Sel(text=f"{label} — unlock"), timeout=30)
+    sentence = Sel(text_regex=rf"^.+ asks to open {re.escape(label)}$")
+    # The waiting card's approve button ("Allow 30 min") shows that the ask has arrived.
+    i, title = dev.wait_any([sentence, Sel(text_regex=r"^Allow ")], timeout=30)
+    if i == 1:
+        # The Inbox opens with the card's face and sentence above the top of its list, only the two
+        # buttons showing (W/feature/alerts/AlertsScreen.kt: the asks are put in above what the list
+        # already shows). Pull the list down to read it, and say so in the report.
+        ctx.note("app fault: the Inbox opened with the waiting ask's sentence scrolled out of sight "
+                 "(only 'Not now' / 'Allow' showed); the list was pulled down to read it")
+        dev.swipe(up=False)
+        title = dev.wait_for(sentence)
     target = nearest_below(dev.find_all(button), title)
     assert target is not None, f"no {button} under the {label!r} card\n{dev.describe_screen()}"
     dev.tap(target)

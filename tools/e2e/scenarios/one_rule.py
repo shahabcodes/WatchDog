@@ -8,7 +8,9 @@ turns off is off on the phone.
 """
 from __future__ import annotations
 
-from harness.apps import expect_blocked, expect_opens, open_add_restriction, open_child_rules, parent_tab, select_child, target_app
+from harness.apps import (
+    expect_blocked, expect_opens, open_add_restriction, open_child_rules, parent_tab, scroll_clear, select_child, target_app,
+)
 from harness.device import Device
 from harness.runner import Context, test
 from harness.seed import delete_new_docs, keep_doc, new_docs
@@ -51,20 +53,31 @@ def _open_app_rule(ctx: Context, label: str) -> Device:
                lambda: f"the search to leave only {label}\n{dev.describe_screen()}")
     # The label shows twice: in the search field, then on the app's row.
     dev.tap(dev.find_all(Sel(text=label))[-1])
-    dev.wait_for(Sel(text_regex=r"^on .+"))
     # The page shows a loader, and no controls, until the rule and the phone's restrictions are in.
-    # (The "Open" switch heads the controls; it was "Access": W/feature/usage/OpenCard.kt.)
-    dev.wait_for(Sel(text="Open"), timeout=30)
+    # W/feature/usage/OpenCard.kt heads the controls: its switch reads "Open", or "Closed" for an app
+    # that is blocked, with "Time a day" under it. (The line "on <phone>" under the app's name is gone.)
+    dev.wait_for(Sel(text="Time a day"), timeout=30)
+    dev.wait_for(Sel(text_regex=r"^(Open|Closed)$"))
     return dev
 
 
-def _tile(dev: Device, title: str) -> Node:
-    """The tile titled [title] on the rule page: the clickable box around its name.
+def _open_safety(dev: Device) -> None:
+    """Folds open "Screenshots and safety" (W/feature/usage/RulePage.kt FoldRow, RuleTiles.kt SafetyFold):
+    its four tiles (Screenshots, Check pictures, No floating video, No private tabs) show only then."""
+    if dev.exists(Sel(text="Check pictures")):
+        return
+    dev.tap(scroll_clear(dev, Sel(text="Screenshots and safety"), max_swipes=6))
+    dev.wait_for(Sel(text="Check pictures"))
 
-    "No floating video" and "Private browsing" switch in one tap (and save at once); their
-    box is checked when on. The others open a small box.
+
+def _tile(dev: Device, title: str) -> Node:
+    """The tile titled [title] under "Screenshots and safety": the clickable box around its name.
+
+    Every tile is a switch now: one tap turns it on or off and saves at once; its box is
+    checked when on (W/feature/usage/RuleTiles.kt SafetyTile).
     """
-    name = dev.scroll_to(Sel(text=title), max_swipes=6)
+    _open_safety(dev)
+    name = scroll_clear(dev, Sel(text=title), max_swipes=6)
     x, y = name.center
     boxes = [
         n for n in dev.dump()
@@ -75,9 +88,8 @@ def _tile(dev: Device, title: str) -> Node:
 
 
 def _pictures_on(dev: Device) -> bool:
-    """Whether the "Check pictures" tile reads on ("On · 5 min"; "Off" otherwise)."""
-    dev.scroll_to(Sel(text="Check pictures"), max_swipes=6)
-    return dev.exists(Sel(text_regex=r"^On · "))
+    """Whether the "Check pictures" tile is on (its line then reads "Suggestive too, closed 5 min"; "Not checked" otherwise)."""
+    return _tile(dev, "Check pictures").checked
 
 
 def _gone(ctx: Context, before: set[str], what: str) -> None:
@@ -95,20 +107,19 @@ def picture_check_one_rule(ctx: Context) -> None:
     ctx.child.home()
 
     dev = _open_app_rule(ctx, label)
-    # The phone's closed time shows as the rule's.
-    dev.scroll_to(Sel(text="Check pictures"), max_swipes=6)
-    assert dev.exists(Sel(text="On · 5 min")), \
+    # The tile is on, and the phone's level and closed time show as the rule's.
+    assert _tile(dev, "Check pictures").checked, \
         f"Watch Dog shows 'Check pictures' off though the phone added it\n{dev.describe_screen()}"
-    # The tile opens a small box: the switch, "How strict" and "How long closed"; Done saves it.
+    assert dev.exists(Sel(text="Suggestive too, closed 5 min")), \
+        f"the tile doesn't show the phone's level and closed time\n{dev.describe_screen()}"
+    # "Change how strict pictures are" opens the small box (how strict, and "Stay closed for"; that was
+    # "How long closed"). The switch is no longer in it: the tile itself is the switch, and saves in one tap.
+    dev.tap(scroll_clear(dev, Sel(text="Change how strict pictures are"), max_swipes=6))
+    dev.wait_for(Sel(text="Stay closed for"))
+    dev.back()  # closes the box without saving
+    dev.wait_gone(Sel(text="Stay closed for"))
     dev.tap(_tile(dev, "Check pictures"))
-    dev.wait_for(Sel(text="How long closed"))
-    switch = dev.wait_for(Sel(desc="Check pictures"))
-    assert switch.checked, f"the box's switch is off though the phone added the check\n{dev.describe_screen()}"
-    dev.tap(switch)
-    assert not dev.wait_for(Sel(desc="Check pictures")).checked, "the switch didn't turn off"
-    dev.tap(Sel(text="Done"))
-    dev.wait_gone(Sel(text="Done"), timeout=20)
-    wait_until(lambda: not _pictures_on(dev), ctx.t(20), 1.0, "the tile to read Off")
+    wait_until(lambda: not _pictures_on(dev), ctx.t(20), 1.0, "the tile to turn off")
     _gone(ctx, before, f"childLocks/{doc_id}")
 
     child = open_child_rules(ctx)
@@ -133,7 +144,7 @@ def block_one_rule(ctx: Context) -> None:
     expect_blocked(ctx, pkg, Sel(text_regex=r" is closed$"))
 
     dev = _open_app_rule(ctx, label)
-    dev.tap(dev.scroll_to(Sel(text="Remove every rule for this app"), max_swipes=12))
+    dev.tap(scroll_clear(dev, Sel(text="Remove every rule for this app"), max_swipes=12))
     dev.wait_for(Sel(text="Remove rule?"))
     dev.tap(dev.find_all(Sel(text_regex=r"^Remove( rule)?$"))[-1])
     _gone(ctx, before, f"childLocks/{doc_id}")
@@ -197,7 +208,7 @@ def set_hours_on_the_rule(ctx: Context) -> None:
 
     dev = _open_app_rule(ctx, label)
     dev.scroll_to(Sel(text="Hours added on the phone"), max_swipes=12)
-    dev.tap(dev.scroll_to(Sel(text="Remove these hours"), max_swipes=12))
+    dev.tap(scroll_clear(dev, Sel(text="Remove these hours"), max_swipes=12))
     _gone(ctx, before, f"childLocks/{doc_id}")
     wait_until(lambda: not dev.exists(Sel(text="Hours added on the phone")), ctx.t(10), 1.0, "the phone hours banner to go")
     dev.back()

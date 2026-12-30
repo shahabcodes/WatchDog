@@ -138,7 +138,7 @@ def ui_audit_parent(ctx: Context) -> None:
         open_child_page(ctx)
         dev.wait_for(Sel(text="Places"), timeout=30)
         run.screen(mode, "dashboard", wait=4.0, to_end=True)
-        parent_tab(ctx, "Map")
+        parent_tab(ctx, "History")
         dev.wait_any([Sel(text="Live"), Sel(desc_regex=r"^Places(,|$)")], timeout=20)
         run.screen(mode, "map", wait=4.0)
         parent_tab(ctx, "Apps")

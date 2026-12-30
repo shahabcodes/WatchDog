@@ -166,7 +166,7 @@ def open_writes_nothing(ctx: Context) -> None:
     since = now_ms()
     open_parent(ctx, fresh=True)
     syncing_on = []
-    for tab in ("Map", "Apps", "Home"):
+    for tab in ("History", "Apps", "Home"):
         parent_tab(ctx, tab, settle=False)
         end = time.time() + 5
         while time.time() < end:

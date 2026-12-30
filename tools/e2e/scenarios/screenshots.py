@@ -1,6 +1,10 @@
-"""On-demand screenshots from the "Screenshots" section of a child's own page.
+"""On-demand screenshots from the child's screen page ("Emma's screen").
 
-Parent: W/feature/screenshot/ScreenshotSection.kt, ScreenshotViewer.kt, ScreenshotViewModel.kt.
+The page is opened with "See all" in the "Screenshots" section of a child's own page
+(W/feature/screenshot/ScreenshotSection.kt -> W/feature/watch/WatchShotsScreen.kt); its button
+"See the screen now" asks for one, and the ones asked for are listed first ("Taken by you").
+(The "See screen" tile on the child's page asks for one too, and scrolls to that section.)
+Parent: W/feature/watch/WatchShotsScreen.kt, W/feature/screenshot/ScreenshotViewer.kt, ScreenshotViewModel.kt.
 Child: S/enforcement/RemoteScreenshots.kt writes commands/screenshotStatus.
 Watch Dog downloads each shot and then deletes its Firestore doc, so arrival is
 asserted through the status doc and the parent's thumbnails.
@@ -16,8 +20,9 @@ from harness.runner import Context, test
 from harness.uitree import Sel
 from harness.waits import wait_until
 
-CAPTURE = Sel(text="See the screen now")  # TODO(e2e): check on a phone after the Screenshots page was rebuilt
-# W/feature/screenshot/ScreenshotSection.kt: "Screenshot from <day and time>".
+# W/feature/watch/WatchShotsScreen.kt SeeNow: it reads "Looking at the screen" while one is on its way.
+CAPTURE = Sel(text="See the screen now")
+# W/feature/watch/WatchShotsScreen.kt MineRow: "Screenshot from <day and time>".
 THUMB = Sel(desc_regex=r"^Screenshot from ")
 ERROR = Sel(text_contains="Couldn't")
 # The floating Menu pill covers the bottom of the screen: a thumbnail must end above this share of it.
@@ -29,9 +34,21 @@ def _status(ctx: Context) -> dict[str, Any]:
 
 
 def _open_screen_section(ctx: Context) -> Device:
-    # The section is on the child's own page (W/feature/overview/OverviewScreen.kt), below its tiles.
+    # The "Screenshots" section is on the child's own page (W/feature/overview/OverviewScreen.kt), below
+    # its tiles; its "See all" opens the page with the button and every screenshot.
     dev = open_child_page(ctx, ctx.cfg.child_name)
-    dev.scroll_to(CAPTURE)
+    for _ in range(3):
+        label = dev.scroll_to(Sel(text="Screenshots"), max_swipes=10)
+        # Other sections have a "See all" too: the section's own is the one on its label's line.
+        links = [n for n in dev.find_all(Sel(text="See all")) if abs(n.center[1] - label.center[1]) < 60]
+        _, height = dev.screen_size()
+        if links and links[0].center[1] <= height * BAR_CLEAR:
+            dev.tap(links[0])
+            break
+        dev.swipe(up=True)  # under the floating Menu pill: bring it up
+    else:
+        raise AssertionError(f"no 'See all' beside 'Screenshots' on the child's page\n{dev.describe_screen()}")
+    dev.wait_for(CAPTURE)
     return dev
 
 
@@ -113,4 +130,4 @@ def delete_one(ctx: Context) -> None:
         wait_until(lambda: _viewer_total(dev) == total - 1, 10, 0.5, f"viewer to show {total - 1} shots")
         dev.tap(Sel(desc="Back"))  # the viewer's arrow (it was "Close")
     else:
-        dev.wait_gone(Sel(desc="Back"))  # the viewer closed; the page under it has "Back to Home"
+        dev.wait_gone(Sel(text_regex=r"^\d+ of \d+$"))  # the viewer closed (the page under it has a "Back" too)

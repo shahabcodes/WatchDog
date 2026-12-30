@@ -31,16 +31,17 @@ def parent_tabs(ctx: Context) -> None:
     dev = open_child_page(ctx)
     dev.wait_for(Sel(text="Ring"))
     dev.wait_for(Sel(text="Places"))
-    parent_tab(ctx, "Map")
+    parent_tab(ctx, "History")
     # W/feature/geofence/MapControls.kt ("Live", "Add a place") and GeofenceScreenParts.kt ("Places, 2 saved")
     dev.wait_any([Sel(text="Live"), Sel(desc="Add a place"), Sel(desc_regex=r"^Places(,|$)")], timeout=20)
     parent_tab(ctx, "Apps")
     # W/feature/usage/AppsList.kt: the day's total and the title are read out with these descriptions.
     dev.wait_any([Sel(desc_regex=r"^Screen time today"), Sel(desc=f"{ctx.cfg.child_name}'s apps")], timeout=20)
     open_bell(ctx)
-    # W/feature/alerts/AlertsScreen.kt: a waiting ask, a part of today, "Earlier", or the empty state.
+    # W/feature/alerts/AlertsScreen.kt: a waiting ask, a part of today, "Earlier", or the empty history
+    # ("Nothing here"; it was "All quiet").
     dev.wait_any([Sel(text="Not now"), Sel(text_regex=r"^(Morning|Afternoon|Evening)$"), Sel(text="Earlier"),
-                  Sel(text="All quiet")])
+                  Sel(text="Nothing here")])
     dev.back()  # the Inbox has no Back arrow
     open_parent_settings(ctx)
     dev.scroll_to(Sel(text="Change password"))

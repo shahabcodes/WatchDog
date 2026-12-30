@@ -9,6 +9,7 @@ older releases to save storage; this file and the git log are the version histor
 
 - Okiddo Kids: a home-screen card "This phone is supervised", "What's new" in Settings, and the asking parent's face on approval prompts. The small-window cover offers "Open full screen" and "Go to home screen"; a set-hours page says "Ask to open it now".
 - Okiddo Kids Home shows the day Home during an hour a parent gave, and at a rest time each app says why it is closed.
+- Fixed: Save, Share and Delete were off the bottom of the screenshot viewer; a new ask could open hidden above the top of the Inbox; a parent's location refresh could be answered with an old rough position and show nothing; "Supervised by" could stay on "Checking...".
 - A tablet is called a tablet everywhere; Bedtime and School save as you touch and ask before turning off; "Close apps" for both children can open both again; a date of birth can be cleared.
 
 - Okiddo Kids: a quiet time you set has its own page; after "Not now" you can ask again in an hour; closed pages say the hours an app is open and the time you used.

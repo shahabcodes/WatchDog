@@ -179,6 +179,13 @@ private fun AlertsScreenContent(
     // The walk-through pages down to "Clear the list", which closes the history.
     val listState = rememberLazyListState()
     TourScroller(listState)
+    // A new ask goes in above what the list already shows, so the list would keep its place
+    // and leave the ask's face and sentence off the top. Bring it into view while the parent
+    // is still near the top.
+    val topAsk = requests.firstOrNull()?.let { it.childId + "/" + it.id }
+    LaunchedEffect(topAsk, requests.size) {
+        if (topAsk != null && listState.firstVisibleItemIndex <= requests.size) listState.scrollToItem(0)
+    }
     val side = Modifier.padding(horizontal = Spacing.lg)
     Box(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {

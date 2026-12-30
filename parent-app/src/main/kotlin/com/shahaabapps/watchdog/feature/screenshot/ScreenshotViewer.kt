@@ -1,5 +1,7 @@
 package com.shahaabapps.watchdog.feature.screenshot
 
+import android.view.Gravity
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -50,7 +54,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.SecureFlagPolicy
+import androidx.core.view.WindowCompat
 import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -113,9 +119,12 @@ internal fun ScreenshotViewer(
         onDismissRequest = onClose,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
+            // Edge to edge, so the page is as tall as its window and Save, Share and Delete stay on it.
+            decorFitsSystemWindows = false,
             securePolicy = SecureFlagPolicy.SecureOn,
         ),
     ) {
+        ViewerWindow()
         val page = pagerState.currentPage.coerceIn(0, shots.lastIndex)
         val current = shots[page]
         Column(modifier = Modifier.fillMaxSize().background(ViewerNight.copy(alpha = 1f - dismissProgress * 0.75f))) {
@@ -141,6 +150,27 @@ internal fun ScreenshotViewer(
                 }
             }
         }
+    }
+}
+
+/**
+ * The viewer's window: the whole screen, the strip beside the camera included. A dialog is otherwise
+ * kept out of the status bar while its page is measured for the whole screen, which pushed Save,
+ * Share and Delete off the bottom.
+ */
+@Composable
+private fun ViewerWindow() {
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
+        window.setGravity(Gravity.TOP)
+        val bars = WindowCompat.getInsetsController(window, view)
+        bars.isAppearanceLightStatusBars = false
+        bars.isAppearanceLightNavigationBars = false
     }
 }
 

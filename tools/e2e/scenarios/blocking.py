@@ -118,7 +118,9 @@ def supervised(ctx: Context) -> None:
     select_child(ctx, ctx.cfg.child_name)
     dev = parent_tab(ctx, "Apps")
     dev.tap(dev.scroll_to(Sel(text="Apps with screenshots")))
-    dev.wait_for(Sel(text="Taken at random moments"))
+    # The page is the child's screen page now ("Emma's screen"); "Taken by itself" leaves only the
+    # supervised apps' screenshots on it (the line "Taken at random moments" is gone).
+    dev.tap(Sel(text="Taken by itself"))
     dev.wait_for(Sel(desc="Screenshot"), timeout=30)
     dev.tap(Sel(desc="Back"))
 

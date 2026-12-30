@@ -5,8 +5,9 @@ res/values/strings.xml); sources are cited relative to
 parent-app/.../watchdog/ (W/) and child-app/.../shield/ (S/).
 
 Neither app has bottom tabs any more. Okiddo opens on Home (every child as a card);
-a floating "Menu" pill opens a card that leads to Home, Apps, Rules, Inbox, Map and
-Family (plus "Find anything" and Settings). Apps, Rules, Inbox and Map open for the
+a floating "Menu" pill opens a card that leads to Home, Apps, Rules, Inbox, History and
+Family (plus "Find anything" and Settings; "History" is the Map page: "Where they went").
+Apps, Rules, Inbox and History open for the
 child whose page was shown last, so [select_child] opens that child's page first.
 Okiddo Kids has the same kind of "Menu" pill, leading to Home, My time, My apps and Me.
 """
@@ -26,17 +27,17 @@ from .waits import WaitTimeout, wait_until
 MENU_PILL = Sel(text="Menu")
 MENU_OPEN = Sel(text="Close")
 # W/ui/shell/ParentShellParts.kt (menu entries) - each page of the Menu, found by the
-# line under its label: the label alone ("Apps", "Map", "Home") is also a page title,
+# line under its label: the label alone ("Apps", "Home") is also a page title,
 # and the page stays in the tree under the open menu.
 PARENT_MENU: dict[str, Sel] = {
     "Home": Sel(text="Map and children"),
     "Apps": Sel(text="Time and limits"),
     "Rules": Sel(text="Bedtime, school"),
     "Inbox": Sel(text="Asks and alerts"),
-    "Map": Sel(text="Where they went"),
+    "History": Sel(text="Where they went"),  # the Map page; the Menu calls it "History"
     "Family": Sel(text="People, pictures"),
 }
-# The pages the Menu leads to (what the bottom tabs "Dashboard", "Map", "Apps" became).
+# The pages the Menu leads to (what the bottom tabs "Dashboard", "Map", "Apps" became; "Map" is "History" here).
 PARENT_TABS = tuple(PARENT_MENU)
 # W/feature/home/HomeScreen.kt - round buttons at the top of Home.
 SETTINGS_BUTTON = Sel(desc="Settings")
@@ -51,6 +52,8 @@ DASHBOARD_MARKERS: list[str | Sel] = [Sel(text="Ring"), Sel(text="See screen")]
 BELL_BUTTON = Sel(desc_regex=r"^Inbox($|, )")
 # W/feature/alerts/AlertsText.kt (inboxTitle) - the Inbox's title says what waits.
 INBOX_TITLE = Sel(text_regex=r"^(One thing needs you|\d+ things need you|All caught up|Inbox)$")
+# W/feature/settings/SettingsScreen.kt - the first account row (it was "Two-factor authentication").
+TWO_STEP_ROW = Sel(text="Two-step sign-in")
 
 
 def dismiss_parent_dialogs(dev: Device) -> None:
@@ -123,7 +126,7 @@ def _tap_menu_entry(dev: Device, page: str, settle: bool = True) -> None:
 def parent_tab(ctx: Context, tab: str, settle: bool = True) -> Device:
     """Opens one of [PARENT_TABS] from the Menu.
 
-    Apps, Rules, Inbox and Map open for the child whose page was shown last
+    Apps, Rules, Inbox and History (the Map) open for the child whose page was shown last
     ([select_child]). The Menu pill is on Home, a child's page and the Menu's own
     pages; from anywhere else this goes Home first. With [settle] off it returns
     right after the tap on the Menu's tile, as tapping a bottom tab used to.
@@ -167,6 +170,24 @@ def open_child_page(ctx: Context, name: str | None = None) -> Device:
     return dev
 
 
+# The floating Menu pill covers the foot of the screen: what is tapped must end above this share of it.
+MENU_CLEAR = 0.8
+
+
+def scroll_clear(dev: Device, target: str | Sel, max_swipes: int = 8) -> Node:
+    """[Device.scroll_to], then on until [target] stands clear of the floating Menu pill
+    (a tap on something under the pill opens the Menu instead). At the end of a page,
+    where it can't come up any further, it is returned where it is."""
+    node = dev.scroll_to(target, max_swipes)
+    _, height = dev.screen_size()
+    for _ in range(3):
+        if node.bounds[3] <= height * MENU_CLEAR:
+            break
+        dev.swipe(up=True)
+        node = dev.scroll_to(target, max_swipes)
+    return node
+
+
 def open_bell(ctx: Context) -> Device:
     """Opens the Inbox of the child shown last (W/feature/alerts/AlertsScreen.kt).
 
@@ -181,21 +202,21 @@ def open_bell(ctx: Context) -> Device:
 def open_parent_settings(ctx: Context, to_account: bool = True) -> Device:
     """Opens Settings from Home's round button (W/feature/settings/SettingsScreen.kt).
 
-    The account rows ("Two-factor authentication", "Change password", ...) come after
+    The account rows ("Two-step sign-in", "Change password", ...) come after
     Appearance, Map and Language: with [to_account] they are scrolled into view.
     """
     dev = open_parent(ctx)
     dev.tap(SETTINGS_BUTTON)
     dev.wait_for(Sel(text="Settings"))
     if to_account:
-        dev.scroll_to(Sel(text="Two-factor authentication"))
+        dev.scroll_to(TWO_STEP_ROW)
     return dev
 
 
 def select_child(ctx: Context, name: str) -> None:
     """Makes [name] the child Okiddo's pages are about, by opening their page from Home.
 
-    The Menu's Apps, Rules, Inbox and Map then open for that child (there is no
+    The Menu's Apps, Rules, Inbox and History then open for that child (there is no
     "Switch child" button any more). Ends on the child's own page.
     """
     open_child_page(ctx, name)

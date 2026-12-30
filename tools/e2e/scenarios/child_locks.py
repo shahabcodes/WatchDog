@@ -1,14 +1,14 @@
 """Restrictions the child adds on Shield, which only the parent can remove.
 
 Child: S/feature/rules/AddRestrictionScreen.kt, AddRestrictionParts.kt; texts from
-core/model/.../ChildLock.kt describe(). Parent: W/feature/childlocks/ChildLocksScreen.kt,
+core/model/.../ChildLock.kt describe(). Parent: W/feature/childlocks/ChildLocksScreen.kt ("Emma's own rules"),
 reached from the Rules page's row "N restriction(s) added in Okiddo Kids" (W/feature/overview/OverviewText.kt).
 """
 from __future__ import annotations
 
 from typing import Any
 
-from harness.apps import expect_blocked, expect_opens, open_add_restriction, parent_tab, select_child, target_app
+from harness.apps import expect_blocked, expect_opens, open_add_restriction, parent_tab, scroll_clear, select_child, target_app
 from harness.device import Device
 from harness.runner import Context, test
 from harness.seed import delete_new_docs, new_docs
@@ -37,8 +37,9 @@ def _open_added_on_phone(ctx: Context) -> Device:
     select_child(ctx, ctx.cfg.child_name)
     dev = parent_tab(ctx, "Rules")
     dev.wait_for(Sel(desc=f"{ctx.cfg.child_name}'s rules"))
-    dev.tap(dev.scroll_to(Sel(text_regex=r"restrictions? added in Okiddo Kids$"), max_swipes=10))
-    dev.wait_for(Sel(text="Added on the phone"))
+    dev.tap(scroll_clear(dev, Sel(text_regex=r"restrictions? added in Okiddo Kids$"), max_swipes=10))
+    # The page is titled with the child's name now ("Emma's own rules"; it was "Added on the phone").
+    dev.wait_for(Sel(text_regex=r"'s own rules$"))
     return dev
 
 
@@ -168,7 +169,7 @@ def child_focus(ctx: Context) -> None:
     """Child adds a School focus time -> QUIET_TIME doc -> listed for the parent -> removed."""
     before = delete_new_docs(ctx, ctx.paths.child_locks)
     dev = open_add_restriction(ctx)
-    dev.tap(Sel(text="Add a focus time"))
+    dev.tap(dev.scroll_to(Sel(text="Add a focus time")))  # under "Focus times", below the app rows
     dev.tap(Sel(text="School"))
     dev.tap(dev.scroll_to(Sel(text="Continue")))
     dev.wait_for(Sel(text="School?"))
@@ -179,7 +180,7 @@ def child_focus(ctx: Context) -> None:
 @test("child_adds_set_hours_parent_removes")
 def child_set_hours(ctx: Context) -> None:
     """Child blocks an app at set hours -> sealed APP_HOURS doc -> Watch Dog lists it under
-    "Added on the phone" (set hours are not a switch on the app's rule) -> parent removes it."""
+    the child's own rules (set hours are not a switch on the app's rule) -> parent removes it."""
     pkg, label = target_app(ctx)
     before = delete_new_docs(ctx, ctx.paths.child_locks)
     dev = open_add_restriction(ctx)

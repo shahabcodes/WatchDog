@@ -1,11 +1,12 @@
 """Location: publishing, the parent's map, places (geofences), Ring and refresh.
 
 Child: S/location/GeofenceSyncService.kt, RingActivity.kt. Parent: W/feature/geofence/*,
-W/feature/overview/QuickActions.kt + OverviewItems.kt (Ring sheet).
+W/feature/overview/ChildCover.kt (the "Ring" tile) + W/feature/home/HomeSheets.kt (Ring sheet).
 Places are seeded in Firestore; positions are set with ``adb emu geo fix``.
 """
 from __future__ import annotations
 
+import re
 import time
 
 from harness.apps import open_bell, open_child_page, parent_tab, select_child
@@ -51,7 +52,7 @@ def published(ctx: Context) -> None:
     fix = _wait_for_new_fix(ctx, before)
     ctx.note(f"fix timestamp {fix} ({(now_ms() - fix) / 1000:.1f}s old)")
     select_child(ctx, ctx.cfg.child_name)
-    dev = parent_tab(ctx, "Map")
+    dev = parent_tab(ctx, "History")
     dev.wait_for(Sel(text_regex=r"^Updated "), timeout=30)  # W/feature/geofence/MapText.kt:33-42
 
 
@@ -66,15 +67,20 @@ def locate(ctx: Context) -> None:
     fix_before = _fix_time(ctx)
     geo_fix(ctx, *AWAY)
     dev = open_child_page(ctx, ctx.cfg.child_name)
-    # TODO(redesign): the "Refresh" button no longer exists. The child's page refreshes when it is
-    # pulled down (PullToRefreshBox in OverviewScreen.kt), so the step pulls the page down instead.
-    # Not yet run on a phone: check that this swipe is long enough to count as a pull.
+    # The "Refresh" button no longer exists: the child's page refreshes when it is pulled down
+    # (PullToRefreshBox in OverviewScreen.kt; "Locate now" at the foot of the page does the same).
+    # Checked on a phone: this swipe counts as a pull, and commands/location is written.
     dev.swipe(up=False)
     wait_until(lambda: int((ctx.fs.get(ctx.paths.locate_command) or {}).get("nonce", 0)) > nonce_before,
                ctx.t(20), 1.0, "the refresh to write commands/location")
-    wait_until(lambda: _fix_time(ctx) > fix_before, ctx.t(60), 1.0, "a new live/location fix")
-    # TODO(redesign): the "Locate" button no longer exists. The "Places" tile on the child's page
-    # (ChildCover.kt) is what opens the Map now.
+    # When this times out though the command was written, read live/locationStatus: a request that
+    # comes a few seconds after the phone's own once-a-minute rough fix is answered with that fix
+    # (about 90 m on the emulator), and S/location/LocationPublisher.kt drops it ("rejected_low_accuracy").
+    wait_until(lambda: _fix_time(ctx) > fix_before, ctx.t(60), 1.0,
+               lambda: "a new live/location fix; live/locationStatus says "
+                       f"{(ctx.fs.get(ctx.paths.doc + '/live/locationStatus') or {}).get('lastOutcome')!r}")
+    # The "Locate" button no longer exists: the "Places" tile on the child's page (ChildCover.kt)
+    # is what opens the Map now.
     dev.tap(dev.scroll_to(Sel(text="Places")))
     dev.wait_any([Sel(text="Live"), Sel(text_regex=r"^Updated ")], timeout=20)
 
@@ -85,16 +91,20 @@ def ring(ctx: Context) -> None:
     ctx.cleanup("stop ring", lambda: ctx.fs.patch(ctx.paths.ring, {"active": False}))
     dev = open_child_page(ctx, ctx.cfg.child_name)
     dev.tap(Sel(text="Ring"))
-    dev.wait_for(Sel(text="Ring device"))
-    dev.tap(Sel(text_contains="Message"))
+    # W/feature/home/HomeSheets.kt RingSheet: "Ring a phone" ("Ring a device" with a tablet or several),
+    # ready messages, a field "Or write your own", and one button that says whose phone rings.
+    dev.wait_for(Sel(text_regex=r"^Ring a (phone|device)$"))
+    dev.tap(Sel(text="Or write your own"))
     dev.type_text("E2E ring test")
-    dev.tap(Sel(text="Ring now"))
+    dev.wait_for(Sel(text="E2E ring test"))
+    # The button names the child ("Ring Emma's phone"); the sheet's title is "Ring a phone".
+    dev.tap(Sel(text_regex=rf"^Ring {re.escape(ctx.cfg.child_name)}\b"))
     data = wait_until(lambda: (d := ctx.fs.get(ctx.paths.ring) or {}).get("active") is True and d,
                       ctx.t(20), 1.0, "live/ring active")
     assert data.get("message") == "E2E ring test", f"ring message not sent: {data}"
     child = ctx.child
     child.wait_for(Sel(text="Your family is ringing you"), timeout=40)
-    child.wait_for(Sel(text="E2E ring test"))
+    child.wait_for(Sel(text='"E2E ring test"'))  # S/location/RingActivity.kt: the message is shown in quotes
     child.tap(Sel(text="I'm okay, stop ringing"))
     child.wait_for(Sel(text="They know you're okay"))
     wait_until(lambda: (ctx.fs.get(ctx.paths.ring) or {}).get("active") is False, ctx.t(20), 1.0, "live/ring cleared")

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
@@ -55,7 +56,14 @@ internal class LocationSampler(
             return
         }
         runCatching {
-            fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+            // Ask for a new fix, never the rough one the phone already holds: that one is
+            // dropped as too inaccurate and the parent would see nothing.
+            val request = CurrentLocationRequest.Builder()
+                .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
+                .setMaxUpdateAgeMillis(0)
+                .setDurationMillis(FRESH_FIX_WAIT_MS)
+                .build()
+            fusedClient.getCurrentLocation(request, null)
                 .addOnSuccessListener { loc ->
                     if (loc == null) Diag.warn("location", "fresh fix: none available") else publisher.publish(childId, loc)
                 }
@@ -148,6 +156,9 @@ internal class LocationSampler(
         private const val DENSE_INTERVAL_MS = 8_000L
         private const val DENSE_FASTEST_MS = 4_000L
         const val STILL_TIMEOUT_MS = 2 * 60_000L // drop to light after this with no movement
+
+        // How long a parent's refresh waits for a new fix before giving up.
+        private const val FRESH_FIX_WAIT_MS = 30_000L
 
         /** Whether dense sampling fits [mode] at [now], with the last movement at [lastMovementMillis]. */
         fun desiredDense(mode: TrackingMode, now: Long, lastMovementMillis: Long): Boolean = when (mode) {

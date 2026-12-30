@@ -5,19 +5,19 @@ W/feature/security/ChangePasswordScreen.kt:54-61.
 """
 from __future__ import annotations
 
-from harness.apps import open_parent_settings
+from harness.apps import TWO_STEP_ROW, open_parent_settings
 from harness.runner import Context, test
 from harness.uitree import Sel
 
 
 @test("parent_two_factor_screen", needs=("parent",))
 def two_factor(ctx: Context) -> None:
-    """Settings -> Two-factor authentication opens on its first step."""
+    """Settings -> Two-step sign-in opens on its first step."""
     dev = open_parent_settings(ctx)
-    dev.tap(Sel(text="Two-factor authentication"))
+    dev.tap(TWO_STEP_ROW)
     dev.wait_any([
-        Sel(text="Turn on"),
-        Sel(text="Turn off two-factor authentication"),
+        Sel(text="Turn it on"),  # W/feature/security/MfaScreen.kt: "Add a second key" / "Two-step sign-in is on"
+        Sel(text="Turn it off"),
         Sel(text="Verify your email first"),
         Sel(text="Confirm your password"),
     ], timeout=20)
@@ -33,7 +33,7 @@ def change_password(ctx: Context) -> None:
     dev.wait_for(Sel(text="Current password"))
     dev.wait_for(Sel(text="New password again"))  # W/feature/security/ChangePasswordScreen.kt
     dev.tap(Sel(desc="Back"))
-    dev.wait_for(Sel(text="Two-factor authentication"))
+    dev.wait_for(TWO_STEP_ROW)
 
 
 @test("parent_delete_account_screen", needs=("parent",))

@@ -312,3 +312,23 @@ Not built:
 - Small: "Supervised by" on Me stays on "Checking…" when the call fails with nothing cached; both apps say "Good evening" between 12 and 1 AM; the remove row on a child's own rules page is cramped.
 
 Server changes written and tested locally, not deployed: the two `firebase/firestore.rules` changes (a parent's approved stay-up of at most 60 minutes; a parent setting a child's character, colour and date of birth). Until they are deployed, "Open the apps for one more hour" and a parent's choice of picture or birth date fail on the live server.
+
+### Round three, phase 2: phone tests afterwards
+
+The phone tests (`tools/e2e`) were brought up to date with the new words and pages. They found four faults, all fixed:
+
+- The screenshot viewer's Save, Share and Delete were drawn below the bottom of its window.
+- The Inbox could open with a new ask's face and sentence above the top of the list, only its buttons showing.
+- A parent's pull to refresh a child's location could be answered with the phone's old rough position, which Okiddo Kids then dropped, so nothing new showed. It now waits up to 30 seconds for a new position.
+- "Supervised by" on Me could stay on "Checking..." when the check failed; it now says it couldn't check.
+
+Last full run on the test phones: 53 passed, 2 failed, 13 skipped (skipped ones need a second phone, push messages, a subscription or a supplied picture).
+
+Still failing, and why:
+
+- `ui_audit_parent`, `ui_audit_child`: every finding is text under the fade behind the Menu button, or a chip cut off at the edge of a scrolling row, not faint text in the open. The audit cannot tell these apart yet.
+
+Worth knowing:
+
+- `settings_lock_app_info`, `settings_lock_usage_access` and `widget_data_has_pending_ask` pass on a freshly started emulator and missed their time limits on one that had been up for a day. The limits were not loosened. A run on a real phone would settle it.
+- At large text, Home's "Close apps" and "See screen" labels run into each other, and a child's page shortens them to "Close" and "See".

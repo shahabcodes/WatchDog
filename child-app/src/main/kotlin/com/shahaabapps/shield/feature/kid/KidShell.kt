@@ -6,6 +6,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -16,13 +18,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.components.OkToastHost
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -130,6 +135,8 @@ private fun KidPages(child: ChildAccount, viewModel: ProtectedViewModel) {
         }
         // A parent just gave time: say so once, over whatever page is open.
         GiftHost(child, state.apps)
+        // Short notes ("Sent to your parents"), above the Menu button.
+        OkToastHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = NOTE_ABOVE_MENU))
     }
 }
 
@@ -248,3 +255,6 @@ private fun GiftHost(child: ChildAccount, apps: List<KidApp>) {
     val app = apps.firstOrNull { it.packageName == gift.appPackage && gift.appPackage.isNotBlank() }
     KidGift(gift, look, app, onDone = askVm::grantShown)
 }
+
+/** How far above the bottom of the screen a short note sits, clear of the Menu button. */
+private val NOTE_ABOVE_MENU = 92.dp

@@ -2,13 +2,16 @@ package com.shahaabapps.shield.feature.ask
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shahaabapps.core.common.AppResult
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
@@ -76,11 +79,20 @@ class AskViewModel @Inject constructor(
 
     fun grantShown() { _granted.value = null }
 
+    private val _said = MutableSharedFlow<AskSaid>(extraBufferCapacity = 1)
+
+    /** What became of an ask just sent or cancelled, for a short note on the page. */
+    val said: SharedFlow<AskSaid> = _said
+
+    private fun say(sent: AppResult<Unit>, good: AskSaid) {
+        _said.tryEmit(if (sent is AppResult.Success) good else AskSaid.FAILED)
+    }
+
     /** Ask to stay up [minutes] longer tonight: the same ask the closed-app screen sends at Bedtime. */
     fun askStayUp(minutes: Int) {
         val id = childId ?: return
         viewModelScope.launch {
-            requestRepository.create(id, TimeRequest(kind = RequestKind.EXTEND_BEDTIME, minutes = minutes))
+            say(requestRepository.create(id, TimeRequest(kind = RequestKind.EXTEND_BEDTIME, minutes = minutes)), AskSaid.SENT)
         }
     }
 
@@ -88,18 +100,19 @@ class AskViewModel @Inject constructor(
     fun askMoreTime(minutes: Int, appPackage: String = "", appLabel: String = "") {
         val id = childId ?: return
         viewModelScope.launch {
-            requestRepository.create(
-                id,
-                TimeRequest(kind = RequestKind.MORE_TIME, appPackage = appPackage, appLabel = appLabel, minutes = minutes),
-            )
+            val ask = TimeRequest(kind = RequestKind.MORE_TIME, appPackage = appPackage, appLabel = appLabel, minutes = minutes)
+            say(requestRepository.create(id, ask), AskSaid.SENT)
         }
     }
 
     fun cancel(requestId: String) {
         val id = childId ?: return
-        viewModelScope.launch { requestRepository.cancel(id, requestId) }
+        viewModelScope.launch { say(requestRepository.cancel(id, requestId), AskSaid.CANCELLED) }
     }
 }
+
+/** How sending or cancelling an ask went. */
+enum class AskSaid { SENT, CANCELLED, FAILED }
 
 /** Longer than the first read of the asks ever takes: after it, a first list is news. */
 private const val FIRST_LOAD_MS = 10_000L

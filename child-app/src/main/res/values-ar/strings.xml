@@ -594,4 +594,6 @@
     <string name="kc4_open_x_full_screen">فتح %1$s بملء الشاشة</string>
     <string name="kc5_ask_to_open_it_now">طلب فتحه الآن</string>
     <string name="kc5_couldnt_check_right_now">تعذّر التحقق الآن. اتصل بالإنترنت وافتح هذه الصفحة مرة أخرى.</string>
+    <string name="ky_ask_cancelled">أُلغي الطلب</string>
+    <string name="ky_that_didnt_go_through">لم يتم ذلك. حاول مرة أخرى.</string>
 </resources>

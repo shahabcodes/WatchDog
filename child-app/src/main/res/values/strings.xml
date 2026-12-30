@@ -597,4 +597,6 @@
     <string name="kc4_open_x_full_screen">Open %1$s full screen</string>
     <string name="kc5_ask_to_open_it_now">Ask to open it now</string>
     <string name="kc5_couldnt_check_right_now">Couldn\'t check right now. Connect to the internet and open this page again.</string>
+    <string name="ky_ask_cancelled">Ask cancelled</string>
+    <string name="ky_that_didnt_go_through">That didn\'t go through. Try again.</string>
 </resources>

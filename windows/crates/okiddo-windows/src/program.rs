@@ -1,12 +1,16 @@
 //! A running program: what it is called and how it is closed.
 
 use std::path::{Path, PathBuf};
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, WPARAM};
+use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, HWND, LPARAM, WPARAM};
 use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
+use windows::Win32::System::ProcessStatus::{
+    GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
+};
 use windows::Win32::System::SystemInformation::{GetSystemWindowsDirectoryW, GetTickCount64};
 use windows::Win32::System::Threading::{
-    OpenProcess, PROCESS_ACCESS_RIGHTS, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
-    QueryFullProcessImageNameW, TerminateProcess,
+    BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcess, GetProcessTimes, OpenProcess, PROCESS_ACCESS_RIGHTS,
+    PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE, QueryFullProcessImageNameW,
+    SetPriorityClass, TerminateProcess,
 };
 use windows::Win32::System::WindowsProgramming::QueryUnbiasedInterruptTime;
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -179,6 +183,35 @@ pub fn app_id(path: &Path) -> String {
     };
     let name: String = stem(path).chars().map(safe).take(LONGEST_NAME).collect();
     format!("win.{name}")
+}
+
+/// What a program has cost the PC so far.
+pub struct Cost {
+    pub cpu: std::time::Duration,
+    /// Bytes of memory in use now, and those no other program shares.
+    pub working: f64,
+    pub private: f64,
+}
+
+pub fn cost(pid: u32) -> Option<Cost> {
+    let process = Process::open(pid, PROCESS_QUERY_LIMITED_INFORMATION)?;
+    let mut memory = PROCESS_MEMORY_COUNTERS_EX::default();
+    let size = size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32;
+    unsafe { GetProcessMemoryInfo(process.0, (&raw mut memory).cast::<PROCESS_MEMORY_COUNTERS>(), size) }.ok()?;
+    let mut t = [FILETIME::default(); 4];
+    let [made, gone, kernel, user] = &mut t;
+    unsafe { GetProcessTimes(process.0, made, gone, kernel, user) }.ok()?;
+    let ticks = |f: &FILETIME| (u64::from(f.dwHighDateTime) << 32) | u64::from(f.dwLowDateTime);
+    Some(Cost {
+        cpu: std::time::Duration::from_nanos((ticks(&t[2]) + ticks(&t[3])) * 100),
+        working: memory.WorkingSetSize as f64,
+        private: memory.PrivateUsage as f64,
+    })
+}
+
+/// Lets games and everything else go first.
+pub fn be_quiet() {
+    let _ = unsafe { SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS) };
 }
 
 /// Milliseconds the PC has been awake since it started. Sleep and the clock don't change it.

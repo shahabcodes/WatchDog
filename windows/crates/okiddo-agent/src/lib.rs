@@ -4,6 +4,8 @@
 pub mod agent;
 pub mod brain;
 pub mod clock;
+pub mod desktop;
 pub mod keys;
 pub mod sealed;
+pub mod start;
 pub mod uploads;

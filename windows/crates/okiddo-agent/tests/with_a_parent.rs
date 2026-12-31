@@ -171,6 +171,114 @@ fn game() -> Seen {
     }
 }
 
+/// The real program beside real windows: what it costs, and that it closes one. Build it first with
+/// `cargo build --release -p okiddo-agent` and the sample window with
+/// `cargo build -p okiddo-windows --example sample_app`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "needs the local test server and a desktop; takes a minute"]
+async fn the_real_program_is_light_and_closes_a_real_window() {
+    let folder = std::env::temp_dir().join(format!("okiddo-test-{}", Store::new_id().unwrap()));
+    let child = okiddo_agent::start::sign_in(&Config::local(), &folder).await.unwrap();
+    let store = child.store.clone();
+    let p = parent().await;
+    let code = child.functions.start_pairing().await.unwrap().code;
+    p.functions.call("linkChild", json!({"code": code})).await.unwrap();
+    child.functions.answer_parent(&p.uid, true).await.unwrap();
+    let me = format!("children/{}", child.uid);
+
+    let target = std::env::current_exe()
+        .unwrap()
+        .ancestors()
+        .find(|f| f.ends_with("target"))
+        .unwrap()
+        .to_path_buf();
+    let mut okiddo = std::process::Command::new(target.join("release/okiddo-agent.exe"))
+        .arg(&folder)
+        .spawn()
+        .unwrap();
+    until("the program checked in", || async {
+        store
+            .get(&me)
+            .await
+            .ok()
+            .flatten()
+            .filter(|d| d.fields["device"]["online"] == true)
+    })
+    .await;
+    let rule = json!({"packageName": "win.sample_app", "blocked": true, "updatedAtMillis": now()});
+    let sealed = p
+        .store
+        .put(&format!("{me}/appRules/plain"), &object(rule), Put::Replace)
+        .await;
+    assert!(sealed.is_err(), "the server took a rule that was not sealed");
+    let wrap = p
+        .store
+        .get(&format!("{me}/e2eeKeys/{}/devices/phone1", p.uid))
+        .await
+        .unwrap()
+        .unwrap();
+    let child_key = p
+        .store
+        .get(&format!("publicKeys/{}", child.uid))
+        .await
+        .unwrap()
+        .unwrap();
+    let bytes = |d: &Doc, f: &str| unb64(d.fields[f].as_str().unwrap()).unwrap();
+    let ring = p
+        .identity
+        .unwrap_from(&bytes(&child_key, "e2ePublicKey"), &bytes(&wrap, "wrapped"))
+        .unwrap();
+    let ring = Ring::decode(&ring).unwrap();
+    let id = rule_doc_id("win.sample_app");
+    let rule = json!({"p": "win.sample_app", "l": "Sample", "b": true, "dl": -1}).to_string();
+    let e = seal_text(ring.newest(), &child.uid, &format!("appRules/{id}"), true, &rule).unwrap();
+    p.store
+        .put(
+            &format!("{me}/appRules/{id}"),
+            &sealed_doc(e, "updatedAtMillis", now()),
+            Put::Replace,
+        )
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+
+    let before = okiddo_windows::program::cost(okiddo.id()).unwrap();
+    let start = Instant::now();
+    for _ in 0..3 {
+        let opened = Instant::now();
+        let mut sample = std::process::Command::new(target.join("debug/examples/sample_app.exe"))
+            .spawn()
+            .unwrap();
+        let mut waited = 0;
+        while sample.try_wait().unwrap().is_none() && waited < 500 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            waited += 1;
+        }
+        let closed = sample.try_wait().unwrap().is_some();
+        let _ = sample.kill();
+        println!(
+            "a blocked app was gone {:?} after it was started: {closed}",
+            opened.elapsed()
+        );
+        assert!(closed);
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    tokio::time::sleep(Duration::from_secs(45).saturating_sub(start.elapsed())).await;
+    let after = okiddo_windows::program::cost(okiddo.id()).unwrap();
+    let cpu = (after.cpu - before.cpu).as_secs_f64() / start.elapsed().as_secs_f64() * 100.0;
+    let cores = std::thread::available_parallelism().unwrap().get() as f64;
+    println!("processor: {:.3}% of one core, {:.4}% of this PC", cpu, cpu / cores);
+    println!(
+        "memory: {:.1} MB in use, {:.1} MB its own",
+        after.working / 1e6,
+        after.private / 1e6
+    );
+    okiddo.kill().unwrap();
+    okiddo.wait().unwrap();
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert!(cpu / cores < 0.5 && after.working < 50e6);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "needs the local test server"]
 async fn a_parents_sealed_rule_closes_the_app_and_holds_offline() {

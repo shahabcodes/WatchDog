@@ -80,6 +80,7 @@ import com.shahaabapps.watchdog.feature.security.MfaScreen
 import com.shahaabapps.watchdog.feature.settings.SettingsScreen
 import com.shahaabapps.watchdog.feature.usage.UsageScreen
 import com.shahaabapps.watchdog.feature.watch.WatchShotsScreen
+import com.shahaabapps.watchdog.util.Presence
 import androidx.navigation.compose.composable as plainComposable
 
 /** The children as the shell shows them: every kid, the one picked, and the phone on screen. */
@@ -156,6 +157,7 @@ internal fun homeKids(children: List<ChildAccount>, selection: KidSelection): Li
             phoneId = shown.childId,
             phones = devices.map { HomePhone(it.id, it.label, it.kind) },
             permissions = kid.phones.mapNotNull { p -> p.device.permissions?.let { p.childId to it } }.toMap(),
+            presence = Presence.of(kid.phones.mapNotNull { p -> Presence.of(p.device.lastSeenMillis, p.device.permissions) }),
         )
     }
 }

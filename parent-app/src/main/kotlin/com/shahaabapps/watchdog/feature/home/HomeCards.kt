@@ -52,6 +52,8 @@ import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.deviceIcon
+import com.shahaabapps.watchdog.util.PresenceLine
+import com.shahaabapps.watchdog.util.presenceText
 
 /** What one child's card says. */
 internal data class ChildCardText(
@@ -71,9 +73,14 @@ internal data class ChildCardText(
     val deviceKinds: List<DeviceKind?> = emptyList(),
     /** Which of [deviceKinds] [third] is the time of, drawn before it; -1 when it is no one device's. */
     val least: Int = -1,
+    /** "Online, last used 12 min ago"; empty until a device has been heard from. */
+    val presence: String = "",
+    /** The same in fewer words, for a slim or small card. */
+    val presenceShort: String = "",
+    val online: Boolean = false,
 )
 
-internal fun childCardText(kid: HomeKid, live: HomeLive?): ChildCardText {
+internal fun childCardText(kid: HomeKid, live: HomeLive?, now: Long = System.currentTimeMillis()): ChildCardText {
     val where = Whereabouts(kid.name, known = live?.location != null, place = live?.place, home = live?.home == true, near = live?.near)
     // With several devices the card's one number is the device with the least left.
     val devices = live?.devices.orEmpty()
@@ -95,6 +102,9 @@ internal fun childCardText(kid: HomeKid, live: HomeLive?): ChildCardText {
         deviceTimes = if (live?.focus == null) deviceTimes(devices) else emptyList(),
         deviceKinds = if (devices.size > 1) devices.map { kid.permissions[it.phoneId]?.deviceKind } else emptyList(),
         least = if (live?.focus == null && least != null) devices.indexOf(least) else -1,
+        presence = kid.presence?.let { presenceText(it, now) }.orEmpty(),
+        presenceShort = kid.presence?.let { presenceText(it, now, short = true) }.orEmpty(),
+        online = kid.presence?.online(now) == true,
     )
 }
 
@@ -137,7 +147,7 @@ private fun Modifier.childCard(card: ChildCardText, small: Boolean, onOpen: (Str
     } else {
         str(R.string.pa_x_left, card.deviceTimes.reduce { all, next -> str(R.string.pa_x_and_x, all, next) })
     }
-    val spoken = listOf(card.name, card.second, times, if (card.asking) str(
+    val spoken = listOf(card.name, card.second, times, card.presence, if (card.asking) str(
         R.string.p_asking_for_something,
     ) else "").filter { it.isNotBlank() }
     return this
@@ -167,6 +177,7 @@ private fun WideCard(card: ChildCardText, onOpen: (String) -> Unit, modifier: Mo
                 val second = OkType.body.copy(fontSize = 16.5.sp, fontWeight = OkWeight.Mid)
                 Second(card, second, TextAlign.Start, Modifier.padding(top = 3.dp, bottom = 5.dp))
                 Times(card, OkType.cardNumber.copy(fontSize = 23.sp, lineHeight = 27.sp), TextAlign.Start, WIDE_TIMES)
+                Seen(card, short = false, size = 14f, Modifier.padding(top = 5.dp))
             }
         }
         if (photo) {
@@ -222,6 +233,7 @@ private fun TallCard(
                 } else {
                     Times(card, OkType.cardNumber, TextAlign.Center, TALL_TIMES)
                 }
+                Seen(card, short = true, size = if (slim) 12.5f else 13.5f, Modifier.padding(top = 3.dp))
             }
         }
         Box(Modifier.align(Alignment.TopCenter)) { ChildFigure(card.key, figure, dim = card.asleep) }
@@ -258,6 +270,7 @@ private fun SmallCard(
             val second = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 17.5.sp, fontWeight = OkWeight.Mid)
             Second(card, second, TextAlign.Start, lines = 1)
             if (!wide) Third(card, OkType.cardNumberSmall.copy(lineHeight = 18.5.sp), TextAlign.Start)
+            Seen(card, short = true, size = 12.5f)
         }
         if (wide) Third(card, OkType.cardNumber.copy(fontSize = 19.sp), TextAlign.End, Modifier.padding(end = 10.dp))
     }
@@ -285,6 +298,19 @@ private fun Second(card: ChildCardText, style: TextStyle, align: TextAlign, modi
         textAlign = align,
         maxLines = lines,
         overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+/** Whether the child's phone answers and when it was last used, under everything else on the card. */
+@Composable
+private fun Seen(card: ChildCardText, short: Boolean, size: Float, modifier: Modifier = Modifier) {
+    if (card.presence.isBlank()) return
+    PresenceLine(
+        online = card.online,
+        text = if (short) card.presenceShort else card.presence,
+        style = OkType.small.copy(fontSize = size.sp, lineHeight = (size * DEVICE_TIME_LINE).sp, fontWeight = OkWeight.Mid),
+        color = if (AppTheme.colors.dark) CARD_SECOND_DARK else CARD_SECOND,
         modifier = modifier,
     )
 }

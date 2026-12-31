@@ -415,7 +415,6 @@
     <string name="p_loading_x_s_phone">Loading %1$s\'s phone…</string>
     <string name="p_screenshots">Screenshots</string>
     <string name="p_x_s_apps_are_open_again">%1$s\'s apps are open again</string>
-    <string name="p_offline_seen_x">Offline · seen %1$s</string>
     <string name="p_offline">Offline</string>
     <string name="p_t_1_restriction_added_in_okiddo_kids">1 restriction added in Okiddo Kids</string>
     <string name="p_x_restrictions_added_in_okiddo">%1$s restrictions added in Okiddo Kids</string>
@@ -968,7 +967,6 @@
     <string name="pa_t_1_ask">1 ask</string>
     <string name="pa_x_asks">%1$s asks</string>
     <string name="pa_just_now">just now</string>
-    <string name="pa_online_x">Online · %1$s%%</string>
     <string name="pa_x_and_more">%1$s and more</string>
     <string name="pa_x_battery">%1$s%% battery</string>
     <string name="pa_x_tracking">%1$s tracking</string>
@@ -1955,4 +1953,10 @@
     <string name="sm_see_all_by_day_and_app">See all, by day and app</string>
     <string name="fd_how_they_work_together">How they work together</string>
     <string name="fd_what_they_share_or_separate_them">What the devices share, and how to separate them</string>
+    <string name="pn_online_in_use_now">Online, in use now</string>
+    <string name="pn_in_use_now">In use now</string>
+    <string name="pn_online_last_used_x">Online, last used %1$s</string>
+    <string name="pn_used_x">Used %1$s</string>
+    <string name="pn_offline_last_seen_x">Offline, last seen %1$s</string>
+    <string name="pn_offline_x">Offline, %1$s</string>
 </resources>

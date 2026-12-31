@@ -106,9 +106,13 @@ import com.shahaabapps.watchdog.feature.usage.PageNote
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.util.MapStyle
 import com.shahaabapps.watchdog.util.MovableStreets
+import com.shahaabapps.watchdog.util.Presence
+import com.shahaabapps.watchdog.util.PresenceLine
 import com.shahaabapps.watchdog.util.SNAPSHOT_CROP
 import com.shahaabapps.watchdog.util.StreetCamera
 import com.shahaabapps.watchdog.util.StreetMap
+import com.shahaabapps.watchdog.util.presenceText
+import com.shahaabapps.watchdog.util.rememberPresenceClock
 
 /** What the cover of a child's page says and where it leads. */
 internal class CoverState(
@@ -116,7 +120,7 @@ internal class CoverState(
     val childKey: String,
     /** "At home", "Near Main Street", "Finding…". */
     val place: String,
-    /** "since 4:46 PM", or "Offline · last seen 4:46 PM" when the phone does not answer; empty while loading. */
+    /** "since 4:46 PM"; empty while loading, when that is not known and when the phone does not answer. */
     val status: String,
     /** The other children (key, name), for the switch pill; empty with one child. */
     val others: List<Pair<String, String>>,
@@ -128,6 +132,8 @@ internal class CoverState(
     val here: MapPoint? = null,
     /** Nothing has been read yet: the page does not say there is no place to show. */
     val loading: Boolean = false,
+    /** Whether the phone answers and when it was last used; null until it has been heard from. */
+    val presence: Presence? = null,
 )
 
 /**
@@ -211,8 +217,23 @@ internal fun ChildCover(
                     modifier = Modifier.padding(start = NAME_START, end = NAME_ROOM),
                 )
             }
+            state.presence?.let { CoverPresence(it, ink) }
         }
     }
+}
+
+/** "Online, last used 12 min ago", under where the child is. */
+@Composable
+private fun CoverPresence(presence: Presence, ink: Color) {
+    val now = rememberPresenceClock()
+    PresenceLine(
+        online = presence.online(now),
+        text = presenceText(presence, now),
+        style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
+        color = ink,
+        modifier = Modifier.padding(start = NAME_START, top = 5.dp, end = NAME_ROOM),
+        lines = 2,
+    )
 }
 
 /** The streets under the cover's words, the page's colour over them where the words stand, and the child's pin. */

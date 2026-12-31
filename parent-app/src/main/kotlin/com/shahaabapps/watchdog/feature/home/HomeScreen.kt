@@ -75,6 +75,8 @@ import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.ui.shell.TurningSquare
 import com.shahaabapps.watchdog.util.MapStyleViewModel
+import com.shahaabapps.watchdog.util.Presence
+import com.shahaabapps.watchdog.util.rememberPresenceClock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -90,6 +92,8 @@ data class HomeKid(
     val phones: List<HomePhone>,
     /** What each device last reported about its own protection, by device id. */
     val permissions: Map<String, DevicePermissions> = emptyMap(),
+    /** Whether their devices answer and when one was last used; null until one has been heard from. */
+    val presence: Presence? = null,
 ) {
     val phoneIds: List<String> get() = phones.map { it.id }
     val merged: Boolean get() = phones.size > 1
@@ -147,7 +151,8 @@ fun HomeScreen(
     val see = remember { SeeScreenAsk() }
     val context = LocalContext.current
 
-    val cards = kids.map { childCardText(it, live[it.key]) }
+    val now = rememberPresenceClock()
+    val cards = kids.map { childCardText(it, live[it.key], now) }
     val whereabouts = kids.map { kid ->
         val l = live[kid.key]
         Whereabouts(

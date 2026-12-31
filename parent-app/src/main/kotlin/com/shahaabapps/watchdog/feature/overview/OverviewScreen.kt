@@ -90,6 +90,7 @@ import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.ui.shell.LocalShellNav
 import com.shahaabapps.watchdog.util.MapStyleViewModel
+import com.shahaabapps.watchdog.util.Presence
 import com.shahaabapps.watchdog.util.rememberStreetMap
 import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
@@ -279,6 +280,7 @@ fun OverviewScreen(
                             othersWaiting = otherAsks,
                             here = childLocation?.let { MapPoint(it.latitude, it.longitude) },
                             loading = state.loading,
+                            presence = Presence.of(state.lastSeenMillis, state.permissions),
                         ),
                         streets = streets,
                         style = mapStyle,
@@ -583,15 +585,13 @@ fun OverviewScreen(
 }
 
 /**
- * The cover's last line. A phone that answers says since when the child has been where they are
- * ("since 4:46 PM", [since]; the battery when that is not known); one that does not says so.
+ * Since when the child has been where they are ("since 4:46 PM"), while their phone answers; the
+ * line under it says whether it does.
  */
 private fun coverStatus(state: OverviewUiState, since: Long?): String = when {
     state.loading -> ""
     state.online && since != null -> str(R.string.qk_kid_since_x, timeLabel(since))
-    state.online -> str(R.string.pa_online_x, state.batteryPercent)
-    state.lastSeenMillis > 0 -> str(R.string.p_offline_seen_x, relativeTime(state.lastSeenMillis))
-    else -> str(R.string.p_offline)
+    else -> ""
 }
 
 /**

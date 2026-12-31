@@ -415,7 +415,6 @@
     <string name="p_loading_x_s_phone">جارٍ تحميل هاتف %1$s…</string>
     <string name="p_screenshots">لقطات الشاشة</string>
     <string name="p_x_s_apps_are_open_again">تطبيقات %1$s مفتوحة من جديد</string>
-    <string name="p_offline_seen_x">غير متصل · آخر ظهور %1$s</string>
     <string name="p_offline">غير متصل</string>
     <string name="p_t_1_restriction_added_in_okiddo_kids">أُضيف قيد واحد في Okiddo Kids</string>
     <string name="p_x_restrictions_added_in_okiddo">أُضيفت %1$s قيود في Okiddo Kids</string>
@@ -966,7 +965,6 @@
     <string name="pa_t_1_ask">طلب واحد</string>
     <string name="pa_x_asks" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{طلب واحد} two{طلبان} few{{10} طلبات} many{{10} طلباً} other{{10} طلباً}}</string>
     <string name="pa_just_now">الآن</string>
-    <string name="pa_online_x">متصل · %1$s%%</string>
     <string name="pa_x_and_more">%1$s وغيرها</string>
     <string name="pa_x_battery">البطارية %1$s%%</string>
     <string name="pa_x_tracking">التتبع: %1$s</string>
@@ -1953,4 +1951,10 @@
     <string name="sm_see_all_by_day_and_app">كلها حسب اليوم والتطبيق</string>
     <string name="fd_how_they_work_together">كيف تعمل معاً</string>
     <string name="fd_what_they_share_or_separate_them">ما تشترك فيه الأجهزة، وكيف تفصلها</string>
+    <string name="pn_online_in_use_now">متصل، قيد الاستخدام الآن</string>
+    <string name="pn_in_use_now">قيد الاستخدام الآن</string>
+    <string name="pn_online_last_used_x">متصل، آخر استخدام %1$s</string>
+    <string name="pn_used_x">استُخدم %1$s</string>
+    <string name="pn_offline_last_seen_x">غير متصل، آخر ظهور %1$s</string>
+    <string name="pn_offline_x">غير متصل، %1$s</string>
 </resources>

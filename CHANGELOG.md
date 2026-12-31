@@ -7,6 +7,7 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Home and a child's page say whether the child's phone is online and when it was last used, or when it was last seen. "Last used" needs this version of Okiddo Kids on the child's phone; until then the line only says "Online" or "Offline". Okiddo Kids tells the child that a parent can see it.
 - Neither app uses the phone's advertising ID any more; the analytics library had added it. There are no adverts in either app.
 - The map on Home can be moved and zoomed; a round button brings the children back. A child's page has the map at its top, behind the name, the place and since when.
 - "Every screenshot" is a row on a child's page, under Places, Bedtime and This week.

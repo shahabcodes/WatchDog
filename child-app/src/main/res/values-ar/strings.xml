@@ -220,7 +220,7 @@
     <string name="kc_a_parent_lower">أحد الوالدين</string>
     <string name="kc_this_phone_is_supervised">هذا الهاتف تحت الإشراف</string>
     <string name="kc_a_parent_can_see_location_and_app_use">يمكن لأحد الوالدين رؤية موقعه واستخدام التطبيقات</string>
-    <string name="kc_supervised_detail">يمكن لأحد الوالدين رؤية موقع هذا الهاتف والتطبيقات المستخدمة ومدة استخدامها، ويمكنه إغلاق التطبيقات ووضع حدود وطلب صورة للشاشة. افتح Okiddo Kids لترى قواعدك.</string>
+    <string name="kc_supervised_detail">يمكن لأحد الوالدين رؤية موقع هذا الهاتف والتطبيقات المستخدمة ومدة استخدامها وآخر مرة استُخدم فيها الهاتف، ويمكنه إغلاق التطبيقات ووضع حدود وطلب صورة للشاشة. افتح Okiddo Kids لترى قواعدك.</string>
     <string name="kc_dismiss">إيقاف</string>
     <string name="kc_couldnt_load_profile">تعذّر تحميل ملفك الشخصي. حاول مرة أخرى.</string>
     <string name="kw_thats_all_your_x_for_today">انتهى وقت %1$s لهذا اليوم</string>

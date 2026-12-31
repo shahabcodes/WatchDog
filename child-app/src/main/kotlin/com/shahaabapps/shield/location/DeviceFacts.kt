@@ -8,16 +8,17 @@ import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.model.DevicePermissions
 
 /**
- * Two facts about this device that the parent is shown and nothing else uses:
- * whether Android will start Okiddo Kids after a restart, and whether it is a
- * phone or a tablet. Read only; nothing here changes a setting or a restriction.
+ * Three facts about this device that the parent is shown and nothing else uses:
+ * whether Android will start Okiddo Kids after a restart, whether it is a
+ * phone or a tablet, and when it was last in use. Read only; nothing here changes a setting or a restriction.
  */
 object DeviceFacts {
 
-    /** [permissions] with the two facts filled in, for the report to the parent. */
+    /** [permissions] with the facts filled in, for the report to the parent. */
     fun fill(context: Context, permissions: DevicePermissions): DevicePermissions = permissions.copy(
         startsOnBoot = startsOnBoot(context),
         deviceKind = deviceKind(context),
+        lastUsedMillis = LastUsed.read(context),
     )
 
     /**

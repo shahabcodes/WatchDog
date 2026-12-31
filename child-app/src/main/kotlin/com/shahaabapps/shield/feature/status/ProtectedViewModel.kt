@@ -36,7 +36,8 @@ class ProtectedViewModel @Inject constructor(
         val childId = authRepository.currentUserIdOrNull() ?: return
         viewModelScope.launch {
             runCatching { childRepository.heartbeat(childId, Build.MODEL) }
-            runCatching { childRepository.updatePermissions(childId, DeviceFacts.fill(context, ChildPermissions.snapshot(context))) }
+            val perms = ChildPermissions.snapshot(context)
+            runCatching { childRepository.updatePermissions(childId, withContext(Dispatchers.IO) { DeviceFacts.fill(context, perms) }) }
 
             val apps = withContext(Dispatchers.IO) { installedAppsProvider.launchableApps() }
             appRulesRepository.reportInstalledApps(childId, apps)

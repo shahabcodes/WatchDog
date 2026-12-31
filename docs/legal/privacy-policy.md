@@ -37,7 +37,7 @@ used to monitor another adult, even with that person's agreement.
 - **Apps:** which apps are installed, which are used and for how long, and attempts to open closed apps.
 - **Pictures of the screen:** only when a parent asks for one, or for apps where a parent has turned screenshots on.
 - **Requests and messages:** what the child asks for (such as more time in an app) and the ready-made messages they send home.
-- **Phone status:** battery level and temperature, model, Android version, time zone, app version, and whether the permissions {kids} needs are on.
+- **Phone status:** when the phone was last used, battery level and temperature, model, Android version, time zone, app version, and whether the permissions {kids} needs are on.
 
 ### Accessibility service
 

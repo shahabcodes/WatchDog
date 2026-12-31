@@ -223,7 +223,7 @@
     <string name="kc_a_parent_lower">a parent</string>
     <string name="kc_this_phone_is_supervised">This phone is supervised</string>
     <string name="kc_a_parent_can_see_location_and_app_use">A parent can see its location and app use</string>
-    <string name="kc_supervised_detail">A parent can see this phone\'s location, which apps are used and for how long, and can block apps, set limits and ask for a picture of the screen. Open Okiddo Kids to see your rules.</string>
+    <string name="kc_supervised_detail">A parent can see this phone\'s location, which apps are used and for how long, and when the phone was last used, and can block apps, set limits and ask for a picture of the screen. Open Okiddo Kids to see your rules.</string>
     <string name="kc_dismiss">Dismiss</string>
     <string name="kc_couldnt_load_profile">Couldn\'t load your profile. Retry.</string>
     <string name="kw_thats_all_your_x_for_today">That\'s all your %1$s for today</string>

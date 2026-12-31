@@ -60,10 +60,12 @@ internal object Palette {
     val OnGold = Color(0xFF00133F)
 
     // The main button: one blue for the action a screen is for. White text reads
-    // on it at 4.9:1 in light mode; in dark mode it is only used under large bold
-    // button text (3.9:1), small text sits on [AccentFillDark].
-    val MainLight = Color(0xFF2468EE)
-    val MainDark = Color(0xFF3F7DF4)
+    // on it at 4.9:1, in both themes.
+    val Main = Color(0xFF2468EE)
+
+    // What is chosen, on a dark card: edges and rings, and pills under large bold
+    // text (3.9:1); small text sits on [AccentFillDark].
+    val ChosenDark = Color(0xFF3F7DF4)
 
     /** Text and icons in the accent colour on a dark card. */
     val AccentOnDark = Color(0xFF8FB4FF)

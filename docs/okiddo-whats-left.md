@@ -468,3 +468,26 @@ From the audit, not built:
 - Needs a server change: "Leo snoozed the ringing"; a push when a child makes a rule of their own; "Send Leo a reminder" for USB debugging / clock / fake location (new request key); the other parent's "stopped the ring" wording; server texts with old page names.
 - Needs a decision: telling the child when a parent takes a screenshot (today it is silent on purpose).
 - Ordinary, still open: Undo after Give time; card for a newly installed app and for a child's own rule while the app is open; "You are signed out. This phone gets no alerts" on sign-in; Undo for deleting screenshots / a picture; Terms and Privacy links (no pages exist); "No signal for 6 min" on a leg; kids quiet-time names Homework and Reading (model change).
+
+## Ninth pass: the whole prototype recorded (246 clips), the apps matched to it
+
+### Built
+- [x] Every parent area and the kids rules pages gone over against the recordings.
+- [x] History's map no longer runs out of memory after a day in one spot (zoom is capped).
+- [x] Solid buttons keep the same blue in dark; only edges and chosen pills are paler, as in the prototype.
+- [x] Time left counts running extra time, on both phones, by the rule the child's phone blocks by.
+- [x] Undo after giving time from Home; keyboard keys move on and sign in; white clock on blue pages.
+
+### Seen on the test phones
+- [x] Home, child page, Give time, Close apps, See screen, Family with a two-device child, Map, History, Places, Rules, Bedtime for both, Apps, Inbox, Settings, Guide, What's new, Widgets, sign-out and sign-in. Main pages in dark, Home and child page in Arabic.
+- [x] An ask from the child's phone, answered on the parent's, and the time showing on both.
+
+### Decisions left open
+- [ ] Extra time runs by the clock from when it is given: 15 more minutes while 15 are left adds nothing. Adding it on top changes the blocking engine (supervised).
+- [ ] Changing the language goes back to Home instead of staying on Settings.
+- [ ] Playback speed (about 100x, prototype 1200x) and a new place's size (150 m, prototype 120 m).
+- [ ] Terms and Privacy links: only drafts exist.
+- [ ] The edge-swipe Back that follows the finger.
+
+### Not seen on a phone
+- [ ] Two-step code pages (the local sign-in server cannot enrol an authenticator), Quick setup, the new-app card, the closed page's new "opens again" times.

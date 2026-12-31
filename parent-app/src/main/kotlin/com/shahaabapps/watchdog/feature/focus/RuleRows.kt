@@ -230,7 +230,7 @@ internal fun PickRow(title: String, subtitle: String?, selected: Boolean, onClic
                 .clip(CircleShape)
                 .background(if (selected) LED_RING else AppTheme.colors.strongLine),
         ) {
-            if (selected) Box(Modifier.size(7.dp).clip(CircleShape).background(AppTheme.colors.primary))
+            if (selected) Box(Modifier.size(7.dp).clip(CircleShape).background(AppTheme.colors.chosen))
         }
     }
 }
@@ -238,7 +238,7 @@ internal fun PickRow(title: String, subtitle: String?, selected: Boolean, onClic
 /** "Show me how": the soft pill under a control that has a live guide. */
 @Composable
 internal fun ShowHowPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val ink = if (AppTheme.colors.dark) PILL_INK_DARK else AppTheme.colors.primary
+    val ink = if (AppTheme.colors.dark) PILL_INK_DARK else AppTheme.colors.chosen
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),

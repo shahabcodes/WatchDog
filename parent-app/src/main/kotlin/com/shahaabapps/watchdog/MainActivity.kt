@@ -59,6 +59,7 @@ import com.shahaabapps.watchdog.feature.auth.PASSWORD_TICK_MS
 import com.shahaabapps.watchdog.feature.auth.SignInCode
 import com.shahaabapps.watchdog.feature.auth.authSky
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
+import com.shahaabapps.watchdog.feature.guide.NavyStatusBar
 import com.shahaabapps.watchdog.feature.profile.ProfileSetupScreen
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
 import com.shahaabapps.watchdog.ui.LargeTextScope
@@ -345,6 +346,7 @@ private fun signedInAs(state: ParentAppState): String? = when (state) {
 /** Opening: the sky, the white mark a little above the middle and the name under it. A tap on it moves on at once. */
 @Composable
 private fun LoadingScreen(onSkip: () -> Unit) {
+    NavyStatusBar()
     // A tap cuts the opening short.
     BoxWithConstraints(
         Modifier.fillMaxSize().authSky(dark = AppTheme.colors.dark).pointerInput(Unit) { detectTapGestures { onSkip() } },

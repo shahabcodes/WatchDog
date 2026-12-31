@@ -317,7 +317,7 @@ private fun StartTile(label: String, chosen: Boolean, modifier: Modifier = Modif
         modifier = modifier
             .clip(shape)
             .background(if (chosen) AppTheme.colors.selected else AppTheme.colors.soft)
-            .then(if (chosen) Modifier.border(2.dp, AppTheme.colors.primary, shape) else Modifier)
+            .then(if (chosen) Modifier.border(2.dp, AppTheme.colors.chosen, shape) else Modifier)
             .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
             .padding(start = 4.dp, end = 4.dp, top = 11.dp, bottom = 10.dp),
     ) {

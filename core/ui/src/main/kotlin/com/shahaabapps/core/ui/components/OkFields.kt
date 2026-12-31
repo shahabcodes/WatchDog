@@ -61,7 +61,7 @@ fun OkField(
     // The design's field: a firm thin grey line, and a 2 dp blue one while it is typed in.
     val edge = when {
         isError -> BorderStroke(1.5.dp, AppTheme.colors.destructive)
-        focused -> BorderStroke(2.dp, AppTheme.colors.primary)
+        focused -> BorderStroke(2.dp, AppTheme.colors.chosen)
         else -> BorderStroke(1.5.dp, AppTheme.colors.strongLine)
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {

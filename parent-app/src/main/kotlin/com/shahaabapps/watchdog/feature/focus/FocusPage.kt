@@ -396,7 +396,7 @@ private fun QuickBedtimes(start: Int, onPick: (Int) -> Unit) {
                     .weight(1f)
                     .heightIn(min = 56.dp)
                     .clip(shape)
-                    .background(if (on) AppTheme.colors.primary else AppTheme.colors.card)
+                    .background(if (on) AppTheme.colors.chosen else AppTheme.colors.card)
                     .border(1.5.dp, if (on) Color.Transparent else AppTheme.colors.strongLine, shape)
                     .selectable(selected = on, role = Role.RadioButton) { onPick(minute) },
             ) {

@@ -55,6 +55,7 @@ import com.shahaabapps.core.ui.components.RiseEasing
 import com.shahaabapps.core.ui.components.RisingPage
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.theme.AppTheme
+import com.shahaabapps.watchdog.feature.guide.NavyStatusBar
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -109,6 +110,7 @@ internal fun KeysStage(
     above: @Composable BoxScope.() -> Unit,
     sheet: @Composable () -> Unit,
 ) {
+    NavyStatusBar()
     val memory = LocalSkyMemory.current
     val still = rememberReducedMotion()
     val from = remember { memory?.last?.takeUnless { still } }
@@ -174,6 +176,7 @@ internal fun AuthStage(
     sky: @Composable BoxScope.() -> Unit,
     sheet: @Composable ColumnScope.() -> Unit,
 ) {
+    NavyStatusBar()
     val typing = WindowInsets.isImeVisible
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val tall by rememberSky(if (typing) statusBar + SKY_TYPING else skyHeight)

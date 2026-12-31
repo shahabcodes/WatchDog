@@ -17,8 +17,10 @@ data class CupertinoColors(
     val secondaryLabel: Color,
     val separator: Color,
     val accent: Color,
-    /** The main button's fill: the one action a screen is for. */
+    /** The main button's fill: the one action a screen is for. The same blue in both themes. */
     val primary: Color,
+    /** What is chosen or being typed in: a filled pill, an edge, a ring. Paler in dark, so an edge shows on a dark card. */
+    val chosen: Color,
     /** Text and icons on [primary]. */
     val onPrimary: Color,
     val gradient: List<Color>,
@@ -86,7 +88,8 @@ val LocalCupertinoColors = staticCompositionLocalOf {
         secondaryLabel = Palette.SecondaryLabelLight,
         separator = Palette.SeparatorLight,
         accent = AccentPalette.GUARDIAN.accentLight,
-        primary = Palette.MainLight,
+        primary = Palette.Main,
+        chosen = Palette.Main,
         onPrimary = Color.White,
         gradient = AccentPalette.GUARDIAN.gradient,
         destructive = Palette.BlockedLight,

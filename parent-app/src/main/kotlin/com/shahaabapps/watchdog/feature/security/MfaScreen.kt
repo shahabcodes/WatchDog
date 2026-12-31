@@ -353,6 +353,15 @@ private fun PasswordPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () 
                 },
             ),
         )
+        val goOn: () -> Unit = {
+            asked++
+            if (state.password.isEmpty()) {
+                missing = true
+                mood.shake()
+            } else {
+                viewModel.submitReauth()
+            }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.rise()) {
             FieldLabel(str(R.string.p_password))
             LhPasswordField(
@@ -367,6 +376,7 @@ private fun PasswordPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () 
                 again = asked,
                 onHiding = { hiding = it },
                 onPeeking = { peeking = it },
+                onDone = { if (!state.busy && !taken) goOn() },
             )
             state.error?.let { FieldError(it) }
             if (missing) FieldError(str(R.string.p_your_password_is_incorrect))
@@ -376,15 +386,7 @@ private fun PasswordPage(state: MfaUiState, viewModel: MfaViewModel, onBack: () 
             text = str(R.string.p_t_continue),
             enabled = true,
             loading = state.busy || taken,
-            onClick = {
-                asked++
-                if (state.password.isEmpty()) {
-                    missing = true
-                    mood.shake()
-                } else {
-                    viewModel.submitReauth()
-                }
-            },
+            onClick = goOn,
             done = taken,
         )
     }

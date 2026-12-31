@@ -943,7 +943,7 @@
     <string name="family_you">You</string>
     <string name="family_parent_of">Parent of %1$s</string>
     <string name="family_x_and_y">%1$s and %2$s</string>
-    <string name="family_comma">, </string>
+    <string name="family_comma">,\u0020</string>
     <string name="settings_text_size">Text size</string>
     <string name="settings_text_normal">Normal</string>
     <string name="settings_text_large">Large</string>

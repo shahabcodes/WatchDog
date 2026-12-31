@@ -21,7 +21,7 @@ val LocalAccentPalette = staticCompositionLocalOf { AccentPalette.NEW_ZEALAND }
 
 // The one fixed brand palette (the selectable accent is ignored): a blue accent on
 // a blue-white page in light mode, a lighter blue on navy in dark mode.
-private val LhNavy = Palette.MainLight // accent / primary (light)
+private val LhNavy = Palette.Main // accent / primary (light)
 private val LhNavyOnDark = Palette.AccentOnDark // accent / primary on dark surfaces
 private val LhNavyDeep = Color(0xFF0E1730)
 private val LhGradient = listOf(Color(0xFF4C8BFF), Color(0xFF2468EE), Color(0xFF1B4FC4))
@@ -112,7 +112,8 @@ private fun baseCupertinoColors(dark: Boolean) = CupertinoColors(
     secondaryLabel = if (dark) Palette.SecondaryLabelDark else LhSecondaryLight,
     separator = if (dark) Palette.SeparatorDark else Palette.SeparatorLight,
     accent = if (dark) LhNavyOnDark else LhNavy,
-    primary = if (dark) Palette.MainDark else Palette.MainLight,
+    primary = Palette.Main,
+    chosen = if (dark) Palette.ChosenDark else Palette.Main,
     onPrimary = Color.White,
     gradient = LhGradient,
     destructive = if (dark) Palette.BlockedDark else Palette.BlockedLight,

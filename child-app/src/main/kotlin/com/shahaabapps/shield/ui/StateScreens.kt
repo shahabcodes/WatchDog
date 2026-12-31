@@ -105,7 +105,7 @@ fun ErrorScreen(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(88.dp).clip(RoundedCornerShape(30.dp)).background(AppTheme.colors.selected),
         ) {
-            Icon(OkIcons.Cloud, contentDescription = null, tint = AppTheme.colors.primary, modifier = Modifier.size(42.dp))
+            Icon(OkIcons.Cloud, contentDescription = null, tint = AppTheme.colors.chosen, modifier = Modifier.size(42.dp))
         }
         Text(
             text = str(R.string.k_cant_connect),

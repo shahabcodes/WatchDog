@@ -49,6 +49,7 @@ import com.shahaabapps.core.ui.components.rise
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.guide.NavyStatusBar
 
 private val WORDMARK_BLUE = Color(0xFF1B5BE0)
 
@@ -59,6 +60,7 @@ private val WELCOME_OVERLAP = 26.dp
 /** Signed out: the family on the sky, then the name, what the app is for and the two ways in. */
 @Composable
 internal fun WelcomeScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
+    NavyStatusBar()
     BoxWithConstraints(Modifier.fillMaxSize().background(AUTH_PAGE)) {
         // The sky comes to its height from where the page before left it; the sheet's edge follows it.
         val tall by rememberSky(maxHeight - WELCOME_SHEET)

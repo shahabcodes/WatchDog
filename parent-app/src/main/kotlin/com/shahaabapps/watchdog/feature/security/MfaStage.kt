@@ -90,6 +90,7 @@ import com.shahaabapps.watchdog.feature.auth.SHEET_OVERLAP
 import com.shahaabapps.watchdog.feature.auth.TypingMark
 import com.shahaabapps.watchdog.feature.auth.authSky
 import com.shahaabapps.watchdog.feature.auth.rememberSky
+import com.shahaabapps.watchdog.feature.guide.NavyStatusBar
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
@@ -118,6 +119,7 @@ internal fun MfaStage(
     sky: @Composable BoxScope.() -> Unit,
     sheet: @Composable ColumnScope.() -> Unit,
 ) {
+    NavyStatusBar()
     val typing = WindowInsets.isImeVisible
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     // The sky goes on from where the page before left it, as at sign-in.

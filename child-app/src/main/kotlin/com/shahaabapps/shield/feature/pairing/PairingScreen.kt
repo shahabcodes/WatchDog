@@ -218,7 +218,7 @@ private fun WelcomeBack(qr: ImageBitmap?, code: String?, codeError: String?, mod
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(88.dp).clip(RoundedCornerShape(30.dp)).background(AppTheme.colors.selected),
             ) {
-                Icon(OkIcons.Refresh, contentDescription = null, tint = AppTheme.colors.primary, modifier = Modifier.size(42.dp))
+                Icon(OkIcons.Refresh, contentDescription = null, tint = AppTheme.colors.chosen, modifier = Modifier.size(42.dp))
             }
             Text(
                 str(R.string.ky_your_parent_is_bringing_your_rules_back),

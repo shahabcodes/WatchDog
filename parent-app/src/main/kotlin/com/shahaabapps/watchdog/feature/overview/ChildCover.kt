@@ -522,7 +522,7 @@ private fun AppTiles(apps: List<LimitedApp>, picked: String, onOpen: (String) ->
                     .pressBounce(interaction)
                     .clip(shape)
                     .background(if (app.packageName == picked) AppTheme.colors.selected else AppTheme.colors.soft)
-                    .then(if (app.packageName == picked) Modifier.border(3.dp, AppTheme.colors.primary, shape) else Modifier)
+                    .then(if (app.packageName == picked) Modifier.border(3.dp, AppTheme.colors.chosen, shape) else Modifier)
                     .selectable(
                         selected = app.packageName == picked,
                         interactionSource = interaction,

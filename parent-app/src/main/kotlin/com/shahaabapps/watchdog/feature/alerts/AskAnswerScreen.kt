@@ -315,7 +315,7 @@ private fun GiveChip(text: String, selected: Boolean, modifier: Modifier = Modif
         modifier = modifier
             .heightIn(min = 56.dp)
             .clip(Shapes.secondButton)
-            .background(if (selected) AppTheme.colors.primary else AppTheme.colors.card)
+            .background(if (selected) AppTheme.colors.chosen else AppTheme.colors.card)
             .then(if (selected) Modifier else Modifier.border(1.5.dp, AppTheme.colors.strongLine, Shapes.secondButton))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 6.dp),
@@ -360,7 +360,7 @@ private fun MoreLink(lasting: Boolean, enabled: Boolean, onClick: () -> Unit) {
         Text(
             if (lasting) str(R.string.pv_until_a_time_always_or_with_screenshots) else str(R.string.p_until_a_time),
             style = OkType.label,
-            color = AppTheme.colors.primary,
+            color = AppTheme.colors.chosen,
             textAlign = TextAlign.Center,
         )
     }

@@ -371,7 +371,7 @@ private fun Approving() {
         contentAlignment = Alignment.Center,
         modifier = Modifier.size(88.dp).clip(RoundedCornerShape(30.dp)).background(AppTheme.colors.selected),
     ) {
-        Icon(OkIcons.Phones, contentDescription = null, tint = AppTheme.colors.primary, modifier = Modifier.size(42.dp))
+        Icon(OkIcons.Phones, contentDescription = null, tint = AppTheme.colors.chosen, modifier = Modifier.size(42.dp))
     }
     PageHeadline(str(R.string.px_now_tap_approve_on_their_phone))
     Text(

@@ -7,6 +7,12 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Every parent page follows the recorded prototype more closely: Rules, Bedtime and School, Apps and an app's page, Map and History, Family, the guide, Settings and getting in.
+- Time left counts extra time while it runs, on Home, on a child's page and on Okiddo Kids; time given without being asked now shows on Okiddo Kids too. Giving time from Home can be undone.
+- The face or "Name and picture" on a child's page opens their page in Family, and Back returns.
+- Sign-in: the keyboard's own key goes to the next field and then signs in; the clock is white on the blue pages.
+- Fixed: History could fill the phone's memory and stay on "Loading map..." when a child had been in one spot all day. The names under the map's round buttons can be tapped.
+- Okiddo Kids: "All my rules" and "Make my own rule" are redrawn. A closed page for Bedtime, School or a quiet time says when apps open again.
 - Two-step code: when the sixth number lands the tiles lift and circle the mark while the code is checked; a right code pulls them in, a wrong one sends them back to shake and drop their numbers.
 - Menu: press, slide to a page and let go. Close apps can be undone for 10 seconds, and so can Rules changes where going back takes no protection away. A place row opens that day on the map at that minute. On the map the pin itself can be dragged along the day. A child with no limits gets "Set up in one minute". Hours play "Show me how" once. Places can be Family or Sport. A notification stays quiet while its card shows in Okiddo, except a call for help.
 - Okiddo Kids: a notice for a yes or time given, for minutes taken back, and when a parent closes the apps or opens them again; a note for a new picture; plainer words in "Make my own rule" and "All my rules"; the menu opens on press.

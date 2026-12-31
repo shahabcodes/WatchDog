@@ -85,6 +85,12 @@ fun ChangePasswordScreen(
     // The button can always be pressed: what is missing is then said under its field, and goes at the next key.
     var missing by remember { mutableStateOf<Missing?>(null) }
     var asked by remember { mutableIntStateOf(0) }
+    val change: () -> Unit = {
+        asked++
+        missing = missingIn(state)
+        // Nothing is sent that the rule would not take: the check itself is unchanged.
+        if (missing == null) viewModel.submit()
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -97,18 +103,19 @@ fun ChangePasswordScreen(
                 if (!changed) {
                     CupertinoPrimaryButton(
                         text = if (state.busy) str(R.string.p_changing) else str(R.string.p_change_password),
-                        onClick = {
-                            asked++
-                            missing = missingIn(state)
-                            // Nothing is sent that the rule would not take: the check itself is unchanged.
-                            if (missing == null) viewModel.submit()
-                        },
+                        onClick = change,
                         enabled = !state.busy,
                     )
                 }
             },
         ) {
-            if (!changed) ChangeForm(state, viewModel, missing, asked, onTyped = { if (missing == it) missing = null })
+            if (!changed) {
+                ChangeForm(
+                    state, viewModel, missing, asked,
+                    onTyped = { if (missing == it) missing = null },
+                    onDone = { if (!state.busy) change() },
+                )
+            }
         }
     }
 }
@@ -132,6 +139,7 @@ private fun ChangeForm(
     missing: Missing?,
     asked: Int,
     onTyped: (Missing) -> Unit,
+    onDone: () -> Unit,
 ) {
     // The account said the current password is not the right one: said under that field.
     val wrongCurrent = state.error != null && state.error == str(R.string.p_your_current_password_is_incorrect)
@@ -159,6 +167,7 @@ private fun ChangeForm(
         again = asked,
         // The second one shows a tick once both are the same, in place of "Show".
         matches = state.confirm.isNotEmpty() && state.confirm == state.newPassword,
+        onDone = onDone,
     )
     if (!wrongCurrent) state.error?.let { FieldError(it) }
 }
@@ -172,10 +181,18 @@ private fun PasswordPart(
     error: String?,
     again: Int,
     matches: Boolean? = null,
+    onDone: (() -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FieldLabel(name)
-        LhPasswordField(value = value, onValueChange = onChange, isError = error != null, matches = matches, again = again)
+        LhPasswordField(
+            value = value,
+            onValueChange = onChange,
+            isError = error != null,
+            matches = matches,
+            again = again,
+            onDone = onDone,
+        )
         error?.let { FieldError(it) }
     }
 }

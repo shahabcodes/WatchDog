@@ -93,7 +93,7 @@ internal fun KidHome(
     var closedApp by remember { mutableStateOf<String?>(null) }
 
     val photo by hiltViewModel<KidPhotoViewModel>().photo.collectAsStateWithLifecycle()
-    val now = remember { System.currentTimeMillis() }
+    val now = rememberNow(state.apps)
     val character = remember(child.profile.character) { KidPicture.character(context, child) }
     val hasTimeLimit = state.apps.any { it.limitMinutes != null } ||
         state.focus.bedtime.enabled || state.focus.school.enabled || state.focus.quietTimes.isNotEmpty() ||
@@ -118,7 +118,7 @@ internal fun KidHome(
                 modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = LocalKidMenuInset.current + 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                PlayTimeBlock(playTime(state, rest, bedtimeSoon(state.focus)))
+                PlayTimeBlock(playTime(state, rest, bedtimeSoon(state.focus), now))
 
                 val waiting = pendingAsk
                 if (waiting == null) answeredNo?.let { NotNowNote() }

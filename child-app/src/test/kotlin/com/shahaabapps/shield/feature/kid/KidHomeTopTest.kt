@@ -138,7 +138,18 @@ class KidHomeTopTest {
         assertEquals("Time is up", homeAppLine(app("A", 30, limit = 30), 0L, inAskSheet = true))
         assertEquals("Closed", homeAppLine(app("A", 0, blocked = true), 0L))
         assertEquals("Open", homeAppLine(app("A", 5), 0L))
-        assertEquals("Open for now", homeAppLine(app("A", 0, blocked = true, allowedUntil = 10L), 5L))
+        // Let through by a parent: what is left of that, also on a closed app, unless the limit leaves more.
+        val until = 30 * 60_000L
+        assertEquals("${formatDur(30)} left", homeAppLine(app("A", 0, blocked = true, allowedUntil = until), 0L))
+        assertEquals("${formatDur(20)} left", homeAppLine(app("A", 60, limit = 60, allowedUntil = until), 10 * 60_000L))
+        assertEquals("${formatDur(50)} left", homeAppLine(app("A", 10, limit = 60, allowedUntil = until), 0L))
+    }
+
+    @Test
+    fun timeAParentGaveCountsInTheBigNumberUntilItRunsOut() {
+        val state = KidUiState(apps = listOf(app("A", 60, limit = 60, allowedUntil = 30 * 60_000L)), loading = false)
+        assertEquals(formatDur(30), playTime(state, null, nowMillis = 0L).big)
+        assertEquals("All used for today", playTime(state, null, nowMillis = 30 * 60_000L).sub)
     }
 
     @Test

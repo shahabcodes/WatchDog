@@ -246,8 +246,8 @@ private fun KeepButton(label: String, selected: Boolean, modifier: Modifier = Mo
         modifier = modifier
             .heightIn(min = 54.dp)
             .clip(shape)
-            .background(if (selected) AppTheme.colors.primary else AppTheme.colors.card)
-            .border(1.dp, if (selected) AppTheme.colors.primary else AppTheme.colors.separator, shape)
+            .background(if (selected) AppTheme.colors.chosen else AppTheme.colors.card)
+            .border(1.dp, if (selected) AppTheme.colors.chosen else AppTheme.colors.separator, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {

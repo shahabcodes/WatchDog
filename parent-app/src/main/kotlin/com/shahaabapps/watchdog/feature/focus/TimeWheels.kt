@@ -83,7 +83,7 @@ internal fun EndsCard(look: WindowLook, window: FocusWindow, onChange: (FocusWin
             .fillMaxWidth()
             .border(
                 width = if (open == null) 1.5.dp else 2.5.dp,
-                color = if (open == null) AppTheme.colors.strongLine else AppTheme.colors.primary,
+                color = if (open == null) AppTheme.colors.strongLine else AppTheme.colors.chosen,
                 shape = shape,
             )
             .padding(11.dp),
@@ -120,7 +120,7 @@ private fun EndButton(name: String, time: String, on: Boolean, modifier: Modifie
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
-            .background(if (on) AppTheme.colors.primary else AppTheme.colors.soft)
+            .background(if (on) AppTheme.colors.chosen else AppTheme.colors.soft)
             .selectable(selected = on, role = Role.Tab, onClick = onClick)
             .heightIn(min = 60.dp)
             .padding(horizontal = 13.dp, vertical = 6.dp),

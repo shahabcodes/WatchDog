@@ -217,7 +217,7 @@ fun OkChoiceDot(selected: Boolean, modifier: Modifier = Modifier) {
             Modifier
                 .size(if (selected) 10.dp else 8.dp)
                 .clip(CircleShape)
-                .background(if (selected) AppTheme.colors.primary else AppTheme.colors.secondaryLabel.copy(alpha = 0.45f)),
+                .background(if (selected) AppTheme.colors.chosen else AppTheme.colors.secondaryLabel.copy(alpha = 0.45f)),
         )
     }
 }

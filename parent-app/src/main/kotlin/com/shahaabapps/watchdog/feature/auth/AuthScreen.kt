@@ -254,6 +254,25 @@ private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel,
     var dots by remember { mutableIntStateOf(0) }
     if (!state.signedIn) dots = state.password.length
     val wrongPassword = (!forgot && state.errorMessage != null) || passwordChecked
+    val busy = state.isSubmitting || taken
+    val signIn: () -> Unit = {
+        asked++
+        when {
+            state.email.isEmpty() || state.emailInvalid -> {
+                emailChecked = true
+                mood.shake()
+            }
+            // What sign-in itself needs, also after a reset link could not be sent: nothing shorter is sent.
+            !state.copy(mode = AuthMode.SIGN_IN).canSubmit -> {
+                passwordChecked = true
+                mood.shake()
+            }
+            else -> {
+                if (forgot) viewModel.setMode(AuthMode.SIGN_IN)
+                viewModel.submit()
+            }
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.rise()) {
         FieldLabel(str(R.string.p_password))
         LhPasswordField(
@@ -268,6 +287,7 @@ private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel,
             again = asked,
             onHiding = { hiding = it },
             onPeeking = { peeking = it },
+            onDone = { if (!busy) signIn() },
         )
         if (!forgot) state.errorMessage?.let { FieldError(it) }
         if (passwordChecked) FieldError(str(R.string.p_your_password_is_incorrect))
@@ -290,24 +310,7 @@ private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel,
         text = str(R.string.p_sign_in),
         enabled = !sendingLink,
         loading = (state.isSubmitting && !forgot) || taken,
-        onClick = {
-            asked++
-            when {
-                state.email.isEmpty() || state.emailInvalid -> {
-                    emailChecked = true
-                    mood.shake()
-                }
-                // What sign-in itself needs, also after a reset link could not be sent: nothing shorter is sent.
-                !state.copy(mode = AuthMode.SIGN_IN).canSubmit -> {
-                    passwordChecked = true
-                    mood.shake()
-                }
-                else -> {
-                    if (forgot) viewModel.setMode(AuthMode.SIGN_IN)
-                    viewModel.submit()
-                }
-            }
-        },
+        onClick = signIn,
         done = taken,
     )
     AuthLinkLine(str(R.string.px_auth_new_here), str(R.string.p_create_an_account)) { viewModel.setMode(AuthMode.SIGN_UP) }
@@ -348,6 +351,7 @@ private fun EmailField(
     checked: Boolean,
     again: Any? = null,
     onFocus: ((Boolean) -> Unit)? = null,
+    onDone: (() -> Unit)? = null,
 ) {
     val wrong = checked && (state.emailInvalid || state.email.isEmpty())
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.rise().padding(top = 4.dp)) {
@@ -361,6 +365,7 @@ private fun EmailField(
             onFocus = onFocus,
             trailing = { FieldTick(state.email.isNotEmpty() && !state.emailInvalid) },
             again = again,
+            onDone = onDone,
         )
         if (wrong) FieldError(str(R.string.py_that_email_doesnt_look_right))
         error?.let { FieldError(it) }
@@ -404,6 +409,14 @@ private fun ColumnScope.SignUpStep(
 private fun ColumnScope.SignUpEmail(state: AuthUiState, viewModel: AuthViewModel, onNext: () -> Unit) {
     var checked by remember { mutableStateOf(false) }
     var asked by remember { mutableIntStateOf(0) }
+    val next: () -> Unit = {
+        if (state.email.isEmpty() || state.emailInvalid) {
+            checked = true
+            asked++
+        } else {
+            onNext()
+        }
+    }
     SheetTitle(str(R.string.px_what_is_your_email))
     Mut(str(R.string.p_one_account_per_parent_your))
     EmailField(
@@ -415,19 +428,13 @@ private fun ColumnScope.SignUpEmail(state: AuthUiState, viewModel: AuthViewModel
         error = null,
         checked = checked,
         again = asked,
+        onDone = next,
     )
     AuthButton(
         text = str(com.shahaabapps.core.ui.R.string.ui_next),
         enabled = true,
         loading = false,
-        onClick = {
-            if (state.email.isEmpty() || state.emailInvalid) {
-                checked = true
-                asked++
-            } else {
-                onNext()
-            }
-        },
+        onClick = next,
         tall = false,
     )
     AuthLinkLine(str(R.string.p_already_have_an_account), str(R.string.p_sign_in)) { viewModel.setMode(AuthMode.SIGN_IN) }
@@ -444,6 +451,14 @@ private fun ColumnScope.SignUpPassword(state: AuthUiState, viewModel: AuthViewMo
     var asked by remember { mutableIntStateOf(0) }
     val problem = PasswordRule.problem(state.password)
     val differs = state.confirmPassword != state.password
+    val next: () -> Unit = {
+        asked++
+        when {
+            problem != null -> checked = true
+            differs -> matchChecked = true
+            else -> onNext()
+        }
+    }
     SheetTitle(str(R.string.px_make_a_password))
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FieldLabel(str(R.string.p_password))
@@ -470,6 +485,7 @@ private fun ColumnScope.SignUpPassword(state: AuthUiState, viewModel: AuthViewMo
             isError = matchChecked && differs,
             matches = state.confirmPassword.isNotEmpty() && !differs,
             again = asked,
+            onDone = next,
         )
         if (matchChecked && differs) FieldError(str(R.string.p_passwords_dont_match))
     }
@@ -477,14 +493,7 @@ private fun ColumnScope.SignUpPassword(state: AuthUiState, viewModel: AuthViewMo
         text = str(com.shahaabapps.core.ui.R.string.ui_next),
         enabled = true,
         loading = false,
-        onClick = {
-            asked++
-            when {
-                problem != null -> checked = true
-                differs -> matchChecked = true
-                else -> onNext()
-            }
-        },
+        onClick = next,
         tall = false,
     )
 }

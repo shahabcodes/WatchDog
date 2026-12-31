@@ -28,6 +28,6 @@ fun SetupActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Text(text, style = OkType.label, color = AppTheme.colors.primary)
+        Text(text, style = OkType.label, color = AppTheme.colors.chosen)
     }
 }

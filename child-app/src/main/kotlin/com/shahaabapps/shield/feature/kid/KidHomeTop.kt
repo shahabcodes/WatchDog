@@ -80,7 +80,12 @@ internal data class PlayTime(val headline: String, val big: String?, val sub: St
  * rest time ([rest]) it names it and says until when instead; before today's numbers load it shows
  * a dash, never a made-up time.
  */
-internal fun playTime(state: KidUiState, rest: KidRest?, bedtimeAt: Int? = null): PlayTime {
+internal fun playTime(
+    state: KidUiState,
+    rest: KidRest?,
+    bedtimeAt: Int? = null,
+    nowMillis: Long = System.currentTimeMillis(),
+): PlayTime {
     val limited = state.apps.filter { it.limitMinutes != null && !it.blocked }
     return when {
         rest != null -> restTime(rest)
@@ -89,7 +94,7 @@ internal fun playTime(state: KidUiState, rest: KidRest?, bedtimeAt: Int? = null)
             R.string.k_no_daily_limits_on_your_apps,
         ))
         else -> {
-            val left = limited.sumOf { ((it.limitMinutes ?: 0) - it.minutes).coerceAtLeast(0) }
+            val left = limited.sumOf { minutesLeft(it, nowMillis) }
             val sub = when {
                 left == 0 -> str(R.string.kv_all_used_for_today)
                 bedtimeAt != null -> str(R.string.kv_bedtime_is_at_x, shortClock(bedtimeAt))
@@ -99,6 +104,18 @@ internal fun playTime(state: KidUiState, rest: KidRest?, bedtimeAt: Int? = null)
         }
     }
 }
+
+/**
+ * The minutes [app] can still be used: what is left of its limit, or the time a parent let it through
+ * for where that runs longer. That time runs by the clock, so it is not added on top.
+ */
+internal fun minutesLeft(app: KidApp, nowMillis: Long): Int {
+    val ofLimit = ((app.limitMinutes ?: 0) - app.minutes).coerceAtLeast(0)
+    val letThrough = ((app.allowedUntilMillis - nowMillis + MINUTE_MILLIS - 1) / MINUTE_MILLIS).coerceAtLeast(0L).toInt()
+    return maxOf(ofLimit, letThrough)
+}
+
+private const val MINUTE_MILLIS = 60_000L
 
 /** A rest time that is on now: its name, "until 7 AM", and one true line about it. */
 private fun restTime(rest: KidRest): PlayTime {
@@ -132,7 +149,7 @@ internal fun homeAppLine(app: KidApp, nowMillis: Long, inAskSheet: Boolean = fal
     return when {
         // A rest time closes it whatever its own rule says: the tile says which.
         app.closedByRest != null -> restWord(app.closedByRest)
-        app.allowedUntilMillis > nowMillis -> str(R.string.k_open_for_now)
+        app.allowedUntilMillis > nowMillis -> str(R.string.kc_x_left, formatDur(minutesLeft(app, nowMillis)))
         app.blocked -> str(R.string.k_closed)
         app.closedByHours -> str(R.string.kv_closed_now)
         limit == null -> str(R.string.k_open)

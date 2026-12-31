@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -74,6 +75,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -102,7 +104,10 @@ import kotlin.math.sin
 @Composable
 private fun pick(light: Long, dark: Long): Color = Color(if (AppTheme.colors.dark) dark else light)
 
-/** The main button. */
+/** The main button, the same blue in both themes. */
+private val BUTTON_BLUE = Color(0xFF2468EE)
+
+/** The field being typed in, and words on a soft button. */
 internal val NAVY: Color
     @Composable get() = pick(0xFF2468EE, 0xFF3F7DF4)
 
@@ -422,7 +427,8 @@ internal fun FieldError(text: String) {
 /**
  * A white box with a thin line, 58 dp tall; the line turns blue while typing and red on a mistake.
  * It shakes as it turns wrong, and once more each time [again] changes while it is. With [dots] it
- * is a hidden password: its characters are drawn as the round dots that drop in.
+ * is a hidden password: its characters are drawn as the round dots that drop in. The keyboard's own
+ * key goes to the next field, or on the last one does what the page's button does ([onDone]).
  */
 @Composable
 internal fun LhField(
@@ -436,6 +442,7 @@ internal fun LhField(
     trailing: @Composable (() -> Unit)? = null,
     again: Any? = null,
     dots: PasswordDots? = null,
+    onDone: (() -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -461,7 +468,11 @@ internal fun LhField(
         textStyle = if (dots == null) words else words.copy(color = Color.Transparent, letterSpacing = PASSWORD_DOT_SPACING),
         onTextLayout = { dots?.layout = it },
         visualTransformation = visualTransformation,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = keyboardType,
+            imeAction = if (onDone == null) ImeAction.Next else ImeAction.Done,
+        ),
+        keyboardActions = if (onDone == null) KeyboardActions.Default else KeyboardActions(onDone = { onDone() }),
         interactionSource = interaction,
         cursorBrush = SolidColor(NAVY),
         modifier = Modifier
@@ -549,6 +560,7 @@ internal fun LhPasswordField(
     onHiding: ((Boolean) -> Unit)? = null,
     onPeeking: ((Boolean) -> Unit)? = null,
     again: Any? = null,
+    onDone: (() -> Unit)? = null,
 ) {
     var visible by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
@@ -567,6 +579,7 @@ internal fun LhPasswordField(
         onFocus = { focused = it },
         again = again,
         dots = dots.takeUnless { visible },
+        onDone = onDone,
         trailing = {
             if (matches != null) {
                 FieldTick(matches)
@@ -625,7 +638,7 @@ internal fun AuthButton(
         label = "authButtonTick",
     )
     val ground by animateColorAsState(
-        if (done) AUTH_GOOD else if (soft) AUTH_SOFT else NAVY,
+        if (done) AUTH_GOOD else if (soft) AUTH_SOFT else BUTTON_BLUE,
         tween(if (still || !done) 0 else BUTTON_TICK_MS),
         label = "authButtonGround",
     )

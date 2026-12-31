@@ -403,7 +403,7 @@ private fun Modifier.slideTarget(slide: MenuSlide?, key: Int): Modifier =
 /** The blue ring round the entry a sliding finger is on. */
 @Composable
 private fun Modifier.hotRing(hot: Boolean, shape: Shape): Modifier =
-    if (hot) border(BorderStroke(HOT_RING, AppTheme.colors.primary), shape) else this
+    if (hot) border(BorderStroke(HOT_RING, AppTheme.colors.chosen), shape) else this
 
 /** Looks like a search field; opens "Find anything". */
 @Composable
@@ -478,7 +478,7 @@ private fun MenuTile(entry: MenuEntry, modifier: Modifier = Modifier, hot: Boole
                 .pressGrow(interaction, hot)
                 .clip(shape)
                 .background(fill)
-                .then(if (entry.current) Modifier.border(BorderStroke(2.5.dp, AppTheme.colors.primary), shape) else Modifier)
+                .then(if (entry.current) Modifier.border(BorderStroke(2.5.dp, AppTheme.colors.chosen), shape) else Modifier)
                 .hotRing(hot, shape)
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = entry.open)
                 .semantics { if (entry.current) stateDescription = str(R.string.p_you_are_here) }

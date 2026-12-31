@@ -47,7 +47,7 @@ fun CupertinoTextField(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val edge = when {
-        focused -> BorderStroke(2.dp, AppTheme.colors.primary)
+        focused -> BorderStroke(2.dp, AppTheme.colors.chosen)
         leadingIcon == null -> BorderStroke(1.5.dp, AppTheme.colors.strongLine)
         else -> BorderStroke(1.5.dp, Color.Transparent)
     }

@@ -701,8 +701,8 @@ internal fun PickButton(label: String, selected: Boolean, onClick: () -> Unit, m
         modifier = modifier
             .heightIn(min = 56.dp)
             .clip(shape)
-            .background(if (selected) AppTheme.colors.primary else AppTheme.colors.card)
-            .border(1.5.dp, if (selected) AppTheme.colors.primary else AppTheme.colors.strongLine, shape)
+            .background(if (selected) AppTheme.colors.chosen else AppTheme.colors.card)
+            .border(1.5.dp, if (selected) AppTheme.colors.chosen else AppTheme.colors.strongLine, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 6.dp),
     ) {
@@ -902,7 +902,7 @@ private fun WhoTile(
             .fillMaxHeight()
             .clip(shape)
             .background(if (selected) chosenFill else AppTheme.colors.soft)
-            .then(if (selected) Modifier.border(3.dp, AppTheme.colors.primary, shape) else Modifier)
+            .then(if (selected) Modifier.border(3.dp, AppTheme.colors.chosen, shape) else Modifier)
             .selectable(selected = selected, role = if (several) Role.Checkbox else Role.RadioButton, onClick = onClick)
         if (look.sideways) {
             Row(
@@ -934,7 +934,7 @@ private fun TickMark(on: Boolean, modifier: Modifier = Modifier) {
             .background(AppTheme.colors.card)
             .padding(if (on) 2.dp else 0.dp)
             .clip(CircleShape)
-            .background(if (on) AppTheme.colors.primary else AppTheme.colors.card)
+            .background(if (on) AppTheme.colors.chosen else AppTheme.colors.card)
             .then(if (on) Modifier else Modifier.border(2.dp, AppTheme.colors.strongLine, CircleShape)),
     ) {
         if (on) Icon(OkIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))

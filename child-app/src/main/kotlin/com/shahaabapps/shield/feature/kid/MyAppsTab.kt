@@ -76,7 +76,7 @@ internal fun KidMyApps(
     viewModel: MyAppsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val now = remember(today) { System.currentTimeMillis() }
+    val now = rememberNow(today)
     val tiles = myAppTiles(state, today, now)
     // Kept by package, so the sheet follows the app as its ask is sent or answered.
     var openPackage by remember { mutableStateOf<String?>(null) }
@@ -140,7 +140,7 @@ internal fun KidAppSheet(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     if (state.loading) return
-    val now = remember(today) { System.currentTimeMillis() }
+    val now = rememberNow(today)
     val tile = myAppTiles(state, today, now).firstOrNull { it.app.packageName == packageName }
     if (tile == null) {
         LaunchedEffect(packageName) { onUnknown() }

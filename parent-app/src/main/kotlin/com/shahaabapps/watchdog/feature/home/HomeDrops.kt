@@ -87,7 +87,16 @@ internal fun giveAndTell(
     val name = whoLabel(keys, kids).replaceFirstChar { it.uppercase() }
     val what = apps.singleOrNull()?.label ?: str(R.string.pb_every_app)
     val given = if (keys.size > 1) R.string.pb_x_have_x_more_minutes_of_x else R.string.pb_x_has_x_more_minutes_of_x
-    viewModel.giveTime(keys, only, apps, minutes) { ok ->
-        OkToasts.show(if (ok) str(given, name, minutes, what) else str(R.string.p_that_didnt_go_through_try_again))
+    viewModel.giveTime(keys, only, apps, minutes) { gifts ->
+        if (gifts == null) {
+            OkToasts.show(str(R.string.p_that_didnt_go_through_try_again))
+        } else {
+            // With Undo: it takes the same minutes back off.
+            OkToasts.show(str(given, name, minutes, what), str(R.string.p_undo)) {
+                viewModel.takeBack(gifts, minutes) { ok ->
+                    OkToasts.show(str(if (ok) R.string.pw_put_back else R.string.p_that_didnt_go_through_try_again))
+                }
+            }
+        }
     }
 }

@@ -20,6 +20,7 @@ import com.shahaabapps.watchdog.feature.home.FocusNow
 import com.shahaabapps.watchdog.feature.home.closeUndo
 import com.shahaabapps.watchdog.feature.home.closedBefore
 import com.shahaabapps.watchdog.feature.home.focusNow
+import com.shahaabapps.watchdog.feature.home.leftToday
 import com.shahaabapps.watchdog.feature.home.putClosedBack
 import com.shahaabapps.watchdog.feature.home.tellClosed
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -73,7 +74,10 @@ internal class ChildSummaryViewModel @Inject constructor(
         appRulesRepository.observeAppRules(childId),
         appRulesRepository.observeInstalledApps(childId).onStart { emit(emptyList()) },
         focus,
-    ) { usage, rules, installed, focusNow ->
+        // Extra time given today counts too; [focus] looks again every minute while it runs.
+        requestRepository.observe(childId).onStart { emit(emptyList()) },
+    ) { usage, rules, installed, focusNow, asks ->
+        val now = System.currentTimeMillis()
         val byPackage = installed.associateBy { it.packageName }
         val apps = rules
             .filter { !it.blocked && it.dailyLimitMinutes != null }
@@ -83,7 +87,7 @@ internal class ChildSummaryViewModel @Inject constructor(
                     packageName = rule.packageName,
                     label = app?.label?.ifBlank { null } ?: rule.appLabel.ifBlank { rule.packageName.substringAfterLast('.') },
                     icon = app?.icon,
-                    leftMinutes = ((rule.dailyLimitMinutes ?: 0) - (usage[rule.packageName] ?: 0)).coerceAtLeast(0),
+                    leftMinutes = leftToday(rule, usage[rule.packageName] ?: 0, asks, now),
                 )
             }
             .sortedBy { it.leftMinutes }

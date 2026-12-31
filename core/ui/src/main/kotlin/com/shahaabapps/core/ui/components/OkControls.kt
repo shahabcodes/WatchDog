@@ -204,7 +204,7 @@ fun OkChoiceTile(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val edge = if (selected) BorderStroke(2.dp, AppTheme.colors.primary) else BorderStroke(1.dp, AppTheme.colors.separator)
+    val edge = if (selected) BorderStroke(2.dp, AppTheme.colors.chosen) else BorderStroke(1.dp, AppTheme.colors.separator)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

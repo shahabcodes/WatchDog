@@ -57,6 +57,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.authSky
+import com.shahaabapps.watchdog.feature.guide.NavyStatusBar
 import com.shahaabapps.watchdog.feature.security.DeleteAccountScreen
 
 /**
@@ -77,6 +78,7 @@ fun PaywallScreen(viewModel: PaywallViewModel) {
         return
     }
 
+    NavyStatusBar()
     Column(Modifier.fillMaxSize().authSky(AppTheme.colors.dark)) {
         // The family on the sky: one in the middle, in front of the two beside them.
         Box(Modifier.fillMaxWidth().weight(1f).statusBarsPadding().clipToBounds()) {

@@ -11,7 +11,6 @@ import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.firebase.usage.screenTimeMinutes
 import com.shahaabapps.core.model.BlockAttemptReason
 import com.shahaabapps.core.model.FocusSettings
-import com.shahaabapps.core.model.activeGrants
 import com.shahaabapps.shield.DAYS_PER_WEEK
 import com.shahaabapps.shield.enforcement.ChildZone
 import com.shahaabapps.shield.enforcement.FocusExempt
@@ -69,7 +68,7 @@ data class KidUiState(
 )
 
 /** What the parent's answers give right now: apps let through, and rest times lifted, each until when. */
-private class KidGrants(val apps: Map<String, Long>, val windows: GrantWindows, val restLiftedUntil: Long)
+private class KidGrants(val windows: GrantWindows, val restLiftedUntil: Long)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -108,7 +107,6 @@ class KidViewModel @Inject constructor(
                     combine(requestRepository.observe(childId), tickerFlow(GRANT_REFRESH_MS)) { list, _ ->
                         val windows = GrantWindows.from(list)
                         KidGrants(
-                            apps = activeGrants(list, System.currentTimeMillis()),
                             windows = windows,
                             // The same window the phone itself opens the apps for.
                             restLiftedUntil = windows.focusGrantUntil.takeIf { it > TrustedClock.now() } ?: 0L,
@@ -116,7 +114,6 @@ class KidViewModel @Inject constructor(
                     },
                 ) { f, g -> f to g },
             ) { usage, apps, rules, totals, (focus, grants) ->
-                val allowedUntil = grants.apps
                 val known = apps.map { it.packageName }.toSet()
                 val total = screenTimeMinutes(usage, known)
                 val ruleByPkg = rules.associateBy { it.packageName }
@@ -134,7 +131,10 @@ class KidViewModel @Inject constructor(
                             minutes = m,
                             limitMinutes = rule?.dailyLimitMinutes,
                             blocked = rule?.blocked == true,
-                            allowedUntilMillis = allowedUntil[app.packageName] ?: 0L,
+                            // As the phone itself counts it: also time given without being asked, and not once its rule changed since.
+                            allowedUntilMillis = grants.windows.appGrantUntil[app.packageName]?.takeIf {
+                                grants.windows.appAllowed(app.packageName, TrustedClock.now(), rule?.updatedAtMillis ?: 0L)
+                            } ?: 0L,
                             packageName = app.packageName,
                             closedByHours = RuleEvaluator.evaluate(rule, m, clock).kind == BlockAttemptReason.HOURS,
                             closedByRest = rest?.takeIf {

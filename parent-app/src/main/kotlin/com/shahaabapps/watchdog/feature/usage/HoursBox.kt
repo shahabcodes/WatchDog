@@ -329,7 +329,7 @@ private fun SpanCard(
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = AppTheme.colors.card,
-        border = if (open == null) BorderStroke(1.5.dp, AppTheme.colors.separator) else BorderStroke(2.5.dp, AppTheme.colors.primary),
+        border = if (open == null) BorderStroke(1.5.dp, AppTheme.colors.separator) else BorderStroke(2.5.dp, AppTheme.colors.chosen),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(11.dp)) {
@@ -386,7 +386,7 @@ private fun EndButton(name: String, time: String, on: Boolean, modifier: Modifie
         modifier = modifier
             .height(60.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(if (on) AppTheme.colors.primary else AppTheme.colors.soft)
+            .background(if (on) AppTheme.colors.chosen else AppTheme.colors.soft)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 13.dp)
             .clearAndSetSemantics { contentDescription = str(R.string.p_x_x_change, name, time) },

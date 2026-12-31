@@ -282,7 +282,7 @@ private fun FindField(value: String, onSearch: () -> Unit, onChange: (String) ->
             .clip(shape)
             .background(AppTheme.colors.card)
             // A blue edge while it is being typed in.
-            .then(if (focused) Modifier.border(2.dp, AppTheme.colors.primary, shape) else Modifier)
+            .then(if (focused) Modifier.border(2.dp, AppTheme.colors.chosen, shape) else Modifier)
             .padding(horizontal = 16.dp),
     ) {
         Icon(OkIcons.Search, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(22.dp))

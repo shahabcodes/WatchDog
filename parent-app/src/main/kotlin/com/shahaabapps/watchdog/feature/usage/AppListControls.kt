@@ -136,7 +136,7 @@ internal fun SearchField(
             .fillMaxWidth()
             .heightIn(min = 54.dp)
             .onFocusChanged { focused = it.isFocused }
-            .border(2.dp, if (focused) AppTheme.colors.primary else Color.Transparent, Shapes.field),
+            .border(2.dp, if (focused) AppTheme.colors.chosen else Color.Transparent, Shapes.field),
     )
 }
 

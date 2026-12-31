@@ -185,7 +185,7 @@ private fun ChildTile(
     val dark = AppTheme.colors.dark
     val color = childColorOf(childKey)
     val from = color.from(dark)
-    val ring = AppTheme.colors.primary
+    val ring = AppTheme.colors.chosen
     val shape = RoundedCornerShape(24.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,

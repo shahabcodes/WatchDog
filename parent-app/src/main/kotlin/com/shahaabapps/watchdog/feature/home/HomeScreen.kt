@@ -300,7 +300,7 @@ private fun HomeTop(greeting: String, headline: String, actions: HomeActions) {
 
 /** A round button over the map, with [description] for its name. It stays white in the dark theme. */
 @Composable
-private fun TopButton(description: String, onClick: () -> Unit, mark: @Composable () -> Unit) {
+internal fun TopButton(description: String, onClick: () -> Unit, mark: @Composable () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,

@@ -93,7 +93,7 @@ def shared_rule(ctx: Context) -> None:
 @test("two_phones_show_as_one_child")
 def one_child(ctx: Context) -> None:
     """Two devices joined as one child -> Family shows one card for the child ("2 devices"),
-    not one per device -> the child's page lists each device and offers "Add another device"
+    not one per device -> the child's page has their name and picture, lists each device and offers "Add another device"
     -> the child's own page has the device switch at its top (W/feature/kids/DeviceSwitch.kt)."""
     _second, paths2 = _second_phone(ctx)
     phones = [ctx.cfg.child_uid, ctx.cfg.child2_uid]
@@ -108,8 +108,11 @@ def one_child(ctx: Context) -> None:
     assert len(dev.find_all(Sel(text=ctx.cfg.child_name))) == 1, f"one card for the child\n{dev.describe_screen()}"
     dev.tap(Sel(text=ctx.cfg.child_name))
     dev.wait_for(Sel(text="Devices"))
+    dev.wait_for(Sel(text="Rename"))
     dev.wait_for(Sel(text="Add another device"))
+    dev.tap(Sel(text="How they work together"))
     dev.wait_for(Sel(text="Each device counts its own time"))
+    dev.back()
     dev.back()
     # Home: the child's card opens their page, which has the switch between the two devices.
     open_child_page(ctx, ctx.cfg.child_name)

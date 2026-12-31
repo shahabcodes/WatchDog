@@ -25,6 +25,8 @@ CAPTURE = Sel(text="See the screen now")
 # W/feature/watch/WatchShotsScreen.kt MineRow: "Screenshot from <day and time>".
 THUMB = Sel(desc_regex=r"^Screenshot from ")
 ERROR = Sel(text_contains="Couldn't")
+# W/feature/screenshot/ScreenshotViewer.kt: the picture, full screen.
+VIEWER = Sel(desc="Next screenshot")
 # The floating Menu pill covers the bottom of the screen: a thumbnail must end above this share of it.
 BAR_CLEAR = 0.8
 
@@ -63,8 +65,11 @@ def _capture(ctx: Context, dev: Device) -> int:
         return s if newer and not str(s.get("status", "")).startswith("capturing") else None
     status = wait_until(finished, ctx.t(60), 1.0, "a new commands/screenshotStatus after the request")
     assert str(status.get("status", "")).startswith("ok"), f"capture failed on the child: {status}"
-    i, _ = dev.wait_any([CAPTURE, ERROR], timeout=60)
+    # The picture opens by itself, over the page with the button (W/feature/watch/WatchShotsScreen.kt).
+    i, _ = dev.wait_any([VIEWER, ERROR], timeout=60)
     assert i == 0, f"Watch Dog shows an error after capture:\n{dev.describe_screen()}"
+    dev.back()
+    dev.wait_for(CAPTURE)
     return int(status["atMillis"])
 
 

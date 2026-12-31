@@ -1948,4 +1948,9 @@
     <string name="qu_drop_it_on_your_home_screen">ضعها على شاشتك الرئيسية</string>
     <string name="qu_x_to_review">%1$s، للمراجعة</string>
     <string name="qu_already_picked_for_the_age">مختارة مسبقاً حسب العمر. يمكنك تغيير أي شيء لاحقاً.</string>
+    <string name="sm_back_to_where_they_are">العودة إلى مكانهم</string>
+    <string name="sm_every_screenshot">كل لقطات الشاشة</string>
+    <string name="sm_see_all_by_day_and_app">كلها حسب اليوم والتطبيق</string>
+    <string name="fd_how_they_work_together">كيف تعمل معاً</string>
+    <string name="fd_what_they_share_or_separate_them">ما تشترك فيه الأجهزة، وكيف تفصلها</string>
 </resources>

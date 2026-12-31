@@ -1950,4 +1950,9 @@
     <string name="qu_drop_it_on_your_home_screen">Drop it on your home screen</string>
     <string name="qu_x_to_review">%1$s, to review</string>
     <string name="qu_already_picked_for_the_age">Already picked for the age. You can change anything later.</string>
+    <string name="sm_back_to_where_they_are">Back to where they are</string>
+    <string name="sm_every_screenshot">Every screenshot</string>
+    <string name="sm_see_all_by_day_and_app">See all, by day and app</string>
+    <string name="fd_how_they_work_together">How they work together</string>
+    <string name="fd_what_they_share_or_separate_them">What the devices share, and how to separate them</string>
 </resources>

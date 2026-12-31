@@ -41,6 +41,13 @@ class HomeMapMathTest {
         assertEquals(a, b)
     }
 
+    @Test fun aCameraPutsAPlaceWhereThePageWantsIt() {
+        val camera = cameraWith(home, 800f, 500f, 1080, 860)!!
+        val spot = spotOf(home, camera, 1080, 860)
+        assertEquals(800f, spot.x, 12f)
+        assertEquals(500f, spot.y, 12f)
+    }
+
     @Test fun northIsUpAndEastIsRight() {
         val camera = MapCamera(home.lat, home.lng, 14.0)
         val spot = spotOf(MapPoint(home.lat + 0.001, home.lng + 0.001), camera, 1000, 1000)

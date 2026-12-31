@@ -53,6 +53,7 @@ def published(ctx: Context) -> None:
     ctx.note(f"fix timestamp {fix} ({(now_ms() - fix) / 1000:.1f}s old)")
     select_child(ctx, ctx.cfg.child_name)
     dev = parent_tab(ctx, "History")
+    dev.tap(dev.wait_for(Sel(text="Live"), timeout=30))  # History opens on the day's replay
     dev.wait_for(Sel(text_regex=r"^Updated "), timeout=30)  # W/feature/geofence/MapText.kt:33-42
 
 

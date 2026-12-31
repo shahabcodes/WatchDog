@@ -501,3 +501,12 @@ From the audit, not built:
 - [ ] "Enter the PIN" on the locked-settings cover.
 - [ ] The chip that says screenshots are on over a watched app, and telling the child when a parent takes one.
 - [ ] Extra time added on top of the time left.
+
+## Tenth pass: live maps, one Family page, a faster tour
+
+- [x] Home: the map can be moved and zoomed, and a round button brings the children back. A child's page has the same map behind the name, place and "since"
+- [x] "Every screenshot": a row on a child's page, under Places, Bedtime and This week
+- [x] The "?" tour: most steps take under a tenth of a second; the card stays up between steps
+- [x] Family: a child with several devices opens on the same page as a child with one; a device's own page holds what is done to that device
+- [ ] Memory of the live map on a real phone: on the emulator it grows a little with each page change, mostly in the emulator's own graphics driver
+- [ ] Waiting for the supervisor's yes: the PIN page, the screenshots label and notice, extra time stacked on time left

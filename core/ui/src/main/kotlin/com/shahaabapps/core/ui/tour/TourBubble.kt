@@ -1,5 +1,7 @@
 package com.shahaabapps.core.ui.tour
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,7 +19,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,11 +44,21 @@ import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
+import kotlin.math.roundToInt
 
 /** Lays the tour's card across the bottom of the screen, or across the top when the target is down there. */
 @Composable
-internal fun TourBubbleLayout(hole: Rect, content: @Composable () -> Unit) {
+internal fun TourBubbleLayout(hole: Rect, still: Boolean, content: @Composable () -> Unit) {
     val insets = WindowInsets.safeDrawing
+    // It glides between the two places; the end it stands at stays put while its words change.
+    var high by remember { mutableStateOf<Boolean?>(null) }
+    val up = remember { Animatable(0f) }
+    var stands by remember { mutableStateOf(false) }
+    LaunchedEffect(high) {
+        val to = if (high ?: return@LaunchedEffect) 1f else 0f
+        if (still || !stands) up.snapTo(to) else up.animateTo(to, tween(GLIDE_MS))
+        stands = true
+    }
     Layout(content = content, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
         val w = constraints.maxWidth
         val h = constraints.maxHeight
@@ -52,14 +68,20 @@ internal fun TourBubbleLayout(hole: Rect, content: @Composable () -> Unit) {
         )
         val wide = (w - 2 * CARD_SIDE.roundToPx()).coerceIn(0, CARD_WIDEST.roundToPx())
         val card = measurables[0].measure(Constraints(minWidth = wide, maxWidth = wide))
-        layout(w, h) { card.place((w - card.width) / 2, placeBubble(hole, room, card.height)) }
+        val low = (room.bottom - card.height).coerceAtLeast(room.top)
+        val y = placeBubble(hole, room, card.height)
+        high = y < low
+        layout(w, h) {
+            card.place((w - card.width) / 2, if (!stands) y else low + ((room.top - low) * up.value).roundToInt())
+        }
     }
 }
 
 /** The tour's card: what the lit part is for, then "Close", how far the tour is, and "Next" ("Done" on the last step). */
 @Composable
-internal fun TourBubble(tour: TourController, step: TourStep) {
-    val last = tour.index == tour.steps.lastIndex
+internal fun TourBubble(tour: TourController, shown: Shown) {
+    val step = shown.step
+    val last = shown.index == shown.count - 1
     Surface(
         shape = RoundedCornerShape(26.dp),
         color = AppTheme.colors.card,
@@ -85,7 +107,7 @@ internal fun TourBubble(tour: TourController, step: TourStep) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 CardTextButton(str(R.string.qm_tour_close), AppTheme.colors.accent) { tour.skip() }
                 Text(
-                    str(R.string.qm_tour_x_of_x, tour.index + 1, tour.steps.size),
+                    str(R.string.qm_tour_x_of_x, shown.index + 1, shown.count),
                     style = OkType.body,
                     color = AppTheme.colors.secondaryLabel,
                     textAlign = TextAlign.Center,
@@ -132,6 +154,8 @@ private fun CardTextButton(text: String, color: Color, modifier: Modifier = Modi
 private val CARD_SIDE = 14.dp
 private val CARD_EDGE = 12.dp
 private val CARD_LOW = 26.dp
+
+private const val GLIDE_MS = 260
 
 /** On a tablet or a phone on its side the card stays this wide, in the middle. */
 private val CARD_WIDEST = 480.dp

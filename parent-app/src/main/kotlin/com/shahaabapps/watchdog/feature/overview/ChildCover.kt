@@ -6,11 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -41,7 +43,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -59,13 +64,13 @@ import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.pressBounce
+import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
-import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.theme.tracked
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
@@ -73,18 +78,37 @@ import com.shahaabapps.watchdog.feature.alerts.LocalAsker
 import com.shahaabapps.watchdog.feature.alerts.RequestCard
 import com.shahaabapps.watchdog.feature.alerts.quickApproveLabel
 import com.shahaabapps.watchdog.feature.home.ActionDrag
+import com.shahaabapps.watchdog.feature.home.BackToThem
+import com.shahaabapps.watchdog.feature.home.FACE
 import com.shahaabapps.watchdog.feature.home.FocusKind
 import com.shahaabapps.watchdog.feature.home.FocusNow
+import com.shahaabapps.watchdog.feature.home.HOME_INK
+import com.shahaabapps.watchdog.feature.home.MapChild
+import com.shahaabapps.watchdog.feature.home.MapCredit
+import com.shahaabapps.watchdog.feature.home.MapPins
+import com.shahaabapps.watchdog.feature.home.MapPoint
+import com.shahaabapps.watchdog.feature.home.PinSpot
 import com.shahaabapps.watchdog.feature.home.QuickAction
+import com.shahaabapps.watchdog.feature.home.TopButton
+import com.shahaabapps.watchdog.feature.home.cameraWith
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.feature.home.dropCard
 import com.shahaabapps.watchdog.feature.home.duration
 import com.shahaabapps.watchdog.feature.home.shownFocus
+import com.shahaabapps.watchdog.feature.home.spotOf
+import com.shahaabapps.watchdog.feature.home.streetTap
 import com.shahaabapps.watchdog.feature.kids.DeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.inWords
+import com.shahaabapps.watchdog.feature.usage.MoreRow
+import com.shahaabapps.watchdog.feature.usage.MoreRows
 import com.shahaabapps.watchdog.feature.usage.PageNote
 import com.shahaabapps.watchdog.messaging.AskText
+import com.shahaabapps.watchdog.util.MapStyle
+import com.shahaabapps.watchdog.util.MovableStreets
+import com.shahaabapps.watchdog.util.SNAPSHOT_CROP
+import com.shahaabapps.watchdog.util.StreetCamera
+import com.shahaabapps.watchdog.util.StreetMap
 
 /** What the cover of a child's page says and where it leads. */
 internal class CoverState(
@@ -100,51 +124,48 @@ internal class CoverState(
     val waitingAsks: Int,
     /** Asks waiting from the other children: a dot on the switch pill. */
     val othersWaiting: Int = 0,
+    /** Where the child is, for their pin; null while that is not known. */
+    val here: MapPoint? = null,
+    /** Nothing has been read yet: the page does not say there is no place to show. */
+    val loading: Boolean = false,
 )
 
 /**
- * The top of a child's page: their colour, their name and where they are, with
- * the child standing on the right. Back leads Home; the pill switches child;
- * the bell opens their Inbox; a tap on the figure changes their picture.
+ * The top of a child's page: the streets around them with their pin on the right, and over them their
+ * name, where they are and since when. A finger moves the map and a tap opens the live map. Back leads
+ * Home; the pill switches child; the bell opens the Inbox; a tap on the pin leads to their picture.
+ * Before anyone knows where they are the child stands there instead of the streets.
  */
 @Composable
 internal fun ChildCover(
     state: CoverState,
+    streets: StreetMap,
+    style: MapStyle,
+    onOpenMap: () -> Unit,
     onBack: () -> Unit,
     onSwitch: () -> Unit,
     onOpenAlerts: () -> Unit,
     onPicture: () -> Unit,
     modifier: Modifier = Modifier,
-    /** An action carried from the sheet can be let go on the figure. */
+    /** An action carried from the sheet can be let go on the pin. */
     drag: ActionDrag? = null,
 ) {
-    val cover = COVERS[childColorOf(state.childKey).ordinal % COVERS.size]
+    val ink = MaterialTheme.colorScheme.onSurface
+    val page = if (AppTheme.colors.dark) AppTheme.colors.groupedBackground else AppTheme.colors.card
+    val open = str(R.string.p_open_the_live_map)
     Box(
         modifier
             .fillMaxWidth()
             .heightIn(min = COVER_HEIGHT)
             .clipToBounds()
-            .drawBehind {
-                drawRect(coverBrush(cover, size))
-                // Two soft discs of light behind the child, on the side the child stands.
-                val across = DISC_SIDE.toPx()
-                val middle = Offset(if (layoutDirection == LayoutDirection.Ltr) size.width - across else across, DISC_DOWN.toPx())
-                drawCircle(Color.White.copy(alpha = DISC_ALPHA), DISC.toPx(), middle)
-                drawCircle(Color.White.copy(alpha = DISC_ALPHA_NEAR), DISC_NEAR.toPx(), middle)
-            },
+            .background(AppTheme.colors.soft)
+            .then(if (state.here != null) Modifier.streetTap(streets, open, onOpenMap) else Modifier),
     ) {
-        // A character stands behind the sheet's top edge; a photo sits whole above it.
-        val photo = LocalChildPhotos.current[state.childKey] != null
-        Box(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = if (photo) 22.dp else 2.dp, bottom = if (photo) COVER_OVERLAP + 14.dp else 0.dp)
-                .dropCard(drag, state.childKey, NO_EDGE)
-                .clip(if (photo) RoundedCornerShape(PHOTO_CORNER) else CircleShape)
-                .clickable(role = Role.Button, onClickLabel = str(R.string.p_change_the_picture), onClick = onPicture)
-                .semantics { contentDescription = str(R.string.p_x_s_picture, state.name) },
-        ) {
-            ChildFigure(state.childKey, if (photo) PHOTO else FIGURE, fade = false)
+        val here = state.here
+        if (here != null) {
+            CoverStreets(state, here, streets, style, page, drag, onPicture, Modifier.matchParentSize())
+        } else if (!state.loading) {
+            CoverFigure(state, drag, onPicture, Modifier.align(Alignment.BottomEnd))
         }
         Column(Modifier.statusBarsPadding().padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = COVER_BOTTOM)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -171,13 +192,13 @@ internal fun ChildCover(
             Text(
                 state.name,
                 style = OkType.pageTitle.copy(fontSize = 40.sp, lineHeight = 41.sp).tracked(NAME_TRACKING),
-                color = Color.White,
+                color = ink,
                 modifier = Modifier.padding(start = NAME_START, top = 12.dp, end = NAME_ROOM).semantics { heading() },
             )
             Text(
                 state.place,
                 style = COVER_LINE,
-                color = Color.White,
+                color = ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = NAME_START, top = 7.dp, end = NAME_ROOM).tourTarget("home.status"),
@@ -186,7 +207,7 @@ internal fun ChildCover(
                 Text(
                     state.status,
                     style = COVER_LINE,
-                    color = Color.White,
+                    color = ink,
                     modifier = Modifier.padding(start = NAME_START, end = NAME_ROOM),
                 )
             }
@@ -194,18 +215,81 @@ internal fun ChildCover(
     }
 }
 
+/** The streets under the cover's words, the page's colour over them where the words stand, and the child's pin. */
+@Composable
+private fun CoverStreets(
+    state: CoverState,
+    here: MapPoint,
+    streets: StreetMap,
+    style: MapStyle,
+    page: Color,
+    drag: ActionDrag?,
+    onPicture: () -> Unit,
+    modifier: Modifier,
+) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    BoxWithConstraints(modifier) {
+        val density = LocalDensity.current
+        val w = with(density) { maxWidth.roundToPx() }
+        val h = with(density) { (maxHeight + SNAPSHOT_CROP).roundToPx() }
+        val x = w * if (rtl) 1 - PIN_ACROSS else PIN_ACROSS
+        val y = with(density) { (maxHeight - COVER_OVERLAP - PIN_ABOVE_SHEET).toPx() }
+        val camera = remember(here, w, h, x) { cameraWith(here, x, y, w, h) } ?: return@BoxWithConstraints
+        MovableStreets(streets, StreetCamera(camera.lat, camera.lng, camera.zoom), style, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().drawBehind { wordsRoom(page, rtl) })
+        val label = str(R.string.p_x_s_picture, state.name)
+        MapPins(
+            children = listOf(MapChild(state.childKey, state.name, here)),
+            face = FACE,
+            drag = drag,
+            spot = { point -> streets.spotOf(point.lat, point.lng)?.let { PinSpot(it.x, it.y) } ?: spotOf(point, camera, w, h) },
+            onOpen = { onPicture() },
+            openLabel = { label },
+            onPan = streets::pan,
+        )
+        if (streets.moved) {
+            BackToThem(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = COVER_OVERLAP + 6.dp)) { streets.comeBack() }
+        }
+        MapCredit(Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = COVER_OVERLAP + 1.dp))
+    }
+}
+
+/** The page's colour over the streets: under the round buttons at the top, and behind the words at the start. */
+private fun DrawScope.wordsRoom(page: Color, rtl: Boolean) {
+    val clear = page.copy(alpha = 0f)
+    val from = if (rtl) size.width else 0f
+    val words = Brush.horizontalGradient(
+        0f to page.copy(alpha = WORDS_ALPHA),
+        WORDS_UNTIL to page.copy(alpha = WORDS_ALPHA_FAR),
+        WORDS_GONE to clear,
+        startX = from,
+        endX = size.width - from,
+    )
+    drawRect(words)
+    drawRect(Brush.verticalGradient(0f to page.copy(alpha = TOP_ALPHA), 1f to clear, startY = 0f, endY = TOP_ROOM.toPx()))
+}
+
+/** The child on their own, while nobody knows where they are: a character behind the sheet's edge, a photo whole above it. */
+@Composable
+private fun CoverFigure(state: CoverState, drag: ActionDrag?, onPicture: () -> Unit, modifier: Modifier) {
+    val photo = LocalChildPhotos.current[state.childKey] != null
+    val label = str(R.string.p_x_s_picture, state.name)
+    Box(
+        modifier
+            .padding(end = if (photo) 22.dp else 2.dp, bottom = if (photo) COVER_OVERLAP + 14.dp else 0.dp)
+            .dropCard(drag, state.childKey, NO_EDGE)
+            .clip(if (photo) RoundedCornerShape(PHOTO_CORNER) else CircleShape)
+            .clickable(role = Role.Button, onClickLabel = str(R.string.p_change_the_picture), onClick = onPicture)
+            .semantics { contentDescription = label },
+    ) {
+        ChildFigure(state.childKey, if (photo) PHOTO else FIGURE, fade = false)
+    }
+}
+
+/** A round button over the map, white in both themes as on Home. */
 @Composable
 private fun CoverButton(icon: ImageVector, description: String, onClick: () -> Unit) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = BUTTON_ALPHA))
-            .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        Icon(icon, contentDescription = description, tint = Color.White, modifier = Modifier.size(22.dp))
-    }
+    TopButton(description, onClick) { Icon(icon, contentDescription = null, tint = HOME_INK, modifier = Modifier.size(22.dp)) }
 }
 
 /** The other children's faces: one tap to change whose page this is. */
@@ -217,8 +301,9 @@ private fun SwitchPill(others: List<Pair<String, String>>, waiting: Int, onSwitc
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .heightIn(min = 48.dp)
+            .softShadow(6.dp, CircleShape)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = BUTTON_ALPHA))
+            .background(Color.White)
             .clickable(
                 role = Role.Button,
                 onClickLabel = (if (one != null) str(R.string.p_go_to_x, one.second) else str(R.string.p_choose_another_child)) + asks,
@@ -235,7 +320,7 @@ private fun SwitchPill(others: List<Pair<String, String>>, waiting: Int, onSwitc
         Text(
             one?.second ?: str(R.string.p_t_switch),
             style = OkType.label.copy(fontSize = 15.sp),
-            color = Color.White,
+            color = HOME_INK,
             modifier = Modifier.padding(start = (8 + (others.size.coerceAtMost(MAX_FACES) - 1) * FACE_STEP).dp),
         )
     }
@@ -254,6 +339,8 @@ internal class SummaryActions(
     val openPhone: () -> Unit,
     val openPlaces: () -> Unit,
     val openBedtime: () -> Unit,
+    /** Opens the page of every screenshot of this child's device; null leaves its row out. */
+    val openShots: (() -> Unit)? = null,
     /** Shows the last seven days, further down the page. */
     val openWeek: () -> Unit = openApps,
     /** Takes 15 minutes off the extra time one app has running. */
@@ -344,6 +431,9 @@ internal fun ChildSummarySheet(
             val bed = tile.tourTarget("home.focus").tourTarget("home.bedtime")
             LinkTile(str(R.string.p_bedtime), bedtime ?: "…", OkIcons.Moon, Hue.VIOLET, actions.openBedtime, bed)
             LinkTile(str(R.string.p_this_week), week, OkIcons.Chart, Hue.BLUE, actions.openWeek, tile)
+        }
+        actions.openShots?.let { open ->
+            MoreRows(listOf(MoreRow(OkIcons.Camera, str(R.string.sm_every_screenshot), str(R.string.sm_see_all_by_day_and_app), open)))
         }
     }
 }
@@ -606,16 +696,19 @@ private const val NUMBER_TRACKING = -0.05f
 private const val WORDS_TRACKING = -0.04f
 
 /** The cover is at least this tall; the sheet's overlap is part of it. */
-private val COVER_HEIGHT = 270.dp
+private val COVER_HEIGHT = 300.dp
 
-/** The discs share a middle, this far in from the child's side and down from the top. */
-private val DISC_SIDE = 105.dp
-private val DISC_DOWN = 211.dp
-private val DISC = 165.dp
-private val DISC_NEAR = 115.dp
-private const val DISC_ALPHA = 0.15f
-private const val DISC_ALPHA_NEAR = 0.17f
-private const val BUTTON_ALPHA = 0.22f
+/** The child's pin: this far across the cover, its tip this far above the sheet. */
+private const val PIN_ACROSS = 0.78f
+private val PIN_ABOVE_SHEET = 44.dp
+
+/** How strong the page's colour is behind the words, where they end and where it is gone; and under the buttons. */
+private const val WORDS_ALPHA = 0.94f
+private const val WORDS_ALPHA_FAR = 0.82f
+private const val WORDS_UNTIL = 0.45f
+private const val WORDS_GONE = 0.8f
+private const val TOP_ALPHA = 0.9f
+private val TOP_ROOM = 120.dp
 
 /** Where the name and the lines under it start: further in than the round buttons above them. */
 private val NAME_START = 10.dp

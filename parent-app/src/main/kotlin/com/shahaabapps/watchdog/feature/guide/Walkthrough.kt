@@ -27,8 +27,8 @@ object Walkthrough {
 
     val steps: List<TourStep> = listOf(
         // ---- Home: the whole family ----
-        step(FAMILY, "fam.map", "Everyone on the map", "Each child's face sits where their phone last was. Tap a face to open that " +
-            "child's page, or pull down on Home for fresh locations."),
+        step(FAMILY, "fam.map", "Everyone on the map", "Each child's face sits where their phone last was. Drag and pinch the map to " +
+            "look around. Tap a face to open that child's page, or pull down on the page for fresh locations."),
         step(FAMILY, "fam.cards", "Your children", "A card for each child: where they are and the time they have left today. Tap a card " +
             "to open that child's page."),
         step(

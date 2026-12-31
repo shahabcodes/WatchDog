@@ -215,7 +215,7 @@ def apps_list_top(ctx: Context) -> None:
     open_parent(ctx, fresh=True)
     select_child(ctx, ctx.cfg.child_name)
     dev = parent_tab(ctx, "Apps")
-    dev.wait_for(Sel(text="50m"), timeout=30)  # the day's total in the header
+    dev.wait_for(Sel(text="50 min"), timeout=30)  # the day's total in the header
     # Let the order settle, then look at what is on screen. (The list has no "12 apps" line
     # any more once it has loaded; a row reads "50m today", an idle one "Not used today":
     # W/feature/usage/AppsText.kt appRowLine.)

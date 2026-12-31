@@ -596,7 +596,13 @@ internal data class ChildPageState(
     val deviceKind: DeviceKind? = null,
     /** The line under "Parents": "You and adam@example.com", "Only you". */
     val parents: String = "",
+    val about: PageAbout = PageAbout.BOTH,
+    /** With several devices, on the child's own page: each of them, a row that opens its page. */
+    val devices: List<DeviceLine> = emptyList(),
 )
+
+/** What a page under Family is about: a child and their only device, a child who has several, or one of those. */
+internal enum class PageAbout { BOTH, CHILD, DEVICE }
 
 internal class ChildPageActions(
     val onPicture: () -> Unit,
@@ -613,16 +619,24 @@ internal class ChildPageActions(
     val onPhone: (() -> Unit)? = null,
     /** Opens the calendar that sets or corrects the child's date of birth. */
     val onBirthDate: () -> Unit = {},
+    /** Opens the page of one of several devices, by its id. */
+    val onDevice: (String) -> Unit = {},
+    /** Opens the page about what the devices share, where two can be separated. */
+    val onDevices: () -> Unit = {},
 )
 
-/** One child's phone: picture, name, parents, the connection, then the device itself, restoring, joining and removing. */
+/**
+ * A child: picture, name, parents, the connection, then the device itself, restoring, joining and
+ * removing. A child with several devices has the same page with every device on it; what is done to one
+ * device (the connection, restoring, separating, removing) is on that device's own page.
+ */
 @Composable
 internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack: () -> Unit, onRemove: () -> Unit) {
-    fun Modifier.tour(id: String) = if (state.first) tourTarget(id) else this
+    val tour = { id: String -> if (state.first) Modifier.tourTarget(id) else Modifier }
     // A full page over Family: no Menu button on it.
     HideMenu()
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
-        GuardianHeader(title = state.name, onBack = onBack)
+        GuardianHeader(title = if (state.about == PageAbout.DEVICE) state.device else state.name, onBack = onBack)
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
@@ -632,58 +646,98 @@ internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack:
                 .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
         ) {
             ChildHead(state.name, state.key, childHeadTitle(state.name, state.age), state.line, actions.onPicture)
-            FamilyGroup {
-                FamilyRow(OkIcons.Picture, str(R.string.p_picture), pictureLine(state.hasPhoto), actions.onPicture)
-                FamilyRow(
-                    OkIcons.Edit, str(R.string.p_rename), str(R.string.p_changes_the_name_in_both_apps), actions.onRename,
-                    Modifier.tour("menu.rename"),
-                )
-                FamilyRow(OkIcons.Calendar, str(R.string.p_date_of_birth), state.birthDate, actions.onBirthDate)
-                FamilyRow(
-                    OkIcons.Users, str(R.string.p_parents), state.parents, actions.onParents,
-                    Modifier.tour("menu.parents"),
-                )
-                FamilyRow(
-                    OkIcons.Code, str(R.string.p_check_the_connection), str(R.string.p_make_sure_nobody_is_in_between), actions.onVerify,
-                )
+            if (state.about != PageAbout.DEVICE) ChildRows(state, actions, tour)
+            if (state.about == PageAbout.CHILD) DevicesRows(state, actions) else DeviceRows(state, actions, tour)
+            if (state.about != PageAbout.CHILD) {
+                val what = if (state.about == PageAbout.DEVICE) state.device else state.name
+                OkDangerButton(str(R.string.p_remove_x_2, what), onRemove, tour("menu.remove"))
             }
-            FamilyGroup(title = str(R.string.px_device)) {
-                val phone = actions.onPhone
-                if (phone != null) {
-                    FamilyRow(deviceIcon(state.deviceKind), state.device, state.deviceLine, phone)
-                } else {
-                    FamilyFactRow(deviceIcon(state.deviceKind), state.device, state.deviceLine)
-                }
-                FamilyRow(
-                    OkIcons.Plus, str(R.string.p_add_another_device), str(R.string.px_a_tablet_or_a_second_phone),
-                    actions.onAddDevice,
-                )
-                // One row for bringing rules back: its page scans the code, takes a screenshot of it, and shows a wait.
-                FamilyRow(
-                    OkIcons.Refresh,
-                    str(R.string.p_bring_rules_back),
-                    str(if (state.restoreWaiting) R.string.py_waiting_tap_to_see_or_stop_it else R.string.py_after_a_reset_or_a_reinstall),
-                    actions.onRestore,
-                    Modifier
-                        .tour("menu.restoreScan")
-                        .tour("menu.restoreGallery")
-                        .then(if (state.restoreWaiting) Modifier.tourTarget("manage.restoreWaiting") else Modifier),
-                    danger = state.restoreWaiting,
-                )
-                if (state.mergedInto != null) {
-                    FamilyRow(
-                        OkIcons.Phones, str(R.string.p_separate_from_x, state.mergedInto), str(R.string.p_shows_as_its_own_child_again),
-                        actions.onSeparate,
-                    )
-                } else if (state.canMerge) {
-                    FamilyRow(
-                        OkIcons.Phones, str(R.string.px_join_a_device_already_linked), str(R.string.px_if_it_shows_as_another_child_now),
-                        actions.onMerge, Modifier.tourTarget("manage.merge"),
-                    )
-                }
-            }
-            OkDangerButton(str(R.string.p_remove_x_2, state.name), onRemove, Modifier.tour("menu.remove"))
         }
+    }
+}
+
+/** What belongs to the child, whichever devices they have. */
+@Composable
+private fun ChildRows(state: ChildPageState, actions: ChildPageActions, tour: (String) -> Modifier) {
+    FamilyGroup {
+        FamilyRow(OkIcons.Picture, str(R.string.p_picture), pictureLine(state.hasPhoto), actions.onPicture)
+        FamilyRow(
+            OkIcons.Edit, str(R.string.p_rename), str(R.string.p_changes_the_name_in_both_apps), actions.onRename,
+            tour("menu.rename"),
+        )
+        FamilyRow(OkIcons.Calendar, str(R.string.p_date_of_birth), state.birthDate, actions.onBirthDate)
+        FamilyRow(
+            OkIcons.Users, str(R.string.p_parents), state.parents, actions.onParents,
+            tour("menu.parents"),
+        )
+        if (state.about == PageAbout.BOTH) ConnectionRow(actions)
+    }
+}
+
+@Composable
+private fun ConnectionRow(actions: ChildPageActions) {
+    FamilyRow(
+        OkIcons.Code, str(R.string.p_check_the_connection), str(R.string.p_make_sure_nobody_is_in_between), actions.onVerify,
+    )
+}
+
+@Composable
+private fun AddDeviceRow(actions: ChildPageActions) {
+    FamilyRow(
+        OkIcons.Plus, str(R.string.p_add_another_device), str(R.string.px_a_tablet_or_a_second_phone),
+        actions.onAddDevice,
+    )
+}
+
+/** One device: how it is, bringing its rules back, and joining it to another child or separating it. */
+@Composable
+private fun DeviceRows(state: ChildPageState, actions: ChildPageActions, tour: (String) -> Modifier) {
+    FamilyGroup(title = str(R.string.px_device)) {
+        val phone = actions.onPhone
+        if (phone != null) {
+            FamilyRow(deviceIcon(state.deviceKind), state.device, state.deviceLine, phone)
+        } else {
+            FamilyFactRow(deviceIcon(state.deviceKind), state.device, state.deviceLine)
+        }
+        if (state.about == PageAbout.DEVICE) ConnectionRow(actions)
+        if (state.about == PageAbout.BOTH) AddDeviceRow(actions)
+        // One row for bringing rules back: its page scans the code, takes a screenshot of it, and shows a wait.
+        FamilyRow(
+            OkIcons.Refresh,
+            str(R.string.p_bring_rules_back),
+            str(if (state.restoreWaiting) R.string.py_waiting_tap_to_see_or_stop_it else R.string.py_after_a_reset_or_a_reinstall),
+            actions.onRestore,
+            tour("menu.restoreScan")
+                .then(tour("menu.restoreGallery"))
+                .then(if (state.restoreWaiting) Modifier.tourTarget("manage.restoreWaiting") else Modifier),
+            danger = state.restoreWaiting,
+        )
+        if (state.mergedInto != null) {
+            FamilyRow(
+                OkIcons.Phones, str(R.string.p_separate_from_x, state.mergedInto), str(R.string.p_shows_as_its_own_child_again),
+                actions.onSeparate,
+            )
+        } else if (state.canMerge) {
+            FamilyRow(
+                OkIcons.Phones, str(R.string.px_join_a_device_already_linked), str(R.string.px_if_it_shows_as_another_child_now),
+                actions.onMerge, Modifier.tourTarget("manage.merge"),
+            )
+        }
+    }
+}
+
+/** Every device of a child who has several, then one more, and what the devices share. */
+@Composable
+private fun DevicesRows(state: ChildPageState, actions: ChildPageActions) {
+    FamilyGroup(title = str(R.string.p_devices)) {
+        state.devices.forEach { device ->
+            FamilyRow(deviceIcon(device.kind), device.label, device.line, { actions.onDevice(device.id) }, danger = device.waiting)
+        }
+        AddDeviceRow(actions)
+        FamilyRow(
+            OkIcons.Phones, str(R.string.fd_how_they_work_together), str(R.string.fd_what_they_share_or_separate_them),
+            actions.onDevices,
+        )
     }
 }
 

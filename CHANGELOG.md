@@ -7,6 +7,10 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- The map on Home can be moved and zoomed; a round button brings the children back. A child's page has the map at its top, behind the name, the place and since when.
+- "Every screenshot" is a row on a child's page, under Places, Bedtime and This week.
+- Family: a child with several devices opens on the same page as a child with one (picture, name, date of birth, parents), with every device listed on it.
+- The "?" tour goes from step to step at once: its card stays on the screen, and a step that is not on the page is passed over without a wait.
 - Okiddo Kids: "Message home" sends one of five ready messages, and "I need help" rings the parents' phones and shows where the child is. Without internet they say so and can be pressed again.
 - Every parent page follows the recorded prototype more closely: Rules, Bedtime and School, Apps and an app's page, Map and History, Family, the guide, Settings and getting in.
 - Time left counts extra time while it runs, on Home, on a child's page and on Okiddo Kids; time given without being asked now shows on Okiddo Kids too. Giving time from Home can be undone.

@@ -21,13 +21,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withTimeoutOrNull
@@ -48,6 +51,10 @@ data class TourStep(
     val text: String,
     val scene: String? = null,
 )
+
+/** What the tour's card says: [step], the [index]th of [count]. */
+@Immutable
+data class Shown(val step: TourStep, val index: Int, val count: Int)
 
 /** How a tour ended. [FinalLink] is the extra link on the last step (e.g. "Read the full guide"). */
 enum class TourExit { Done, Skipped, FinalLink }
@@ -80,6 +87,13 @@ class TourController {
     var ready by mutableStateOf(false)
         private set
 
+    /**
+     * The step the card shows: the last one whose control was found. It stays up while the tour is on its
+     * way to the next, so the card never goes away between two steps.
+     */
+    var shown by mutableStateOf<Shown?>(null)
+        private set
+
     /** The scene screens should show for the current step (see [TourScene]). */
     var scene by mutableStateOf<String?>(null)
         private set
@@ -97,9 +111,12 @@ class TourController {
     internal val seekers = ArrayList<TourSeeker>()
     internal val scanners = ArrayList<suspend () -> Unit>()
 
-    // Ids that attached while the opening scan ran (see [prune]); null outside it.
+    // Ids that attached while a scan ran (see [scan]); null outside it.
     private var seen: MutableSet<String>? = null
     private var scanPending = false
+
+    // What each screen turned out to hold, looked through once: a step that is not there is passed over at once.
+    private val holds = HashMap<String, Set<String>>()
 
     // Full-screen layers (sheets, menus) stacked over the shell; the top one draws.
     internal val layers = mutableStateListOf<Any>()
@@ -116,12 +133,15 @@ class TourController {
         this.onEnd = onEnd
         index = 0
         ready = false
+        shown = null
+        holds.clear()
         scanPending = true
         move(0, 1)
     }
 
+    /** On to the next step. Not while the tour is still on its way to one: a second tap would skip it unseen. */
     fun next() {
-        if (!active) return
+        if (!active || !ready) return
         if (index >= steps.lastIndex) end(TourExit.Done) else move(index + 1, 1)
     }
 
@@ -139,6 +159,8 @@ class TourController {
         onEnd = null
         request = null
         ready = false
+        shown = null
+        holds.clear()
         scanPending = false
         seen = null
         scene = null
@@ -179,9 +201,8 @@ class TourController {
             }
             val step = steps[i]
             index = i
-            scene = step.scene
-            step.screen?.let { if (!nav.isOn(it)) nav.open(it) }
-            if (withTimeoutOrNull(LOCATE_TIMEOUT_MS) { locate(step.target) } == true) {
+            if (reach(step, nav)) {
+                shown = Shown(step, i, steps.size)
                 ready = true
                 return
             }
@@ -192,7 +213,28 @@ class TourController {
         }
     }
 
-    // Before the first step: pages once through the opening screen's list and drops
+    /** Opens the step's screen and scene and brings its control into view; false when it is not there. */
+    private suspend fun reach(step: TourStep, nav: TourNavigator): Boolean {
+        val newScene = step.scene != null && step.scene != scene
+        scene = step.scene
+        val opening = step.screen?.let { !nav.isOn(it) } == true
+        if (!opening && knownMissing(step)) return false
+        if (opening) nav.open(step.screen.orEmpty())
+        val limit = when {
+            opening -> OPENING_TIMEOUT_MS
+            newScene -> SCENE_TIMEOUT_MS
+            else -> LOCATE_TIMEOUT_MS
+        }
+        return withTimeoutOrNull(LONGEST_MS) { locate(step, limit) } == true
+    }
+
+    /** The step's screen was looked through and does not have its control, which has not come since either. */
+    private fun knownMissing(step: TourStep): Boolean {
+        val screen = step.screen ?: return false
+        return step.scene == null && step.target !in targets && holds[screen]?.contains(step.target) == false
+    }
+
+    // Before the first step: looks once through the opening screen's list and drops
     // that screen's steps whose control isn't there at all, so the counter's total
     // is right from "1/N" and the last step shown says "Done". Steps that need a
     // scene (a sheet, a mode) or another screen are left for [settle] to check.
@@ -202,13 +244,7 @@ class TourController {
             nav.open(home)
             delay(SCAN_SETTLE_MS)
         }
-        val found = HashSet(targets.keys)
-        seen = found
-        try {
-            scanners.lastOrNull()?.invoke()
-        } finally {
-            seen = null
-        }
+        val found = scan()
         var screen = home
         val kept = steps.filter { step ->
             screen = step.screen ?: screen
@@ -216,40 +252,76 @@ class TourController {
         }
         // Nothing of this screen showed up: likely still loading, so keep them all.
         if (kept.isNotEmpty() && kept.any { it.target in found }) steps = kept
+        if (home != null) remember(home, found)
+    }
+
+    /** Pages once through the list on screen, and says which controls there are. */
+    private suspend fun scan(): Set<String> = seenWhile { scanners.lastOrNull()?.invoke() }
+
+    /** The controls that are there now, and those that come up during [paging]. */
+    private suspend fun seenWhile(paging: suspend () -> Unit): Set<String> {
+        val found = HashSet(targets.keys)
+        seen = found
+        try {
+            paging()
+        } finally {
+            seen = null
+        }
+        return found
+    }
+
+    /** Keeps what a look through all of [screen] [found]. A screen showing none of its steps is likely still loading: it is not judged. */
+    private fun remember(screen: String, found: Set<String>): Boolean {
+        val judged = steps.any { it.screen == screen && it.scene == null && it.target in found }
+        if (judged) holds[screen] = found
+        return judged
     }
 
     private fun visible(id: String): Rect? = bounds[id]?.takeIf { it.width > 1f && it.height > 1f }
 
-    private suspend fun locate(id: String): Boolean {
-        var waited = 0L
+    /**
+     * Waits for the step's control and brings it into view; false when it has not come after [limit]
+     * milliseconds of waiting (looking down the list is not waiting), or its screen turns out not to have it.
+     */
+    private suspend fun locate(step: TourStep, limit: Long): Boolean {
+        val id = step.target
+        var since = withFrameMillis { it }
         var revealed = false
         var sought = false
         var last: Rect? = null
         while (true) {
+            val waited = withFrameMillis { it } - since
             val entry = targets[id]
             val now = visible(id)
-            when {
-                entry != null && !revealed -> {
-                    revealed = true
-                    entry.reveal()
-                }
-                entry != null && now != null -> {
-                    // Wait for it to stop moving (a sheet sliding in, a list settling).
-                    if (now == last) return true
-                    last = now
-                }
-                !sought && waited >= SEEK_AFTER_MS && bounds[id] == null -> {
-                    // Not on screen: further down a lazy list, either not composed or
-                    // only prefetched (composed but never placed, so it can't scroll
-                    // itself into view). Page until it's placed, then bring it fully in.
-                    sought = true
-                    seekers.lastOrNull()?.invoke { visible(id) != null }
-                    revealed = false
-                }
+            if (entry != null && !revealed) {
+                revealed = true
+                entry.reveal()
+            } else if (entry != null && now != null) {
+                // Wait for it to stop moving (a sheet sliding in, a list settling).
+                if (now == last) return true
+                last = now
+            } else if (!sought && waited >= SEEK_AFTER_MS && bounds[id] == null) {
+                sought = true
+                if (!seek(step)) return false
+                revealed = false
+                since = withFrameMillis { it }
+            } else if (waited >= limit) {
+                return false
             }
-            delay(FRAME_MS)
-            waited += FRAME_MS
         }
+    }
+
+    /**
+     * Looks for the step's control further down a lazy list, where it is either not composed or only
+     * prefetched (composed but never placed, so it can't scroll itself into view). When it is not there the
+     * whole list has been looked through, and the screen's other missing steps are then known at once.
+     */
+    private suspend fun seek(step: TourStep): Boolean {
+        val seeker = seekers.lastOrNull() ?: return true
+        val found = seenWhile { seeker { visible(step.target) != null } }
+        if (visible(step.target) != null || step.scene != null) return true
+        val screen = step.screen ?: return true
+        return !remember(screen, found)
     }
 
     internal fun attach(id: String, entry: TargetEntry) {
@@ -269,10 +341,15 @@ class TourController {
     }
 
     private companion object {
-        const val LOCATE_TIMEOUT_MS = 2_500L
+        /** How long a control may take: on a page already open, on one that has just been opened, in a sheet. */
+        const val LOCATE_TIMEOUT_MS = 500L
+        const val OPENING_TIMEOUT_MS = 2_500L
+        const val SCENE_TIMEOUT_MS = 1_600L
+
+        /** No step takes longer than this, looking down a long list included. */
+        const val LONGEST_MS = 8_000L
         const val SCAN_SETTLE_MS = 250L
-        const val SEEK_AFTER_MS = 300L
-        const val FRAME_MS = 32L
+        const val SEEK_AFTER_MS = 220L
     }
 }
 
@@ -294,14 +371,30 @@ fun Modifier.tourTarget(id: String): Modifier = composed {
     val tour = LocalTour.current ?: return@composed Modifier
     val requester = remember { BringIntoViewRequester() }
     val view = LocalView.current
-    val entry = remember(id) { TargetEntry { requester.bringIntoView() } }
+    val room = with(LocalDensity.current) { REVEAL_ROOM.toPx() }
+    val size = remember { intArrayOf(0, 0) }
+    val entry = remember(id) {
+        TargetEntry {
+            // With some room round it, clear of the clock and of the Menu button; a tall one is brought in as it is.
+            val (w, h) = size
+            if (h in 1..view.height / SMALL_PART) {
+                requester.bringIntoView(Rect(0f, -room, w.toFloat(), h + room))
+            } else {
+                requester.bringIntoView()
+            }
+        }
+    }
     DisposableEffect(tour, id, entry) {
         tour.attach(id, entry)
         onDispose { tour.detach(id, entry) }
     }
     Modifier
         .bringIntoViewRequester(requester)
-        .onGloballyPositioned { tour.report(id, entry, it.boundsInWindow().translate(view.windowOrigin())) }
+        .onGloballyPositioned {
+            size[0] = it.size.width
+            size[1] = it.size.height
+            tour.report(id, entry, it.boundsInWindow().translate(view.windowOrigin()))
+        }
 }
 
 /**
@@ -328,6 +421,12 @@ fun TourScene(name: String, show: (Boolean) -> Unit) {
 
 /** How long a lazy list gets to lay out after a scroll before the tour looks again. */
 private const val SEEK_SETTLE_MS = 48L
+
+/** The room a control gets above and below when the tour scrolls to it. */
+private val REVEAL_ROOM = 96.dp
+
+/** Only a control under a third of the screen gets that room. */
+private const val SMALL_PART = 3
 
 /** How much of the viewport each paging step scrolls. */
 private const val PAGE_FRACTION = 0.75f

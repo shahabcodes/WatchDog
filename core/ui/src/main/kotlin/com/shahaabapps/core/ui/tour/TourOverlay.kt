@@ -128,26 +128,29 @@ private fun TourSpotlight(tour: TourController, modifier: Modifier) {
     val density = LocalDensity.current
     // This overlay's own top-left on screen; targets report screen coordinates.
     var origin by remember { mutableStateOf<Offset?>(null) }
-    val beside = with(density) { 6.dp.toPx() }
+    val side = with(density) { 6.dp.toPx() }
     val over = with(density) { 8.dp.toPx() }
 
     // The target, in this overlay's coordinates, with breathing room.
     val target = if (tour.ready) tour.bounds[step.target] else null
     val hole = origin?.let { o ->
-        target?.translate(-o)?.let { Rect(it.left - beside, it.top - over, it.right + beside, it.bottom + over) }
+        target?.translate(-o)?.let { Rect(it.left - side, it.top - over, it.right + side, it.bottom + over) }
     }
 
     // Slide the cut-out from the last target to the new one (snap with reduced motion).
     val rect = remember { Animatable(Rect.Zero, Rect.VectorConverter) }
     var placed by remember { mutableStateOf(false) }
+    // Where the card stands beside: the last target, while the tour is on its way to the next.
+    var lit by remember { mutableStateOf<Rect?>(null) }
     LaunchedEffect(hole) {
         if (hole == null) return@LaunchedEffect
+        lit = hole
         if (!placed || reduced) rect.snapTo(hole) else rect.animateTo(hole, tween(SLIDE_MS, easing = SLIDE))
         placed = true
     }
     val holeAlpha by animateFloatAsState(
         targetValue = if (hole != null && placed) 1f else 0f,
-        animationSpec = if (reduced) snap() else tween(160),
+        animationSpec = if (reduced) snap() else if (hole != null) tween(FADE_MS) else tween(FADE_MS, delayMillis = FADE_AFTER_MS),
         label = "tourHole",
     )
 
@@ -188,8 +191,10 @@ private fun TourSpotlight(tour: TourController, modifier: Modifier) {
                 )
             }
         }
-        if (hole != null) {
-            TourBubbleLayout(hole = hole) { TourBubble(tour, step) }
+        val beside = hole ?: lit
+        val shown = tour.shown
+        if (beside != null && shown != null) {
+            TourBubbleLayout(hole = beside, still = reduced) { TourBubble(tour, shown) }
         }
     }
 }
@@ -201,5 +206,9 @@ private val DIM = Color(0xA814213D)
 private val RING = Color(0xFFFFB01F)
 
 /** How the lit part slides from one target to the next. */
-private const val SLIDE_MS = 350
+private const val SLIDE_MS = 260
+
+/** The lit part goes out only when the next target takes longer than a moment to find. */
+private const val FADE_MS = 160
+private const val FADE_AFTER_MS = 140
 private val SLIDE = CubicBezierEasing(0.3f, 1f, 0.3f, 1f)

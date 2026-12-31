@@ -151,8 +151,10 @@ internal fun ManageChildrenScreen(
     }
 
     confirm?.let { child ->
+        // One of several devices is called by its own name: the child's other devices stay.
+        val what = kidOf[child.childId]?.takeIf { it.merged }?.let { phoneLabel(child, it.phones) } ?: child.profile.name
         ConfirmSheet(
-            title = child.profile.name.ifBlank { null }?.let { str(R.string.pc_remove_x_q, it) } ?: str(R.string.pc_remove_this_child),
+            title = what.ifBlank { null }?.let { str(R.string.pc_remove_x_q, it) } ?: str(R.string.pc_remove_this_child),
             message = str(R.string.p_this_unlinks_your_account_from),
             confirmText = str(R.string.p_remove),
             onConfirm = { onRemove(child.childId); confirm = null },
@@ -180,12 +182,14 @@ internal fun ManageChildrenScreen(
 
     // Opened from a child's own page: it starts on them, and Back goes to that page, not to everyone.
     val cameFor by rememberSaveable { mutableStateOf(FamilyPageAsk.take()) }
-    var openId by rememberSaveable { mutableStateOf(cameFor) }
+    val cameKid = kidOf[cameFor]?.takeIf { it.merged }
+    var openId by rememberSaveable { mutableStateOf(cameFor.takeIf { cameKid == null }) }
     val open = children.firstOrNull { it.childId == openId }
     // The guides open the first child's page for its steps.
     TourScene("manage.menu") { openId = if (it) children.firstOrNull()?.childId else null }
-    // A child with several devices opens on their devices first.
-    var openKey by rememberSaveable { mutableStateOf<String?>(null) }
+    // A child with several devices has one page for the child; a device's own page, and what they share, lie over it.
+    var openKey by rememberSaveable { mutableStateOf(cameKid?.key) }
+    var sharing by rememberSaveable { mutableStateOf(false) }
     val openKid = kids.firstOrNull { it.key == openKey && it.merged }
     // The picture page of one child, and the widgets page, sit over whatever was open.
     var pictureId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -203,6 +207,7 @@ internal fun ManageChildrenScreen(
     LaunchedEffect(joinedKid?.key) {
         if (joinedKid != null) {
             openKey = joinedKid.key
+            sharing = true
             openId = null
             joinId = null
             joining = emptyList()
@@ -219,7 +224,8 @@ internal fun ManageChildrenScreen(
         pictureChild != null -> FamilyPlace.Picture(pictureChild.childId)
         joinKid != null -> FamilyPlace.Join(joinId.orEmpty())
         open != null -> FamilyPlace.Child(open.childId)
-        openKid != null -> FamilyPlace.Devices(openKid.key)
+        openKid != null && sharing -> FamilyPlace.Devices(openKid.key)
+        openKid != null -> FamilyPlace.Kid(openKid.key)
         widgets -> FamilyPlace.Widgets
         else -> FamilyPlace.Everyone
     }
@@ -229,7 +235,8 @@ internal fun ManageChildrenScreen(
             is FamilyPlace.Picture -> pictureId = null
             is FamilyPlace.Join -> joinId = null
             is FamilyPlace.Child -> if (place.id == cameFor) onBackToChild() else openId = null
-            is FamilyPlace.Devices -> openKey = null
+            is FamilyPlace.Devices -> sharing = false
+            is FamilyPlace.Kid -> if (kidOf[cameFor]?.key == place.key) onBackToChild() else openKey = null
             FamilyPlace.Widgets -> widgets = false
             FamilyPlace.Everyone -> Unit
         }
@@ -296,6 +303,7 @@ internal fun ManageChildrenScreen(
             actions = FamilyActions(
                 onOpen = { key ->
                     val kid = kids.firstOrNull { it.key == key }
+                    sharing = false
                     if (kid != null && kid.merged) openKey = key else openId = kid?.phoneIds?.firstOrNull()
                 },
                 onAdd = onAdd,
@@ -306,9 +314,22 @@ internal fun ManageChildrenScreen(
             ),
         )
     }
-    val childPage = @Composable { child: ChildAccount ->
+    val devicesOfKid = @Composable { kid: KidView ->
+        kid.phones.map { phone ->
+            val online = deviceOnline(phone.device.lastSeenMillis, now)
+            val waiting = phone.childId in pendingRestores
+            val line = if (waiting) {
+                str(R.string.p_restore_waiting)
+            } else {
+                deviceStateLine(online, phone.device.batteryPercent, phone.device.lastSeenMillis, now)
+            }
+            DeviceLine(phone.childId, phoneLabel(phone, kid.phones), line, online, kindOf(phone), waiting)
+        }
+    }
+    val childPage = @Composable { child: ChildAccount, about: PageAbout ->
         val kid = kidOf[child.childId]
         val merged = kid?.merged == true
+        val whole = kid?.takeIf { about == PageAbout.CHILD }
         val name = child.profile.name.ifBlank { str(R.string.p_child) }
         val online = deviceOnline(child.device.lastSeenMillis, now)
         val device = phoneLabel(child, kid?.phones ?: listOf(child))
@@ -316,7 +337,11 @@ internal fun ManageChildrenScreen(
             state = ChildPageState(
                 name = name,
                 key = child.kidKey,
-                line = str(if (online) R.string.pc_x_online else R.string.pc_x_offline, device),
+                line = if (whole != null) {
+                    familyCardLine(whole.phones.size, device, restoreWaiting = false)
+                } else {
+                    str(if (online) R.string.pc_x_online else R.string.pc_x_offline, device)
+                },
                 hasPhoto = child.childId in pictures,
                 mergedInto = kid?.takeIf { merged }?.name,
                 canMerge = kids.size >= 2,
@@ -329,8 +354,10 @@ internal fun ManageChildrenScreen(
                 birthDate = birthDateLine(bornMillisOf(child, kid), now),
                 deviceKind = kindOf(child),
                 parents = childParentsLine(familyParents.orEmpty(), kid?.phoneIds?.first(), name),
+                about = about,
+                devices = whole?.let { devicesOfKid(it) }.orEmpty(),
             ),
-            onBack = { openId = null },
+            onBack = goBack,
             actions = ChildPageActions(
                 onPicture = { pictureOf = child },
                 onRename = { renaming = child },
@@ -350,6 +377,8 @@ internal fun ManageChildrenScreen(
                 onAddDevice = onAdd,
                 onPhone = onPhone?.let { go -> { go(child.childId) } },
                 onBirthDate = { birthDateOf = child },
+                onDevice = { openId = it },
+                onDevices = { sharing = true },
             ),
             onRemove = { confirm = child },
         )
@@ -359,18 +388,9 @@ internal fun ManageChildrenScreen(
             state = KidPageState(
                 name = kid.name,
                 key = kid.key,
-                devices = kid.phones.map { phone ->
-                    val online = deviceOnline(phone.device.lastSeenMillis, now)
-                    val waiting = phone.childId in pendingRestores
-                    val line = if (waiting) {
-                        str(R.string.p_restore_waiting)
-                    } else {
-                        deviceStateLine(online, phone.device.batteryPercent, phone.device.lastSeenMillis, now)
-                    }
-                    DeviceLine(phone.childId, phoneLabel(phone, kid.phones), line, online, kindOf(phone), waiting)
-                },
+                devices = devicesOfKid(kid),
             ),
-            onBack = { openKey = null },
+            onBack = { sharing = false },
             onOpenDevice = { openId = it },
             // With exactly two, "Separate them" takes the second one out again, after the same question as on its own page.
             onSeparate = if (kid.phones.size == 2) { { separate = kid.phones.last() } } else null,
@@ -432,7 +452,12 @@ internal fun ManageChildrenScreen(
             FamilyPlace.Everyone -> scrolled.SaveableStateProvider(shown.toString()) { familyPage() }
             FamilyPlace.Widgets -> WidgetsPage(onBack = { widgets = false })
             is FamilyPlace.Devices -> if (kid != null) devicesPage(kid)
-            is FamilyPlace.Child -> if (child != null) scrolled.SaveableStateProvider(shown.toString()) { childPage(child) }
+            is FamilyPlace.Child -> if (child != null) scrolled.SaveableStateProvider(shown.toString()) {
+                childPage(child, if (kidOf[child.childId]?.merged == true) PageAbout.DEVICE else PageAbout.BOTH)
+            }
+            is FamilyPlace.Kid -> if (kid != null) scrolled.SaveableStateProvider(shown.toString()) {
+                childPage(kid.phones.first(), PageAbout.CHILD)
+            }
             is FamilyPlace.Join -> if (kid != null) {
                 JoinPage(
                     kids = kids,
@@ -464,11 +489,12 @@ internal fun ManageChildrenScreen(
 private sealed class FamilyPlace(val depth: Int, val about: String? = null) {
     data object Everyone : FamilyPlace(FIRST)
     data object Widgets : FamilyPlace(SECOND)
-    data class Devices(val key: String) : FamilyPlace(SECOND, key)
-    data class Child(val id: String) : FamilyPlace(THIRD, id)
-    data class Join(val id: String) : FamilyPlace(FOURTH, id)
-    data class Picture(val id: String) : FamilyPlace(FOURTH, id)
-    data class Restore(val id: String) : FamilyPlace(FIFTH, id)
+    data class Kid(val key: String) : FamilyPlace(SECOND, key)
+    data class Devices(val key: String) : FamilyPlace(THIRD, key)
+    data class Child(val id: String) : FamilyPlace(FOURTH, id)
+    data class Join(val id: String) : FamilyPlace(FIFTH, id)
+    data class Picture(val id: String) : FamilyPlace(FIFTH, id)
+    data class Restore(val id: String) : FamilyPlace(SIXTH, id)
 }
 
 private const val FIRST = 0
@@ -476,6 +502,7 @@ private const val SECOND = 1
 private const val THIRD = 2
 private const val FOURTH = 3
 private const val FIFTH = 4
+private const val SIXTH = 5
 
 /** [value], or the last one there was once it is gone. */
 @Suppress("UNCHECKED_CAST")

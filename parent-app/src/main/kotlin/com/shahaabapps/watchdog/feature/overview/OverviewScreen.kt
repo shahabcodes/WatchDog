@@ -54,7 +54,6 @@ import com.shahaabapps.watchdog.feature.character.CharacterSheet
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
-import com.shahaabapps.watchdog.feature.guide.NavyStatusBar
 import com.shahaabapps.watchdog.feature.home.ActionDrag
 import com.shahaabapps.watchdog.feature.home.CloseAppsSheet
 import com.shahaabapps.watchdog.feature.home.CloseFor
@@ -65,6 +64,7 @@ import com.shahaabapps.watchdog.feature.home.HomeLive
 import com.shahaabapps.watchdog.feature.home.HomePhone
 import com.shahaabapps.watchdog.feature.home.HomeSheet
 import com.shahaabapps.watchdog.feature.home.LocalHeldOverSheet
+import com.shahaabapps.watchdog.feature.home.MapPoint
 import com.shahaabapps.watchdog.feature.home.QuickAction
 import com.shahaabapps.watchdog.feature.home.RingFollow
 import com.shahaabapps.watchdog.feature.home.RingSheet
@@ -89,6 +89,8 @@ import com.shahaabapps.watchdog.feature.usage.UsageViewModel
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.ui.shell.LocalShellNav
+import com.shahaabapps.watchdog.util.MapStyleViewModel
+import com.shahaabapps.watchdog.util.rememberStreetMap
 import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 
@@ -230,6 +232,10 @@ fun OverviewScreen(
     TourScene("home.focus") { showFocusSheet = it }
     val listState = rememberLazyListState()
     TourScroller(listState)
+    // Held by the page, not by the cover: the cover leaves the list when it is scrolled away, and the map stays made.
+    val streets = rememberStreetMap(onOpenMap)
+    val mapStyleVm: MapStyleViewModel = hiltViewModel()
+    val mapStyle by mapStyleVm.style.collectAsStateWithLifecycle()
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -245,7 +251,7 @@ fun OverviewScreen(
                 .background(AppTheme.colors.card),
             contentPadding = PaddingValues(bottom = Spacing.lg + LocalBottomBarInset.current),
         ) {
-            // The cover in the child's colour, and the summary sheet that rises over it.
+            // The cover with the streets around the child, and the summary sheet that rises over it.
             item(key = "hero") {
                 // Collected here (not at screen scope) so location fixes only recompose the cover.
                 val childLocation by viewModel.childLocation.collectAsStateWithLifecycle()
@@ -271,7 +277,12 @@ fun OverviewScreen(
                             others = others.map { kidKeyOf(it.first) to it.second },
                             waitingAsks = ownAsks,
                             othersWaiting = otherAsks,
+                            here = childLocation?.let { MapPoint(it.latitude, it.longitude) },
+                            loading = state.loading,
                         ),
+                        streets = streets,
+                        style = mapStyle,
+                        onOpenMap = onOpenMap,
                         onBack = onBack,
                         // With one brother or sister the pill goes straight to them.
                         onSwitch = { others.singleOrNull()?.let { onSelectChild(it.first) } ?: run { showChildSheet = true } },
@@ -324,6 +335,7 @@ fun OverviewScreen(
                             openPlaces = onReplayDay,
                             // Bedtime is a page of its own; the old sheet only opens for the walk-through's steps.
                             openBedtime = shellNav.openBedtime,
+                            openShots = onOpenShots,
                             // "This week" stays on the page: it glides down until "Last 7 days" is in the middle.
                             openWeek = { scope.launch { listState.scrollToKey("week", centre = true, still = still) } },
                             shorten = { app ->
@@ -470,9 +482,6 @@ fun OverviewScreen(
                     .windowInsetsTopHeight(WindowInsets.statusBars)
                     .background(AppTheme.colors.card),
             )
-        } else {
-            // White clock and icons while the child's colour is behind them.
-            NavyStatusBar()
         }
         HeldAction(drag, listOf(HomeKid(kidKeyOf(selectedId), childName, selectedId, emptyList())))
     }
@@ -625,5 +634,5 @@ private val COORDINATES = Modifier.padding(horizontal = SHEET_SIDE).padding(top 
 /** The room under the week's bars, and under a card of "Needs a look". */
 private val SECTION_GAP = 12.dp
 
-/** Past this many pixels the cover's colour has left the status bar. */
+/** Past this many pixels the cover's map has left the status bar. */
 private const val COVER_SCROLL = 500

@@ -48,6 +48,16 @@ internal fun spotOf(point: MapPoint, camera: MapCamera, widthPx: Int, heightPx: 
     return PinSpot(x, y)
 }
 
+/** The camera that shows [point] at street level at [x], [y] on a [widthPx] x [heightPx] picture. */
+internal fun cameraWith(point: MapPoint, x: Float, y: Float, widthPx: Int, heightPx: Int): MapCamera? {
+    val fit = fitCamera(listOf(point), widthPx, heightPx) ?: return null
+    val (halfLat, halfLng) = snapshotHalfSpanDegrees(fit.lat, fit.zoom, widthPx, heightPx)
+    return fit.copy(
+        lat = fit.lat + (y / heightPx * 2 - 1) * halfLat,
+        lng = fit.lng - (x / widthPx * 2 - 1) * halfLng,
+    )
+}
+
 /**
  * Children at the same place share one pin: [spots] closer than [within] pixels
  * are grouped, in order, and each group sits at the middle of its members.

@@ -54,6 +54,11 @@ class ParentAppViewModel @Inject constructor(
         }
     }
 
+    /** From the locked page: the password opens Okiddo then. */
+    fun signOut() {
+        viewModelScope.launch { authRepository.signOut() }
+    }
+
     val state: StateFlow<ParentAppState> = authRepository.currentUserId
         .distinctUntilChanged()
         .onEach {

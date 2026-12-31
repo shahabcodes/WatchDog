@@ -32,7 +32,8 @@ HERO_LOCATION = Sel(text_regex=r"^(At .+|Near .+|Out)$")
 # (W/feature/home/HomeCards.kt childCard, HomeText.kt). "Finding…" there means not known yet.
 HOME_LOCATION = Sel(desc_regex=r"^[^,]+, (At [^,]+|Near [^,]+|Out)(,|$)")
 LOADING_APPS = Sel(text="Loading apps…")
-SYNCING = Sel(text="Syncing…")
+# The note about a change that waits to be sent, now and as it was before ("Syncing…").
+SYNCING = Sel(text_regex=r"^(Syncing.*|Saved\. It reaches .+|Waiting for internet)$")
 # The loading states, which a return to Home from another page mustn't show: the old
 # Dashboard's, a child's page's, Home's own ("Loading your family…") and a card whose
 # place went back to "Finding…" (what "Connecting…" was).
@@ -155,7 +156,7 @@ def slow_screens(ctx: Context) -> None:
 @test("parent_open_writes_nothing", needs=("parent",))
 def open_writes_nothing(ctx: Context) -> None:
     """Opening Watch Dog and looking around writes nothing by itself, so a slow
-    connection shows no "Syncing…": the encryption key and push token aren't
+    connection shows no note about a change waiting to be sent: the encryption key and push token aren't
     rewritten, and keys that are only loading don't send the child a re-share request."""
     _warm_up(ctx)
     uid = ctx.cfg.parent_uid
@@ -185,7 +186,7 @@ def open_writes_nothing(ctx: Context) -> None:
     assert not reshare, f"opening the app asked the child to re-share keys: {reshare}"
     assert ctx.fs.list(f"publicKeys/{uid}/devices") == keys_before, "opening the app rewrote its encryption key"
     assert ctx.fs.list(f"users/{uid}/fcmTokens") == tokens_before, "opening the app rewrote its push token"
-    assert not syncing_on, f"\"Syncing…\" showed with nothing saved, on: {', '.join(syncing_on)}"
+    assert not syncing_on, f"a change seemed to wait with nothing saved, on: {', '.join(syncing_on)}"
 
 
 @test("apps_list_opens_on_most_used")

@@ -171,7 +171,7 @@ internal fun BoxScope.ShellOverlays(
     kids: List<KidView>,
     selectedKid: KidView,
     pairing: PairingEnds,
-    onMap: Boolean = false,
+    over: NoteOver = NoteOver.PAGE,
 ) {
     // A newly paired phone: a new child, or another phone of one already here?
     val ls = linkState
@@ -212,13 +212,18 @@ internal fun BoxScope.ShellOverlays(
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomBarInset.current),
         )
     } else {
-        val place = if (onMap) {
-            Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = SYNC_FROM_TOP)
-        } else {
-            val line = mapHeight(LocalConfiguration.current.screenHeightDp.dp, kids.size) - SYNC_ABOVE_CARDS
-            Modifier.align(Alignment.TopCenter).height(line).wrapContentHeight(Alignment.Bottom)
+        val place = when (over) {
+            NoteOver.MAP -> Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = SYNC_FROM_TOP)
+            NoteOver.HOME -> {
+                val line = mapHeight(LocalConfiguration.current.screenHeightDp.dp, kids.size) - SYNC_ABOVE_CARDS
+                Modifier.align(Alignment.TopCenter).height(line).wrapContentHeight(Alignment.Bottom)
+            }
+            NoteOver.PAGE -> {
+                val bar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                Modifier.align(Alignment.BottomCenter).padding(bottom = pillFromBottom(bar) + SYNC_ABOVE_MENU)
+            }
         }
-        SyncPill(pending = syncPending, online = online, childName = selectedKid.name, modifier = place)
+        OfflineNote(waiting = syncPending && !online, childName = selectedKid.name, modifier = place)
     }
     // What just happened ("Leo got 15 more minutes"), beside the Menu button, which steps aside for it.
     val bars = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -230,6 +235,10 @@ internal fun BoxScope.ShellOverlays(
     )
 }
 
+/** What the note about waiting changes lies over: it keeps clear of Home's cards, the Map's search and a page's words. */
+internal enum class NoteOver { HOME, MAP, PAGE }
+
+private val SYNC_ABOVE_MENU = 72.dp
 private val NOTE_BELOW_MENU = 3.dp
 private val NOTE_FROM_EDGE = 14.dp
 private val NOTE_HEIGHT = 62.dp

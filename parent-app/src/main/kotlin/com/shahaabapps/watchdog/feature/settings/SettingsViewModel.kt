@@ -49,6 +49,9 @@ class SettingsViewModel @Inject constructor(
 
     val email: String? = authRepository.currentUserEmail()
 
+    /** Whose lock on Okiddo the switch turns on and off. */
+    val uid: String? = authRepository.currentUserIdOrNull()
+
     private val _resetMessage = MutableStateFlow<String?>(null)
     /** Set after a reset-email attempt; shown to the user, then cleared. */
     val resetMessage: StateFlow<String?> = _resetMessage.asStateFlow()

@@ -28,6 +28,8 @@ hiltNavigationCompose = "1.2.0"
 
 # Firebase
 firebaseBom = "33.8.0"
+# What this BOM's Firestore brings; only compiled against, never added (see ServerChannel.kt).
+grpc = "1.62.2"
 billing = "8.3.0"
 
 # Media / imaging
@@ -99,6 +101,8 @@ hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-com
 # --- Firebase (versions come from the BOM) ---
 billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+grpc-api = { group = "io.grpc", name = "grpc-api", version.ref = "grpc" }
+grpc-okhttp = { group = "io.grpc", name = "grpc-okhttp", version.ref = "grpc" }
 firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }

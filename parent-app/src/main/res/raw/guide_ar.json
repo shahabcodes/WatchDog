@@ -93,7 +93,7 @@
 "Capture only works when Accessibility is on for Okiddo Kids and your child's phone runs Android 11 or newer. Your child isn't notified when you capture. The bin icon in the full-screen view deletes without asking first.": "يعمل الالتقاط فقط إذا كانت إمكانية الوصول تعمل لـ Okiddo Kids وكان هاتف طفلك يعمل بـ Android 11 أو أحدث. لا يصل إلى طفلك إشعار عند الالتقاط. أيقونة سلة المحذوفات في العرض بملء الشاشة تحذف دون أن تسأل أولاً.",
 "Change password": "تغيير كلمة المرور",
 "Changes the child's name in both apps.": "يغيّر اسم الطفل في التطبيقين.",
-"Changes you make without internet are saved on your phone. A pill at the bottom says \"Saved – will reach {child}'s phone when you're back online\", then \"Waiting to sync\". Back online, it shows \"Syncing…\" and then \"Synced\".": "التغييرات التي تجريها بلا إنترنت تُحفظ على هاتفك. يظهر في الأسفل شريط صغير يقول \"تم الحفظ – يصل إلى هاتف {child} عند عودة الاتصال\"، ثم \"في انتظار المزامنة\". وعند عودة الاتصال يعرض \"جارٍ المزامنة…\" ثم \"تمت المزامنة\".",
+"Changes you make without internet are saved on your phone. A note says \"Saved. It reaches {child}'s phone when you're back online\", then \"Waiting for internet\". Back online, they are sent by themselves and the note goes.": "التغييرات التي تجريها بلا إنترنت تُحفظ على هاتفك. تظهر ملاحظة تقول \"تم الحفظ. يصل إلى هاتف {child} عند عودة الاتصال\"، ثم \"في انتظار الإنترنت\". وعند عودة الاتصال تُرسل وحدها وتختفي الملاحظة.",
 "Chapter {1} of {2}": "الفصل {1} من {2}",
 "Check \"Location\" on the child's Phone page and fix what it says on your child's phone. Then swipe down on Home.": "راجع \"الموقع\" في صفحة هاتف الطفل وأصلح ما يذكره على هاتف طفلك. ثم اسحب إلى الأسفل في الرئيسية.",
 "Check pictures": "فحص الصور",
@@ -548,7 +548,7 @@
 "Works like Bedtime: apps are closed during these hours, but phone calls still work.": "يعمل مثل وقت النوم: تُغلق التطبيقات في هذه الساعات، لكن المكالمات تبقى تعمل.",
 "Works offline too": "يعمل بلا إنترنت أيضاً",
 "YOU'RE ALL SET": "كل شيء جاهز",
-"You can keep making changes. The pill says \"Waiting to sync\" while you're offline, then \"Syncing…\" and \"Synced\" once you're back online.": "يمكنك متابعة التغييرات. تعرض الشارة \"في انتظار المزامنة\" ما دمت غير متصل، ثم \"جارٍ المزامنة…\" و\"تمت المزامنة\" عند عودة الاتصال.",
+"You can keep making changes. A note says \"Waiting for internet\" while they wait. Once you're back online they are sent by themselves and the note goes.": "يمكنك متابعة التغييرات. تظهر ملاحظة \"في انتظار الإنترنت\" ما دامت تنتظر. وعند عودة الاتصال تُرسل وحدها وتختفي الملاحظة.",
 "You can't change the shape of a drawn area; delete it and draw it again. A place with both alerts off stays on the map but sends no alerts, and Home won't show \"At <place>\" for it. Use two fingers to rotate or tilt the map.": "لا يمكن تغيير شكل منطقة مرسومة؛ احذفها وارسمها من جديد. المكان الذي أُوقف تنبيهاه يبقى على الخريطة لكنه لا يرسل تنبيهات، ولا تعرض الرئيسية \"في <المكان>\" له. استخدم إصبعين لتدوير الخريطة أو إمالتها.",
 "You get \"{child} arrived at …\" and \"{child} left …\" for places that have alerts on. The place name is decrypted on your phone, so the server never sees it.": "تصلك \"وصول {child} إلى …\" و\"خروج {child} من …\" للأماكن التي تنبيهاتها تعمل. يُفك تشفير اسم المكان على هاتفك، فلا يراه الخادم أبداً.",
 "You get 10 backup codes, shown only this once. Use \"Copy all\" or \"Share / save\" to keep them somewhere safe, then tap \"I've saved them\".": "تحصل على 10 رموز احتياطية تُعرض هذه المرة فقط. استخدم \"نسخ الكل\" أو \"مشاركة / حفظ\" لحفظها في مكان آمن، ثم اضغط \"حفظتُها\".",
@@ -575,5 +575,7 @@
 "{1} of {2}": "{1} من {2}",
 "{1} short chapters": "{1} فصول قصيرة",
 "{1} short chapters, start to finish": "{1} فصول قصيرة، من البداية إلى النهاية",
-"{1} steps": "{1} خطوات"
+"{1} steps": "{1} خطوات",
+"Lock Okiddo": "قفل Okiddo",
+"In Settings, turn on \"Lock Okiddo\". Okiddo then asks for your fingerprint, face or phone PIN when it opens, and after 30 seconds away. Notifications and widgets still show.": "من الإعدادات، شغّل \"قفل Okiddo\". يطلب Okiddo بعدها بصمتك أو وجهك أو رمز الهاتف عند فتحه، وبعد 30 ثانية من مغادرته. تبقى الإشعارات والأدوات ظاهرة."
 }

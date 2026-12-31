@@ -25,9 +25,9 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Getting around", "Tap \"Menu\" at the bottom. \"Home\" shows the whole family, \"Apps\" screen time and app rules, " +
                 "\"Rules\" bedtime and protection, \"Inbox\" asks and alerts, and \"Map\" places and live location. A row at " +
                 "the top of each picks the child."),
-            step("Works offline too", "Changes you make without internet are saved on your phone. A pill at the bottom says \"Saved – " +
-                "will reach {child}'s phone when you're back online\", then \"Waiting to sync\". Back online, it shows \"Syncing…\" and " +
-                "then \"Synced\"."),
+            step("Works offline too", "Changes you make without internet are saved on your phone. A note says \"Saved. It " +
+                "reaches {child}'s phone when you're back online\", then \"Waiting for internet\". Back online, they are sent by " +
+                "themselves and the note goes."),
         ),
         tip = "Your child doesn't need an account. Only parents sign in to Okiddo.",
     ),

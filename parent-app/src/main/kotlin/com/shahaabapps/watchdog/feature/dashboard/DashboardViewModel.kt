@@ -53,13 +53,13 @@ class DashboardViewModel @Inject constructor(
     private val kidSync: KidSync,
 ) : ViewModel() {
 
-    /** Saved changes not yet sent to the server (e.g. made while offline). */
+    /** Saved changes that wait for the phone to get internet back. */
     val syncPending: StateFlow<Boolean> = syncStatus.pending
     val online: StateFlow<Boolean> = syncStatus.online
 
     /**
      * The sign-in stopped working (ended elsewhere, password changed): nothing
-     * reaches the server, and the app used to show "Syncing…" forever. Checked
+     * reaches the server. Checked
      * each minute while the app is open.
      */
     val sessionExpired: StateFlow<Boolean> = tickerFlow(60_000)

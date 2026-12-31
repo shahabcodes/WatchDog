@@ -203,7 +203,7 @@ doesn't reach their Wi-Fi), and check:
   shows on the child's card within 8 s of Home opening; "Loading apps…" ends within 4 s.
 - **parent_open_writes_nothing:** opening Okiddo and moving between its pages writes
   nothing: no re-share request to the child, no key or push-token rewrite, no
-  "Syncing…".
+  note about a change waiting to be sent.
 
 Without root the tests SKIP. The delay is removed in each test's cleanup.
 

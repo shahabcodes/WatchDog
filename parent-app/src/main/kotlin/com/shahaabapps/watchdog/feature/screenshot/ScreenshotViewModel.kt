@@ -176,12 +176,36 @@ class ScreenshotViewModel @Inject constructor(
             val wait = lastSentAt + MIN_REQUEST_GAP_MS - System.currentTimeMillis()
             if (wait > 0) delay(wait)
             lastSentAt = System.currentTimeMillis()
-            when (val r = repository.requestCapture(childId)) {
-                is AppResult.Failure -> fail(str(R.string.p_couldnt_send_the_request_check))
-                is AppResult.Success -> Unit
+            send(requestedAt)
+        }
+    }
+
+    /**
+     * Sends the ask, saying "Still sending…" while it hasn't left this phone. The wait for the child's
+     * phone starts once it has: a slow connection here read as "Couldn't reach the device".
+     */
+    private suspend fun send(ask: Long) {
+        // The parent may have given this ask up, or asked again, while it was on its way.
+        fun mine() = waiting && requestedAt == ask
+        val slow = viewModelScope.launch {
+            delay(SLOW_SEND_MS)
+            if (mine()) _captureState.value = CaptureState.Working(str(R.string.ss_still_sending))
+            delay(SEND_TIMEOUT_MS - SLOW_SEND_MS)
+            if (mine()) fail(str(R.string.p_couldnt_send_the_request_check))
+        }
+        val result = repository.requestCapture(childId)
+        slow.cancel()
+        if (!mine()) return
+        when (result) {
+            is AppResult.Failure -> fail(str(R.string.p_couldnt_send_the_request_check))
+            is AppResult.Success -> {
+                // Its answer may be here already ("Capturing the screen…"): that one stays.
+                if (lastStatusAt <= statusAtRequest) {
+                    _captureState.value = CaptureState.Working(str(R.string.p_waking_the_device))
+                    armTimeout(CAPTURE_TIMEOUT_MS)
+                }
             }
         }
-        armTimeout(CAPTURE_TIMEOUT_MS)
     }
 
     /**
@@ -239,6 +263,10 @@ class ScreenshotViewModel @Inject constructor(
         // Keep local screenshots for two weeks, then auto-delete.
         const val LOCAL_RETENTION_MS = 14 * DAY_MS
         const val CAPTURE_TIMEOUT_MS = 45_000L
+        /** An ask that has not left this phone by then says so. */
+        const val SLOW_SEND_MS = 4_000L
+        /** How long the ask may take to leave this phone before the page gives up. */
+        const val SEND_TIMEOUT_MS = 120_000L
         /**
          * Gap kept between this phone's requests: just over the server's and
          * Shield's repeat window (3 s; Shield before 0.1.378 used 10 s).

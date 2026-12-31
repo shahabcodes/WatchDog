@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -24,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +64,8 @@ import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.guide.NavyStatusBar
 import com.shahaabapps.watchdog.feature.profile.ProfileSetupScreen
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
+import com.shahaabapps.watchdog.ui.AppLock
+import com.shahaabapps.watchdog.ui.AppLockPage
 import com.shahaabapps.watchdog.ui.LargeTextScope
 import com.shahaabapps.watchdog.ui.ParentAppState
 import com.shahaabapps.watchdog.ui.ParentAppViewModel
@@ -103,6 +107,11 @@ class MainActivity : ComponentActivity() {
                 // (resolved, so "System" tracks the phone), not the phone's theme.
                 val dark = MaterialTheme.colorScheme.background.luminance() < HALF
                 LaunchedEffect(dark) { applySystemBars(dark) }
+                // With the lock on, the phone's list of open apps keeps no picture of the last page.
+                val lockOn = AppLock.on
+                LaunchedEffect(lockOn) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!lockOn)
+                }
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
@@ -132,8 +141,15 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    override fun onStart() {
+        // Before the page is drawn again, so a locked Okiddo shows nothing of itself first.
+        AppLock.returned()
+        super.onStart()
+    }
+
     override fun onStop() {
         super.onStop()
+        AppLock.left()
         // Leaving Watch Dog: bring the home-screen widgets up to date (or clear them
         // after a sign-out).
         WidgetRefreshWorker.refreshNow(this)
@@ -208,7 +224,11 @@ private fun ParentAppRoot(
     // Leaving the tabs (sign-out, profile setup) rebuilds them all from the
     // Dashboard: logged, so a rebuild seen on a phone can be traced.
     val stateName = state::class.simpleName
-    LaunchedEffect(stateName) { Diag.info("app", "state $stateName") }
+    LaunchedEffect(stateName) {
+        Diag.info("app", "state $stateName")
+        // The sign-in page asks for the password: the lock does not ask again right after it.
+        if (state == ParentAppState.SignedOut) AppLock.passed()
+    }
 
     // Somebody signed in here, just now (not: the app opened signed in): Home greets them once.
     val greeting = remember { Greeting(state) }
@@ -312,10 +332,18 @@ private fun ReadyApp(
     LaunchedEffect(covered) {
         if (!covered && greeting.take()) OkToasts.show(str(R.string.qh_welcome_back_x, firstName(current.profile.name)))
     }
-    ParentShell(
-        deepLink = deepLink,
-        onDeepLinkHandled = onDeepLinkHandled,
-    )
+    // Locked, the pages are gone from the screen, any sheet or picture over them too; unlocked, the same page is back.
+    val pages = rememberSaveableStateHolder()
+    if (AppLock.isLocked(current.profile.id)) {
+        AppLockPage(onSignOut = viewModel::signOut)
+    } else {
+        pages.SaveableStateProvider("pages") {
+            ParentShell(
+                deepLink = deepLink,
+                onDeepLinkHandled = onDeepLinkHandled,
+            )
+        }
+    }
 }
 
 /** Whether Home owes a "Welcome back": only when the app went from signed out straight to an account that is set up. */

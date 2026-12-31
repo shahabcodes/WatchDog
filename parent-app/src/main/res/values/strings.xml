@@ -830,9 +830,7 @@
     <string name="p_enable_camera">Enable camera</string>
     <string name="p_youve_been_signed_out_sign_in">You\'ve been signed out. Sign in again to send your changes.</string>
     <string name="p_saved_will_reach_x_s_phone_when">Saved. It reaches %1$s\'s phone when you\'re back online</string>
-    <string name="p_syncing">Syncing…</string>
-    <string name="p_waiting_to_sync">Waiting to sync</string>
-    <string name="p_synced">Synced</string>
+    <string name="p_waiting_for_internet">Waiting for internet</string>
     <string name="p_signing_out">Signing out…</string>
     <string name="p_removing_this_phone_from_your">"  Removing this phone from your account."</string>
     <string name="p_two_factor_is_off">Two-factor is off</string>
@@ -1959,4 +1957,17 @@
     <string name="pn_used_x">Used %1$s</string>
     <string name="pn_offline_last_seen_x">Offline, last seen %1$s</string>
     <string name="pn_offline_x">Offline, %1$s</string>
+    <string name="ss_still_sending">Still sending…</string>
+    <string name="al_app_lock">App lock</string>
+    <string name="al_lock_okiddo">Lock Okiddo</string>
+    <string name="al_asks_when_opened">Asks for your fingerprint, face or phone PIN when Okiddo opens, and after 30 seconds away.</string>
+    <string name="al_set_a_screen_lock_first">Set a screen lock or fingerprint on this phone first</string>
+    <string name="al_turn_off_the_lock">Turn off the lock</string>
+    <string name="al_lock_is_on">Okiddo is locked with your phone\'s lock</string>
+    <string name="al_lock_is_off">The lock is off</string>
+    <string name="al_unlock_okiddo">Unlock Okiddo</string>
+    <string name="al_unlock">Unlock</string>
+    <string name="al_okiddo_is_locked">Okiddo is locked</string>
+    <string name="al_use_what_unlocks_this_phone">Use your fingerprint, face or phone PIN</string>
+    <string name="al_no_screen_lock_any_more">This phone has no screen lock any more. Set one in the phone\'s settings, or sign out and in again.</string>
 </resources>

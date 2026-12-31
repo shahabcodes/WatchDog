@@ -148,6 +148,10 @@ fun SettingsScreen(
                 WeekendPicker(viewModel::weekendChanged)
             }
 
+            viewModel.uid?.let { uid ->
+                FamilyGroup(title = str(R.string.al_app_lock)) { AppLockRow(uid) }
+            }
+
             if (viewModel.email != null) {
                 FamilyGroup(title = str(R.string.p_account)) {
                     FamilyRow(

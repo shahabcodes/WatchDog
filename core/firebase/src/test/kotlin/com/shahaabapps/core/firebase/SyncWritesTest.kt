@@ -1,6 +1,5 @@
 package com.shahaabapps.core.firebase
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,13 +36,13 @@ class SyncWritesTest {
         assertTrue(RecentWrites.isFresh("a|b|${now - 1}", "a|b", now))
     }
 
-    @Test fun syncPillWaitsLongerRightAfterStartWhenOnline() {
-        assertEquals(10_000L, SyncStatus.patienceMs(online = true, sinceStartMs = 0))
-        assertEquals(4_000L, SyncStatus.patienceMs(online = true, sinceStartMs = 6_000))
-        assertEquals(2_500L, SyncStatus.patienceMs(online = true, sinceStartMs = 60_000))
-    }
-
-    @Test fun offlineSavesAreShownQuickly() {
-        assertEquals(2_500L, SyncStatus.patienceMs(online = false, sinceStartMs = 0))
+    @Test fun aStuckConnectionIsTriedAgainAfterFiveSecondsThenLessAndLessOften() {
+        assertFalse(ServerLink.nudgeDue(stuckMs = 4_900, tries = 0, sinceLastMs = 60_000))
+        assertTrue(ServerLink.nudgeDue(stuckMs = 5_000, tries = 0, sinceLastMs = 60_000))
+        assertFalse(ServerLink.nudgeDue(stuckMs = 12_900, tries = 1, sinceLastMs = 7_900))
+        assertTrue(ServerLink.nudgeDue(stuckMs = 13_000, tries = 1, sinceLastMs = 8_000))
+        assertTrue(ServerLink.nudgeDue(stuckMs = 37_000, tries = 4, sinceLastMs = 8_000))
+        assertFalse(ServerLink.nudgeDue(stuckMs = 45_000, tries = 5, sinceLastMs = 8_000))
+        assertTrue(ServerLink.nudgeDue(stuckMs = 57_000, tries = 5, sinceLastMs = 20_000))
     }
 }

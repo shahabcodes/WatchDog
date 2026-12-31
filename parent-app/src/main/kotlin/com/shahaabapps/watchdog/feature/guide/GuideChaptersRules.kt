@@ -270,6 +270,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
             step("Manage backup codes", "Once it is on, the page shows how many backup codes you have " +
                 "left. \"Get new backup codes\" gives you a new set, and the old codes stop working."),
             step("Turn it off", "Tap \"Turn it off\" and confirm with your password and a code."),
+            step("Lock Okiddo", "In Settings, turn on \"Lock Okiddo\". Okiddo then asks for your fingerprint, face or phone PIN when " +
+                "it opens, and after 30 seconds away. Notifications and widgets still show."),
             step("Change password", "In Settings, tap \"Change password\". Enter your current password and the new one twice, then tap " +
                 "\"Change password\". If two-factor is on, you also enter a code."),
         ),
@@ -347,8 +349,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "data. Signing out and back in on the same phone doesn't need a new approval. If Okiddo Kids asks anyway, update both " +
                 "phones " +
                 "to the latest version."),
-            step("You're offline", "You can keep making changes. The pill says \"Waiting to sync\" while you're offline, then " +
-                "\"Syncing…\" and \"Synced\" once you're back online."),
+            step("You're offline", "You can keep making changes. A note says \"Waiting for internet\" while they wait. Once you're " +
+                "back online they are sent by themselves and the note goes."),
             step("Pairing won't work", "Scan the newest code from Okiddo Kids. If the camera doesn't react, use \"Pick a screenshot " +
                 "of the code\", or leave the screen and open it again."),
             step("No alerts arriving", "Allow notifications for Okiddo in Android settings. Then check " +

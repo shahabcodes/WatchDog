@@ -13,6 +13,7 @@ import com.shahaabapps.core.common.Diag
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,12 +26,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Whether changes the parent made in the app have reached the server yet.
+ * Whether changes the parent made in the app wait for the phone to get internet back.
  *
  * Firestore saves offline straight away and sends the changes when the phone is
  * back online, so a parent's edit may not have reached the child's phone yet.
- * This watches for unsent writes and for connectivity, so the UI can say
- * "Syncing…". Only the parent's own changes (an action: a rule, a ring, a reply)
+ * This watches for unsent writes and for connectivity, so the UI can say that a
+ * change is saved but not there yet. With internet nothing is said: the change goes
+ * out quietly, and [ServerLink] connects again when it is stuck. Only the parent's own changes (an action: a rule, a ring, a reply)
  * count, each until it and what was queued before it are sent: the app's housekeeping (diagnostics on leaving
  * the screen, a viewed screenshot's delete, key and token refreshes) had shown it
  * on every switch in and out of the app.
@@ -39,14 +41,16 @@ import javax.inject.Singleton
 class SyncStatus @Inject constructor(
     private val firestore: FirebaseFirestore,
     @ApplicationContext context: Context,
+    private val link: ServerLink,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     /**
      * When the app last came on screen. Android often starts the process earlier in
-     * the background (a push, a widget), so counting from process start had used
-     * up the startup grace before the parent ever opened the app.
+     * the background (a push, a widget): waits are counted from here.
      */
     @Volatile private var openedAt = SystemClock.elapsedRealtime()
+    @Volatile private var onScreen = true
+    private var opening: Job? = null
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 
     private val _online = MutableStateFlow(isOnlineNow())
@@ -54,7 +58,7 @@ class SyncStatus @Inject constructor(
     val online: StateFlow<Boolean> = _online.asStateFlow()
 
     private val _pending = MutableStateFlow(false)
-    /** Some saved changes haven't reached the server yet. */
+    /** Some saved changes haven't reached the server, and the phone has no internet. */
     val pending: StateFlow<Boolean> = _pending.asStateFlow()
 
     init {
@@ -62,9 +66,15 @@ class SyncStatus @Inject constructor(
             object : Application.ActivityLifecycleCallbacks {
                 private var started = 0
                 override fun onActivityStarted(a: Activity) {
-                    if (started++ == 0) openedAt = SystemClock.elapsedRealtime()
+                    if (started++ > 0) return
+                    openedAt = SystemClock.elapsedRealtime()
+                    onScreen = true
+                    watchOpening()
                 }
-                override fun onActivityStopped(a: Activity) { started = (started - 1).coerceAtLeast(0) }
+                override fun onActivityStopped(a: Activity) {
+                    started = (started - 1).coerceAtLeast(0)
+                    if (started == 0) onScreen = false
+                }
                 override fun onActivityCreated(a: Activity, b: Bundle?) = Unit
                 override fun onActivityResumed(a: Activity) = Unit
                 override fun onActivityPaused(a: Activity) = Unit
@@ -72,20 +82,24 @@ class SyncStatus @Inject constructor(
                 override fun onActivityDestroyed(a: Activity) = Unit
             },
         )
+        // This is made by the page on screen, after its own start went by.
+        watchOpening()
         runCatching {
             connectivity?.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                     _online.value = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
                         caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                 }
-                override fun onLost(network: Network) { _online.value = isOnlineNow() }
+                // No network has taken over, or this would not be called. Asking the phone here
+                // can still answer with the network that just went, and "offline" was never seen.
+                override fun onLost(network: Network) { _online.value = false }
             })
         }
         scope.launch {
             // Each action of the parent's own gets its own wait, started just after
             // its write was issued: it covers that change and what was already queued,
             // never the housekeeping written later (diagnostics, key and token
-            // refreshes), which had kept "Syncing…" up long after the change was in.
+            // refreshes).
             var seen = Diag.lastActionNanos
             while (true) {
                 delay(TICK_MS)
@@ -100,9 +114,9 @@ class SyncStatus @Inject constructor(
     }
 
     /**
-     * Waits for the writes queued up to just after [action]; shows "Syncing…" once
-     * they have waited longer than the patience. A newer action stops this wait
-     * (the next one covers both changes).
+     * Waits for the writes queued up to just after [action]. Without internet they are
+     * [pending] once they have waited longer than [QUICK_MS]; with it, a stuck connection is
+     * tried again. A newer action stops this wait (the next one covers both changes).
      */
     private suspend fun watchActionWrite(action: Long) {
         val task = runCatching { firestore.waitForPendingWrites() }.getOrNull() ?: return
@@ -113,14 +127,42 @@ class SyncStatus @Inject constructor(
             if (!done) {
                 // Counted from the later of the change and the app coming on screen
                 // (a change stuck in the background doesn't greet the parent on opening).
-                val now = SystemClock.elapsedRealtime()
-                _pending.value = now - maxOf(waitStart, openedAt) >= patienceMs(_online.value, now - openedAt)
+                val waited = SystemClock.elapsedRealtime() - maxOf(waitStart, openedAt)
+                _pending.value = !_online.value && waited >= QUICK_MS
+                if (_online.value && onScreen) link.nudge("a change", waited)
             }
         }
         if (done) {
             _pending.value = false
+            link.answered()
             // How long the parent's change took to reach the server, to see slow sends.
             Diag.info("timing", "change sent after ${SystemClock.elapsedRealtime() - waitStart}ms")
+        }
+    }
+
+    /**
+     * The app came on screen: until the server has answered, everything shown is the phone's saved
+     * copy, so a connection that is stuck is tried again here too, without waiting for a change.
+     */
+    @Synchronized
+    private fun watchOpening() {
+        opening?.cancel()
+        opening = scope.launch {
+            val (answer, listener) = link.firstAnswer() ?: return@launch
+            try {
+                val from = SystemClock.elapsedRealtime()
+                while (onScreen) {
+                    val waited = SystemClock.elapsedRealtime() - from
+                    if (withTimeoutOrNull(TICK_MS) { answer.await() } != null) {
+                        link.answered()
+                        Diag.info("timing", "server answered ${waited}ms after opening")
+                        break
+                    }
+                    if (_online.value) link.nudge("opening", waited)
+                }
+            } finally {
+                listener.remove()
+            }
         }
     }
 
@@ -134,18 +176,7 @@ class SyncStatus @Inject constructor(
         private const val QUICK_MS = 2_500L
         private const val TICK_MS = 250L
 
-        /**
-         * Right after start the first write waits for the connection (App Check,
-         * a fresh sign-in token, the stream), which on a phone can take seconds:
-         * online, writes get this long from start before they count as unsent.
-         */
-        private const val STARTUP_GRACE_MS = 10_000L
-
         /** An action marks its change just before writing it: the wait starts after this. */
         private const val ACTION_SETTLE_MS = 300L
-
-        /** How long to wait for unsent writes before saying "Syncing…" (pure, for tests). */
-        fun patienceMs(online: Boolean, sinceStartMs: Long): Long =
-            if (!online) QUICK_MS else maxOf(QUICK_MS, STARTUP_GRACE_MS - sinceStartMs)
     }
 }

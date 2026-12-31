@@ -829,9 +829,7 @@
     <string name="p_enable_camera">تشغيل الكاميرا</string>
     <string name="p_youve_been_signed_out_sign_in">تم تسجيل خروجك. سجّل الدخول من جديد لإرسال تغييراتك.</string>
     <string name="p_saved_will_reach_x_s_phone_when">تم الحفظ. يصل إلى هاتف %1$s عند عودة الاتصال</string>
-    <string name="p_syncing">جارٍ المزامنة…</string>
-    <string name="p_waiting_to_sync">في انتظار المزامنة</string>
-    <string name="p_synced">تمت المزامنة</string>
+    <string name="p_waiting_for_internet">في انتظار الإنترنت</string>
     <string name="p_signing_out">جارٍ تسجيل الخروج…</string>
     <string name="p_removing_this_phone_from_your">"  جارٍ إزالة هذا الهاتف من حسابك."</string>
     <string name="p_two_factor_is_off">التحقق بخطوتين متوقف</string>
@@ -1957,4 +1955,17 @@
     <string name="pn_used_x">استُخدم %1$s</string>
     <string name="pn_offline_last_seen_x">غير متصل، آخر ظهور %1$s</string>
     <string name="pn_offline_x">غير متصل، %1$s</string>
+    <string name="ss_still_sending">ما زال الإرسال جاريًا…</string>
+    <string name="al_app_lock">قفل التطبيق</string>
+    <string name="al_lock_okiddo">قفل Okiddo</string>
+    <string name="al_asks_when_opened">يطلب بصمتك أو وجهك أو رمز الهاتف عند فتح Okiddo، وبعد 30 ثانية من مغادرته.</string>
+    <string name="al_set_a_screen_lock_first">اضبط قفل الشاشة أو البصمة على هذا الهاتف أولًا</string>
+    <string name="al_turn_off_the_lock">إيقاف القفل</string>
+    <string name="al_lock_is_on">سيُقفل Okiddo بقفل هاتفك</string>
+    <string name="al_lock_is_off">تم إيقاف القفل</string>
+    <string name="al_unlock_okiddo">فتح قفل Okiddo</string>
+    <string name="al_unlock">فتح القفل</string>
+    <string name="al_okiddo_is_locked">Okiddo مقفل</string>
+    <string name="al_use_what_unlocks_this_phone">استخدم بصمتك أو وجهك أو رمز الهاتف</string>
+    <string name="al_no_screen_lock_any_more">لم يعد لهذا الهاتف قفل شاشة. اضبط قفلًا من إعدادات الهاتف، أو سجّل الخروج ثم ادخل من جديد.</string>
 </resources>

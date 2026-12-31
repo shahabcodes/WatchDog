@@ -512,7 +512,11 @@ fun ParentShell(
                                 },
                                 joining = joinedPhoneId != null,
                             ),
-                            onMap = currentTab == Tab.MAP.route,
+                            over = when {
+                                currentTab == Tab.MAP.route -> NoteOver.MAP
+                                route == HOME_ROUTE -> NoteOver.HOME
+                                else -> NoteOver.PAGE
+                            },
                         )
                         if (showChrome) ShellMenuCard(menu, selectedKid)
                         // An ask, a message, a place or a notice that comes in while the app is open, over whatever page that is.

@@ -12,6 +12,9 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:common"))
     implementation(libs.kotlinx.coroutines.android)
+    // Firestore brings these itself, at this version.
+    compileOnly(libs.grpc.api)
+    compileOnly(libs.grpc.okhttp)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

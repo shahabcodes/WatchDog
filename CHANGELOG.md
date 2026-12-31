@@ -7,6 +7,7 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- "Find anything" opens with the keyboard up, ready to type: it had needed a second tap. Scrolling the suggestions puts the keyboard away.
 - Settings has "Lock Okiddo": it asks for the fingerprint, the face or the phone's own PIN when Okiddo opens and after 30 seconds away. Off until it is turned on.
 - The "Syncing" note is gone: with internet, changes are sent quietly. When the connection to the server is stuck for 5 seconds the app connects again instead of waiting up to a minute, and logs what was slow. "See screen" says "Still sending…" while the ask has not left the parent's phone. Without internet the note "Saved. It reaches … when you're back online" stays; it had not always noticed that the internet was gone, and on a child's page it no longer lies over the time left.
 - Home and a child's page say whether the child's phone is online and when it was last used, or when it was last seen. "Last used" needs this version of Okiddo Kids on the child's phone; until then the line only says "Online" or "Offline". Okiddo Kids tells the child that a parent can see it.

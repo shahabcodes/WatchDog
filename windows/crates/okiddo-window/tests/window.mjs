@@ -1,7 +1,8 @@
 // Runs both programs as a child would have them, against the local test server, and clicks through
 // the real window. Build first: `cargo build --release`, `cargo build -p okiddo-windows --examples`
 // and `cargo test -p okiddo-agent --no-run`.
-//   node windows/crates/okiddo-window/tests/window.mjs [folder for pictures]
+//   node windows/crates/okiddo-window/tests/window.mjs [folder for pictures] [--ring]
+// With --ring it only checks, for two minutes, that a ring nobody answers ends by itself.
 import { spawn, execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import net from "node:net";
@@ -124,6 +125,16 @@ try {
   say("joined", await sees("You're protected"));
   await tell({ do: "keys" });
 
+  if (process.argv.includes("--ring")) {
+    const at = Date.now();
+    await tell({ do: "put", path: "live/ring", doc: { active: true, message: "", nonce: at, requestedAtMillis: at } });
+    await sees("Your family is ringing you");
+    await until("the ring ended", async () => !(await page.text()).includes("is ringing you"), 130000);
+    say("nobody answered, and the ringing ended by itself after", Date.now() - at);
+    process.exitCode = 0;
+    throw null;
+  }
+
   const rule = (r) => tell({ do: "rule", rule: { p: "win.sample_app", l: "Sample", dl: -1, w: 0, sch: [], b: false, ...r } });
   await rule({ dl: 45 });
   say("a new limit is on the window", await sees("45m"));
@@ -184,6 +195,21 @@ try {
   say("the parent saw it stop", (await until("the ring stopped", stopped)).ms);
   await page.click("Done");
 
+  // At rest: put away, and after a minute without pages in memory.
+  const tree = () => JSON.parse(execFileSync("powershell", ["-NoProfile", "-Command", `
+    $all = Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,WorkingSetSize,PrivatePageCount
+    $ids = @(${kids.pid}); do { $n = $ids.Count; $ids = @($ids + ($all | ? { $ids -contains $_.ParentProcessId }).ProcessId | Select -Unique) } while ($ids.Count -gt $n)
+    $mine = $all | ? { $ids -contains $_.ProcessId }
+    @{ n = $mine.Count; mb = ($mine | Measure PrivatePageCount -Sum).Sum / 1e6 } | ConvertTo-Json`]).toString());
+  const shown = tree();
+  console.log(`with the window open: ${shown.n} programs, ${shown.mb.toFixed(0)} MB their own`);
+  await tell({ do: "close", title: "Okiddo Kids" });
+  const gone = async () => !(await (await fetch(`http://127.0.0.1:${port}/json`)).json()).length;
+  const alive = () => gone().catch(() => true);
+  const { ms: dropped } = await until("the pages were let go", alive, 80000);
+  await wait(3000);
+  const rest = tree();
+  console.log(`${Math.round(dropped / 1000)} s after closing it: ${rest.n} programs, ${rest.mb.toFixed(0)} MB their own`);
   const cost = async () => [await tell({ do: "cost", pid: agent.pid }), await tell({ do: "cost", pid: kids.pid })];
   const before = await cost();
   await wait(15000);
@@ -192,6 +218,11 @@ try {
     const share = ((after[i].cpu - before[i].cpu) / 15 / os.cpus().length) * 100;
     console.log(`${name}: ${after[i].mb.toFixed(1)} MB (${after[i].own.toFixed(1)} its own), ${share.toFixed(4)}% of this PC's processor`);
   }
+  const again = performance.now();
+  run(release("okiddo-kids.exe"), [pipe], env);
+  const second = await pageOf(port);
+  await until("Home again", async () => (await second.text()).includes("Menu"));
+  say("opened again from nothing", Math.round(performance.now() - again));
   tell.end();
 } catch (e) {
   failed = e;

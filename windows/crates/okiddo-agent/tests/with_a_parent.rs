@@ -677,6 +677,16 @@ async fn a_stage_for_the_window() {
                 let c = okiddo_windows::program::cost(v["pid"].as_u64().unwrap() as u32).unwrap();
                 json!({"cpu": c.cpu.as_secs_f64(), "mb": c.working as f64 / 1e6, "own": c.private as f64 / 1e6})
             }
+            "close" => {
+                use windows::Win32::Foundation::{LPARAM, WPARAM};
+                use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, PostMessageW, WM_CLOSE};
+                let title = windows::core::HSTRING::from(v["title"].as_str().unwrap());
+                unsafe {
+                    let window = FindWindowW(None, &title).unwrap();
+                    PostMessageW(Some(window), WM_CLOSE, WPARAM(0), LPARAM(0)).unwrap();
+                }
+                Value::Null
+            }
             "picture" => {
                 let window = v["window"].as_i64().map(|w| w as isize);
                 let shot = okiddo_windows::screen::grab(window, 1600, 4_000_000);

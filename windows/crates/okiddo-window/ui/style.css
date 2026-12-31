@@ -116,7 +116,8 @@ svg .solid { fill: currentColor; stroke: none; }
 .seg i { position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 14px; background: var(--segment); box-shadow: 0 1px 4px rgba(20,33,61,.12); transition: transform .26s cubic-bezier(.3,1.2,.4,1); }
 .bigtime { display: flex; align-items: baseline; gap: 9px; } .bigtime b { font-size: 38px; line-height: 40px; font-weight: 800; }
 .strip { display: flex; height: 20px; border-radius: 8px; overflow: hidden; } .strip i { animation: wide .4s ease-out; }
-.bar { height: 7px; border-radius: 4px; background: var(--line); margin-top: 7px; overflow: hidden; }
+.over { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .over span { color: var(--muted); font-size: 15px; white-space: nowrap; }
+.bar { margin-bottom: 5px; height: 7px; border-radius: 4px; background: var(--line); margin-top: 7px; overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: 4px; background: #2F7BFF; } .bar i.free { background: var(--nolimit); }
 .fresh .bar i { animation: wide .4s ease-out; }
 .week { position: relative; height: 134px; display: flex; gap: 9px; padding-inline-end: 48px; }

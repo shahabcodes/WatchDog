@@ -87,18 +87,18 @@ const seg = (options, chosen, act) => {
 };
 
 function today(s) {
-  const used = s.apps.filter((a) => a.minutes > 0).sort((a, b) => b.minutes - a.minutes);
+  const used = s.apps.filter((a) => a.minutes > 0 || limited(a) || a.closed).sort((a, b) => b.minutes - a.minutes);
   const strong = ["#2F7BFF", "#19B98A", "#FF6B57", "#7F69F2", "#E09A12", "#F0568F", "#A9BBD6"];
   const line = (a) => {
     if (allowed(a, s)) return t("k_x_allowed_until_x", dur(a.minutes), clockOf(a.allowedUntil));
-    if (a.closed && a.closed !== "limit") return `${longDur(a.minutes)} · ${t("k_closed")}`;
-    return !limited(a) ? longDur(a.minutes) : usedUp(a, s) ? t("kz_all_used_today") : t("kz_x_left_of_x", longDur(a.rule.limit - a.minutes), longDur(a.rule.limit));
+    if (a.closed && a.closed !== "limit") return t("k_closed");
+    return !limited(a) ? "" : usedUp(a, s) ? t("kz_all_used_today") : t("kz_x_left_of_x", longDur(a.rule.limit - a.minutes), longDur(a.rule.limit));
   };
-  const share = (a) => (limited(a) ? Math.min(100, (100 * a.minutes) / a.rule.limit) : (100 * a.minutes) / used[0].minutes);
+  const share = (a) => (limited(a) ? Math.min(100, (100 * a.minutes) / a.rule.limit) : (100 * a.minutes) / (used[0].minutes || 1));
   if (!used.length) return `<div class="empty">${box("Clock", "blue")}<b>${esc(t("kz_nothing_yet_today"))}</b><span class="muted">${esc(t("k_your_apps_show_up_here_as_you_use"))}</span></div>`;
   return `<div class="bigtime"><b>${esc(longDur(s.total))}</b><span class="muted">${esc(t("kz_so_far_today"))}</span></div>
-    <div class="strip">${used.slice(0, 7).map((a, i) => `<i style="flex:${a.minutes};background:${strong[i]}"></i>`).join("")}</div>
-    <div class="card">${used.map((a) => `<div class="row">${icon(a.app, a.label)}<span class="grow"><b class="cut">${esc(a.label)}</b><span class="sub">${esc(line(a))}</span><span class="bar" style="display:block"><i class="${limited(a) ? "" : "free"}" style="width:${share(a)}%"></i></span></span></div>`).join("")}</div>`;
+    <div class="strip">${used.filter((a) => a.minutes).slice(0, 7).map((a, i) => `<i style="flex:${a.minutes};background:${strong[i]}"></i>`).join("")}</div>
+    <div class="card">${used.map((a) => `<div class="row">${icon(a.app, a.label)}<span class="grow"><span class="over"><b class="cut">${esc(a.label)}</b><span>${esc(longDur(a.minutes))}</span></span><span class="bar" style="display:block"><i class="${limited(a) ? "" : "free"}" style="width:${share(a)}%"></i></span>${line(a) ? `<span class="sub">${esc(line(a))}</span>` : ""}</span></div>`).join("")}</div>`;
 }
 
 function week(s) {
@@ -139,12 +139,12 @@ function me(s) {
   const people = parents === undefined ? `<div class="row muted">${esc(t("k_checking"))}</div>`
     : parents === null ? `<div class="row muted">${esc(t("pc_no_internet"))}</div>`
     : parents.map((p) => `<div class="row"><span class="icon" style="border-radius:50%;background:var(--chip)"><img src="${parentPicture(p.uid)}" alt=""></span><span class="grow"><b class="cut">${esc(p.email || t("k_a_parent_account_no_email"))}</b></span></div>`).join("");
-  const see = (name, key, not = "") => `<div class="see ${not}"><span ${not ? "" : 'style="color:var(--green)"'}>${ic(not ? "Close" : name)}</span>${esc(t(key))}</div>`;
+  const see = (name, key, not = "") => `<div class="see ${not}"><span ${not ? "" : 'style="color:var(--green)"'}>${ic(name)}</span>${esc(t(key))}</div>`;
   return `<div class="body"><h1 class="title">${esc(t("k_me"))}</h1>
     <button class="mecard tap" data-do="picture" style="background:${childFill(s)}"><img src="${childPicture(s)}" alt=""><span><b>${esc(s.name || t("k_me"))}</b>${esc(t("k_change_my_picture"))}</span></button>
     <div class="card">${label(t("kz_supervised_by"))}${people}<p class="muted" style="padding:6px 0 12px">${esc(t("kz_they_look_after"))}</p></div>
-    <div class="card">${label(t("kz_what_they_can_see"))}${see("Clock", "kz_which_apps_how_long")}${see("Screen", "kz_your_screen_when_they_ask")}${s.apps.some(watched) ? see("Eye", "k_apps_with_screenshots") : ""}
-      <hr>${see("", "pc_not_where_you_are", "not")}${see("", "kz_not_your_messages", "not")}${see("", "kz_not_your_photos", "not")}<p class="muted" style="padding:8px 0 12px">${esc(t("kz_screenshot_shows"))}</p></div>
+    <div class="card">${label(t("kz_what_they_can_see"))}${see("Clock", "kz_which_apps_how_long")}${see("Screen", "kz_your_screen_when_they_ask")}${see("Eye", "k_apps_with_screenshots")}
+      <hr>${see("Map", "pc_not_where_you_are", "not")}${see("Chat", "kz_not_your_messages", "not")}${see("Picture", "kz_not_your_photos", "not")}<p class="muted" style="padding:8px 0 12px">${esc(t("kz_screenshot_shows"))}</p></div>
     <div class="pair">${leaf("Rules", "blue", t("k_all_my_rules"), t("kz_set_for_this_phone"), "rules")}${leaf("Settings", "neutral", t("k_settings"), t("pc_look_language"), "settings")}</div></div>`;
 }
 
@@ -233,7 +233,7 @@ const secure = () => page(t("k_secure_code"), `<div class="card" style="padding:
 
 const PAGES = { rules, own, picture, settings, secure };
 const TABS = { home, time, apps, me };
-const MENU = [["home", "Home", "blue", "k_home", "kz_my_picture_and_rules"], ["time", "Clock", "green", "k_my_time", "k_today_and_this_week"], ["apps", "Grid", "violet", "k_my_apps", "k_open_and_closed"], ["me", "User", "coral", "k_me", "k_settings"]];
+const MENU = [["home", "Home", "blue", "k_home", "k_time_and_apps"], ["time", "Clock", "blue", "k_my_time", "k_today_and_this_week"], ["apps", "Grid", "violet", "k_my_apps", "k_open_and_closed"], ["me", "User", "blue", "k_me", "kz_my_picture_and_rules"]];
 
 const menu = () => `<div class="${ui.menu ? "open" : ""}" id="menu"><div class="fade" style="--fade:var(--${ui.tab === "home" ? "card" : "bg"})"></div><div class="scrim" data-do="menu"></div><div class="menu"><nav class="places">${MENU.map(([to, name, hue, title, line]) => `<button class="place ${hue}" data-do="tab" data-to="${to}" ${ui.tab === to ? 'aria-current="page"' : ""}>${ic(name)}<span><b>${esc(t(title))}</b><span>${esc(t(line))}</span></span></button>`).join("")}</nav>
   <button class="pill tap" data-do="menu" aria-expanded="${ui.menu}">${ic(ui.menu ? "Close" : "Menu")}${esc(t(ui.menu ? "k_close" : "k_menu"))}</button></div></div>`;
@@ -273,7 +273,7 @@ function askSheet(s) {
   const some = shown(s).filter((a) => limited(a) && !a.closedByHours).sort((a, b) => leftOf(a, s) - leftOf(b, s)).slice(0, 5), n = some.length + 1;
   const tile = (app, pic, name, line, half) => `<button class="tap ${half ? "half" : ""}" role="radio" aria-checked="${ui.askApp === app}" data-do="ask_app" data-to="${esc(app)}">${pic}<b class="cut">${esc(name)}</b>${line ? `<span class="cut muted">${esc(line)}</span>` : ""}</button>`;
   const tiles = some.map((a) => [a.app, icon(a.app, a.label), a.label, appLine(a, s, true)]).concat([["", box("Grid", "blue"), t("kz_every_app"), ""]]);
-  return sheet(`<h2>${esc(t("kz_how_long"))}</h2><div class="chips" role="radiogroup">${[15, 30, 60].map((m) => `<button class="tap" role="radio" aria-checked="${ui.askFor === m}" data-do="ask_for" data-to="${m}">${esc(m === 60 ? t("kz_1_hour") : t("kc_x_min", m))}</button>`).join("")}</div>
+  return sheet(`<h2>${esc(t("k_ask_for_more_time"))}</h2>${label(t("kz_how_long"))}<div class="chips" role="radiogroup">${[15, 30, 60].map((m) => `<button class="tap" role="radio" aria-checked="${ui.askFor === m}" data-do="ask_for" data-to="${m}">${esc(m === 60 ? t("kz_1_hour") : t("kc_x_min", m))}</button>`).join("")}</div>
     ${label(t("kz_for_which_app"))}<div class="asktiles ${n === 1 ? "one" : n === 2 || n === 4 ? "two" : ""}" role="radiogroup">${tiles.map((x, i) => tile(...x, n === 5 && i > 2)).join("")}</div>
     ${button(t("kz_ask_for_x", ui.askFor === 60 ? t("kz_1_hour") : t("kc_x_min", ui.askFor)), "ask_send", "", "Send", ui.busy)}<p class="muted center">${esc(t("kz_parents_can_say"))}</p>`);
 }

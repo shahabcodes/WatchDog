@@ -314,8 +314,15 @@ impl Uploads {
             let id = Store::new_id()?;
             let text = codec::block_attempt(&a.app, &a.label, a.reason, a.tries);
             let at = a.at;
-            self.put(&key, &format!("blockAttempts/{id}"), &text, "atMillis", at)
-                .await?;
+            let sent = self
+                .put(&key, &format!("blockAttempts/{id}"), &text, "atMillis", at)
+                .await;
+            // One the server will never take must not hold up the rest.
+            if let Err(e) = sent
+                && !matches!(e, LinkError::Refused(_))
+            {
+                return Err(e);
+            }
             self.tried.pop_front();
         }
         if let Some((apps, at)) = self.apps.take() {

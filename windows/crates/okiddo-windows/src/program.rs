@@ -103,7 +103,8 @@ impl Program {
     }
 }
 
-fn path_of(pid: u32) -> Option<PathBuf> {
+/// Where the program with this number is on the disk.
+pub fn path_of(pid: u32) -> Option<PathBuf> {
     let process = Process::open(pid, PROCESS_QUERY_LIMITED_INFORMATION)?;
     let mut name = vec![0u16; LONGEST_PATH];
     let mut len = name.len() as u32;

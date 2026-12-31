@@ -52,12 +52,27 @@ pub fn unprotect(sealed: &[u8]) -> io::Result<Vec<u8>> {
     Ok(take(out))
 }
 
-/// None when there is no such file yet.
-pub fn load(file: &Path) -> io::Result<Option<Vec<u8>>> {
+fn beside(file: &Path, end: &str) -> PathBuf {
+    PathBuf::from(format!("{}.{end}", file.display()))
+}
+
+fn open(file: &Path) -> io::Result<Option<Vec<u8>>> {
     match std::fs::read(file) {
         Ok(sealed) => unprotect(&sealed).map(Some),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e),
+    }
+}
+
+/// None when there is no such file yet. A damaged one is replaced by the one before it, so that a
+/// bad disk doesn't end supervision.
+pub fn load(file: &Path) -> io::Result<Option<Vec<u8>>> {
+    match open(file) {
+        Ok(Some(plain)) => Ok(Some(plain)),
+        now => match open(&beside(file, "old")) {
+            Ok(Some(before)) => Ok(Some(before)),
+            _ => now,
+        },
     }
 }
 
@@ -67,11 +82,15 @@ pub fn save(file: &Path, plain: &[u8]) -> io::Result<()> {
     if let Some(folder) = file.parent() {
         std::fs::create_dir_all(folder)?;
     }
-    let new = PathBuf::from(format!("{}.new", file.display()));
+    let new = beside(file, "new");
     let mut out = std::fs::File::create(&new)?;
     io::Write::write_all(&mut out, &sealed)?;
     out.sync_all()?;
     drop(out);
+    // Only one that opens is worth keeping.
+    if matches!(open(file), Ok(Some(_))) {
+        std::fs::rename(file, beside(file, "old"))?;
+    }
     std::fs::rename(&new, file)
 }
 
@@ -92,6 +111,14 @@ mod tests {
                 .windows(8)
                 .any(|w| w == b"the ring" || w == b"the newe")
         );
+        std::fs::write(&file, "damaged").unwrap();
+        assert_eq!(load(&file).unwrap().unwrap(), b"the ring");
+        save(&file, b"the newest ring").unwrap();
+        std::fs::remove_file(&file).unwrap();
+        assert_eq!(load(&file).unwrap().unwrap(), b"the ring");
+        std::fs::write(&file, "damaged").unwrap();
+        std::fs::remove_file(beside(&file, "old")).unwrap();
+        assert!(load(&file).is_err(), "damaged is never the same as new");
         std::fs::remove_file(&file).unwrap();
     }
 }

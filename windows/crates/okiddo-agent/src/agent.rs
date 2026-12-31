@@ -126,7 +126,9 @@ impl<D: Desktop> Agent<D> {
         known: Arc<Mutex<Known>>,
         out: Outlets,
     ) -> std::io::Result<Self> {
-        let kept: Value = vault::load(&file)?
+        // Damaged beyond its spare copy: the rules come from the server again.
+        let kept: Value = vault::load(&file)
+            .unwrap_or_default()
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
         let millis = serde_json::from_value(kept["millis"].clone()).unwrap_or_default();

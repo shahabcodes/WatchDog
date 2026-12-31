@@ -83,7 +83,9 @@ pub struct Shell {
     ringing: Option<Value>,
     /// The window came up by itself, so it goes away by itself.
     by_itself: bool,
+    /// Counts showing and hiding, and rings: a wait that began before the last one means nothing.
     turn: u32,
+    rings: u32,
 }
 
 /// Whether something fills the whole screen: nothing of ours is put over it.
@@ -148,6 +150,7 @@ impl Shell {
             ringing: None,
             by_itself: false,
             turn: 0,
+            rings: 0,
         })
     }
 
@@ -196,7 +199,7 @@ impl Shell {
             }
             Event::Later(After::LookAgain) => self.make_room(target),
             Event::Later(After::LetGo(turn)) if turn == self.turn && !self.shown => self.open = None,
-            Event::Later(After::RingEnds(turn)) if turn == self.turn && self.ringing.is_some() => {
+            Event::Later(After::RingEnds(ring)) if ring == self.rings && self.ringing.is_some() => {
                 self.stop_ringing();
             }
             Event::Later(After::RingAgain(n)) => self.news(n, target),
@@ -226,8 +229,8 @@ impl Shell {
     fn news(&mut self, n: Value, target: &EventLoopWindowTarget<Event>) {
         if n["kind"] == "ring" {
             if n["on"] == true {
-                self.turn += 1;
-                self.after(LONGEST_RING, After::RingEnds(self.turn));
+                self.rings += 1;
+                self.after(LONGEST_RING, After::RingEnds(self.rings));
                 self.ringing = Some(n.clone());
                 ring();
             } else {

@@ -63,6 +63,8 @@ pub async fn sign_in(config: &Config, folder: &Path) -> Result<Child, LinkError>
             let auth = Auth::sign_up(config.clone(), http.clone()).await?;
             let s = auth.session();
             let kept = json!({"uid": s.uid, "token": s.refresh_token}).to_string();
+            // Twice, so that there is a spare: this one is never written again.
+            vault::save(&file, kept.as_bytes()).map_err(other)?;
             vault::save(&file, kept.as_bytes()).map_err(other)?;
             auth
         }

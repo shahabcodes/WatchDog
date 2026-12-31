@@ -78,6 +78,8 @@ const MINUTE: u64 = 60_000;
 /// The parents hear about one app at most this often; tries in between are counted into the next.
 const ATTEMPT_EVERY: i64 = 10 * 60_000;
 const WHILE_CLOSING: u64 = 500;
+/// With no window in front, the child may be on a desktop that says nothing by itself.
+const WHILE_NOTHING: u64 = 5_000;
 
 #[derive(Default)]
 pub struct Brain {
@@ -111,11 +113,16 @@ impl Brain {
 
     /// [running] is how long the PC has been awake; [now] is trusted time in the child's zone.
     pub fn check(&mut self, desktop: &impl Desktop, now: &Moment, running: u64) -> Checked {
-        let front = desktop.front().filter(|p| !p.essential);
+        let shown = desktop.front();
+        let nothing = shown.is_none();
+        let front = shown.filter(|p| !p.essential);
         self.tally
             .front(front.as_ref().map(|p| p.app.as_str()), &now.day_key(), running);
         // Rules by the clock change on the minute.
         let mut again_in = MINUTE - (now.millis.rem_euclid(MINUTE as i64) as u64);
+        if nothing {
+            again_in = again_in.min(WHILE_NOTHING);
+        }
         let mut attempts = Vec::new();
         let mut closed = false;
         if let Some(p) = &front {

@@ -49,7 +49,8 @@ const SAFE_MODE: [&str; 2] = [
 ];
 /// Windows itself and its administrators, and nobody else.
 const PRIVATE: &str = "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
-const STOPS_WITHIN: Duration = Duration::from_secs(30);
+const PROGRAMS: [&str; 3] = [AGENT, crate::WINDOW, GUARD];
+const STOPS_WITHIN: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 30 });
 
 fn known(folder: &GUID) -> io::Result<PathBuf> {
     unsafe {
@@ -235,13 +236,14 @@ pub fn private_folder(folder: &Path) -> io::Result<()> {
     }
 }
 
-/// Puts the programs in [folder]: those this file carries, or else those beside it.
+fn beside(file: &Path, end: &str) -> PathBuf {
+    PathBuf::from(format!("{}.{end}", file.display()))
+}
+
+/// Writes the programs beside those in [folder], as ".new": the ones this file carries, or else
+/// those next to it. Nothing that runs is touched yet.
 pub fn unpack(folder: &Path) -> io::Result<()> {
-    let put = |name: &str, bytes: &[u8]| {
-        let new = folder.join(format!("{name}.new"));
-        std::fs::write(&new, bytes)?;
-        std::fs::rename(new, folder.join(name))
-    };
+    let put = |name: &str, bytes: &[u8]| std::fs::write(beside(&folder.join(name), "new"), bytes);
     for (name, bytes) in FILES {
         put(name, bytes)?;
     }
@@ -249,9 +251,63 @@ pub fn unpack(folder: &Path) -> io::Result<()> {
         let exe = std::env::current_exe()?;
         let here = exe.parent().unwrap_or(&exe);
         if here != folder {
-            for name in [AGENT, crate::WINDOW, GUARD] {
+            for name in PROGRAMS {
                 put(name, &std::fs::read(here.join(name))?)?;
             }
+        }
+    }
+    Ok(())
+}
+
+fn keep_trying(what: impl Fn() -> io::Result<()>) -> io::Result<()> {
+    let start = Instant::now();
+    loop {
+        match what() {
+            Err(_) if start.elapsed() < STOPS_WITHIN => std::thread::sleep(Duration::from_millis(100)),
+            done => return done,
+        }
+    }
+}
+
+/// Puts the ".new" programs in their places: all of them, or none if one can't be moved. The old
+/// ones step aside, which works even while they run.
+pub fn swap(folder: &Path) -> io::Result<()> {
+    let mark = format!("old{}", std::process::id());
+    let mut done: Vec<PathBuf> = Vec::new();
+    for name in PROGRAMS {
+        let (file, had) = (folder.join(name), folder.join(name).exists());
+        if !beside(&file, "new").exists() {
+            continue;
+        }
+        let moved = if had {
+            keep_trying(|| std::fs::rename(&file, beside(&file, &mark)))
+        } else {
+            Ok(())
+        };
+        let put = moved.and_then(|()| {
+            std::fs::rename(beside(&file, "new"), &file).inspect_err(|_| {
+                if had {
+                    let _ = std::fs::rename(beside(&file, &mark), &file);
+                }
+            })
+        });
+        if let Err(e) = put {
+            for file in done.iter().filter(|f| beside(f, &mark).exists()) {
+                let _ = std::fs::rename(file, beside(file, "new"));
+                let _ = std::fs::rename(beside(file, &mark), file);
+            }
+            return Err(e);
+        }
+        done.push(file);
+    }
+    for old in std::fs::read_dir(folder)?.flatten() {
+        // One that still runs goes the next time.
+        if old
+            .path()
+            .extension()
+            .is_some_and(|e| e.to_string_lossy().starts_with("old"))
+        {
+            let _ = std::fs::remove_file(old.path());
         }
     }
     Ok(())
@@ -289,14 +345,25 @@ fn administrator() -> bool {
 fn put_on(account: &Account) -> io::Result<()> {
     let folder = home()?;
     let all = all_services()?;
-    if let Some(ours) = our_service(&all)? {
-        stop(&ours)?;
+    std::fs::create_dir_all(&folder)?;
+    unpack(&folder)?;
+    let before = our_service(&all)?;
+    let done = put_in(account, &folder, &all, before.as_ref());
+    if let (Err(_), Some(ours)) = (&done, &before) {
+        // The version that was there goes on keeping the rules.
+        let _ = unsafe { StartServiceW(ours.0, None) };
+    }
+    done
+}
+
+fn put_in(account: &Account, folder: &Path, all: &Services, before: Option<&Services>) -> io::Result<()> {
+    if let Some(ours) = before {
+        stop(ours)?;
     }
     let new = kept("Account").is_none();
-    std::fs::create_dir_all(&folder)?;
     let data = folder.join(DATA);
     private_folder(&data)?;
-    unpack(&folder)?;
+    swap(folder)?;
     write(OURS, "Account", &account.sid)?;
     if new {
         std::fs::write(data.join(FIRST), "")?;
@@ -317,7 +384,7 @@ fn put_on(account: &Account) -> io::Result<()> {
     write_number(LISTED, "NoModify", 1)?;
     write_number(LISTED, "NoRepair", 1)?;
     make_shortcut(&shortcut()?, &folder.join(crate::WINDOW))?;
-    let ours = enlist(&all, &guard)?;
+    let ours = enlist(all, &guard)?;
     unsafe { StartServiceW(ours.0, None) }?;
     Ok(())
 }
@@ -419,7 +486,10 @@ fn take_off() -> io::Result<()> {
     std::fs::remove_file(folder.join(AGENT))?;
     std::fs::remove_file(folder.join(crate::WINDOW))?;
     // This very program can't take itself away: Windows does that when it next starts.
-    for last in [folder.join(GUARD), folder] {
+    // Under another name, so that one set up again before that stays.
+    let last = folder.join(format!("{GUARD}.old{}", std::process::id()));
+    std::fs::rename(folder.join(GUARD), &last)?;
+    for last in [last, folder] {
         let last = HSTRING::from(last.as_os_str());
         let _ = unsafe { MoveFileExW(&last, None, MOVEFILE_DELAY_UNTIL_REBOOT) };
     }
@@ -430,8 +500,18 @@ pub fn uninstall(words: &[String]) -> bool {
     if !administrator() {
         return as_administrator(words);
     }
-    let agent = home().map(|h| h.join(AGENT)).unwrap_or_default();
-    match looked_after(PIPE, &agent) {
+    let folder = home().unwrap_or_default();
+    // Without an account it never reached the server, so no parent can have joined.
+    let never_joined = folder.join(DATA).is_dir()
+        && std::fs::read_dir(folder.join(DATA)).is_ok_and(|mut all| {
+            !all.any(|f| f.map_or(true, |f| f.file_name().to_string_lossy().starts_with("account.bin")))
+        });
+    let looked = if never_joined {
+        Looked::Alone
+    } else {
+        looked_after(PIPE, &folder.join(AGENT))
+    };
+    match looked {
         Looked::After => Say::AskAParent.show(""),
         Looked::Unknown => Say::NotRunning.show(""),
         Looked::Alone => {
@@ -457,6 +537,38 @@ mod tests {
             looked_after(r"\\.\pipe\OkiddoNobodyHere", Path::new("x")),
             Looked::Unknown
         );
+    }
+
+    #[test]
+    fn new_programs_are_put_in_together_or_not_at_all() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let folder = std::env::temp_dir().join(format!("okiddo-swap-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let write = |end: &str, text: &str| {
+            for name in PROGRAMS {
+                std::fs::write(folder.join(format!("{name}{end}")), text).unwrap();
+            }
+        };
+        let all = |text: &str| {
+            PROGRAMS
+                .iter()
+                .all(|n| std::fs::read_to_string(folder.join(n)).unwrap() == text)
+        };
+        write("", "one");
+        write(".new", "two");
+        // Somebody holds the last one, and lets nobody move it.
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(folder.join(GUARD))
+            .unwrap();
+        assert!(swap(&folder).is_err() && all("one"));
+        drop(held);
+        write(".new", "two");
+        swap(&folder).unwrap();
+        assert!(all("two"));
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), PROGRAMS.len());
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

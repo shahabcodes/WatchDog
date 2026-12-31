@@ -4,8 +4,10 @@
 
 use okiddo_guard::{DATA, service, setup, update};
 use std::process::ExitCode;
+use windows::Win32::System::LibraryLoader::{LOAD_LIBRARY_SEARCH_SYSTEM32, SetDefaultDllDirectories};
 
 fn main() -> ExitCode {
+    let _ = unsafe { SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32) };
     let mut words: Vec<String> = std::env::args().skip(1).collect();
     if words.is_empty() {
         words.push("install".into());

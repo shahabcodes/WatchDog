@@ -70,3 +70,25 @@ fn one_that_refuses_is_put_away_then_ended() {
     }
     println!("put away after {:?}, ended after {:?}", away.unwrap(), start.elapsed());
 }
+
+/// For two seconds at most the screen shows an empty desktop.
+#[test]
+#[ignore = "needs a desktop"]
+fn a_second_desktop_is_left_again() {
+    use windows::Win32::System::StationsAndDesktops::{
+        CloseDesktop, CreateDesktopW, DESKTOP_CONTROL_FLAGS, DESKTOP_CREATEWINDOW, DESKTOP_SWITCHDESKTOP, SwitchDesktop,
+    };
+    assert!(!front::back_to_the_desktop(), "already on another desktop");
+    let (out, changed) = channel();
+    let _watcher = Watcher::start(move || out.send(()).unwrap_or(())).unwrap();
+    let name = windows::core::w!("OkiddoHidden");
+    let rights = DESKTOP_SWITCHDESKTOP.0 | DESKTOP_CREATEWINDOW.0;
+    let other = unsafe { CreateDesktopW(name, None, None, DESKTOP_CONTROL_FLAGS(0), rights, None) }.unwrap();
+    unsafe { SwitchDesktop(other) }.unwrap();
+    let start = Instant::now();
+    let heard = changed.recv_timeout(Duration::from_secs(2)).is_ok();
+    println!("Windows said so: {heard}, after {:?}", start.elapsed());
+    assert!(front::back_to_the_desktop());
+    assert!(!front::back_to_the_desktop());
+    let _ = unsafe { CloseDesktop(other) };
+}

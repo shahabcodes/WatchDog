@@ -4,13 +4,31 @@ use crate::brain::{Camera, Desktop, Notice, Seen};
 use crate::known::{Known, lock};
 use okiddo_core::closing::Step;
 use okiddo_windows::front;
-use okiddo_windows::program::{Program, file_mark};
+use okiddo_windows::program::{FileMark, Program, file_mark};
 use okiddo_windows::screen;
 use std::collections::HashMap;
+use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 /// Programs seen lately are remembered up to this many, so their names aren't read again.
 const REMEMBER: usize = 64;
+
+/// Whoever made the program can keep its file from being read. The rules don't wait for that.
+const READS_WITHIN: Duration = Duration::from_secs(3);
+
+/// Whether it is a part of Windows, what it is called, and its file. One that can't be read is
+/// known by its file name, and counts as new.
+fn read(p: &Program) -> (bool, String, Option<FileMark>) {
+    let (out, answer) = channel();
+    let asked = p.clone();
+    let reads = move || drop(out.send((asked.essential(), asked.label(), file_mark(&asked.path))));
+    let _ = std::thread::Builder::new().name("read".into()).spawn(reads);
+    answer.recv_timeout(READS_WITHIN).unwrap_or_else(|_| {
+        let name = p.path.file_stem().unwrap_or_default().to_string_lossy();
+        (false, name.into(), None)
+    })
+}
 
 pub struct Windows<F> {
     seen: Mutex<HashMap<(u32, isize), (Program, Seen)>>,
@@ -38,6 +56,7 @@ impl<F: Fn(Notice)> Windows<F> {
 
 impl<F: Fn(Notice)> Desktop for Windows<F> {
     fn front(&self) -> Option<Seen> {
+        front::back_to_the_desktop();
         let p = front::now()?;
         let mut all = self.seen.lock().ok()?;
         let key = (p.pid, p.window);
@@ -49,11 +68,11 @@ impl<F: Fn(Notice)> Desktop for Windows<F> {
         // Okiddo's own windows are never closed.
         let ours =
             std::env::current_exe().is_ok_and(|me| me.parent() == p.path.parent() && p.app().starts_with("win.okiddo"));
-        let (essential, label) = (ours || p.essential(), p.label());
+        let (essential, label, mark) = read(&p);
+        let essential = ours || essential;
         let app = if essential {
             p.app()
         } else {
-            let mark = file_mark(&p.path);
             lock(&self.known).name(&p.path, &label, mark)
         };
         let seen = Seen {

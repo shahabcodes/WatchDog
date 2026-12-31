@@ -34,7 +34,12 @@ After a new word or icon in the phone app, run `python crates/okiddo-window/make
 `okiddo-guard.exe uninstall`, or Windows' list of apps. It needs an administrator, and it refuses
 while a parent looks after the computer: the parent removes the computer in Okiddo first.
 
+If the child's Windows account was deleted while a parent still looked after it, setup can't ask
+any more; that case still needs an answer.
+
 ## Before it can go live
+
+- Decide whether a second parent may join with only the child's yes, as on the phones today.
 
 - The server must accept a computer without the phones' app check, and know "Computer" as a device.
 - The setup file needs a signing certificate, and updates a signing key (`OKIDDO_UPDATE_KEY`, the

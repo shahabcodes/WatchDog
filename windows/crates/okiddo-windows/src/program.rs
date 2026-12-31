@@ -1,20 +1,27 @@
 //! A running program: what it is called and how it is closed.
 
+use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::AsRawHandle;
 use std::path::{Path, PathBuf};
-use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, HWND, LPARAM, WPARAM};
+use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, HLOCAL, HWND, LPARAM, LocalFree, WPARAM};
+use windows::Win32::Security::Authorization::{ConvertSidToStringSidW, GetNamedSecurityInfoW, SE_FILE_OBJECT};
+use windows::Win32::Security::{
+    AdjustTokenPrivileges, ImpersonateLoggedOnUser, LookupPrivilegeValueW, OWNER_SECURITY_INFORMATION,
+    PSECURITY_DESCRIPTOR, PSID, SE_BACKUP_NAME, SE_PRIVILEGE_ENABLED, TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES,
+};
 use windows::Win32::Storage::FileSystem::{
-    BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle, GetFileVersionInfoSizeW, GetFileVersionInfoW,
-    VerQueryValueW,
+    BY_HANDLE_FILE_INFORMATION, FILE_BASIC_INFO, FILE_FLAG_BACKUP_SEMANTICS, FileBasicInfo, GetFileInformationByHandle,
+    GetFileInformationByHandleEx, GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
 };
 use windows::Win32::System::ProcessStatus::{
-    GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
+    EnumProcesses, GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
 };
+use windows::Win32::System::RemoteDesktop::{ProcessIdToSessionId, WTSQueryUserToken};
 use windows::Win32::System::SystemInformation::{GetSystemWindowsDirectoryW, GetTickCount64};
 use windows::Win32::System::Threading::{
-    BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcess, GetProcessTimes, OpenProcess, PROCESS_ACCESS_RIGHTS,
-    PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE, QueryFullProcessImageNameW,
-    SetPriorityClass, TerminateProcess,
+    BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcess, GetProcessTimes, OpenProcess, OpenProcessToken,
+    PROCESS_ACCESS_RIGHTS, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
+    PROCESS_TERMINATE, QueryFullProcessImageNameW, SetPriorityClass, TerminateProcess, WaitForSingleObject,
 };
 use windows::Win32::System::WindowsProgramming::QueryUnbiasedInterruptTime;
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -63,10 +70,9 @@ impl Program {
         app_id(&self.path)
     }
 
-    /// A part of Windows itself, by where it is. Only an administrator can put a file there, so
-    /// a game renamed to "explorer.exe" is still a game.
+    /// A part of Windows itself: a game renamed to "explorer.exe" is still a game.
     pub fn essential(&self) -> bool {
-        windows_folder().is_some_and(|w| essential(&self.path, &w))
+        windows_folder().is_some_and(|w| essential(&self.path, &w)) && belongs_to_windows(&self.path)
     }
 
     /// As if the child pressed the X, so the app can ask to save.
@@ -115,6 +121,9 @@ pub fn path_of(pid: u32) -> Option<PathBuf> {
 
 /// "FileDescription" from the program's version details.
 pub(crate) fn described(path: &Path) -> Option<String> {
+    if far(path) {
+        return None;
+    }
     let file = HSTRING::from(path.as_os_str());
     let size = unsafe { GetFileVersionInfoSizeW(&file, None) };
     let mut data = vec![0u8; size as usize];
@@ -142,34 +151,46 @@ pub struct FileMark {
     pub size: u64,
     /// When it came onto this PC, in milliseconds.
     pub created: i64,
+    /// When anything about it last changed, its dates included.
+    pub changed: i64,
+    /// Somebody closed it to other programs.
+    pub hidden: bool,
 }
 
 pub fn file_mark(path: &Path) -> Option<FileMark> {
-    let file = std::fs::File::open(path).ok()?;
-    let mut info = BY_HANDLE_FILE_INFORMATION::default();
-    unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &mut info) }.ok()?;
-    let created = file
-        .metadata()
-        .ok()?
-        .created()
-        .ok()?
-        .duration_since(std::time::UNIX_EPOCH)
+    if far(path) {
+        return None;
+    }
+    let hidden = std::fs::File::open(path).is_err();
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
+        .open(path)
         .ok()?;
-    let id = format!(
-        "{:x}-{:x}-{:x}",
-        info.dwVolumeSerialNumber, info.nFileIndexHigh, info.nFileIndexLow
-    );
-    let size = file.metadata().ok()?.len();
+    let handle = HANDLE(file.as_raw_handle());
+    let (mut info, mut dates) = (BY_HANDLE_FILE_INFORMATION::default(), FILE_BASIC_INFO::default());
+    unsafe {
+        GetFileInformationByHandle(handle, &mut info).ok()?;
+        let into = (&raw mut dates).cast();
+        GetFileInformationByHandleEx(handle, FileBasicInfo, into, size_of::<FILE_BASIC_INFO>() as u32).ok()?;
+    }
+    // Windows counts tenths of microseconds since 1601.
+    let millis = |t: i64| t / 10_000 - 11_644_473_600_000;
     Some(FileMark {
-        id,
-        size,
-        created: created.as_millis() as i64,
+        id: format!(
+            "{:x}-{:x}-{:x}",
+            info.dwVolumeSerialNumber, info.nFileIndexHigh, info.nFileIndexLow
+        ),
+        size: file.metadata().ok()?.len(),
+        created: millis(dates.CreationTime),
+        changed: millis(dates.ChangeTime),
+        hidden,
     })
 }
 
 /// Came with Windows.
 pub fn of_windows(path: &Path) -> bool {
-    windows_folder().is_some_and(|w| inside(path, &w))
+    windows_folder().is_some_and(|w| inside(path, &w)) && belongs_to_windows(path)
 }
 
 fn inside(path: &Path, folder: &Path) -> bool {
@@ -187,16 +208,12 @@ fn windows_folder() -> Option<PathBuf> {
     (len > 0 && len < name.len()).then(|| String::from_utf16_lossy(&name[..len]).into())
 }
 
-/// Windows' own parts that must keep working while everything else is closed.
-const ESSENTIAL: [&str; 16] = [
-    "explorer",
-    "lockapp",
+/// Windows' own parts that must keep working while everything else is closed, and where they are.
+/// The name alone says nothing: a game can be called "explorer.exe" too.
+const IN_WINDOWS: [&str; 1] = ["explorer"];
+const IN_SYSTEM: [&str; 10] = [
     "logonui",
-    "startmenuexperiencehost",
-    "searchhost",
-    "shellexperiencehost",
     "shellhost",
-    "textinputhost",
     "consent",
     "credentialuibroker",
     "sihost",
@@ -207,13 +224,139 @@ const ESSENTIAL: [&str; 16] = [
     "osk",
     "voiceaccess",
 ];
+const IN_SYSTEM_APPS: [&str; 6] = [
+    "lockapp",
+    "startmenuexperiencehost",
+    "searchhost",
+    "searchapp",
+    "shellexperiencehost",
+    "textinputhost",
+];
 
 fn stem(path: &Path) -> String {
     path.file_stem().unwrap_or_default().to_string_lossy().to_lowercase()
 }
 
 fn essential(path: &Path, windows: &Path) -> bool {
-    inside(path, windows) && ESSENTIAL.contains(&stem(path).as_str())
+    let name = stem(path);
+    let right_in = |folder: &Path| {
+        path.parent()
+            .is_some_and(|p| p.as_os_str().eq_ignore_ascii_case(folder))
+    };
+    let has = |list: &[&str]| list.contains(&name.as_str());
+    (right_in(windows) && has(&IN_WINDOWS))
+        || (right_in(&windows.join("System32")) && has(&IN_SYSTEM))
+        || (inside(path, &windows.join("SystemApps")) && has(&IN_SYSTEM_APPS))
+}
+
+/// Put there by Windows or an administrator. A few folders inside Windows let anybody write, but
+/// what a child puts there belongs to the child.
+fn belongs_to_windows(path: &Path) -> bool {
+    let (mut owner, mut all) = (PSID::default(), PSECURITY_DESCRIPTOR::default());
+    let file = HSTRING::from(path.as_os_str());
+    let what = OWNER_SECURITY_INFORMATION;
+    unsafe {
+        let read = GetNamedSecurityInfoW(
+            &file,
+            SE_FILE_OBJECT,
+            what,
+            Some(&mut owner),
+            None,
+            None,
+            None,
+            &mut all,
+        );
+        if read.is_err() {
+            return false;
+        }
+        let mut text = PWSTR::null();
+        let known = ConvertSidToStringSidW(owner, &mut text).is_ok() && {
+            let sid = text.to_string().unwrap_or_default();
+            LocalFree(Some(HLOCAL(text.0.cast())));
+            OWNERS.contains(&sid.as_str())
+        };
+        LocalFree(Some(HLOCAL(all.0)));
+        known
+    }
+}
+
+/// Windows itself, administrators, and Windows' own installer.
+const OWNERS: [&str; 3] = [
+    "S-1-5-18",
+    "S-1-5-32-544",
+    "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+];
+
+/// The frame that Windows puts around some Store apps.
+pub(crate) fn is_frame(path: &Path) -> bool {
+    windows_folder().is_some_and(|w| {
+        let frame = w.join("System32\\ApplicationFrameHost.exe");
+        path.as_os_str().eq_ignore_ascii_case(frame.as_os_str())
+    })
+}
+
+/// On another computer. Never opened: that would show this PC's own sign-in to it.
+pub(crate) fn far(path: &Path) -> bool {
+    path.as_os_str().as_encoded_bytes().starts_with(br"\\")
+}
+
+/// Lets this program read files that somebody closed to it. Only Windows itself may.
+pub fn read_everything() {
+    let mut token = HANDLE::default();
+    let mut right = TOKEN_PRIVILEGES {
+        PrivilegeCount: 1,
+        ..Default::default()
+    };
+    right.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+    unsafe {
+        if LookupPrivilegeValueW(None, SE_BACKUP_NAME, &mut right.Privileges[0].Luid).is_ok()
+            && OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &mut token).is_ok()
+        {
+            let _ = AdjustTokenPrivileges(token, false, Some(&right), 0, None, None);
+            let _ = CloseHandle(token);
+        }
+    }
+}
+
+/// On this thread, sees the PC as whoever is signed in here does. For reading what they made.
+pub fn as_the_child() {
+    let (mut session, mut token) = (0, HANDLE::default());
+    unsafe {
+        if ProcessIdToSessionId(std::process::id(), &mut session).is_ok()
+            && WTSQueryUserToken(session, &mut token).is_ok()
+        {
+            let _ = ImpersonateLoggedOnUser(token);
+            let _ = CloseHandle(token);
+        }
+    }
+}
+
+/// Ends every program that runs from [path], except this one.
+pub fn end_all(path: &Path) {
+    let mut pids = vec![0u32; 4096];
+    let mut size = 0;
+    let most = size_of_val(pids.as_slice()) as u32;
+    if unsafe { EnumProcesses(pids.as_mut_ptr(), most, &mut size) }.is_err() {
+        return;
+    }
+    pids.truncate(size as usize / size_of::<u32>());
+    for pid in pids {
+        if path_of(pid).is_some_and(|p| p.as_os_str().eq_ignore_ascii_case(path.as_os_str())) {
+            end_one(pid);
+        }
+    }
+}
+
+pub fn end_one(pid: u32) {
+    if pid == std::process::id() {
+        return;
+    }
+    if let Some(p) = Process::open(pid, PROCESS_TERMINATE | PROCESS_SYNCHRONIZE) {
+        unsafe {
+            let _ = TerminateProcess(p.0, 0);
+            WaitForSingleObject(p.0, 5000);
+        }
+    }
 }
 
 /// "C:\Games\My Game.exe" is "win.my_game": lower case and safe in a server path.
@@ -282,6 +425,22 @@ mod tests {
         assert!(!essential(Path::new("C:\\Games\\explorer.exe"), windows));
         assert!(!essential(Path::new("C:\\Windows2\\explorer.exe"), windows));
         assert!(!essential(Path::new("C:\\Windows\\System32\\mspaint.exe"), windows));
+        assert!(!essential(Path::new("C:\\Windows\\Tasks\\explorer.exe"), windows));
+        assert!(!essential(Path::new("C:\\Windows\\System32\\explorer.exe"), windows));
+        assert!(essential(Path::new("C:\\Windows\\System32\\consent.exe"), windows));
+    }
+
+    #[test]
+    fn what_a_child_puts_among_windows_files_is_not_of_windows() {
+        let explorer = windows_folder().unwrap().join("explorer.exe");
+        assert!(belongs_to_windows(&explorer) && of_windows(&explorer));
+        // Its own file, as a child's would be.
+        let mine = std::env::temp_dir().join(format!("okiddo-owner-{}.exe", std::process::id()));
+        std::fs::write(&mine, "x").unwrap();
+        let mark = file_mark(&mine).unwrap();
+        assert!(!belongs_to_windows(&mine) && !mark.hidden && mark.created > 1_700_000_000_000);
+        std::fs::remove_file(&mine).unwrap();
+        assert!(file_mark(Path::new(r"\\nobody\x\game.exe")).is_none());
     }
 
     #[test]

@@ -181,7 +181,7 @@ try {
   await sees("Added on this computer");
   await page.picture("11-rules.png");
   await page.js("ACTS.back(); draw()");
-  await go("Settings", "Supervised by", "12-me.png");
+  await go("My picture and rules", "Supervised by", "12-me.png");
   await sees("@example.test");
   await page.picture("12-me.png");
 

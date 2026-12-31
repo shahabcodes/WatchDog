@@ -6,7 +6,7 @@ use okiddo_agent::start::{look_for_apps, sign_in};
 use okiddo_link::Config;
 use okiddo_windows::apps::start_menus;
 use okiddo_windows::front::Watcher;
-use okiddo_windows::program::be_quiet;
+use okiddo_windows::program::{be_quiet, read_everything};
 use std::path::PathBuf;
 use std::time::Duration;
 use tokio::sync::{broadcast, mpsc};
@@ -18,6 +18,7 @@ const NEWS_KEPT: usize = 16;
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
     be_quiet();
+    read_everything();
     let mut words = std::env::args_os().skip(1);
     let (Some(folder), Some(pipe)) = (words.next().map(PathBuf::from), words.next()) else {
         return;

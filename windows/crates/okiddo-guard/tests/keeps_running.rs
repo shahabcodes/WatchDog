@@ -2,7 +2,6 @@
 //! behind when the child signs out or the service stops.
 #![allow(clippy::unwrap_used)]
 
-use okiddo_guard::account::Together;
 use okiddo_guard::keeper::{Host, Part, keep};
 use std::io;
 use std::os::windows::io::{AsRawHandle, OwnedHandle};
@@ -11,7 +10,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::HANDLE;
-use windows::Win32::System::Threading::{CreateEventW, GetProcessId, SetEvent, WaitForSingleObject};
+use windows::Win32::System::Threading::{CreateEventW, GetProcessId, SetEvent};
 
 /// What, for which session, its number, and when.
 type Started = (Part, u32, u32, Instant);
@@ -109,22 +108,4 @@ fn what_is_ended_comes_back_until_the_child_signs_out() {
     set(stop);
     keeper.join().unwrap();
     assert!(!all(0).into_iter().any(runs), "something was left running");
-}
-
-#[test]
-fn programs_end_with_the_one_that_keeps_them() {
-    let together = Together::new().unwrap();
-    let mut child = waiting();
-    let same = handle_of(&child);
-    together.add(&same);
-    assert!(child.try_wait().unwrap().is_none());
-    drop(together);
-    let ended = unsafe { WaitForSingleObject(HANDLE(child.as_raw_handle()), 5000) };
-    assert_eq!(ended.0, 0, "it outlived its keeper");
-    child.wait().unwrap();
-}
-
-fn handle_of(child: &std::process::Child) -> OwnedHandle {
-    use std::os::windows::io::AsHandle;
-    child.as_handle().try_clone_to_owned().unwrap()
 }

@@ -55,18 +55,24 @@ impl Known {
             return app.clone();
         }
         let mut app = app_id(path);
+        let mut copied = false;
         // A copy under another name: the same maker's name inside and exactly as big.
         if let Some(m) = mark.as_ref().filter(|m| m.size > 0 && !self.apps.contains_key(&app)) {
-            let same = self.apps.iter().find(|(_, a)| a.size == m.size && a.label == label);
+            let same = self
+                .apps
+                .iter()
+                .find(|(_, a)| a.size == m.size && (a.label == label || m.hidden));
             if let Some((known, _)) = same {
                 app.clone_from(known);
+                copied = true;
             }
         }
         // The same file name with another maker's name inside is another program.
-        if self
-            .apps
-            .get(&app)
-            .is_some_and(|known| known.label != label && known.path != path)
+        if !copied
+            && self
+                .apps
+                .get(&app)
+                .is_some_and(|known| known.label != label && known.path != path)
         {
             app = format!("{app}_{}", hex(&sha256(label.as_bytes())[..MARK / 2]));
         }
@@ -74,7 +80,9 @@ impl Known {
             self.files.insert(m.id.clone(), app.clone());
         }
         if !self.apps.contains_key(&app) {
-            let (created, size) = mark.map_or((0, 0), |m| (m.created, m.size));
+            // A date can be set back, but that is a change too. Without any it is new.
+            let new_here = mark.as_ref().is_none_or(|m| m.created.max(m.changed) > self.since);
+            let (created, size) = mark.map_or((self.since, 0), |m| (m.created, m.size));
             let new = App {
                 label: label.into(),
                 path: path.into(),
@@ -84,7 +92,7 @@ impl Known {
                 listed: false,
                 icon: String::new(),
             };
-            if created > self.since && !new.of_windows {
+            if new_here && !new.of_windows {
                 self.fresh.insert(app.clone(), new.clone());
             }
             self.apps.insert(app.clone(), new);
@@ -99,9 +107,9 @@ impl Known {
         let found = apps::installed(menus);
         let named: Vec<(String, PathBuf)> = found
             .into_iter()
-            .map(|i| {
-                let mark = file_mark(&i.path);
-                (lock(this).name(&i.path, &i.label, mark), i.path)
+            .filter_map(|i| {
+                let mark = file_mark(&i.path)?;
+                Some((lock(this).name(&i.path, &i.label, Some(mark)), i.path))
             })
             .collect();
         {
@@ -167,6 +175,8 @@ mod tests {
             id: id.into(),
             size: created as u64,
             created,
+            changed: created,
+            hidden: false,
         })
     }
 
@@ -190,10 +200,38 @@ mod tests {
                 id: id.into(),
                 size: 7_000,
                 created,
+                changed: created,
+                hidden: false,
             })
         };
         k.name(Path::new("C:\\Games\\game.exe"), "Game", of("1", 50));
         assert_eq!(k.name(Path::new("D:\\maths.exe"), "Game", of("2", 300)), "win.game");
+    }
+
+    #[test]
+    fn hiding_a_file_or_its_age_does_not_help() {
+        let mut k = Known::default().started(100);
+        let of = |id: &str, changed, hidden| {
+            Some(FileMark {
+                id: id.into(),
+                size: 7_000,
+                created: 50,
+                changed,
+                hidden,
+            })
+        };
+        k.name(Path::new("C:\\Games\\game.exe"), "Game", of("1", 50, false));
+        assert_eq!(
+            k.name(Path::new("D:\\maths.exe"), "maths", of("2", 300, true)),
+            "win.game"
+        );
+        k.name(
+            Path::new("D:\\old.exe"),
+            "Old",
+            mark("3", 50).map(|m| FileMark { changed: 300, ..m }),
+        );
+        k.name(Path::new("D:\\closed.exe"), "closed", None);
+        assert_eq!(k.fresh.keys().collect::<Vec<_>>(), ["win.closed", "win.old"]);
     }
 
     #[test]

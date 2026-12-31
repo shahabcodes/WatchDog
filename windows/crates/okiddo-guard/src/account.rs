@@ -2,6 +2,7 @@
 
 use crate::keeper::{Host, Part};
 use crate::{AGENT, DATA, FIRST, PIPE, WINDOW};
+use okiddo_windows::program::end_all;
 use std::ffi::{OsStr, c_void};
 use std::io;
 use std::os::windows::ffi::OsStrExt;
@@ -19,10 +20,6 @@ use windows::Win32::Security::{
 };
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Environment::{CreateEnvironmentBlock, DestroyEnvironmentBlock};
-use windows::Win32::System::JobObjects::{
-    AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation, SetInformationJobObject,
-};
 use windows::Win32::System::RemoteDesktop::{
     WTS_CURRENT_SERVER_HANDLE, WTS_SESSION_INFOW, WTSEnumerateSessionsW, WTSFreeMemory, WTSGetActiveConsoleSessionId,
     WTSQueryUserToken,
@@ -247,33 +244,11 @@ fn launch(
     Ok(owned(made.hProcess))
 }
 
-/// Programs put in here end with this one, so there are never two that keep the rules.
-pub struct Together(OwnedHandle);
-
-impl Together {
-    pub fn new() -> io::Result<Self> {
-        let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
-        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-        unsafe {
-            let job = owned(CreateJobObjectW(None, PCWSTR::null())?);
-            let kind = JobObjectExtendedLimitInformation;
-            let size = size_of_val(&limits) as u32;
-            SetInformationJobObject(raw(&job), kind, (&raw const limits).cast(), size)?;
-            Ok(Self(job))
-        }
-    }
-
-    pub fn add(&self, program: &OwnedHandle) {
-        let _ = unsafe { AssignProcessToJobObject(raw(&self.0), raw(program)) };
-    }
-}
-
 /// The real PC, as the service sees it.
 pub struct Pc {
     /// Whom it looks after.
     pub account: String,
     pub folder: PathBuf,
-    pub together: Together,
     pub updates: crate::update::When,
 }
 
@@ -302,6 +277,8 @@ impl Host for Pc {
 
     fn start(&self, part: Part, session: u32) -> io::Result<OwnedHandle> {
         let data = self.folder.join(DATA);
+        // One left from before, or one the child started: there is only ever one of each.
+        end_all(&self.folder.join(if part == Part::Agent { AGENT } else { WINDOW }));
         let program = match part {
             Part::Agent => {
                 let exe = self.folder.join(AGENT);
@@ -322,7 +299,6 @@ impl Host for Pc {
                 made?
             }
         };
-        self.together.add(&program);
         Ok(program)
     }
 

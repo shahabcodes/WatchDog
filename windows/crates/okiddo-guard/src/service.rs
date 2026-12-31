@@ -1,6 +1,6 @@
 //! The part that Windows starts by itself and starts again if it ever ends.
 
-use crate::account::{Pc, Together};
+use crate::account::Pc;
 use crate::keeper::keep;
 use crate::{setup, update};
 use std::ffi::c_void;
@@ -65,7 +65,6 @@ fn run(stop: HANDLE, wake: HANDLE) -> std::io::Result<()> {
     let mut pc = Pc {
         account: setup::kept("Account").ok_or_else(|| std::io::Error::other("not set up"))?,
         folder: exe.parent().unwrap_or(&exe).into(),
-        together: Together::new()?,
         updates: update::When::new(),
     };
     keep(&mut pc, stop, wake);

@@ -12,6 +12,7 @@ use okiddo_link::functions::Functions;
 use okiddo_link::listen::follow;
 use okiddo_link::store::{Put, Store};
 use okiddo_link::{Config, LinkError};
+use okiddo_windows::program::as_the_child;
 use okiddo_windows::vault;
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
@@ -159,6 +160,8 @@ impl Child {
 /// Looks for programs now and then, on a thread that gives way to everything else.
 pub fn look_for_apps(known: Arc<Mutex<Known>>, menus: Vec<PathBuf>) {
     std::thread::spawn(move || {
+        // Shortcuts and icons may be the child's own work, so they are read with the child's rights.
+        as_the_child();
         loop {
             Known::scan(&known, &menus);
             let scanned = std::time::Instant::now();

@@ -1,6 +1,6 @@
 //! The programs on this PC, as the Start menu lists them, and their icons.
 
-use crate::program::{app_id, described};
+use crate::program::{app_id, described, far};
 use crate::screen::read;
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::SIZE;
@@ -74,6 +74,9 @@ fn behind(link: &Path) -> Option<Installed> {
     }
     let len = target.iter().position(|c| *c == 0)?;
     let path = PathBuf::from(String::from_utf16_lossy(&target[..len]));
+    if far(&path) {
+        return None;
+    }
     let app = app_id(&path);
     let is_program = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) && path.is_file();
     let leaves = ["unins", "setup", "install", "update", "crashpad"]
@@ -85,6 +88,9 @@ fn behind(link: &Path) -> Option<Installed> {
 
 /// The program's icon as a small PNG.
 pub fn icon(path: &Path) -> Option<Vec<u8>> {
+    if far(path) {
+        return None;
+    }
     unsafe {
         let item: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(path), None).ok()?;
         let bitmap = item.GetImage(SIZE { cx: ICON, cy: ICON }, SIIGBF_ICONONLY).ok()?;

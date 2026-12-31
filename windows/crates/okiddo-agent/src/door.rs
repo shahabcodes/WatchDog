@@ -3,22 +3,28 @@
 
 use crate::desk::Desk;
 use okiddo_link::LinkError;
+use okiddo_windows::program::end_one;
 use serde_json::{Value, json};
 use std::ffi::c_void;
+use std::os::windows::io::AsRawHandle;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
-use tokio::sync::{broadcast, mpsc, watch};
-use windows::Win32::Foundation::{HLOCAL, LocalFree};
+use tokio::sync::{Semaphore, broadcast, mpsc, watch};
+use windows::Win32::Foundation::{HANDLE, HLOCAL, LocalFree};
 use windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
 use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
+use windows::Win32::System::Pipes::GetNamedPipeServerProcessId;
 use windows::core::HSTRING;
 
 /// Windows itself and its administrators fully; people at this PC may only read and write.
 /// Not creating a pipe of the same name, so nobody can stand in for this program.
 const WHO: &str = "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;OW)(A;;0x0012019b;;;IU)";
 const LONGEST_LINE: u64 = 16 * 1024;
+/// The child's window needs one. Any program of the child's can ask, so there is an end to it.
+const MOST_WINDOWS: usize = 16;
+const MOST_AT_ONCE: usize = 4;
 const TRY_AGAIN: Duration = Duration::from_secs(5);
 
 /// What the window is shown.
@@ -46,11 +52,30 @@ fn pipe(name: &str, first: bool) -> std::io::Result<NamedPipeServer> {
     }
 }
 
+/// Another program took the name before this one could: it is ended, and the name is free again.
+fn end_impostor(name: &str) {
+    let Ok(there) = std::fs::OpenOptions::new().read(true).write(true).open(name) else {
+        return;
+    };
+    let mut pid = 0;
+    let handle = HANDLE(there.as_raw_handle());
+    if unsafe { GetNamedPipeServerProcessId(handle, &mut pid) }.is_ok() {
+        end_one(pid);
+    }
+}
+
 /// Lets windows in for as long as the program runs. [asked] hears that a window wants to be shown.
 pub async fn keep_open(name: String, shown: Shown, desk: Arc<Desk>) {
+    let places = Arc::new(Semaphore::new(MOST_WINDOWS));
     let mut first = true;
     loop {
+        let Ok(place) = places.clone().acquire_owned().await else {
+            return;
+        };
         let Ok(server) = pipe(&name, first) else {
+            if first {
+                end_impostor(&name);
+            }
             tokio::time::sleep(TRY_AGAIN).await;
             continue;
         };
@@ -59,7 +84,11 @@ pub async fn keep_open(name: String, shown: Shown, desk: Arc<Desk>) {
             continue;
         }
         let (state, icons, news) = (shown.state.clone(), shown.icons.clone(), shown.news.subscribe());
-        tokio::spawn(serve(server, state, icons, news, desk.clone()));
+        let serving = serve(server, state, icons, news, desk.clone());
+        tokio::spawn(async move {
+            serving.await;
+            drop(place);
+        });
     }
 }
 
@@ -74,6 +103,7 @@ async fn serve(
     let (answer, mut answers) = mpsc::channel::<Value>(8);
     let reading = tokio::spawn(async move {
         let mut read = BufReader::new(read);
+        let turns = Arc::new(Semaphore::new(MOST_AT_ONCE));
         loop {
             let mut line = String::new();
             // An endless line would fill the memory.
@@ -84,10 +114,15 @@ async fn serve(
             let Ok(v) = serde_json::from_str::<Value>(&line) else {
                 return;
             };
+            // Reads on only when there is room: answers nobody takes hold up only who asked.
+            let Ok(turn) = turns.clone().acquire_owned().await else {
+                return;
+            };
             let (desk, answer) = (desk.clone(), answer.clone());
             tokio::spawn(async move {
                 let result = desk.act(&v).await;
                 let _ = answer.send(reply(&v["n"], result)).await;
+                drop(turn);
             });
         }
     });

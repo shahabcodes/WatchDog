@@ -2,6 +2,8 @@
 //! program or draws over one, so games and their anti-cheat see nothing unusual.
 #![cfg(windows)]
 
+pub mod apps;
 pub mod front;
 pub mod program;
+pub mod screen;
 pub mod vault;

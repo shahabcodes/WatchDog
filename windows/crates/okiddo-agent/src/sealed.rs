@@ -20,6 +20,9 @@ pub struct Copy {
     pub asks: Vec<Doc>,
     pub locks: Vec<Doc>,
     pub pending: Vec<Doc>,
+    /// Parents asking to look after this PC, and asks to remove one.
+    pub joining: Vec<Doc>,
+    pub leaving: Vec<Doc>,
 }
 
 fn docs_json(docs: &[Doc]) -> Value {
@@ -45,6 +48,8 @@ impl Copy {
             "asks": docs_json(&self.asks),
             "locks": docs_json(&self.locks),
             "pending": docs_json(&self.pending),
+            "joining": docs_json(&self.joining),
+            "leaving": docs_json(&self.leaving),
         })
     }
 
@@ -56,6 +61,8 @@ impl Copy {
             asks: json_docs(&v["asks"]),
             locks: json_docs(&v["locks"]),
             pending: json_docs(&v["pending"]),
+            joining: json_docs(&v["joining"]),
+            leaving: json_docs(&v["leaving"]),
         }
     }
 
@@ -83,12 +90,16 @@ pub fn fields(ring: &[DataKey], child: &str, slot: &str, doc: &Doc) -> Option<Va
 
 /// Text sealed for [slot], as the "e" field of its document.
 pub fn seal_text(key: &DataKey, child: &str, slot: &str, slots: bool, text: &str) -> Option<String> {
+    seal_bytes(key, child, slot, slots, text.as_bytes())
+}
+
+pub fn seal_bytes(key: &DataKey, child: &str, slot: &str, slots: bool, bytes: &[u8]) -> Option<String> {
     let aad = if slots {
         slot_aad(child, slot)
     } else {
         child.as_bytes().to_vec()
     };
-    seal(key, text.as_bytes(), &aad).ok().map(|b| b64(&b))
+    seal(key, bytes, &aad).ok().map(|b| b64(&b))
 }
 
 /// Opened documents by path. One that doesn't open keeps its last good reading, so a mix-up
@@ -105,6 +116,12 @@ fn millis(v: &Value, key: &str) -> i64 {
 }
 
 impl Reader {
+    pub fn locks(&self) -> Vec<&Lock> {
+        let mut all: Vec<&Lock> = self.locks.values().collect();
+        all.sort_by_key(|l| l.created_at);
+        all
+    }
+
     pub fn inputs(&mut self, ring: &[DataKey], child: &str, copy: &Copy) -> Inputs {
         self.rules.retain(|id, _| copy.rules.iter().any(|d| d.id == *id));
         for d in &copy.rules {
@@ -144,6 +161,7 @@ impl Reader {
             grants: Grants::from_asks(&asks),
             pending: copy.pending.iter().map(|d| d.id.clone()).collect(),
             block_new_apps: on("blockNewApps", true) && on("newAppsBlocked", false),
+            watch_new_apps: on("blockNewApps", true) && !on("newAppsBlocked", false),
         }
     }
 }

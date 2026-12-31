@@ -17,6 +17,8 @@ pub struct Inputs {
     /// New apps no parent has looked at yet.
     pub pending: HashSet<String>,
     pub block_new_apps: bool,
+    /// They work, with pictures, until a parent decides.
+    pub watch_new_apps: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,6 +30,21 @@ pub enum Reason {
 }
 
 impl Reason {
+    /// For the words the child reads.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Focus(FocusKind::Closed) => "all_closed",
+            Self::Focus(FocusKind::Bedtime) => "bedtime",
+            Self::Focus(FocusKind::School) => "school",
+            Self::Focus(FocusKind::Quiet) => "quiet",
+            Self::Rule(RuleBlock::Blocked) => "blocked",
+            Self::Rule(RuleBlock::BlockedHours) => "closed_hours",
+            Self::Rule(RuleBlock::OutsideHours) => "outside_hours",
+            Self::Rule(RuleBlock::Limit) => "limit",
+            Self::Review => "review",
+        }
+    }
+
     /// The word the parents' alert knows it by (`BlockAttemptReason`).
     pub fn wire(self) -> &'static str {
         match self {

@@ -4,8 +4,14 @@
 pub mod agent;
 pub mod brain;
 pub mod clock;
+pub mod desk;
 pub mod desktop;
+pub mod door;
 pub mod keys;
+pub mod known;
+pub mod news;
 pub mod sealed;
 pub mod start;
 pub mod uploads;
+pub mod view;
+pub mod watching;

@@ -2,9 +2,10 @@
 //! `cargo test -p okiddo-agent --test with_a_parent -- --ignored`.
 #![allow(clippy::unwrap_used)]
 
-use okiddo_agent::agent::{Agent, Ears, watches};
-use okiddo_agent::brain::{Desktop, Notice, Seen};
+use okiddo_agent::agent::{Agent, Ears, Outlets, watches};
+use okiddo_agent::brain::{Camera, Desktop, Notice, Seen};
 use okiddo_agent::keys::Book;
+use okiddo_agent::known::Known;
 use okiddo_agent::sealed::{fields, seal_text, sealed_doc};
 use okiddo_agent::uploads::{Uploads, keys_of};
 use okiddo_core::closing::Step;
@@ -19,6 +20,8 @@ use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
+use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};
 use tokio::sync::{mpsc, watch};
 
 const AUTH: &str = "http://127.0.0.1:19099/identitytoolkit.googleapis.com/v1";
@@ -35,6 +38,7 @@ fn now() -> i64 {
 struct Made {
     front: Arc<Mutex<Option<Seen>>>,
     steps: Arc<Mutex<Vec<(Step, Instant)>>>,
+    told: Arc<Mutex<Vec<Value>>>,
 }
 
 impl Desktop for Made {
@@ -47,7 +51,12 @@ impl Desktop for Made {
     fn act(&self, _: &Seen, step: Step) {
         self.steps.lock().unwrap().push((step, Instant::now()));
     }
-    fn tell(&self, _: Notice) {}
+    fn tell(&self, notice: Notice) {
+        self.told.lock().unwrap().push(notice.to_json());
+    }
+    fn camera(&self) -> Camera {
+        |_, _, _| Some(okiddo_windows::screen::Shot::Jpeg(b"a picture".to_vec()))
+    }
 }
 
 struct Parent {
@@ -123,6 +132,7 @@ async fn until<T, F: Future<Output = Option<T>>>(what: &str, mut look: impl FnMu
 }
 
 struct Running {
+    state: watch::Receiver<Value>,
     front: mpsc::Sender<()>,
     agent: tokio::task::JoinHandle<()>,
 }
@@ -147,7 +157,14 @@ fn start(child: &str, store: Option<Store>, folder: &Path, desktop: Made) -> Run
         }
         None => silent_ears,
     };
-    let agent = Agent::open(child, folder.join("agent.bin"), desktop, jobs).unwrap();
+    let (state_out, state) = watch::channel(Value::Null);
+    let out = Outlets {
+        jobs,
+        state: state_out,
+        icons: watch::channel(Value::Null).0,
+    };
+    let known = Arc::new(Mutex::new(Known::default()));
+    let agent = Agent::open(child, folder.join("agent.bin"), desktop, known, out).unwrap();
     let ears = Ears {
         server,
         front: front_ears,
@@ -158,7 +175,7 @@ fn start(child: &str, store: Option<Store>, folder: &Path, desktop: Made) -> Run
         let _keep = (time_out, silent);
         agent.run(ears).await;
     });
-    Running { front, agent }
+    Running { state, front, agent }
 }
 
 fn game() -> Seen {
@@ -194,6 +211,7 @@ async fn the_real_program_is_light_and_closes_a_real_window() {
         .to_path_buf();
     let mut okiddo = std::process::Command::new(target.join("release/okiddo-agent.exe"))
         .arg(&folder)
+        .arg(format!("\\\\.\\pipe\\okiddo-test-{}", child.uid))
         .spawn()
         .unwrap();
     until("the program checked in", || async {
@@ -375,6 +393,88 @@ async fn a_parents_sealed_rule_closes_the_app_and_holds_offline() {
         (&true.into(), &true.into())
     );
 
+    // The rest of what a parent can do: a picture of the screen, a watched app, Ring, time.
+    let put = |path: String, v: Value| {
+        let store = p.store.clone();
+        async move { store.put(&path, &object(v), Put::Replace).await.unwrap() }
+    };
+    let sent = Instant::now();
+    put(format!("{me}/commands/screenshot"), json!({"nonce": now()})).await;
+    let shot = until("the picture came", || async {
+        let all = p.store.list(&format!("{me}/screenshots")).await.ok()?;
+        all.into_iter().next()
+    })
+    .await;
+    println!("a picture {:?} after See screen", sent.elapsed());
+    let sealed = unb64(shot.fields["data"].as_str().unwrap()).unwrap();
+    let opened = okiddo_core::crypto::open_slot(ring.keys(), &sealed, &child, "screenshots").unwrap();
+    assert_eq!(opened, b"a picture");
+
+    let rule = json!({"p": "win.game", "l": "Test Game", "b": false, "dl": -1, "w": 15, "sch": []}).to_string();
+    let e = seal_text(ring.newest(), &child, &format!("appRules/{id}"), true, &rule).unwrap();
+    put(
+        format!("{me}/appRules/{id}"),
+        Value::Object(sealed_doc(e, "updatedAtMillis", now())),
+    )
+    .await;
+    let watched = until("a picture of the watched app came", || async {
+        let all = p.store.list(&format!("{me}/watchShots")).await.ok()?;
+        all.into_iter().next()
+    })
+    .await;
+    let meta = fields(
+        ring.keys(),
+        &child,
+        &format!("watchShots/{}/meta", watched.id),
+        &watched,
+    )
+    .unwrap();
+    assert_eq!((meta["p"].as_str(), &meta["h"]), (Some("win.game"), &false.into()));
+    assert!(watched.fields["expireAt"].as_i64().unwrap() > now());
+
+    put(
+        format!("{me}/live/ring"),
+        json!({"active": true, "message": "Dinner", "nonce": now(), "requestedAtMillis": now()}),
+    )
+    .await;
+    let told = |kind: &'static str| {
+        let told = desktop.told.clone();
+        async move {
+            told.lock()
+                .unwrap()
+                .iter()
+                .find(|t| t["kind"] == kind || t["what"] == kind)
+                .cloned()
+        }
+    };
+    assert_eq!(until("the PC rang", || told("ring")).await["message"], "Dinner");
+    until("the child heard that the app is watched", || told("watched")).await;
+    until("the change was told", || told("unblocked")).await;
+    let at = now();
+    let grant = json!({"kind": "MORE_TIME", "appPackage": "win.game", "appLabel": "Test Game", "minutes": 15,
+        "status": "APPROVED", "createdAtMillis": at, "respondedAtMillis": at, "grantUntilMillis": 0});
+    put(format!("{me}/requests/time1"), grant).await;
+    let answer = until("the extra time was told", || told("answer")).await;
+    assert_eq!((&answer["yes"], &answer["asked"]), (&true.into(), &false.into()));
+    let state = pc.state.borrow().clone();
+    assert_eq!(
+        (state["supervised"].clone(), state["online"].clone()),
+        (true.into(), true.into())
+    );
+    assert!(state["apps"][0]["allowedUntil"].as_i64().unwrap() > now(), "{state}");
+    let rule = json!({"p": "win.game", "l": "Test Game", "b": true, "dl": -1, "w": 0, "sch": []}).to_string();
+    let e = seal_text(ring.newest(), &child, &format!("appRules/{id}"), true, &rule).unwrap();
+    put(
+        format!("{me}/appRules/{id}"),
+        Value::Object(sealed_doc(e, "updatedAtMillis", now())),
+    )
+    .await;
+    until("the app is closed again in the window", || {
+        let state = pc.state.borrow()["apps"][0]["closed"].clone();
+        async move { (state == "blocked").then_some(()) }
+    })
+    .await;
+
     // Restarted without the internet, the rule still holds.
     drop(pc.front);
     pc.agent.await.unwrap();
@@ -387,5 +487,123 @@ async fn a_parents_sealed_rule_closes_the_app_and_holds_offline() {
     .await;
     drop(offline.front);
     offline.agent.await.unwrap();
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The window's side of the pipe.
+struct Window {
+    read: tokio::io::Lines<tokio::io::BufReader<tokio::io::ReadHalf<NamedPipeClient>>>,
+    write: tokio::io::WriteHalf<NamedPipeClient>,
+    state: Value,
+}
+
+impl Window {
+    async fn open(name: &str) -> Self {
+        let pipe = until("the pipe opened", || async { ClientOptions::new().open(name).ok() }).await;
+        let (read, write) = tokio::io::split(pipe);
+        Self {
+            read: tokio::io::BufReader::new(read).lines(),
+            write,
+            state: Value::Null,
+        }
+    }
+
+    async fn heard(&mut self) -> Value {
+        let line = tokio::time::timeout(Duration::from_secs(20), self.read.next_line());
+        let v: Value = serde_json::from_str(&line.await.unwrap().unwrap().unwrap()).unwrap();
+        if v["state"].is_object() {
+            self.state = v["state"].clone();
+        }
+        v
+    }
+
+    async fn act(&mut self, mut v: Value) -> Value {
+        v["n"] = 1.into();
+        self.write.write_all(format!("{v}\n").as_bytes()).await.unwrap();
+        loop {
+            let heard = self.heard().await;
+            if heard["reply"] == 1 {
+                return heard;
+            }
+        }
+    }
+
+    async fn until(&mut self, what: &str, good: impl Fn(&Value) -> bool) {
+        let start = Instant::now();
+        while !good(&self.state) {
+            assert!(start.elapsed() < Duration::from_secs(20), "{what}: {}", self.state);
+            self.heard().await;
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "needs the local test server"]
+async fn the_window_pairs_asks_and_only_adds_rules() {
+    let folder = std::env::temp_dir().join(format!("okiddo-test-{}", Store::new_id().unwrap()));
+    let child = okiddo_agent::start::sign_in(&Config::local(), &folder).await.unwrap();
+    let (me, name) = (
+        format!("children/{}", child.uid),
+        format!("\\\\.\\pipe\\okiddo-test-{}", child.uid),
+    );
+    let known = child.known().unwrap();
+    let (front, ears) = mpsc::channel(1);
+    let (news, _) = tokio::sync::broadcast::channel(4);
+    let agent = tokio::spawn(child.run(Made::default(), known, news, ears, name.clone()).unwrap());
+    let mut w = Window::open(&name).await;
+    w.until("it loaded", |s| s["loaded"] == true && s["supervised"] == false)
+        .await;
+
+    let code = w.act(json!({"do": "code"})).await;
+    let p = parent().await;
+    p.functions
+        .call("linkChild", json!({"code": code["value"]["code"]}))
+        .await
+        .unwrap();
+    w.until("the parent asked to join", |s| s["joining"][0]["id"] == p.uid)
+        .await;
+    assert_eq!(
+        w.act(json!({"do": "join", "id": p.uid, "approve": true})).await["ok"],
+        true
+    );
+    w.until("it is supervised", |s| s["supervised"] == true && s["ready"] == true)
+        .await;
+    assert!(w.act(json!({"do": "parents"})).await["value"]["parents"][0]["email"].is_string());
+
+    let ask = json!({"do": "ask", "kind": "MORE_TIME", "app": "win.game", "label": "Game", "minutes": 15});
+    let ask = w.act(ask).await["value"]["id"].as_str().unwrap().to_string();
+    w.until("the ask shows", |s| s["asks"][0]["status"] == "PENDING").await;
+    let yes = json!({"status": "APPROVED", "respondedAtMillis": now()});
+    let fields = Put::Fields(vec!["status".into(), "respondedAtMillis".into()]);
+    p.store
+        .put(&format!("{me}/requests/{ask}"), &object(yes), fields)
+        .await
+        .unwrap();
+    w.until("the yes shows", |s| s["asks"][0]["status"] == "APPROVED").await;
+
+    assert_eq!(w.act(json!({"do": "message", "kind": "HERE"})).await["ok"], true);
+    assert_eq!(p.store.list(&format!("{me}/messages")).await.unwrap().len(), 1);
+    let own = json!({"do": "own_rule", "kind": "limit", "app": "win.game", "label": "Game", "limit": 30});
+    assert_eq!(w.act(own).await["ok"], true);
+    w.until("the own rule holds", |s| s["apps"][0]["rule"]["limit"] == 30)
+        .await;
+    assert_eq!(
+        w.act(json!({"do": "look", "name": "Emma", "character": "MIA"})).await["ok"],
+        true
+    );
+    w.until("the name shows", |s| s["name"] == "Emma").await;
+
+    // Nothing that could lift a rule gets through.
+    for bad in [
+        json!({"do": "own_rule", "kind": "limit", "app": "win.game", "limit": 0}),
+        json!({"do": "delete_rule", "id": "1"}),
+        json!({"do": "ask", "kind": "MORE_TIME", "minutes": 9999}),
+        json!({"do": "message", "kind": "free text"}),
+        json!({"do": "cancel_ask", "id": format!("{ask}/../../childLocks")}),
+    ] {
+        assert_eq!(w.act(bad.clone()).await["ok"], false, "{bad}");
+    }
+    drop(front);
+    agent.await.unwrap();
     std::fs::remove_dir_all(&folder).unwrap();
 }

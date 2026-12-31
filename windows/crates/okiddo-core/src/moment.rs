@@ -40,6 +40,18 @@ impl Moment {
         }
     }
 
+    /// The wall clock [minutes] from now, for looking ahead at set hours.
+    pub fn later(&self, minutes: u32) -> Self {
+        let total = self.minute + minutes;
+        let days = total / MINUTES_PER_DAY;
+        Self {
+            millis: self.millis + i64::from(minutes) * 60_000,
+            date: self.date + chrono::Days::new(days.into()),
+            minute: total % MINUTES_PER_DAY,
+            weekday: ((u32::from(self.weekday) - 1 + days) % 7) as u8 + 1,
+        }
+    }
+
     /// The name of the day's usage document.
     pub fn day_key(&self) -> String {
         self.date.format("%Y-%m-%d").to_string()

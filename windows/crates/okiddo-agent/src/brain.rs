@@ -1,9 +1,12 @@
 //! What happens on the desktop: counts the app in front, warns, and closes what may not be open.
 
+use crate::watching::Watching;
 use okiddo_core::closing::{Closing, Step};
 use okiddo_core::decide::{Inputs, Reason};
 use okiddo_core::moment::Moment;
 use okiddo_core::tally::{Tally, warning};
+use okiddo_windows::screen::Shot;
+use serde_json::{Value, json};
 use std::collections::HashMap;
 
 /// A program with a window on the desktop.
@@ -19,8 +22,34 @@ pub struct Seen {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
-    TimeLeft { label: String, minutes: u32 },
-    Closed { label: String, reason: Reason },
+    TimeLeft {
+        label: String,
+        minutes: u32,
+    },
+    Closed {
+        app: String,
+        label: String,
+        reason: Reason,
+    },
+    /// A parent can see pictures of this app.
+    Watched {
+        label: String,
+    },
+    /// Something a parent did, as [crate::news] tells it.
+    News(Value),
+}
+
+impl Notice {
+    pub fn to_json(&self) -> Value {
+        match self {
+            Self::TimeLeft { label, minutes } => json!({"kind": "left", "label": label, "minutes": minutes}),
+            Self::Closed { app, label, reason } => {
+                json!({"kind": "closed", "app": app, "label": label, "reason": reason.name()})
+            }
+            Self::Watched { label } => json!({"kind": "watched", "label": label}),
+            Self::News(v) => v.clone(),
+        }
+    }
 }
 
 /// The desktop, so the tests can use a made-up one.
@@ -29,7 +58,11 @@ pub trait Desktop {
     fn open(&self, app: &Seen) -> bool;
     fn act(&self, app: &Seen, step: Step);
     fn tell(&self, notice: Notice);
+    /// Pictures a window, or the whole screen: at most so wide, at most so many bytes.
+    fn camera(&self) -> Camera;
 }
+
+pub type Camera = fn(Option<isize>, i32, usize) -> Option<Shot>;
 
 /// A try at a closed app, for the parents' alert.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,12 +87,18 @@ pub struct Brain {
     /// Time left when last looked, by app, for the warnings.
     left: HashMap<String, u64>,
     attempts: HashMap<String, (i64, u32)>,
+    pub watching: Watching,
 }
+
+/// A new app is pictured this often until a parent decides, as on the phones.
+const NEW_APP_EVERY: u32 = 60;
 
 pub struct Checked {
     pub attempts: Vec<Attempt>,
     /// Look again after this many milliseconds, if nothing happens before.
     pub again_in: u64,
+    /// Picture the screen now: this watched app is in front.
+    pub shoot: Option<Seen>,
 }
 
 impl Brain {
@@ -78,9 +117,11 @@ impl Brain {
         // Rules by the clock change on the minute.
         let mut again_in = MINUTE - (now.millis.rem_euclid(MINUTE as i64) as u64);
         let mut attempts = Vec::new();
+        let mut closed = false;
         if let Some(p) = &front {
             let used = self.tally.minutes(&p.app);
             if let Some(reason) = self.inputs.decide(&p.app, false, used, now) {
+                closed = true;
                 attempts.extend(self.close(desktop, p, reason, now.millis, running));
             } else if let Some(left) = self.time_left(p, now) {
                 if let Some(minutes) = self.warn(&p.app, left) {
@@ -93,10 +134,47 @@ impl Brain {
             }
         }
         self.carry_on_closing(desktop, front.as_ref(), now, running);
+        let watched = front
+            .as_ref()
+            .filter(|_| !closed)
+            .map(|p| (p.app.as_str(), self.pictured_every(&p.app)));
+        let watch = self
+            .watching
+            .look(watched.filter(|(_, every)| *every > 0), &now.day_key(), running);
+        if let (true, Some(p)) = (watch.tell, &front) {
+            desktop.tell(Notice::Watched { label: p.label.clone() });
+        }
+        again_in = again_in.min(watch.again_in.unwrap_or(u64::MAX)).max(1);
         if !self.closing.is_empty() {
             again_in = again_in.min(WHILE_CLOSING);
         }
-        Checked { attempts, again_in }
+        Checked {
+            attempts,
+            again_in,
+            shoot: front.filter(|_| watch.shoot),
+        }
+    }
+
+    /// Seconds between pictures of [app]; 0 when it isn't watched.
+    pub fn pictured_every(&self, app: &str) -> u32 {
+        let i = &self.inputs;
+        match i.rules.get(app) {
+            _ if !i.supervised => 0,
+            Some(rule) => {
+                if rule.watched() {
+                    rule.watch_every_seconds
+                } else {
+                    0
+                }
+            }
+            None => {
+                if i.watch_new_apps && i.pending.contains(app) {
+                    NEW_APP_EVERY
+                } else {
+                    0
+                }
+            }
+        }
     }
 
     /// Milliseconds before [p] closes by its daily limit. Extra time given outlasts the limit.
@@ -122,6 +200,7 @@ impl Brain {
         self.closing.insert(key, (p.clone(), closing));
         desktop.act(p, step);
         desktop.tell(Notice::Closed {
+            app: p.app.clone(),
             label: p.label.clone(),
             reason,
         });
@@ -180,6 +259,9 @@ mod tests {
         }
         fn act(&self, _: &Seen, step: Step) {
             self.steps.borrow_mut().push(step);
+        }
+        fn camera(&self) -> Camera {
+            |_, _, _| None
         }
         fn tell(&self, notice: Notice) {
             self.told.borrow_mut().push(notice);

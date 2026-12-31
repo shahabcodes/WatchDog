@@ -1,24 +1,28 @@
 //! The real desktop.
 
-use crate::brain::{Desktop, Notice, Seen};
+use crate::brain::{Camera, Desktop, Notice, Seen};
+use crate::known::{Known, lock};
 use okiddo_core::closing::Step;
 use okiddo_windows::front;
-use okiddo_windows::program::Program;
+use okiddo_windows::program::{Program, file_mark};
+use okiddo_windows::screen;
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 /// Programs seen lately are remembered up to this many, so their names aren't read again.
 const REMEMBER: usize = 64;
 
 pub struct Windows<F> {
     seen: Mutex<HashMap<(u32, isize), (Program, Seen)>>,
+    known: Arc<Mutex<Known>>,
     tell: F,
 }
 
 impl<F: Fn(Notice)> Windows<F> {
-    pub fn new(tell: F) -> Self {
+    pub fn new(known: Arc<Mutex<Known>>, tell: F) -> Self {
         Self {
             seen: Mutex::new(HashMap::new()),
+            known,
             tell,
         }
     }
@@ -45,10 +49,17 @@ impl<F: Fn(Notice)> Desktop for Windows<F> {
         // Okiddo's own windows are never closed.
         let ours =
             std::env::current_exe().is_ok_and(|me| me.parent() == p.path.parent() && p.app().starts_with("win.okiddo"));
+        let (essential, label) = (ours || p.essential(), p.label());
+        let app = if essential {
+            p.app()
+        } else {
+            let mark = file_mark(&p.path);
+            lock(&self.known).name(&p.path, &label, mark)
+        };
         let seen = Seen {
-            app: p.app(),
-            label: p.label(),
-            essential: ours || p.essential(),
+            app,
+            label,
+            essential,
             pid: p.pid,
             window: p.window,
         };
@@ -71,6 +82,10 @@ impl<F: Fn(Notice)> Desktop for Windows<F> {
             Step::End => drop(p.end()),
             Step::Wait => {}
         }
+    }
+
+    fn camera(&self) -> Camera {
+        screen::grab
     }
 
     fn tell(&self, notice: Notice) {

@@ -1,9 +1,12 @@
 //! Signs this PC in and sets everything going.
 
-use crate::agent::{Agent, Ears, watches};
+use crate::agent::{Agent, Ears, Outlets, watches};
 use crate::brain::Desktop;
+use crate::desk::Desk;
+use crate::door::{Shown, keep_open};
 use crate::keys::Book;
-use crate::uploads::{Job, Uploads, keys_of};
+use crate::known::{Known, lock};
+use crate::uploads::{Uploads, keys_of};
 use okiddo_link::auth::{Auth, Session};
 use okiddo_link::functions::Functions;
 use okiddo_link::listen::follow;
@@ -12,10 +15,13 @@ use okiddo_link::{Config, LinkError};
 use okiddo_windows::vault;
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::{broadcast, mpsc, watch};
 
+const LOOK_FOR_APPS: Duration = Duration::from_secs(6 * 60 * 60);
+/// Icons of programs seen since then.
+const DRAW_ICONS: Duration = Duration::from_secs(60);
 const TIME_FROM: &str = "https://www.gstatic.com/generate_204";
 const TIME_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 const TIME_AGAIN: Duration = Duration::from_secs(60);
@@ -93,12 +99,25 @@ impl Child {
         Ok(())
     }
 
-    /// Runs until [front] closes. The list is for what else there is to send.
+    /// The programs seen so far.
+    pub fn known(&self) -> Result<Arc<Mutex<Known>>, LinkError> {
+        let kept = vault::load(&self.folder.join("apps.bin")).map_err(other)?;
+        let known: Known = kept.and_then(|k| serde_json::from_slice(&k).ok()).unwrap_or_default();
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        Ok(Arc::new(Mutex::new(
+            known.started(now.map_or(0, |d| d.as_millis() as i64)),
+        )))
+    }
+
+    /// Runs until [front] closes, with the window let in at [pipe].
     pub fn run<D: Desktop + Send + 'static>(
-        &self,
+        self,
         desktop: D,
+        known: Arc<Mutex<Known>>,
+        news: broadcast::Sender<Value>,
         front: mpsc::Receiver<()>,
-    ) -> Result<(mpsc::UnboundedSender<Job>, impl Future<Output = ()> + use<D>), LinkError> {
+        pipe: String,
+    ) -> Result<impl Future<Output = ()> + use<D>, LinkError> {
         let book_file = self.folder.join("keys.bin");
         let book: Book = match vault::load(&book_file).map_err(other)? {
             Some(kept) => serde_json::from_slice(&kept).map_err(other)?,
@@ -110,17 +129,43 @@ impl Child {
         tokio::spawn(ask_time(time_out));
         let server = follow(self.store.clone(), watches(&self.uid));
         tokio::spawn(Uploads::new(self.store.clone(), self.uid.clone(), book, book_file, keys_out).run(job_list));
-        let agent = Agent::open(&self.uid, self.folder.join("agent.bin"), desktop, jobs.clone()).map_err(other)?;
-        Ok((
+        let (state_out, state) = watch::channel(Value::Null);
+        let (icons_out, icons) = watch::channel(lock(&known).icons());
+        let out = Outlets {
+            jobs: jobs.clone(),
+            state: state_out,
+            icons: icons_out,
+        };
+        let agent = Agent::open(&self.uid, self.folder.join("agent.bin"), desktop, known, out).map_err(other)?;
+        let desk = Desk {
+            child: self.uid,
+            store: self.store,
+            functions: self.functions,
+            keys: keys.clone(),
             jobs,
-            agent.run(Ears {
-                server,
-                front,
-                time,
-                keys,
-            }),
-        ))
+        };
+        tokio::spawn(keep_open(pipe, Shown { state, icons, news }, Arc::new(desk)));
+        Ok(agent.run(Ears {
+            server,
+            front,
+            time,
+            keys,
+        }))
     }
+}
+
+/// Looks for programs now and then, on a thread that gives way to everything else.
+pub fn look_for_apps(known: Arc<Mutex<Known>>, menus: Vec<PathBuf>) {
+    std::thread::spawn(move || {
+        loop {
+            Known::scan(&known, &menus);
+            let scanned = std::time::Instant::now();
+            while scanned.elapsed() < LOOK_FOR_APPS {
+                std::thread::sleep(DRAW_ICONS);
+                Known::draw(&known);
+            }
+        }
+    });
 }
 
 /// The true time, from any web server's answer: nothing about the child is sent.

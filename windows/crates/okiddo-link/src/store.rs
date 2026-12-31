@@ -207,6 +207,15 @@ impl Store {
         }
     }
 
+    /// As [Store::write], with one field that must be a real date for the server.
+    pub fn write_with_time(&self, path: &str, data: &Map<String, Json>, field: &str, millis: i64) -> Write {
+        let mut write = self.write(path, data, Put::Replace);
+        if let Some(Operation::Update(d)) = &mut write.operation {
+            d.fields.insert(field.into(), crate::value::time(millis));
+        }
+        write
+    }
+
     pub async fn put(&self, path: &str, data: &Map<String, Json>, put: Put) -> Result<(), LinkError> {
         self.commit(vec![self.write(path, data, put)]).await
     }

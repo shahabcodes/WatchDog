@@ -77,6 +77,10 @@ impl Book {
         Ring::decode(&unb64(&self.ring)?)
     }
 
+    pub fn public(&self) -> Result<String, CryptoError> {
+        Ok(b64(self.identity()?.public()))
+    }
+
     fn identity(&self) -> Result<Identity, CryptoError> {
         Identity::from_pkcs8(&unb64(&self.identity)?)
     }

@@ -1,8 +1,12 @@
 //! A running program: what it is called and how it is closed.
 
+use std::os::windows::io::AsRawHandle;
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, HWND, LPARAM, WPARAM};
-use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
+use windows::Win32::Storage::FileSystem::{
+    BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle, GetFileVersionInfoSizeW, GetFileVersionInfoW,
+    VerQueryValueW,
+};
 use windows::Win32::System::ProcessStatus::{
     GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
 };
@@ -109,7 +113,7 @@ fn path_of(pid: u32) -> Option<PathBuf> {
 }
 
 /// "FileDescription" from the program's version details.
-fn described(path: &Path) -> Option<String> {
+pub(crate) fn described(path: &Path) -> Option<String> {
     let file = HSTRING::from(path.as_os_str());
     let size = unsafe { GetFileVersionInfoSizeW(&file, None) };
     let mut data = vec![0u8; size as usize];
@@ -128,6 +132,52 @@ fn described(path: &Path) -> Option<String> {
     let name = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text, len) });
     let name = name.trim_end_matches('\0').trim();
     (!name.is_empty()).then(|| name.chars().take(LONGEST_LABEL).collect())
+}
+
+/// A file as the disk knows it: the same after a new name, another one for a copy.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileMark {
+    pub id: String,
+    pub size: u64,
+    /// When it came onto this PC, in milliseconds.
+    pub created: i64,
+}
+
+pub fn file_mark(path: &Path) -> Option<FileMark> {
+    let file = std::fs::File::open(path).ok()?;
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &mut info) }.ok()?;
+    let created = file
+        .metadata()
+        .ok()?
+        .created()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?;
+    let id = format!(
+        "{:x}-{:x}-{:x}",
+        info.dwVolumeSerialNumber, info.nFileIndexHigh, info.nFileIndexLow
+    );
+    let size = file.metadata().ok()?.len();
+    Some(FileMark {
+        id,
+        size,
+        created: created.as_millis() as i64,
+    })
+}
+
+/// Came with Windows.
+pub fn of_windows(path: &Path) -> bool {
+    windows_folder().is_some_and(|w| inside(path, &w))
+}
+
+fn inside(path: &Path, folder: &Path) -> bool {
+    let (path, folder) = (
+        path.to_string_lossy().to_lowercase(),
+        folder.to_string_lossy().to_lowercase(),
+    );
+    path.strip_prefix(folder.trim_end_matches('\\'))
+        .is_some_and(|rest| rest.starts_with('\\'))
 }
 
 fn windows_folder() -> Option<PathBuf> {
@@ -162,14 +212,7 @@ fn stem(path: &Path) -> String {
 }
 
 fn essential(path: &Path, windows: &Path) -> bool {
-    let (path_text, folder) = (
-        path.to_string_lossy().to_lowercase(),
-        windows.to_string_lossy().to_lowercase(),
-    );
-    let inside = path_text
-        .strip_prefix(folder.trim_end_matches('\\'))
-        .is_some_and(|rest| rest.starts_with('\\'));
-    inside && ESSENTIAL.contains(&stem(path).as_str())
+    inside(path, windows) && ESSENTIAL.contains(&stem(path).as_str())
 }
 
 /// "C:\Games\My Game.exe" is "win.my_game": lower case and safe in a server path.

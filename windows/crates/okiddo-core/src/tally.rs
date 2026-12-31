@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 const MINUTE: u64 = 60_000;
+const DAYS_BEFORE: usize = 6;
 
 /// Kept on disk, so restarting the PC gives no time back.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -10,6 +11,8 @@ pub struct Tally {
     day: String,
     millis: BTreeMap<String, u64>,
     front: Option<(String, u64)>,
+    /// The minutes of the days before, the last six.
+    pub before: BTreeMap<String, u32>,
 }
 
 impl Tally {
@@ -18,6 +21,7 @@ impl Tally {
             day: day.into(),
             millis,
             front: None,
+            before: BTreeMap::new(),
         }
     }
 
@@ -37,6 +41,13 @@ impl Tally {
             (app.clone(), ran)
         });
         if day > self.day.as_str() {
+            if !self.day.is_empty() {
+                self.before
+                    .insert(std::mem::take(&mut self.day), self.report().values().sum());
+                while self.before.len() > DAYS_BEFORE {
+                    self.before.pop_first();
+                }
+            }
             self.day = day.into();
             self.millis.clear();
         }
@@ -107,6 +118,7 @@ mod tests {
         assert_eq!((t.day(), t.minutes("a")), ("2027-01-04", 11));
         t.settle("2027-01-05", 720_000);
         assert_eq!((t.day(), t.minutes("a")), ("2027-01-05", 1));
+        assert_eq!(t.before, BTreeMap::from([("2027-01-04".into(), 11)]));
     }
 
     #[test]

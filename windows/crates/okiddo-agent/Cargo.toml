@@ -12,11 +12,14 @@ workspace = true
 [dependencies]
 chrono = { version = "0.4.46", default-features = false, features = ["std", "alloc"] }
 chrono-tz = "0.10.4"
+getrandom = "0.4.4"
 iana-time-zone = "0.1.65"
 okiddo-core = { path = "../okiddo-core" }
 okiddo-link = { path = "../okiddo-link" }
 okiddo-windows = { path = "../okiddo-windows" }
+qrcode = { version = "0.15.0", default-features = false }
 reqwest = { version = "0.13.6", default-features = false, features = ["native-tls", "system-proxy"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.158"
-tokio = { version = "1.55.1", features = ["rt", "macros", "sync", "time"] }
+tokio = { version = "1.55.1", features = ["rt", "macros", "sync", "time", "net", "io-util"] }
+windows = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization"] }

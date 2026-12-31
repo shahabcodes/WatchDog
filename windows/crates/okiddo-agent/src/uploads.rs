@@ -31,6 +31,25 @@ pub enum Job {
         at: i64,
     },
     Tried(Attempt),
+    /// A new app, for the parents to look at.
+    NewApp {
+        app: String,
+        label: String,
+        at: i64,
+    },
+    /// A picture of a watched app; None when it hides itself.
+    Watched {
+        app: String,
+        label: String,
+        jpeg: Option<Vec<u8>>,
+        at: i64,
+    },
+    /// The picture a parent asked for, or why there is none.
+    Asked {
+        jpeg: Result<Vec<u8>, &'static str>,
+        at: i64,
+    },
+    RingStopped,
     /// Whether the PC is as it should be, for the parents' alert.
     Guard(Map<String, Value>),
 }
@@ -40,6 +59,9 @@ pub enum Job {
 pub struct Keys {
     pub ring: Ring,
     pub ready: bool,
+    pub slots: bool,
+    /// This PC's own public key, for the pairing code.
+    pub public: String,
     /// Parents' keys waiting for the child's approval, with the phone's model.
     pub waiting: Vec<(String, String)>,
 }
@@ -49,6 +71,30 @@ const KEYS_EVERY: Duration = Duration::from_secs(180);
 const TRY_AGAIN: Duration = Duration::from_secs(15);
 const USAGE_EVERY: Duration = Duration::from_secs(60);
 const MOST_TRIES_KEPT: usize = 50;
+
+/// Sent once, in order.
+enum Once {
+    NewApp {
+        app: String,
+        label: String,
+        at: i64,
+    },
+    Watched {
+        app: String,
+        label: String,
+        jpeg: Option<Vec<u8>>,
+        at: i64,
+    },
+    Asked {
+        jpeg: Result<Vec<u8>, &'static str>,
+        at: i64,
+    },
+    RingStopped,
+}
+
+/// Pictures are held in memory until they are sent, so not many.
+const MOST_WAITING: usize = 20;
+const KEEP_PICTURES: i64 = 3 * 24 * 60 * 60_000;
 
 pub struct Uploads {
     pub store: Store,
@@ -60,6 +106,7 @@ pub struct Uploads {
     usage: Option<(String, BTreeMap<String, u32>, i64)>,
     apps: Option<(Vec<InstalledApp>, i64)>,
     tried: VecDeque<Attempt>,
+    once: VecDeque<Once>,
     guard: Map<String, Value>,
     resync: Vec<String>,
     keys_due: Instant,
@@ -72,6 +119,8 @@ pub fn keys_of(book: &Book) -> Option<Keys> {
     Some(Keys {
         ring: book.ring().ok()?,
         ready: book.ready,
+        slots: book.slots,
+        public: book.public().ok()?,
         waiting,
     })
 }
@@ -89,6 +138,7 @@ impl Uploads {
             usage: None,
             apps: None,
             tried: VecDeque::new(),
+            once: VecDeque::new(),
             guard: Map::new(),
             resync: Vec::new(),
             keys_due: now,
@@ -130,7 +180,7 @@ impl Uploads {
             if self.usage.is_some() {
                 next = next.min(self.usage_due);
             }
-            if self.apps.is_some() || !self.tried.is_empty() {
+            if self.apps.is_some() || !self.tried.is_empty() || !self.once.is_empty() {
                 next = now;
             }
         }
@@ -158,6 +208,10 @@ impl Uploads {
                     self.tried.pop_front();
                 }
             }
+            Job::NewApp { app, label, at } => self.later(Once::NewApp { app, label, at }),
+            Job::Watched { app, label, jpeg, at } => self.later(Once::Watched { app, label, jpeg, at }),
+            Job::Asked { jpeg, at } => self.once.push_front(Once::Asked { jpeg, at }),
+            Job::RingStopped => self.once.push_front(Once::RingStopped),
             Job::Guard(guard) => {
                 if self.guard != guard {
                     self.guard = guard;
@@ -165,6 +219,75 @@ impl Uploads {
                 }
             }
         }
+    }
+
+    fn later(&mut self, what: Once) {
+        self.once.push_back(what);
+        if self.once.len() > MOST_WAITING
+            && let Some(oldest) = self.once.iter().position(|o| matches!(o, Once::Watched { .. }))
+        {
+            self.once.remove(oldest);
+        }
+    }
+
+    async fn send_once(&self, key: &DataKey, what: &Once) -> Result<(), LinkError> {
+        let me = format!("children/{}", self.child);
+        let object = |v: Value| if let Value::Object(o) = v { o } else { Map::new() };
+        match what {
+            Once::NewApp { app, label, at } => {
+                let doc = json!({"packageName": app, "label": label, "installedAtMillis": at});
+                self.store
+                    .put(&format!("{me}/pendingApps/{app}"), &object(doc), Put::Replace)
+                    .await
+            }
+            Once::Watched { app, label, jpeg, at } => {
+                let path = format!("watchShots/{}", Store::new_id()?);
+                let meta = json!({"p": app, "l": label, "h": jpeg.is_none()}).to_string();
+                let e = self.seal(key, &format!("{path}/meta"), &meta)?;
+                let data = match jpeg {
+                    Some(j) => self.seal_bytes(key, &format!("{path}/image"), j)?,
+                    None => String::new(),
+                };
+                let doc = json!({"enc": true, "e": e, "data": data, "capturedAtMillis": at});
+                let path = format!("{me}/{path}");
+                let write = self
+                    .store
+                    .write_with_time(&path, &object(doc), "expireAt", at + KEEP_PICTURES);
+                self.store.commit(vec![write]).await
+            }
+            Once::Asked { jpeg, at } => {
+                let status = match jpeg {
+                    Ok(j) => {
+                        let data = self.seal_bytes(key, "screenshots", j)?;
+                        let doc = json!({"data": data, "capturedAtMillis": at, "enc": true});
+                        self.store
+                            .put(
+                                &format!("{me}/screenshots/{}", Store::new_id()?),
+                                &object(doc),
+                                Put::Replace,
+                            )
+                            .await?;
+                        format!("ok {}b", j.len())
+                    }
+                    Err(why) => (*why).to_string(),
+                };
+                let doc = json!({"status": status, "atMillis": at});
+                self.store
+                    .put(&format!("{me}/commands/screenshotStatus"), &object(doc), Put::Replace)
+                    .await
+            }
+            Once::RingStopped => {
+                let stop = object(json!({"active": false}));
+                self.store
+                    .put(&format!("{me}/live/ring"), &stop, Put::Fields(vec!["active".into()]))
+                    .await
+            }
+        }
+    }
+
+    fn seal_bytes(&self, key: &DataKey, slot: &str, bytes: &[u8]) -> Result<String, LinkError> {
+        crate::sealed::seal_bytes(key, &self.child, slot, self.book.slots, bytes)
+            .ok_or(LinkError::Other("sealing failed".into()))
     }
 
     async fn send(&mut self) -> Result<(), LinkError> {
@@ -178,6 +301,15 @@ impl Uploads {
         else {
             return Ok(());
         };
+        while let Some(what) = self.once.front() {
+            match self.send_once(&key, what).await {
+                // The server will never take this one: the next must not wait for it.
+                Ok(()) | Err(LinkError::Refused(_) | LinkError::NotFound | LinkError::Other(_)) => {
+                    self.once.pop_front()
+                }
+                Err(e) => return Err(e),
+            };
+        }
         while let Some(a) = self.tried.front() {
             let id = Store::new_id()?;
             let text = codec::block_attempt(&a.app, &a.label, a.reason, a.tries);

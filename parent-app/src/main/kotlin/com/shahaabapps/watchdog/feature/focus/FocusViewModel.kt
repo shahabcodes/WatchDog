@@ -17,11 +17,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -76,23 +74,9 @@ class FocusViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChildZones())
 
-    /**
-     * Saves the home time zone. The note offers Undo when a parent had chosen a zone before: that one is
-     * written back. With none chosen before there is nothing that could be written back, so it says "Saved".
-     */
+    /** Saves the home time zone. The row on Rules shows it at once, so only that it was not saved is said. */
     fun setZone(zoneId: String) {
-        viewModelScope.launch {
-            val before = withTimeoutOrNull(ZONE_READ_MS) { timeZoneRepository.observe(childId).firstOrNull() }
-            val saved = timeZoneRepository.setZone(childId, zoneId) is AppResult.Success
-            val undo = before?.takeIf { it != zoneId }?.let { was -> { putZoneBack(was) } }
-            tellSaved(saved, SaveNote(str(R.string.pw_saved), undo))?.let { undoNote = it }
-        }
-    }
-
-    private fun putZoneBack(zoneId: String) {
-        viewModelScope.launch {
-            tellSaved(timeZoneRepository.setZone(childId, zoneId) is AppResult.Success, SaveNote(str(R.string.pw_put_back)))
-        }
+        viewModelScope.launch { tellSaved(timeZoneRepository.setZone(childId, zoneId) is AppResult.Success, null) }
     }
 
     /** Saves [settings]. [note] is said once they are saved; that they were not is said either way. */
@@ -119,9 +103,6 @@ class FocusViewModel @Inject constructor(
         save(now.copy(bedtime = previous.bedtime, school = previous.school), SaveNote(str(R.string.pw_put_back)))
     }
 }
-
-/** How long the zone chosen before may take to be read; without an answer the save goes on and offers no Undo. */
-private const val ZONE_READ_MS = 1_500L
 
 /** One answer about the saved times; [settings] is null when they could not be opened on this phone. */
 private data class FocusRead(val settings: FocusSettings?)

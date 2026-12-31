@@ -21,9 +21,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,7 +41,6 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -56,7 +57,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,6 +65,10 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -74,17 +78,23 @@ private val ROW_NAMES = listOf(R.string.inbox_morning, R.string.inbox_afternoon,
 /** Hours in one row. */
 private const val ROW_HOURS = ROW_BARS / 2
 
-/** A row's track: at least 48dp, so a finger always has room. */
-private val TRACK_HEIGHT = 56.dp
+/** A row's track: 48dp, so a finger always has room. */
+private val TRACK_HEIGHT = 48.dp
 
 /** A touch this far above or below a track still counts as on it. */
 private val TRACK_SLACK = 5.dp
 
 /** The bubble's top is this far above the top of the row under the finger. */
-private val BUBBLE_LIFT = 34.dp
+private val BUBBLE_LIFT = 30.dp
 
 /** The bubble may hang this far past the sides of the bars. */
 private val BUBBLE_OVERHANG = 6.dp
+
+/** A finger that has rested on the bars this long is shown its time, before it is known what it will do. */
+private const val REST_MS = 90L
+
+/** After a tap the bubble shows the new time this long. */
+private const val TAP_SHOWS_MS = 500L
 
 /** A row's track behind its bars, in light and in dark. */
 private val TRACK = Color(0xFFF1F5FC)
@@ -102,7 +112,6 @@ internal fun HoursModeSwitch(custom: Boolean, onChange: (Boolean) -> Unit) {
         selectedIndex = if (custom) 1 else 0,
         onSelect = { onChange(it == 1) },
         modifier = Modifier.fillMaxWidth(),
-        height = 48.dp,
     )
 }
 
@@ -122,7 +131,7 @@ internal fun HourBars(
     modifier: Modifier = Modifier,
     /** What the two ends are called in the bubble ("Bedtime 9 PM"); without it, "From" and "Until". */
     ends: EndWords? = null,
-    /** "Show me how" is playing: a finger is drawn pulling over the bars. Nothing it shows is handed to [onChange]. */
+    /** "Show me how" is playing: a finger is drawn pulling over the bars. The bars themselves do not change. */
     demo: Boolean = false,
     onDemoEnd: () -> Unit = {},
 ) {
@@ -133,33 +142,26 @@ internal fun HourBars(
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onChange(from, until)
     }
-    var bubble by remember { mutableStateOf<Bubble?>(null) }
+    val scope = rememberCoroutineScope()
+    val swell = rememberFingerSwell()
+    val finger = remember(scope, swell) { FingerMark(swell, scope) }
     val band = remember { TrackBand() }
-    var size by remember { mutableStateOf(IntSize.Zero) }
     val inView = remember { BringIntoViewRequester() }
     LaunchedEffect(demo) { if (demo) inView.bringIntoView() }
     val frame = rememberDemoShare(demo, onDemoEnd)?.let { demoFrame(it) }
-    val area = size.width.toFloat() to size.height.toFloat()
-    // While the demo's finger holds the bars they show its pull; the real times are not touched.
-    val shown = frame?.let { demoWindow(it, area, rtl, start, end) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
-            modifier = Modifier.fillMaxWidth().bringIntoViewRequester(inView).onSizeChanged { size = it }.pointerInput(rtl) {
-                barGestures(rtl, band, now = { now }, events = BarEvents({ from, until -> change(from, until) }, { bubble = it }))
+            modifier = Modifier.fillMaxWidth().bringIntoViewRequester(inView).pointerInput(rtl, finger) {
+                barGestures(rtl, band, now = { now }, events = BarEvents({ from, until -> change(from, until) }, finger))
             },
         ) {
-            BarRows(shown?.first ?: start, shown?.second ?: end, rtl, band)
+            BarRows(start, end, rtl, band, swell)
             EndsForTalkBack(start, end, onChange, Modifier.matchParentSize())
-            rememberFadingBubble(bubble)?.let {
+            rememberFadingBubble(finger.bubble)?.let {
                 val words = bubbleWords(it.value.pull == Pull.Start, start, end, ends)
                 TimeBubble(it.value, words, Modifier.matchParentSize(), it.alpha)
             }
             if (frame != null) {
-                if (shown != null && bubble == null) {
-                    val pull = demoPull(area, rtl, start, end)
-                    val over = Bubble(demoX(frame.along, area.first, rtl), rowAt(DEMO_DOWN * area.second, area.second), pull)
-                    TimeBubble(over, bubbleWords(pull == Pull.Start, shown.first, shown.second, ends), Modifier.matchParentSize())
-                }
                 DemoFinger(frame, rtl, trackMiddle = { (band.top + band.bottom) / 2 }, modifier = Modifier.matchParentSize())
             }
         }
@@ -183,8 +185,41 @@ private class TrackBand {
 /** The bubble over the bars: the finger's [x], the [row] under it and the end it holds. */
 private data class Bubble(val x: Float, val row: Int, val pull: Pull)
 
-/** What the bars tell the screen: a new window, and where the bubble is (null when the finger is up). */
-private class BarEvents(val change: (Int, Int) -> Unit, val bubble: (Bubble?) -> Unit)
+/** The mark of a finger on the bars: the bubble over it, and the bars that swell under it. */
+@Stable
+private class FingerMark(private val swell: FingerSwell, private val scope: CoroutineScope) {
+    var bubble by mutableStateOf<Bubble?>(null)
+        private set
+
+    /** Takes the bubble of a tap away again. */
+    private var going: Job? = null
+
+    /** The finger is on the bars, at [over]. */
+    fun at(over: Bubble) {
+        going?.cancel()
+        bubble = over
+        swell.at(over.x, over.row)
+    }
+
+    /** The finger is gone. */
+    fun up() {
+        going?.cancel()
+        bubble = null
+        swell.up()
+    }
+
+    /** The finger tapped the bars at [over]: the new time shows for a moment. */
+    fun tapped(over: Bubble) {
+        at(over)
+        going = scope.launch {
+            delay(TAP_SHOWS_MS)
+            up()
+        }
+    }
+}
+
+/** What the bars tell the screen: a new window, and where the finger is. */
+private class BarEvents(val change: (Int, Int) -> Unit, val finger: FingerMark)
 
 /** How a finger that came down on the bars went on. */
 private sealed interface Hold {
@@ -220,11 +255,15 @@ private suspend fun PointerInputScope.barGestures(rtl: Boolean, band: TrackBand,
                 last = next
                 events.change(next.first, next.second)
             }
-            events.bubble(Bubble(at.x, rowAt(at.y, height), grab.pull))
+            events.finger.at(Bubble(at.x, rowAt(at.y, height), grab.pull))
         }
-        when (val hold = awaitHold(down)) {
-            Hold.None -> Unit
-            Hold.Tap -> tapped(grab, last).let { if (it != last) events.change(it.first, it.second) }
+        val under = Bubble(down.position.x, rowAt(down.position.y, height), grab.pull)
+        when (val hold = awaitHold(down) { events.finger.at(under) }) {
+            Hold.None -> events.finger.up()
+            Hold.Tap -> {
+                events.finger.tapped(under)
+                tapped(grab, last).let { if (it != last) events.change(it.first, it.second) }
+            }
             is Hold.Pulling -> try {
                 move(hold.at)
                 drag(down.id) { change ->
@@ -232,26 +271,32 @@ private suspend fun PointerInputScope.barGestures(rtl: Boolean, band: TrackBand,
                     move(change.position)
                 }
             } finally {
-                events.bubble(null)
+                events.finger.up()
             }
         }
     }
 }
 
-/** Waits to see what the finger does: lifts (a tap), goes sideways or stays put (a pull), or goes up or down (a scroll). */
-private suspend fun AwaitPointerEventScope.awaitHold(down: PointerInputChange): Hold {
-    var at = down.position
-    val early = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-        var found: Hold? = null
-        while (found == null) {
-            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-            at = change?.position ?: at
-            found = holdAfter(change, down.position, viewConfiguration.touchSlop)
-        }
-        found
-    }
+/**
+ * Waits to see what the finger does: lifts (a tap), goes sideways or stays put (a pull), or goes up or down
+ * (a scroll). [onRest] is told once it has rested a moment and none of these is settled yet.
+ */
+private suspend fun AwaitPointerEventScope.awaitHold(down: PointerInputChange, onRest: () -> Unit): Hold {
+    val quick = withTimeoutOrNull(REST_MS) { firstHold(down) }
+    if (quick != null) return quick
+    onRest()
     // Still down and still in place after a long press: the finger holds the bars.
-    return early ?: Hold.Pulling(at)
+    return withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis - REST_MS) { firstHold(down) } ?: Hold.Pulling(down.position)
+}
+
+/** The first thing the moves of the finger that came [down] settle. */
+private suspend fun AwaitPointerEventScope.firstHold(down: PointerInputChange): Hold {
+    var found: Hold? = null
+    while (found == null) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+        found = holdAfter(change, down.position, viewConfiguration.touchSlop)
+    }
+    return found
 }
 
 /** What one move of the finger settles, or null while it could still become anything. */
@@ -269,19 +314,19 @@ private fun holdAfter(change: PointerInputChange?, from: Offset, slop: Float): H
 
 /** The four rows, each with its name above and its hours below. */
 @Composable
-private fun BarRows(start: Int, end: Int, rtl: Boolean, band: TrackBand) {
+private fun BarRows(start: Int, end: Int, rtl: Boolean, band: TrackBand, swell: FingerSwell) {
     val track = if (AppTheme.colors.dark) TRACK_DARK else TRACK
-    val motion = rememberBarMotion(List(SLOTS) { cell -> openPart(slotOf(cell), start, end) })
+    val motion = rememberBarMotion(List(SLOTS) { cell -> openPart(slotOf(cell), start, end) }, swell)
     Column(modifier = Modifier.fillMaxWidth()) {
         ROW_NAMES.forEachIndexed { row, name ->
-            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
                 Text(
                     str(name),
-                    style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold),
+                    style = OkType.small.copy(fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 2.dp, bottom = 3.dp).clearAndSetSemantics { },
+                    modifier = Modifier.padding(start = 2.dp, bottom = 2.dp).clearAndSetSemantics { },
                 )
                 Box(
                     modifier = Modifier
@@ -294,10 +339,10 @@ private fun BarRows(start: Int, end: Int, rtl: Boolean, band: TrackBand) {
                                 band.bottom = band.top + it.size.height
                             }
                         }
-                        .clip(RoundedCornerShape(13.dp))
+                        .clip(RoundedCornerShape(11.dp))
                         .background(track),
                 ) {
-                    RowCanvas(row, start, end, rtl, motion)
+                    RowCanvas(row, start, end, rtl, swell, motion)
                 }
                 HourLabels(row)
             }
@@ -310,7 +355,7 @@ private fun BarRows(start: Int, end: Int, rtl: Boolean, band: TrackBand) {
  * [alpha] is how strongly it shows, as it fades in and out.
  */
 @Composable
-private fun TimeBubble(bubble: Bubble, words: String, modifier: Modifier = Modifier, alpha: () -> Float = { 1f }) {
+private fun TimeBubble(bubble: Bubble, words: String, modifier: Modifier = Modifier, alpha: () -> Float) {
     val shape = RoundedCornerShape(12.dp)
     Box(
         modifier = modifier.clearAndSetSemantics { }.layout { measurable, constraints ->
@@ -411,7 +456,7 @@ private fun HourLabels(row: Int) {
             Text(
                 // The row's first hour in full without its minutes, "6 AM"; then only the number, "7".
                 if (hour == 0) time.replace(":00", "") else time.substringBefore(":"),
-                style = OkType.small.copy(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold),
+                style = OkType.small.copy(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold),
                 color = AppTheme.colors.secondaryLabel,
                 maxLines = 1,
                 softWrap = false,

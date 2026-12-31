@@ -12,7 +12,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
 
@@ -20,8 +19,12 @@ import com.shahaabapps.watchdog.util.MINUTES_PER_DAY
  * How one row of the hour bars is drawn: a flat stub for a closed half hour, a
  * standing bar with a slanted roof for an open one, and a grip in the first and
  * the last open bar. A bar's shape is given on a grid 24 wide and 50 tall,
- * counted from its bottom left corner.
+ * counted from its bottom left corner. Heights are shares of the row's track, so
+ * a lower track simply draws lower bars.
  */
+
+/** The design's track, on which every height below is given. */
+private const val TRACK_UNITS = 56f
 
 /** A bar's height at its peak. */
 private const val PEAK = 50f
@@ -57,22 +60,29 @@ private const val ROOF_LIGHT = 0.46f
 private const val GRIP_ALPHA = 0.95f
 
 /** A standing bar's height. */
-private val BAR_HEIGHT = 50.dp
+private const val BAR_HEIGHT = 50f
 
 /** The bars stand this far above the bottom of their track. */
-private val GROUND_GAP = 4.dp
+private const val GROUND_GAP = 4f
 
 /** A closed half hour's stub. */
-private val STUB_HEIGHT = 9.dp
+private const val STUB_HEIGHT = 9f
 
 /** The rounding of a stub. */
-private val STUB_ROUND = 4.dp
+private const val STUB_ROUND = 4f
 
 /** A grip's height. */
-private val GRIP_HEIGHT = 16.dp
+private const val GRIP_HEIGHT = 16f
 
 /** A grip's bottom is this far above the ground the bars stand on. */
-private val GRIP_LIFT = 14.dp
+private const val GRIP_LIFT = 14f
+
+/** Right under a finger a standing bar grows by this share of its height, and a flat one rises this far. */
+private const val SWELL_STANDING = 0.17f
+private const val SWELL_FLAT = 0.2f
+
+/** Right under a finger a bar is this much wider, on the design's 330-wide row. */
+private const val SWELL_WIDER = 2f
 
 /** A closed half hour's stub, in light and in dark. */
 private val STUB = Color(0xFFC4D2EA)
@@ -109,25 +119,29 @@ internal fun dayTint(minute: Int): Color {
     return mix(early, late, (at - from).toFloat() / (to - from))
 }
 
+/** The pixels of [units] of the design's track height, in a row drawn as tall as its track. */
+private fun DrawScope.up(units: Float): Float = size.height * units / TRACK_UNITS
+
+/** Where the bars of a row stand, from the top of its track. */
+internal fun DrawScope.barGround(): Float = size.height - up(GROUND_GAP)
+
 /** The colours of one bar: its front, lit side and roof. */
 private class BarPaint(val front: Color, val side: Color, val roof: Color)
 
-/** The colours of the bar of [slot], taken at the middle of its half hour. */
-private fun paintOf(slot: Int): BarPaint {
-    return paintOf(dayTint(slot * SLOT_MINUTES + SLOT_MINUTES / 2))
-}
+/** The colour of the bar of [slot]: the sky at the middle of its half hour. */
+internal fun slotTint(slot: Int): Color = dayTint(slot * SLOT_MINUTES + SLOT_MINUTES / 2)
 
 private fun paintOf(tint: Color): BarPaint =
     BarPaint(front = tint, side = mix(tint, Color.White, SIDE_LIGHT), roof = mix(tint, Color.White, ROOF_LIGHT))
 
 /**
  * The bars of [row] for the window [start] to [end]. Each open half hour stands in the colour of its time of day.
- * With [motion] the bars rise and sink; without it they are simply drawn as they are.
+ * With [motion] the bars rise and sink; without it they are simply drawn as they are. [swell] is the finger on them.
  */
 @Composable
-internal fun RowCanvas(row: Int, start: Int, end: Int, rtl: Boolean, motion: BarMotion? = null) {
+internal fun RowCanvas(row: Int, start: Int, end: Int, rtl: Boolean, swell: FingerSwell? = null, motion: BarMotion? = null) {
     val idle = if (AppTheme.colors.dark) STUB_DARK else STUB
-    val paints = remember(row) { List(ROW_BARS) { column -> paintOf(slotOf(cellIn(row, column))) } }
+    val tints = remember(row) { List(ROW_BARS) { column -> slotTint(slotOf(cellIn(row, column))) } }
     Canvas(modifier = Modifier.fillMaxSize()) {
         val ends = openEnds(start, end)
         for (column in 0 until ROW_BARS) {
@@ -135,54 +149,61 @@ internal fun RowCanvas(row: Int, start: Int, end: Int, rtl: Boolean, motion: Bar
             val slot = slotOf(cell)
             val part = openPart(slot, start, end)
             val now = motion.frameOf(cell, part)
-            val own = paints[column]
-            val tint = now.tint(idle, own.front)
-            drawBar(column, now, if (tint == own.front) own else paintOf(tint), idle, rtl)
-            if (part != null && now.grips && slot == ends?.first) drawGrip(column, part, first = true, rtl = rtl)
-            if (part != null && now.grips && slot == ends?.second) drawGrip(column, part, first = false, rtl = rtl)
+            val left = barLeft(column, size.width, rtl)
+            drawStub(left, idle)
+            val near = swell?.near(row, left + barWidth(size.width) / 2, size.width) ?: 0f
+            drawBar(left, now, now.tint(idle, tints[column]), near, rtl)
+            // The grips are there at once, before their bars have stood up.
+            if (part != null && slot == ends?.first) drawGrip(column, part, first = true, rtl = rtl)
+            if (part != null && slot == ends?.second) drawGrip(column, part, first = false, rtl = rtl)
         }
     }
 }
 
-/** One half hour: a stub on the ground, and a bar standing over the open part of it. */
-private fun DrawScope.drawBar(column: Int, now: BarFrame, paint: BarPaint, idle: Color, rtl: Boolean) {
-    val bar = barWidth(size.width)
-    val left = barLeft(column, size.width, rtl)
-    val ground = size.height - GROUND_GAP.toPx()
-    val stub = STUB_HEIGHT.toPx()
-    drawRoundRect(idle, Offset(left, ground - stub), Size(bar, stub), CornerRadius(STUB_ROUND.toPx()))
-    val part = now.part ?: return
-    // The part runs along the day, so right-to-left it is counted from the bar's right side.
-    val inset = if (rtl) 1f - part.to else part.from
-    drawStandingBar(left + inset * bar, (part.to - part.from) * bar, ground, paint, now.rise)
+/** The flat stub every half hour has, in the bar place starting at [left]. */
+internal fun DrawScope.drawStub(left: Float, idle: Color) {
+    val stub = up(STUB_HEIGHT)
+    drawRoundRect(idle, Offset(left, barGround() - stub), Size(barWidth(size.width), stub), CornerRadius(up(STUB_ROUND)))
 }
 
 /**
- * A standing bar [width] wide from [left] on [ground]: its front, its lit side and its slanted roof.
+ * The bar of one half hour, whose place starts at [left], as it stands [now] in the colour [tint]: over the
+ * open part of the half hour, and swollen by [near] (0 to 1) under a finger, where a flat one lifts a little too.
+ */
+internal fun DrawScope.drawBar(left: Float, now: BarFrame, tint: Color, near: Float, rtl: Boolean = false) {
+    val bar = barWidth(size.width)
+    val stands = now.part != null
+    val part = now.part ?: if (near > 0f) WHOLE_BAR else return
+    // The part runs along the day, so right-to-left it is counted from the bar's right side.
+    val inset = if (rtl) 1f - part.to else part.from
+    val wider = near * SWELL_WIDER * barUnit(size.width)
+    val rise = now.rise + near * if (stands) SWELL_STANDING else SWELL_FLAT
+    drawStandingBar(left + inset * bar - wider / 2, (part.to - part.from) * bar + wider, paintOf(tint), rise)
+}
+
+/** All of a half hour. */
+private val WHOLE_BAR = BarPart(0f, 1f)
+
+/**
+ * A standing bar [width] wide from [left]: its front, its lit side and its slanted roof.
  * [rise] is how far it stands, 1 being its full height.
  */
-private fun DrawScope.drawStandingBar(left: Float, width: Float, ground: Float, paint: BarPaint, rise: Float) {
+private fun DrawScope.drawStandingBar(left: Float, width: Float, paint: BarPaint, rise: Float) {
     if (rise <= 0f) return
-    val height = BAR_HEIGHT.toPx() * rise
-    val box = BarBox(Rect(Offset(left, ground - height), Size(width, height)))
+    val height = up(BAR_HEIGHT) * rise
+    val box = BarBox(Rect(Offset(left, barGround() - height), Size(width, height)))
     drawPath(frontPath(box), paint.front)
     drawPath(sidePath(box), paint.side)
     drawPath(roofPath(box), paint.roof)
 }
 
-/** The same bar in the colour [tint], for a page that draws its own set of open half hours. */
-internal fun DrawScope.drawStandingBar(left: Float, width: Float, ground: Float, tint: Color, rise: Float = 1f) {
-    drawStandingBar(left, width, ground, paintOf(tint), rise)
-}
-
 /** The grip in the first or the last open bar: the ends a parent pulls. */
-private fun DrawScope.drawGrip(column: Int, part: BarPart, first: Boolean, rtl: Boolean) {
-    val width = barWidth(size.width) * GRIP_UNITS / BAR_UNITS
-    val height = GRIP_HEIGHT.toPx()
-    val top = size.height - GROUND_GAP.toPx() - GRIP_LIFT.toPx() - height
+internal fun DrawScope.drawGrip(column: Int, part: BarPart, first: Boolean, rtl: Boolean) {
+    val width = GRIP_UNITS * barUnit(size.width)
+    val height = up(GRIP_HEIGHT)
     drawRoundRect(
         Color.White.copy(alpha = GRIP_ALPHA),
-        topLeft = Offset(gripLeft(column, part, first, size.width, rtl), top),
+        topLeft = Offset(gripLeft(column, part, first, size.width, rtl), barGround() - up(GRIP_LIFT) - height),
         size = Size(width, height),
         cornerRadius = CornerRadius(width / 2),
     )

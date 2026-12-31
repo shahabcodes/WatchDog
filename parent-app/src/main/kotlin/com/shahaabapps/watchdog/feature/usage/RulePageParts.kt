@@ -1,5 +1,8 @@
 package com.shahaabapps.watchdog.feature.usage
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,14 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,21 +29,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.components.OkToastBar
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.shell.hueOf
@@ -157,54 +154,43 @@ private val NOTE_WORDS = OkType.small.copy(fontSize = 15.sp, lineHeight = 21.sp,
 private val ROW_TITLE = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp)
 private val ROW_LINE = OkType.small.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal)
 
-/** A small "?" that opens the longer explanation of [about]. */
-@Composable
-internal fun HelpMark(onClick: () -> Unit, about: String, modifier: Modifier = Modifier) {
-    IconButton(onClick = onClick, modifier = modifier.semantics { contentDescription = str(R.string.p_what_is_x, about) }) {
-        Icon(
-            Icons.AutoMirrored.Filled.HelpOutline,
-            contentDescription = null,
-            tint = AppTheme.colors.secondaryLabel,
-            modifier = Modifier.size(20.dp),
-        )
-    }
-}
+private const val NOTE_IN_MS = 260
+private const val NOTE_OUT_MS = 160
+private val NOTE_RISE = 20.dp
+private val NOTE_EASING = CubicBezierEasing(0.3f, 1.4f, 0.4f, 1f)
+private val NOTE_HEIGHT = 62.dp
 
 /**
- * Under the rows: that changes save as they're made, or (for a moment after one)
- * what was just saved, with Undo.
+ * What a change just did ("YouTube: 15 min a day"), with Undo where it can be taken back: the app's own
+ * note, here over the page's cover. A new one pops in over the last; with animations off it is just there.
  */
 @Composable
-internal fun RuleFooter(notice: RuleNotice?, onUndo: (RuleNotice) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
-    ) {
+internal fun RuleNote(notice: RuleNotice?, onUndo: (RuleNotice) -> Unit, modifier: Modifier = Modifier) {
+    // The bar keeps the last note's words while it fades out.
+    var drawn by remember { mutableStateOf<RuleNotice?>(null) }
+    val shown = remember { Animatable(0f) }
+    val still = rememberReducedMotion()
+    LaunchedEffect(notice) {
         if (notice == null) {
-            Text(
-                str(R.string.p_changes_save_as_you_tap_hold_a),
-                style = MaterialTheme.typography.bodySmall,
-                color = AppTheme.colors.secondaryLabel,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
-            )
+            if (!still) shown.animateTo(0f, tween(NOTE_OUT_MS))
+            shown.snapTo(0f)
+            drawn = null
         } else {
-            if (notice.undo != null) {
-                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = AppTheme.colors.success, modifier = Modifier.size(18.dp))
-            }
-            Text(
-                notice.message,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                // Read out when it appears: it is the only word that the change went through.
-                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            if (notice.undo != null) {
-                TextButton(onClick = { onUndo(notice) }) {
-                    Text(str(R.string.p_undo), color = AppTheme.colors.accent, fontWeight = FontWeight.SemiBold)
-                }
-            }
+            drawn = notice
+            shown.snapTo(if (still) 1f else 0f)
+            shown.animateTo(1f, tween(NOTE_IN_MS, easing = NOTE_EASING))
         }
     }
+    val note = drawn ?: return
+    OkToastBar(
+        text = note.message,
+        action = if (note.undo != null) str(R.string.p_undo) else null,
+        // A note on its way out can't be undone twice.
+        onAction = { if (note === notice) onUndo(note) },
+        minHeight = NOTE_HEIGHT,
+        modifier = modifier.graphicsLayer {
+            translationY = (1f - shown.value) * NOTE_RISE.toPx()
+            alpha = shown.value.coerceIn(0f, 1f)
+        },
+    )
 }

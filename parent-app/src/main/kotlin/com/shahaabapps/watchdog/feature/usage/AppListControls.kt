@@ -3,7 +3,6 @@ package com.shahaabapps.watchdog.feature.usage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,13 +29,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.components.OkChoiceDot
 import com.shahaabapps.core.ui.components.OkSheet
@@ -44,36 +44,58 @@ import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
+import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.ui.IconEmpty
+import com.shahaabapps.watchdog.ui.shell.Hue
 
 /** Why the app list is empty and what to do next, or (no filter) that it's still on its way. */
 @Composable
-internal fun EmptyApps(filter: AppFilter, query: String, onShowAll: () -> Unit) {
-    CupertinoCard(modifier = Modifier.padding(horizontal = Spacing.lg).tourTarget("activity.waiting")) {
-        val message = emptyAppsMessage(filter, query)
-        if (message != null) {
-            // Say why the list is empty and what to do next.
-            val (title, body) = message
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(body, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.secondaryLabel)
-                CupertinoTextButton(text = str(R.string.p_show_all_apps), onClick = onShowAll)
-            }
-        } else {
-            IconEmpty(
-                icon = OkIcons.Grid,
-                title = str(R.string.p_waiting_for_app_list),
-                body = str(R.string.p_open_okiddo_kids_on_the_childs),
-            )
+internal fun EmptyApps(filter: AppFilter, query: String, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
+    // Say why the list is empty and what to do next.
+    val message = emptyAppsMessage(filter, query)
+    val (title, body) = message ?: (str(R.string.p_waiting_for_app_list) to str(R.string.p_open_okiddo_kids_on_the_childs))
+    val dark = AppTheme.colors.dark
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .tourTarget("activity.waiting")
+            .fillMaxWidth()
+            .clip(EMPTY_SHAPE)
+            .background(AppTheme.colors.card)
+            .padding(horizontal = 20.dp, vertical = 34.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(88.dp).clip(RoundedCornerShape(30.dp)).background(Hue.VIOLET.fill(dark)),
+        ) {
+            Icon(OkIcons.Grid, contentDescription = null, tint = Hue.VIOLET.ink(dark), modifier = Modifier.size(44.dp))
+        }
+        Text(
+            title,
+            style = OkType.label.copy(fontSize = 19.sp, lineHeight = 24.sp, fontWeight = OkWeight.Title),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 14.dp),
+        )
+        Text(
+            body,
+            style = OkType.body.copy(fontSize = 16.sp, lineHeight = 22.sp),
+            color = AppTheme.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        // A search is undone in its own box; a filter with nothing in it offers the way back.
+        if (message != null && query.isBlank()) {
+            CupertinoTextButton(text = str(R.string.p_show_all_apps), onClick = onShowAll)
         }
     }
 }
 
-/** The app search box: white, 54 tall, a search icon at its start and a clear button once it holds words. */
+private val EMPTY_SHAPE = RoundedCornerShape(26.dp)
+
+/** The app search box: white, 54 tall, a search icon at its start and a clear button once it holds words. Blue-edged while typed in. */
 @Composable
 internal fun SearchField(
     value: String,
@@ -81,6 +103,7 @@ internal fun SearchField(
     modifier: Modifier = Modifier,
     placeholder: String = str(R.string.p_search_apps),
 ) {
+    var focused by remember { mutableStateOf(false) }
     TextField(
         value = value,
         onValueChange = onValueChange,
@@ -109,7 +132,11 @@ internal fun SearchField(
             unfocusedPlaceholderColor = AppTheme.colors.secondaryLabel,
             focusedPlaceholderColor = AppTheme.colors.secondaryLabel,
         ),
-        modifier = modifier.fillMaxWidth().heightIn(min = 54.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 54.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .border(2.dp, if (focused) AppTheme.colors.primary else Color.Transparent, Shapes.field),
     )
 }
 
@@ -128,7 +155,7 @@ internal fun SortMenu(sort: AppSort, onSort: (AppSort) -> Unit, modifier: Modifi
             .semantics { contentDescription = str(R.string.p_sort_by_x_change_order, sort.label) },
     ) {
         Icon(
-            Icons.AutoMirrored.Filled.Sort,
+            Icons.Filled.SwapVert,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.size(18.dp),

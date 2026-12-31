@@ -2,31 +2,27 @@ package com.shahaabapps.watchdog.feature.geofence
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -50,6 +46,7 @@ import com.shahaabapps.core.model.GeofenceTrigger
 import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.ui.components.OkChoiceDot
 import com.shahaabapps.core.ui.components.OkSheet
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -74,14 +71,17 @@ internal fun CenterOnChildWhenOpened(
     controller: OpenFreeMapController,
     childLocation: ChildLocation?,
     geofences: List<Geofence>,
+    /** The day's replay is open: it frames the day instead. */
+    historyMode: Boolean,
 ) {
     // A saved place is only somewhere to look until the child's fix arrives. It used
     // to count as the opening view: when the places answered first, the map stayed on
     // the first place (Home) with the child, at School, off screen.
     var centeredOnChild by remember { mutableStateOf(false) }
     var centeredOnPlace by remember { mutableStateOf(false) }
-    LaunchedEffect(childLocation, geofences, controller.hasMap()) {
-        if (centeredOnChild || !controller.hasMap()) return@LaunchedEffect
+    val ready = mapReady(controller)
+    LaunchedEffect(childLocation, geofences, historyMode, ready) {
+        if (centeredOnChild || historyMode || !ready) return@LaunchedEffect
         if (childLocation != null) {
             centeredOnChild = true
             runCatching { controller.animateTo(childLocation.latitude, childLocation.longitude, 17.5) }
@@ -94,29 +94,34 @@ internal fun CenterOnChildWhenOpened(
     }
 }
 
-/**
- * Only when there's no live fix to center on, fall back to framing the
- * day's trail (otherwise the current-location center wins, so opening
- * the tab always lands zoomed in on the child).
- */
+/** Opening the day's replay, or another day in it, shows that whole day once; after that the map stays where it is put. */
 @Composable
-internal fun FrameDayWithoutFix(
+internal fun FrameDayWhenOpened(
     controller: OpenFreeMapController,
     historyMode: Boolean,
-    trail: List<TrailPoint>,
-    childLocation: ChildLocation?,
+    date: LocalDate,
+    points: List<Pair<Double, Double>>,
 ) {
-    var historyCentered by remember { mutableStateOf(false) }
-    LaunchedEffect(historyMode) { if (!historyMode) historyCentered = false }
-    LaunchedEffect(historyMode, trail.size, childLocation, controller.hasMap()) {
-        // A past day with no live fix to frame on: centre on the day's trail, once.
-        val needsFraming = historyMode && childLocation == null && !historyCentered
-        if (needsFraming && trail.isNotEmpty() && controller.hasMap()) {
-            historyCentered = true
-            val (cLat, cLng) = trailCenter(trail)!!
-            runCatching { controller.moveTo(cLat, cLng, 16.5) }
+    var framed by remember { mutableStateOf<LocalDate?>(null) }
+    val still = rememberReducedMotion()
+    val ready = mapReady(controller)
+    LaunchedEffect(historyMode, date, points.isEmpty(), ready) {
+        if (!historyMode) framed = null
+        val due = historyMode && framed != date && points.isNotEmpty()
+        if (due && ready) {
+            framed = date
+            runCatching { controller.fitBounds(points, durationMs = if (still) 1 else FRAME_MS) }
         }
     }
+}
+
+private const val FRAME_MS = 700
+
+/** Whether the map is there to be moved; what reads this is told when it comes. */
+@Composable
+private fun mapReady(controller: OpenFreeMapController): Boolean {
+    val ready by remember(controller) { derivedStateOf { controller.tick.intValue >= 0 && controller.hasMap() } }
+    return ready
 }
 
 /**
@@ -152,7 +157,22 @@ private const val MOVING_CHECK_MS = 20_000L
 internal class DayPlayback(val progress: Animatable<Float, AnimationVector1D>) {
     var playing by mutableStateOf(false)
     var speed by mutableFloatStateOf(1f)
+
+    /** Play or Pause; at the day's end Play starts the day again from its beginning. */
+    suspend fun toggle(rangeMs: Long) {
+        if (!playing && atDayEnd(progress.value, rangeMs)) progress.snapTo(0f)
+        playing = !playing
+    }
+
+    /** Goes to [at] (0..1) and stands there; the pin runs along the path to it, unless it is to stay [still]. */
+    suspend fun goTo(at: Float, still: Boolean) {
+        playing = false
+        if (still) progress.snapTo(at) else progress.animateTo(at, tween(GO_MS, easing = FastOutSlowInEasing))
+    }
 }
+
+/** How long the pin takes to a stop that was tapped. */
+private const val GO_MS = 500
 
 /**
  * "Replay" on a child's page, and "Replay the day" in Find anything: the next Map of that
@@ -211,14 +231,17 @@ internal object MapPlacesAsk {
     }
 }
 
-/** Playback for the Map tab's Today view; resets when the day or data changes or Today is left. */
+/**
+ * Playback for the Map tab's Today view. It opens standing at the day's end (today: where they are
+ * now) and goes back there when another day is picked or Today is left. A new position coming in
+ * while the day is open leaves it where it stands.
+ */
 @Composable
-internal fun rememberDayPlayback(historyMode: Boolean, date: LocalDate, trailSize: Int, rangeMs: Long): DayPlayback {
-    val playback = remember { DayPlayback(Animatable(0f)) }
-    // Reset playback whenever the day/data changes or we leave history.
-    LaunchedEffect(historyMode, date, trailSize) {
+internal fun rememberDayPlayback(historyMode: Boolean, date: LocalDate, hasTrail: Boolean, rangeMs: Long): DayPlayback {
+    val playback = remember { DayPlayback(Animatable(1f)) }
+    LaunchedEffect(historyMode, date, hasTrail) {
         playback.playing = false
-        runCatching { playback.progress.snapTo(0f) }
+        runCatching { playback.progress.snapTo(1f) }
     }
     // Drive playback (see playbackDurationMs); 2x / 4x skim faster.
     LaunchedEffect(playback.playing, playback.speed) {
@@ -299,18 +322,22 @@ internal fun PlacesPage(
     onBack: () -> Unit,
     /** A place was tapped: its own page. */
     onOpen: (Geofence) -> Unit,
+    /** An arrival or departure was tapped: the map at that moment of its day. */
+    onMoment: (Long) -> Unit,
     /** "Add a place": the same sheet the map's Add opens. */
     onAdd: () -> Unit,
     loaded: Boolean = true,
 ) {
     MapPage(str(R.string.p_places), onBack) {
+        val leave = LocalLeavePage.current
         PlacesList(
             geofences = geofences,
             events = events,
             childName = childName,
             faceKey = faceKey,
             onOpen = onOpen,
-            onAdd = onAdd,
+            onMoment = { at -> leave({}, { onMoment(at) }) },
+            onAdd = { leave({}, onAdd) },
             loaded = loaded,
         )
     }
@@ -322,53 +349,21 @@ internal fun EditPlacePage(
     geofence: Geofence,
     mapStyle: MapStyle,
     onBack: () -> Unit,
-    /** "Delete" was tapped: the place goes at once, and a note offers Undo. */
+    /** "Delete" was tapped: the place goes at once, a note offers Undo, and the page closes ([onBack]). */
     onDelete: (Geofence) -> Unit,
+    /** "Save": kept at once, then the page closes. */
     onSave: (name: String, radius: Float, icon: String, trigger: GeofenceTrigger, active: Boolean) -> Unit,
 ) {
     MapPage(geofence.name.ifBlank { str(R.string.p_new_place) }, onBack) {
+        val leave = LocalLeavePage.current
         EditGeofenceEditor(
             geofence = geofence,
             mapStyle = mapStyle,
-            onDelete = { onDelete(geofence) },
-            onSave = onSave,
+            onDelete = { leave({ onDelete(geofence) }, onBack) },
+            onSave = { name, radius, icon, trigger, active -> leave({ onSave(name, radius, icon, trigger, active) }, onBack) },
         )
     }
 }
-
-/**
- * A sheet of the map in the design's look: card colour, 30 dp corners and the
- * short grey handle. [scrim] is lighter for the sheet that leaves the map in view.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun MapSheet(
-    onDismiss: () -> Unit,
-    sheetState: SheetState,
-    scrim: Color = SHEET_SCRIM,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = Shapes.sheet,
-        containerColor = AppTheme.colors.card,
-        scrimColor = scrim,
-        dragHandle = {
-            Box(
-                Modifier
-                    .padding(top = 10.dp, bottom = 9.dp)
-                    .size(width = 40.dp, height = 5.dp)
-                    .clip(CircleShape)
-                    .background(AppTheme.colors.strongLine),
-            )
-        },
-        content = content,
-    )
-}
-
-/** The dim behind a sheet: the design's navy at half strength. */
-private val SHEET_SCRIM = Color(0x8014213D)
 
 /** "© OpenMapTiles © OpenStreetMap contributors", small, on the map just above the panel under it. */
 @Composable
@@ -462,7 +457,7 @@ internal fun MapLivePanel(panel: LivePanel, modifier: Modifier = Modifier) {
 @Composable
 internal fun MapStyleSheet(selected: MapStyle, onPick: (MapStyle) -> Unit, onDismiss: () -> Unit) {
     OkSheet(str(R.string.map_style_title), onDismiss) {
-        MapStyle.entries.forEach { style ->
+        STYLE_ORDER.forEach { style ->
             val chosen = style == selected
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -485,3 +480,7 @@ internal fun MapStyleSheet(selected: MapStyle, onPick: (MapStyle) -> Unit, onDis
         }
     }
 }
+
+/** The looks in the design's order. */
+private val STYLE_ORDER =
+    listOf(MapStyle.AUTO, MapStyle.THREE_D, MapStyle.LIBERTY, MapStyle.BRIGHT, MapStyle.POSITRON, MapStyle.DARK)

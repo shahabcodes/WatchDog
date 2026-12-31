@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -29,15 +30,13 @@ import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.OkDangerButton
 import com.shahaabapps.core.ui.components.OkRoundButton
 import com.shahaabapps.core.ui.components.OkSoftButton
-import com.shahaabapps.core.ui.components.RisingPage
-import com.shahaabapps.core.ui.components.rise
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
+import com.shahaabapps.watchdog.ui.shell.HideMenu
+import com.shahaabapps.watchdog.ui.shell.pageWash
 
 /** The four one-tap answers about an app that is new on the child's phone. */
 internal enum class LookAnswer { LIMIT, SCREENSHOTS, OPEN, CLOSED }
@@ -72,58 +71,56 @@ internal fun NewAppLook(
     onBack: () -> Unit,
     onAnswer: (LookAnswer) -> Unit,
 ) {
+    HideMenu()
     val label = page.app.label.ifBlank { page.app.packageName }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxSize()
-            .background(AppTheme.colors.card)
+            .background(AppTheme.colors.groupedBackground)
+            .pageWash(AppTheme.colors.wash)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = Spacing.lg + LocalBottomBarInset.current),
+            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 48.dp)
+            .navigationBarsPadding(),
     ) {
         OkRoundButton(OkIcons.Back, str(R.string.p_back), onBack, Modifier.align(Alignment.Start))
-        RisingPage(page.app.packageName) {
-            AppIcon(
-                base64 = page.app.icon,
-                label = page.app.label,
-                size = 104.dp,
-                modifier = Modifier.rise().padding(top = 8.dp).clip(RoundedCornerShape(30.dp)),
-            )
-            Text(
-                str(R.string.pu_x_installed_x, childName, label),
-                style = OkType.headline.copy(fontSize = 28.sp, lineHeight = 32.sp),
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.rise().semantics { heading() },
-            )
-            val closed = page.newAppsBlocked
-            val held = if (closed) R.string.pu_it_stays_closed_until_you_choose else R.string.pu_it_has_screenshots_until_you_choose
-            Text(
-                str(held),
-                style = OkType.body,
-                color = AppTheme.colors.secondaryLabel,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.rise(),
-            )
-            Spacer(Modifier.height(10.dp))
-            CupertinoPrimaryButton(
-                str(R.string.pu_open_x_minutes_a_day, LOOK_LIMIT_MINUTES.toString()),
-                onClick = { onAnswer(LookAnswer.LIMIT) },
-                enabled = !busy,
-                modifier = Modifier.rise(),
-            )
-            OkSoftButton(
-                str(R.string.px_open_with_screenshots),
-                onClick = { onAnswer(LookAnswer.SCREENSHOTS) },
-                enabled = !busy,
-                modifier = Modifier.rise(),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().rise()) {
-                OkSoftButton(str(R.string.pu_open_fully), { onAnswer(LookAnswer.OPEN) }, Modifier.weight(1f), enabled = !busy)
-                OkDangerButton(str(R.string.pu_keep_closed), { onAnswer(LookAnswer.CLOSED) }, Modifier.weight(1f), enabled = !busy)
-            }
+        AppIcon(
+            base64 = page.app.icon,
+            label = page.app.label,
+            size = 112.dp,
+            modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(30.dp)),
+        )
+        Text(
+            str(R.string.pu_x_installed_x, childName, label),
+            style = OkType.headline.copy(fontSize = 28.sp, lineHeight = 32.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        val closed = page.newAppsBlocked
+        val held = if (closed) R.string.pu_it_stays_closed_until_you_choose else R.string.pu_it_has_screenshots_until_you_choose
+        Text(
+            str(held),
+            style = OkType.body,
+            color = AppTheme.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(10.dp))
+        CupertinoPrimaryButton(
+            str(R.string.pu_open_x_minutes_a_day, LOOK_LIMIT_MINUTES.toString()),
+            onClick = { onAnswer(LookAnswer.LIMIT) },
+            enabled = !busy,
+        )
+        OkSoftButton(
+            str(R.string.px_open_with_screenshots),
+            onClick = { onAnswer(LookAnswer.SCREENSHOTS) },
+            enabled = !busy,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            OkSoftButton(str(R.string.pu_open_fully), { onAnswer(LookAnswer.OPEN) }, Modifier.weight(1f), enabled = !busy)
+            OkDangerButton(str(R.string.pu_keep_closed), { onAnswer(LookAnswer.CLOSED) }, Modifier.weight(1f), enabled = !busy)
         }
     }
 }

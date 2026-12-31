@@ -33,4 +33,24 @@ class ShellRoutesTest {
         assertFalse(isHomeRoute("map/{childId}"))
         assertFalse(isHomeRoute("settings"))
     }
+
+    @Test
+    fun `main pages fade into each other`() {
+        assertTrue(besideNotOver("home", "map/{childId}"))
+        assertTrue(besideNotOver("home", "alerts/{childId}?requestId={requestId}&action={action}"))
+        assertTrue(besideNotOver("rules/{childId}", "screentime/{childId}?app={app}"))
+        assertTrue(besideNotOver("overview/{childId}", "overview/{childId}"))
+        assertTrue(besideNotOver("map/{childId}", "manage"))
+    }
+
+    @Test
+    fun `a child's page, one app, a rule and a deeper screen slide over`() {
+        assertFalse(besideNotOver("home", "overview/{childId}"))
+        assertFalse(besideNotOver("alerts/{childId}?requestId={requestId}&action={action}", "overview/{childId}"))
+        assertFalse(besideNotOver("home", "screentime/{childId}?app={app}", oneApp = true))
+        assertFalse(besideNotOver("rules/{childId}", "rules/{childId}/bedtime"))
+        assertFalse(besideNotOver("home", "settings"))
+        assertFalse(besideNotOver("find", "map/{childId}"))
+        assertFalse(besideNotOver(null, "home"))
+    }
 }

@@ -42,10 +42,10 @@ class RowsTest {
 
     @Test
     fun aChildIsOneCardHoweverManyDevices() {
-        assertEquals("2 devices", familyCardLine(devices = 2, online = true, restoreWaiting = false))
-        assertEquals("3 devices", familyCardLine(devices = 3, online = false, restoreWaiting = false))
-        assertEquals("Online", familyCardLine(devices = 1, online = true, restoreWaiting = false))
-        assertEquals("Restore waiting", familyCardLine(devices = 2, online = true, restoreWaiting = true))
+        assertEquals("2 devices", familyCardLine(devices = 2, device = "Pixel 7a", restoreWaiting = false))
+        assertEquals("3 devices", familyCardLine(devices = 3, device = "Pixel 7a", restoreWaiting = false))
+        assertEquals("Pixel 7a", familyCardLine(devices = 1, device = "Pixel 7a", restoreWaiting = false))
+        assertEquals("Restore waiting", familyCardLine(devices = 2, device = "Pixel 7a", restoreWaiting = true))
         assertEquals("Online, 82% battery", deviceStateLine(online = true, batteryPercent = 82))
         assertEquals("Online", deviceStateLine(online = true, batteryPercent = 0))
         assertEquals("Offline", deviceStateLine(online = false, batteryPercent = 82))
@@ -60,7 +60,13 @@ class RowsTest {
     }
 
     @Test
-    fun theJoinSheetAsksByName() {
+    fun theRulesToKeepAreNamedByDeviceUnlessTwoShareAName() {
+        assertEquals(listOf("Pixel 7a", "Tab A9"), keepNames(listOf("Leo" to "Pixel 7a", "Emma" to "Tab A9")))
+        assertEquals(listOf("Leo", "Emma"), keepNames(listOf("Leo" to "Pixel 7a", "Emma" to "Pixel 7a")))
+    }
+
+    @Test
+    fun theJoinPageAsksByName() {
         assertEquals("Do both belong to Leo?", joinTitle(2, "Leo"))
         assertEquals("Do they all belong to Leo?", joinTitle(3, "Leo"))
         assertEquals("Join devices", joinTitle(1, "Leo"))

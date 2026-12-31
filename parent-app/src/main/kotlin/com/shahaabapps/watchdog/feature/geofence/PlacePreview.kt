@@ -11,15 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -34,8 +28,8 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.ln
 
-// The small still map at the top of a place sheet (prototype "pmap"): the place's
-// pin with its circle, or its drawn area. A picture, not a second live map.
+// The small still map at the top of a place sheet (prototype "pmap"): the ground
+// the place covers, its circle or its drawn area. A picture, not a second live map.
 
 /**
  * Where the still map looks, and where things fall on it. The picture is drawn
@@ -99,12 +93,9 @@ internal fun PlacePreview(
     radiusMeters: Float,
     /** The drawn area's corners (lat, lng); empty for a place with a circle. */
     area: List<Pair<Double, Double>>,
-    icon: String,
     style: MapStyle,
     modifier: Modifier = Modifier,
 ) {
-    val accent = AppTheme.colors.accent
-    val pin = rememberVectorPainter(PlaceIcons.forKey(icon))
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -129,46 +120,29 @@ internal fun PlacePreview(
         )
         Canvas(Modifier.fillMaxSize()) {
             if (area.size >= MIN_POLYGON_POINTS) {
-                drawArea(area.map { frame.spot(it.first, it.second) }, accent)
+                drawArea(area.map { frame.spot(it.first, it.second) })
             } else {
                 val middle = frame.spot(lat, lng)
                 val radius = frame.pixels(radiusMeters)
-                drawCircle(accent.copy(alpha = FILL_ALPHA), radius = radius, center = middle)
-                drawCircle(accent, radius = radius, center = middle, style = Stroke(width = EDGE.toPx()))
+                drawCircle(ZONE_FILL, radius = radius, center = middle)
+                drawCircle(ZONE_EDGE, radius = radius, center = middle, style = Stroke(width = ZONE_EDGE_WIDTH.toPx()))
             }
-            drawPin(frame.spot(lat, lng), accent, pin)
         }
     }
 }
 
-private fun DrawScope.drawArea(corners: List<Offset>, accent: Color) {
+private fun DrawScope.drawArea(corners: List<Offset>) {
     val path = Path()
     corners.forEachIndexed { i, o -> if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
     path.close()
-    drawPath(path, color = accent.copy(alpha = FILL_ALPHA))
-    drawPath(path, color = accent, style = Stroke(width = EDGE.toPx()))
-}
-
-/** The place's round pin, as on the live map: a white edge, the accent, its icon in white. */
-private fun DrawScope.drawPin(at: Offset, accent: Color, icon: Painter) {
-    val r = PIN.toPx() / 2f
-    drawCircle(Color.White, radius = r, center = at)
-    drawCircle(accent, radius = r * PIN_FILL, center = at)
-    val side = r * 2f * PIN_ICON
-    translate(left = at.x - side / 2f, top = at.y - side / 2f) {
-        with(icon) { draw(size = Size(side, side), colorFilter = ColorFilter.tint(Color.White)) }
-    }
+    drawPath(path, color = ZONE_FILL)
+    drawPath(path, color = ZONE_EDGE, style = Stroke(width = ZONE_EDGE_WIDTH.toPx()))
 }
 
 private val PREVIEW_HEIGHT = 200.dp
 
 /** The band OpenFreeMapSnapshot draws below the picture and cuts off. */
 private val SNAPSHOT_CROP = 22.dp
-private val PIN = 30.dp
-private val EDGE = 2.dp
-private const val PIN_FILL = 0.84f
-private const val PIN_ICON = 0.55f
-private const val FILL_ALPHA = 0.16f
 
 /** The place fills at most this share of the picture, so its edge never touches the frame. */
 private const val INNER = 0.8f

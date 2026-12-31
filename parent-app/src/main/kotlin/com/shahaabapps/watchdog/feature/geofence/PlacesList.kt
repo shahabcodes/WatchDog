@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -56,6 +55,8 @@ internal fun PlacesList(
     faceKey: String?,
     /** A place was tapped: its page, where it is changed or deleted. */
     onOpen: (Geofence) -> Unit,
+    /** An arrival or departure was tapped: when it happened. */
+    onMoment: (Long) -> Unit,
     onAdd: () -> Unit,
     loaded: Boolean = true,
 ) {
@@ -84,7 +85,7 @@ internal fun PlacesList(
             val places = geofences.associateBy { it.id }
             events.take(LATEST_SHOWN).forEachIndexed { i, e ->
                 if (i > 0) RowLine()
-                ArrivalRow(e, places[e.geofenceId], childName, faceKey)
+                ArrivalRow(e, places[e.geofenceId], childName, faceKey, onMoment)
             }
         }
     }
@@ -127,14 +128,24 @@ internal fun PageButton(text: String, onClick: () -> Unit, modifier: Modifier = 
     }
 }
 
-/** One arrival or departure: the child's face, what happened, and when at the end. */
+/** One arrival or departure: the child's face, what happened, and when at the end. Tapped, it opens that moment on the map. */
 @Composable
-private fun ArrivalRow(e: GeofenceEvent, place: Geofence?, childName: String?, faceKey: String?) {
+private fun ArrivalRow(
+    e: GeofenceEvent,
+    place: Geofence?,
+    childName: String?,
+    faceKey: String?,
+    onMoment: (Long) -> Unit,
+) {
     val entered = e.transition == GeofenceTransition.ENTER
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(vertical = 10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 66.dp)
+            .clickable(enabled = e.timestampMillis > 0, role = Role.Button) { onMoment(e.timestampMillis) }
+            .padding(vertical = 10.dp),
     ) {
         if (faceKey != null) {
             ChildFace(name = "", childKey = faceKey, modifier = Modifier.padding(horizontal = 5.dp), size = 34.dp)
@@ -174,12 +185,7 @@ private fun PlaceRow(g: Geofence, onOpen: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp).clickable(role = Role.Button, onClick = onOpen).padding(vertical = 10.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(AppTheme.colors.selected),
-        ) {
-            Icon(PlaceIcons.forKey(g.icon), contentDescription = null, tint = AppTheme.colors.accent)
-        }
+        HueTile(PlaceIcons.forKey(g.icon), PlaceIcons.hueFor(g.icon))
         Column(modifier = Modifier.weight(1f)) {
             Text(g.name.ifBlank { str(R.string.p_new_place) }, style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp))
             Text(

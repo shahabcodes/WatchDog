@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +50,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.components.CupertinoCard
-import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -57,6 +57,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
+import kotlin.math.roundToInt
 
 /** The name of a part of a place sheet: "Size", "Icon". */
 @Composable
@@ -111,7 +112,9 @@ private fun SizeBar(radius: Float, onChange: (Float) -> Unit) {
     // Where along the bar a touch at [x] falls, as a size.
     fun sizeAt(x: Float, width: Int): Float {
         val along = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f)
-        return ((if (rtl) 1f - along else along) * MAX_RADIUS).coerceIn(MIN_RADIUS, MAX_RADIUS)
+        val size = (if (rtl) 1f - along else along) * MAX_RADIUS
+        // In whole tens: "120 m", not "117 m".
+        return ((size / RADIUS_STEP).roundToInt() * RADIUS_STEP).coerceIn(MIN_RADIUS, MAX_RADIUS)
     }
     Canvas(
         Modifier
@@ -153,42 +156,67 @@ private val BAR_FILL = listOf(Color(0xFF8FC0FF), Color(0xFF4F95FF))
 private val BAR_FILL_DARK = listOf(Color(0xFF2B57AE), Color(0xFF3F7DF4))
 private const val BAR_PARTS = 8
 private const val MIN_RADIUS = 50f
+private const val RADIUS_STEP = 10f
 private const val MAX_RADIUS = 1000f
 
-/** "Icon": the place types in a row that scrolls sideways, the chosen one ringed in blue. */
+/** "Icon": the kinds of place in a row that scrolls sideways, each in its own colour, the chosen one on a dark tile. */
 @Composable
 internal fun IconPicker(selected: String, onSelect: (String) -> Unit) {
+    // A kind that is no longer offered stays in the row for as long as this page is open.
+    val keys = remember { PlaceIcons.rowFor(selected) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         PartLabel(str(R.string.pe_icon))
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // The same types and order as the + menu; each icon is read out by its name.
-            PlaceIcons.options.forEach { (key, vector) ->
-                val isSelected = key == selected
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(ICON_CHIP)
-                        .background(AppTheme.colors.soft)
-                        .then(if (isSelected) Modifier.border(3.dp, AppTheme.colors.accent, ICON_CHIP) else Modifier)
-                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(key) }),
-                ) {
-                    Icon(
-                        vector,
-                        contentDescription = PlaceIcons.nameFor(key),
-                        tint = if (isSelected) AppTheme.colors.accent else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
+            keys.forEach { key -> IconChip(key, chosen = key == selected, onClick = { onSelect(key) }) }
         }
     }
 }
 
+/** One kind's icon, 48 dp, read out by its name. */
+@Composable
+private fun IconChip(key: String, chosen: Boolean, onClick: () -> Unit) {
+    val dark = AppTheme.colors.dark
+    // The page is navy in the dark: the chosen tile is then white.
+    val chosenFill = if (dark) Color.White else ICON_CHOSEN
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(48.dp)
+            .clip(ICON_CHIP)
+            .background(if (chosen) chosenFill else AppTheme.colors.card)
+            .then(if (chosen) Modifier else Modifier.border(1.dp, AppTheme.colors.separator, ICON_CHIP))
+            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick),
+    ) {
+        Icon(
+            PlaceIcons.forKey(key),
+            contentDescription = PlaceIcons.nameFor(key),
+            // On the chosen tile the ground is the other way round, and so is the ink.
+            tint = PlaceIcons.hueFor(key).ink(dark = dark != chosen),
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
 private val ICON_CHIP = RoundedCornerShape(16.dp)
+private val ICON_CHOSEN = Color(0xFF14213D)
+
+/** A kind of place, or an alert, on its pale square: 44 dp, 15 dp corners; [off] greys the icon. */
+@Composable
+internal fun HueTile(icon: ImageVector, hue: PlaceHue, modifier: Modifier = Modifier, off: Boolean = false) {
+    val dark = AppTheme.colors.dark
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(hue.fill(dark)),
+    ) {
+        Icon(icon, contentDescription = null, tint = if (off) TILE_OFF else hue.ink(dark), modifier = Modifier.size(24.dp))
+    }
+}
+
+/** The icon of an alert that is switched off. */
+private val TILE_OFF = Color(0xFF8A95AB)
 
 /** The two alerts of a place, each a switch with how long it waits under it. */
 @Composable
@@ -198,25 +226,25 @@ internal fun AlertToggles(
     onEnter: (Boolean) -> Unit,
     onExit: (Boolean) -> Unit,
 ) {
-    CupertinoCard {
-        Column {
-            AlertToggleRow(
-                title = str(R.string.py_when_a_child_arrives),
-                subtitle = str(R.string.pe_after_3_minutes_inside),
-                checked = enter,
-                onChange = onEnter,
-                icon = OkIcons.Arrive,
-                showDivider = true,
-            )
-            AlertToggleRow(
-                title = str(R.string.py_when_a_child_leaves),
-                subtitle = str(R.string.pe_after_2_minutes_outside),
-                checked = exit,
-                onChange = onExit,
-                icon = OkIcons.Leave,
-                showDivider = false,
-            )
-        }
+    ListCard {
+        AlertToggleRow(
+            title = str(R.string.py_when_a_child_arrives),
+            subtitle = str(R.string.pe_after_3_minutes_inside),
+            checked = enter,
+            onChange = onEnter,
+            icon = OkIcons.Arrive,
+            hue = PlaceHue.GREEN,
+        )
+        Box(Modifier.padding(start = 58.dp).fillMaxWidth().height(1.dp).background(AppTheme.colors.separator))
+        AlertToggleRow(
+            title = str(R.string.py_when_a_child_leaves),
+            // The Shield counts a child as gone 100 m past the edge, and only after two minutes there.
+            subtitle = str(R.string.qt_after_2_minutes_100_m_away),
+            checked = exit,
+            onChange = onExit,
+            icon = OkIcons.Leave,
+            hue = PlaceHue.CORAL,
+        )
     }
 }
 
@@ -228,20 +256,35 @@ private fun AlertToggleRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
     icon: ImageVector,
-    showDivider: Boolean,
+    hue: PlaceHue,
 ) {
-    CupertinoListRow(
-        title = title,
-        subtitle = subtitle,
-        leadingIcon = icon,
-        showDivider = showDivider,
-        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
-        trailing = {
-            CupertinoSwitch(
-                checked = checked,
-                onCheckedChange = onChange,
-                modifier = Modifier.clearAndSetSemantics { },
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 66.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = 10.dp),
+    ) {
+        HueTile(icon, hue, off = !checked)
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
+                color = MaterialTheme.colorScheme.onSurface,
             )
-        },
-    )
+            Text(
+                subtitle,
+                style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+                color = AppTheme.colors.secondaryLabel,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        CupertinoSwitch(
+            checked = checked,
+            onCheckedChange = onChange,
+            modifier = Modifier.clearAndSetSemantics { },
+        )
+    }
 }

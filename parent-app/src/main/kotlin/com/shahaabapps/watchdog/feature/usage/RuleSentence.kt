@@ -126,8 +126,13 @@ internal fun timesTileValue(windows: List<Pair<Int, Int>>, blocks: Boolean): Str
 internal fun picturesTileValue(on: Boolean, holdMinutes: Int): String =
     if (on) str(R.string.p_on_x, LockWords.minutes(holdMinutes)) else str(R.string.p_off)
 
-/** The Screenshots row under Access while Supervised: "About once a minute". */
-internal fun screenshotsValue(watchEverySeconds: Int): String = watchRate(watchEverySeconds).replaceFirstChar { it.uppercase() }
+/** The Screenshots tile while it is on: "One every minute", "One twice a minute". */
+internal fun screenshotsValue(watchEverySeconds: Int): String = when {
+    watchEverySeconds <= 0 || watchEverySeconds == ONE_MINUTE -> str(R.string.qs_one_every_minute)
+    watchEverySeconds > ONE_MINUTE -> str(R.string.qs_one_every_x_minutes, watchEverySeconds / ONE_MINUTE)
+    ONE_MINUTE / watchEverySeconds == 2 -> str(R.string.qs_one_twice_a_minute)
+    else -> str(R.string.qs_one_x_times_a_minute, ONE_MINUTE / watchEverySeconds)
+}
 
 /** The button that ends a new app's review as it stands. */
 internal fun keepReviewLabel(access: Access): String = when (access) {

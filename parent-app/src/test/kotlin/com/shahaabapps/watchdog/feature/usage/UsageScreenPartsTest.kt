@@ -76,10 +76,11 @@ class UsageScreenPartsTest {
     }
 
     @Test
-    fun emptySearchNamesTheQuery() {
+    fun emptySearchSaysWhatToTry() {
         compose.setContent {
             AppTheme { EmptyApps(filter = AppFilter.ALL, query = " tiktok ", onShowAll = {}) }
         }
-        compose.onNodeWithText("No apps called “tiktok”").assertIsDisplayed()
+        compose.onNodeWithText("No app matches").assertIsDisplayed()
+        compose.onNodeWithText("Try a shorter word, or show all.").assertIsDisplayed()
     }
 }

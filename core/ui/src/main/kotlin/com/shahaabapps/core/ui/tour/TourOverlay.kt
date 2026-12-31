@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -14,7 +14,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,13 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -49,7 +46,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.shahaabapps.core.ui.components.rememberReducedMotion
-import com.shahaabapps.core.ui.theme.AppTheme
 
 /**
  * Runs the tour and draws it over the whole screen (bottom bar included). Put
@@ -120,8 +116,8 @@ private fun screenSize(context: Context): IntSize {
 }
 
 /**
- * The dimmed scrim with a rounded cut-out and glow ring around the current
- * target, and the explanation bubble beside it. Swallows every touch: the tour
+ * The page dimmed to navy, with a rounded cut-out in a gold ring around the current
+ * target, and the card that explains it. Swallows every touch: the tour
  * is driven by its buttons only.
  */
 @Composable
@@ -132,19 +128,21 @@ private fun TourSpotlight(tour: TourController, modifier: Modifier) {
     val density = LocalDensity.current
     // This overlay's own top-left on screen; targets report screen coordinates.
     var origin by remember { mutableStateOf<Offset?>(null) }
-    val pad = with(density) { 8.dp.toPx() }
-    val corner = with(density) { 18.dp.toPx() }
+    val beside = with(density) { 6.dp.toPx() }
+    val over = with(density) { 8.dp.toPx() }
 
     // The target, in this overlay's coordinates, with breathing room.
     val target = if (tour.ready) tour.bounds[step.target] else null
-    val hole = origin?.let { o -> target?.translate(-o)?.inflate(pad) }
+    val hole = origin?.let { o ->
+        target?.translate(-o)?.let { Rect(it.left - beside, it.top - over, it.right + beside, it.bottom + over) }
+    }
 
     // Slide the cut-out from the last target to the new one (snap with reduced motion).
     val rect = remember { Animatable(Rect.Zero, Rect.VectorConverter) }
     var placed by remember { mutableStateOf(false) }
     LaunchedEffect(hole) {
         if (hole == null) return@LaunchedEffect
-        if (!placed || reduced) rect.snapTo(hole) else rect.animateTo(hole, tween(280, easing = FastOutSlowInEasing))
+        if (!placed || reduced) rect.snapTo(hole) else rect.animateTo(hole, tween(SLIDE_MS, easing = SLIDE))
         placed = true
     }
     val holeAlpha by animateFloatAsState(
@@ -152,10 +150,6 @@ private fun TourSpotlight(tour: TourController, modifier: Modifier) {
         animationSpec = if (reduced) snap() else tween(160),
         label = "tourHole",
     )
-
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val scrim = Color.Black.copy(alpha = if (dark) 0.74f else 0.62f)
-    val glow = AppTheme.colors.gold
 
     Box(
         modifier = modifier
@@ -171,9 +165,11 @@ private fun TourSpotlight(tour: TourController, modifier: Modifier) {
                 .fillMaxSize()
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
         ) {
-            drawRect(scrim)
+            drawRect(DIM)
             if (holeAlpha > 0f) {
                 val r = rect.value
+                // Half of it at most: a small round button's ring is a circle, not a bent oval.
+                val corner = 26.dp.toPx().coerceAtMost(minOf(r.width, r.height) / 2)
                 val radius = CornerRadius(corner, corner)
                 drawRoundRect(
                     color = Color.Black,
@@ -183,29 +179,27 @@ private fun TourSpotlight(tour: TourController, modifier: Modifier) {
                     alpha = holeAlpha,
                     blendMode = BlendMode.DstOut,
                 )
-                // Soft glow: a wide faint ring under a crisp one.
-                val wide = 10.dp.toPx()
                 drawRoundRect(
-                    color = glow.copy(alpha = 0.22f * holeAlpha),
-                    topLeft = r.topLeft - Offset(wide / 2, wide / 2),
-                    size = Size(r.width + wide, r.height + wide),
-                    cornerRadius = CornerRadius(corner + wide / 2, corner + wide / 2),
-                    style = Stroke(width = wide),
-                )
-                drawRoundRect(
-                    color = glow.copy(alpha = holeAlpha),
+                    color = RING.copy(alpha = holeAlpha),
                     topLeft = r.topLeft,
                     size = r.size,
                     cornerRadius = radius,
-                    style = Stroke(width = 2.dp.toPx()),
+                    style = Stroke(width = 4.dp.toPx()),
                 )
             }
         }
         if (hole != null) {
-            TourBubbleLayout(hole = hole) {
-                TourBubble(tour, step)
-                BubbleArrow()
-            }
+            TourBubbleLayout(hole = hole) { TourBubble(tour, step) }
         }
     }
 }
+
+/** Behind the tour: navy, as behind a sheet, a little darker. */
+private val DIM = Color(0xA814213D)
+
+/** The ring around what the tour shows. */
+private val RING = Color(0xFFFFB01F)
+
+/** How the lit part slides from one target to the next. */
+private const val SLIDE_MS = 350
+private val SLIDE = CubicBezierEasing(0.3f, 1f, 0.3f, 1f)

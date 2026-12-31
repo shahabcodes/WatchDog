@@ -233,8 +233,7 @@ internal fun watchedSubtitle(apps: Int, shotsToday: Int): String =
 
 /** Why a filtered or searched list is empty, and what to do (null with no filter or search). */
 internal fun emptyAppsMessage(filter: AppFilter, query: String): Pair<String, String>? = when {
-    query.isNotBlank() -> str(R.string.p_no_apps_called_x, query.trim()) to
-        str(R.string.p_check_the_spelling_or_clear_the)
+    query.isNotBlank() -> str(R.string.qs_no_app_matches) to str(R.string.qs_try_a_shorter_word)
     filter == AppFilter.ALL -> null
     filter == AppFilter.SUPERVISED -> str(R.string.p_no_apps_with_screenshots_yet) to
         str(R.string.p_tap_any_app_and_turn_on_with)

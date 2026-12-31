@@ -48,39 +48,61 @@ class InboxNotice(
  */
 @Composable
 internal fun NoticeCard(notices: List<InboxNotice>, modifier: Modifier = Modifier) {
-    val dark = AppTheme.colors.dark
     Surface(shape = RoundedCornerShape(26.dp), color = AppTheme.colors.card, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(start = 16.dp, end = 12.dp)) {
+        Column(Modifier.padding(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 6.dp)) {
             notices.forEachIndexed { i, notice ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(vertical = 10.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(Hue.YELLOW.fill(dark)),
-                    ) {
-                        Icon(notice.icon, contentDescription = null, tint = Hue.YELLOW.ink(dark), modifier = Modifier.size(24.dp))
-                    }
-                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Text(
-                            notice.title,
-                            style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            notice.whose,
-                            style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
-                            color = AppTheme.colors.secondaryLabel,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
-                    }
-                    OkSmallButton(str(R.string.p_how_to_fix), onClick = notice.onFix)
-                }
+                NoticeRow(notice.icon, notice.title, notice.whose, onFix = notice.onFix)
                 if (i != notices.lastIndex) {
-                    Box(Modifier.padding(start = 56.dp).fillMaxWidth().height(1.dp).background(AppTheme.colors.separator))
+                    NoticeLine()
                 }
             }
         }
     }
+}
+
+/** One thing that is off: its mark, what is wrong, a [line] about it, and "How to fix". */
+@Composable
+internal fun NoticeRow(
+    icon: ImageVector,
+    title: String,
+    line: String,
+    button: String = str(R.string.p_how_to_fix),
+    onFix: () -> Unit,
+) {
+    val dark = AppTheme.colors.dark
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(vertical = 10.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .padding(horizontal = 7.dp)
+                .size(44.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(Hue.YELLOW.fill(dark)),
+        ) {
+            Icon(icon, contentDescription = null, tint = Hue.YELLOW.ink(dark), modifier = Modifier.size(24.dp))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(
+                title,
+                style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                line,
+                style = OkType.small.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+                color = AppTheme.colors.secondaryLabel,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        OkSmallButton(button, onClick = onFix)
+    }
+}
+
+/** The hairline between two notices, starting under their words. */
+@Composable
+internal fun NoticeLine() {
+    Box(Modifier.padding(start = 72.dp).fillMaxWidth().height(1.dp).background(AppTheme.colors.separator))
 }

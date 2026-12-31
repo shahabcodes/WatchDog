@@ -26,10 +26,9 @@ import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.util.backMove
 import com.shahaabapps.watchdog.util.forwardMove
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 
-/** How long the rule page's "saved" line stays, and how long while it offers Undo (as a note with Undo does anywhere else). */
-private const val PAGE_NOTICE_MS = 5_000L
+/** How long the rule page's note stays, and how long while it offers Undo: as the app's notes do anywhere else. */
+private const val PAGE_NOTICE_MS = 3_600L
 private const val PAGE_UNDO_MS = 10_000L
 
 /**
@@ -70,8 +69,8 @@ fun UsageScreen(
     val isLook: (RulePageState) -> Boolean = { shown ->
         shown is RulePageState.Ready && !touring && (shown.reviewing || looking == shown.app.packageName)
     }
-    // On the four answers there is no line at the foot: what happened is said in the app's own note.
-    val pageNotice = ruleNotices(viewModel) { viewModel.rulePageOpen && looking == null }
+    // On the four answers there is no note over the page: what happened is said in the app's own note.
+    val pageNotice = ruleNotices(viewModel, pageShown = page != null) { viewModel.rulePageOpen && looking == null }
 
     // Opened once, as soon as it's asked for (the page itself waits for the rule to
     // load); saved, so coming back to the tab doesn't reopen it.
@@ -169,12 +168,10 @@ fun UsageScreen(
                         onSave = { ready, draft, onFailed ->
                             viewModel.saveRule(ready.app, draft, clearReview = ready.newApp, onFailed = onFailed)
                         },
-                        // The page stays: it now shows the app with no rule, and its foot offers Undo.
+                        // The page stays: it now shows the app with no rule, and its note offers Undo.
                         onRemove = { ready -> viewModel.clearRule(ready.app.packageName) },
-                        onViewShots = { pkg ->
-                            viewModel.closeRule()
-                            onOpenWatched(pkg)
-                        },
+                        // The page stays open under them: Back comes home to it, where it was scrolled to.
+                        onViewShots = { pkg -> onOpenWatched(pkg) },
                         onLiftHours = { request ->
                             viewModel.liftHours(request)
                             viewModel.closeRule()
@@ -186,6 +183,7 @@ fun UsageScreen(
                             notice.undo?.invoke()
                         },
                         onGiveNow = { ready -> viewModel.giveNow(ready.app) },
+                        onSay = { pageNotice.value = RuleNotice(it) },
                     ),
                 )
             }
@@ -194,29 +192,34 @@ fun UsageScreen(
 }
 
 /**
- * Shows what each rule change did (what, for whom, Undo). Over the list it's the
- * app's own note at the foot of the page; on an app's rule page it's the line under
- * the tiles (returned here), so it never covers the tiles the parent is still tapping.
- * Either stays ten seconds while it offers Undo, and Undo answers "Put back".
+ * Shows what each rule change did, with Undo. Over the list it's the app's own note at the
+ * foot of the page; on an app's rule page it's the note over its cover (returned here).
+ * Either stays ten seconds while it offers Undo, and Undo answers "Put back". A note still
+ * up when the app's page is closed ([pageShown]) goes along to the list, so Undo is not lost.
  */
 @Composable
-private fun ruleNotices(viewModel: UsageViewModel, onPage: () -> Boolean): MutableState<RuleNotice?> {
+private fun ruleNotices(viewModel: UsageViewModel, pageShown: Boolean, onPage: () -> Boolean): MutableState<RuleNotice?> {
     val pageNotice = remember { mutableStateOf<RuleNotice?>(null) }
     var undoNote by remember { mutableStateOf<Long?>(null) }
+    val showOverList: (RuleNotice) -> Unit = { notice ->
+        OkToasts.show(notice.message, notice.undo?.let { str(R.string.p_undo) }, notice.undo)
+        undoNote = if (notice.undo != null) OkToasts.now.value?.id else null
+    }
     LaunchedEffect(viewModel) {
         // The latest change replaces whatever is still showing.
-        viewModel.notices.collectLatest { notice ->
-            if (onPage()) {
-                pageNotice.value = notice
-                try {
-                    delay(if (notice.undo != null) PAGE_UNDO_MS else PAGE_NOTICE_MS)
-                } finally {
-                    if (pageNotice.value === notice) pageNotice.value = null
-                }
-            } else {
-                OkToasts.show(notice.message, notice.undo?.let { str(R.string.p_undo) }, notice.undo)
-                undoNote = if (notice.undo != null) OkToasts.now.value?.id else null
-            }
+        viewModel.notices.collect { notice -> if (onPage()) pageNotice.value = notice else showOverList(notice) }
+    }
+    val shown = pageNotice.value
+    LaunchedEffect(shown) {
+        if (shown == null) return@LaunchedEffect
+        delay(if (shown.undo != null) PAGE_UNDO_MS else PAGE_NOTICE_MS)
+        if (pageNotice.value === shown) pageNotice.value = null
+    }
+    LaunchedEffect(pageShown) {
+        val left = pageNotice.value
+        if (!pageShown && left != null) {
+            pageNotice.value = null
+            showOverList(left)
         }
     }
     // Undo is done by this page's model: once the page is left, a note that still offers it is taken down.

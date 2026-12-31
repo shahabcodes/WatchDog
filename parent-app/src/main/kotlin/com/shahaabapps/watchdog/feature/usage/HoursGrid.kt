@@ -4,6 +4,7 @@ import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.IsoDays
 import com.shahaabapps.core.model.TimeWindow
 import com.shahaabapps.core.ui.text.AppText
+import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.focus.SLOT_MINUTES
@@ -254,11 +255,11 @@ internal fun hoursSay(bits: BitSet): String {
     }
 }
 
-/** Under the headline: "4h open, every day", "2h open, Mon to Fri"; just the days when open or closed all day. */
+/** Under the headline: "4 h open, every day", "2 h open, Mon to Fri"; just the days when open or closed all day. */
 internal fun hoursSub(bits: BitSet, days: Collection<Int>): String {
     val open = bits.get(0, MINUTES_PER_DAY).cardinality()
     if (open == 0 || open == MINUTES_PER_DAY) return daysWords(days)
-    val length = formatDuration(open)
+    val length = LockWords.minutes(open)
     return someDays(days)?.let { str(R.string.ph_x_open_x, length, it) } ?: str(R.string.ph_x_open_every_day, length)
 }
 
@@ -274,7 +275,7 @@ internal fun hoursToday(spans: List<HourSpan>, blocks: Boolean, today: Int): Str
 }
 
 /** Under one time of the "Custom" list: "Mon to Fri, 4h". */
-internal fun spanLine(span: HourSpan): String = str(R.string.pz_x_comma_x, daysWords(span.days), formatDuration(span.minutes))
+internal fun spanLine(span: HourSpan): String = str(R.string.pz_x_comma_x, daysWords(span.days), LockWords.minutes(span.minutes))
 
 /** How much of the half hour [cell] (counted from 6 AM) is open, as shares of it from its start; null when none is. */
 internal fun cellPart(bits: BitSet, cell: Int): Pair<Float, Float>? {

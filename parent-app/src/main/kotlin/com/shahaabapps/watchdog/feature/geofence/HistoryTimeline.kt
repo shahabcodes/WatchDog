@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -65,6 +66,8 @@ internal fun DayStopsPage(
     placesCount: Int,
     distanceKm: Double,
     stops: List<TravelStopItem>,
+    /** The day's positions, for the times between stops when none came in. */
+    trail: List<TrailPoint>,
     accent: Color,
     window: DayWindow,
     onBack: () -> Unit,
@@ -75,11 +78,19 @@ internal fun DayStopsPage(
     // The same numbers as the markers on the map.
     val numbers = remember(stops) { numberStops(stops) }
     MapPage(str(R.string.py_xs_day, childName), onBack) {
+        val leave = LocalLeavePage.current
         DayTotal(dateLabel, placesCount, distanceKm)
         if (ordered.isEmpty()) {
             Text(str(R.string.p_no_stops_recorded_for_this_window), style = OkType.body, color = AppTheme.colors.secondaryLabel)
         } else {
-            StopsCard(ordered, numbers, accent, onStop, onSaveAsPlace)
+            StopsCard(
+                ordered,
+                numbers,
+                trail,
+                accent,
+                onStop = { leave({}, { onStop(it) }) },
+                onSaveAsPlace = { lat, lng, address -> leave({}, { onSaveAsPlace(lat, lng, address) }) },
+            )
         }
         // The app's own: the part of the day shown, from one time to another.
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -102,6 +113,7 @@ internal fun DayStopsPage(
 private fun StopsCard(
     ordered: List<TravelStopItem>,
     numbers: Map<String, Int>,
+    trail: List<TrailPoint>,
     accent: Color,
     onStop: (TravelStopItem) -> Unit,
     onSaveAsPlace: (Double, Double, String?) -> Unit,
@@ -127,7 +139,10 @@ private fun StopsCard(
             )
             // The way from this stop to the next one.
             val next = ordered.getOrNull(i + 1)
-            if (!item.current && next != null && !next.current) LegRow(legLabel(next.stop, item.stop))
+            if (!item.current && next != null && !next.current) {
+                val silent = remember(trail, item, next) { silentMinutes(trail, item.stop.departureMillis, next.stop.arrivalMillis) }
+                LegRow(legWords(next.stop, item.stop, silent))
+            }
         }
     }
 }
@@ -150,7 +165,7 @@ private fun DayTotal(dateLabel: String, placesCount: Int, distanceKm: Double) {
         )
         Text(
             // "4 places, today"; a date keeps its capitals.
-            "$places, ${if (dateLabel == str(R.string.p_today)) dateLabel.lowercase() else dateLabel}",
+            "$places, ${inSentence(dateLabel)}",
             style = OkType.small.copy(fontSize = 15.sp),
             color = AppTheme.colors.secondaryLabel,
             maxLines = 1,

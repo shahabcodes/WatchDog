@@ -36,6 +36,24 @@ internal fun focusPageRoute(childId: String, page: String): String = "$RULES_ROU
 internal fun isFocusPageRoute(route: String?): Boolean =
     route != null && tabOfRoute(route) == RULES_ROUTE && (route.endsWith("/$BEDTIME_PAGE") || route.endsWith("/$SCHOOL_PAGE"))
 
+/**
+ * Whether the screen [opened] sits beside [under], both main pages: the move is then a fade, else
+ * [opened] slides in over it. A child's page opened from Home or from a notice in the Inbox, one app's
+ * page ([oneApp]) and a rule's own page are a step deeper, and so is any screen that is no main page.
+ */
+internal fun besideNotOver(under: String?, opened: String?, oneApp: Boolean = false): Boolean {
+    val from = screenOfRoute(under)
+    val to = screenOfRoute(opened)
+    val deeper = oneApp || isFocusPageRoute(opened) || (to == Tab.OVERVIEW.route && from in OPEN_A_CHILD)
+    return from in MAIN_PAGES && to in MAIN_PAGES && !deeper
+}
+
+/** The pages the Menu goes between, and a child's own page. */
+private val MAIN_PAGES = setOf(HOME_ROUTE, RULES_ROUTE, INBOX_ROUTE, "manage") + Tab.entries.map { it.route }
+
+/** The pages a child's own page is opened over. */
+private val OPEN_A_CHILD = setOf(HOME_ROUTE, INBOX_ROUTE)
+
 /** Home itself, or one child's own page: where the walk-through may start. */
 internal fun isHomeRoute(route: String): Boolean = route == HOME_ROUTE || tabOfRoute(route) == Tab.OVERVIEW.route
 

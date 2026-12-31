@@ -171,7 +171,6 @@
     <string name="p_search">بحث</string>
     <string name="p_searching">جارٍ البحث…</string>
     <string name="p_no_matches_try_a_street_and_city">لا نتائج. جرّب اسم شارع ومدينة، أو اضغط على الخريطة.</string>
-    <string name="p_point_removed">أُزيلت النقطة</string>
     <string name="p_no_path_this_day">لا مسار في هذا اليوم</string>
     <string name="p_places">الأماكن</string>
     <string name="p_fit_the_whole_day">عرض اليوم كله</string>
@@ -198,7 +197,6 @@
     <string name="p_here_now">هنا الآن</string>
     <string name="p_new_place">مكان جديد</string>
     <string name="p_save_place">حفظ المكان</string>
-    <string name="p_this_is_a_drawn_area_its_shape">هذه منطقة مرسومة، ولا يمكن تغيير شكلها هنا. احذفها وارسمها من جديد لتغيير الشكل.</string>
     <string name="p_name">الاسم</string>
     <string name="p_friends_house">بيت صديق</string>
     <string name="p_other">أخرى</string>
@@ -317,9 +315,6 @@
     <string name="p_your_childs_phone">هاتف طفلك</string>
     <string name="p_apps_from_downloaded_files">تطبيقات من ملفات تم تنزيلها</string>
     <string name="p_show_me_how">أرني الطريقة</string>
-    <string name="p_installs_and_updates_that_dont">التثبيتات والتحديثات التي لا تأتي من متجر Play</string>
-    <string name="p_every_other_app_from_outside_the">يُحظر أي تطبيق آخر من خارج متجر Play</string>
-    <string name="p_off_instead_block_only_the_apps_i">متوقف: يُحظر فقط ما أختاره من التطبيقات أدناه</string>
     <string name="p_no_apps_reported_yet">لم تصل أي تطبيقات بعد</string>
     <string name="p_no_matches">لا توجد نتائج</string>
     <string name="p_pick_apps_once_the_childs_app_list">اختر التطبيقات بعد وصول قائمة تطبيقات الطفل.</string>
@@ -327,7 +322,6 @@
     <string name="p_matches_by_the_apps_real_package">"المطابقة باسم الحزمة الحقيقي للتطبيق، فلا تمرّ نسخة غُيّر اسمها. "</string>
     <string name="p_only_these_apps_can_be_installed">"هذه التطبيقات فقط يمكن تثبيتها أو تحديثها من خارج متجر Play. أي تطبيق آخر يُثبَّت من خارج المتجر من الآن يبقى مغلقاً، وتحديثات التطبيقات الأخرى تُغلق عند شاشة التثبيت في أندرويد، من أي مجلد. التطبيقات الموجودة على الهاتف (وكل تطبيقات النظام) تستمر في العمل. "</string>
     <string name="p_these_apps_cant_be_installed_or">"هذه التطبيقات لا يمكن تثبيتها أو تحديثها من خارج متجر Play: أي تحديث يُفتح من أي مجلد يُغلق عند شاشة التثبيت في أندرويد، وما ثُبّت من خارج المتجر يُمنع من الفتح. "</string>
-    <string name="p_your_child_can_ask_you_to_allow">يمكن لطفلك أن يطلب منك السماح بتطبيق. التثبيت من حاسوب (USB/adb) لا يمكن منعه بهذه الطريقة، وسيصلك إشعار بدلاً من ذلك. يحتاج إلى إمكانية الوصول على هاتف الطفل.</string>
     <string name="p_which_device_2">أي جهاز</string>
     <string name="p_x_devices_now" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{جهاز واحد حالياً} two{جهازان حالياً} few{{10} أجهزة حالياً} many{{10} جهازاً حالياً} other{{10} جهازاً حالياً}}</string>
     <string name="p_join_devices">ضم الأجهزة</string>
@@ -337,20 +331,16 @@
     <string name="p_do_they_all_belong_to_x">هل كل الأجهزة لـ %1$s؟</string>
     <string name="p_checking_what_changes">جارٍ التحقق مما سيتغير…</string>
     <string name="p_the_other_devices_rules_and_places">قواعد الأجهزة الأخرى وأماكنها تبقى كما هي.</string>
-    <string name="p_join_them_and_they_show_as_one">ضمّها لتظهر كطفل واحد بقواعد واحدة. لكل جهاز وقته الخاص.</string>
     <string name="p_keep_the_rules_from">الاحتفاظ بقواعد</string>
     <string name="p_the_childs_name">اسم الطفل</string>
     <string name="p_join_them">ضمّهما</string>
     <string name="p_whose_device_is_this">لمن هذا الجهاز؟</string>
     <string name="p_it_is_linked_another_device_of_a">تم ربطه. إن كان جهازاً آخر لطفل موجود لديك فسيأخذ القواعد نفسها.</string>
     <string name="p_a_new_child">طفل جديد</string>
-    <string name="p_quick_setup_is_on_their_rules_page">الإعداد السريع في صفحة قواعد الطفل</string>
     <string name="p_another_device_for_x">جهاز آخر لـ %1$s</string>
     <string name="p_t_continue">متابعة</string>
     <string name="p_joining">جارٍ الضم…</string>
     <string name="p_copying_the_rules_to_every_device">"  جارٍ نسخ القواعد إلى كل الأجهزة."</string>
-    <string name="p_devices_joined">تم ضم الأجهزة</string>
-    <string name="p_x_now_shows_as_one_child_rules_you">%1$s يظهر الآن كطفل واحد. القواعد التي تضعها تصل إلى كل الأجهزة، ولكل جهاز وقته الخاص. اختر الجهاز من أعلى صفحة %2$s.</string>
     <string name="p_couldnt_join_them">تعذّر ضم الأجهزة</string>
     <string name="p_which_child">أي طفل</string>
     <string name="p_charged">مشحون</string>
@@ -468,10 +458,8 @@
     <string name="p_on_their_phone_settings_system">على هاتف الطفل: الإعدادات ← النظام ← التاريخ والوقت، ثم شغّل «ضبط الوقت تلقائياً».</string>
     <string name="p_on_their_phone_uninstall_the_fake">على هاتف الطفل: أزل تطبيق الموقع الوهمي، وأوقف «اختيار تطبيق الموقع الوهمي» من الإعدادات ← خيارات المطوّر.</string>
     <string name="p_on_their_phone_settings_system_2">على هاتف الطفل: الإعدادات ← النظام ← خيارات المطوّر، ثم أوقف «تصحيح USB» (أو أوقف خيارات المطوّر كلها).</string>
-    <string name="p_protection_incomplete">الحماية غير مكتملة</string>
     <string name="p_most_fixes_are_in_okiddo_kids_on_x">معظم الحلول في Okiddo Kids على %1$s ← أنا ← الإعداد.</string>
     <string name="p_asked_x_will_get_a_notification_to">تم الطلب. سيصل إشعار إلى %1$s للسماح به.</string>
-    <string name="p_show_how_to_fix_this">أرني كيف أصلح هذا</string>
     <string name="p_your_changes_to_protection_havent">لم تُحفظ تغييراتك في الحماية.</string>
     <string name="p_loading_the_settings">جارٍ تحميل الإعدادات…</string>
     <string name="p_protection">الحماية</string>
@@ -480,14 +468,13 @@
     <string name="p_new_apps">التطبيقات الجديدة</string>
     <string name="p_they_work_straight_away_with_no">تعمل فوراً بلا مراجعة</string>
     <string name="p_approve_or_block_them_before_they">وافق عليها أو احظرها قبل تثبيتها</string>
-    <string name="p_when_your_child_tries_to_open_a">عندما يحاول طفلك فتح تطبيق مغلق</string>
     <string name="p_set_a_removal_pin_of_x_to_x_digits">عيّن في الأعلى رمز PIN للإزالة من %1$s إلى %2$s أرقام لتتمكن من الحفظ.</string>
     <string name="p_ring_device">رنين الجهاز</string>
     <string name="p_plays_a_loud_alarm_on_the_childs">يشغّل تنبيهاً عالياً على هاتف الطفل ويعرض رسالتك، حتى لو كان الهاتف في الوضع الصامت. يمكنه إيقافه بزر الصوت أو زر التشغيل.</string>
     <string name="p_message_e_g_call_me_now">الرسالة (مثلاً: اتصل بي الآن)</string>
     <string name="p_ring_now">رنين الآن</string>
     <string name="p_rules">القواعد</string>
-    <string name="p_x_s_first_rules_are_set">تم وضع أول قواعد %1$s</string>
+    <string name="p_x_s_first_rules_are_set">اكتمل إعداد %1$s</string>
     <string name="p_some_of_it_didnt_go_through_check">لم يُحفظ بعضها. راجع القواعد والتطبيقات.</string>
     <string name="p_screen_time_today">وقت الشاشة اليوم</string>
     <string name="p_same_as_yesterday">مثل أمس</string>
@@ -514,7 +501,6 @@
     <string name="p_for_x_2">لـ %1$s.</string>
     <string name="p_for_x_and_x">لـ %1$s و%2$s.</string>
     <string name="p_for_x_x_and_x_more">لـ %1$s و%2$s و%3$s آخرين.</string>
-    <string name="p_four_answers_already_picked_for">أربع إجابات مختارة مسبقاً حسب العمر. يمكنك تغيير أي شيء لاحقاً.</string>
     <string name="p_start_with">ابدأ بـ</string>
     <string name="p_when_is_bedtime">متى وقت النوم؟</string>
     <string name="p_no_bedtime">بلا وقت نوم</string>
@@ -593,13 +579,9 @@
     <string name="p_couldnt_send_the_email">تعذّر إرسال البريد</string>
     <string name="p_still_not_verified_open_the_link">لم يتم التأكيد بعد. افتح الرابط في بريدك، ثم حاول مرة أخرى.</string>
     <string name="p_incorrect_password">كلمة المرور غير صحيحة</string>
-    <string name="p_backup_code_accepted_two_factor_is">قُبل الرمز الاحتياطي. التحقق بخطوتين متوقف — شغّله من جديد بتطبيق المصادقة الجديد.</string>
     <string name="p_couldnt_start_setup">تعذّر بدء الإعداد</string>
-    <string name="p_two_factor_authentication_turned">تم إيقاف التحقق بخطوتين.</string>
     <string name="p_couldnt_turn_off_2fa">تعذّر إيقاف التحقق بخطوتين</string>
-    <string name="p_two_factor_authentication_is_on">التحقق بخطوتين يعمل.</string>
     <string name="p_incorrect_code_try_again">الرمز غير صحيح — حاول مرة أخرى</string>
-    <string name="p_two_factor_authentication_is_on_2">التحقق بخطوتين يعمل، وحُفظت الرموز الاحتياطية.</string>
     <string name="p_qr_code">رمز QR</string>
     <string name="p_map">الخريطة</string>
     <string name="p_account">الحساب</string>
@@ -642,8 +624,6 @@
     <string name="p_used_x_today">استُخدم %1$s اليوم</string>
     <string name="p_t_1_screenshot_today">لقطة شاشة واحدة اليوم</string>
     <string name="p_x_screenshots_today" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{لقطة شاشة واحدة اليوم} two{لقطتا شاشة اليوم} few{{10} لقطات شاشة اليوم} many{{10} لقطة شاشة اليوم} other{{10} لقطة شاشة اليوم}}</string>
-    <string name="p_no_apps_called_x">لا توجد تطبيقات باسم «%1$s»</string>
-    <string name="p_check_the_spelling_or_clear_the">تحقق من الكتابة، أو امسح البحث لرؤية كل التطبيقات.</string>
     <string name="p_no_apps_with_screenshots_yet">لا توجد تطبيقات مع لقطات شاشة بعد</string>
     <string name="p_tap_any_app_and_turn_on_with">اضغط على أي تطبيق وشغّل «مع لقطات شاشة» لتصلك لقطات أثناء استخدامه.</string>
     <string name="p_no_closed_apps">لا توجد تطبيقات مغلقة</string>
@@ -688,15 +668,12 @@
     <string name="p_remove_rule_2">إزالة القاعدة؟</string>
     <string name="p_loading_this_apps_rule">جارٍ تحميل قاعدة هذا التطبيق…</string>
     <string name="p_this_is_taking_a_while_check_your">يستغرق هذا بعض الوقت. تحقق من اتصالك؛ يمكن تغيير القاعدة بعد تحميلها.</string>
-    <string name="p_what_is_x">ما هو %1$s؟</string>
-    <string name="p_changes_save_as_you_tap_hold_a">تُحفظ التغييرات فور الضغط. اضغط مطولاً على أي مربع لترى شرحاً قصيراً له.</string>
     <string name="p_x_on_the_phone_x">%1$s على الهاتف: %2$s.</string>
     <string name="p_this_app">هذا التطبيق</string>
     <string name="p_open_with_screenshots">مفتوح مع لقطات شاشة</string>
     <string name="p_x_is_new_its_x_until_you_choose">%1$s جديد. هو %2$s حتى تختار.</string>
     <string name="p_x_is_closed_it_cant_be_opened_at">%1$s مغلق. لا يمكن فتحه أبداً.</string>
     <string name="p_open_all_day">مفتوح طوال اليوم</string>
-    <string name="p_no_private_browsing">بلا تصفح خاص</string>
     <string name="p_x_is_open_all_day_with_no_limit">%1$s مفتوح طوال اليوم، بلا حد.</string>
     <string name="p_any_time">أي وقت</string>
     <string name="p_not_after_x">ليس بعد %1$s</string>
@@ -705,12 +682,6 @@
     <string name="p_on_x">يعمل · %1$s</string>
     <string name="p_keep_it_closed">إبقاؤه مغلقاً</string>
     <string name="p_allow_it">السماح به</string>
-    <string name="p_x_closed_for_x">أُغلق %1$s لـ %2$s</string>
-    <string name="p_limited_to_x_a_day">محدود بـ %1$s في اليوم</string>
-    <string name="p_off_at_set_times">متوقف في أوقات محددة</string>
-    <string name="p_allowed_only_at_set_times">مسموح في أوقات محددة فقط</string>
-    <string name="p_floating_player_off">الفيديو العائم متوقف</string>
-    <string name="p_x_allowed_for_x">سُمح بـ %1$s لـ %2$s</string>
     <string name="p_allowed">مسموح</string>
     <string name="p_what_is_this">ما هذا؟</string>
     <string name="p_from">من</string>
@@ -721,7 +692,6 @@
     <string name="p_couldnt_save_check_your_connection">تعذّر الحفظ. تحقق من اتصالك وحاول مرة أخرى.</string>
     <string name="p_hours_added_on_the_phone_removed">أُزيلت الأوقات المضافة من الهاتف عن %1$s لـ %2$s</string>
     <string name="p_set_times_removed_from_x_for_x">أُزيلت الأوقات المحددة عن %1$s لـ %2$s</string>
-    <string name="p_rule_removed_from_x_for_x">أُزيلت القاعدة عن %1$s لـ %2$s</string>
     <string name="p_delete_this_visit">حذف هذه الجلسة</string>
     <string name="p_this_app_hides_its_screen">هذا التطبيق يخفي شاشته</string>
     <string name="p_yesterday">أمس</string>
@@ -1044,7 +1014,6 @@
     <string name="pa_x_open_times">%1$s أوقات فتح</string>
     <string name="pa_x_s_phones">هواتف %1$s</string>
     <string name="pa_your_child">طفلك</string>
-    <string name="pa_x_x_for_x">%1$s: %2$s لـ %3$s</string>
     <string name="pa_t_1_screenshot">لقطة شاشة واحدة</string>
     <string name="pa_x_screenshots" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{لقطة شاشة واحدة} two{لقطتا شاشة} few{{10} لقطات شاشة} many{{10} لقطة شاشة} other{{10} لقطة شاشة}}</string>
     <string name="pa_x_selected">%1$s محددة</string>
@@ -1142,7 +1111,6 @@
     <string name="pb_until_x">حتى %1$s</string>
     <string name="pb_x_left">بقي %1$s</string>
     <string name="pb_x_arrived_at_x">وصول %1$s إلى %2$s</string>
-    <string name="pb_x_left_x">خروج %1$s من %2$s</string>
     <string name="pb_x_now">%1$s حالياً</string>
     <string name="pb_on_the_other_devices_x_and_x">على الأجهزة الأخرى، يُستبدل %1$s و%2$s. يُنسخ أيضاً وقت النوم والمدرسة وتثبيت التطبيقات.</string>
     <string name="pb_1_app_rule">قاعدة تطبيق واحدة</string>
@@ -1179,7 +1147,6 @@
     <string name="pe_from_the_middle">من المنتصف</string>
     <string name="pe_icon">الأيقونة</string>
     <string name="pe_after_3_minutes_inside">بعد 3 دقائق في الداخل</string>
-    <string name="pe_after_2_minutes_outside">بعد دقيقتين في الخارج</string>
     <string name="pe_draw_an_area_instead">رسم منطقة بدلاً من ذلك</string>
     <string name="pv_x_of_x">%1$s من %2$s</string>
     <string name="pv_previous_screenshot">لقطة الشاشة السابقة</string>
@@ -1417,6 +1384,7 @@
     <string name="px_when_a_new_app_is_installed">عند تثبيت تطبيق جديد</string>
     <string name="px_wait_for_you">تنتظر موافقتك</string>
     <string name="px_closed_until_you_decide">مغلق حتى تقرر</string>
+    <string name="qm_screenshots_until_you_decide">لقطات شاشة حتى تقرر</string>
     <string name="px_open_with_screenshots">فتح مع لقطات شاشة</string>
     <string name="px_they_work_and_you_get_one_a_minute">تعمل، وتصلك لقطة كل دقيقة</string>
     <string name="px_open_right_away">يُفتح فوراً</string>
@@ -1598,7 +1566,6 @@
     <string name="py_x_today">%1$s اليوم</string>
     <string name="py_another_time_a_day">وقت آخر في اليوم</string>
     <string name="py_up_to_10_hours_in_5_minute_steps">حتى 10 ساعات، بخطوات من 5 دقائق</string>
-    <string name="py_x_has_15_more_minutes_of_x">لدى %1$s 15 دقيقة إضافية من %2$s</string>
     <string name="py_couldnt_give_the_time">تعذّر منح الوقت. تحقق من اتصالك.</string>
     <string name="py_see_all_x">عرض الكل (%1$s)</string>
     <string name="py_see_all">عرض الكل</string>
@@ -1934,4 +1901,51 @@
     <string name="qk_give_until_midnight">امنح حتى منتصف الليل</string>
     <string name="qk_give_until_x">امنح حتى %1$s</string>
     <string name="qk_one_every_minute_while_its_open">لقطة كل دقيقة ما دام مفتوحاً</string>
+    <string name="ql_type_your_current_password">اكتب كلمة مرورك الحالية.</string>
+    <string name="ql_backup_code_accepted_two_step_is_off">قُبل الرمز الاحتياطي. التحقق بخطوتين متوقف</string>
+    <string name="ql_two_step_sign_in_is_off">التحقق بخطوتين متوقف</string>
+    <string name="ql_backup_codes_saved">حُفظت الرموز الاحتياطية</string>
+    <string name="ql_a_backup_code_has_10_letters_and_numbers">يتكوّن الرمز الاحتياطي من 10 أحرف وأرقام.</string>
+    <string name="qn_x_okiddo_kids_can_be_removed">%1$s. يمكن إزالة Okiddo Kids</string>
+    <string name="qn_x_a_computer_could_switch_okiddo_kids_off">%1$s. يمكن لجهاز كمبيوتر إيقاف Okiddo Kids</string>
+    <string name="qs_no_app_matches">لا يوجد تطبيق مطابق</string>
+    <string name="qs_try_a_shorter_word">جرّب كلمة أقصر، أو اعرض الكل.</string>
+    <string name="qs_x_is_closed">%1$s مغلق</string>
+    <string name="qs_x_x_a_day">%1$s: %2$s في اليوم</string>
+    <string name="qs_x_no_limit">%1$s: بلا حد</string>
+    <string name="qs_x_open_all_day">%1$s: مفتوح طوال اليوم</string>
+    <string name="qs_x_hours_saved">%1$s: حُفظت الأوقات</string>
+    <string name="qs_saved_on_x">حُفظ على %1$s</string>
+    <string name="qs_x_is_open_no_rules">%1$s مفتوح، بلا قواعد</string>
+    <string name="qs_15_minutes_given_to_x">مُنح %1$s 15 دقيقة</string>
+    <string name="qs_one_every_minute">واحدة كل دقيقة</string>
+    <string name="qs_one_every_x_minutes" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{واحدة كل دقيقة} two{واحدة كل دقيقتين} few{واحدة كل {10} دقائق} many{واحدة كل {10} دقيقة} other{واحدة كل {10} دقيقة}}</string>
+    <string name="qs_one_twice_a_minute">مرتين في الدقيقة</string>
+    <string name="qs_one_x_times_a_minute" formatted="false" tools:ignore="StringFormatCount">icu:{0, plural, one{مرة واحدة في الدقيقة} two{مرتان في الدقيقة} few{{10} مرات في الدقيقة} many{{10} مرة في الدقيقة} other{{10} مرة في الدقيقة}}</string>
+    <string name="qt_after_2_minutes_100_m_away">بعد دقيقتين على بُعد 100 م</string>
+    <string name="qt_x_no_position_for_x">%1$s. لا موقع لمدة %2$s</string>
+    <string name="qt_x_to_now_x">%1$s إلى الآن، %2$s</string>
+    <string name="qt_you_drew_this_one">أنت رسمت هذه المنطقة. لتغيير شكلها، احذفها وارسمها من جديد.</string>
+    <string name="qr_changes_to_the_family_always_reach">التغييرات في العائلة تصل دائمًا إلى كل ولي أمر، ولا يمكن إيقافها.</string>
+    <string name="qr_with_the_number_of_tries">مع عدد المحاولات</string>
+    <string name="qr_a_closed_app_from_outside_the_play_store">التطبيق المغلق القادم من خارج متجر Play يبقى مغلقًا، ويصلك إشعار</string>
+    <string name="qr_any_other_app_from_outside_the_play_store">أي تطبيق آخر من خارج متجر Play يبقى مغلقًا</string>
+    <string name="qr_off_only_the_picked_apps_stay_closed">متوقف: تبقى التطبيقات المختارة فقط مغلقة</string>
+    <string name="qr_installs_from_a_computer_cant_be_stopped">لا يمكن منع التثبيت من حاسوب، لكن يصلك إشعار عند حدوثه.</string>
+    <string name="qr_added_to_the_list">أُضيف إلى القائمة</string>
+    <string name="qr_your_child_can_ask_you_to_allow_one">يمكن لطفلك أن يطلب منك السماح بتطبيق. يحتاج إلى إمكانية الوصول على هاتف الطفل.</string>
+    <string name="qu_leaving">في طور الإزالة</string>
+    <string name="qu_only_you">أنت فقط</string>
+    <string name="qu_x_look_after_x_tap_a_child">يتابع %2$s: %1$s. اضغط على طفل لفتح صفحته.</string>
+    <string name="qu_renamed_in_both_apps">تغيّر الاسم في التطبيقين</string>
+    <string name="qu_join_them_and_they_show_as_one">ضمّها لتظهر كطفل واحد بقواعد واحدة.</string>
+    <string name="qu_x_s_devices_are_one_child_now">أجهزة %1$s تظهر الآن كطفل واحد</string>
+    <string name="qu_first_rules_come_next">القواعد الأولى في الخطوة التالية</string>
+    <string name="qu_verified_only_your_family_can_read">تم التحقق. لا يقرأ هذا الهاتف إلا عائلتك</string>
+    <string name="qu_the_codes_dont_match">الرمزان غير متطابقين</string>
+    <string name="qu_unlink_the_phone_and_pair_it_again">افصل الهاتف واربطه من جديد</string>
+    <string name="qu_your_photo">صورتك هنا</string>
+    <string name="qu_drop_it_on_your_home_screen">ضعها على شاشتك الرئيسية</string>
+    <string name="qu_x_to_review">%1$s، للمراجعة</string>
+    <string name="qu_already_picked_for_the_age">مختارة مسبقاً حسب العمر. يمكنك تغيير أي شيء لاحقاً.</string>
 </resources>

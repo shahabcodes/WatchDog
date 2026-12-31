@@ -3,28 +3,23 @@ package com.shahaabapps.watchdog.feature.guide
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,22 +31,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.dashReveal
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
@@ -59,6 +50,7 @@ import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.ui.shell.hueOf
 
 // ---- Index ----------------------------------------------------------------------
 
@@ -80,25 +72,20 @@ fun AppGuideIndexScreen(
     DisposableEffect(Unit) { onDispose { prefs.markSeen() } }
 
     var coverVisible by rememberSaveable { mutableStateOf(showCover) }
-    val firstChapter = AppGuideContent.chapters.first().id
     if (coverVisible) {
         LighthouseType {
             GuideHeroPage(
                 eyebrow = GuideWords.of("APP GUIDE"),
                 headline = GuideWords.of("Every screen,\nexplained."),
                 subtitle = GuideWords.fill("{1} short chapters", AppGuideContent.chapters.size),
-                primaryText = GuideWords.of("Read all chapters"),
-                onPrimary = { coverVisible = false; onOpenChapter(firstChapter) },
-                secondaryText = GuideWords.of("Browse chapters"),
-                onSecondary = { coverVisible = false },
+                primaryText = GuideWords.of("Browse chapters"),
+                onPrimary = { coverVisible = false },
                 onClose = onBack,
             )
         }
         return
     }
 
-    // Re-read each time the index comes back into view, so new ticks show up.
-    val opened = remember { prefs.openedChapters() }
     var query by rememberSaveable { mutableStateOf("") }
     // Edge-to-edge: keep the last results above the keyboard while searching.
     val bottomInset = maxOf(
@@ -123,20 +110,20 @@ fun AppGuideIndexScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "search") {
-                CupertinoTextField(value = query, onValueChange = { query = it }, placeholder = str(R.string.px_what_do_you_need))
+                CupertinoTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = str(R.string.px_what_do_you_need),
+                    leadingIcon = OkIcons.Search,
+                )
             }
             if (query.isBlank()) {
                 // Every chapter in one grid, in the guide's own order.
                 item(key = "chapters") {
-                    GuideSectionBlock(
-                        label = null,
-                        rows = AppGuideContent.sections.flatMap { section ->
-                            section.chapterIds.mapNotNull { id -> AppGuideContent.chapter(id)?.let { it to it.tagline } }
-                        },
-                        opened = opened,
+                    ChapterTiles(
+                        AppGuideContent.sections.flatMap { section -> section.chapterIds.mapNotNull(AppGuideContent::chapter) },
                         onOpen = onOpenChapter,
                         modifier = Modifier.dashReveal(),
-                        tiles = true,
                     )
                 }
                 if (onStartWalkthrough != null) {
@@ -151,26 +138,17 @@ fun AppGuideIndexScreen(
                     }
                 }
             } else {
-                val results = searchGuide(query)
+                val results = searchGuide(query).map { it.first }
                 item(key = "results") {
                     if (results.isEmpty()) {
                         Text(
-                            GuideWords.fill(
-                                "Nothing in the guide matches “{1}”. Try a screen name such as Map or Focus.",
-                                query.trim(),
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
+                            GuideWords.of("No chapter matches."),
+                            style = OkType.body,
                             color = AppTheme.colors.secondaryLabel,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.xl),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     } else {
-                        GuideSectionBlock(
-                            label = if (results.size == 1) GuideWords.of("1 chapter") else GuideWords.fill("{1} chapters", results.size),
-                            rows = results,
-                            opened = opened,
-                            onOpen = onOpenChapter,
-                        )
+                        ChapterTiles(results, onOpen = onOpenChapter)
                     }
                 }
             }
@@ -178,45 +156,24 @@ fun AppGuideIndexScreen(
     }
 }
 
-/** Chapters as tiles or as one card of rows, under an uppercase label when there is one. */
+/** Chapters as white tiles, two to a row, each row as tall as its taller tile. */
 @Composable
-private fun GuideSectionBlock(
-    label: String?,
-    rows: List<Pair<GuideChapter, String>>,
-    opened: Set<String>,
-    onOpen: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    /** Two tiles to a row (the index) rather than a list (search results, which show the matching line). */
-    tiles: Boolean = false,
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(if (tiles) 10.dp else Spacing.sm)) {
-        if (label != null) GuideSectionLabel(label)
-        if (tiles) {
-            rows.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { (chapter, _) ->
-                        GuideChapterTile(chapter, chapter.id in opened, { onOpen(chapter.id) }, Modifier.weight(1f))
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+private fun ChapterTiles(chapters: List<GuideChapter>, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        chapters.chunked(2).forEach { pair ->
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { chapter ->
+                    GuideChapterTile(chapter, { onOpen(chapter.id) }, Modifier.weight(1f).fillMaxHeight())
                 }
-            }
-        } else CupertinoCard {
-            rows.forEachIndexed { i, (chapter, subtitle) ->
-                GuideChapterRow(
-                    chapter = chapter,
-                    subtitle = subtitle,
-                    opened = chapter.id in opened,
-                    showDivider = i < rows.lastIndex,
-                    onClick = { onOpen(chapter.id) },
-                )
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
 }
 
-/** One chapter as a tile: its icon, title, how many steps, and a tick once read. */
+/** One chapter as a tile: its icon in its own colour, its title and how long it takes to read. */
 @Composable
-private fun GuideChapterTile(chapter: GuideChapter, opened: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun GuideChapterTile(chapter: GuideChapter, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier
@@ -226,18 +183,12 @@ private fun GuideChapterTile(chapter: GuideChapter, opened: Boolean, onClick: ()
             .heightIn(min = 118.dp)
             .padding(15.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(chapter.icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(28.dp))
-            Spacer(Modifier.weight(1f))
-            if (opened) {
-                Icon(
-                    Icons.Filled.CheckCircle,
-                    contentDescription = GuideWords.of("Read"),
-                    tint = AppTheme.colors.success,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
+        Icon(
+            chapter.icon,
+            contentDescription = null,
+            tint = hueOf(chapter.icon).ink(AppTheme.colors.dark),
+            modifier = Modifier.size(28.dp),
+        )
         Text(
             chapter.title,
             style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 20.sp),
@@ -246,98 +197,9 @@ private fun GuideChapterTile(chapter: GuideChapter, opened: Boolean, onClick: ()
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            GuideWords.fill("{1} steps", chapter.steps.size),
+            GuideWords.fill("{1} min", readingMinutes(chapter)),
             style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 19.sp),
             color = AppTheme.colors.secondaryLabel,
         )
-    }
-}
-
-/** Uppercase accent section label, the same as Home's DashSection titles. */
-@Composable
-internal fun GuideSectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = AppTheme.colors.accent,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.5.sp,
-        modifier = modifier.padding(start = Spacing.xs).semantics { heading() },
-    )
-}
-
-/**
- * One chapter on the index, laid out like a CupertinoListRow: a tinted icon
- * circle, title and tagline, then a read tick, the step count and a chevron.
- */
-@Composable
-private fun GuideChapterRow(
-    chapter: GuideChapter,
-    subtitle: String,
-    opened: Boolean,
-    showDivider: Boolean,
-    onClick: () -> Unit,
-) {
-    Column {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = Spacing.rowMinHeight)
-                .padding(vertical = 10.dp),
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(AppTheme.colors.accent.copy(alpha = 0.12f)),
-            ) {
-                Icon(chapter.icon, contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(20.dp))
-            }
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-            ) {
-                Text(
-                    chapter.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppTheme.colors.secondaryLabel,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (opened) {
-                Icon(
-                    Icons.Filled.CheckCircle,
-                    contentDescription = GuideWords.of("Read"),
-                    tint = AppTheme.colors.success,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-            }
-            Text(
-                GuideWords.fill("{1} steps", chapter.steps.size),
-                style = MaterialTheme.typography.labelMedium,
-                color = AppTheme.colors.secondaryLabel,
-                maxLines = 1,
-            )
-            Icon(
-                Icons.Filled.ChevronRight,
-                contentDescription = null,
-                tint = AppTheme.colors.secondaryLabel,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        if (showDivider) {
-            HorizontalDivider(color = AppTheme.colors.separator, modifier = Modifier.padding(start = 52.dp))
-        }
     }
 }

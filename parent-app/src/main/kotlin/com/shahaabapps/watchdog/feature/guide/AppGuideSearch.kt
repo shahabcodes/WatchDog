@@ -35,3 +35,13 @@ internal fun quotedLabelParts(text: String): List<Pair<String, Boolean>> =
 /** The "→"-separated [path] of a chapter's "Where to find it", trimmed, without empty parts. */
 internal fun whereToFindParts(path: String): List<String> =
     path.split("→").map { it.trim() }.filter { it.isNotEmpty() }
+
+/** How many minutes [chapter] takes to read, at least one. */
+internal fun readingMinutes(chapter: GuideChapter): Int {
+    val words = (chapter.steps.flatMap { listOf(it.title, it.body) } + listOfNotNull(chapter.tip))
+        .sumOf { text -> text.split(' ').count { it.isNotBlank() } }
+    return ((words + WORDS_A_MINUTE - 1) / WORDS_A_MINUTE).coerceAtLeast(1)
+}
+
+/** An easy reading pace. */
+private const val WORDS_A_MINUTE = 200

@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +62,10 @@ private const val TWO_ROWS_OF_THREE = 6
 /** Most tiles in one row once the names stand under the faces. */
 private const val UNDER_MOST = 5
 
+/** Names up to this long, on a phone at least this wide, are set in the design's full size beside a full face. */
+private const val SHORT_NAME = 5
+private const val ROOMY_WIDTH = 380
+
 private val WHO_PICKED_DARK = Color(0xFF2F56B8)
 private val EVERYONE_GROUND = Color(0xFF2F56B8)
 
@@ -89,6 +94,12 @@ internal fun RulesWhoRow(
     val tiles = children.size + 1
     val under = whoNamesUnder(tiles)
     val between = if (under) 4.dp else 6.dp
+    val roomy = !under && LocalConfiguration.current.screenWidthDp >= ROOMY_WIDTH && children.all { it.name.length <= SHORT_NAME }
+    val face = when {
+        under -> 42.dp
+        roomy -> 36.dp
+        else -> 34.dp
+    }
     // Null stands for the first tile, every child at once.
     val rows = (listOf<ChildChoice?>(null) + children).chunked(whoTilesPerRow(tiles))
     Column(
@@ -110,12 +121,13 @@ internal fun RulesWhoRow(
                         name = child?.name ?: str(if (children.size == BOTH) R.string.px_both else R.string.p_everyone),
                         selected = picked,
                         under = under,
+                        roomy = roomy,
                         onClick = { if (child == null) onAll() else onSelect(child.id) },
                         modifier = Modifier.weight(share),
                     ) {
                         when {
-                            child != null -> ChildFace(child.name, child.key, size = if (under) 42.dp else 34.dp)
-                            children.size == BOTH -> TwoFaces(children)
+                            child != null -> ChildFace(child.name, child.key, size = face)
+                            children.size == BOTH -> TwoFaces(children, roomy)
                             else -> EveryoneMark()
                         }
                     }
@@ -133,6 +145,7 @@ private fun WhoTile(
     name: String,
     selected: Boolean,
     under: Boolean,
+    roomy: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     face: @Composable () -> Unit,
@@ -150,7 +163,12 @@ private fun WhoTile(
     val words = @Composable {
         val ink = if (dark) Color.White else MaterialTheme.colorScheme.onSurface
         // A name is never cut: a long one is set smaller and may take a second line.
-        val style = OkType.label.copy(fontSize = if (isLongName(name)) 13.sp else 14.5.sp, lineHeight = 18.sp)
+        val size = when {
+            roomy -> 16.sp
+            isLongName(name) -> 13.sp
+            else -> 14.5.sp
+        }
+        val style = OkType.label.copy(fontSize = size, lineHeight = 18.sp)
         Text(name, style = style, color = if (selected) ink else AppTheme.colors.secondaryLabel, textAlign = TextAlign.Center)
     }
     if (under) {
@@ -160,7 +178,7 @@ private fun WhoTile(
             words()
         }
     } else {
-        val middle = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
+        val middle = Arrangement.spacedBy(if (roomy) 8.dp else 5.dp, Alignment.CenterHorizontally)
         Row(tile, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = middle) {
             face()
             words()
@@ -170,10 +188,12 @@ private fun WhoTile(
 
 /** "Both": the two children's faces, the second half over the first. */
 @Composable
-private fun TwoFaces(children: List<ChildChoice>) {
-    Box(Modifier.width(36.dp).height(24.dp)) {
+private fun TwoFaces(children: List<ChildChoice>, roomy: Boolean) {
+    val face = if (roomy) 28.dp else 24.dp
+    val step = if (roomy) 18.dp else 12.dp
+    Box(Modifier.width(face + step).height(face)) {
         children.take(BOTH).forEachIndexed { at, child ->
-            ChildFace(child.name, child.key, modifier = Modifier.offset(x = 12.dp * at), size = 24.dp)
+            ChildFace(child.name, child.key, modifier = Modifier.offset(x = step * at), size = face)
         }
     }
 }

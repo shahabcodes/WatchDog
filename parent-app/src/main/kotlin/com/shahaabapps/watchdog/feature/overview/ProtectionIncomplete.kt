@@ -1,39 +1,30 @@
 package com.shahaabapps.watchdog.feature.overview
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.DevicePermissions
+import com.shahaabapps.core.ui.components.OkButton
+import com.shahaabapps.core.ui.components.OkSheet
+import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.alerts.NoticeLine
+import com.shahaabapps.watchdog.feature.alerts.NoticeRow
+import com.shahaabapps.watchdog.feature.home.gapTitle
 
 /** One protection that's off on the child's phone, and what fixes it. */
 internal enum class ProtectionGap(val text: String, val requestKey: String? = null) {
@@ -80,91 +71,66 @@ internal fun howToFix(gap: ProtectionGap): String? = when (gap) {
     else -> null
 }
 
-/** The red edge down the left of the card in dark mode. */
-private val RED_EDGE = 4.dp
+/** Under a gap's name: whose device it is on, and what it lets happen where the name does not say it. */
+private fun gapLine(gap: ProtectionGap, phone: String): String = when (gap) {
+    ProtectionGap.UNINSTALL -> str(R.string.qn_x_okiddo_kids_can_be_removed, phone)
+    ProtectionGap.USB_DEBUGGING -> str(R.string.qn_x_a_computer_could_switch_okiddo_kids_off, phone)
+    else -> phone
+}
 
 /**
- * Each missing protection with its own fix under it: an "Ask … to turn on …"
- * link where the phone can be asked from here, steps where it can't. (One
- * "Ask … to turn it on" under the whole list left the parent guessing which.)
+ * Each missing protection on a row of its own, straight on the child's page, with "How to fix":
+ * a sheet that says what is wrong and how to put it right, with an "Ask … to turn on …" button
+ * where the phone can be asked from here.
  */
 @Composable
-internal fun ProtectionIncompleteCard(childName: String, gaps: List<ProtectionGap>, onRequest: (String) -> Unit) {
-    val dark = AppTheme.colors.dark
-    val red = AppTheme.colors.destructive
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            // Light: a red tint. Dark: an ordinary card with a red edge (a red
-            // tint on near-black turned muddy brown).
-            .background(if (dark) AppTheme.colors.card else red.copy(alpha = 0.12f))
-            .drawBehind { if (dark) drawRect(red, size = Size(RED_EDGE.toPx(), size.height)) }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Error, contentDescription = null, tint = AppTheme.colors.destructive)
-            Text(
-                str(R.string.p_protection_incomplete),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = AppTheme.colors.destructive,
-                modifier = Modifier.padding(start = Spacing.sm),
-            )
+internal fun GapRows(childName: String, gaps: List<ProtectionGap>, onRequest: (String) -> Unit, modifier: Modifier = Modifier) {
+    val phone = phoneOf(childName)
+    var open by rememberSaveable { mutableStateOf<ProtectionGap?>(null) }
+    // What the phone was asked for since this page opened: it is not asked twice.
+    val asked = remember(childName) { mutableStateListOf<ProtectionGap>() }
+    Column(modifier) {
+        gaps.forEachIndexed { index, gap ->
+            if (index > 0) NoticeLine()
+            // USB debugging has its own mark, as on Home and in the Inbox.
+            val icon = if (gap == ProtectionGap.USB_DEBUGGING) OkIcons.Usb else OkIcons.Alert
+            NoticeRow(icon, gapTitle(gap), gapLine(gap, phone)) { open = gap }
         }
-        gaps.forEach { gap -> GapItem(gap, phoneOf(childName), onRequest) }
-        Text(
-            str(R.string.p_most_fixes_are_in_okiddo_kids_on_x, phoneOf(childName)),
-            style = MaterialTheme.typography.bodySmall,
-            color = AppTheme.colors.secondaryLabel,
+    }
+    // Once it is put right its row goes, and its sheet with it.
+    open?.takeIf { it in gaps }?.let { gap ->
+        GapSheet(
+            gap = gap,
+            phone = phone,
+            asked = gap in asked,
+            onAsk = { key ->
+                asked += gap
+                onRequest(key)
+            },
+            onDismiss = { open = null },
         )
     }
 }
 
+/** What is wrong, how to put it right, and the button that asks the phone where that is possible. */
 @Composable
-private fun GapItem(gap: ProtectionGap, phone: String, onRequest: (String) -> Unit) {
-    Column {
-        Text("• ${gap.text}", style = MaterialTheme.typography.bodyMedium)
-        val ask = askLabel(gap, phone)
-        val key = gap.requestKey
-        if (ask != null && key != null) {
-            var requested by rememberSaveable(gap) { mutableStateOf(false) }
-            GapLink(
-                text = if (requested) str(R.string.p_asked_x_will_get_a_notification_to, phone) else ask,
-                enabled = !requested,
-                onClick = { requested = true; onRequest(key) },
-            )
-        }
-        howToFix(gap)?.let { steps ->
-            var open by remember(gap) { mutableStateOf(false) }
-            if (open) {
-                Text(
-                    steps,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppTheme.colors.secondaryLabel,
-                    modifier = Modifier.padding(start = 12.dp, top = 2.dp),
-                )
-            } else {
-                GapLink(text = str(R.string.p_show_how_to_fix_this), enabled = true, onClick = { open = true })
+private fun GapSheet(gap: ProtectionGap, phone: String, asked: Boolean, onAsk: (key: String) -> Unit, onDismiss: () -> Unit) {
+    OkSheet(gapTitle(gap), onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val steps = howToFix(gap) ?: str(R.string.p_most_fixes_are_in_okiddo_kids_on_x, phone)
+            Text(gap.text, style = OkType.body, color = MaterialTheme.colorScheme.onSurface)
+            Text(steps, style = OkType.body, color = AppTheme.colors.secondaryLabel)
+            val ask = askLabel(gap, phone)
+            val key = gap.requestKey
+            if (ask != null && key != null) {
+                if (asked) {
+                    val sent = str(R.string.p_asked_x_will_get_a_notification_to, phone)
+                    Text(sent, style = OkType.label, color = MaterialTheme.colorScheme.onSurface)
+                } else {
+                    OkButton(ask, { onAsk(key) }, big = false)
+                }
             }
+            OkSoftButton(str(R.string.p_done), onDismiss)
         }
     }
-}
-
-@Composable
-private fun GapLink(text: String, enabled: Boolean, onClick: () -> Unit) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.Bold,
-        color = if (enabled) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
-        modifier = Modifier
-            .padding(start = 4.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .wrapContentHeight()
-            .padding(horizontal = 8.dp),
-    )
 }

@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -98,6 +99,11 @@ fun SettingsScreen(
         WhatsNewScreen(onBack = { whatsNew = false })
         return
     }
+    val resetSentTo by viewModel.resetSentTo.collectAsStateWithLifecycle()
+    resetSentTo?.let {
+        ResetSentScreen(it, viewModel)
+        return
+    }
     val version = appVersion()
 
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
@@ -133,7 +139,7 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsCard {
+            SettingsCard(bottom = AFTER_LAST_NOTE) {
                 GroupTitle(str(R.string.settings_language))
                 LanguagePicker()
                 GroupTitle(str(R.string.settings_text_size))
@@ -273,16 +279,16 @@ private fun VersionLine(version: String?, modifier: Modifier = Modifier) {
 
 /** A white card holding one or more named choices, one under the other. */
 @Composable
-private fun SettingsCard(content: @Composable () -> Unit) {
+private fun SettingsCard(bottom: Dp = AFTER_LAST_CONTROL, content: @Composable () -> Unit) {
     FamilyGroup(divided = false) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)) { content() }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp, bottom = bottom)) { content() }
     }
 }
 
 /** What a choice does, in second text under it. */
 @Composable
 private fun CardNote(text: String) {
-    Text(text, style = OkType.body, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = AFTER_TITLE))
+    Text(text, style = NOTE_TEXT, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = AFTER_TITLE))
 }
 
 /** The map styles as chips in one row that scrolls from one edge of the card to the other, Auto first. */
@@ -294,7 +300,7 @@ private fun MapStyleChips(selected: MapStyle, onSelect: (MapStyle) -> Unit) {
             .padding(top = AFTER_TITLE)
             .toCardEdges()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = CARD_SIDE)
+            .padding(horizontal = CARD_SIDE, vertical = CHIP_ROW_GAP)
             .selectableGroup(),
     ) {
         // Chosen is navy with white words (the other way round on dark), like every other chip.
@@ -403,7 +409,17 @@ private val CARD_SIDE = 16.dp
 /** Added over the 8 dp between a card's parts, so a control sits 12 dp under its title and a note 12 dp under its control. */
 private val AFTER_TITLE = 4.dp
 
+/** Under a card's last control, over the card's own 6 dp: 16 dp to its edge. */
+private val AFTER_LAST_CONTROL = 10.dp
+
+/** Under a card's last note, over the card's own 6 dp: 26 dp to its edge, as the design leaves under a closing line. */
+private val AFTER_LAST_NOTE = 20.dp
+
+/** Above and under the map chips, inside the row that scrolls. */
+private val CHIP_ROW_GAP = 2.dp
+
 /** The map styles in the order of the chips: Auto first, as it is the one that follows the day. */
 private val MAP_STYLES = listOf(MapStyle.AUTO) + MapStyle.entries.filter { it != MapStyle.AUTO }
+private val NOTE_TEXT = OkType.body.copy(lineHeight = 24.sp)
 private val VERSION_TEXT = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 19.sp)
 private val CHIP_TEXT = OkType.small.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)

@@ -53,6 +53,14 @@ class SettingsViewModel @Inject constructor(
     /** Set after a reset-email attempt; shown to the user, then cleared. */
     val resetMessage: StateFlow<String?> = _resetMessage.asStateFlow()
 
+    private val _resetSentTo = MutableStateFlow<String?>(null)
+    /** The address a reset link has just gone to: "Check your inbox" is shown for it ([ResetSentScreen]) until it is cleared. */
+    val resetSentTo: StateFlow<String?> = _resetSentTo.asStateFlow()
+
+    private val _resetProblem = MutableStateFlow<String?>(null)
+    /** Why the last reset link did not go; null while one is being sent and once it has gone. */
+    val resetProblem: StateFlow<String?> = _resetProblem.asStateFlow()
+
     private val _sendingReset = MutableStateFlow(false)
     val sendingReset: StateFlow<Boolean> = _sendingReset.asStateFlow()
 
@@ -60,16 +68,27 @@ class SettingsViewModel @Inject constructor(
         val target = email ?: return
         if (_sendingReset.value) return
         _sendingReset.value = true
+        _resetProblem.value = null
         viewModelScope.launch {
-            _resetMessage.value = when (val result = authRepository.sendPasswordReset(target)) {
-                is AppResult.Success -> str(R.string.p_password_reset_link_sent_to_x, target)
+            val problem = when (val result = authRepository.sendPasswordReset(target)) {
+                is AppResult.Success -> null
                 is AppResult.Failure -> serverWords(result.error) ?: result.error.message ?: str(R.string.p_couldnt_send_the_reset_email)
             }
+            _resetMessage.value = problem ?: str(R.string.p_password_reset_link_sent_to_x, target)
+            _resetProblem.value = problem
+            if (problem == null) _resetSentTo.value = target
             _sendingReset.value = false
         }
     }
 
     fun clearResetMessage() { _resetMessage.value = null }
+
+    /** "Check your inbox" was left: what it said is not said again on Settings. */
+    fun clearResetSent() {
+        _resetSentTo.value = null
+        _resetProblem.value = null
+        _resetMessage.value = null
+    }
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { themePreferences.setThemeModeName(mode.name) }

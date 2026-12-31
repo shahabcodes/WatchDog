@@ -108,10 +108,11 @@ class HomeTextTest {
     fun aBlockedAttemptBecomesATodayLineWithTheChildsNameAndWhy() {
         val attempt = com.shahaabapps.watchdog.messaging.BellLog.Attempt("phone-1", "com.chrome", "Chrome", "Daily limit reached", 500L, 3)
         val event = attemptEvent("Leo", "leo", attempt)
-        assertEquals("Leo: Chrome — tried to open", event.title)
-        assertEquals("Daily limit reached · tried 3 times", event.detail)
+        assertEquals("Leo tried Chrome, 3 times", event.title)
+        assertEquals("Daily limit reached", event.detail)
         assertEquals("phone-1", event.phoneId)
         assertEquals(500L, event.atMillis)
+        assertEquals("Chrome", event.triedApp)
     }
 
     @Test

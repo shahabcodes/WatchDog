@@ -30,8 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,7 +56,6 @@ import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoSegmentedControl
 import com.shahaabapps.core.ui.components.GuardianHeader
-import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -66,6 +63,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.character.CHARACTERS_PER_ROW
 import com.shahaabapps.watchdog.feature.character.CharacterStage
@@ -334,7 +332,7 @@ private fun PhotoTab(child: PictureOf, openPhoto: suspend (Uri) -> Bitmap?, onUs
     PinnedPage(
         horizontalAlignment = Alignment.CenterHorizontally,
         bottom = {
-            Note(str(R.string.pf_locked_with_the_family_key))
+            LockedNote()
             CupertinoPrimaryButton(
                 str(R.string.p_use_picture),
                 onClick = { if (chosen != null && placed != null) onUse(chosen, placed.square()) },
@@ -347,13 +345,12 @@ private fun PhotoTab(child: PictureOf, openPhoto: suspend (Uri) -> Bitmap?, onUs
         } else {
             PhotoStage(child, loading)
         }
-        OkSoftButton(
-            str(if (chosen != null || child.hasPhoto) R.string.py_choose_another_photo else R.string.p_choose_a_photo),
-            { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            enabled = !loading,
-        )
+        val choose = str(if (chosen != null || child.hasPhoto) R.string.py_choose_another_photo else R.string.p_choose_a_photo)
+        ChoosePhotoButton(choose, enabled = !loading) {
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        Note(str(R.string.pf_drag_the_picture_the_frame_is_what_shows))
         if (chosen != null && placed != null) {
-            Note(str(R.string.pf_drag_the_picture_the_frame_is_what_shows))
             ZoomSlider(placed.zoom, onZoom = { view = placed.copy(zoom = it).clamped() })
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(40.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -389,19 +386,20 @@ private fun MapPinPreview(picture: Bitmap, placed: CropView) {
 /** Before a photo is chosen: the photo the child has now, or an empty frame. */
 @Composable
 private fun PhotoStage(child: PictureOf, loading: Boolean) {
+    val ground = if (child.hasPhoto) CROP_BACK else EMPTY_BACK
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.fillMaxWidth(STAGE_WIDTH).aspectRatio(1f).clip(RoundedCornerShape(28.dp)).background(CROP_BACK),
+        modifier = Modifier.fillMaxWidth(STAGE_WIDTH).aspectRatio(1f).clip(RoundedCornerShape(28.dp)).background(ground),
     ) {
         when {
             loading -> CircularProgressIndicator(color = AppTheme.colors.accent)
             child.hasPhoto -> ChildFace(child.name, child.key, size = 168.dp)
-            else -> Icon(OkIcons.Picture, contentDescription = null, tint = PLACEHOLDER, modifier = Modifier.size(56.dp))
+            else -> EmptyPhotoFrame()
         }
     }
 }
 
-/** "Zoom", and a slider from the whole picture to as close as it goes. */
+/** "Zoom", and a bar from the whole picture to as close as it goes. */
 @Composable
 private fun ColumnScope.ZoomSlider(zoom: Float, onZoom: (Float) -> Unit) {
     val name = str(R.string.py_zoom)
@@ -411,17 +409,31 @@ private fun ColumnScope.ZoomSlider(zoom: Float, onZoom: (Float) -> Unit) {
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.align(Alignment.Start),
     )
-    Slider(
-        value = zoom,
-        onValueChange = onZoom,
-        valueRange = 1f..MAX_ZOOM,
-        colors = SliderDefaults.colors(
-            thumbColor = AppTheme.colors.accent,
-            activeTrackColor = AppTheme.colors.accent,
-            inactiveTrackColor = AppTheme.colors.soft,
-        ),
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = name },
-    )
+    ZoomBar(zoom, name, onZoom)
+}
+
+/** "Choose a photo": the soft button, its picture mark in coral. */
+@Composable
+private fun ChoosePhotoButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 54.dp)
+            .clip(Shapes.secondButton)
+            .background(AppTheme.colors.softButton)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 13.dp),
+    ) {
+        Icon(OkIcons.Picture, contentDescription = null, tint = Hue.CORAL.ink(AppTheme.colors.dark), modifier = Modifier.size(24.dp))
+        Text(
+            text,
+            style = OkType.button.copy(fontSize = 17.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 /** A small centred line in second text. */
@@ -432,7 +444,9 @@ private fun Note(text: String) {
 
 /** How much of the page's width the photo takes. */
 private const val STAGE_WIDTH = 0.8f
-private val PLACEHOLDER = Color(0xFF7FA6E8)
+
+/** The dimmed ground round the empty frame. */
+private val EMPTY_BACK = Color(0xFF748198)
 private val SMALL = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 19.sp)
 
 private val MATCH_TILE = RoundedCornerShape(22.dp)

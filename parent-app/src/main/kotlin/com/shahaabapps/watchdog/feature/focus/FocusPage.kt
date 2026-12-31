@@ -33,9 +33,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,7 +76,11 @@ private const val RULES_SCREEN = "rules"
 /** The step of the guide that names the button at the bottom of the page. */
 private const val SAVE_STEP = "focus.save"
 
-/** How long after the last touch a change is sent. */
+/** The hours' card stands this much further in than the rest of the page, on a phone at least this wide. */
+private val HOURS_INSET = 20.dp
+private const val INSET_FROM_WIDTH = 380
+
+/** How long after the last touch a change is sent; never while a finger is still down. */
 private const val SAVE_AFTER_MS = 500L
 
 /**
@@ -103,6 +109,8 @@ internal class WindowSource(
     val note: String? = null,
     /** Saves the times; the note, when there is one, is for the place they are sent to to say once they are saved. */
     val save: (FocusSettings, SaveNote?) -> Unit,
+    /** Writes earlier times back when Undo is tapped, and says so; without it they are saved as any others. */
+    val putBack: ((FocusSettings) -> Unit)? = null,
 )
 
 /** What Back and "Done" do while the editor is on the page: a change still waiting is sent first. Null without an editor. */
@@ -119,25 +127,32 @@ internal fun FocusWindowPage(kind: FocusKind, source: WindowSource, onDismiss: (
     var demo by remember { mutableStateOf(false) }
     // Once the page has been touched, the finger no longer comes by itself on this visit.
     var touched by remember { mutableStateOf(false) }
-    val endOnTouch = Modifier.pointerInput(Unit) {
+    // While a finger is down nothing is sent: a pull or a turn that rests on the way is not finished.
+    var held by remember { mutableStateOf(false) }
+    val watchTouch = Modifier.pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) {
-                if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                held = event.changes.any { it.pressed }
+                if (event.type == PointerEventType.Press) {
                     demo = false
                     touched = true
                 }
             }
         }
     }
-    Box(endOnTouch) {
-        WindowPageBody(kind, look, source, DemoState(demo, touched) { demo = it }, leave, onDismiss) {
+    Box(watchTouch) {
+        WindowPageBody(kind, look, source, DemoState(demo, touched, held) { demo = it }, leave, onDismiss) {
             leave.ask?.invoke() ?: onDismiss()
         }
     }
 }
 
-/** Whether "Show me how" is playing, whether the page was touched on this visit, and the way to start and end it. */
-private class DemoState(val playing: Boolean, val touched: Boolean, val set: (Boolean) -> Unit)
+/**
+ * Whether "Show me how" is playing, whether the page was touched on this visit, whether a finger is on it now
+ * ([held]), and the way to start and end the demo.
+ */
+private class DemoState(val playing: Boolean, val touched: Boolean, val held: Boolean, val set: (Boolean) -> Unit)
 
 /** The page under its header: the editor once the times are read, and what stands in for it until then. */
 @Composable
@@ -211,12 +226,13 @@ private fun WindowPageEditor(
             window = before
             sent = before
             if (!onHalfHours(before.startMinute, before.endMinute)) custom = true
-            dest.save(settingsWith(before), SaveNote(str(R.string.pw_put_back)))
+            val put = settingsWith(before)
+            dest.putBack?.invoke(put) ?: dest.save(put, SaveNote(str(R.string.pw_put_back)))
         }
         dest.save(settingsWith(next), windowNote(look.title, dest.who, bedtime, before, next, undo))
     }
-    LaunchedEffect(window) {
-        if (window == sent) return@LaunchedEffect
+    LaunchedEffect(window, demo.held) {
+        if (window == sent || demo.held) return@LaunchedEffect
         delay(SAVE_AFTER_MS)
         // A window over about 16 hours closes the phone nearly all day: ask first, send nothing until then.
         if (asksBeforeSaving(window, agreed)) confirmLong = true else send(window)
@@ -271,7 +287,7 @@ private fun WindowPageEditor(
     WindowPageWho(source)
     if (window.enabled) {
         if (bedtime) QuickBedtimes(window.startMinute) { change(window.copy(startMinute = it)) }
-        CupertinoCard(modifier = Modifier.tourTarget(target)) {
+        CupertinoCard(modifier = Modifier.padding(horizontal = hoursInset()).tourTarget(target)) {
             HoursPanel(
                 look = look,
                 window = window,
@@ -305,6 +321,10 @@ private fun WindowPageEditor(
         big = false,
     )
 }
+
+/** How much further in the hours' card stands: not at all on a narrow phone, where the bars need the room. */
+@Composable
+private fun hoursInset(): Dp = if (LocalConfiguration.current.screenWidthDp >= INSET_FROM_WIDTH) HOURS_INSET else 0.dp
 
 /** Who the page is for, and under it whose times these are when the children's are not the same. */
 @Composable

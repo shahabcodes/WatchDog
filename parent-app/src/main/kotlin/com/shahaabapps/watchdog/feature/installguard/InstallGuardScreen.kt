@@ -45,6 +45,7 @@ import com.shahaabapps.core.ui.tour.LocalTour
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.focus.GreyNote
 import com.shahaabapps.watchdog.feature.focus.HueBlue
 import com.shahaabapps.watchdog.feature.focus.HueGreen
 import com.shahaabapps.watchdog.feature.focus.HueYellow
@@ -72,8 +73,12 @@ fun InstallGuardScreen(
         onEnabled = viewModel::setEnabled,
         onAllowlist = viewModel::setAllowlistMode,
         onToggle = viewModel::togglePackage,
+        onAdd = viewModel::addPackage,
     )
 }
+
+/** What stands under "Add by package name": two notes and "Show me how". */
+private const val NOTES_AFTER_ADD = 3
 
 /** The App installs screen itself, without data loading (a debug preview runs it too). */
 @Composable
@@ -86,6 +91,8 @@ fun InstallGuardContent(
     onEnabled: (Boolean) -> Unit,
     onAllowlist: (Boolean) -> Unit,
     onToggle: (String, Boolean) -> Unit,
+    /** A package typed by name. */
+    onAdd: (String) -> Unit = { onToggle(it, true) },
     /** Said under the lead when the page is for every child at once: who it is for, and when their lists differ. */
     note: String? = null,
 ) {
@@ -117,7 +124,7 @@ fun InstallGuardContent(
     LaunchedEffect(tourTarget) {
         val last = listState.layoutInfo.totalItemsCount - 1
         when (tourTarget) {
-            "installs.addByName" -> listState.scrollToItem((last - 1).coerceAtLeast(0))
+            "installs.addByName" -> listState.scrollToItem((last - NOTES_AFTER_ADD).coerceAtLeast(0))
             "installs.note" -> listState.scrollToItem(last.coerceAtLeast(0))
             "installs.enable", "installs.mode", "installs.search", "installs.app" ->
                 if (listState.firstVisibleItemIndex > 3) listState.scrollToItem(0)
@@ -176,7 +183,7 @@ fun InstallGuardContent(
                             icon = OkIcons.Box,
                             hue = HueYellow,
                             title = str(R.string.px_check_them_first),
-                            subtitle = str(R.string.p_installs_and_updates_that_dont),
+                            subtitle = str(R.string.qr_a_closed_app_from_outside_the_play_store),
                             checked = guard.enabled,
                             onChange = onEnabled,
                             modifier = Modifier.tourTarget("installs.enable"),
@@ -187,8 +194,8 @@ fun InstallGuardContent(
                                 icon = OkIcons.Check,
                                 hue = HueGreen,
                                 title = str(R.string.px_only_the_ones_i_pick),
-                                subtitle = if (guard.allowlist) str(R.string.p_every_other_app_from_outside_the)
-                                else str(R.string.p_off_instead_block_only_the_apps_i),
+                                subtitle = if (guard.allowlist) str(R.string.qr_any_other_app_from_outside_the_play_store)
+                                else str(R.string.qr_off_only_the_picked_apps_stay_closed),
                                 checked = guard.allowlist,
                                 onChange = onAllowlist,
                                 modifier = Modifier.tourTarget("installs.mode"),
@@ -274,6 +281,16 @@ fun InstallGuardContent(
                     }
                 }
 
+                // Said only while the guard is on: with it off nothing watches for such installs.
+                item(key = "computer") {
+                    GreyNote(
+                        icon = OkIcons.Usb,
+                        hue = HueYellow,
+                        words = str(R.string.qr_installs_from_a_computer_cant_be_stopped),
+                        modifier = Modifier.padding(horizontal = Spacing.lg).padding(top = Spacing.md),
+                    )
+                }
+
                 item(key = "note") {
                     Text(
                         buildString {
@@ -283,7 +300,7 @@ fun InstallGuardContent(
                             } else {
                                 append(str(R.string.p_these_apps_cant_be_installed_or))
                             }
-                            append(str(R.string.p_your_child_can_ask_you_to_allow))
+                            append(str(R.string.qr_your_child_can_ask_you_to_allow_one))
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.secondaryLabel,
@@ -304,7 +321,7 @@ fun InstallGuardContent(
         }
     }
     if (addingByName) {
-        AddByNameSheet(onAdd = { onToggle(it, true); addingByName = false }, onDismiss = { addingByName = false })
+        AddByNameSheet(onAdd = { onAdd(it); addingByName = false }, onDismiss = { addingByName = false })
     }
 }
 

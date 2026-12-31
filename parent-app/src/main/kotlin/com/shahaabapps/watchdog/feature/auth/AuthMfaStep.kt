@@ -36,6 +36,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,7 +75,6 @@ import com.shahaabapps.core.ui.components.rise
 import com.shahaabapps.core.ui.components.shakeWhen
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.security.CodeFlightLayer
@@ -139,7 +139,6 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
         viewModel.onMfaCodeChange(digits)
         if (digits.length == TOTP_CODE_LENGTH) viewModel.submitMfa()
     }
-    val dark = AppTheme.colors.dark
     // What the page says: asking, checking, or asking again after a wrong code.
     val wrong = state.errorMessage
     val checking = state.isSubmitting || good
@@ -162,16 +161,17 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
         checking -> str(R.string.py_one_moment)
         else -> str(R.string.px_its_in_your_authenticator_app)
     }
-    BoxWithConstraints(modifier.fillMaxSize().background(authSkyBrush(dark))) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         // The keys shrink on a short phone, as in the prototype: between 44 and 58 dp.
         val keyHeight = ((maxHeight - 560.dp) * 0.2f).coerceIn(44.dp, 58.dp)
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxWidth().weight(1f).authSky(dark)) {
+        KeysStage(
+            Modifier.fillMaxSize(),
+            above = {
                 Column(
                     Modifier
                         .fillMaxSize()
                         .statusBarsPadding()
-                        .padding(start = 22.dp, end = 22.dp, top = 60.dp, bottom = 24.dp),
+                        .padding(start = 22.dp, end = 22.dp, top = 60.dp, bottom = 24.dp + SHEET_OVERLAP),
                 ) {
                     RisingPage(page = Unit) {
                         RisingLetters(
@@ -205,7 +205,8 @@ internal fun MfaCodeScreen(state: AuthUiState, viewModel: AuthViewModel, onBack:
                     )
                 }
                 OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
-            }
+            },
+        ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
@@ -281,21 +282,37 @@ internal fun ColumnScope.BackupCodeStep(state: AuthUiState, viewModel: AuthViewM
     val typed = state.backupCode.length
     LaunchedEffect(typed) { if (typed > 0) mood.follow(typed * 2) else mood.rest() }
     TellsItWasTaken(state.signedIn)
+    // The button can always be pressed: with no code typed the ticket says what belongs on it, and nothing is sent.
+    var missing by remember { mutableStateOf(false) }
+    var asked by remember { mutableIntStateOf(0) }
     SheetTitle(str(R.string.px_type_one_of_your_ten_codes))
     Mut(str(R.string.px_each_code_works_once))
     CodeTicket(
         value = state.backupCode,
-        onValueChange = viewModel::onBackupCodeChange,
-        isError = state.errorMessage != null,
+        onValueChange = {
+            missing = false
+            viewModel.onBackupCodeChange(it)
+        },
+        isError = state.errorMessage != null || missing,
         label = str(R.string.p_backup_code),
+        again = asked,
     )
     state.errorMessage?.let { FieldError(it) }
+    if (missing) FieldError(str(R.string.ql_a_backup_code_has_10_letters_and_numbers))
     AuthNote(OkIcons.Key, Color(0xFFC77700), str(R.string.px_this_turns_two_step_sign_in_off))
     AuthButton(
         text = str(R.string.p_sign_in),
-        enabled = !state.isSubmitting && mfaCodeReady(state.useBackupCode, state.backupCode, state.mfaCode),
+        enabled = true,
         loading = state.isSubmitting || state.signedIn,
-        onClick = viewModel::submitMfa,
+        onClick = {
+            asked++
+            if (mfaCodeReady(state.useBackupCode, state.backupCode, state.mfaCode)) {
+                viewModel.submitMfa()
+            } else {
+                missing = true
+                mood.shake()
+            }
+        },
         done = state.signedIn,
     )
     // Back (the round button on the sky) returns to the authenticator code.
@@ -307,9 +324,12 @@ private const val TICKET_GROUP = 5
 private const val TICKET_POP_MS = 300
 private const val TICKET_POP_FROM = 0.8f
 
-/** The backup code on a ticket: ten places with a line under each, torn in the middle. One hidden field takes the typing. */
+/**
+ * The backup code on a ticket: ten places with a line under each, torn in the middle. One hidden field
+ * takes the typing. It shakes as it turns wrong, and once more each time [again] changes while it is.
+ */
 @Composable
-internal fun CodeTicket(value: String, onValueChange: (String) -> Unit, isError: Boolean, label: String) {
+internal fun CodeTicket(value: String, onValueChange: (String) -> Unit, isError: Boolean, label: String, again: Any? = null) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(18.dp)
@@ -341,7 +361,7 @@ internal fun CodeTicket(value: String, onValueChange: (String) -> Unit, isError:
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(78.dp)
-                        .shakeWhen(isError)
+                        .shakeWhen(isError, again)
                         .clip(shape)
                         .background(AUTH_CARD)
                         .border(edge, shape)

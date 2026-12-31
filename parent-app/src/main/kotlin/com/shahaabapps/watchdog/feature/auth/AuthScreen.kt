@@ -98,7 +98,7 @@ private val TOAST_FROM_TOP = 58.dp
 /** How tall the sky is above each sheet, status bar included. */
 private val SKY = 246.dp
 private val SKY_SIGN_UP = 272.dp
-private val SKY_FORGOT = 340.dp
+internal val SKY_FORGOT = 340.dp
 
 @Composable
 fun AuthScreen(
@@ -148,9 +148,8 @@ fun AuthScreen(
     val stays = remember { intArrayOf(target) }
     if (!state.signedIn) stays[0] = target
     // A password that was taken shows its tick on the button, and the mark flies off, before the code page comes.
-    val lingered = lingering(stays[0], PASSWORD_TICK_MS) { from, to -> from == PAGE_SIGN_IN && to == PAGE_CODE }
-    // A right code keeps its page up while its petals circle the mark and spiral into it: the app says for how long.
-    val page = if (LocalCodeAccepted.current) PAGE_CODE else lingered
+    // A right code keeps its own page up too, while its petals circle the mark and spiral into it.
+    val page = lingering(stays[0], PASSWORD_TICK_MS) { from, to -> from == PAGE_SIGN_IN && to == PAGE_CODE }
     // What the page sent was taken: the mark lifts off.
     val taken = state.signedIn || (state.mfaRequired && page == PAGE_SIGN_IN)
     StagePage(page, modifier) { shown ->
@@ -315,7 +314,7 @@ private fun ColumnScope.SignInForm(state: AuthUiState, viewModel: AuthViewModel,
 }
 
 /** What stands in for each character of a password that the app has already forgotten. */
-private const val DOT = "\u2022"
+internal const val DOT = "\u2022"
 
 /**
  * Keeps the mark's [mood] in step with the form: it follows the e-mail as it is typed, shuts its
@@ -492,7 +491,7 @@ private fun ColumnScope.SignUpPassword(state: AuthUiState, viewModel: AuthViewMo
 
 /** "Check your inbox", after a reset link was asked for. Sending it again says "Sent again" once it has gone. */
 @Composable
-private fun ColumnScope.ForgotSent(email: String, sending: Boolean, sent: Boolean, onAgain: () -> Unit) {
+internal fun ColumnScope.ForgotSent(email: String, sending: Boolean, sent: Boolean, onAgain: () -> Unit) {
     val context = LocalContext.current
     var again by remember { mutableStateOf(false) }
     LaunchedEffect(sending, sent) {
@@ -530,9 +529,10 @@ private fun ColumnScope.ForgotSent(email: String, sending: Boolean, sent: Boolea
     )
 }
 
-/** The envelope's flight: how long, when it first touches down, and how the flap then closes. */
 /** The envelope is 84 tall for every 120 wide. */
 private const val ENVELOPE_SHAPE = 0.7f
+
+/** The envelope's flight: how long, when it first touches down, and how the flap then closes. */
 private const val FLIGHT_MS = 1150
 private const val FLAP_MS = 500
 private const val FLAP_WAIT_MS = 1250

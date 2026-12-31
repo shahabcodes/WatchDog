@@ -86,6 +86,9 @@ private val SQUARE_ON = Color(0xB8FFFFFF)
 private val SQUARE_ON_DARK = Color(0x1FFFFFFF)
 private val LINE_ON = Color(0xFF46526B)
 
+/** The icon of a tile that is off. */
+private val ICON_OFF = Color(0xFF8A95AB)
+
 /** A row's arrow turning over and a tile filling with its colour take this long. */
 private const val FADE_MS = 200
 
@@ -213,7 +216,7 @@ internal fun SafetyFold(
     onHelp: (RuleHelp) -> Unit,
     onPictures: () -> Unit,
 ) {
-    val tiles = safetyTiles(draft, onChange)
+    val tiles = safetyTiles(draft, onChange, onPictures)
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         tiles.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
@@ -250,7 +253,7 @@ internal fun SafetyFold(
 }
 
 private const val FIVE_MINUTES = 300
-private const val ONE_MINUTE = 60
+internal const val ONE_MINUTE = 60
 private const val HALF_MINUTE = 30
 
 /** A rate chip under "A screenshot every": "5 min", "1 min", "30 sec", "15 sec". */
@@ -261,7 +264,7 @@ internal fun watchChipLabel(seconds: Int): String = when (seconds) {
     else -> str(R.string.py_15_sec)
 }
 
-private fun safetyTiles(draft: RuleDraft, onChange: (RuleDraft) -> Unit): List<TileSpec> {
+private fun safetyTiles(draft: RuleDraft, onChange: (RuleDraft) -> Unit, onPictures: () -> Unit): List<TileSpec> {
     val watched = draft.access == Access.WATCHED
     return listOf(
         TileSpec(
@@ -286,7 +289,11 @@ private fun safetyTiles(draft: RuleDraft, onChange: (RuleDraft) -> Unit): List<T
             ),
             checked = draft.checkPictures,
             help = RuleHelp.PICTURES,
-            onClick = { onChange(draft.copy(checkPictures = !draft.checkPictures)) },
+            onClick = {
+                onChange(draft.copy(checkPictures = !draft.checkPictures))
+                // Just switched on: how strict, and how long closed, are asked at once.
+                if (!draft.checkPictures) onPictures()
+            },
         ),
         TileSpec(
             icon = OkIcons.Float,
@@ -321,7 +328,7 @@ private fun safetyTiles(draft: RuleDraft, onChange: (RuleDraft) -> Unit): List<T
 private fun SafetyTile(tile: TileSpec, onHelp: () -> Unit, modifier: Modifier = Modifier) {
     val dark = AppTheme.colors.dark
     val on = tile.checked
-    val hue = if (on) tile.hue else Hue.NEUTRAL
+    val hue = tile.hue
     val onWord = str(R.string.p_on)
     val offWord = str(R.string.p_off)
     // The tile's colour comes and goes; its thin edge goes with it.
@@ -347,7 +354,7 @@ private fun SafetyTile(tile: TileSpec, onHelp: () -> Unit, modifier: Modifier = 
         Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().heightIn(min = TILE_INNER_HEIGHT)) {
             val square by animateColorAsState(
                 when {
-                    !on -> Hue.NEUTRAL.fill(dark)
+                    !on -> hue.fill(dark)
                     dark -> SQUARE_ON_DARK
                     else -> SQUARE_ON
                 },
@@ -355,7 +362,7 @@ private fun SafetyTile(tile: TileSpec, onHelp: () -> Unit, modifier: Modifier = 
                 label = "square",
             )
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(42.dp).clip(TILE_SQUARE_SHAPE).background(square)) {
-                Icon(tile.icon, contentDescription = null, tint = hue.ink(dark), modifier = Modifier.size(24.dp))
+                Icon(tile.icon, contentDescription = null, tint = if (on) hue.ink(dark) else ICON_OFF, modifier = Modifier.size(24.dp))
             }
             Column(Modifier.padding(top = 12.dp)) {
                 Text(tile.title, style = TILE_TITLE, color = MaterialTheme.colorScheme.onBackground)

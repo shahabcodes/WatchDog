@@ -111,9 +111,10 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.BrandMark
+import com.shahaabapps.watchdog.feature.auth.KeysStage
 import com.shahaabapps.watchdog.feature.auth.MarkMood
+import com.shahaabapps.watchdog.feature.auth.SHEET_OVERLAP
 import com.shahaabapps.watchdog.feature.auth.TOTP_CODE_LENGTH
-import com.shahaabapps.watchdog.feature.auth.authSky
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -236,16 +237,18 @@ internal fun MfaCodePage(
         onCode(digits)
         if (digits.length == TOTP_CODE_LENGTH) onComplete()
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         // The keys shrink on a short phone, as in the prototype: between 44 and 58 dp.
         val keyHeight = ((maxHeight - KEYS_FROM) * KEYS_SHARE).coerceIn(44.dp, 58.dp)
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxWidth().weight(1f).authSky(AppTheme.colors.dark)) {
+        KeysStage(
+            Modifier.fillMaxSize(),
+            page = AppTheme.colors.groupedBackground,
+            above = {
                 Column(
                     Modifier
                         .fillMaxSize()
                         .statusBarsPadding()
-                        .padding(start = 22.dp, end = 22.dp, top = 68.dp, bottom = 24.dp),
+                        .padding(start = 22.dp, end = 22.dp, top = 60.dp, bottom = 24.dp + SHEET_OVERLAP),
                 ) {
                     RisingPage(page = Unit) {
                         RisingLetters(
@@ -279,7 +282,8 @@ internal fun MfaCodePage(
                     )
                 }
                 OkSkyBack(onBack, Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
-            }
+            },
+        ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier

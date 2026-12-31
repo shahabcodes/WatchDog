@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,6 +45,7 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.core.ui.theme.tracked
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.geofence.DAY_STRIP_FROM_MINUTE
 import com.shahaabapps.watchdog.feature.geofence.DAY_STRIP_TO_MINUTE
@@ -77,21 +79,32 @@ internal val SHEET_SIDE = 20.dp
 private const val APPS_SHOWN = 5
 
 private val LABEL = OkType.label.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = OkWeight.Title)
+private const val LABEL_TRACKING = -0.028f
 private val LINK = OkType.label.copy(fontSize = 15.sp, lineHeight = 19.sp)
 private val SENTENCE = OkType.small.copy(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Normal)
 private val LINK_INK = Color(0xFF1B5BE0)
 private val LINK_INK_DARK = Color(0xFF9CC1FF)
 
-/** A section's heading on the sheet, with an optional link at its end ("See all 12"). At least 40 tall. */
+/** Above every heading on the sheet, and between a heading and what stands under it. */
+private val LABEL_ABOVE = 20.dp
+private val LABEL_GAP = 14.dp
+
+/** A section's heading on the sheet, with an optional link at its end ("See all 12"), and [gap] under it. At least 40 tall. */
 @Composable
-internal fun SheetLabel(title: String, modifier: Modifier = Modifier, link: String? = null, onLink: (() -> Unit)? = null) {
+internal fun SheetLabel(
+    title: String,
+    modifier: Modifier = Modifier,
+    link: String? = null,
+    gap: Dp = LABEL_GAP,
+    onLink: (() -> Unit)? = null,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 40.dp),
+        modifier = modifier.fillMaxWidth().padding(top = LABEL_ABOVE, bottom = gap).heightIn(min = 40.dp),
     ) {
         Text(
             title,
-            style = LABEL,
+            style = LABEL.tracked(LABEL_TRACKING),
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
@@ -101,7 +114,7 @@ internal fun SheetLabel(title: String, modifier: Modifier = Modifier, link: Stri
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
                     .clickable(role = Role.Button, onClick = onLink)
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 48.dp)
                     .padding(horizontal = 2.dp),
             ) {
                 Text(link, style = LINK, color = if (AppTheme.colors.dark) LINK_INK_DARK else LINK_INK)
@@ -136,6 +149,8 @@ internal fun ChildApps(
             str(R.string.p_apps),
             modifier = Modifier.padding(horizontal = SHEET_SIDE),
             link = if (apps.loading) null else str(R.string.py_see_all_x, apps.rows.size),
+            // The first row brings the rest of the room above itself.
+            gap = 8.dp,
             onLink = { onOpenApp("") },
         )
         // The rows bring 16 of their own at each side.
@@ -189,7 +204,7 @@ internal fun TodayPlaces(childKey: String, onReplay: () -> Unit, viewModel: Trav
         }
     }
     Column(Modifier.padding(horizontal = SHEET_SIDE)) {
-        SheetLabel(str(R.string.py_todays_places), link = str(R.string.py_replay), onLink = onReplay)
+        SheetLabel(str(R.string.py_todays_places), link = str(R.string.py_replay), gap = 9.dp, onLink = onReplay)
         DayRibbon(
             stops = stays,
             startMs = strip.startMs,
@@ -202,7 +217,7 @@ internal fun TodayPlaces(childKey: String, onReplay: () -> Unit, viewModel: Trav
             still = true,
             track = AppTheme.colors.soft,
             icons = true,
-            modifier = Modifier.padding(bottom = 4.dp),
+            modifier = Modifier.padding(bottom = 18.dp),
         )
         // Time runs left to right under the strip too, whatever the language.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

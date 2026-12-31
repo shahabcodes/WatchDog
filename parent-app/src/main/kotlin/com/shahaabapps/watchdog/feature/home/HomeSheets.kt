@@ -257,10 +257,18 @@ private fun RingingSheet(title: String, who: String, sent: String, onDismiss: ()
 private val BELL_RISES = 14.dp
 private val SHEET_SIDE = 20.dp
 
-/** A sheet opened from Home: over it, for a moment, the tapped action still springing back to its tile. */
+/**
+ * A sheet opened from Home: over it, for a moment, the tapped action still springing back to its tile.
+ * [footer] stays in sight under what scrolls ([OkSheet]).
+ */
 @Composable
-private fun ActionSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    OkSheet(title, onDismiss) {
+private fun ActionSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    OkSheet(title, onDismiss, footer) {
         HeldOverSheet()
         content()
     }
@@ -279,7 +287,7 @@ internal fun ringLabel(who: String, device: String?, merged: Boolean = false): S
 
 /**
  * See a screen: who, which device when they have several, and one button ("See
- * Leo's screen"). The picture shows on that device's page when it has sent it.
+ * Leo's screen"). The picture opens over the page when the device has sent it.
  */
 @Composable
 internal fun SeeScreenSheet(
@@ -541,8 +549,19 @@ internal fun GiveTimeSheet(
     // In bedtime on the device(s) chosen: the sheet also offers every app for one more hour.
     val asleep = kid != null && asleepPhones(live[kid.key]).any { phone == null || it == phone.id }
     val bedtimeHour: (() -> Unit)? = onOpenAtBedtime?.takeIf { asleep }?.let { open -> { open(chosen, setOfNotNull(phone?.id)) } }
-    ActionSheet(str(R.string.p_give_more_time), onDismiss) {
-        val gap = sheetGap(kids.size)
+    val gap = sheetGap(kids.size)
+    // With an app to give to, the button stays in sight however many apps there are to choose from.
+    val give: @Composable ColumnScope.() -> Unit = {
+        val onEach = kid != null && kid.merged && phone == null
+        OkButton(
+            giveLabel(name, minutes, phone?.inWords, onEach),
+            enabled = given.isNotEmpty(),
+            onClick = { onGive(chosen, setOfNotNull(phone?.id), given, minutes) },
+        )
+        BedtimeHour(bedtimeHour, gap)
+    }
+    val noLimits = kid != null && apps != null && apps.isEmpty()
+    ActionSheet(str(R.string.p_give_more_time), onDismiss, footer = give.takeUnless { noLimits }) {
         if (kids.size > 1) {
             WhoRow(kids, chosen, everyone = true, several = several, onEveryone = { several = false }) {
                 chosen = it
@@ -556,7 +575,7 @@ internal fun GiveTimeSheet(
             DeviceRow(kid.phones, phone?.id ?: ALL_DEVICES, all = true) { device = it }
             Spacer(Modifier.height(gap))
         }
-        if (kid != null && apps != null && apps.isEmpty()) {
+        if (kid != null && noLimits) {
             // Nothing to add to: the way to the child's Apps, where a limit is set.
             SheetNote(str(R.string.py_x_has_no_time_limits, name), gap)
             OkButton(str(R.string.py_set_a_time_limit), onClick = { onSetLimit(phone?.id ?: kid.phoneId) })
@@ -582,13 +601,6 @@ internal fun GiveTimeSheet(
             }
             Spacer(Modifier.height(gap))
         }
-        val onEach = kid != null && kid.merged && phone == null
-        OkButton(
-            giveLabel(name, minutes, phone?.inWords, onEach),
-            enabled = given.isNotEmpty(),
-            onClick = { onGive(chosen, setOfNotNull(phone?.id), given, minutes) },
-        )
-        BedtimeHour(bedtimeHour, gap)
     }
 }
 
@@ -624,7 +636,7 @@ private fun AppChoices(apps: List<TimedApp>, chosen: List<TimedApp>, minutes: In
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(AppTheme.colors.card),
                             ) {
-                                val ink = ChildColor.VIOLET.ink(AppTheme.colors.dark)
+                                val ink = ChildColor.VIOLET.tileInk(AppTheme.colors.dark)
                                 Icon(OkIcons.Grid, contentDescription = null, tint = ink, modifier = Modifier.size(26.dp))
                             }
                         }
@@ -889,7 +901,7 @@ private fun WhoTile(
             .fillMaxWidth()
             .fillMaxHeight()
             .clip(shape)
-            .background(if (selected) AppTheme.colors.selected else AppTheme.colors.soft)
+            .background(if (selected) chosenFill else AppTheme.colors.soft)
             .then(if (selected) Modifier.border(3.dp, AppTheme.colors.primary, shape) else Modifier)
             .selectable(selected = selected, role = if (several) Role.Checkbox else Role.RadioButton, onClick = onClick)
         if (look.sideways) {

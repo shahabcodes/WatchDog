@@ -19,7 +19,8 @@
     <string name="ui_selected">Selected</string>
     <string name="ui_appearance">Appearance</string>
     <string name="ui_system_follows_the_phones_light_or">System follows the phone\'s light or dark setting.</string>
-    <string name="ui_skip_tour">Skip tour</string>
+    <string name="qm_tour_close">Close</string>
+    <string name="qm_tour_x_of_x">%1$s of %2$s</string>
     <string name="ui_done">Done</string>
     <string name="ui_next">Next</string>
     <string name="ui_dur_h_m">%1$sh %2$sm</string>

@@ -100,6 +100,31 @@ internal fun daysSummary(days: Set<Int>, weekend: Set<Int> = AppLook.weekendDays
     else -> days.sorted().joinToString(", ") { DAY_SHORT[it - 1] }
 }
 
+/** The week from Sunday, as a parent reads it here (1 = Monday). */
+private val FROM_SUNDAY = listOf(DAYS_PER_WEEK) + (1 until DAYS_PER_WEEK)
+
+/** Days in a row are said as "Mon to Fri" from this many on. */
+private const val RUN_FROM = 3
+
+/**
+ * The days after a length of time, as the design writes them: "every day", "Mon to Fri", "Mon, Wed and Fri",
+ * and one day by its whole name. Days in a row are found round the end of the week too: "Fri to Mon".
+ */
+internal fun daysAfter(days: Set<Int>): String {
+    // Both go after "10 h, ", so in English they start small.
+    if (days.size == DAYS_PER_WEEK) return str(R.string.p_every_day).replaceFirstChar { it.lowercase() }
+    if (days.isEmpty()) return str(R.string.p_no_days).replaceFirstChar { it.lowercase() }
+    if (days.size == 1) return DAY_NAMES[days.first() - 1]
+    val starts = FROM_SUNDAY.filter { it in days && dayBefore(it) !in days }
+    val from = FROM_SUNDAY.indexOf(starts.first())
+    val ordered = (FROM_SUNDAY.drop(from) + FROM_SUNDAY.take(from)).filter { it in days }.map { DAY_SHORT[it - 1] }
+    if (starts.size == 1 && days.size >= RUN_FROM) return str(R.string.pa_x_to_x, ordered.first(), ordered.last())
+    return str(R.string.pr_x_and_x, ordered.dropLast(1).reduce { said, next -> str(R.string.px_x_comma_x, said, next) }, ordered.last())
+}
+
+/** The day before [day] (1 = Monday, whose day before is Sunday). */
+private fun dayBefore(day: Int): Int = if (day == 1) DAYS_PER_WEEK else day - 1
+
 internal fun zoneOffsetLabel(id: String): String {
     val off = zoneOffset(id) ?: return ""
     return if (off.totalSeconds == 0) "UTC" else "UTC" + off.id

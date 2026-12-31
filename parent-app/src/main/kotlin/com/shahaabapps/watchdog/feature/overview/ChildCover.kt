@@ -49,15 +49,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.LocalChildPhotos
-import com.shahaabapps.core.ui.components.OkActionTile
 import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.icons.OkIcons
@@ -67,20 +66,22 @@ import com.shahaabapps.core.ui.theme.ChildColor
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.childColorOf
+import com.shahaabapps.core.ui.theme.tracked
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.alerts.LocalAsker
 import com.shahaabapps.watchdog.feature.alerts.RequestCard
 import com.shahaabapps.watchdog.feature.alerts.quickApproveLabel
+import com.shahaabapps.watchdog.feature.home.ActionDrag
 import com.shahaabapps.watchdog.feature.home.FocusKind
 import com.shahaabapps.watchdog.feature.home.FocusNow
+import com.shahaabapps.watchdog.feature.home.QuickAction
 import com.shahaabapps.watchdog.feature.home.clock
+import com.shahaabapps.watchdog.feature.home.dropCard
 import com.shahaabapps.watchdog.feature.home.duration
 import com.shahaabapps.watchdog.feature.home.shownFocus
 import com.shahaabapps.watchdog.feature.kids.DeviceSwitch
-import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
-import com.shahaabapps.watchdog.feature.kids.deviceIcon
 import com.shahaabapps.watchdog.feature.kids.inWords
 import com.shahaabapps.watchdog.feature.usage.PageNote
 import com.shahaabapps.watchdog.messaging.AskText
@@ -114,37 +115,31 @@ internal fun ChildCover(
     onOpenAlerts: () -> Unit,
     onPicture: () -> Unit,
     modifier: Modifier = Modifier,
+    /** An action carried from the sheet can be let go on the figure. */
+    drag: ActionDrag? = null,
 ) {
     val cover = COVERS[childColorOf(state.childKey).ordinal % COVERS.size]
     Box(
         modifier
             .fillMaxWidth()
+            .heightIn(min = COVER_HEIGHT)
             .clipToBounds()
-            .drawBehind { drawRect(coverBrush(cover, size)) },
+            .drawBehind {
+                drawRect(coverBrush(cover, size))
+                // Two soft discs of light behind the child, on the side the child stands.
+                val across = DISC_SIDE.toPx()
+                val middle = Offset(if (layoutDirection == LayoutDirection.Ltr) size.width - across else across, DISC_DOWN.toPx())
+                drawCircle(Color.White.copy(alpha = DISC_ALPHA), DISC.toPx(), middle)
+                drawCircle(Color.White.copy(alpha = DISC_ALPHA_NEAR), DISC_NEAR.toPx(), middle)
+            },
     ) {
-        // Two soft discs of light behind the child.
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 60.dp, y = 46.dp)
-                .size(330.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = DISC_ALPHA)),
-        )
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 10.dp, y = 96.dp)
-                .size(230.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = DISC_ALPHA_NEAR)),
-        )
         // A character stands behind the sheet's top edge; a photo sits whole above it.
         val photo = LocalChildPhotos.current[state.childKey] != null
         Box(
             Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = if (photo) 22.dp else 2.dp, bottom = if (photo) COVER_OVERLAP + 14.dp else 0.dp)
+                .dropCard(drag, state.childKey, NO_EDGE)
                 .clip(if (photo) RoundedCornerShape(PHOTO_CORNER) else CircleShape)
                 .clickable(role = Role.Button, onClickLabel = str(R.string.p_change_the_picture), onClick = onPicture)
                 .semantics { contentDescription = str(R.string.p_x_s_picture, state.name) },
@@ -175,7 +170,7 @@ internal fun ChildCover(
             }
             Text(
                 state.name,
-                style = OkType.pageTitle.copy(fontSize = 40.sp, lineHeight = 41.sp),
+                style = OkType.pageTitle.copy(fontSize = 40.sp, lineHeight = 41.sp).tracked(NAME_TRACKING),
                 color = Color.White,
                 modifier = Modifier.padding(start = NAME_START, top = 12.dp, end = NAME_ROOM).semantics { heading() },
             )
@@ -267,6 +262,10 @@ internal class SummaryActions(
     val openAtBedtime: () -> Unit = {},
     /** Opens Quick setup for this child; null (no button) until it is known what the child has set. */
     val quickSetup: (() -> Unit)? = null,
+    /** The action being carried from its tile to the child's figure. */
+    val drag: ActionDrag = ActionDrag(),
+    /** Does the action that was let go on the child's figure. */
+    val drop: (QuickAction) -> Unit = {},
 )
 
 /**
@@ -304,7 +303,7 @@ internal fun ChildSummarySheet(
             .fillMaxWidth()
             .clip(SHEET)
             .background(AppTheme.colors.card)
-            .padding(start = 20.dp, end = 20.dp, top = 9.dp, bottom = 18.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 9.dp),
     ) {
         Box(Modifier.align(Alignment.CenterHorizontally).size(width = 42.dp, height = 5.dp).clip(CircleShape).background(GRAB))
         // The page below is this device's: its place, battery, time used and time left.
@@ -335,28 +334,7 @@ internal fun ChildSummarySheet(
             val running = grants?.shortenable?.contains(app.packageName) == true
             MoreTime(app, actions.give, actions.shorten, canShorten = running)
         }
-        val dark = AppTheme.colors.dark
-        Row(Modifier.fillMaxWidth()) {
-            val coral = Hue.CORAL
-            val green = Hue.GREEN
-            val blue = Hue.BLUE
-            val violet = Hue.VIOLET
-            val yellow = Hue.YELLOW
-            val part = Modifier.weight(1f)
-            OkActionTile(str(R.string.p_ring), OkIcons.Bell, coral.fill(dark), coral.ink(dark), actions.ring, part.tourTarget("home.ring"))
-            OkActionTile(
-                if (closed) str(R.string.p_open_apps) else str(R.string.p_close_apps),
-                if (closed) OkIcons.Sun else OkIcons.Moon,
-                (if (closed) yellow else violet).fill(dark), (if (closed) yellow else violet).ink(dark), actions.closeApps, part,
-            )
-            val see = part.tourTarget("shot.capture")
-            OkActionTile(str(R.string.p_see_screen), OkIcons.Screen, green.fill(dark), green.ink(dark), actions.seeScreen, see)
-            val phone = part.tourTarget("home.phone")
-            // The tile is the device's own: a tablet that said so is called one.
-            val kind = LocalDeviceKind.current
-            val device = if (kind == DeviceKind.TABLET) str(R.string.pd2_tablet) else str(R.string.p_phone)
-            OkActionTile(device, deviceIcon(kind), blue.fill(dark), blue.ink(dark), actions.openPhone, phone)
-        }
+        ChildActionRow(closed, actions)
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             val places = placesToday?.let { str(R.string.qk_kid_x_today, it) } ?: "…"
             val tile = Modifier.weight(1f).fillMaxHeight()
@@ -445,7 +423,7 @@ private fun TimeLeft(summary: ChildSummary?, focus: FocusNow?, usedMinutes: Int?
         Column(Modifier.weight(1f)) {
             Text(label, style = OkType.body.copy(fontWeight = OkWeight.Mid), color = AppTheme.colors.secondaryLabel)
             // The number is 47; "Apps are closed" is a sentence and is set smaller.
-            val number = if (focus?.kind == FocusKind.CLOSED) BIG_WORDS else BIG_NUMBER
+            val number = if (focus?.kind == FocusKind.CLOSED) BIG_WORDS.tracked(WORDS_TRACKING) else BIG_NUMBER.tracked(NUMBER_TRACKING)
             Text(big, style = number, color = MaterialTheme.colorScheme.onSurface)
         }
         if (focus != null) {
@@ -623,6 +601,18 @@ private val SHEET = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
 private val GRAB = Color(0xFFD5DCE8)
 private val BADGE = Color(0xFFFFC53D)
 private val TILE_SECOND = Color(0xFF46526B)
+private const val NAME_TRACKING = -0.04f
+private const val NUMBER_TRACKING = -0.05f
+private const val WORDS_TRACKING = -0.04f
+
+/** The cover is at least this tall; the sheet's overlap is part of it. */
+private val COVER_HEIGHT = 270.dp
+
+/** The discs share a middle, this far in from the child's side and down from the top. */
+private val DISC_SIDE = 105.dp
+private val DISC_DOWN = 211.dp
+private val DISC = 165.dp
+private val DISC_NEAR = 115.dp
 private const val DISC_ALPHA = 0.15f
 private const val DISC_ALPHA_NEAR = 0.17f
 private const val BUTTON_ALPHA = 0.22f

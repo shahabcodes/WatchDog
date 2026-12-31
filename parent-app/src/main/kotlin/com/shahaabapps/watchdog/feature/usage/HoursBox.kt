@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -47,7 +48,6 @@ import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.ui.components.OkChip
 import com.shahaabapps.core.ui.components.OkSoftButton
-import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.AppText
@@ -96,6 +96,8 @@ internal fun HoursBox(
     blocks: Boolean,
     rest: FocusSettings?,
     onChange: (List<HourSpan>) -> Unit,
+    /** Says why a change was not taken. */
+    onSay: (String) -> Unit,
     onHelp: () -> Unit,
 ) {
     val today = remember { LocalDate.now().dayOfWeek.value }
@@ -110,7 +112,7 @@ internal fun HoursBox(
     val keep: (List<BitSet>) -> Unit = { next ->
         val packed = packWeek(next)
         if (packed == null) {
-            OkToasts.show(str(R.string.ph_leave_some_time_open))
+            onSay(str(R.string.ph_leave_some_time_open))
         } else {
             onChange(packed)
         }
@@ -135,7 +137,7 @@ internal fun HoursBox(
     }
 
     Box(endOnTouch) {
-        RuleBox(title = str(R.string.py_hours), onHelp = onHelp) {
+        FoldedPart {
             HoursModeSwitch(custom = custom, onChange = { custom = it })
             if (!custom && groups.size > 1) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -154,7 +156,7 @@ internal fun HoursBox(
                     shown = shownSpans(spans, blocks),
                     bits = current.bits,
                     onChange = onChange,
-                    onRefuse = { OkToasts.show(it) },
+                    onRefuse = onSay,
                 )
             } else {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -205,7 +207,7 @@ internal fun HoursBox(
     }
 }
 
-/** "Open 4 PM to 8 PM" over "4h open, every day". The room is kept, so the bars do not jump as the words change. */
+/** "Open 4 PM to 8 PM" over "4 h open, every day". The room is kept, so the bars do not jump as the words change. */
 @Composable
 private fun HoursHeadline(say: String, sub: String) {
     Column(verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp)) {
@@ -224,21 +226,26 @@ private fun HoursHeadline(say: String, sub: String) {
     }
 }
 
-/** Under "Custom" with days that differ: each group of days and its hours, up to three. */
+/** Under "Custom" with days that differ: each group of days and, beside it, its hours; up to three. */
 @Composable
 private fun HoursByGroup(groups: List<DayGroup>) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp),
+    ) {
         groups.take(GROUPS_SHOWN).forEach { group ->
-            Column {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     daysWords(group.days),
-                    style = OkType.small.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal),
+                    style = OkType.small.copy(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Normal),
                     color = AppTheme.colors.secondaryLabel,
+                    modifier = Modifier.alignByBaseline().widthIn(min = 84.dp, max = 150.dp),
                 )
                 Text(
                     hoursSay(group.bits),
                     style = OkType.label.copy(fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.alignByBaseline().weight(1f),
                 )
             }
         }
@@ -317,6 +324,8 @@ private fun SpanCard(
     onDay: (Int) -> Unit,
     onRemove: () -> Unit,
 ) {
+    // The time under the middle of a wheel while a finger turns it.
+    var turning by remember(open) { mutableStateOf<Int?>(null) }
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = AppTheme.colors.card,
@@ -325,8 +334,10 @@ private fun SpanCard(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(11.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                EndButton(str(R.string.p_from), clock(span.from), open == true, Modifier.weight(1f)) { onPick(true) }
-                EndButton(str(R.string.ph_to), clock(span.to), open == false, Modifier.weight(1f)) { onPick(false) }
+                val from = turning?.takeIf { open == true } ?: span.from
+                val to = turning?.takeIf { open == false } ?: span.to
+                EndButton(str(R.string.p_from), clock(from), open == true, Modifier.weight(1f)) { onPick(true) }
+                EndButton(str(R.string.ph_to), clock(to), open == false, Modifier.weight(1f)) { onPick(false) }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -342,7 +353,18 @@ private fun SpanCard(
                 // A stored end of midnight is minute 1440; the wheels show it as 12:00 AM.
                 val minute = (if (open) span.from else span.to) % MINUTES_PER_DAY
                 // Fresh wheels for each end, standing at its time from the start.
-                key(open) { TimeWheel(minute, str(if (open) R.string.p_from else R.string.ph_to), onMinute) }
+                key(open) {
+                    TimeWheel(
+                        minute = minute,
+                        name = str(if (open) R.string.p_from else R.string.ph_to),
+                        // Kept only once, where the wheel lands; on the way the card just shows the time.
+                        onChange = {
+                            turning = null
+                            onMinute(it)
+                        },
+                        onTurn = { turning = it },
+                    )
+                }
                 QuickMinutes(onMinute = { onMinute(minute / MINUTES_PER_HOUR * MINUTES_PER_HOUR + it) }, onType = onType)
             }
             DayToggles(span.days, onDay)
@@ -396,9 +418,9 @@ private fun DayToggles(days: Set<Int>, onToggle: (Int) -> Unit) {
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 50.dp)
                     .clip(RoundedCornerShape(13.dp))
-                    .background(if (on) AppTheme.colors.accentFill else AppTheme.colors.soft)
+                    .background(if (on) AppTheme.colors.accentFill else Color.Transparent)
                     .toggleable(value = on, role = Role.Checkbox) { onToggle(day) }
                     .semantics { contentDescription = of.getDisplayName(TextStyle.FULL, AppText.locale()) },
             ) {

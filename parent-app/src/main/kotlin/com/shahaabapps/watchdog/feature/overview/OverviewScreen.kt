@@ -22,6 +22,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -53,15 +54,23 @@ import com.shahaabapps.watchdog.feature.character.CharacterSheet
 import com.shahaabapps.watchdog.feature.character.ChildCharacterViewModel
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksViewModel
 import com.shahaabapps.watchdog.feature.focus.FocusViewModel
+import com.shahaabapps.watchdog.feature.guide.NavyStatusBar
+import com.shahaabapps.watchdog.feature.home.ActionDrag
 import com.shahaabapps.watchdog.feature.home.CloseAppsSheet
+import com.shahaabapps.watchdog.feature.home.CloseFor
 import com.shahaabapps.watchdog.feature.home.DeviceLive
+import com.shahaabapps.watchdog.feature.home.HeldAction
 import com.shahaabapps.watchdog.feature.home.HomeKid
 import com.shahaabapps.watchdog.feature.home.HomeLive
 import com.shahaabapps.watchdog.feature.home.HomePhone
+import com.shahaabapps.watchdog.feature.home.HomeSheet
+import com.shahaabapps.watchdog.feature.home.LocalHeldOverSheet
+import com.shahaabapps.watchdog.feature.home.QuickAction
 import com.shahaabapps.watchdog.feature.home.RingFollow
 import com.shahaabapps.watchdog.feature.home.RingSheet
 import com.shahaabapps.watchdog.feature.home.Whereabouts
 import com.shahaabapps.watchdog.feature.home.clock
+import com.shahaabapps.watchdog.feature.home.closeUntil
 import com.shahaabapps.watchdog.feature.home.closedText
 import com.shahaabapps.watchdog.feature.home.isHomePlace
 import com.shahaabapps.watchdog.feature.home.placeLine
@@ -81,6 +90,7 @@ import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.ui.shell.LocalShellNav
 import kotlinx.coroutines.launch
+import java.time.ZonedDateTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,6 +123,8 @@ fun OverviewScreen(
     onOpenChildLocks: (() -> Unit)? = null,
     /** Opens the page of every screenshot; null leaves "See all" out. */
     onOpenShots: (() -> Unit)? = null,
+    /** Opens this child's own page in Family, where their picture and name are; null opens the picture sheet here. */
+    onOpenFamilyPage: (() -> Unit)? = null,
     viewModel: OverviewViewModel = hiltViewModel(),
 ) {
     val keyVerified by viewModel.keyVerified.collectAsStateWithLifecycle()
@@ -154,15 +166,47 @@ fun OverviewScreen(
     val focus by focusVm.settings.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     var showRingSheet by remember { mutableStateOf(false) }
+    // Ring was dropped on the child's figure: the sheet opens already ringing.
+    var ringNow by remember { mutableStateOf(false) }
     var showFocusSheet by remember { mutableStateOf(false) }
     var showChildSheet by remember { mutableStateOf(false) }
     var showCharacterSheet by remember { mutableStateOf(false) }
+    val nameAndPicture: () -> Unit = onOpenFamilyPage ?: { showCharacterSheet = true }
     val summaryVm: ChildSummaryViewModel = hiltViewModel()
     val summary by summaryVm.summary.collectAsStateWithLifecycle()
     val grants by summaryVm.grants.collectAsStateWithLifecycle()
     var showCloseSheet by remember { mutableStateOf(false) }
     fun say(text: String) = OkToasts.show(text)
     val screenshotVm: ScreenshotViewModel = hiltViewModel()
+    // Closes this child's apps on every device of theirs (0 opens them), said with Undo, which puts back what each had before.
+    val setClosed: (Long, CloseFor?) -> Unit = { until, howLong ->
+        val key = kidKeyOf(selectedId)
+        val closed = howLong?.let { closedText(setOf(key), listOf(HomeKid(key, childName, selectedId, emptyList())), it) }
+        summaryVm.closeApps(phonesOf(selectedId), until) { ok ->
+            when {
+                !ok -> str(R.string.p_that_didnt_go_through_try_again)
+                closed != null -> closed
+                else -> str(R.string.p_x_s_apps_are_open_again, childName)
+            }
+        }
+    }
+    // An action picked up from its tile and let go on the child's figure is done at once, as on Home.
+    val drag = remember { ActionDrag() }
+    val drop: (QuickAction) -> Unit = { action ->
+        when (action.sheet) {
+            HomeSheet.RING -> {
+                ringNow = true
+                showRingSheet = true
+            }
+            HomeSheet.SCREEN -> screenshotVm.request()
+            HomeSheet.CLOSE -> when (closeDrop(summary, grants, action.opens)) {
+                CloseDrop.ASK -> showCloseSheet = true
+                CloseDrop.OPEN -> setClosed(0L, null)
+                CloseDrop.CLOSE -> setClosed(closeUntil(CloseFor.HOUR, ZonedDateTime.now()), CloseFor.HOUR)
+            }
+            HomeSheet.GIVE, HomeSheet.NONE -> Unit
+        }
+    }
     val characterVm: ChildCharacterViewModel = hiltViewModel()
     val scope = rememberCoroutineScope()
     val shellNav = LocalShellNav.current
@@ -232,7 +276,8 @@ fun OverviewScreen(
                         // With one brother or sister the pill goes straight to them.
                         onSwitch = { others.singleOrNull()?.let { onSelectChild(it.first) } ?: run { showChildSheet = true } },
                         onOpenAlerts = onOpenAlerts,
-                        onPicture = { showCharacterSheet = true },
+                        onPicture = nameAndPicture,
+                        drag = drag,
                     )
                     ChildSummarySheet(
                         childName = childName,
@@ -255,7 +300,10 @@ fun OverviewScreen(
                         actions = SummaryActions(
                             openApp = onOpenApp,
                             openApps = { onOpenApp("") },
-                            ring = { showRingSheet = true },
+                            ring = {
+                                ringNow = false
+                                showRingSheet = true
+                            },
                             give = { app, minutes ->
                                 summaryVm.give(app, minutes) { ok ->
                                     if (ok) {
@@ -269,10 +317,8 @@ fun OverviewScreen(
                                 }
                             },
                             closeApps = { showCloseSheet = true },
-                            seeScreen = {
-                                screenshotVm.request()
-                                scope.launch { listState.scrollToKey("screen") }
-                            },
+                            // The page stays where it is; the picture opens over it when the device has sent it.
+                            seeScreen = { screenshotVm.request() },
                             openPhone = onOpenPhone,
                             // The Map's replay of this child's day, as the design's "Places, 4 today" tile opens it.
                             openPlaces = onReplayDay,
@@ -303,6 +349,8 @@ fun OverviewScreen(
                             },
                             // "Set up in one minute", for a child with no limits: the same Quick setup as under "More".
                             quickSetup = quick?.takeIf { it.childId == selectedId }?.let { { showQuickSetup = true } },
+                            drag = drag,
+                            drop = drop,
                         ),
                         // Rises over the foot of the cover without leaving a gap below itself.
                         modifier = Modifier.layout { measurable, constraints ->
@@ -338,19 +386,18 @@ fun OverviewScreen(
                     VerifyConnectionBanner(
                         childName = state.childName,
                         onVerify = onVerifyConnection,
-                        modifier = Modifier.padding(horizontal = SHEET_SIDE).padding(bottom = SECTION_GAP).tourTarget("home.verify"),
+                        modifier = Modifier.padding(horizontal = SHEET_SIDE).tourTarget("home.verify"),
                     )
                 }
             }
             if (gaps.isNotEmpty()) {
                 item(key = "protectionIncomplete") {
-                    Box(Modifier.padding(horizontal = SHEET_SIDE).padding(bottom = SECTION_GAP).tourTarget("home.protectionIncomplete")) {
-                        ProtectionIncompleteCard(
-                            childName = state.childName,
-                            gaps = gaps,
-                            onRequest = { viewModel.requestPermission(it) },
-                        )
-                    }
+                    GapRows(
+                        childName = state.childName,
+                        gaps = gaps,
+                        onRequest = { viewModel.requestPermission(it) },
+                        modifier = Modifier.padding(horizontal = SHEET_SIDE).tourTarget("home.protectionIncomplete"),
+                    )
                 }
             }
             // New apps to review.
@@ -371,8 +418,8 @@ fun OverviewScreen(
             // Last 7 days: today against yesterday in a sentence, then the week's bars.
             if (!state.loading) {
                 item(key = "week") {
-                    Column(Modifier.padding(horizontal = SHEET_SIDE).tourTarget("home.week")) {
-                        SheetLabel(str(R.string.py_last_7_days))
+                    Column(Modifier.padding(horizontal = SHEET_SIDE).padding(bottom = SECTION_GAP).tourTarget("home.week")) {
+                        SheetLabel(str(R.string.py_last_7_days), gap = 2.dp)
                         val yesterday = if (weekly.size >= 2) weekly[weekly.lastIndex - 1].minutes else null
                         SheetSentence(weekSentence(state.screenTimeMinutes, yesterday), Modifier.padding(bottom = Spacing.sm))
                         if (weekly.any { it.minutes > 0 }) WeeklyTrendChart(weekly)
@@ -386,7 +433,7 @@ fun OverviewScreen(
                     Column {
                         TodayPlaces(kidKeyOf(selectedId), onReplayDay)
                         // Where the child is, in numbers; a tap opens the Map on them.
-                        here?.let { PlaceCoordinates(it.latitude, it.longitude, onOpenMap, Modifier.padding(horizontal = SHEET_SIDE)) }
+                        here?.let { PlaceCoordinates(it.latitude, it.longitude, onOpenMap, COORDINATES) }
                     }
                 }
             }
@@ -405,7 +452,7 @@ fun OverviewScreen(
                             viewModel.refresh()
                             say(str(R.string.px_asking_where_x_is, childName))
                         },
-                        nameAndPicture = { showCharacterSheet = true },
+                        nameAndPicture = nameAndPicture,
                         quickSetup = quick?.let { { showQuickSetup = true } },
                     ),
                 )
@@ -423,7 +470,11 @@ fun OverviewScreen(
                     .windowInsetsTopHeight(WindowInsets.statusBars)
                     .background(AppTheme.colors.card),
             )
+        } else {
+            // White clock and icons while the child's colour is behind them.
+            NavyStatusBar()
         }
+        HeldAction(drag, listOf(HomeKid(kidKeyOf(selectedId), childName, selectedId, emptyList())))
     }
 
     if (showCharacterSheet) {
@@ -456,54 +507,50 @@ fun OverviewScreen(
         }
     }
 
-    if (showCloseSheet) {
-        val key = kidKeyOf(selectedId)
-        CloseAppsSheet(
-            kids = listOf(HomeKid(key, childName, selectedId, phonesOf(selectedId).map { HomePhone(it, "") })),
-            // Bedtime is this device's: "one more hour" goes to it alone, and only once it is known not to be given yet.
-            live = mapOf(
-                key to HomeLive(
-                    focus = summary?.focus,
-                    devices = listOf(DeviceLive(selectedId, "", focus = summary?.focus)),
-                    stayUp = grants?.let { if (it.stayUp) setOf(selectedId) else emptySet() },
-                ),
-            ),
-            onOpenAtBedtime = {
-                showCloseSheet = false
-                summaryVm.openAtBedtime { ok ->
-                    val done = str(R.string.ph2_x_s_apps_are_open_for_one_more_hour, childName)
-                    say(if (ok) done else str(R.string.p_that_didnt_go_through_try_again))
-                }
-            },
-            onDismiss = { showCloseSheet = false },
-            onClose = { keys, until, howLong ->
-                showCloseSheet = false
-                // Said with the family as the sheet knew it: this one child.
-                val closed = howLong?.let { closedText(keys, listOf(HomeKid(key, childName, selectedId, emptyList())), it) }
-                // Said with Undo, which puts back what each device had before.
-                summaryVm.closeApps(phonesOf(selectedId), until) { ok ->
-                    when {
-                        !ok -> str(R.string.p_that_didnt_go_through_try_again)
-                        closed != null -> closed
-                        else -> str(R.string.p_x_s_apps_are_open_again, childName)
-                    }
-                }
-            },
-        )
-    }
-
     SeeScreenWatch(screenshotVm)
-    if (showRingSheet) {
-        // The same sheet as Home's Ring, for this one child and the device shown.
-        RingSheet(
-            kids = listOf(HomeKid(kidKeyOf(selectedId), childName, selectedId, listOf(HomePhone(selectedId, "", LocalDeviceKind.current)))),
-            onDismiss = { showRingSheet = false },
-            // The sheet stays open and says that it rings, with "Stop ringing"; "Done" closes it.
-            onRing = { _, message, _ -> viewModel.ringDevice(message) },
-            follow = remember(viewModel) {
-                RingFollow(answered = { _, _ -> viewModel.ringAnswered() }, stop = { _, _, onDone -> viewModel.stopRing(onDone) })
-            },
-        )
+    // A tapped action springs back to its tile over the sheet it opened.
+    CompositionLocalProvider(LocalHeldOverSheet provides drag) {
+        if (showCloseSheet) {
+            val key = kidKeyOf(selectedId)
+            CloseAppsSheet(
+                kids = listOf(HomeKid(key, childName, selectedId, phonesOf(selectedId).map { HomePhone(it, "") })),
+                // Bedtime is this device's: "one more hour" goes to it alone, and only once it is known not to be given yet.
+                live = mapOf(
+                    key to HomeLive(
+                        focus = summary?.focus,
+                        devices = listOf(DeviceLive(selectedId, "", focus = summary?.focus)),
+                        stayUp = grants?.let { if (it.stayUp) setOf(selectedId) else emptySet() },
+                    ),
+                ),
+                onOpenAtBedtime = {
+                    showCloseSheet = false
+                    summaryVm.openAtBedtime { ok ->
+                        val done = str(R.string.ph2_x_s_apps_are_open_for_one_more_hour, childName)
+                        say(if (ok) done else str(R.string.p_that_didnt_go_through_try_again))
+                    }
+                },
+                onDismiss = { showCloseSheet = false },
+                onClose = { _, until, howLong ->
+                    showCloseSheet = false
+                    setClosed(until, howLong)
+                },
+            )
+        }
+        if (showRingSheet) {
+            // The same sheet as Home's Ring, for this one child and the device shown.
+            RingSheet(
+                kids = listOf(
+                    HomeKid(kidKeyOf(selectedId), childName, selectedId, listOf(HomePhone(selectedId, "", LocalDeviceKind.current))),
+                ),
+                onDismiss = { showRingSheet = false },
+                // The sheet stays open and says that it rings, with "Stop ringing"; "Done" closes it.
+                onRing = { _, message, _ -> viewModel.ringDevice(message) },
+                startRinging = ringNow,
+                follow = remember(viewModel) {
+                    RingFollow(answered = { _, _ -> viewModel.ringAnswered() }, stop = { _, _, onDone -> viewModel.stopRing(onDone) })
+                },
+            )
+        }
     }
 
     val quickState = quick
@@ -572,7 +619,10 @@ private const val PAGE_MS = 160
 private const val SETTLE_MS = 320
 private const val MOST_PAGES = 12
 
-/** The room under a card of "Needs a look". */
+/** The coordinates stand well under the day's strip. */
+private val COORDINATES = Modifier.padding(horizontal = SHEET_SIDE).padding(top = 16.dp)
+
+/** The room under the week's bars, and under a card of "Needs a look". */
 private val SECTION_GAP = 12.dp
 
 /** Past this many pixels the cover's colour has left the status bar. */

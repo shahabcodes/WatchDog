@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.AppIcon
-import com.shahaabapps.core.ui.components.Avatar
+import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.CupertinoSegmentedControl
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.OkButton
@@ -66,7 +66,9 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
+import com.shahaabapps.core.ui.theme.tracked
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.overview.Hue
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 import com.shahaabapps.watchdog.util.MINUTE_MS
@@ -163,7 +165,7 @@ private fun How.label(): String = when (this) {
 
 /** What the blue button says it will do. */
 private fun yesLabel(how: How, minutes: Int, until: Int, watched: Boolean): String = when (how) {
-    How.MINUTES -> str(R.string.pv_give_x, AskText.duration(minutes))
+    How.MINUTES -> str(R.string.pv_give_x, giveLength(minutes))
     How.UNTIL ->
         if (until >= MIDNIGHT) str(R.string.qk_give_until_midnight) else str(R.string.qk_give_until_x, shortClockLabel(until))
     How.ALWAYS -> str(if (watched) R.string.p_allow_with_screenshots else R.string.p_always_allow)
@@ -175,14 +177,14 @@ private fun AskHeader(ask: AskShown) {
     val who = ask.name.ifBlank { str(R.string.p_your_child) }
     val request = ask.request
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Avatar(who, null, size = 58.dp, childId = ask.childKey)
+        ChildFace(who, ask.childKey, size = 60.dp)
         Text(
             nameInBold(askLine(who, request.kind, request.appLabel, request.minutes), who),
             style = OkType.body.copy(fontSize = 17.sp, lineHeight = 22.sp),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
-        if (AskText.isAboutApp(request.kind, request.appLabel)) AppIcon(ask.icon, request.appLabel, size = 44.dp)
+        if (AskText.isAboutApp(request.kind, request.appLabel)) AppIcon(ask.icon, request.appLabel, size = 46.dp)
     }
 }
 
@@ -203,8 +205,8 @@ private fun MinutesPart(minutes: Int, onMinutes: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                AskText.duration(minutes),
-                style = OkType.bigNumber.copy(fontSize = 30.sp, lineHeight = 35.sp),
+                giveLength(minutes),
+                style = OkType.bigNumber.copy(fontSize = 30.sp, lineHeight = 35.sp).tracked(NUMBER_TRACKING),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -251,7 +253,7 @@ private fun MinutesBar(minutes: Int, onMinutes: (Int) -> Unit) {
         set(to)
     }
     val said = str(R.string.qk_minutes_to_give)
-    val length = AskText.duration(minutes)
+    val length = giveLength(minutes)
     Box(
         Modifier
             .fillMaxWidth()
@@ -322,15 +324,19 @@ private fun DrawScope.drawBarFill(part: Float, rtl: Boolean, colours: List<Color
 /** "With screenshots": an eye, what it means, and the switch. */
 @Composable
 private fun ScreenshotsRow(on: Boolean, onChange: (Boolean) -> Unit) {
-    val ink = if (on) WATCH_ON else AppTheme.colors.secondaryLabel
+    val ink = if (on) Hue.GREEN.ink(AppTheme.colors.dark) else AppTheme.colors.secondaryLabel
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(ink.copy(alpha = WATCH_TILE)),
+            modifier = Modifier
+                .padding(start = 7.dp)
+                .size(44.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(Hue.GREEN.fill(AppTheme.colors.dark)),
         ) {
             Icon(OkIcons.Eye, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
         }
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+        Column(Modifier.weight(1f).padding(start = 21.dp, end = 14.dp)) {
             Text(
                 str(R.string.p_with_screenshots),
                 style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp),
@@ -338,7 +344,7 @@ private fun ScreenshotsRow(on: Boolean, onChange: (Boolean) -> Unit) {
             )
             Text(
                 str(R.string.qk_one_every_minute_while_its_open),
-                style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+                style = OkType.small.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
                 color = AppTheme.colors.secondaryLabel,
                 modifier = Modifier.padding(top = 2.dp),
             )
@@ -380,6 +386,7 @@ private fun minutesUntil(minuteOfDay: Int): Int {
 }
 
 private const val HALF_HOUR = 30
+private const val NUMBER_TRACKING = -0.04f
 private const val MIDNIGHT = 24 * MINUTES_PER_HOUR
 
 /** The yes is this much wider than Not now (prototype: 1fr 1.55fr). */
@@ -400,7 +407,3 @@ private val BAR_MARK = Color(0x1A14213D)
 private val BAR_MARK_DARK = Color(0x1AFFFFFF)
 private val BAR_FILL = listOf(Color(0xFF8FC0FF), Color(0xFF4F95FF))
 private val BAR_FILL_DARK = listOf(Color(0xFF2B57AE), Color(0xFF3F7DF4))
-
-/** The eye and its tile when screenshots are on. */
-private val WATCH_ON = Color(0xFF19A373)
-private const val WATCH_TILE = 0.14f

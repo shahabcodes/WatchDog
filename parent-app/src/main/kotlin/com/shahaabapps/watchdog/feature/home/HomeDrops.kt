@@ -21,7 +21,7 @@ internal fun dropAction(
     kids: List<HomeKid>,
     live: Map<String, HomeLive>,
     viewModel: HomeViewModel,
-    openChild: (phoneId: String) -> Unit,
+    see: SeeScreenAsk,
 ): HomeSheet {
     val kid = kids.firstOrNull { it.key == key } ?: return HomeSheet.NONE
     return when (action.sheet) {
@@ -30,9 +30,8 @@ internal fun dropAction(
         // The sheet rings as it opens, and stays to say so and to stop it.
         HomeSheet.RING -> HomeSheet.RING
         HomeSheet.SCREEN -> {
-            viewModel.seeScreen(kid.key, kid.phoneId)
-            // The picture arrives on that device's own page.
-            openChild(kid.phoneId)
+            // Home stays; the picture opens over it when the device has sent it.
+            see.ask(kid.phoneId)
             HomeSheet.NONE
         }
         HomeSheet.NONE -> HomeSheet.NONE

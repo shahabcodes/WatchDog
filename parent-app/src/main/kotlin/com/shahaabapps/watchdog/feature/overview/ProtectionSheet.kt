@@ -48,6 +48,8 @@ import com.shahaabapps.core.ui.components.ConfirmDialog
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoTextField
 import com.shahaabapps.core.ui.components.LoadingView
+import com.shahaabapps.core.ui.components.OkSheet
+import com.shahaabapps.core.ui.components.sheetRise
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -57,7 +59,9 @@ import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.TourLayer
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.focus.GreyNote
 import com.shahaabapps.watchdog.feature.focus.HueBlue
+import com.shahaabapps.watchdog.feature.focus.HueCoral
 import com.shahaabapps.watchdog.feature.focus.OpenRow
 import com.shahaabapps.watchdog.feature.focus.RuleDivider
 import com.shahaabapps.watchdog.feature.focus.RulesSubPage
@@ -106,6 +110,10 @@ internal fun ProtectionEditorSheet(
     /** Said under the sheet's name when it is for every child at once ("For both children. One PIN for each phone."). */
     whose: String? = null,
 ) {
+    if (part == ProtectionPart.NewApps || part == ProtectionPart.Popups) {
+        ChoiceSheet(part, initial, initialAlerts, onClose, onSave)
+        return
+    }
     // Unsaved changes: dragging down, tapping outside or Back asks before
     // closing (dragging past the top used to drop a typed PIN silently).
     var protectionDirty by remember { mutableStateOf(false) }
@@ -132,7 +140,7 @@ internal fun ProtectionEditorSheet(
         scrimColor = SHEET_SCRIM,
         dragHandle = { SheetHandle() },
         // Fully expanded, the drag handle sat on the status-bar clock.
-        modifier = Modifier.statusBarsPadding(),
+        modifier = Modifier.statusBarsPadding().sheetRise(),
     ) {
         BackHandler(enabled = protectionDirty) { askDiscard = true }
         TourLayer()
@@ -166,6 +174,26 @@ internal fun ProtectionEditorSheet(
     }
 }
 
+/** The sheet of one choice, new apps or pop-ups. A tap is sent as it is made, so there is nothing to ask about on the way out. */
+@Composable
+private fun ChoiceSheet(
+    part: ProtectionPart,
+    initial: ProtectionSettings?,
+    initialAlerts: AlertSettings?,
+    onClose: () -> Unit,
+    onSave: ProtectionSave,
+) {
+    val title = if (part == ProtectionPart.NewApps) R.string.px_when_a_new_app_is_installed else R.string.px_pop_ups_and_split_screen
+    OkSheet(title = str(title), onDismiss = onClose) {
+        // Not read yet: no choice is drawn, so none looks chosen before its time.
+        if (initial == null || initialAlerts == null) {
+            LoadingView(label = str(R.string.p_loading_the_settings))
+        } else {
+            ProtectionEditor(part = part, initial = initial, initialAlerts = initialAlerts, onSave = onSave)
+        }
+    }
+}
+
 /**
  * "Tell me when" as a page with a back arrow: the six alerts of the Protection
  * editor. Each switch is sent as it is turned, by the same save as the sheet's,
@@ -194,6 +222,8 @@ internal fun ProtectionAlertsPage(
         )
         if (note != null) Text(note, style = OkType.small, color = AppTheme.colors.secondaryLabel)
         ProtectionEditor(part = ProtectionPart.Alerts, initialAlerts = initialAlerts, initial = initial, onSave = onSave)
+        // A parent added or removed is told to every parent whatever is chosen here.
+        GreyNote(OkIcons.Users, HueCoral, str(R.string.qr_changes_to_the_family_always_reach))
     }
 }
 
@@ -340,7 +370,8 @@ private fun ColumnScope.ProtectionEditor(
     // Nothing more to send: every tap of this part was saved as it was made.
     if (atOnce) return
     // The PIN itself is missing or too short; two PINs that differ are named under the second field.
-    if (!canSave && !pinValid) {
+    // The PIN sheet says what is needed at its top, and under the field while it is typed.
+    if (!canSave && !pinValid && part != ProtectionPart.Pin) {
         Text(
             str(R.string.p_set_a_removal_pin_of_x_to_x_digits, PIN_MIN_LEN, PIN_MAX_LEN),
             color = AppTheme.colors.destructive,
@@ -362,15 +393,13 @@ private fun ColumnScope.ProtectionEditor(
     )
 }
 
-/** The name at the top of a sheet, and for the PIN sheet what to know about the PIN. A page has its name in its header. */
+/** The name at the top of a sheet, and for the PIN sheet what to know about the PIN. The other parts' sheets and page have theirs. */
 @Composable
 private fun PartHeading(part: ProtectionPart?, whose: String? = null) {
     val title = when (part) {
         null -> str(R.string.p_protection)
         ProtectionPart.Pin -> str(R.string.px_set_a_grown_up_pin)
-        ProtectionPart.NewApps -> str(R.string.px_when_a_new_app_is_installed)
-        ProtectionPart.Popups -> str(R.string.px_pop_ups_and_split_screen)
-        ProtectionPart.Alerts -> return
+        ProtectionPart.NewApps, ProtectionPart.Popups, ProtectionPart.Alerts -> return
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(

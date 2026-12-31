@@ -1,8 +1,11 @@
 package com.shahaabapps.watchdog.feature.geofence
 
 import com.shahaabapps.core.model.GeoMath
+import com.shahaabapps.core.model.Geofence
+import com.shahaabapps.core.model.GeofenceShape
 import com.shahaabapps.core.model.TrailPoint
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
+import com.shahaabapps.watchdog.util.MIN_POLYGON_POINTS
 import kotlin.math.abs
 
 private val DEFAULT_CENTER = 25.2854 to 51.5310 // Doha fallback (lat, lng)
@@ -27,6 +30,24 @@ internal fun dayFitPoints(
     stops.forEach { add(it.stop.latitude to it.stop.longitude) }
     child?.let { add(it) }
 }
+
+/**
+ * The saved places (by id) that someone at one of [spots] stands in, the nearest one for each:
+ * there their pin says it, not the place's label.
+ */
+internal fun placesHolding(places: List<Geofence>, spots: List<Pair<Double, Double>>): Set<String> =
+    spots.mapNotNull { (lat, lng) ->
+        places.filter { it.holds(lat, lng) }
+            .minByOrNull { GeoMath.distanceMeters(lat, lng, it.latitude, it.longitude) }
+            ?.id
+    }.toSet()
+
+private fun Geofence.holds(lat: Double, lng: Double): Boolean =
+    if (shape == GeofenceShape.POLYGON && points.size >= MIN_POLYGON_POINTS) {
+        GeoMath.containsPoint(points, lat, lng)
+    } else {
+        GeoMath.distanceMeters(lat, lng, latitude, longitude) <= radiusMeters
+    }
 
 /** How old a fix taken at [timestampMillis] is, or null when unknown. */
 internal fun fixAgeMs(timestampMillis: Long?, nowMillis: Long): Long? =

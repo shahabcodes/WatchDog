@@ -1,17 +1,6 @@
 package com.shahaabapps.watchdog.feature.guide
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.BatteryStd
-import androidx.compose.material.icons.filled.FamilyRestroom
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Screenshot
-import androidx.compose.material.icons.filled.Timeline
-import androidx.compose.material.icons.filled.TouchApp
+import com.shahaabapps.core.ui.icons.OkIcons
 
 private fun step(title: String, body: String) = GuideStep(title, body)
 
@@ -20,7 +9,7 @@ internal val startChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "welcome",
         title = "Welcome to Okiddo",
-        icon = Icons.Filled.FamilyRestroom,
+        icon = OkIcons.Star,
         tagline = "Time, apps and places, in one calm place.",
         whereToFind = "Menu → Home · Apps · Rules · Inbox · Map · Family",
         steps = listOf(
@@ -45,7 +34,7 @@ internal val startChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "account",
         title = "Your parent account",
-        icon = Icons.Filled.AccountCircle,
+        icon = OkIcons.User,
         tagline = "Create it once, keep it safe.",
         whereToFind = "Signed out → Welcome → Create an account / I already have an account",
         steps = listOf(
@@ -74,7 +63,7 @@ internal val startChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "add_child",
         title = "Add your child",
-        icon = Icons.Filled.QrCodeScanner,
+        icon = OkIcons.Code,
         tagline = "Scan Okiddo Kids' code, then approve on their phone.",
         whereToFind = "Menu → Family → Add a child",
         steps = listOf(
@@ -103,7 +92,7 @@ internal val startChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "child_phone",
         title = "Set up your child's phone",
-        icon = Icons.Filled.PhoneAndroid,
+        icon = OkIcons.Phone,
         tagline = "Give Okiddo Kids what it needs to work.",
         whereToFind = "Child's phone → Okiddo Kids → Me → Setup",
         steps = listOf(
@@ -129,7 +118,7 @@ internal val startChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "home",
         title = "Home and each child",
-        icon = Icons.Filled.GridView,
+        icon = OkIcons.Home,
         tagline = "The family at a glance, and a page for each child.",
         whereToFind = "Menu → Home, then tap a child",
         steps = listOf(
@@ -147,7 +136,7 @@ internal val startChapters: List<GuideChapter> = listOf(
             step("Finish securing this connection", "If you see this banner, tap \"Verify\". On your " +
                 "child's phone, open Okiddo Kids → Me → Settings → \"Secure code\", then scan that code. " +
                 "The banner goes away once the connection is verified."),
-            step("Protection incomplete", "This red card appears when something is wrong on your child's " +
+            step("Needs a look", "This card appears when something is wrong on your child's " +
                 "phone, such as app blocking switched off or a fake-location app in use. Missing " +
                 "permissions (app blocking, screen-time tracking, uninstall protection) are fixed in " +
                 "Okiddo Kids → Me → Setup on their phone. For the others, use the phone's own Settings: " +
@@ -160,7 +149,7 @@ internal val startChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "quick_actions",
         title = "Quick actions",
-        icon = Icons.Filled.TouchApp,
+        icon = OkIcons.Ring,
         tagline = "Ring, Places, Refresh and Bedtime.",
         whereToFind = "Home, or a child's page → Ring",
         steps = listOf(
@@ -182,7 +171,7 @@ internal val startChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "phone_health",
         title = "Phone health and permissions",
-        icon = Icons.Filled.BatteryStd,
+        icon = OkIcons.Battery,
         tagline = "See why location is fresh or stale.",
         whereToFind = "A child's page → Phone",
         steps = listOf(
@@ -209,7 +198,7 @@ internal val startChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "screen_capture",
         title = "See their screen",
-        icon = Icons.Filled.Screenshot,
+        icon = OkIcons.Camera,
         tagline = "A snapshot of what's on screen right now.",
         whereToFind = "Home, or a child's page → See screen",
         steps = listOf(
@@ -231,7 +220,7 @@ internal val startChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "map_places",
         title = "Map and places",
-        icon = Icons.Filled.Map,
+        icon = OkIcons.Map,
         tagline = "Live location, saved places and arrival alerts.",
         whereToFind = "Menu → Map",
         steps = listOf(
@@ -259,7 +248,7 @@ internal val startChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "today_history",
         title = "Replay the day",
-        icon = Icons.Filled.Timeline,
+        icon = OkIcons.Clock,
         tagline = "Where they went, and how long they stayed.",
         whereToFind = "Map → Today",
         steps = listOf(
@@ -281,7 +270,7 @@ internal val startChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "activity",
         title = "Apps and screen time",
-        icon = Icons.Filled.BarChart,
+        icon = OkIcons.Chart,
         tagline = "How long they used each app today.",
         whereToFind = "Menu → Apps",
         steps = listOf(

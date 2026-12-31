@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -133,7 +132,6 @@ private fun Modifier.childCard(card: ChildCardText, small: Boolean, onOpen: (Str
     val shape = if (small) Shapes.childCardSmall else Shapes.childCard
     val color = childColorOf(card.key)
     val dark = AppTheme.colors.dark
-    val from = color.from(dark)
     val times = if (card.deviceTimes.isEmpty()) {
         card.third
     } else {
@@ -146,7 +144,7 @@ private fun Modifier.childCard(card: ChildCardText, small: Boolean, onOpen: (Str
         .dropCard(drag, card.key, shape)
         .pressBounce(interaction)
         .clip(shape)
-        .background(Brush.verticalGradient(listOf(from, lerp(from, color.to(dark), GRADIENT_END))))
+        .background(Brush.verticalGradient(color.cardFill(dark)))
         .clickable(interactionSource = interaction, indication = null, role = Role.Button) { onOpen(card.key) }
         .clearAndSetSemantics { contentDescription = spoken.joinToString(", ") }
 }
@@ -283,7 +281,7 @@ private fun Second(card: ChildCardText, style: TextStyle, align: TextAlign, modi
     Text(
         card.second,
         style = style,
-        color = if (AppTheme.colors.dark) Color.White.copy(alpha = SECOND_ALPHA) else CARD_SECOND,
+        color = if (AppTheme.colors.dark) CARD_SECOND_DARK else CARD_SECOND,
         textAlign = align,
         maxLines = lines,
         overflow = TextOverflow.Ellipsis,
@@ -295,7 +293,7 @@ private fun Second(card: ChildCardText, style: TextStyle, align: TextAlign, modi
 private fun Third(card: ChildCardText, style: TextStyle, align: TextAlign, modifier: Modifier = Modifier) {
     if (card.third.isBlank()) return
     val tight = if (style.letterSpacing.isUnspecified) style.copy(letterSpacing = (-0.02).em) else style
-    val ink = childColorOf(card.key).ink(AppTheme.colors.dark)
+    val ink = childColorOf(card.key).cardInk(AppTheme.colors.dark)
     if (card.least !in card.deviceKinds.indices) {
         Text(card.third, style = tight, color = ink, textAlign = align, maxLines = 1, modifier = modifier)
         return
@@ -314,7 +312,7 @@ private fun Third(card: ChildCardText, style: TextStyle, align: TextAlign, modif
 @Composable
 private fun Times(card: ChildCardText, style: TextStyle, align: TextAlign, look: TimesLook) {
     if (card.deviceTimes.isEmpty()) return Third(card, style, align, Modifier.padding(top = 1.dp))
-    val ink = childColorOf(card.key).ink(AppTheme.colors.dark)
+    val ink = childColorOf(card.key).cardInk(AppTheme.colors.dark)
     val small = style.copy(fontSize = look.text.sp, lineHeight = (look.text * DEVICE_TIME_LINE).sp, letterSpacing = (-0.03).em)
     Row(
         horizontalArrangement = Arrangement.spacedBy(
@@ -379,11 +377,10 @@ private val TEXT_OVER_FIGURE = 34.dp
 private val LEAST_MARK = 16.dp
 private val CARD_INK = Color(0xFF14213D)
 private val CARD_SECOND = Color(0xFF33415F)
+private val CARD_SECOND_DARK = Color(0xFFD6E1F6)
 private val ASK_BADGE = Color(0xFFFFC23D)
 private val ASK_INK = Color(0xFF14213D)
 private const val DEVICE_TIME_LINE = 1.25f
-private const val GRADIENT_END = 0.72f
-private const val SECOND_ALPHA = 0.82f
 private const val FACE_GROUND = 0.62f
 private const val FACE_GROUND_DARK = 0.14f
 private const val LONG_NAME = 9

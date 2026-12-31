@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,25 +41,21 @@ import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.DeviceSwitch
 import com.shahaabapps.watchdog.feature.travel.TravelHistoryViewModel
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
-import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.util.MapStyle
 import com.shahaabapps.watchdog.util.MapStyleViewModel
 import com.shahaabapps.watchdog.util.OpenFreeMap
 import com.shahaabapps.watchdog.util.rememberOpenFreeMapController
 import kotlinx.coroutines.launch
-import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 // The Map tab: the live map with saved places, adding places, and the Today
 // replay. Its parts live beside it: MapControls (headline, chips and the rail),
-// MapOverlays and ChildPin (what's drawn on the map), HistorySheet / HistoryTimeline
+// MapOverlays, PlaceMarks and ChildPin (what's drawn on the map), HistorySheet / HistoryTimeline
 // (Today and the day's stops), PlaceDraft, AddPlace and PlaceEditors (new places),
 // PlacesList, MapPage (the pages with a back header), GeofenceScreenParts (pages,
 // pickers, the live panel, camera and the replay clock), and the plain text,
 // framing and playback maths in MapText / MapFraming / Playback.
-
-/** The height of the panel under the live map, above the Menu: a message ("Point removed") shows above it. */
-private val LIVE_PANEL = 140.dp
 
 @Composable
 fun GeofenceScreen(
@@ -94,19 +88,7 @@ fun GeofenceScreen(
     var showStops by remember { mutableStateOf(false) }
     var editingGeofence by remember { mutableStateOf<Geofence?>(null) }
 
-    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    fun removePoint(index: Int) {
-        val removed = draft.removePoint(index) ?: return
-        scope.launch {
-            val result = snackbarHostState.showSnackbar(
-                message = str(R.string.p_point_removed),
-                actionLabel = str(R.string.p_undo),
-                withDismissAction = true,
-            )
-            if (result == SnackbarResult.ActionPerformed) draft.restorePoint(index, removed)
-        }
-    }
 
     val initialCenter = initialMapCenter(
         childLocation?.let { it.latitude to it.longitude },
@@ -114,8 +96,6 @@ fun GeofenceScreen(
         events.firstOrNull()?.let { it.latitude to it.longitude },
     )
     val controller = rememberOpenFreeMapController(initialCenter.first, initialCenter.second, 17.0)
-
-    CenterOnChildWhenOpened(controller, childLocation, geofences)
 
     val palette = rememberMapPalette()
     val accent = palette.accent
@@ -134,21 +114,20 @@ fun GeofenceScreen(
     val otherFaces = others.map { other ->
         val color = childColorOf(other.key)
         val face = LocalChildPhotos.current[other.key] ?: ImageBitmap.imageResource(childCharacterOf(other.key).picture)
-        other.id to PinIdentity(listOf(color.from(false), color.to(false)), childInitialOf(other.name), other.name, face)
+        val colors = listOf(color.from(false), color.to(false))
+        other.id to PinIdentity(colors, childInitialOf(other.name), other.name, face, palette.tagLetters)
     }
     // Everyone on the live map, the child shown last so their pin is on top.
     val livePins = otherFaces.mapNotNull { (id, face) ->
         otherLocations[id]?.let { MapPin(id, it.latitude, it.longitude, face) }
     } + listOfNotNull(
         childLocation?.let {
-            MapPin(selectedChildId, it.latitude, it.longitude, PinIdentity(childColors, childInitial, child?.name, childPhoto), main = true)
+            val face = PinIdentity(childColors, childInitial, child?.name, childPhoto, palette.tagLetters)
+            MapPin(selectedChildId, it.latitude, it.longitude, face, main = true)
         },
     )
-    // The map keeps its tap listener: it reads the pins and the child as they are now.
-    val pinsNow by rememberUpdatedState(livePins)
-    val placesNow by rememberUpdatedState(geofences)
-    val selectedNow by rememberUpdatedState(selectedChildId)
-    val selectChild by rememberUpdatedState(onSelectChild)
+    // Every saved place's white label, but for the ones a child stands in: their pin says it.
+    val marks = rememberPlaceMarks(geofences, palette)
 
     // ---- History / playback (reuses the travel data for this child) ----
     val travelVm: TravelHistoryViewModel = hiltViewModel()
@@ -158,10 +137,17 @@ fun GeofenceScreen(
     // A place row asked for its own minute: that day is shown, and the replay stands there once the day has loaded.
     var askedMoment by remember { mutableStateOf(if (historyMode) MapDayAsk.takeMoment() else null) }
     LaunchedEffect(Unit) {
-        askedMoment?.let { travelVm.setDate(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate()) }
+        askedMoment?.let { travelVm.setDate(dayOf(it)) }
+    }
+    CenterOnChildWhenOpened(controller, childLocation, geofences, historyMode)
+    val find = { childLocation?.let { runCatching { controller.animateTo(it.latitude, it.longitude, 17.5) } } }
+    // Out of the day's replay: the live map, looking at where they are now.
+    val leaveDay = {
+        historyMode = false
+        find()
     }
     // The phone's Back leaves the day's replay for the live map, as the "Live" chip does, before it leaves the Map.
-    BackHandler(enabled = historyMode) { historyMode = false }
+    BackHandler(enabled = historyMode) { leaveDay() }
     // Adding a place was started from the Places page: leaving it unsaved goes back there, not to the map under it.
     var addFromList by remember { mutableStateOf(false) }
     // While a pin is being dropped or an area drawn, the phone's Back stops adding, one step back; it used to leave the Map.
@@ -191,11 +177,15 @@ fun GeofenceScreen(
     val startMs = trail.firstOrNull()?.timestampMillis ?: 0L
     val endMs = trail.lastOrNull()?.timestampMillis ?: 0L
     val rangeMs = (endMs - startMs).coerceAtLeast(0L)
-    val playback = rememberDayPlayback(historyMode, travelState.date, trail.size, rangeMs)
+    val playback = rememberDayPlayback(historyMode, travelState.date, trail.isNotEmpty(), rangeMs)
     val progress = playback.progress
-    FrameDayWithoutFix(controller, historyMode, trail, childLocation)
+    val still = rememberReducedMotion()
+    // From the first position of the day to the last, and what the strip under the map covers.
+    val span = DaySpan(startMs, rangeMs)
+    val strip = remember(travelState.date, span) { stripSpan(travelState.date, span, ZoneId.systemDefault()) }
     // The replay moved by hand (the strip, its face, the pin on the map): it stops playing and stands where it was put.
-    val scrub: (Float) -> Unit = { playback.playing = false; scope.launch { progress.snapTo(it) } }
+    val scrub: (Float) -> Unit = { askedMoment = null; playback.playing = false; scope.launch { progress.snapTo(it) } }
+    val playOrPause: () -> Unit = { scope.launch { playback.toggle(rangeMs) } }
     LaunchedEffect(askedMoment, startMs, rangeMs) {
         val at = askedMoment
         if (at != null && rangeMs > 0L && at in startMs..(startMs + rangeMs)) {
@@ -209,29 +199,60 @@ fun GeofenceScreen(
     val stopNumbers = remember(travelState.stops) { numberStops(travelState.stops) }
     // The replay at the moment they got to a stop: from its number on the map, or its row in the day's list.
     val toStop: (TravelStopItem) -> Unit = { item ->
-        if (rangeMs > 0L) {
-            playback.playing = false
-            scope.launch { progress.snapTo(stopProgress(item.stop.arrivalMillis, startMs, rangeMs)) }
-        }
-    }
-    // The map keeps its tap listener: a tap on a numbered stop is looked up in the day as it is now.
-    val stopAt by rememberUpdatedState<(Double, Double) -> Unit> { lat, lng ->
-        stopTapped(controller, travelState.stops, stopNumbers, lat, lng, palette.placePx)?.let(toStop)
+        if (rangeMs > 0L) scope.launch { playback.goTo(stopProgress(item.stop.arrivalMillis, startMs, rangeMs), still) }
     }
     // Every point of the day, for the "fit day" button.
     val fitPoints = remember(trail, travelState.stops, childLocation) {
         dayFitPoints(trail, travelState.stops, childLocation?.let { it.latitude to it.longitude })
     }
+    FrameDayWhenOpened(
+        controller,
+        historyMode,
+        travelState.date,
+        // Only the day itself: where they are now is part of today, not of a day gone by.
+        points = remember(trail, travelState.stops) { dayFitPoints(trail, travelState.stops, null) },
+    )
+    // The day as the map draws it, its path in the child's own colour.
+    val dayOnMap = remember(trail, historySegments, travelState.stops, stopNumbers, pinColor) {
+        DayOnMap(trail, historySegments, travelState.stops, stopNumbers, pinColor.ink(false), pinColor.to(false))
+    }
+    // The saved places a child stands in: on the live map now, in the replay at its moment. Read while drawing.
+    val standingIn: () -> Set<String> = {
+        val spots = if (historyMode) {
+            listOfNotNull(positionAt(trail, playbackTime(startMs, progress.value, rangeMs)))
+        } else {
+            livePins.map { it.lat to it.lng }
+        }
+        placesHolding(geofences, spots)
+    }
     // How stale the live fix is (null when unknown); dims the dot + shows a chip.
     val locationAgeMs = fixAgeMs(childLocation?.timestampMillis, System.currentTimeMillis())
     val liveStale = isStaleFix(locationAgeMs)
-    // The soft ring round their face runs only while they are on the move (prototype); a child who is still has none.
+    // The soft rings under their face run only while they are on the move; in the replay, while the moment is a stay.
     val moving = rememberMoving(viewModel.childId, childLocation, trail) && !liveStale
-    val reducedMotion = rememberReducedMotion()
-    val livePulse = liveLocationPulse(animate = moving && !historyMode && !reducedMotion)
+    val staying by remember(historyMode, travelState.stops, startMs, rangeMs) {
+        derivedStateOf { historyMode && stayingAt(travelState.stops, playbackTime(startMs, progress.value, rangeMs)) }
+    }
+    val pulse = rememberPulse(animate = !still && (if (historyMode) staying else moving))
 
     val who = child?.name?.ifBlank { null } ?: str(R.string.p_your_child)
     val day = dateLabel(travelState.date)
+
+    // The map keeps its tap listener: it is told what a tap means as things stand now.
+    val tapped by rememberUpdatedState<(Double, Double) -> Unit> { lat, lng ->
+        val stop = if (historyMode) density.stopTapped(controller, travelState.stops, stopNumbers, lat, lng) else null
+        // A tap on another child's pin shows that child (prototype).
+        val kid = if (historyMode) null else density.pinTapped(controller, livePins, lat, lng, palette.childPx, palette.labelPx)
+        val label = if (stop == null && kid == null) density.markTapped(controller, marks, standingIn(), lat, lng) else null
+        when {
+            // While a place is being added, taps place it.
+            !historyMode && draft.placing -> draft.tap(lat, lng)
+            stop != null -> toStop(stop)
+            kid != null -> if (kid != selectedChildId) onSelectChild(kid)
+            // A saved place's label opens that place.
+            label != null -> editingGeofence = label
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         OpenFreeMap(
@@ -239,43 +260,34 @@ fun GeofenceScreen(
             modifier = Modifier.fillMaxSize(),
             gesturesEnabled = true,
             style = mapStyle,
-            onMapClick = { lat, lng ->
-                if (!historyMode) {
-                    // A tap on another child's pin shows that child (prototype); while a place is being added, taps place it.
-                    val tapped = if (draft.placing) null else {
-                        with(density) { pinTapped(controller, pinsNow, lat, lng, palette.childPx, palette.labelPx) }
-                    }
-                    // A tap on a saved place's pin opens that place (prototype); not while one is being added.
-                    val onPlace = !draft.placing && tapped == null
-                    val place = if (onPlace) placeTapped(controller, placesNow, lat, lng, palette.placePx) else null
-                    when {
-                        place != null -> editingGeofence = place
-                        tapped != null && tapped != selectedNow -> selectChild(tapped)
-                        else -> draft.tap(lat, lng)
-                    }
-                } else {
-                    stopAt(lat, lng)
-                }
-            },
+            onMapClick = { lat, lng -> tapped(lat, lng) },
             overlay = {
-                // Saved places (faint in history mode, for context).
-                drawSavedPlaces(controller, geofences, historyMode, palette)
+                drawPlaceGrounds(controller, geofences)
                 if (historyMode) {
-                    val t = playbackTime(startMs, progress.value, rangeMs)
-                    drawPlayback(
-                        controller, trail, historySegments, t, travelState.stops, stopNumbers, palette,
-                        who = PinIdentity(childColors, childInitial, null, childPhoto),
-                    )
+                    drawDayPath(controller, dayOnMap, playbackTime(startMs, progress.value, rangeMs), palette)
                 } else {
                     // In-progress drawing, then the live fix's accuracy ring.
-                    drawDraft(controller, draft.mode, draft.pending, draft.pendingRadius, draft.selectedIcon, draft.area, palette)
+                    drawDraft(controller, draft)
                     drawAccuracyRing(controller, childLocation, accent)
                 }
+                drawPlaceMarks(controller, marks, standingIn())
+                if (historyMode) drawDayStops(controller, dayOnMap, palette)
             },
             pulseOverlay = {
-                // Only the animated live dot lives here, so the 60fps pulse repaints
-                // just this tiny layer, not the whole map overlay.
-                if (!historyMode) {
+                // Only the pins live here, so the 60fps pulse repaints just this
+                // tiny layer, not the whole map overlay.
+                if (historyMode) {
+                    val t = playbackTime(startMs, progress.value, rangeMs)
+                    positionAt(trail, t)?.let { (la, ln) ->
+                        drawChildPin(
+                            controller, la, ln,
+                            who = PinIdentity(childColors, childInitial, timeLabel(t), childPhoto, palette.tagLetters),
+                            diameterPx = palette.childPx,
+                            labelTextPx = palette.labelPx,
+                            pulse = pulse.value,
+                        )
+                    }
+                } else {
                     // Their faces and names (not a plain blue dot that reads as "my location"
                     // and doesn't say whose), set side by side when they stand together.
                     drawChildPins(
@@ -283,20 +295,28 @@ fun GeofenceScreen(
                         livePins,
                         diameterPx = palette.childPx,
                         labelTextPx = palette.labelPx,
-                        pulse = if (liveStale) 0f else livePulse,
+                        pulse = pulse.value,
                         faded = liveStale,
                     )
                 }
             },
         )
 
-        // The day's pin, taken hold of on the map itself and dragged along the day's path.
+        // The day's pin: a tap plays or pauses; taken hold of, it is dragged along the day's path.
         if (historyMode && trail.isNotEmpty() && rangeMs > 0L) {
             PlaybackPinHandle(
                 controller,
                 trail,
-                pinPx = palette.childPx * PLAYBACK_PIN_SCALE,
-                drag = PinDrag(DaySpan(startMs, rangeMs), { progress.value }, onTake = { playback.playing = false }, onDrag = scrub),
+                pinPx = palette.childPx,
+                liftPx = density.pinLift(timeLabel(startMs), palette.childPx, palette.labelPx),
+                drag = PinDrag(
+                    day = span,
+                    progress = { progress.value },
+                    onTap = playOrPause,
+                    tapLabel = if (playback.playing) str(R.string.p_pause) else str(R.string.p_play),
+                    onTake = { playback.playing = false },
+                    onDrag = scrub,
+                ),
             )
         }
 
@@ -311,7 +331,7 @@ fun GeofenceScreen(
         MapTopControls(
             // Live: how to use the map, over where the child is. Today: the child and day, over what they were doing then.
             title = if (historyMode) {
-                MapTitle(str(R.string.px_x_comma_x, who, day.lowercaseToday()), onPick = { pickers.date = true }) {
+                MapTitle(str(R.string.px_x_comma_x, who, inSentence(day)), onPick = { pickers.date = true }) {
                     if (trail.isEmpty()) {
                         daySummary(travelState.stops.size, dayDistanceKm, day)
                     } else {
@@ -329,11 +349,17 @@ fun GeofenceScreen(
                         modifier = Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 6.dp),
                     ) {
                         // The app's own: back from the day's replay to where they are now.
-                        MapChip(str(R.string.p_live), onClick = { historyMode = false }, modifier = Modifier.tourTarget("map.mode"))
+                        MapChip(str(R.string.p_live), onClick = { leaveDay() }, modifier = Modifier.tourTarget("map.mode"))
                         others.forEach { other ->
                             MapChip(
                                 other.name,
-                                onClick = { onSelectChild(other.id) },
+                                // Still in the replay, on the same day; at its end that day is just opened.
+                                onClick = {
+                                    val t = playbackTime(startMs, progress.value, rangeMs)
+                                    val now = travelState.date == LocalDate.now() && (rangeMs <= 0L || atDayEnd(progress.value, rangeMs))
+                                    MapDayAsk.ask(other.id, if (now) 0L else dayMoment(travelState.date, t))
+                                    onSelectChild(other.id)
+                                },
                                 faceKey = other.key,
                                 onClickLabel = str(R.string.py_show_x, other.name),
                             )
@@ -356,7 +382,7 @@ fun GeofenceScreen(
                             if (historyMode) {
                                 runCatching { controller.fitBounds(fitPoints) }
                             } else {
-                                childLocation?.let { runCatching { controller.animateTo(it.latitude, it.longitude, 17.5) } }
+                                find()
                             }
                         },
                     ),
@@ -368,7 +394,7 @@ fun GeofenceScreen(
                 PlacingBar(
                     area = AreaDraft(
                         points = draft.area.size,
-                        onUndo = { removePoint(draft.area.lastIndex) },
+                        onUndo = { draft.removePoint(draft.area.lastIndex) },
                         onFinish = { draft.showAreaSheet = true },
                     ).takeIf { draft.mode != DrawMode.PIN },
                     near = childLocation?.let { it.latitude to it.longitude },
@@ -390,19 +416,18 @@ fun GeofenceScreen(
                 childName = who,
                 placesCount = travelState.stops.size,
                 stops = travelState.stops,
-                progress = progress,
+                progress = { onStrip(progress.value, span, strip) },
                 playing = playback.playing,
                 hasTrail = trail.isNotEmpty() && rangeMs > 0L,
                 timeLabel = {
                     if (trail.isEmpty()) str(R.string.p_no_path_this_day)
                     else timeLabel(playbackTime(startMs, progress.value, rangeMs))
                 },
-                startMs = startMs,
-                rangeMs = rangeMs,
+                strip = strip,
                 speed = playback.speed,
                 accent = accent,
-                onPlayPause = { playback.playing = !playback.playing },
-                onScrub = scrub,
+                onPlayPause = playOrPause,
+                onScrub = { scrub(fromStrip(it, span, strip)) },
                 onSpeedChange = { playback.speed = it },
                 onPickDate = { pickers.date = true },
                 onOpenStops = { showStops = true },
@@ -422,19 +447,12 @@ fun GeofenceScreen(
                         if (!refreshing) OkToasts.show(str(R.string.px_asking_where_x_is, who))
                         viewModel.refreshLocation()
                     },
-                    onFind = { childLocation?.let { runCatching { controller.animateTo(it.latitude, it.longitude, 17.5) } } },
+                    onFind = { find() },
                     onToday = { historyMode = true },
                 ),
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
-
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = LocalBottomBarInset.current + LIVE_PANEL),
-        )
     }
 
     // What to add, then naming the new place or area.
@@ -464,6 +482,13 @@ fun GeofenceScreen(
             childName = child?.name,
             faceKey = child?.kidKey,
             onBack = { showList = false },
+            onMoment = { at ->
+                // The replay of that day, standing at the minute they came or went.
+                showList = false
+                askedMoment = at
+                travelVm.setDate(dayOf(at))
+                historyMode = true
+            },
             onAdd = { showList = false; addFromList = true; draft.showCategorySheet = true },
             onOpen = { editingGeofence = it },
         )
@@ -477,10 +502,9 @@ fun GeofenceScreen(
             mapStyle = mapStyle,
             onBack = { editingGeofence = null },
             // Gone at once, back on the page it was opened from; the note there offers Undo.
-            onDelete = { editingGeofence = null; viewModel.deleteGeofence(it) },
+            onDelete = { viewModel.deleteGeofence(it) },
             onSave = { name, radius, icon, trigger, active ->
                 viewModel.updateGeofence(editing, name, radius, icon, trigger, active)
-                editingGeofence = null
             },
         )
     }
@@ -493,6 +517,7 @@ fun GeofenceScreen(
             placesCount = travelState.stops.size,
             distanceKm = dayDistanceKm,
             stops = travelState.stops,
+            trail = trail,
             accent = accent,
             window = DayWindow(travelState.fromMinute, travelState.toMinute, { pickers.from = true }, { pickers.to = true }),
             onBack = { showStops = false },
@@ -522,6 +547,3 @@ fun GeofenceScreen(
         onPickRange = { from, to -> travelVm.setTimeRange(from, to) },
     )
 }
-
-/** "Leo, today": the day in the small line reads as part of a sentence; a date keeps its capitals. */
-private fun String.lowercaseToday(): String = if (this == str(R.string.p_today)) lowercase() else this

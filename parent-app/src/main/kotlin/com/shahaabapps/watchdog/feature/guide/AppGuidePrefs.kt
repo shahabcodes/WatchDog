@@ -4,8 +4,8 @@ import android.content.Context
 
 /**
  * Local, per-phone memory for the App guide: whether it has been shown once
- * ([seen], so it only opens by itself the first time) and which chapters the
- * parent has opened (ticked on the index).
+ * ([seen], so it only opens by itself the first time), and which walk-throughs have
+ * been seen.
  */
 class AppGuidePrefs(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("app_guide", Context.MODE_PRIVATE)
@@ -37,16 +37,8 @@ class AppGuidePrefs(context: Context) {
         if (!hoursDemoSeen(page)) prefs.edit().putBoolean("$KEY_HOURS_DEMO$page", true).apply()
     }
 
-    fun openedChapters(): Set<String> = prefs.getStringSet(KEY_OPENED, null)?.toSet() ?: emptySet()
-
-    fun markOpened(chapterId: String) {
-        val opened = openedChapters()
-        if (chapterId !in opened) prefs.edit().putStringSet(KEY_OPENED, opened + chapterId).apply()
-    }
-
     private companion object {
         const val KEY_SEEN = "seen_v1"
-        const val KEY_OPENED = "opened_chapters"
         const val KEY_WALKTHROUGH = "walkthrough_seen_v1"
         const val KEY_FEATURE_TOUR = "feature_tour_"
         const val KEY_HOURS_DEMO = "hours_demo_"

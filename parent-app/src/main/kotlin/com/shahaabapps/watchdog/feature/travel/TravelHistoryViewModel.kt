@@ -40,6 +40,8 @@ data class TravelStopItem(
     val current: Boolean = false,
     /** Reverse-geocoded street/area label for stops not in a saved place. */
     val address: String? = null,
+    /** They are at this stop still: it is today's latest, and a fresh position says so. */
+    val stillThere: Boolean = false,
 )
 
 data class TravelHistoryUiState(
@@ -107,11 +109,11 @@ class TravelHistoryViewModel @Inject constructor(
         // When viewing today, prepend where the child is right now (so the
         // current place shows before they leave it), unless it's already the
         // most recent recorded stop.
+        val latest = recorded.firstOrNull()
+        val sameAsLatest = date == LocalDate.now() && live != null && latest != null &&
+            GeoMath.distanceMeters(latest.stop.latitude, latest.stop.longitude, live.latitude, live.longitude) <= SAME_STOP_METERS
         val current = if (date == LocalDate.now() && live != null) {
             val place = placeFor(live.latitude, live.longitude, geofences)
-            val latest = recorded.firstOrNull()
-            val sameAsLatest = latest != null &&
-                GeoMath.distanceMeters(latest.stop.latitude, latest.stop.longitude, live.latitude, live.longitude) <= SAME_STOP_METERS
             if (sameAsLatest) {
                 null
             } else {
@@ -131,7 +133,9 @@ class TravelHistoryViewModel @Inject constructor(
         } else {
             null
         }
-        val stopItems = listOfNotNull(current) + recorded
+        val fresh = live != null && System.currentTimeMillis() - live.timestampMillis <= STILL_THERE_MS
+        val stays = if (sameAsLatest && fresh) recorded.mapIndexed { i, item -> item.copy(stillThere = i == 0) } else recorded
+        val stopItems = listOfNotNull(current) + stays
         TravelHistoryUiState(
             loading = false,
             date = date,
@@ -238,6 +242,9 @@ class TravelHistoryViewModel @Inject constructor(
         const val MATCH_MARGIN_METERS = 80.0
         const val STOP_RADIUS_M = 150.0
         const val MIN_STOP_MS = 15 * MINUTE_MS // a stay of more than 15 minutes is a stop
+
+        /** A position no older than this says they are still where they were last. */
+        const val STILL_THERE_MS = 15 * MINUTE_MS
 
         /** Where the child is now counts as the latest recorded stop within this distance (metres). */
         const val SAME_STOP_METERS = 120.0

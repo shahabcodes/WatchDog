@@ -16,7 +16,6 @@ import com.shahaabapps.core.firebase.request.RequestRepository
 import com.shahaabapps.core.firebase.request.givenByParent
 import com.shahaabapps.core.firebase.request.stayUpUntil
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
-import com.shahaabapps.core.firebase.screenshot.ScreenshotRepository
 import com.shahaabapps.core.firebase.tracking.ChildTimeZoneRepository
 import com.shahaabapps.core.firebase.usage.ChildDay
 import com.shahaabapps.core.firebase.usage.UsageRepository
@@ -37,10 +36,10 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.alerts.AskAnswers
 import com.shahaabapps.watchdog.feature.alerts.LastPlaces
+import com.shahaabapps.watchdog.feature.geofence.arrivalLine
 import com.shahaabapps.watchdog.feature.kids.deviceInWords
 import com.shahaabapps.watchdog.feature.overview.DashboardMemory
 import com.shahaabapps.watchdog.feature.overview.DashboardStore
-import com.shahaabapps.watchdog.feature.screenshot.PendingCapture
 import com.shahaabapps.watchdog.feature.travel.AddressResolver
 import com.shahaabapps.watchdog.messaging.BellLog
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -149,6 +148,9 @@ internal data class HomeEvent(
     val detail: String = "",
     /** The app the line is about, when its rule page can be opened from it; "" otherwise. */
     val appPackage: String = "",
+    /** The name of an app the child tried to open: the line then shows the app's picture ([icon]) for the child's face. */
+    val triedApp: String = "",
+    val icon: String? = null,
     /** An arrival or a leaving: the line opens the Map's replay of the day at that minute. */
     val place: Boolean = false,
 )
@@ -168,7 +170,6 @@ class HomeViewModel @Inject constructor(
     private val appRulesRepository: AppRulesRepository,
     private val focusRepository: FocusRepository,
     private val timeZoneRepository: ChildTimeZoneRepository,
-    private val screenshotRepository: ScreenshotRepository,
     private val requestRepository: RequestRepository,
     private val protectionRepository: ProtectionRepository,
     private val childDay: ChildDay,
@@ -306,14 +307,15 @@ class HomeViewModel @Inject constructor(
                 ) { events, places ->
                     val byId = places.associateBy { it.id }
                     events.mapNotNull { e ->
-                        val place = byId[e.geofenceId]?.name?.ifBlank { null } ?: e.geofenceName.ifBlank { null }
+                        val saved = byId[e.geofenceId]
+                        val place = saved?.name?.ifBlank { null } ?: e.geofenceName.ifBlank { null }
                             ?: return@mapNotNull null
                         val entered = e.transition == GeofenceTransition.ENTER
                         HomeEvent(
                             atMillis = e.timestampMillis,
                             kidKey = kid.key,
                             phoneId = phone.id,
-                            title = str(if (entered) R.string.pb_x_arrived_at_x else R.string.pb_x_left_x, kid.name, place),
+                            title = arrivalLine(kid.name, entered, place, "", home = isHomePlace(place, saved?.icon.orEmpty())),
                             // Two devices can be in two places: say which one this was.
                             detail = if (kid.merged) phone.label else "",
                             place = true,
@@ -324,12 +326,24 @@ class HomeViewModel @Inject constructor(
         ) { perPhone -> perPhone.flatMap { it } }
 
     /** Apps the child tried to open today while they were blocked, from this phone's own log of those alerts. */
-    private fun attemptEventsOf(kid: HomeKidIds): Flow<List<HomeEvent>> =
-        BellLog.changes
+    private fun attemptEventsOf(kid: HomeKidIds): Flow<List<HomeEvent>> {
+        val tried = BellLog.changes
             .map { BellLog.attempts(appContext, kid.phoneIds, startOfToday()).map { attemptEvent(kid.name, kid.key, it) } }
             .flowOn(Dispatchers.IO)
             .catch { emit(emptyList()) }
             .onStart { emit(emptyList()) }
+        return combine(tried, iconsOf(kid)) { events, icons -> events.map { it.copy(icon = icons[it.phoneId]?.get(it.appPackage)) } }
+    }
+
+    /** The pictures of the apps on each of the child's devices; the lines they are for never wait for them. */
+    private fun iconsOf(kid: HomeKidIds): Flow<Map<String, Map<String, String?>>> =
+        combine(
+            kid.phoneIds.map { phone ->
+                appRulesRepository.observeInstalledApps(phone)
+                    .map { apps -> phone to apps.associate { it.packageName to it.icon } }
+                    .onStart { emit(phone to emptyMap()) }
+            },
+        ) { perPhone -> perPhone.toMap() }
 
     private fun whereaboutsOf(phone: HomePhone, fix: Fix?, places: List<Geofence>?, addresses: Map<String, String>): DeviceLive {
         val location = fix?.location ?: return DeviceLive(phone.id, phone.label)
@@ -391,15 +405,6 @@ class HomeViewModel @Inject constructor(
         val phones = phonesOf(keys, only)
         Diag.info("home", "stopRing phones=${phones.size}")
         viewModelScope.launch { onDone(stopRings(deviceRepository, phones)) }
-    }
-
-    /** Asks [key]'s device [phoneId] for a picture of its screen now. That device's page shows it when it arrives. */
-    fun seeScreen(key: String, phoneId: String) {
-        val kid = kids.value.firstOrNull { it.key == key } ?: return
-        val phone = phoneId.takeIf { it in kid.phoneIds } ?: kid.phoneId
-        // The device's page, opened next, waits for this picture and shows it when it arrives.
-        PendingCapture.asked(phone)
-        viewModelScope.launch { screenshotRepository.requestCapture(phone) }
     }
 
     /**

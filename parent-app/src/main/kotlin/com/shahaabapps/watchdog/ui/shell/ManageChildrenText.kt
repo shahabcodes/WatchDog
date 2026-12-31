@@ -32,12 +32,11 @@ internal fun restoreDoneMessage(waitMinutes: Int): String =
     else
         str(R.string.p_the_reinstalled_phone_is_becoming)
 
-/** The line under a child's name on their Family card: one card for the child, however many devices they have. */
-internal fun familyCardLine(devices: Int, online: Boolean, restoreWaiting: Boolean): String = when {
+/** The line under a child's name on their Family card: their one device by its own name ([device]), or how many they have. */
+internal fun familyCardLine(devices: Int, device: String, restoreWaiting: Boolean): String = when {
     restoreWaiting -> str(R.string.p_restore_waiting)
     devices > 1 -> str(R.string.family_x_devices, devices)
-    online -> str(R.string.p_online)
-    else -> str(R.string.p_offline)
+    else -> device
 }
 
 /**
@@ -56,23 +55,58 @@ internal fun pictureLine(hasPhoto: Boolean): String =
     if (hasPhoto) str(R.string.px_change_or_delete_it) else str(R.string.px_shows_on_the_map_in_widgets_and)
 
 /**
- * The Family page's parent rows. [nameOf] names the child a phone belongs to; [open] opens that child's parents;
- * [openMe] opens your own profile, where the shell gives a way to it.
+ * The Family page's parent cards. [nameOf] names the child a phone belongs to; [open] opens what can be done
+ * about a parent; [openMe] opens your own profile, where the shell gives a way to it. A parent in [leaving]
+ * (by email) is being removed, and says so.
  */
 internal fun parentLines(
     parents: List<FamilyParent>,
     nameOf: (String) -> String?,
-    open: (String) -> Unit,
+    open: (FamilyParent) -> Unit,
     openMe: (() -> Unit)? = null,
+    leaving: List<String> = emptyList(),
 ): List<ParentLine> =
     parents.zip(parentCharacters(parents.map { it.uid })) { p, character ->
         val names = p.phones.mapNotNull(nameOf).distinct()
-        val whose = if (names.isEmpty()) "" else str(R.string.family_parent_of, joinNames(names))
-        when {
-            p.me -> ParentLine(str(R.string.family_you), p.email, openMe, character)
-            else -> ParentLine(p.email.ifBlank { str(R.string.p_a_parent_account) }, whose, { open(p.phones.first()) }, character)
+        val line = when {
+            p.me -> ""
+            p.email.isNotBlank() && p.email in leaving -> str(R.string.qu_leaving)
+            names.isEmpty() -> ""
+            else -> str(R.string.family_parent_of, joinNames(names))
         }
+        ParentLine(parentTitle(p), line, if (p.me) openMe else ({ open(p) }), character, p.email)
     }
+
+/** "You", a parent's email, or "A parent account" while the email is not known. */
+private fun parentTitle(p: FamilyParent): String = when {
+    p.me -> str(R.string.family_you)
+    else -> p.email.ifBlank { str(R.string.p_a_parent_account) }
+}
+
+/**
+ * The line under "Parents" on a child's page: "You and adam@example.com", "Only you". Until the parents of the
+ * child's [phone] have been read it says what the row is for.
+ */
+internal fun childParentsLine(parents: List<FamilyParent>, phone: String?, childName: String): String {
+    val theirs = parents.filter { phone in it.phones }
+    return when {
+        theirs.none { it.me } -> str(R.string.p_who_else_looks_after_x, childName)
+        theirs.size == 1 -> str(R.string.qu_only_you)
+        else -> joinNames(theirs.map(::parentTitle))
+    }
+}
+
+/**
+ * The small line at the foot of Family: "You and adam@example.com look after Leo and Emma. Tap a child to open
+ * their page." When the parents do not all look after every one of [phones] (one phone of each child), or have
+ * not been read, only the last sentence.
+ */
+internal fun familyFootLine(parents: List<FamilyParent>, phones: List<String>, nameOf: (String) -> String?): String {
+    val same = parents.any { it.me } && parents.all { it.phones.toSet() == phones.toSet() }
+    val names = phones.mapNotNull(nameOf)
+    if (!same || names.isEmpty()) return str(R.string.py_tap_a_child_to_open_their_page)
+    return str(R.string.qu_x_look_after_x_tap_a_child, joinNames(parents.map(::parentTitle)), joinNames(names))
+}
 
 /**
  * The grown-up each parent is drawn as, in the order of [uids] (you first). No parent chooses one and

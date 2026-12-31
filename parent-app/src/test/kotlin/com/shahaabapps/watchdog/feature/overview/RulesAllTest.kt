@@ -243,8 +243,8 @@ class RulesAllTest {
     }
 
     @Test
-    fun `a switch that reached every child says so for both or for everyone`() {
-        assertEquals("Bedtime is off for both", switchedForAll(FocusKind.Bedtime, on = false, children = 2))
-        assertEquals("School is on for everyone", switchedForAll(FocusKind.School, on = true, children = 3))
+    fun `a switch that reached every child says so for both or for all children`() {
+        assertEquals("Bedtime is off for both children", switchedForAll(FocusKind.Bedtime, on = false, children = 2))
+        assertEquals("School is on for all children", switchedForAll(FocusKind.School, on = true, children = 3))
     }
 }

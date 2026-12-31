@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.ui.shell
 
 import com.shahaabapps.core.ui.components.GrownUpCharacter
+import com.shahaabapps.watchdog.feature.dashboard.FamilyParent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,6 +19,32 @@ class ManageChildrenTextTest {
         assertTrue(deviceOnline(now, now))
         assertFalse(deviceOnline(now - 5 * min, now))
         assertFalse(deviceOnline(now - 60 * min, now))
+    }
+
+    private val me = FamilyParent("me", "me@example.com", me = true, phones = listOf("leo", "emma"))
+    private val other = FamilyParent("a", "a@example.com", me = false, phones = listOf("leo"))
+    private val names = mapOf("leo" to "Leo", "emma" to "Emma")
+
+    @Test fun aChildsParentsAreNamedOnlyOnceRead() {
+        assertEquals("You and a@example.com", childParentsLine(listOf(me, other), "leo", "Leo"))
+        assertEquals("Only you", childParentsLine(listOf(me, other), "emma", "Emma"))
+        assertEquals("Who else looks after Leo", childParentsLine(listOf(me.copy(phones = emptyList())), "leo", "Leo"))
+    }
+
+    @Test fun theFootNamesWhoLooksAfterWhomOnlyWhenItIsTrueForAll() {
+        val both = other.copy(phones = listOf("emma", "leo"))
+        assertEquals(
+            "You and a@example.com look after Leo and Emma. Tap a child to open their page.",
+            familyFootLine(listOf(me, both), listOf("leo", "emma"), names::get),
+        )
+        assertEquals("Tap a child to open their page.", familyFootLine(listOf(me, other), listOf("leo", "emma"), names::get))
+        assertEquals("Tap a child to open their page.", familyFootLine(emptyList(), listOf("leo"), names::get))
+    }
+
+    @Test fun aParentBeingRemovedSaysSo() {
+        val lines = parentLines(listOf(me, other), names::get, open = {}, leaving = listOf("a@example.com"))
+        assertEquals(listOf("", "Leaving"), lines.map { it.line })
+        assertEquals("Parent of Leo", parentLines(listOf(other), names::get, open = {}).single().line)
     }
 
     @Test fun neverSeenIsOffline() {

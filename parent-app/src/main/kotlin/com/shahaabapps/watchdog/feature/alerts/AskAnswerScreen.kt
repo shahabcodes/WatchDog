@@ -54,9 +54,9 @@ import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFigure
+import com.shahaabapps.core.ui.components.GuardianHeader
 import com.shahaabapps.core.ui.components.LoadingView
 import com.shahaabapps.core.ui.components.OkButton
-import com.shahaabapps.core.ui.components.OkEmpty
 import com.shahaabapps.core.ui.components.OkSkyBack
 import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.components.OkToasts
@@ -69,7 +69,10 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.childColorOf
+import com.shahaabapps.core.ui.theme.tracked
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.guide.NavyStatusBar
+import com.shahaabapps.watchdog.feature.overview.Hue
 import com.shahaabapps.watchdog.feature.overview.coverBrush
 import com.shahaabapps.watchdog.feature.overview.coverColors
 import com.shahaabapps.watchdog.messaging.AskText
@@ -100,8 +103,14 @@ fun AskAnswerScreen(onBack: () -> Unit, viewModel: AlertsViewModel = hiltViewMod
     LaunchedEffect(answered, gone, busy) { if (answered && gone && !busy) onBack() }
 
     val shown = request ?: last.takeIf { answered }
+    if (shown == null && read) {
+        AnsweredPage(onBack)
+        return
+    }
     // The child's own deep colour, as on the cover of their page.
     val cover = coverColors(childColorOf(childKey))
+    // The clock and battery in white on the deep cover, whatever the app's theme; they follow the theme again on leaving.
+    NavyStatusBar()
     RisingPage(shown?.id) {
         Column(Modifier.fillMaxSize().drawBehind { drawRect(coverBrush(cover, size)) }) {
             Box(Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp)) {
@@ -109,25 +118,24 @@ fun AskAnswerScreen(onBack: () -> Unit, viewModel: AlertsViewModel = hiltViewMod
             }
             when {
                 shown != null -> AskPage(shown, name, childKey, viewModel, enabled = !busy && !gone) { answered = true }
-                !read -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { LoadingView() }
-                else -> AnsweredCard(onBack)
+                else -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { LoadingView() }
             }
         }
     }
 }
 
-/** The ask is no longer waiting: answered on another phone, by the other parent, or taken back. */
+/** The ask is no longer waiting: answered on another phone, by the other parent, or taken back. A plain page says so. */
 @Composable
-private fun ColumnScope.AnsweredCard(onBack: () -> Unit) {
-    Box(Modifier.weight(1f))
-    AnswerCard {
-        OkEmpty(
+private fun AnsweredPage(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+        GuardianHeader(title = "", onBack = onBack)
+        EmptyCard(
             title = str(R.string.pv_answered),
             body = str(R.string.pv_nothing_is_waiting_here),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
             icon = OkIcons.Check,
-            onCard = true,
+            color = Hue.GREEN,
         )
-        OkButton(str(R.string.p_done), onBack, big = false)
     }
 }
 
@@ -172,7 +180,7 @@ private fun ColumnScope.AskPage(
     AnswerCard {
         Text(
             askLine(who, request.kind, request.appLabel, request.minutes),
-            style = OkType.headline.copy(fontSize = 25.sp, lineHeight = 29.sp),
+            style = OkType.headline.copy(fontSize = 25.sp, lineHeight = 29.sp).tracked(LINE_TRACKING),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().rise().semantics { heading() },
@@ -181,7 +189,7 @@ private fun ColumnScope.AskPage(
             // "3 min ago. 1 h used today", as the prototype joins them.
             listOfNotNull(
                 askWhen(request.createdAtMillis, now, request.phone),
-                used?.let { str(R.string.py_x_used_today, AskText.duration(it)) },
+                used?.let { str(R.string.py_x_used_today, giveLength(it)) },
             ).joinToString(". "),
             style = OkType.body,
             color = AppTheme.colors.secondaryLabel,
@@ -201,7 +209,7 @@ private fun ColumnScope.AskPage(
                 enabled = enabled,
             )
             OkButton(
-                if (quick > 0) str(R.string.pv_give_x, AskText.duration(minutes)) else ruleYes(request.kind),
+                if (quick > 0) str(R.string.pv_give_x, giveLength(minutes)) else ruleYes(request.kind),
                 onClick = {
                     if (quick > 0) {
                         onAnswered()
@@ -283,8 +291,8 @@ private fun MinutesToGive(minutes: Int, most: Int, onChange: (Int) -> Unit) {
             step((minutes - GIVE_STEP).coerceAtLeast(GIVE_STEP))
         }
         Text(
-            AskText.duration(minutes),
-            style = OkType.bigNumber.copy(fontSize = 34.sp, lineHeight = 40.sp),
+            giveLength(minutes),
+            style = OkType.bigNumber.copy(fontSize = 34.sp, lineHeight = 40.sp).tracked(NUMBER_TRACKING),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
@@ -400,3 +408,7 @@ private const val RING_INNER = 0.17f
 private val CARD_SHAPE = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
 private val STEPPER_SHAPE = RoundedCornerShape(28.dp)
 private val STEP_SHAPE = RoundedCornerShape(21.dp)
+
+/** The letter spacing of the ask and of the minutes, as the design sets titles and numbers. */
+private const val LINE_TRACKING = -0.028f
+private const val NUMBER_TRACKING = -0.04f

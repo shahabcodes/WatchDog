@@ -13,7 +13,6 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.focus.SaveNote
 import com.shahaabapps.watchdog.feature.focus.tellSaved
-import com.shahaabapps.watchdog.feature.overview.alertsFor
 import com.shahaabapps.watchdog.feature.overview.protectionPutBack
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -93,14 +92,5 @@ class ProtectionViewModel @Inject constructor(
         val next = protectionPutBack(now, before, after)
         val said = SaveNote(str(R.string.pw_put_back))
         save(next.uninstallBlocked, next.blockNewApps, next.lockSettings, next.multiWindowBlock, null, tell, next.newAppsBlocked, said)
-    }
-
-    /** Undo of alert switches turned from [before] to [after]: those switches go back, the other alerts stay. */
-    fun putAlertsBack(before: AlertSettings, after: AlertSettings) {
-        val now = settings.value ?: return
-        val tell = alerts.value ?: return
-        val next = alertsFor(tell, shown = after, edited = before)
-        val said = SaveNote(str(R.string.pw_put_back))
-        save(now.uninstallBlocked, now.blockNewApps, now.lockSettings, now.multiWindowBlock, null, next, now.newAppsBlocked, said)
     }
 }

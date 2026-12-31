@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -33,7 +34,6 @@ import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.OkSmallButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
-import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.R
@@ -46,7 +46,7 @@ internal fun waitingAsks(kids: List<HomeKid>, live: Map<String, HomeLive>): List
     kids.flatMap { kid -> live[kid.key]?.asks.orEmpty().map { kid to it } }.sortedByDescending { it.second.createdAtMillis }
 
 /**
- * The first ask waiting for an answer, with No and Allow, and how many more wait behind it.
+ * The first ask waiting for an answer, with No and Allow, and how many more things need the parent.
  * An ask that is looked at before it is answered (an app to install) has one button, [onLook].
  * The words of the notice open the ask's own page ([onOpen]).
  */
@@ -62,43 +62,50 @@ internal fun AskCard(
     onOpen: (() -> Unit)? = null,
 ) {
     Box(modifier.fillMaxWidth()) {
-        val fill = if (AppTheme.colors.dark) AppTheme.colors.notice else ASK_FILL
-        Notice(fill, NOTICE_SECOND, icon = null, iconTint = Color.Unspecified, askTitle(ask), askDetail(ask, childName), onOpen = onOpen) {
+        Notice(
+            ASK_FILL,
+            NOTICE_SECOND,
+            icon = null,
+            iconTint = Color.Unspecified,
+            askTitle(ask),
+            askDetail(ask, childName),
+            onOpen = onOpen,
+        ) {
             if (onLook != null) {
                 OkSmallButton(str(R.string.py_look), onClick = onLook, filled = true)
             } else {
-                OkSmallButton(str(R.string.p_no), onClick = { onAnswer(false) }, fill = AppTheme.colors.card)
+                OkSmallButton(str(R.string.p_no), onClick = { onAnswer(false) }, fill = Color.White, ink = HOME_INK)
                 OkSmallButton(str(R.string.p_allow), onClick = { onAnswer(true) }, filled = true)
             }
         }
-        if (more > 0) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    // The pill stands 17 dp over the notice's top edge, inside its 48 dp of touch.
-                    .offset(x = (-16).dp, y = (-27).dp)
-                    // 48 dp to touch around a smaller pill.
-                    .defaultMinSize(minHeight = 48.dp)
-                    .clickable(role = Role.Button, onClickLabel = str(R.string.p_open_the_inbox), onClick = onMore),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .heightIn(min = 28.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurface)
-                        .padding(start = 11.dp, end = 7.dp),
-                ) {
-                    Text(
-                        str(R.string.pb_x_more, more),
-                        fontSize = 14.5.sp,
-                        fontWeight = FontWeightBold,
-                        color = MaterialTheme.colorScheme.surface,
-                    )
-                    Icon(OkIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(15.dp))
-                }
-            }
+        MoreTag(more, onMore)
+    }
+}
+
+/** "1 more", on the notice's top edge: how many other things need the parent, and the way to the Inbox where they are. */
+@Composable
+private fun BoxScope.MoreTag(more: Int, onMore: () -> Unit) {
+    if (more <= 0) return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            // The pill stands 17 dp over the notice's top edge, inside its 48 dp of touch.
+            .offset(x = (-16).dp, y = (-27).dp)
+            // 48 dp to touch around a smaller pill.
+            .defaultMinSize(minHeight = 48.dp)
+            .clickable(role = Role.Button, onClickLabel = str(R.string.p_open_the_inbox), onClick = onMore),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .heightIn(min = 28.dp)
+                .clip(CircleShape)
+                .background(HOME_INK)
+                .padding(start = 11.dp, end = 7.dp),
+        ) {
+            Text(str(R.string.pb_x_more, more), fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Icon(OkIcons.Next, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
         }
     }
 }
@@ -133,40 +140,45 @@ internal fun gapsOf(kid: HomeKid, live: HomeLive?): List<DeviceGap> =
 internal fun gapWhose(gap: DeviceGap): String =
     if (gap.phoneLabel == null) str(R.string.p_x_s_phone, gap.kidName) else str(R.string.pb_x_s_x, gap.kidName, gap.phoneLabel)
 
-/** A protection that is off on a child's device ([whose]: "Leo's phone"), and the way to its fix. */
+/** A protection that is off on a child's device ([whose]: "Leo's phone"), the way to its fix, and how many [more] there are. */
 @Composable
-internal fun GapCard(gap: ProtectionGap, whose: String, onFix: () -> Unit, modifier: Modifier = Modifier) {
-    Notice(
-        if (AppTheme.colors.dark) AppTheme.colors.blockedBackground else WARN_FILL,
-        WARN_SECOND,
-        // USB debugging has its own mark; every warning is drawn in amber on the pale red card.
-        if (gap == ProtectionGap.USB_DEBUGGING) OkIcons.Usb else OkIcons.Alert,
-        if (AppTheme.colors.dark) WARN_MARK_DARK else WARN_MARK,
-        gapTitle(gap),
-        whose,
-        modifier,
-    ) { OkSmallButton(str(R.string.p_how_to_fix), onClick = onFix, fill = AppTheme.colors.card) }
+internal fun GapCard(
+    gap: ProtectionGap,
+    whose: String,
+    onFix: () -> Unit,
+    modifier: Modifier = Modifier,
+    more: Int = 0,
+    onMore: () -> Unit = {},
+) {
+    // USB debugging has its own mark; every warning is drawn in amber on the pale red card.
+    val mark = if (gap == ProtectionGap.USB_DEBUGGING) OkIcons.Usb else OkIcons.Alert
+    Box(modifier.fillMaxWidth()) {
+        Notice(WARN_FILL, WARN_SECOND, mark, WARN_MARK, gapTitle(gap), whose) {
+            OkSmallButton(str(R.string.p_how_to_fix), onClick = onFix, fill = Color.White, ink = HOME_INK)
+        }
+        MoreTag(more, onMore)
+    }
 }
 
 /** Shown while nothing needs an answer and the walk-through has not been taken. */
 @Composable
 internal fun TipCard(onShow: () -> Unit, modifier: Modifier = Modifier) {
     Notice(
-        if (AppTheme.colors.dark) AppTheme.colors.selected else TIP_FILL,
+        TIP_FILL,
         TIP_SECOND,
         OkIcons.Tour,
-        if (AppTheme.colors.dark) WARN_MARK_DARK else WARN_MARK,
+        WARN_MARK,
         str(R.string.p_new_here),
         str(R.string.p_see_how_it_works_in_one_minute),
         modifier,
-    ) { OkSmallButton(str(R.string.p_show_me), onClick = onShow, fill = AppTheme.colors.card) }
+    ) { OkSmallButton(str(R.string.p_show_me), onClick = onShow, fill = Color.White, ink = HOME_INK) }
 }
 
-/** One notice on Home: a title, a line under it, and its buttons at the end. */
+/** One notice on Home: a title, a line under it, and its buttons at the end. It stays as light in the dark theme. */
 @Composable
 private fun Notice(
     fill: Color,
-    secondLight: Color,
+    second: Color,
     icon: ImageVector?,
     iconTint: Color,
     title: String,
@@ -199,12 +211,12 @@ private fun Notice(
             Text(
                 title,
                 style = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 20.sp, fontWeight = OkWeight.Title, letterSpacing = (-0.018).em),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = HOME_INK,
             )
             Text(
                 detail,
                 style = OkType.body.copy(fontSize = 15.sp, lineHeight = 19.5.sp),
-                color = if (AppTheme.colors.dark) AppTheme.colors.secondaryLabel else secondLight,
+                color = second,
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
@@ -212,7 +224,6 @@ private fun Notice(
     }
 }
 
-private val FontWeightBold = androidx.compose.ui.text.font.FontWeight.Bold
 private val ASK_FILL = Color(0xFFFFF2CF)
 private val WARN_FILL = Color(0xFFFFE9E3)
 private val TIP_FILL = Color(0xFFE3EEFF)
@@ -220,4 +231,3 @@ private val NOTICE_SECOND = Color(0xFF6B5A2B)
 private val WARN_SECOND = Color(0xFF7A4A40)
 private val TIP_SECOND = Color(0xFF46526B)
 private val WARN_MARK = Color(0xFFC77700)
-private val WARN_MARK_DARK = Color(0xFFFFC75A)

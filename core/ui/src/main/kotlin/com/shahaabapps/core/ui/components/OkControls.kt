@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -129,7 +131,8 @@ fun OkButton(
 /**
  * A quieter button beside or inside a card: "No", "How to fix", "Look". At least 48 dp tall,
  * 15 sp bold. Soft grey-blue unless [filled] (blue); on a tinted notice card pass the
- * card's white as [fill], as the design does there.
+ * card's white as [fill], as the design does there, with [ink] for its words where that
+ * white stays white in the dark theme.
  */
 @Composable
 fun OkSmallButton(
@@ -138,7 +141,13 @@ fun OkSmallButton(
     modifier: Modifier = Modifier,
     filled: Boolean = false,
     fill: Color = Color.Unspecified,
+    ink: Color = Color.Unspecified,
 ) {
+    val words = when {
+        filled -> AppTheme.colors.onPrimary
+        ink != Color.Unspecified -> ink
+        else -> MaterialTheme.colorScheme.onSurface
+    }
     val ground = when {
         filled -> AppTheme.colors.primary
         fill != Color.Unspecified -> fill
@@ -159,7 +168,7 @@ fun OkSmallButton(
         Text(
             text,
             style = OkType.label.copy(fontSize = 15.sp, lineHeight = 19.sp),
-            color = if (filled) AppTheme.colors.onPrimary else MaterialTheme.colorScheme.onSurface,
+            color = words,
             maxLines = 1,
         )
     }
@@ -250,10 +259,16 @@ fun OkActionTile(
 /**
  * A sheet rising from the bottom, with its title: one question and one button.
  * It opens at its full height and closes on a drag down, a tap outside or Back.
+ * [footer] (the button of a sheet with many choices) stays in sight while the rest scrolls.
  */
 @Composable
-fun OkSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    OkSheetFrame(onDismiss) {
+fun OkSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    OkSheetFrame(onDismiss, footer = footer) {
         OkSheetTitle(title, Modifier.padding(bottom = 16.dp))
         content()
     }
@@ -267,7 +282,7 @@ fun OkBareSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Un
 
 /** A sheet comes up leaning out of the page and straightens as it lands. Flat under reduced motion. */
 @Composable
-private fun Modifier.sheetRise(): Modifier {
+fun Modifier.sheetRise(): Modifier {
     if (rememberReducedMotion()) return this
     val lean = remember { Animatable(SHEET_LEAN) }
     LaunchedEffect(lean) { lean.animateTo(0f, tween(SHEET_RISE_MS, easing = SHEET_RISE)) }
@@ -295,6 +310,7 @@ internal fun OkSheetTitle(title: String, modifier: Modifier = Modifier) {
  * The design's sheet without a title: 30 dp top corners, the grey handle 10 dp from
  * the top, 20 dp at the sides, 30 dp above the first line and under the last.
  * [dismissible] false keeps it open against a drag, a tap outside and Back.
+ * [footer] stands under [content] and does not scroll with it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -302,15 +318,32 @@ internal fun OkSheetFrame(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     dismissible: Boolean = true,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val pull = remember { SheetPull() }
+    val closing by rememberUpdatedState(onDismiss)
+    // One lambda for the life of the sheet: its state is remembered by it.
+    val letGo = remember(pull) {
+        { to: SheetValue ->
+            // Let go far enough down, or tapped outside: the sheet and the dim are gone at once.
+            val closes = to == SheetValue.Hidden && pull.lets()
+            if (closes) pull.close(closing)
+            to != SheetValue.Hidden || closes
+        }
+    }
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = if (dismissible) letGo else STAY_OPEN)
+    val scroll = rememberScrollState()
+    pull.offset = { runCatching { state.requireOffset() }.getOrNull() }
+    pull.scrolled = { scroll.value }
+    with(LocalDensity.current) {
+        pull.far = SHEET_PULL.toPx()
+        pull.fast = SHEET_FLICK.toPx()
+    }
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.sheetRise(),
-        sheetState = rememberModalBottomSheetState(
-            skipPartiallyExpanded = true,
-            confirmValueChange = if (dismissible) ANY_VALUE else STAY_OPEN,
-        ),
+        onDismissRequest = { pull.close(onDismiss) },
+        modifier = Modifier.sheetRise().watchPull(pull),
+        sheetState = state,
         shape = Shapes.sheet,
         containerColor = AppTheme.colors.card,
         scrimColor = SHEET_SCRIM,
@@ -329,18 +362,21 @@ internal fun OkSheetFrame(
         Column(
             modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .then(if (footer == null) Modifier.verticalScroll(scroll) else Modifier)
                 .navigationBarsPadding()
                 .imePadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 30.dp),
-            content = content,
-        )
+        ) {
+            if (footer == null) {
+                content()
+            } else {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(scroll), content = content)
+                footer()
+            }
+        }
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-private val ANY_VALUE: (SheetValue) -> Boolean = { true }
 
 @OptIn(ExperimentalMaterial3Api::class)
 private val STAY_OPEN: (SheetValue) -> Boolean = { it != SheetValue.Hidden }

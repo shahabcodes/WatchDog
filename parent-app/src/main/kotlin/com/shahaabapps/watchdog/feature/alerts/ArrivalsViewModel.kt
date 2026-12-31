@@ -4,16 +4,20 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.message.MessageRepository
+import com.shahaabapps.core.firebase.protection.PendingAppsRepository
 import com.shahaabapps.core.firebase.protection.ProtectionRepository
 import com.shahaabapps.core.firebase.request.RequestRepository
+import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.model.GeofenceTransition
 import com.shahaabapps.core.model.HomeMessage
 import com.shahaabapps.core.model.HomeMessageKind
+import com.shahaabapps.core.model.PendingApp
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.text.AppText
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.geofence.arrivalLine
 import com.shahaabapps.watchdog.feature.home.DeviceGap
 import com.shahaabapps.watchdog.feature.home.DeviceLive
 import com.shahaabapps.watchdog.feature.home.HomeKid
@@ -21,6 +25,7 @@ import com.shahaabapps.watchdog.feature.home.HomeLive
 import com.shahaabapps.watchdog.feature.home.gapTitle
 import com.shahaabapps.watchdog.feature.home.gapWhose
 import com.shahaabapps.watchdog.feature.home.gapsOf
+import com.shahaabapps.watchdog.feature.home.isHomePlace
 import com.shahaabapps.watchdog.feature.overview.protectionGaps
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.BellLog
@@ -55,16 +60,31 @@ data class Arrival(
     val opens: ArrivalOpens = if (requestId != null) ArrivalOpens.ASK else ArrivalOpens.INBOX,
     /** The child asked for help: it shows over any page, marked, and stays longer. */
     val urgent: Boolean = false,
+    /** What stands before the words. */
+    val picture: ArrivalPicture = ArrivalPicture.FACE,
+    /** The new app the arrival is about; null for anything else. */
+    val app: ArrivedApp? = null,
 )
+
+/** A new app on a child's device: its name and its picture, null until the device has sent one. */
+data class ArrivedApp(val packageName: String, val label: String, val icon: String?)
 
 /**
  * What has just arrived (a call for help first, then asks, messages, closed apps that were tried,
- * places and protection notices, the newest leading each), and the asks still waiting for an answer.
+ * new apps, places and protection notices, the newest leading each), and the asks still waiting for an answer.
  */
 class ArrivalNews(val arrivals: List<Arrival>, val waitingAsks: Set<String>)
 
 /** A saved place a device reached or left. */
-private class PlaceEvent(val id: String, val entered: Boolean, val place: String, val atMillis: Long)
+private class PlaceEvent(val id: String, val entered: Boolean, val place: String, val home: Boolean, val atMillis: Long)
+
+/**
+ * An app put on a device that waits for the parent's decision. [closed]: it can't be opened until then;
+ * false when it opens with screenshots, null when the parent's setting is not known.
+ */
+private class NewApp(val app: PendingApp, val icon: String?, val closed: Boolean?) {
+    val id: String get() = app.packageName + "@" + app.installedAtMillis
+}
 
 /**
  * The protections that are off: on each device that has reported, whatever the parent wants of it
@@ -72,19 +92,22 @@ private class PlaceEvent(val id: String, val entered: Boolean, val place: String
  */
 private class Notices(val tracked: Map<String, List<String>>, val real: List<DeviceGap>)
 
-/** What the devices sent besides asks: messages home and places, by device (null until read), and the protection notices. */
+/** What the devices sent besides asks: messages home, places and new apps, by device (null until read), and the protection notices. */
 private class Sent(
     val messages: List<Pair<String, List<HomeMessage>?>>,
     val places: List<Pair<String, List<PlaceEvent>?>>,
+    val apps: List<Pair<String, List<NewApp>?>>,
     val notices: Notices,
 )
 
 /**
  * Watches, while the app is open, the family's asks, closed-app alerts, messages home, arrivals
- * at saved places and protection notices, and tells which have just come in ([ArrivalWatch]
+ * at saved places, new apps and protection notices, and tells which have just come in ([ArrivalWatch]
  * decides). Each collection starts over: what waits when it starts was there already, so coming
  * back to the app shows no banner for what came in while it was away.
  */
+// Injected by Hilt: one parameter per repository a banner is told from.
+@Suppress("LongParameterList")
 @HiltViewModel
 class ArrivalsViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
@@ -92,6 +115,8 @@ class ArrivalsViewModel @Inject constructor(
     private val messages: MessageRepository,
     private val places: GeofenceRepository,
     private val protection: ProtectionRepository,
+    private val pending: PendingAppsRepository,
+    private val rules: AppRulesRepository,
     private val answers: AskAnswers,
 ) : ViewModel() {
 
@@ -121,9 +146,23 @@ class ArrivalsViewModel @Inject constructor(
         ) { events, saved ->
             val byId = saved.associateBy { it.id }
             events.map { e ->
-                val place = byId[e.geofenceId]?.name?.ifBlank { null } ?: e.geofenceName.ifBlank { str(R.string.p_a_saved_place) }
-                PlaceEvent(e.id, e.transition == GeofenceTransition.ENTER, place, e.timestampMillis)
+                val at = byId[e.geofenceId]
+                val place = at?.name?.ifBlank { null } ?: e.geofenceName.ifBlank { str(R.string.p_a_saved_place) }
+                val home = isHomePlace(place, at?.icon.orEmpty())
+                PlaceEvent(e.id, e.transition == GeofenceTransition.ENTER, place, home, e.timestampMillis)
             }
+        },
+    ).map { phone to it }
+
+    /** The new apps on one device that wait for a decision, with their pictures and what the parent chose for new apps. */
+    private fun newAppsOf(phone: String): Flow<Pair<String, List<NewApp>?>> = read(
+        combine(
+            pending.observe(phone),
+            read(rules.observeInstalledApps(phone)),
+            read(protection.observe(phone)),
+        ) { apps, installed, settings ->
+            val closed = settings?.takeIf { it.blockNewApps }?.newAppsBlocked
+            apps.map { app -> NewApp(app, installed?.firstOrNull { it.packageName == app.packageName }?.icon, closed) }
         },
     ).map { phone to it }
 
@@ -157,8 +196,9 @@ class ArrivalsViewModel @Inject constructor(
         val sent = combine(
             combine(phones.map(::messagesOf)) { it.toList() },
             combine(phones.map(::placesOf)) { it.toList() },
+            combine(phones.map(::newAppsOf)) { it.toList() },
             noticesOf(phones),
-        ) { messages, places, notices -> Sent(messages, places, notices) }
+        ) { messages, places, apps, notices -> Sent(messages, places, apps, notices) }
         return flow {
             val teller = Teller(family, phones, System.currentTimeMillis())
             emitAll(
@@ -186,6 +226,7 @@ class ArrivalsViewModel @Inject constructor(
             phones.forEach { phone -> sources[TRIED + phone] = attempts.filter { it.childId == phone }.map(::idOf) }
             sent.messages.forEach { (phone, list) -> if (list != null) sources[MESSAGES + phone] = list.map { it.id } }
             sent.places.forEach { (phone, list) -> if (list != null) sources[PLACES + phone] = list.map { it.id } }
+            sent.apps.forEach { (phone, list) -> if (list != null) sources[NEW_APPS + phone] = list.map { it.id } }
             // A protection that is off again after it was fixed has a new id.
             val notices = sent.notices.tracked.mapValues { (phone, gaps) -> gaps.zip(returns.ids(NOTICES + phone, gaps)).toMap() }
             notices.forEach { (phone, ids) -> sources[NOTICES + phone] = ids.values.toList() }
@@ -214,16 +255,25 @@ class ArrivalsViewModel @Inject constructor(
             // An ask answered a moment ago, with its Undo still up, is not waiting.
             val still = waiting.flatMap { it.second.orEmpty() }.map { it.id }.filter { it !in held }.toSet()
             val (help, said) = newMessages.partition { it.urgent }
-            return ArrivalNews(help + newAsks.filter { it.requestId in still } + said + newTries + newPlaces + newNotices, still)
+            val others = said + newTries + newAppsIn(sent, fresh) + newPlaces + newNotices
+            return ArrivalNews(help + newAsks.filter { it.requestId in still } + others, still)
         }
+
+        /** The new apps among what is [fresh]. */
+        private fun newAppsIn(sent: Sent, fresh: Set<Pair<String, String>>): List<Arrival> = sent.apps
+            .flatMap { (phone, list) -> list.orEmpty().filter { (NEW_APPS + phone to it.id) in fresh }.map { phone to it } }
+            .filter { happenedLately(it.second.app.installedAtMillis, sinceMillis) }
+            .sortedByDescending { it.second.app.installedAtMillis }
+            .map { (phone, new) -> arrivalOf(kidOf[phone], phone, new) }
     }
 
     private companion object {
-        /** A device's asks, closed apps, messages home, places and protection notices, as [ArrivalWatch] sources. */
+        /** A device's asks, closed apps, messages home, places, new apps and protection notices, as [ArrivalWatch] sources. */
         const val ASKS = "asks:"
         const val TRIED = "tried:"
         const val MESSAGES = "messages:"
         const val PLACES = "places:"
+        const val NEW_APPS = "newapps:"
         const val NOTICES = "notices:"
 
         /** How many of a device's latest place alerts are watched: as many as Home reads. */
@@ -291,14 +341,36 @@ class ArrivalsViewModel @Inject constructor(
             }
         }
 
-        /** "Leo arrived at School" or "Leo left School", with when under it, opening the Map. */
+        /** "Leo installed Discord", and what it is until the parent decides under it, opening that app's own page. */
+        fun arrivalOf(kid: HistoryKid?, phone: String, new: NewApp): Arrival {
+            val name = nameOf(kid)
+            val label = new.app.label.ifBlank { new.app.packageName }
+            return Arrival(
+                id = NEW_APPS + phone + "/" + new.id,
+                childKey = kid?.key ?: phone,
+                name = name,
+                title = str(R.string.pu_x_installed_x, name, label),
+                line = when (new.closed) {
+                    true -> str(R.string.px_closed_until_you_decide)
+                    false -> str(R.string.qm_screenshots_until_you_decide)
+                    null -> str(R.string.p_tap_to_review_it)
+                },
+                phoneId = phone,
+                requestId = null,
+                opens = ArrivalOpens.APP,
+                picture = ArrivalPicture.APP,
+                app = ArrivedApp(new.app.packageName, label, new.icon),
+            )
+        }
+
+        /** "Leo got home", "Leo arrived at School" or "Leo left School", with when under it, opening the Map. */
         fun arrivalOf(kid: HistoryKid?, phone: String, event: PlaceEvent): Arrival {
             val name = nameOf(kid)
             return Arrival(
                 id = PLACES + phone + "/" + event.id,
                 childKey = kid?.key ?: phone,
                 name = name,
-                title = str(if (event.entered) R.string.pb_x_arrived_at_x else R.string.pb_x_left_x, name, event.place),
+                title = arrivalLine(name, event.entered, event.place, "", event.home),
                 line = timeLabel(event.atMillis),
                 phoneId = phone,
                 requestId = null,
@@ -316,6 +388,7 @@ class ArrivalsViewModel @Inject constructor(
             phoneId = gap.phoneId,
             requestId = null,
             opens = ArrivalOpens.CHILD,
+            picture = ArrivalPicture.OKIDDO,
         )
     }
 }

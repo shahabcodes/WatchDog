@@ -113,22 +113,38 @@ internal fun legLabel(newer: TravelStop, older: TravelStop): String {
     return str(R.string.py_x_in_x, dist, durationShort(gapMin))
 }
 
+/** The same, and for how long no position came in on that way ([silentMinutes]) when there was such a time. */
+internal fun legWords(newer: TravelStop, older: TravelStop, silent: Long): String {
+    val leg = legLabel(newer, older)
+    return if (silent <= 0) leg else str(R.string.qt_x_no_position_for_x, leg, durationShort(silent))
+}
+
 /** A stop's name in the timeline. */
 internal fun stopTitle(item: TravelStopItem): String =
     item.placeName ?: item.address ?: if (item.current) str(R.string.p_current_location) else str(R.string.p_stop)
 
-/** "2:10 PM to 3:05 PM, 55m", or "Here now" for where they are. */
-internal fun stopDetail(item: TravelStopItem, time: (Long) -> String = { timeLabel(it) }): String =
-    if (item.current) {
-        str(R.string.p_here_now)
-    } else {
+/**
+ * "2:10 PM to 3:05 PM, 55m"; "2:10 PM to now, 55m" for a stay that is still going on; "Here now" for
+ * a place they have only just got to.
+ */
+internal fun stopDetail(
+    item: TravelStopItem,
+    time: (Long) -> String = { timeLabel(it) },
+    nowMs: Long = System.currentTimeMillis(),
+): String = when {
+    item.current -> str(R.string.p_here_now)
+    item.stillThere -> {
+        val minutes = ((nowMs - item.stop.arrivalMillis) / MINUTE_MS).coerceAtLeast(0)
+        str(R.string.qt_x_to_now_x, time(item.stop.arrivalMillis), durationShort(minutes))
+    }
+    else ->
         str(
             R.string.py_x_to_x_x,
             time(item.stop.arrivalMillis),
             time(item.stop.departureMillis),
             durationShort(item.stop.durationMinutes),
         )
-    }
+}
 
 /** "1h 30m" / "45m" / "2h". */
 internal fun durationShort(minutes: Long): String = shortDuration(minutes.toInt())
@@ -152,9 +168,17 @@ internal fun minuteLabel(min: Int): String {
     return "%d:%02d %s".format(h12, m, ampm)
 }
 
-/** "Today", else "Mon, Mar 3". */
-internal fun dateLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String =
-    if (date == today) str(R.string.p_today) else date.format(playbackDateFormatter)
+/** "Today", "Yesterday", the weekday for the other days "Which day?" offers, else "Mon, Mar 3". */
+internal fun dateLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String = when {
+    date == today -> str(R.string.p_today)
+    date == today.minusDays(1) -> str(R.string.p_yesterday)
+    date in quickDays(today) -> date.format(DateTimeFormatter.ofPattern("EEEE", AppText.locale()))
+    else -> date.format(playbackDateFormatter)
+}
+
+/** A day's name inside a line ("Leo, today", "4 places, yesterday"); a weekday or a date keeps its capitals. */
+internal fun inSentence(dateLabel: String): String =
+    if (dateLabel == str(R.string.p_today) || dateLabel == str(R.string.p_yesterday)) dateLabel.lowercase() else dateLabel
 
 /**
  * Where a child is, from their last position and the saved places: the nearest
@@ -207,7 +231,7 @@ private fun Whereabouts.atNoSavedPlace(): Boolean = known && place == null && !h
  */
 internal fun momentHeadline(stops: List<TravelStopItem>, tMs: Long): String {
     val at = stops.firstOrNull { !it.current && tMs in it.stop.arrivalMillis..it.stop.departureMillis }
-        ?: stops.firstOrNull { it.current && tMs >= it.stop.arrivalMillis }
+        ?: stops.firstOrNull { (it.current || it.stillThere) && tMs >= it.stop.arrivalMillis }
     val place = at?.placeName ?: at?.address
     return when {
         at == null -> wayHeadline(stops, tMs)

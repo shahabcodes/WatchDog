@@ -31,7 +31,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.OkDangerButton
 import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -80,6 +82,7 @@ internal fun VerifyConnectionScreen(
     LaunchedEffect(verifyState) {
         if (verifyState is VerifyState.Success) {
             viewModel.clearVerifyState()
+            OkToasts.show(str(R.string.qu_verified_only_your_family_can_read))
             onBack()
         }
     }
@@ -96,6 +99,11 @@ internal fun VerifyConnectionScreen(
                 OkSoftButton(
                     str(R.string.p_pick_a_screenshot_of_the_code),
                     onClick = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                )
+                // Only says what to do: unlinking stays on the child's page, with its own question.
+                OkDangerButton(
+                    str(R.string.qu_the_codes_dont_match),
+                    onClick = { OkToasts.show(str(R.string.qu_unlink_the_phone_and_pair_it_again)) },
                 )
                 // Recovery path: if encrypted data (location/history) won't load, for example
                 // after this phone was reinstalled and its key changed, ask the child's phone

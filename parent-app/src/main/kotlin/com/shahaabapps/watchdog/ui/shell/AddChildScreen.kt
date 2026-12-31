@@ -6,6 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +36,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,6 +76,10 @@ import com.shahaabapps.watchdog.feature.kids.WhoseDevice
 import com.shahaabapps.watchdog.feature.kids.WhoseDeviceAsk
 import com.shahaabapps.watchdog.feature.kids.WhoseDeviceChoices
 import com.shahaabapps.watchdog.ui.PairingCodeInput
+import com.shahaabapps.watchdog.util.backMove
+import com.shahaabapps.watchdog.util.forwardMove
+import com.shahaabapps.watchdog.util.tabEnter
+import com.shahaabapps.watchdog.util.tabExit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -132,49 +140,78 @@ internal fun AddChildScreen(
         typing -> ({ typing = false })
         else -> onBack
     }
-    AddChildPage(back) {
-        if (approving) {
-            // Code accepted; nothing is linked until the child's phone approves.
-            Approving()
-            return@AddChildPage
-        }
-        if (whose != null) {
-            WhoseDevicePage(whose, whoseKey) { whoseKey = it }
-            return@AddChildPage
-        }
-        if (linkState is LinkState.Linking || linkState is LinkState.Success || joining) {
-            // The code was read: nothing more to scan or type while it is checked, and until the next page opens.
-            Checking()
-            return@AddChildPage
-        }
-        if (typing) {
-            TypeTheCode(linkState, onConnect = { viewModel.onManualCode(it) })
-            return@AddChildPage
-        }
-        PageHeadline(str(R.string.px_point_this_at_their_phone))
-        Text(
-            str(R.string.px_open_okiddo_kids_on_it),
-            style = OkType.body,
-            color = AppTheme.colors.secondaryLabel,
-            textAlign = TextAlign.Center,
-        )
-        if (linkState is LinkState.Error) {
-            Text(linkState.message, style = OkType.body, color = AppTheme.colors.destructive, textAlign = TextAlign.Center)
-        }
-        QrScanner(
-            hasCamera = hasCamera,
-            onRequestPermission = { cameraPermLauncher.launch(Manifest.permission.CAMERA) },
-            onDecoded = { viewModel.onQrScanned(it) },
-        )
-        Spacer(Modifier.weight(1f))
-        OkSoftButton(
-            str(R.string.p_pick_a_screenshot_of_the_code),
-            onClick = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-        )
-        // The design's second button moves on by hand ("It scanned"); the app moves on by itself, so this one opens the typed code.
-        CupertinoPrimaryButton(str(R.string.py_type_the_code), onClick = { typing = true })
-        CodeLifeNote()
+    // The scanner reads one code and stops: after one that did not work it starts again.
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(linkState) { if (linkState is LinkState.Error) attempt++ }
+    // The question stays on its page while that page slides away.
+    val asked = lastOf(whose)
+    val step = when {
+        // Code accepted; nothing is linked until the child's phone approves.
+        approving -> AddStep.APPROVE
+        whose != null -> AddStep.WHOSE
+        // The code was read: nothing more to scan or type while it is checked, and until the next page opens.
+        linkState is LinkState.Linking || linkState is LinkState.Success || joining -> AddStep.CHECK
+        typing -> AddStep.TYPE
+        else -> AddStep.SCAN
     }
+    AnimatedContent(
+        targetState = step,
+        transitionSpec = {
+            when {
+                // Checking is a moment, not a page: it only fades in and out.
+                AddStep.CHECK == initialState || AddStep.CHECK == targetState -> tabEnter() togetherWith tabExit()
+                targetState > initialState -> forwardMove()
+                else -> backMove()
+            }
+        },
+        label = "add a child",
+    ) { shown ->
+        AddChildPage(back) {
+            when (shown) {
+                AddStep.SCAN -> ScanTheCode(
+                    error = (linkState as? LinkState.Error)?.message,
+                    onPick = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onType = { typing = true },
+                ) {
+                    key(attempt) {
+                        QrScanner(
+                            hasCamera = hasCamera,
+                            onRequestPermission = { cameraPermLauncher.launch(Manifest.permission.CAMERA) },
+                            onDecoded = { viewModel.onQrScanned(it) },
+                        )
+                    }
+                }
+                AddStep.TYPE -> TypeTheCode(linkState, onConnect = { viewModel.onManualCode(it) })
+                AddStep.CHECK -> Checking()
+                AddStep.APPROVE -> Approving()
+                AddStep.WHOSE -> if (asked != null) WhoseDevicePage(asked, whoseKey) { whoseKey = it }
+            }
+        }
+    }
+}
+
+/** The pages of adding a child, in the order they come. */
+private enum class AddStep { SCAN, TYPE, CHECK, APPROVE, WHOSE }
+
+/** The first page: the camera on the code ([scanner]), a screenshot of it, or the code typed by hand. */
+@Composable
+private fun ColumnScope.ScanTheCode(error: String?, onPick: () -> Unit, onType: () -> Unit, scanner: @Composable () -> Unit) {
+    PageHeadline(str(R.string.px_point_this_at_their_phone))
+    Text(
+        str(R.string.px_open_okiddo_kids_on_it),
+        style = OkType.body,
+        color = AppTheme.colors.secondaryLabel,
+        textAlign = TextAlign.Center,
+    )
+    if (error != null) {
+        Text(error, style = OkType.body, color = AppTheme.colors.destructive, textAlign = TextAlign.Center)
+    }
+    scanner()
+    Spacer(Modifier.weight(1f))
+    OkSoftButton(str(R.string.p_pick_a_screenshot_of_the_code), onClick = onPick)
+    // The design's second button moves on by hand ("It scanned"); the app moves on by itself, so this one opens the typed code.
+    CupertinoPrimaryButton(str(R.string.py_type_the_code), onClick = onType)
+    CodeLifeNote()
 }
 
 /** "Each code works once and lasts 10 minutes." */
@@ -228,13 +265,10 @@ private fun ColumnScope.TypeTheCode(linkState: LinkState, onConnect: (String) ->
  */
 @Composable
 private fun ColumnScope.WhoseDevicePage(ask: WhoseDeviceAsk, picked: String?, onPicked: (String?) -> Unit) {
-    PageHeadline(str(R.string.p_whose_device_is_this))
-    Text(
-        str(R.string.p_it_is_linked_another_device_of_a),
-        style = OkType.body,
-        color = AppTheme.colors.secondaryLabel,
-        textAlign = TextAlign.Center,
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        PageHeadline(str(R.string.p_whose_device_is_this), TextAlign.Start)
+        Text(str(R.string.p_it_is_linked_another_device_of_a), style = OkType.body, color = AppTheme.colors.secondaryLabel)
+    }
     WhoseDeviceChoices(ask.kids, picked, onPicked)
     Spacer(Modifier.weight(1f))
     CupertinoPrimaryButton(
@@ -303,14 +337,14 @@ private fun AddChildPage(onBack: (() -> Unit)?, content: @Composable ColumnScope
     }
 }
 
-/** The big line at the top of the page: 28 sp, centred. */
+/** The big line at the top of the page: 28 sp, centred unless [align] says otherwise. */
 @Composable
-private fun PageHeadline(text: String) {
+private fun PageHeadline(text: String, align: TextAlign = TextAlign.Center) {
     Text(
         text,
         style = OkType.headline.copy(fontSize = 28.sp, lineHeight = 31.sp),
         color = MaterialTheme.colorScheme.onBackground,
-        textAlign = TextAlign.Center,
+        textAlign = align,
         modifier = Modifier.semantics { heading() },
     )
 }

@@ -259,4 +259,41 @@ class PlaybackTest {
             quickDays(today),
         )
     }
+
+    @Test
+    fun `play at the day's end starts the day again`() {
+        val day = 10 * 60 * min
+        assertTrue(atDayEnd(1f, day))
+        assertTrue(atDayEnd(0.997f, day))
+        assertFalse(atDayEnd(0.9f, day))
+        // A short errand can still be paused and played on near its end.
+        assertFalse(atDayEnd(0.9f, 10 * min))
+    }
+
+    @Test
+    fun `the strip covers the whole day and its face stops at the first and last position`() {
+        val zone = ZoneId.of("UTC")
+        val date = LocalDate.of(2026, 3, 10)
+        val usual = dayStrip(date, zone)
+        val out = DaySpan(usual.startMs + 60 * min, 60 * min)
+        val strip = stripSpan(date, out, zone)
+        assertEquals(usual, strip)
+        assertEquals(1f / 17f, onStrip(0f, out, strip), 0.001f)
+        assertEquals(2f / 17f, onStrip(1f, out, strip), 0.001f)
+        assertEquals(0f, fromStrip(0f, out, strip), 0.001f)
+        assertEquals(1f, fromStrip(1f, out, strip), 0.001f)
+        assertEquals(0.5f, fromStrip(1.5f / 17f, out, strip), 0.001f)
+        // Out before 6 AM: the strip starts there instead.
+        val early = DaySpan(usual.startMs - 60 * min, 120 * min)
+        assertEquals(early.startMs, stripSpan(date, early, zone).startMs)
+        assertEquals(usual.endMs, stripSpan(date, early, zone).endMs)
+    }
+
+    @Test
+    fun `only a break in the positions on the way itself counts as silent`() {
+        val trail = listOf(0L, 4L, 20L, 22L).map { TrailPoint(0.0, 0.0, it * min) }
+        assertEquals(16L, silentMinutes(trail, 0, 30 * min))
+        assertEquals(5L, silentMinutes(trail, 15 * min, 30 * min))
+        assertEquals(0L, silentMinutes(trail, 0, 4 * min))
+    }
 }

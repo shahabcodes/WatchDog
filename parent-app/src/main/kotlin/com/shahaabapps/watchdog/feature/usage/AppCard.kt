@@ -1,5 +1,8 @@
 package com.shahaabapps.watchdog.feature.usage
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -19,9 +22,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -33,12 +38,14 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.CupertinoSwitch
 import com.shahaabapps.core.ui.components.OkSmallButton
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.ui.shell.Hue
 
 /**
  * One app in the list: icon, name, what its rule is doing and today's use, a bar
@@ -75,12 +82,7 @@ internal fun AppCard(
                 .heightIn(min = 66.dp)
                 .padding(horizontal = Spacing.md, vertical = 10.dp),
         ) {
-            AppIcon(
-                base64 = row.app.icon,
-                label = row.app.label,
-                size = 46.dp,
-                modifier = Modifier.padding(end = 14.dp).clip(RoundedCornerShape(14.dp)),
-            )
+            RowIcon(row, shut = allowedUntilMillis == 0L && (row.blocked || row.timeIsUp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,
@@ -102,7 +104,7 @@ internal fun AppCard(
                 Icon(
                     OkIcons.Eye,
                     contentDescription = str(R.string.p_with_screenshots),
-                    tint = AppTheme.colors.secondaryLabel,
+                    tint = Hue.GREEN.ink(AppTheme.colors.dark),
                     modifier = Modifier.padding(start = Spacing.sm).size(22.dp),
                 )
             }
@@ -132,9 +134,40 @@ internal fun AppCard(
 private val LIST_CORNER = 26.dp
 private val CARD_EDGE = 6.dp
 
-/** How much of the daily limit is used; red once it is gone. */
+/** The app's icon. One that can't be opened now (closed, or its time is up) has lost its colour. */
+@Composable
+private fun RowIcon(row: AppRow, shut: Boolean) {
+    val ground = when {
+        !shut -> Color.Transparent
+        AppTheme.colors.dark -> SHUT_GROUND_DARK
+        else -> SHUT_GROUND
+    }
+    Box(Modifier.padding(end = 14.dp).clip(RoundedCornerShape(14.dp)).background(ground)) {
+        AppIcon(
+            base64 = row.app.icon,
+            label = row.app.label,
+            size = 46.dp,
+            modifier = Modifier.shutIcon(shut).clip(RoundedCornerShape(14.dp)),
+        )
+    }
+}
+
+/** Behind the faint icon of an app that is closed or has used up its time. */
+private val SHUT_GROUND = Color(0xFFC2CBDA)
+private val SHUT_GROUND_DARK = Color(0xFF41527E)
+
+private val BAR_TRACK = Color(0xFFE7ECF4)
+private val BAR_TRACK_DARK = Color(0xFF27365F)
+private const val BAR_MS = 400
+
+/** How much of the daily limit is used, up to all of it. It grows to a new length; at once with animations off. */
 @Composable
 private fun LimitBar(fraction: Float) {
+    val part by animateFloatAsState(
+        fraction.coerceIn(0f, 1f),
+        if (rememberReducedMotion()) snap() else tween(BAR_MS),
+        label = "limit",
+    )
     Box(
         modifier = Modifier
             .padding(top = 7.dp)
@@ -142,15 +175,15 @@ private fun LimitBar(fraction: Float) {
             .fillMaxWidth()
             .height(6.dp)
             .clip(RoundedCornerShape(4.dp))
-            .background(AppTheme.colors.separator),
+            .background(if (AppTheme.colors.dark) BAR_TRACK_DARK else BAR_TRACK),
     ) {
-        if (fraction > 0f) {
+        if (part > 0f) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                    .fillMaxWidth(part)
                     .height(6.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(if (fraction >= 1f) AppTheme.colors.destructive else AppTheme.colors.accent),
+                    .background(AppTheme.colors.accent),
             )
         }
     }

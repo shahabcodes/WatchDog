@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -72,9 +71,12 @@ import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.feature.guide.FeatureGuides
-import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
+import com.shahaabapps.watchdog.feature.kids.DeviceStageCard
+import com.shahaabapps.watchdog.feature.kids.StageFace
+import com.shahaabapps.watchdog.feature.kids.StageRow
+import com.shahaabapps.watchdog.feature.kids.StageTile
 import com.shahaabapps.watchdog.feature.kids.deviceIcon
+import com.shahaabapps.watchdog.feature.kids.deviceUnderline
 import com.shahaabapps.watchdog.feature.kids.fullRows
 import com.shahaabapps.watchdog.feature.kids.isLongName
 import com.shahaabapps.watchdog.feature.kids.tilesPerRow
@@ -83,7 +85,7 @@ import com.shahaabapps.watchdog.feature.kids.tilesPerRow
 internal data class FamilyCard(
     val key: String,
     val name: String,
-    /** "Online", "2 devices", "Restore waiting". */
+    /** "Pixel 7a", "2 devices", "Restore waiting". */
     val line: String,
 )
 
@@ -95,6 +97,8 @@ internal data class DeviceLine(
     val online: Boolean,
     /** What the device said it is; null when it has not said (drawn as a phone). */
     val kind: DeviceKind? = null,
+    /** A restore waits for the other parents: [line] says so and is shown in place of the kind. */
+    val waiting: Boolean = false,
 )
 
 /**
@@ -106,6 +110,8 @@ internal data class ParentLine(
     val line: String,
     val open: (() -> Unit)?,
     val character: GrownUpCharacter = GrownUpCharacter.NADIA,
+    /** Their account's email; blank while it is not known. */
+    val email: String = "",
 )
 
 internal class FamilyActions(
@@ -128,6 +134,8 @@ internal fun FamilyList(
     actions: FamilyActions,
     /** The parents whose removal waits on a child's phone, by email. */
     removals: List<String> = emptyList(),
+    /** The small line at the foot: who looks after whom. */
+    foot: String = str(R.string.py_tap_a_child_to_open_their_page),
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -148,7 +156,6 @@ internal fun FamilyList(
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            ShowMeHowButton(FeatureGuides.CHILDREN, from = "manage")
         }
         FamilyHeading(str(R.string.p_children))
         // One card for each child, up to three to a row, with "Add a child" as the last one. Every row is full.
@@ -186,7 +193,7 @@ internal fun FamilyList(
             }
         }
         // A removal still waiting for the child's yes. It is only said here: the wait ends on the child's phone.
-        removals.forEach { RemovalWaitingNote(it) }
+        removals.forEach { who -> RemovalWaitingNote(who, parents.firstOrNull { it.email == who }?.character) }
         FamilyGroup {
             FamilyRow(OkIcons.Tour, str(R.string.p_show_me_how_it_works), str(R.string.p_a_short_tour_on_the_real_screens), actions.onTour)
             FamilyRow(OkIcons.Settings, str(R.string.p_settings), str(R.string.px_language_text_size_account), actions.onSettings)
@@ -195,7 +202,7 @@ internal fun FamilyList(
                 FamilyRow(OkIcons.Book, str(R.string.px_guide), str(R.string.px_every_screen_in_short_chapters), it)
             }
         }
-        if (cards.isNotEmpty()) FamilyNote(str(R.string.py_tap_a_child_to_open_their_page))
+        if (cards.isNotEmpty()) FamilyNote(foot)
     }
 }
 
@@ -256,7 +263,7 @@ private fun FamilyHeading(text: String) {
 
 /** "Removing … waits for a yes on a child's phone, up to 24 hours." */
 @Composable
-private fun RemovalWaitingNote(who: String) {
+private fun RemovalWaitingNote(who: String, character: GrownUpCharacter?) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -266,7 +273,12 @@ private fun RemovalWaitingNote(who: String) {
             .background(AppTheme.colors.soft)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        Icon(OkIcons.Clock, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(22.dp))
+        // Their own face, as on their card; a clock while the parents are still being read.
+        if (character != null) {
+            ParentFace(character)
+        } else {
+            Icon(OkIcons.Clock, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(22.dp))
+        }
         Text(
             str(R.string.pu_removing_x_waits_for_a_yes, who, REMOVAL_WAIT_HOURS.toString()),
             style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp),
@@ -582,6 +594,8 @@ internal data class ChildPageState(
     val birthDate: String = "",
     /** What this device said it is; null when it has not said (drawn as a phone). */
     val deviceKind: DeviceKind? = null,
+    /** The line under "Parents": "You and adam@example.com", "Only you". */
+    val parents: String = "",
 )
 
 internal class ChildPageActions(
@@ -626,7 +640,7 @@ internal fun ChildPage(state: ChildPageState, actions: ChildPageActions, onBack:
                 )
                 FamilyRow(OkIcons.Calendar, str(R.string.p_date_of_birth), state.birthDate, actions.onBirthDate)
                 FamilyRow(
-                    OkIcons.Users, str(R.string.p_parents), str(R.string.p_who_else_looks_after_x, state.name), actions.onParents,
+                    OkIcons.Users, str(R.string.p_parents), state.parents, actions.onParents,
                     Modifier.tour("menu.parents"),
                 )
                 FamilyRow(
@@ -682,9 +696,9 @@ private fun ChildHead(name: String, key: String, title: String, line: String, on
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         val label = str(R.string.p_x_s_picture, name)
         Box(
+            // Not cut to the face's circle: the "+" stands out over its edge.
             Modifier
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onPicture)
+                .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onPicture)
                 .semantics { contentDescription = label },
         ) {
             ChildFace(name, key, size = 92.dp)
@@ -760,49 +774,25 @@ internal fun KidPage(state: KidPageState, onBack: () -> Unit, onOpenDevice: (Str
     }
 }
 
-/** The devices on a pale blue card, two to a row, with the child's face between the first two. */
+/** The devices on a card in the child's colour, two to a row, with the child's face between the first two. */
 @Composable
 private fun DeviceStage(state: KidPageState, onOpenDevice: (String) -> Unit) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().clip(Shapes.listCard).background(AppTheme.colors.selected).padding(10.dp),
-    ) {
+    DeviceStageCard(state.key) {
         state.devices.chunked(2).forEachIndexed { index, row ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.height(IntrinsicSize.Min),
-            ) {
+            StageRow {
                 DeviceTile(row[0], onOpenDevice, Modifier.weight(1f).fillMaxHeight())
-                if (index == 0) ChildFace(state.name, state.key, size = 56.dp) else Spacer(Modifier.width(56.dp))
-                if (row.size > 1) DeviceTile(row[1], onOpenDevice, Modifier.weight(1f).fillMaxHeight()) else Spacer(Modifier.weight(1f))
+                if (index == 0) StageFace(state.name, state.key)
+                if (row.size > 1) DeviceTile(row[1], onOpenDevice, Modifier.weight(1f).fillMaxHeight())
             }
         }
     }
 }
 
-/** One device on the stage: its picture, its own name, and whether it is reachable with its battery. Opens its page. */
+/** One device on the stage. Its line is its kind; a restore that waits is said instead. Opens its page. */
 @Composable
 private fun DeviceTile(device: DeviceLine, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-        modifier = modifier
-            .clip(DEVICE_TILE)
-            .background(AppTheme.colors.card)
-            .clickable(role = Role.Button, onClickLabel = str(R.string.p_open_x_2, device.label), onClick = { onOpen(device.id) })
-            .heightIn(min = 104.dp)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
-    ) {
-        Icon(deviceIcon(device.kind), contentDescription = null, tint = AppTheme.colors.accent, modifier = Modifier.size(32.dp))
-        Text(device.label, style = DEVICE_NAME, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
-        Text(
-            device.line,
-            style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 18.sp),
-            color = AppTheme.colors.secondaryLabel,
-            textAlign = TextAlign.Center,
-        )
-    }
+    val line = if (device.waiting) device.line else deviceUnderline(device.label, device.kind, unknown = device.line)
+    StageTile(device.label, line, device.kind, modifier, onOpen = { onOpen(device.id) })
 }
 
 /** A fact about a child's devices: a tinted icon, a title and one line. Nothing to tap. */
@@ -828,8 +818,6 @@ private val FIGURE_WIDTH = 118.dp
 private val FIGURE_ABOVE = 12.dp
 private val PHOTO_DROP = 6.dp
 private val BADGE = RoundedCornerShape(11.dp)
-private val DEVICE_TILE = RoundedCornerShape(20.dp)
-private val DEVICE_NAME = OkType.label.copy(fontSize = 15.5.sp, lineHeight = 19.sp)
 
 /** How far down a page its pale blue top fades out. */
 private val PAGE_WASH = 230.dp

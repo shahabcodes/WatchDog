@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,7 +46,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.TimeRequest
-import com.shahaabapps.core.ui.components.Avatar
+import com.shahaabapps.core.ui.components.ChildFace
+import com.shahaabapps.core.ui.components.pressBounce
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -105,9 +106,8 @@ internal fun RequestCard(
                 )
                 .padding(horizontal = 14.dp, vertical = 13.dp),
         ) {
-            Box(Modifier.clip(CircleShape).background(Color.White.copy(alpha = FACE_PLATE))) {
-                Avatar(asker, null, size = 58.dp, childId = childKey)
-            }
+            // Their picture or character, as on Home, standing on the card's white plate.
+            ChildFace(asker, childKey, size = 58.dp, ground = Color.White.copy(alpha = FACE_PLATE))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     askLine(asker, request.kind, request.appLabel, request.minutes),
@@ -127,7 +127,7 @@ internal fun RequestCard(
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 13.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(start = 13.dp, top = 6.dp, end = 13.dp)) {
             AskButton(str(R.string.p_not_now), if (dark) AppTheme.colors.card else Color.White, ink, onNotNow, Modifier.weight(1f))
             AskButton(approveLabel, AppTheme.colors.primary, AppTheme.colors.onPrimary, onApprove, Modifier.weight(APPROVE_WIDTH))
         }
@@ -191,16 +191,18 @@ private fun Modifier.swipeToAnswer(ask: String, enabled: Boolean, onApprove: () 
         )
 }
 
-/** One of an ask's two answers: 50 dp tall, as the prototype's pair. */
+/** One of an ask's two answers: 50 dp tall, as the prototype's pair. It shrinks a little while pressed. */
 @Composable
 private fun AskButton(text: String, fill: Color, ink: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .height(50.dp)
+            .pressBounce(interaction)
             .clip(ASK_BUTTON_SHAPE)
             .background(fill)
-            .clickable(onClick = onClick)
+            .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp),
     ) {
         Text(text, style = OkType.label.copy(fontSize = 17.sp), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

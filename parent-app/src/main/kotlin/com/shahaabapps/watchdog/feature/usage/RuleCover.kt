@@ -41,22 +41,12 @@ import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
+import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.overview.coverBrush
-
-/** What the cover's colour says about the app right now: deep at the top, paler toward the foot. */
-@Suppress("MagicNumber") // A table of the design's colours.
-internal enum class CoverTone(val colors: List<Color>) {
-    /** Open, with time left or no limit. */
-    OPEN(listOf(Color(0xFF1C4FBF), Color(0xFF2D6BEA), Color(0xFF7FAEFF))),
-    /** Today's time is used up. */
-    TIME_UP(listOf(Color(0xFFB8322E), Color(0xFFDD4B44), Color(0xFFF59088))),
-    /** Closed outright. */
-    CLOSED(listOf(Color(0xFF24262C), Color(0xFF3A3D45), Color(0xFF6B6F7A))),
-}
 
 /** What the top of an app's page says. */
 internal class RuleCoverState(
@@ -65,30 +55,26 @@ internal class RuleCoverState(
     val childName: String,
     /** The child's key, for their face on the chip; null shows the name alone. */
     val childKey: String?,
-    /** "42m used today, 18m left"; "–" until today's use has arrived. */
+    /** "42 min used today, 18 min left"; "–" until today's use has arrived. */
     val usage: String = "–",
-    val tone: CoverTone = CoverTone.OPEN,
+    /** Closed outright: the cover loses most of its colour. */
+    val closed: Boolean = false,
 )
-
-/** Blue while it can be used, red once today's time is gone, dark when it is closed. */
-internal fun coverTone(blocked: Boolean, minutesToday: Int?, limit: Int?): CoverTone = when {
-    blocked -> CoverTone.CLOSED
-    limit != null && minutesToday != null && minutesToday >= limit -> CoverTone.TIME_UP
-    else -> CoverTone.OPEN
-}
 
 /**
  * The top of an app's page, edge to edge and under the status bar: Back and whose
  * app it is, then the app's icon (76, ringed in white) beside its name and today's
- * use, on a colour that says how it stands, with two pale discs of light. The page's
+ * use, on the app's own colour (greyer while it is closed), with two pale discs of light. The page's
  * white sheet rises over its foot.
  */
 @Composable
 internal fun RuleCover(state: RuleCoverState, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val own = rememberAppColour(state.app?.icon)
+    val colours = remember(own, state.closed) { appCoverColours(own, state.closed) }
     Box(
         modifier.fillMaxWidth().clipToBounds().drawBehind {
-            drawRect(coverBrush(state.tone.colors, size))
+            drawRect(coverBrush(colours, size))
             // Two pale discs of light at the end side, one inside the other.
             val centre = Offset(if (rtl) DISC_IN.toPx() else size.width - DISC_IN.toPx(), DISC_DOWN.toPx())
             drawCircle(DISC_FAR, radius = DISC_FAR_RADIUS.toPx(), center = centre)
@@ -200,9 +186,9 @@ private fun Modifier.bounceIn(app: String): Modifier {
     }
 }
 
-/** The icon's bounce: from 0.4 of its size to 1.1 at 60% of the way, home after 460 ms. */
+/** The icon's bounce: from 0.4 of its size to 1.1 at 65% of the way, home after 460 ms. */
 private const val BOUNCE_MS = 460
-private const val BOUNCE_OVER_MS = 276
+private const val BOUNCE_OVER_MS = 299
 private const val BOUNCE_FROM = 0.4f
 private const val BOUNCE_OVER = 1.1f
 
@@ -225,16 +211,16 @@ private val DISC_IN = 105.dp
 private val DISC_DOWN = 211.dp
 
 /**
- * "42m used today, 18m left": today's use against the daily [limit] of an app that is not closed
+ * "42 min used today, 18 min left": today's use against the daily [limit] of an app that is not closed
  * (pass null for one that is, or that has no limit).
  */
 internal fun coverUsage(minutesToday: Int?, limit: Int?): String {
     if (minutesToday == null) return "–"
-    val used = if (minutesToday == 0) str(R.string.p_not_used_today) else str(R.string.py_x_used_today, formatDuration(minutesToday))
+    val used = if (minutesToday == 0) str(R.string.p_not_used_today) else str(R.string.py_x_used_today, LockWords.minutes(minutesToday))
     val left = when {
         limit == null -> null
         minutesToday >= limit -> str(R.string.p_time_is_up_2)
-        else -> str(R.string.pa_x_left, formatDuration(limit - minutesToday))
+        else -> str(R.string.pa_x_left, LockWords.minutes(limit - minutesToday))
     }
     return listOfNotNull(used, left).commaJoined()
 }

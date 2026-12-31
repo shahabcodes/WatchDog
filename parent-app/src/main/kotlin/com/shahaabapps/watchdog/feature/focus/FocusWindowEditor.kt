@@ -181,7 +181,8 @@ internal fun CallsNote(window: FocusWindow, modifier: Modifier = Modifier, cente
     Text(
         if (long) str(R.string.pe_more_than_x_hours, LONG_WINDOW_MINUTES / MINUTES_PER_HOUR) else str(R.string.pe_calls_always_work),
         style = if (centered) OkType.body else OkType.small,
-        color = if (long) AppTheme.colors.destructive else AppTheme.colors.secondaryLabel,
+        // On a page it stands quietly under the card, as the design has it: such hours are asked about before they are sent.
+        color = if (long && !centered) AppTheme.colors.destructive else AppTheme.colors.secondaryLabel,
         textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         modifier = modifier,
     )
@@ -262,8 +263,7 @@ private fun WindowHours(look: WindowLook, window: FocusWindow) {
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            // The days go second, so in English they start small: "10 h, every day".
-            str(R.string.px_x_comma_x, lengthWords(windowMinutes(window)), daysSummary(window.days).replaceFirstChar { it.lowercase() }),
+            str(R.string.px_x_comma_x, lengthWords(windowMinutes(window)), daysAfter(window.days)),
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.secondaryLabel,
         )

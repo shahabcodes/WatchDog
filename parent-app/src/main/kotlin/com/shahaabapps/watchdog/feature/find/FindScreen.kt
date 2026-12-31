@@ -71,6 +71,8 @@ import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.geofence.MapPlacesAsk
+import com.shahaabapps.watchdog.feature.home.tileFill
+import com.shahaabapps.watchdog.feature.home.tileInk
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.ui.IconEmpty
 
@@ -238,7 +240,7 @@ private fun NowTile(tile: FindNow, modifier: Modifier, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 13.dp),
     ) {
-        Icon(tile.icon, contentDescription = null, tint = colorOf(tile.icon).ink(AppTheme.colors.dark), modifier = Modifier.size(32.dp))
+        Icon(tile.icon, contentDescription = null, tint = colorOf(tile.icon).tileInk(AppTheme.colors.dark), modifier = Modifier.size(32.dp))
         Text(
             tile.title,
             style = OkType.label.copy(fontSize = 16.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
@@ -311,9 +313,9 @@ private fun FoundCard(items: List<FindItem>, onOpen: (FindItem) -> Unit) {
                 val dark = AppTheme.colors.dark
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(color.from(dark)),
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(color.tileFill(dark)),
                 ) {
-                    Icon(item.icon, contentDescription = null, tint = color.ink(dark), modifier = Modifier.size(24.dp))
+                    Icon(item.icon, contentDescription = null, tint = color.tileInk(dark), modifier = Modifier.size(24.dp))
                 }
             }
         }

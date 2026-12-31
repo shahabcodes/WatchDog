@@ -78,7 +78,7 @@ internal fun HeldPicture(action: QuickAction, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center,
             modifier = modifier.size(HELD_SIZE).softShadow(18.dp, HELD_SHAPE).clip(HELD_SHAPE).background(Color.White),
         ) {
-            Icon(action.icon, contentDescription = null, tint = action.color.ink(dark = false), modifier = Modifier.size(33.dp))
+            Icon(action.icon, contentDescription = null, tint = action.color.tileInk(dark = false), modifier = Modifier.size(33.dp))
         }
     }
 }

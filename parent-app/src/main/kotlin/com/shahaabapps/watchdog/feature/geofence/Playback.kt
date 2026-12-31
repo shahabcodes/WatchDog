@@ -6,7 +6,9 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import com.shahaabapps.watchdog.util.METERS_PER_KM
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -137,6 +139,35 @@ internal fun quickDays(today: LocalDate): List<LocalDate> = (0L until QUICK_DAYS
 
 private const val QUICK_DAYS = 4L
 
+/** Standing this near the end of the day, Play has nothing left to show: it plays the day again from its start. */
+private const val PLAY_AGAIN_MS = 3 * 60_000f
+
+/** ...or, on a short day, this near as a share of it. */
+private const val PLAY_AGAIN_SHARE = 0.05f
+
+/** Whether the replay, at [progress] through a day [rangeMs] long, stands at (or all but at) the day's end. */
+internal fun atDayEnd(progress: Float, rangeMs: Long): Boolean =
+    (1f - progress) * rangeMs <= minOf(PLAY_AGAIN_MS, rangeMs * PLAY_AGAIN_SHARE)
+
+/** When the way they were on at [t] began: when they left the last stop before it; the day's very start when there was none. */
+internal fun lastWayStart(stops: List<TravelStopItem>, t: Long): Long =
+    stops.filter { !it.current && !it.stillThere && it.stop.departureMillis < t }.maxOfOrNull { it.stop.departureMillis } ?: Long.MIN_VALUE
+
+/** Whether they were staying somewhere at [t], and not on their way. */
+internal fun stayingAt(stops: List<TravelStopItem>, t: Long): Boolean =
+    stops.any { t >= it.stop.arrivalMillis && (it.current || it.stillThere || t <= it.stop.departureMillis) }
+
+/**
+ * For how many minutes no position came in between [fromMs] and [toMs]: the parts of the trail's
+ * breaks (see [splitTrailSegments]) that fall there.
+ */
+internal fun silentMinutes(trail: List<TrailPoint>, fromMs: Long, toMs: Long): Long =
+    trail.zipWithNext { a, b ->
+        val from = maxOf(a.timestampMillis, fromMs)
+        val to = minOf(b.timestampMillis, toMs)
+        if (b.timestampMillis - a.timestampMillis > TRAIL_GAP_MS) (to - from).coerceAtLeast(0L) else 0L
+    }.sum() / MINUTE_MILLIS
+
 /** What TalkBack says for a playback speed: "Normal speed", "2 times speed". */
 internal fun speedDescription(speed: Float): String =
     if (speed == 1f) str(R.string.p_normal_speed) else str(R.string.p_x_times_speed, speed.toInt())
@@ -195,29 +226,12 @@ internal fun stopSpans(stops: List<TravelStopItem>, startMs: Long, rangeMs: Long
             StopSpan(from, to, it.placeName != null, it.placeIcon, it.placeName?.let { name -> placeTone(name, it.placeIcon) })
         }
 
-/** The strip on a child's page shows the day from 6 AM to 11 PM. */
-internal const val DAY_STRIP_FROM_MINUTE = 6 * 60
-internal const val DAY_STRIP_TO_MINUTE = 23 * 60
-private const val MINUTE_MILLIS = 60_000L
+/** The day a moment falls on, where the parent is. */
+internal fun dayOf(millis: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
 
-/** A stretch of one day: when it starts, and how long it is. */
-internal data class DaySpan(val startMs: Long, val rangeMs: Long) {
-    val endMs: Long get() = startMs + rangeMs
-}
-
-/** 6 AM to 11 PM of [date] where the parent is: what the strip on a child's page covers. */
-internal fun dayStrip(date: LocalDate, zone: ZoneId): DaySpan {
-    val midnight = date.atStartOfDay(zone).toInstant().toEpochMilli()
-    return DaySpan(midnight + DAY_STRIP_FROM_MINUTE * MINUTE_MILLIS, (DAY_STRIP_TO_MINUTE - DAY_STRIP_FROM_MINUTE) * MINUTE_MILLIS)
-}
-
-/**
- * The day's recorded stays that fall, at least partly, inside [span]. Where the child is right
- * now is not a stay until it has lasted, so it is left out: a day with only that has no places yet.
- */
-internal fun staysWithin(stops: List<TravelStopItem>, span: DaySpan): List<TravelStopItem> =
-    stops.filter { !it.current && it.stop.departureMillis > span.startMs && it.stop.arrivalMillis < span.endMs }
-        .sortedBy { it.stop.arrivalMillis }
+/** [at] when it falls on [date], else the last minute of that date: a moment that asks for the right day. */
+internal fun dayMoment(date: LocalDate, at: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
+    if (dayOf(at, zone) == date) at else date.atTime(LocalTime.MAX).atZone(zone).toInstant().toEpochMilli()
 
 /** How far through [span] the moment [nowMs] is, from 0 to 1. */
 internal fun momentIn(span: DaySpan, nowMs: Long): Float =

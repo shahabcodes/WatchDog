@@ -1,7 +1,7 @@
 package com.shahaabapps.watchdog.feature.usage
 
-import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.shortDuration
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
@@ -37,27 +37,17 @@ fun phoneOf(child: ChildLabel?): String =
 fun formatDuration(minutes: Int): String = shortDuration(minutes)
 
 /**
- * The snackbar line after a rule save, saying what changed and for whom, e.g.
- * "YouTube limited to 15m a day for Emma".
+ * What a saved change to [app]'s rule did, in a few words: "YouTube is closed", "YouTube: 15 min a day",
+ * "YouTube: hours saved", or for anything smaller "Saved on Emma's phone" ([phone]).
  */
-fun ruleSavedMessage(appLabel: String, rule: AppRule, childName: String?): String {
-    val app = appLabel.ifBlank { rule.packageName }
-    val who = childName?.ifBlank { null } ?: str(R.string.pa_your_child)
-    if (rule.blocked) return str(R.string.p_x_closed_for_x, app, who)
-    val parts = buildList {
-        if (rule.watchEverySeconds > 0) add(str(R.string.pa_with_screenshots))
-        rule.dailyLimitMinutes?.let { add(str(R.string.p_limited_to_x_a_day, formatDuration(it))) }
-        if (rule.schedule.isNotEmpty()) add(if (rule.scheduleBlocks) str(R.string.p_off_at_set_times) else str(
-            R.string.p_allowed_only_at_set_times,
-        ))
-        if (rule.noFloating) add(str(R.string.p_floating_player_off))
-        if (rule.checkPictures) add(str(R.string.pa_pictures_checked))
-        if (rule.closeWhenHidden) add(str(R.string.p_no_private_browsing))
+internal fun ruleChangeNote(app: String, before: RuleDraft, after: RuleDraft, phone: String): String {
+    val open = after.access != Access.BLOCKED
+    val hoursChanged = after.spans != before.spans || (after.spans.isNotEmpty() && after.scheduleBlocks != before.scheduleBlocks)
+    return when {
+        open != (before.access != Access.BLOCKED) -> str(if (open) R.string.pu_x_is_open else R.string.qs_x_is_closed, app)
+        after.limit != before.limit ->
+            after.limit?.let { str(R.string.qs_x_x_a_day, app, LockWords.minutes(it)) } ?: str(R.string.qs_x_no_limit, app)
+        hoursChanged -> str(if (after.spans.isEmpty()) R.string.qs_x_open_all_day else R.string.qs_x_hours_saved, app)
+        else -> str(R.string.qs_saved_on_x, phone)
     }
-    return if (parts.isEmpty()) str(R.string.p_x_allowed_for_x, app, who) else str(R.string.pa_x_x_for_x, app, joinParts(parts), who)
-}
-
-private fun joinParts(parts: List<String>): String = when (parts.size) {
-    1 -> parts[0]
-    else -> str(R.string.pa_x_and_x, parts.dropLast(1).commaJoined(), parts.last())
 }

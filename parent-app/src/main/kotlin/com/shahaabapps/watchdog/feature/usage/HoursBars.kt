@@ -17,18 +17,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -38,7 +38,6 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -47,7 +46,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,33 +53,37 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.watchdog.R
-import com.shahaabapps.watchdog.feature.focus.BAR_UNITS
 import com.shahaabapps.watchdog.feature.focus.BUBBLE_SHADOW_ROOM
 import com.shahaabapps.watchdog.feature.focus.BarMotion
 import com.shahaabapps.watchdog.feature.focus.BarPart
 import com.shahaabapps.watchdog.feature.focus.BubbleFade
-import com.shahaabapps.watchdog.feature.focus.DEMO_DOWN
 import com.shahaabapps.watchdog.feature.focus.DemoFinger
-import com.shahaabapps.watchdog.feature.focus.DemoFrame
-import com.shahaabapps.watchdog.feature.focus.GRIP_UNITS
+import com.shahaabapps.watchdog.feature.focus.FingerSwell
 import com.shahaabapps.watchdog.feature.focus.ROWS
 import com.shahaabapps.watchdog.feature.focus.ROW_BARS
 import com.shahaabapps.watchdog.feature.focus.SLOT_MINUTES
 import com.shahaabapps.watchdog.feature.focus.barLeft
 import com.shahaabapps.watchdog.feature.focus.barWidth
 import com.shahaabapps.watchdog.feature.focus.cellAt
-import com.shahaabapps.watchdog.feature.focus.dayTint
 import com.shahaabapps.watchdog.feature.focus.demoFrame
-import com.shahaabapps.watchdog.feature.focus.demoX
-import com.shahaabapps.watchdog.feature.focus.drawStandingBar
+import com.shahaabapps.watchdog.feature.focus.drawBar
+import com.shahaabapps.watchdog.feature.focus.drawGrip
+import com.shahaabapps.watchdog.feature.focus.drawStub
 import com.shahaabapps.watchdog.feature.focus.frameOf
 import com.shahaabapps.watchdog.feature.focus.inTrack
 import com.shahaabapps.watchdog.feature.focus.rememberBarMotion
 import com.shahaabapps.watchdog.feature.focus.rememberDemoShare
 import com.shahaabapps.watchdog.feature.focus.rememberFadingBubble
+import com.shahaabapps.watchdog.feature.focus.rememberFingerSwell
 import com.shahaabapps.watchdog.feature.focus.rowAt
+import com.shahaabapps.watchdog.feature.focus.slotOf
+import com.shahaabapps.watchdog.feature.focus.slotTint
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.BitSet
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -100,30 +102,27 @@ private val ROW_NAMES = listOf(R.string.inbox_morning, R.string.inbox_afternoon,
 /** Hours in one row. */
 private const val ROW_HOURS = ROW_BARS / 2
 
-private val TRACK_HEIGHT = 56.dp
+private val TRACK_HEIGHT = 48.dp
 private val TRACK_SLACK = 5.dp
-private val GROUND_GAP = 4.dp
-private val STUB_HEIGHT = 9.dp
-private val STUB_ROUND = 4.dp
-private val GRIP_HEIGHT = 16.dp
-private val GRIP_TOP = 22.dp
-private val BUBBLE_LIFT = 34.dp
+private val BUBBLE_LIFT = 30.dp
 private val BUBBLE_OVERHANG = 6.dp
 
 /** A stretch shorter than an hour has no grips. */
 private const val GRIP_MIN_MINUTES = MINUTES_PER_HOUR
 
-/** A grip sits this far in from the end of its bar, on the design's 330-wide row. */
-private const val GRIP_INSET_UNITS = 3.5f
-
-private const val GRIP_ALPHA = 0.95f
+/** After a tap the bubble shows what it did this long. */
+private const val TAP_SHOWS_MS = 500L
 
 private val STUB = Color(0xFFC4D2EA)
 private val STUB_DARK = Color(0xFF455D85)
 private val TRACK = Color(0xFFF1F5FC)
 private val TRACK_DARK = Color(0xFF213558)
 private val BUBBLE = Color(0xFF14213D)
-private val BUBBLE_CLOSES = Color(0xFFE5484D)
+private val BUBBLE_DARK = Color(0xFFFFB01F)
+
+/** The bubble while hours are being closed, in light and in dark. */
+private val BUBBLE_CLOSES = Color(0xFF52627E)
+private val BUBBLE_CLOSES_DARK = Color(0xFF879EC5)
 
 /** Where the first row's track sits inside its row, in pixels. Every row is laid out the same. */
 private class TrackBand {
@@ -144,30 +143,42 @@ internal class SlideEvents(
     val cancel: () -> Unit,
 )
 
-/** What the bars show while the demo's finger slides over them: the day such a slide would give, and the bubble's words. */
-internal class DemoSlide(val bits: BitSet, val words: String, val opens: Boolean)
+/** The mark of a finger on the bars: the words over it, and the bars that swell under it. */
+@Stable
+private class SlideMark(private val swell: FingerSwell, private val scope: CoroutineScope) {
+    var bubble by mutableStateOf<SlideBubble?>(null)
+        private set
 
-/**
- * The slide "Show me how" draws over bars of [size] (width, height) showing [bits]: from where its finger came
- * down to where it is in [frame], worked out as a real slide is. Null while the finger is not holding the bars.
- * Nothing of it is kept: the hours being edited stay as they are.
- */
-internal fun demoSlide(frame: DemoFrame, size: Pair<Float, Float>, bits: BitSet): DemoSlide? {
-    val (width, height) = size
-    if (!frame.holds || width <= 0f || height <= 0f) return null
-    val y = DEMO_DOWN * height
-    val first = cellAt(demoX(0f, width, false), y, width, height, false)
-    val reached = cellAt(demoX(frame.along, width, false), y, width, height, false)
-    val (after, opens) = slid(bits, first, reached)
-    return DemoSlide(after, slideSay(after, reached, opens), opens)
+    /** Takes the words of a tap away again. */
+    private var going: Job? = null
+
+    /** The finger is [x] along [row]. */
+    fun at(x: Float, row: Int) {
+        going?.cancel()
+        swell.at(x, row)
+    }
+
+    fun say(words: SlideBubble) {
+        bubble = words
+    }
+
+    /** The finger is gone; after a [tap] its words stay a moment. */
+    fun up(tap: Boolean) {
+        going?.cancel()
+        going = scope.launch {
+            if (tap) delay(TAP_SHOWS_MS)
+            bubble = null
+            swell.up()
+        }
+    }
 }
 
 /**
  * The bars of one day, [bits] being its 1440 minutes from 6 AM. Sliding reports
  * each half hour the finger reaches; nothing is kept until it goes up. TalkBack
  * hears what the day is; exact times are set under "Custom". With [demo],
- * "Show me how" is playing: a finger is drawn sliding over the bars, and
- * nothing it shows is handed to [events].
+ * "Show me how" is playing: a finger is drawn sliding over the bars, which
+ * do not change.
  */
 @Composable
 internal fun HoursBars(
@@ -180,42 +191,35 @@ internal fun HoursBars(
     val haptics = LocalHapticFeedback.current
     val now by rememberUpdatedState(events)
     val band = remember { TrackBand() }
-    var bubble by remember { mutableStateOf<SlideBubble?>(null) }
-    var area by remember { mutableStateOf(IntSize.Zero) }
+    val scope = rememberCoroutineScope()
+    val swell = rememberFingerSwell()
+    val finger = remember(scope, swell) { SlideMark(swell, scope) }
     val frame = rememberDemoShare(demo, onDemoEnd)?.let { demoFrame(it) }
-    val width = area.width.toFloat()
-    val height = area.height.toFloat()
-    // While the demo's finger holds the bars they show its slide; the real hours are not touched.
-    val shown = frame?.let { demoSlide(it, width to height, bits) }
     val said = str(R.string.ph_half_hours_from_6_am_x, hoursSay(bits))
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
             modifier = modifier
                 .fillMaxWidth()
                 .semantics { contentDescription = said }
-                .onSizeChanged { area = it }
-                .pointerInput(Unit) {
+                .pointerInput(finger) {
                     slideGestures(
                         band,
+                        onAt = finger::at,
                         onCell = { from, to, x, row ->
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             val (words, opens) = now.slide(from, to)
-                            bubble = SlideBubble(x, row, words, !opens)
+                            finger.say(SlideBubble(x, row, words, !opens))
                         },
-                        onEnd = { kept ->
-                            bubble = null
+                        onEnd = { kept, tap ->
+                            finger.up(tap)
                             if (kept) now.done() else now.cancel()
                         },
                     )
                 },
         ) {
-            BarRows(shown?.bits ?: bits, band)
-            rememberFadingBubble(bubble)?.let { SlideBubbleBox(it.value, Modifier.matchParentSize(), it.alpha) }
+            BarRows(bits, band, swell)
+            rememberFadingBubble(finger.bubble)?.let { SlideBubbleBox(it.value, Modifier.matchParentSize(), it.alpha) }
             if (frame != null) {
-                if (shown != null && bubble == null) {
-                    val over = SlideBubble(demoX(frame.along, width, false), rowAt(DEMO_DOWN * height, height), shown.words, !shown.opens)
-                    SlideBubbleBox(over, Modifier.matchParentSize())
-                }
                 DemoFinger(frame, false, trackMiddle = { (band.top + band.bottom) / 2 }, modifier = Modifier.matchParentSize())
             }
         }
@@ -229,8 +233,9 @@ internal fun HoursBars(
  */
 private suspend fun PointerInputScope.slideGestures(
     band: TrackBand,
+    onAt: (x: Float, row: Int) -> Unit,
     onCell: (from: Int, to: Int, x: Float, row: Int) -> Unit,
-    onEnd: (kept: Boolean) -> Unit,
+    onEnd: (kept: Boolean, tap: Boolean) -> Unit,
 ) {
     awaitEachGesture {
         val down = awaitFirstDown()
@@ -243,8 +248,9 @@ private suspend fun PointerInputScope.slideGestures(
         if (!move.pressed) {
             // Up where it came down: a tap.
             move.consume()
-            onCell(first, first, move.position.x, rowAt(down.position.y, height))
-            onEnd(true)
+            onAt(down.position.x, rowAt(down.position.y, height))
+            onCell(first, first, down.position.x, rowAt(down.position.y, height))
+            onEnd(true, true)
             return@awaitEachGesture
         }
         var last = -1
@@ -252,13 +258,14 @@ private suspend fun PointerInputScope.slideGestures(
         try {
             kept = followSlide(move) { at ->
                 val cell = cellAt(at.x, at.y, width, height, false)
+                onAt(at.x, rowAt(at.y, height))
                 if (cell != last) {
                     last = cell
                     onCell(first, cell, at.x, rowAt(at.y, height))
                 }
             }
         } finally {
-            onEnd(kept)
+            onEnd(kept, false)
         }
     }
 }
@@ -293,18 +300,18 @@ private suspend fun AwaitPointerEventScope.followSlide(start: PointerInputChange
 
 /** The four rows, each with its name above and its hours below. */
 @Composable
-private fun BarRows(bits: BitSet, band: TrackBand) {
+private fun BarRows(bits: BitSet, band: TrackBand, swell: FingerSwell) {
     val dark = AppTheme.colors.dark
-    val motion = rememberBarMotion(List(ROWS * ROW_BARS) { cell -> cellPart(bits, cell)?.let { BarPart(it.first, it.second) } })
+    val motion = rememberBarMotion(List(ROWS * ROW_BARS) { cell -> cellPart(bits, cell)?.let { BarPart(it.first, it.second) } }, swell)
     Column(modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }) {
         ROW_NAMES.forEachIndexed { row, name ->
-            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
                 Text(
                     str(name),
-                    style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold),
+                    style = OkType.small.copy(fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    modifier = Modifier.padding(start = 2.dp, bottom = 3.dp),
+                    modifier = Modifier.padding(start = 2.dp, bottom = 2.dp),
                 )
                 Box(
                     modifier = Modifier
@@ -316,10 +323,10 @@ private fun BarRows(bits: BitSet, band: TrackBand) {
                                 band.bottom = band.top + it.size.height
                             }
                         }
-                        .clip(RoundedCornerShape(13.dp))
+                        .clip(RoundedCornerShape(11.dp))
                         .background(if (dark) TRACK_DARK else TRACK),
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) { drawRow(bits, row, if (dark) STUB_DARK else STUB, motion) }
+                    Canvas(modifier = Modifier.fillMaxSize()) { drawRow(bits, row, if (dark) STUB_DARK else STUB, swell, motion) }
                 }
                 HourNames(row)
             }
@@ -330,12 +337,12 @@ private fun BarRows(bits: BitSet, band: TrackBand) {
 /** Under a row: its six hours, the first with AM or PM ("6 AM", then 7, 8, ...). */
 @Composable
 private fun HourNames(row: Int) {
-    Row(modifier = Modifier.fillMaxWidth().padding(top = 3.dp)) {
+    Row(modifier = Modifier.fillMaxWidth().padding(top = 2.dp)) {
         for (hour in 0 until ROW_HOURS) {
             val minute = clockAt((row * ROW_HOURS + hour) * MINUTES_PER_HOUR)
             Text(
                 if (hour == 0) clock(minute) else clock(minute).substringBefore(' '),
-                style = OkType.small.copy(fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold),
+                style = OkType.small.copy(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold),
                 color = AppTheme.colors.secondaryLabel,
                 maxLines = 1,
                 softWrap = false,
@@ -347,24 +354,21 @@ private fun HourNames(row: Int) {
 
 /**
  * One row: a stub for every half hour, a bar over the open part of each, and a grip at both ends of a long open stretch.
- * With [motion] the bars rise and sink; without it they are simply drawn as they are.
+ * With [motion] the bars rise and sink; without it they are simply drawn as they are. [swell] is the finger on them.
  */
-private fun DrawScope.drawRow(bits: BitSet, row: Int, idle: Color, motion: BarMotion?) {
-    val bar = barWidth(size.width)
-    val ground = size.height - GROUND_GAP.toPx()
+private fun DrawScope.drawRow(bits: BitSet, row: Int, idle: Color, swell: FingerSwell, motion: BarMotion?) {
     val grips = gripCells(bits)
     for (column in 0 until ROW_BARS) {
         val cell = row * ROW_BARS + column
         val left = barLeft(column, size.width, false)
-        drawRoundRect(idle, Offset(left, ground - STUB_HEIGHT.toPx()), Size(bar, STUB_HEIGHT.toPx()), CornerRadius(STUB_ROUND.toPx()))
-        val now = motion.frameOf(cell, cellPart(bits, cell)?.let { BarPart(it.first, it.second) })
-        val part = now.part ?: continue
-        val tint = now.tint(idle, dayTint(clockAt(cell * SLOT_MINUTES + SLOT_MINUTES / 2)))
-        drawStandingBar(left + part.from * bar, (part.to - part.from) * bar, ground, tint, now.rise)
-        val grip = bar * GRIP_UNITS / BAR_UNITS
-        val inset = bar * GRIP_INSET_UNITS / BAR_UNITS
-        if (now.grips && cell in grips.first) drawGrip(left + part.from * bar + inset, grip)
-        if (now.grips && cell in grips.second) drawGrip(left + part.to * bar - inset - grip, grip)
+        drawStub(left, idle)
+        val part = cellPart(bits, cell)?.let { BarPart(it.first, it.second) }
+        val now = motion.frameOf(cell, part)
+        val near = swell.near(row, left + barWidth(size.width) / 2, size.width)
+        drawBar(left, now, now.tint(idle, slotTint(slotOf(cell))), near)
+        // The grips are there at once, before their bars have stood up.
+        if (part != null && cell in grips.first) drawGrip(column, part, first = true, rtl = false)
+        if (part != null && cell in grips.second) drawGrip(column, part, first = false, rtl = false)
     }
 }
 
@@ -375,22 +379,18 @@ private fun gripCells(bits: BitSet): Pair<Set<Int>, Set<Int>> {
     return runs.map { it.first / SLOT_MINUTES }.toSet() to runs.map { (it.first + it.second - 1) / SLOT_MINUTES }.toSet()
 }
 
-private fun DrawScope.drawGrip(left: Float, width: Float) {
-    drawRoundRect(
-        Color.White.copy(alpha = GRIP_ALPHA),
-        topLeft = Offset(left, GRIP_TOP.toPx()),
-        size = Size(width, GRIP_HEIGHT.toPx()),
-        cornerRadius = CornerRadius(width / 2),
-    )
-}
-
 /**
  * What the slide is doing, floating above the row under the finger. Sighted help only.
  * [alpha] is how strongly it shows, as it fades in and out.
  */
 @Composable
-private fun SlideBubbleBox(bubble: SlideBubble, modifier: Modifier = Modifier, alpha: () -> Float = { 1f }) {
+private fun SlideBubbleBox(bubble: SlideBubble, modifier: Modifier = Modifier, alpha: () -> Float) {
     val shape = RoundedCornerShape(12.dp)
+    val dark = AppTheme.colors.dark
+    val fill = when {
+        bubble.closes -> if (dark) BUBBLE_CLOSES_DARK else BUBBLE_CLOSES
+        else -> if (dark) BUBBLE_DARK else BUBBLE
+    }
     Box(
         modifier = modifier.clearAndSetSemantics { }.layout { measurable, constraints ->
             val placeable = measurable.measure(Constraints())
@@ -408,14 +408,14 @@ private fun SlideBubbleBox(bubble: SlideBubble, modifier: Modifier = Modifier, a
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .shadow(6.dp, shape)
-                    .background(if (bubble.closes) BUBBLE_CLOSES else BUBBLE, shape)
+                    .background(fill, shape)
                     .heightIn(min = 37.dp)
                     .padding(horizontal = 14.dp),
             ) {
                 Text(
                     bubble.words,
                     style = OkType.label.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    color = if (dark) BUBBLE else Color.White,
                     maxLines = 1,
                     softWrap = false,
                 )

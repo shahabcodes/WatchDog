@@ -2,6 +2,8 @@ package com.shahaabapps.watchdog.feature.alerts
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,8 +21,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -35,7 +40,7 @@ import com.shahaabapps.core.model.HomeMessageKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.components.AppIcon
-import com.shahaabapps.core.ui.components.Avatar
+import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -66,7 +71,7 @@ internal fun FeedCard(
 ) {
     // Flat, as every list card of the design: white on the pale page, no edge.
     Surface(shape = RoundedCornerShape(26.dp), color = AppTheme.colors.card, modifier = modifier.fillMaxWidth()) {
-        Column {
+        Column(Modifier.padding(vertical = 6.dp)) {
             rows.forEachIndexed { i, item ->
                 val row = item.row
                 val open = appOf(row)?.let { (phone, pkg) -> { onOpenApp(phone, pkg) } }
@@ -87,7 +92,7 @@ internal fun FeedCard(
                 if (i != rows.lastIndex) {
                     Box(
                         modifier = Modifier
-                            .padding(start = 74.dp, end = 16.dp)
+                            .padding(start = 76.dp, end = 16.dp)
                             .fillMaxWidth()
                             .height(1.dp)
                             .background(AppTheme.colors.separator),
@@ -104,7 +109,7 @@ private fun AlertRow(item: AlertItem, childKey: String, onReplay: (() -> Unit)?)
     val entered = event.transition == GeofenceTransition.ENTER
     FeedLine(
         // An arrival leads with the child's face, as in the prototype's Inbox.
-        lead = { Avatar(LocalAsker.current, null, Modifier.padding(horizontal = 3.dp), size = 38.dp, childId = childKey) },
+        lead = { RowFace(childKey) },
         // "Leo got home", "Leo left School"; a place that isn't saved keeps its own words.
         title = if (item.known && item.placeName != null) {
             arrivalLine(LocalAsker.current, entered, item.placeName, "", home = isHomePlace(item.placeName, ""))
@@ -126,7 +131,7 @@ private fun AlertRow(item: AlertItem, childKey: String, onReplay: (() -> Unit)?)
 private fun AnsweredRow(request: TimeRequest, childKey: String, onOpen: (() -> Unit)?) {
     val approved = request.status == RequestStatus.APPROVED
     FeedLine(
-        lead = { Avatar(LocalAsker.current, null, Modifier.padding(horizontal = 3.dp), size = 38.dp, childId = childKey) },
+        lead = { RowFace(childKey) },
         title = askLine(LocalAsker.current, request.kind, request.appLabel, request.minutes),
         detail = listOf(
             youSaid(approved, request.grantUntilMillis, request.respondedAtMillis, request.phone, request.givenByParent),
@@ -154,7 +159,7 @@ private fun BlockedRow(attempt: BellLog.Attempt, icon: String?, onOpen: (() -> U
     FeedLine(
         lead = {
             // The app's own tile, with nothing on it, as the prototype's closed-app rows.
-            if (attempt.label.isNotBlank()) AppIcon(icon, attempt.label, size = 42.dp)
+            if (attempt.label.isNotBlank()) AppIcon(icon, attempt.label, Modifier.padding(horizontal = 5.dp), size = 36.dp)
             else StatusTile(Icons.Filled.Block, highlight = false)
         },
         title = triedLine(LocalAsker.current, attempt.label, attempt.reason, attempt.count),
@@ -164,14 +169,21 @@ private fun BlockedRow(attempt: BellLog.Attempt, icon: String?, onOpen: (() -> U
     )
 }
 
+/** The child a row is about: their picture or character, as on Home, 34 dp with a little air at its sides. */
+@Composable
+private fun RowFace(childKey: String) {
+    ChildFace(LocalAsker.current, childKey, Modifier.padding(horizontal = 5.dp), size = 34.dp)
+}
+
 /** A tinted tile with a status icon, for rows not about one app. */
 @Composable
 private fun StatusTile(icon: ImageVector, highlight: Boolean) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(42.dp)
-            .clip(RoundedCornerShape(13.dp))
+            .padding(horizontal = 7.dp)
+            .size(44.dp)
+            .clip(RoundedCornerShape(15.dp))
             .background(
                 if (highlight) AppTheme.colors.accent.copy(alpha = 0.16f)
                 else AppTheme.colors.separator.copy(alpha = 0.5f),
@@ -181,14 +193,15 @@ private fun StatusTile(icon: ImageVector, highlight: Boolean) {
             icon,
             contentDescription = null,
             tint = if (highlight) AppTheme.colors.accent else AppTheme.colors.secondaryLabel,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(24.dp),
         )
     }
 }
 
 /**
  * One row: what leads it, a title with a quieter line under it, and the time at the end ([time]; blank: none).
- * With [onOpen] the whole row is a button: it opens the app it is about, or what [openLabel] says.
+ * With [onOpen] the whole row is a button: it opens the app it is about, or what [openLabel] says. A row
+ * that is a button fades while it is pressed, as the prototype's rows do, and shows nothing else.
  */
 @Composable
 private fun FeedLine(
@@ -199,10 +212,14 @@ private fun FeedLine(
     onOpen: (() -> Unit)? = null,
     openLabel: String = str(R.string.pv_open_its_rule),
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     val tap = if (onOpen == null) {
         Modifier
     } else {
-        Modifier.clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
+        Modifier
+            .alpha(if (pressed) ROW_PRESSED else 1f)
+            .clickable(interaction, indication = null, onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -221,7 +238,7 @@ private fun FeedLine(
             if (second.isNotBlank()) {
                 Text(
                     second,
-                    style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+                    style = OkType.small.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
                     color = AppTheme.colors.secondaryLabel,
                     modifier = Modifier.padding(top = 2.dp),
                 )
@@ -230,7 +247,7 @@ private fun FeedLine(
         if (time.isNotBlank()) {
             Text(
                 time,
-                style = OkType.small.copy(fontWeight = FontWeight.Normal),
+                style = OkType.small.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Normal),
                 color = AppTheme.colors.secondaryLabel,
                 maxLines = 1,
                 modifier = Modifier.padding(start = 10.dp),
@@ -238,3 +255,6 @@ private fun FeedLine(
         }
     }
 }
+
+/** How faint a row is while a finger is on it (prototype: .row:active). */
+private const val ROW_PRESSED = 0.6f

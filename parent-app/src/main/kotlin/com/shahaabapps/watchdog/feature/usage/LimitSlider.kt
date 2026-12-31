@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -58,6 +59,9 @@ private const val SLIDER_MAX = 180
 
 /** The bar's last stop, one past the longest time: no limit. */
 internal const val NO_LIMIT_STOP = SLIDER_MAX / SLIDER_STEP
+
+/** The bar's length in steps: it starts from none at all, so an hour stands at a third of the way. */
+private const val STOPS = NO_LIMIT_STOP + 1
 
 /** Where the bar stands for a daily [limit]: 0 is 5 minutes; a time past the bar's end rests at its longest. */
 internal fun limitStop(limit: Int?): Int =
@@ -83,17 +87,20 @@ private const val OFF_ALPHA = 0.45f
 private val TRACK = Color(0xFFE3EAF5)
 private val MARK = Color(0x1A14213D)
 private val MARK_DARK = Color(0x1AFFFFFF)
-private val FILL = listOf(Color(0xFF8FC0FF), Color(0xFF4F95FF))
-private val FILL_DARK = listOf(Color(0xFF2B57AE), Color(0xFF3F7DF4))
+
+/** The fill starts at this much of the app's colour, the rest white, and ends at all of it. */
+private const val FILL_START = 0.45f
+private val GRIP_SHADE = Color(0x4D14213D)
+private val GRIP_SHADE_DOWN = 2.dp
 
 /**
  * The daily limit as a bar to drag, under its chips: the time in large figures with
  * "a day" beside it, then the bar on a line of its own, which fills from the start
  * side and ends at "No limit". The time follows the finger and is saved once, when
- * the finger lifts (or at once on a tap).
+ * the finger lifts (or at once on a tap). It is filled in [colour], the app's own.
  */
 @Composable
-internal fun LimitSlider(limit: Int?, enabled: Boolean, onSet: (Int?) -> Unit, modifier: Modifier = Modifier) {
+internal fun LimitSlider(limit: Int?, enabled: Boolean, colour: Color, onSet: (Int?) -> Unit, modifier: Modifier = Modifier) {
     // The stop under the finger while it drags; null when the bar shows the rule itself.
     var dragged by remember { mutableStateOf<Int?>(null) }
     val stop = dragged ?: limitStop(limit)
@@ -124,7 +131,7 @@ internal fun LimitSlider(limit: Int?, enabled: Boolean, onSet: (Int?) -> Unit, m
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                shown?.let { formatDuration(it) } ?: str(R.string.p_no_limit),
+                shown?.let { LockWords.minutes(it) } ?: str(R.string.p_no_limit),
                 style = BIG_VALUE,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
@@ -143,6 +150,7 @@ internal fun LimitSlider(limit: Int?, enabled: Boolean, onSet: (Int?) -> Unit, m
         SliderTrack(
             stop = stop,
             enabled = enabled,
+            colour = colour,
             onDrag = { dragged = it },
             onDone = commit,
             onCancel = { dragged = null },
@@ -156,6 +164,7 @@ internal fun LimitSlider(limit: Int?, enabled: Boolean, onSet: (Int?) -> Unit, m
 private fun SliderTrack(
     stop: Int,
     enabled: Boolean,
+    colour: Color,
     onDrag: (Int) -> Unit,
     onDone: (Int) -> Unit,
     onCancel: () -> Unit,
@@ -166,7 +175,7 @@ private fun SliderTrack(
     val done by rememberUpdatedState(onDone)
     val cancel by rememberUpdatedState(onCancel)
     val dark = AppTheme.colors.dark
-    val colours = if (dark) FILL_DARK else FILL
+    val colours = remember(colour) { listOf(mixed(Color.White, colour, FILL_START), colour) }
     val mark = if (dark) MARK_DARK else MARK
     Box(
         modifier
@@ -195,7 +204,7 @@ private fun SliderTrack(
             }
             .drawBehind {
                 drawMarks(mark)
-                drawFill(stop / NO_LIMIT_STOP.toFloat(), rtl, colours)
+                drawFill((stop + 1) / STOPS.toFloat(), rtl, colours)
             },
     )
 }
@@ -212,7 +221,7 @@ private fun DrawScope.drawMarks(color: Color) {
 private fun stopAt(x: Float, width: Int, rtl: Boolean): Int {
     if (width <= 0) return 0
     val along = (if (rtl) width - x else x) / width
-    return (along * NO_LIMIT_STOP).roundToInt().coerceIn(0, NO_LIMIT_STOP)
+    return (along * STOPS).roundToInt().coerceIn(1, STOPS) - 1
 }
 
 /** The filled [part] of the bar, growing from the start side, with a white grip at its end. */
@@ -228,9 +237,16 @@ private fun DrawScope.drawFill(part: Float, rtl: Boolean, colours: List<Color>) 
     )
     val grip = Size(GRIP_WIDTH.toPx(), GRIP_HEIGHT.toPx())
     val gripX = if (rtl) x + GRIP_INSET.toPx() else x + width - GRIP_INSET.toPx() - grip.width
+    val gripY = (size.height - grip.height) / 2
+    drawRoundRect(
+        color = GRIP_SHADE,
+        topLeft = Offset(gripX, gripY + GRIP_SHADE_DOWN.toPx()),
+        size = grip,
+        cornerRadius = CornerRadius(grip.width / 2),
+    )
     drawRoundRect(
         color = Color.White,
-        topLeft = Offset(gripX, (size.height - grip.height) / 2),
+        topLeft = Offset(gripX, gripY),
         size = grip,
         cornerRadius = CornerRadius(grip.width / 2),
     )

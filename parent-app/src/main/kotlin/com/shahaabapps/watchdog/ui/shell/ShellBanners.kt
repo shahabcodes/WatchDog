@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.ui.shell
 
+import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -14,6 +15,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,10 +50,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -68,6 +72,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
+import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.icons.OkIcons
@@ -79,6 +84,7 @@ import com.shahaabapps.core.ui.theme.inkOn
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.alerts.Arrival
 import com.shahaabapps.watchdog.feature.alerts.ArrivalOpens
+import com.shahaabapps.watchdog.feature.alerts.ArrivalPicture
 import com.shahaabapps.watchdog.feature.alerts.ArrivalsViewModel
 import com.shahaabapps.watchdog.feature.alerts.HistoryKid
 import com.shahaabapps.watchdog.feature.alerts.bannerShows
@@ -121,7 +127,7 @@ internal fun SignedOutBanner(onSignIn: () -> Unit, modifier: Modifier = Modifier
  * then a small "Waiting to sync"; "Syncing…" once back online, then "Synced".
  *
  * A small navy note with its own mark for each state: the cloud only while
- * there is no connection, moving arcs while sending, a tick when done.
+ * there is no connection, a turning square while sending, a tick when done.
  */
 @Composable
 internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modifier: Modifier = Modifier) {
@@ -183,13 +189,12 @@ internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modi
                 .shadow(6.dp, shape)
                 .clip(shape)
                 .background(NOTE_FILL)
-                .syncSweep(NOTE_MARK, on = moving && mark == SyncMark.Sending)
                 .border(1.dp, outline, shape)
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
                 .animateContentSize()
                 .padding(start = 10.dp, end = 15.dp, top = 8.dp, bottom = 8.dp),
         ) {
-            // Arcs, cloud and tick swap with a short cross-fade, so "Syncing"
+            // Square, cloud and tick swap with a short cross-fade, so "Syncing"
             // visibly turns into "Synced".
             AnimatedContent(
                 targetState = mark,
@@ -201,7 +206,7 @@ internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modi
                 label = "syncMark",
             ) { now ->
                 when (now) {
-                    SyncMark.Sending -> SyncingArcs(NOTE_MARK, moving)
+                    SyncMark.Sending -> TurningSquare(NOTE_SQUARE, moving)
                     SyncMark.Waiting -> Icon(
                         OkIcons.Cloud,
                         contentDescription = null,
@@ -212,7 +217,7 @@ internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modi
                 }
             }
             Text(
-                // The dots are drawn moving beside the word while it is sending.
+                // "Syncing", with no dots: the turning square says it goes on.
                 if (mark == SyncMark.Sending) shown.removeSuffix("…") else shown,
                 color = Color.White,
                 fontSize = 14.5.sp,
@@ -220,9 +225,6 @@ internal fun SyncPill(pending: Boolean, online: Boolean, childName: String, modi
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(start = 9.dp),
             )
-            if (mark == SyncMark.Sending) {
-                SyncingDots(Color.White, moving, Modifier.padding(start = 2.dp))
-            }
         }
     }
 }
@@ -231,6 +233,7 @@ private enum class SyncMark { Sending, Waiting, Done }
 
 private val NOTE_FILL = Color(0xFF14213D)
 private val NOTE_MARK = Color(0xFF8FB4FF)
+private val NOTE_SQUARE = Color(0xFF4FA6FF)
 private const val SYNCED_SHOWN_MS = 1_500L
 private const val MARK_MS = 220
 
@@ -252,7 +255,8 @@ internal class ArrivalPlace(
     /** Whether [arrival] may show over the page that is open. */
     fun shows(arrival: Arrival): Boolean = !quiet && bannerShows(
         askId = arrival.requestId,
-        onInbox = onInbox,
+        // A new app is not on the Inbox's list.
+        onInbox = onInbox && arrival.opens != ArrivalOpens.APP,
         askOnScreen = askOnScreen,
         itsPageOpen = onItsPage(arrival.opens, arrival.phoneId, childPage, mapOf),
         urgent = arrival.urgent,
@@ -261,14 +265,16 @@ internal class ArrivalPlace(
 
 /**
  * Where a tap on a banner leads: the ask's own page, the Inbox for a closed app or a message,
- * the Map on the child who reached or left a place or asks for help, and the device's own page
- * for a protection that went off, where it is fixed.
+ * the Map on the child who reached or left a place or asks for help, the device's own page
+ * for a protection that went off, where it is fixed, and a new app's page in the child's Apps.
  */
 internal fun openArrival(arrival: Arrival, navController: NavHostController, switchTab: (String) -> Unit) {
     val ask = arrival.requestId
     when (arrival.opens) {
         ArrivalOpens.MAP -> switchTab("${Tab.MAP.route}/${arrival.phoneId}")
         ArrivalOpens.CHILD -> switchTab("${Tab.OVERVIEW.route}/${arrival.phoneId}")
+        ArrivalOpens.APP ->
+            switchTab("${Tab.SCREENTIME.route}/${arrival.phoneId}?app=${Uri.encode(arrival.app?.packageName.orEmpty())}")
         ArrivalOpens.ASK, ArrivalOpens.INBOX ->
             if (ask != null) {
                 navController.openAsk(arrival.phoneId, ask)
@@ -280,7 +286,7 @@ internal fun openArrival(arrival: Arrival, navController: NavHostController, swi
 
 /**
  * Says what arrives while the app is open: an ask, a closed app a child tried, a message home
- * or a call for help, a saved place reached or left, a protection that went off ([guards] is
+ * or a call for help, a saved place reached or left, a new app, a protection that went off ([guards] is
  * what each device reports about its own). The banner comes down from the top of whatever page
  * is open, stays for [BANNER_STAYS_MS] (a call for help for [HELP_STAYS_MS]), and leaves by
  * itself, on a swipe up, or when it is tapped. What was waiting when the app came on screen
@@ -374,7 +380,22 @@ private fun ArrivalBanner(arrival: Arrival?, onOpen: (Arrival) -> Unit, onDismis
     }
 }
 
-/** The child's face, what happened in bold and the ask or the reason under it. A tap opens it; a swipe up sends it away. */
+/** What a banner starts with: the child's face, the new app's picture, or Okiddo's own mark as on its icon. */
+@Composable
+private fun BannerPicture(arrival: Arrival) {
+    when (arrival.picture) {
+        ArrivalPicture.FACE -> ChildFace(arrival.name, arrival.childKey, size = BANNER_PICTURE)
+        ArrivalPicture.APP -> AppIcon(arrival.app?.icon, arrival.app?.label.orEmpty(), size = BANNER_PICTURE)
+        ArrivalPicture.OKIDDO -> Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(BANNER_PICTURE).clip(RoundedCornerShape(10.dp)).background(OKIDDO_BLUE),
+        ) {
+            Image(painterResource(R.drawable.ic_okiddo_mark), contentDescription = null, modifier = Modifier.size(27.dp))
+        }
+    }
+}
+
+/** The picture, what happened in bold and the ask or the reason under it. A tap opens it; a swipe up sends it away. */
 @Composable
 private fun BannerCard(arrival: Arrival, onOpen: (Arrival) -> Unit, onDismiss: () -> Unit) {
     val shape = RoundedCornerShape(26.dp)
@@ -415,7 +436,7 @@ private fun BannerCard(arrival: Arrival, onOpen: (Arrival) -> Unit, onDismiss: (
             }
             .padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
     ) {
-        ChildFace(arrival.name, arrival.childKey, size = 42.dp)
+        BannerPicture(arrival)
         Column(Modifier.weight(1f)) {
             Text(
                 arrival.title,
@@ -458,3 +479,7 @@ private val BANNER_SECOND = Color(0xFF5B6780)
 private const val BANNER_STAYS_MS = 5_200L
 private const val HELP_STAYS_MS = 12_000L
 private val BANNER_SWIPE = 24.dp
+private val BANNER_PICTURE = 42.dp
+
+/** The ground of Okiddo's own icon. */
+private val OKIDDO_BLUE = Brush.linearGradient(listOf(Color(0xFF5285FF), Color(0xFF49B9FF)))

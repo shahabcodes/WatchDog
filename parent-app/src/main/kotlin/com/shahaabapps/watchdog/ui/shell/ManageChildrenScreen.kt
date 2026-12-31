@@ -4,6 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,10 +15,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.firebase.child.ParentInfo
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.components.OkToasts
@@ -29,13 +35,17 @@ import com.shahaabapps.watchdog.feature.childphoto.PictureActions
 import com.shahaabapps.watchdog.feature.childphoto.PictureOf
 import com.shahaabapps.watchdog.feature.childphoto.PicturePage
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
+import com.shahaabapps.watchdog.feature.dashboard.MergeState
 import com.shahaabapps.watchdog.feature.dashboard.QrImageDecoder
 import com.shahaabapps.watchdog.feature.dashboard.ReconnectState
+import com.shahaabapps.watchdog.feature.kids.JoinActions
+import com.shahaabapps.watchdog.feature.kids.JoinPage
 import com.shahaabapps.watchdog.feature.kids.KidView
-import com.shahaabapps.watchdog.feature.kids.MergePhonesDialog
 import com.shahaabapps.watchdog.feature.kids.groupKids
 import com.shahaabapps.watchdog.feature.kids.kindOf
 import com.shahaabapps.watchdog.feature.kids.phoneLabel
+import com.shahaabapps.watchdog.util.backMove
+import com.shahaabapps.watchdog.util.forwardMove
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,6 +68,7 @@ internal fun ManageChildrenScreen(
     onGuide: (() -> Unit)? = null,
     onPhone: ((String) -> Unit)? = null,
     onProfile: (() -> Unit)? = null,
+    onBackToChild: () -> Unit = {},
 ) {
     var confirm by remember { mutableStateOf<ChildAccount?>(null) }
     val reconnectState by viewModel.reconnectState.collectAsStateWithLifecycle()
@@ -65,19 +76,7 @@ internal fun ManageChildrenScreen(
     val pendingRestores by viewModel.pendingRestores.collectAsStateWithLifecycle()
     val kids = remember(children) { groupKids(children) }
     val kidOf = remember(kids) { kids.flatMap { k -> k.phones.map { it.childId to k } }.toMap() }
-    var merging by remember { mutableStateOf<Set<String>?>(null) }
     var separate by remember { mutableStateOf<ChildAccount?>(null) }
-    val mergePreview by viewModel.mergePreview.collectAsStateWithLifecycle()
-    merging?.let { pre ->
-        MergePhonesDialog(
-            kids = kids,
-            preview = mergePreview,
-            preselected = pre,
-            onPreview = viewModel::loadMergePreview,
-            onMerge = { keep, others, name -> merging = null; viewModel.mergePhones(keep, others, name) },
-            onDismiss = { merging = null },
-        )
-    }
     separate?.let { phone ->
         val kid = kidOf[phone.childId]
         val label = phoneLabel(phone, kid?.phones.orEmpty())
@@ -161,19 +160,27 @@ internal fun ManageChildrenScreen(
         )
     }
 
+    // Who looks after whom: for the cards on Family and for a child's page.
+    val familyParents by viewModel.familyParents.state.collectAsStateWithLifecycle()
+    val familyPhones = kids.map { it.phoneIds.first() }
+    LaunchedEffect(familyPhones) { viewModel.familyParents.load(familyPhones) }
+    // The parent whose card was tapped, when there is only one child to ask about.
+    var askParent by remember { mutableStateOf<ParentInfo?>(null) }
     parentsDialog?.let { pd ->
-        val family by viewModel.familyParents.state.collectAsStateWithLifecycle()
         ParentsDialog(
             state = pd,
+            askFor = askParent,
             myUid = viewModel.myUid,
             // Before the account is known "you" has no id: that row gives nobody a character.
-            familyUids = family.orEmpty().map { it.uid }.filter { it.isNotBlank() },
+            familyUids = familyParents.orEmpty().map { it.uid }.filter { it.isNotBlank() },
             onRemove = viewModel::requestRemoval,
             onDismiss = viewModel::closeParents,
         )
     }
 
-    var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Opened from a child's own page: it starts on them, and Back goes to that page, not to everyone.
+    val cameFor by rememberSaveable { mutableStateOf(FamilyPageAsk.take()) }
+    var openId by rememberSaveable { mutableStateOf(cameFor) }
     val open = children.firstOrNull { it.childId == openId }
     // The guides open the first child's page for its steps.
     TourScene("manage.menu") { openId = if (it) children.firstOrNull()?.childId else null }
@@ -184,28 +191,62 @@ internal fun ManageChildrenScreen(
     var pictureId by rememberSaveable { mutableStateOf<String?>(null) }
     val pictureChild = children.firstOrNull { it.childId == pictureId }
     var widgets by rememberSaveable { mutableStateOf(false) }
+    // The child whose page led to joining devices, and the devices being joined right now (the kept one first).
+    var joinId by rememberSaveable { mutableStateOf<String?>(null) }
+    val joinKid = kids.firstOrNull { kid -> joinId in kid.phoneIds }
+    var joining by remember { mutableStateOf(emptyList<String>()) }
+    val mergePreview by viewModel.mergePreview.collectAsStateWithLifecycle()
+    val mergeState by viewModel.mergeState.collectAsStateWithLifecycle()
+    LaunchedEffect(mergeState) { if (mergeState is MergeState.Error) joining = emptyList() }
+    // Joined: the page about two devices becomes the page about the child who has them.
+    val joinedKid = kidOf[joining.firstOrNull()]?.takeIf { it.phoneIds.containsAll(joining) }
+    LaunchedEffect(joinedKid?.key) {
+        if (joinedKid != null) {
+            openKey = joinedKid.key
+            openId = null
+            joinId = null
+            joining = emptyList()
+        }
+    }
 
     val closeRestore = {
         restoreFor = null
         // A finished try is forgotten with the page; one still running keeps going and reports back.
         if (reconnectState !is ReconnectState.Working) viewModel.clearReconnectState()
     }
-    BackHandler(enabled = restoreFor != null || pictureChild != null || open != null || openKid != null || widgets) {
-        when {
-            restoreFor != null -> closeRestore()
-            pictureChild != null -> pictureId = null
-            open != null -> openId = null
-            openKid != null -> openKey = null
-            else -> widgets = false
+    val place = when {
+        restoreFor != null -> FamilyPlace.Restore(restoreFor.orEmpty())
+        pictureChild != null -> FamilyPlace.Picture(pictureChild.childId)
+        joinKid != null -> FamilyPlace.Join(joinId.orEmpty())
+        open != null -> FamilyPlace.Child(open.childId)
+        openKid != null -> FamilyPlace.Devices(openKid.key)
+        widgets -> FamilyPlace.Widgets
+        else -> FamilyPlace.Everyone
+    }
+    val goBack: () -> Unit = {
+        when (place) {
+            is FamilyPlace.Restore -> closeRestore()
+            is FamilyPlace.Picture -> pictureId = null
+            is FamilyPlace.Join -> joinId = null
+            is FamilyPlace.Child -> if (place.id == cameFor) onBackToChild() else openId = null
+            is FamilyPlace.Devices -> openKey = null
+            FamilyPlace.Widgets -> widgets = false
+            FamilyPlace.Everyone -> Unit
         }
     }
+    BackHandler(enabled = place != FamilyPlace.Everyone, onBack = goBack)
 
     var renaming by remember { mutableStateOf<ChildAccount?>(null) }
     renaming?.let { child ->
         RenameChildDialog(
             initialName = child.profile.name,
             onDismiss = { renaming = null },
-            onSave = { name, done -> viewModel.renameChild(child.childId, name, done) },
+            onSave = { name, done ->
+                viewModel.renameChild(child.childId, name) { why ->
+                    if (why == null) OkToasts.show(str(R.string.qu_renamed_in_both_apps))
+                    done(why)
+                }
+            },
         )
     }
     var pictureOf by remember { mutableStateOf<ChildAccount?>(null) }
@@ -220,137 +261,43 @@ internal fun ManageChildrenScreen(
     }
 
     val now = System.currentTimeMillis()
-    val restoreId = restoreFor
-    if (restoreId != null) {
-        RestorePage(
-            childName = children.firstOrNull { it.childId == restoreId }?.profile?.name.orEmpty(),
-            waiting = restoreId in pendingRestores,
-            state = reconnectState,
-            actions = RestoreActions(
-                onScanned = { viewModel.reconnectChild(restoreId, it) },
-                onPickScreenshot = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                onStop = { viewModel.cancelRestore(restoreId); viewModel.clearReconnectState() },
-                onClear = viewModel::clearReconnectState,
-            ),
-            onBack = closeRestore,
-        )
-    } else if (pictureChild != null) {
-        PicturePage(
-            child = PictureOf(
-                name = pictureChild.profile.name.ifBlank { str(R.string.p_child) },
-                key = pictureChild.kidKey,
-                character = childCharacterOf(pictureChild.kidKey),
-                hasPhoto = pictureChild.childId in pictures,
-                colour = childColorOf(pictureChild.kidKey),
-            ),
-            actions = PictureActions(
-                onUseCharacter = { character, colour ->
-                    characterVm.pick(pictureChild.kidKey, character, devicesOf(pictureChild), colour)
-                },
-                openPhoto = { photos.open(it) },
-                onUsePhoto = { picture, square -> photos.set(pictureChild.childId, picture, square) },
-            ),
-            onBack = { pictureId = null },
-        )
-    } else if (open != null) {
-        val kid = kidOf[open.childId]
-        val merged = kid?.merged == true
-        val name = open.profile.name.ifBlank { str(R.string.p_child) }
-        val online = deviceOnline(open.device.lastSeenMillis, now)
-        val device = phoneLabel(open, kid?.phones ?: listOf(open))
-        ChildPage(
-            state = ChildPageState(
-                name = name,
-                key = open.kidKey,
-                line = str(if (online) R.string.pc_x_online else R.string.pc_x_offline, device),
-                hasPhoto = open.childId in pictures,
-                mergedInto = kid?.takeIf { merged }?.name,
-                canMerge = kids.size >= 2,
-                restoreWaiting = open.childId in pendingRestores,
-                first = open.childId == children.first().childId,
-                device = device,
-                deviceLine = deviceStateLine(online, open.device.batteryPercent, open.device.lastSeenMillis, now),
-                // The date of birth typed when Okiddo Kids was set up, or set here; a child's second device may be the one that has it.
-                age = ageInYears(bornMillisOf(open, kid), now),
-                birthDate = birthDateLine(bornMillisOf(open, kid), now),
-                deviceKind = kindOf(open),
-            ),
-            onBack = { openId = null },
-            actions = ChildPageActions(
-                onPicture = { pictureOf = open },
-                onRename = { renaming = open },
-                onParents = { viewModel.openParents(open.childId, open.profile.name.ifBlank { str(R.string.pc_your_child_lower) }) },
-                onVerify = { onVerify(open.childId) },
-                onRestore = {
-                    // An older try's result is not this one's.
-                    if (reconnectState !is ReconnectState.Working) viewModel.clearReconnectState()
-                    lastRestore = open.childId
-                    restoreFor = open.childId
-                },
-                onMerge = { merging = setOf(kid?.key ?: open.childId) },
-                onSeparate = { separate = open },
-                onAddDevice = onAdd,
-                onPhone = onPhone?.let { go -> { go(open.childId) } },
-                onBirthDate = { birthDateOf = open },
-            ),
-            onRemove = { confirm = open },
-        )
-    } else if (openKid != null) {
-        KidPage(
-            state = KidPageState(
-                name = openKid.name,
-                key = openKid.key,
-                devices = openKid.phones.map { phone ->
-                    val online = deviceOnline(phone.device.lastSeenMillis, now)
-                    val waiting = phone.childId in pendingRestores
-                    val line = if (waiting) {
-                        str(R.string.p_restore_waiting)
-                    } else {
-                        deviceStateLine(online, phone.device.batteryPercent, phone.device.lastSeenMillis, now)
-                    }
-                    DeviceLine(phone.childId, phoneLabel(phone, openKid.phones), line, online, kindOf(phone))
-                },
-            ),
-            onBack = { openKey = null },
-            onOpenDevice = { openId = it },
-            // With exactly two, "Separate them" takes the second one out again, after the same question as on its own page.
-            onSeparate = if (openKid.phones.size == 2) { { separate = openKid.phones.last() } } else null,
-        )
-    } else if (widgets) {
-        WidgetsPage(onBack = { widgets = false })
-    } else {
-        val cards = kids.map { kid ->
-            FamilyCard(
-                key = kid.key,
-                name = kid.name,
-                line = familyCardLine(
-                    devices = kid.phones.size,
-                    online = kid.phones.any { deviceOnline(it.device.lastSeenMillis, now) },
-                    restoreWaiting = kid.phoneIds.any { it in pendingRestores },
-                ),
-            )
-        }
-        val openCard: (String) -> Unit = { key ->
-            val kid = kids.firstOrNull { it.key == key }
-            if (kid != null && kid.merged) openKey = key else openId = kid?.phoneIds?.firstOrNull()
-        }
-        val familyParents by viewModel.familyParents.state.collectAsStateWithLifecycle()
-        LaunchedEffect(kids.map { it.phoneIds.first() }) { viewModel.familyParents.load(kids.map { it.phoneIds.first() }) }
-        val parents = parentLines(
-            familyParents.orEmpty(),
-            nameOf = { phone -> kidOf[phone]?.name },
-            open = { phone -> viewModel.openParents(phone, kidOf[phone]?.name ?: str(R.string.p_your_child)) },
-            openMe = onProfile,
-        )
-        val removalsVm: ParentRemovalsViewModel = hiltViewModel()
-        val phoneIds = children.map { it.childId }
-        val removals by remember(phoneIds) { removalsVm.waiting(phoneIds) }.collectAsStateWithLifecycle(emptyList())
+    val removalsVm: ParentRemovalsViewModel = hiltViewModel()
+    val phoneIds = children.map { it.childId }
+    val removals by remember(phoneIds) { removalsVm.waiting(phoneIds) }.collectAsStateWithLifecycle(emptyList())
+
+    val familyPage = @Composable {
         FamilyList(
-            cards,
-            parents,
+            cards = kids.map { kid ->
+                FamilyCard(
+                    key = kid.key,
+                    name = kid.name,
+                    line = familyCardLine(
+                        devices = kid.phones.size,
+                        device = phoneLabel(kid.phones.first(), kid.phones),
+                        restoreWaiting = kid.phoneIds.any { it in pendingRestores },
+                    ),
+                )
+            },
+            parents = parentLines(
+                familyParents.orEmpty(),
+                nameOf = { phone -> kidOf[phone]?.name },
+                open = { parent ->
+                    val phone = parent.phones.first()
+                    // With one child to ask about, the question comes at once; else the list of that child's parents.
+                    val direct = parent.phones.size == 1 && parent.email.isNotBlank() && parent.email !in removals
+                    askParent = if (direct) ParentInfo(parent.uid, parent.email) else null
+                    viewModel.openParents(phone, kidOf[phone]?.name ?: str(R.string.p_your_child))
+                },
+                openMe = onProfile,
+                leaving = removals,
+            ),
             removals = removals,
+            foot = familyFootLine(familyParents.orEmpty(), familyPhones) { phone -> kidOf[phone]?.name },
             actions = FamilyActions(
-                onOpen = openCard,
+                onOpen = { key ->
+                    val kid = kids.firstOrNull { it.key == key }
+                    if (kid != null && kid.merged) openKey = key else openId = kid?.phoneIds?.firstOrNull()
+                },
                 onAdd = onAdd,
                 onTour = onTour,
                 onSettings = onSettings,
@@ -359,6 +306,184 @@ internal fun ManageChildrenScreen(
             ),
         )
     }
+    val childPage = @Composable { child: ChildAccount ->
+        val kid = kidOf[child.childId]
+        val merged = kid?.merged == true
+        val name = child.profile.name.ifBlank { str(R.string.p_child) }
+        val online = deviceOnline(child.device.lastSeenMillis, now)
+        val device = phoneLabel(child, kid?.phones ?: listOf(child))
+        ChildPage(
+            state = ChildPageState(
+                name = name,
+                key = child.kidKey,
+                line = str(if (online) R.string.pc_x_online else R.string.pc_x_offline, device),
+                hasPhoto = child.childId in pictures,
+                mergedInto = kid?.takeIf { merged }?.name,
+                canMerge = kids.size >= 2,
+                restoreWaiting = child.childId in pendingRestores,
+                first = child.childId == children.firstOrNull()?.childId,
+                device = device,
+                deviceLine = deviceStateLine(online, child.device.batteryPercent, child.device.lastSeenMillis, now),
+                // The date of birth typed when Okiddo Kids was set up, or set here; a child's second device may be the one that has it.
+                age = ageInYears(bornMillisOf(child, kid), now),
+                birthDate = birthDateLine(bornMillisOf(child, kid), now),
+                deviceKind = kindOf(child),
+                parents = childParentsLine(familyParents.orEmpty(), kid?.phoneIds?.first(), name),
+            ),
+            onBack = { openId = null },
+            actions = ChildPageActions(
+                onPicture = { pictureOf = child },
+                onRename = { renaming = child },
+                onParents = {
+                    askParent = null
+                    viewModel.openParents(child.childId, child.profile.name.ifBlank { str(R.string.pc_your_child_lower) })
+                },
+                onVerify = { onVerify(child.childId) },
+                onRestore = {
+                    // An older try's result is not this one's.
+                    if (reconnectState !is ReconnectState.Working) viewModel.clearReconnectState()
+                    lastRestore = child.childId
+                    restoreFor = child.childId
+                },
+                onMerge = { joinId = child.childId },
+                onSeparate = { separate = child },
+                onAddDevice = onAdd,
+                onPhone = onPhone?.let { go -> { go(child.childId) } },
+                onBirthDate = { birthDateOf = child },
+            ),
+            onRemove = { confirm = child },
+        )
+    }
+    val devicesPage = @Composable { kid: KidView ->
+        KidPage(
+            state = KidPageState(
+                name = kid.name,
+                key = kid.key,
+                devices = kid.phones.map { phone ->
+                    val online = deviceOnline(phone.device.lastSeenMillis, now)
+                    val waiting = phone.childId in pendingRestores
+                    val line = if (waiting) {
+                        str(R.string.p_restore_waiting)
+                    } else {
+                        deviceStateLine(online, phone.device.batteryPercent, phone.device.lastSeenMillis, now)
+                    }
+                    DeviceLine(phone.childId, phoneLabel(phone, kid.phones), line, online, kindOf(phone), waiting)
+                },
+            ),
+            onBack = { openKey = null },
+            onOpenDevice = { openId = it },
+            // With exactly two, "Separate them" takes the second one out again, after the same question as on its own page.
+            onSeparate = if (kid.phones.size == 2) { { separate = kid.phones.last() } } else null,
+        )
+    }
+    val restorePage = @Composable { id: String ->
+        RestorePage(
+            childName = children.firstOrNull { it.childId == id }?.profile?.name.orEmpty(),
+            waiting = id in pendingRestores,
+            state = reconnectState,
+            actions = RestoreActions(
+                onScanned = { viewModel.reconnectChild(id, it) },
+                onPickScreenshot = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                onStop = { viewModel.cancelRestore(id); viewModel.clearReconnectState() },
+                onClear = viewModel::clearReconnectState,
+            ),
+            onBack = closeRestore,
+        )
+    }
+    val picturePage = @Composable { child: ChildAccount ->
+        PicturePage(
+            child = PictureOf(
+                name = child.profile.name.ifBlank { str(R.string.p_child) },
+                key = child.kidKey,
+                character = childCharacterOf(child.kidKey),
+                hasPhoto = child.childId in pictures,
+                colour = childColorOf(child.kidKey),
+            ),
+            actions = PictureActions(
+                onUseCharacter = { character, colour ->
+                    characterVm.pick(child.kidKey, character, devicesOf(child), colour)
+                },
+                openPhoto = { photos.open(it) },
+                onUsePhoto = { picture, square -> photos.set(child.childId, picture, square) },
+            ),
+            onBack = { pictureId = null },
+        )
+    }
+
+    // Where each page was scrolled to, for coming back to it.
+    val scrolled = rememberSaveableStateHolder()
+    AnimatedContent(
+        targetState = place,
+        transitionSpec = {
+            when {
+                // The devices just joined: the same page, now about the child who has them.
+                initialState is FamilyPlace.Join && targetState is FamilyPlace.Devices ->
+                    EnterTransition.None togetherWith ExitTransition.None
+                targetState.depth > initialState.depth -> forwardMove()
+                else -> backMove()
+            }
+        },
+        label = "family",
+    ) { shown ->
+        // A page that is leaving keeps what it was about, also when that child has just been removed.
+        val child = lastOf(children.firstOrNull { it.childId == shown.about })
+        val kid = lastOf(kids.firstOrNull { it.key == shown.about || shown.about in it.phoneIds })
+        when (shown) {
+            FamilyPlace.Everyone -> scrolled.SaveableStateProvider(shown.toString()) { familyPage() }
+            FamilyPlace.Widgets -> WidgetsPage(onBack = { widgets = false })
+            is FamilyPlace.Devices -> if (kid != null) devicesPage(kid)
+            is FamilyPlace.Child -> if (child != null) scrolled.SaveableStateProvider(shown.toString()) { childPage(child) }
+            is FamilyPlace.Join -> if (kid != null) {
+                JoinPage(
+                    kids = kids,
+                    opened = kid,
+                    preview = mergePreview,
+                    actions = JoinActions(
+                        onPreview = viewModel::loadMergePreview,
+                        onMerge = { keep, others, name ->
+                            joining = listOf(keep) + others
+                            viewModel.mergePhones(keep, others, name)
+                        },
+                        onBack = { joinId = null },
+                    ),
+                )
+            }
+            is FamilyPlace.Picture -> if (child != null) picturePage(child)
+            is FamilyPlace.Restore -> restorePage(shown.id)
+        }
+    }
+    // A child's page that was closed opens at its top next time.
+    val lastChild = remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(openId) {
+        lastChild.value?.takeIf { it != openId }?.let { scrolled.removeState(FamilyPlace.Child(it).toString()) }
+        lastChild.value = openId
+    }
+}
+
+/** Where in Family the parent is. [about] is the child or device it shows; a larger [depth] lies over a smaller one. */
+private sealed class FamilyPlace(val depth: Int, val about: String? = null) {
+    data object Everyone : FamilyPlace(FIRST)
+    data object Widgets : FamilyPlace(SECOND)
+    data class Devices(val key: String) : FamilyPlace(SECOND, key)
+    data class Child(val id: String) : FamilyPlace(THIRD, id)
+    data class Join(val id: String) : FamilyPlace(FOURTH, id)
+    data class Picture(val id: String) : FamilyPlace(FOURTH, id)
+    data class Restore(val id: String) : FamilyPlace(FIFTH, id)
+}
+
+private const val FIRST = 0
+private const val SECOND = 1
+private const val THIRD = 2
+private const val FOURTH = 3
+private const val FIFTH = 4
+
+/** [value], or the last one there was once it is gone. */
+@Suppress("UNCHECKED_CAST")
+@Composable
+internal fun <T : Any> lastOf(value: T?): T? {
+    val held = remember { arrayOf<Any?>(null) }
+    if (value != null) held[0] = value
+    return held[0] as T?
 }
 
 /** The date of birth stored for the child [device] belongs to: its own, else the one another of their devices has. */

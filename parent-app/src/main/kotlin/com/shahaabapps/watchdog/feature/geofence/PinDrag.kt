@@ -16,6 +16,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.shahaabapps.core.model.TrailPoint
@@ -33,7 +38,11 @@ internal class PinDrag(
     val day: DaySpan,
     /** Where the replay stands, 0..1. */
     val progress: () -> Float,
-    /** A finger is on the pin: the replay stops playing. */
+    /** The pin was tapped, not dragged: the day plays, or pauses. */
+    val onTap: () -> Unit,
+    /** What that tap does now, in words, for TalkBack. */
+    val tapLabel: String,
+    /** The pin begins to be dragged: the replay stops playing. */
     val onTake: () -> Unit,
     /** The pin was dragged: where the replay now stands, 0..1. */
     val onDrag: (Float) -> Unit,
@@ -44,11 +53,18 @@ internal class PinDrag(
  * is drawn on the map's own layer, which takes no touches, so this clear disc lies over it and
  * follows it. A finger that comes down on it takes hold of the pin, and the pin then goes along
  * the day's path to the point nearest the finger ([routeProgress]); the strip's face and the time
- * follow, since they read the same progress. A touch anywhere else never reaches this disc: it
- * moves, turns and zooms the map as before.
+ * follow, since they read the same progress. A tap on it plays the day, or pauses it. A touch
+ * anywhere else never reaches this disc: it moves, turns and zooms the map as before.
  */
 @Composable
-internal fun PlaybackPinHandle(controller: OpenFreeMapController, trail: List<TrailPoint>, pinPx: Float, drag: PinDrag) {
+internal fun PlaybackPinHandle(
+    controller: OpenFreeMapController,
+    trail: List<TrailPoint>,
+    pinPx: Float,
+    /** How far above its spot on the path the pin's disc is drawn (see [pinLift]). */
+    liftPx: Float,
+    drag: PinDrag,
+) {
     val density = LocalDensity.current
     val touchPx = with(density) { maxOf(pinPx, PinTouchMin.toPx()) }
     val now by rememberUpdatedState(drag)
@@ -70,20 +86,29 @@ internal fun PlaybackPinHandle(controller: OpenFreeMapController, trail: List<Tr
                 if (spot == null) {
                     IntOffset(-(touchPx * 2f).roundToInt(), 0)
                 } else {
-                    IntOffset((spot.x - half).roundToInt(), (spot.y - half).roundToInt())
+                    IntOffset((spot.x - half).roundToInt(), (spot.y - liftPx - half).roundToInt())
                 }
             }
             .size(with(density) { touchPx.toDp() })
             // Round to the touch, as the pin is: the map keeps the corners.
             .clip(CircleShape)
+            .semantics {
+                contentDescription = drag.tapLabel
+                role = Role.Button
+                onClick {
+                    drag.onTap()
+                    true
+                }
+            }
             .dragPin(controller, path = { path }, pinSpot = pinSpot, held = { now }),
     )
 }
 
 /**
- * The pin is taken hold of the moment a finger is on it and followed until the finger lifts. It
- * keeps its place under the finger from wherever it was taken hold of, so it never jumps. The
- * path is laid out on the screen once, and again only if the map moves meanwhile (a second finger).
+ * The pin is followed from the moment the finger on it begins to move until it lifts. It keeps its
+ * place under the finger from wherever it was taken hold of, so it never jumps. The path is laid
+ * out on the screen once, and again only if the map moves meanwhile (a second finger). A finger
+ * that lifts without having moved was a tap.
  */
 private fun Modifier.dragPin(
     controller: OpenFreeMapController,
@@ -96,20 +121,36 @@ private fun Modifier.dragPin(
         val down = awaitFirstDown()
         // The map under the pin has its own gestures: this touch is the pin's alone.
         down.consume()
-        var finger = pinSpot() ?: return@awaitEachGesture
-        var camera = controller.tick.intValue
-        var route = screenRoute(controller, path())
-        held().onTake()
-        drag(down.id) { change ->
-            finger += change.positionChange()
+        var moved = Offset.Zero
+        var route: PinRoute? = null
+        val lifted = drag(down.id) { change ->
+            val by = change.positionChange()
+            moved += by
             change.consume()
-            if (controller.tick.intValue != camera) {
-                camera = controller.tick.intValue
-                route = screenRoute(controller, path())
+            val on = route
+            if (on != null) {
+                on.move(by, path(), held(), slackPx)
+            } else if (moved.getDistance() > viewConfiguration.touchSlop) {
+                held().onTake()
+                route = pinSpot()?.let { PinRoute(controller, it, path()) }
             }
-            val at = held()
-            routeProgress(route, finger.x, finger.y, at.progress(), at.day, slackPx)?.let(at.onDrag)
         }
+        if (lifted && moved.getDistance() <= viewConfiguration.touchSlop && route == null) held().onTap()
+    }
+}
+
+/** One drag of the pin: where the finger holds it ([finger]), and the day's path as it lies on the screen. */
+private class PinRoute(private val controller: OpenFreeMapController, private var finger: Offset, trail: List<TrailPoint>) {
+    private var camera = controller.tick.intValue
+    private var route = screenRoute(controller, trail)
+
+    fun move(by: Offset, trail: List<TrailPoint>, held: PinDrag, slackPx: Float) {
+        finger += by
+        if (controller.tick.intValue != camera) {
+            camera = controller.tick.intValue
+            route = screenRoute(controller, trail)
+        }
+        routeProgress(route, finger.x, finger.y, held.progress(), held.day, slackPx)?.let(held.onDrag)
     }
 }
 

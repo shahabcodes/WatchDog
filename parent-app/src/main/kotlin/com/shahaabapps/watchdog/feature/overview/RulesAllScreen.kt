@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -21,9 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.FocusWindow
@@ -64,6 +61,7 @@ import com.shahaabapps.watchdog.feature.installguard.InstallGuardContent
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.ui.shell.HideMenu
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
+import com.shahaabapps.watchdog.ui.shell.pageWash
 
 /*
  * Rules for every child at once: "Both" with two children, "Everyone" from
@@ -147,99 +145,93 @@ internal fun RulesAllPage(
         )
     }
     val kids = read
-    when (page) {
-        ALL_BEDTIME -> AllWindowPage(FocusKind.Bedtime, kids, lead, apps, who, vm) { page = null }
-        ALL_SCHOOL -> AllWindowPage(FocusKind.School, kids, lead, apps, who, vm) { page = null }
-        ALL_ALERTS -> {
-            val shown = kids?.let { all -> alertsOfAll(all.map { it.alerts }) }
-            ProtectionAlertsPage(
-                initial = kids?.firstOrNull()?.protection,
-                initialAlerts = shown,
-                childName = who,
-                onClose = { page = null },
-                // Only the switch that was turned is sent, to each child; their other alerts stay as they are.
-                onSave = { _, _, _, _, _, _, edited -> if (shown != null) vm.setAlerts(shown, edited) },
-                note = kids?.takeIf { all -> !sameForAll(all.map { it.alerts }) }?.let { onOnlyWhenOnForAll(count) },
-            )
-        }
-        ALL_INSTALLS -> {
-            // A full page: no Menu button floats over it, and Back returns to Rules.
-            HideMenu()
-            BackHandler { page = null }
-            val guards = kids.orEmpty().map { it.guard }
-            InstallGuardContent(
-                guard = guardOfAll(guards),
-                apps = apps,
-                loaded = kids != null,
-                onBack = { page = null },
-                onEnabled = { on -> vm.setGuard { it.copy(enabled = on) } },
-                onAllowlist = { on -> vm.setGuard { it.copy(allowlist = on) } },
-                onToggle = { pkg, on -> vm.setGuard { guardToggled(it, pkg, on) } },
-                note = if (kids == null || sameForAll(guards)) str(R.string.px_for_x, who) else onOnlyWhenOnForAll(count),
-            )
-        }
-    }
-    if (page != null) return
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.groupedBackground)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(top = Spacing.sm, bottom = Spacing.lg + LocalBottomBarInset.current),
-    ) {
-        Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            RulesTop(childName = "", children = children, selectedChildId = lead.id, all = true, onAll = {}, onSelect = onPick)
-            // Still being read: grey blocks stand where the cards will be, so nothing is shown as off, or as the
-            // same for every child, before it is known.
-            if (kids == null) {
-                RulesLoading()
-            } else {
-                AllFocusCard(
-                    kids = kids,
-                    onOpen = { kind -> page = if (kind == FocusKind.Bedtime) ALL_BEDTIME else ALL_SCHOOL },
-                    onSwitch = { kind, on ->
-                        // A window that would close the phone most of the day is asked about first, as on one child's Rules.
-                        val long = longAfterSwitch(kids, kind, on)
-                        when {
-                            !on -> askWindowOff = kind
-                            long.isEmpty() -> vm.switchWindow(kind, on)
-                            else -> askLong = LongAsk(kind, on, long.map { it.first }, long.first().second)
-                        }
-                    },
+    val scroll = rememberScrollState()
+    RulesPages(page) { at ->
+        when (at) {
+            ALL_BEDTIME -> AllWindowPage(FocusKind.Bedtime, kids, lead, apps, who, vm) { page = null }
+            ALL_SCHOOL -> AllWindowPage(FocusKind.School, kids, lead, apps, who, vm) { page = null }
+            ALL_ALERTS -> {
+                val shown = kids?.let { all -> alertsOfAll(all.map { it.alerts }) }
+                ProtectionAlertsPage(
+                    initial = kids?.firstOrNull()?.protection,
+                    initialAlerts = shown,
+                    childName = who,
+                    onClose = { page = null },
+                    // Only the switch that was turned is sent, to each child; their other alerts stay as they are.
+                    onSave = { _, _, _, _, _, _, edited -> if (shown != null) vm.setAlerts(shown, edited) },
+                    note = kids?.takeIf { all -> !sameForAll(all.map { it.alerts }) }?.let { onOnlyWhenOnForAll(count) },
                 )
-                Column {
-                    RulesHeading(str(R.string.px_keep_the_app_on_their_phone))
-                    AllKeepCard(
-                        kids = kids,
-                        onPin = { on ->
-                            when {
-                                !on -> askOff = true
-                                // Needing a PIN while a child has none: the PIN is typed first, and its Save switches this on.
-                                pinNeededFirst(kids.map { it.protection }) -> sheet = AllSheet.Pin
-                                else -> vm.setNeedsPin(true)
-                            }
-                        },
-                        onLock = { on -> if (on) vm.setLock(true) else askOff = false },
-                        onChangePin = { sheet = AllSheet.Pin },
-                    )
-                }
-                Column {
-                    RulesHeading(str(R.string.px_apps_and_alerts))
-                    AllAppsCard(kids, lead, onSheet = { sheet = it }, onPage = { page = it }, openPlaces = openPlaces)
+            }
+            ALL_INSTALLS -> {
+                // A full page: no Menu button floats over it, and Back returns to Rules.
+                HideMenu()
+                BackHandler { page = null }
+                val guards = kids.orEmpty().map { it.guard }
+                InstallGuardContent(
+                    guard = guardOfAll(guards),
+                    apps = apps,
+                    loaded = kids != null,
+                    onBack = { page = null },
+                    onEnabled = { on -> vm.setGuard { it.copy(enabled = on) } },
+                    onAllowlist = { on -> vm.setGuard { it.copy(allowlist = on) } },
+                    onToggle = { pkg, on -> vm.setGuard(note = { null }) { guardToggled(it, pkg, on) } },
+                    onAdd = { pkg -> vm.setGuard(note = { str(R.string.qr_added_to_the_list) }) { guardToggled(it, pkg, true) } },
+                    note = if (kids == null || sameForAll(guards)) str(R.string.px_for_x, who) else onOnlyWhenOnForAll(count),
+                )
+            }
+            else -> Column(
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(AppTheme.colors.groupedBackground)
+                    .pageWash(AppTheme.colors.wash)
+                    .statusBarsPadding()
+                    .verticalScroll(scroll)
+                    .padding(top = 14.dp, bottom = Spacing.lg + LocalBottomBarInset.current),
+            ) {
+                Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    RulesTop(childName = "", children = children, selectedChildId = lead.id, all = true, onAll = {}, onSelect = onPick)
+                    // Still being read: grey blocks stand where the cards will be, so nothing is shown as off, or as the
+                    // same for every child, before it is known.
+                    if (kids == null) {
+                        RulesLoading()
+                    } else {
+                        AllFocusCard(
+                            kids = kids,
+                            onOpen = { kind -> page = if (kind == FocusKind.Bedtime) ALL_BEDTIME else ALL_SCHOOL },
+                            onSwitch = { kind, on ->
+                                // A window that would close the phone most of the day is asked about first, as on one child's Rules.
+                                val long = longAfterSwitch(kids, kind, on)
+                                when {
+                                    !on -> askWindowOff = kind
+                                    long.isEmpty() -> vm.switchWindow(kind, on)
+                                    else -> askLong = LongAsk(kind, on, long.map { it.first }, long.first().second)
+                                }
+                            },
+                        )
+                        Column {
+                            RulesHeading(str(R.string.px_keep_the_app_on_their_phone))
+                            AllKeepCard(
+                                kids = kids,
+                                onPin = { on ->
+                                    when {
+                                        !on -> askOff = true
+                                        // Needing a PIN while a child has none: the PIN is typed first, and its Save switches this on.
+                                        pinNeededFirst(kids.map { it.protection }) -> sheet = AllSheet.Pin
+                                        else -> vm.setNeedsPin(true)
+                                    }
+                                },
+                                onLock = { on -> if (on) vm.setLock(true) else askOff = false },
+                                onChangePin = { sheet = AllSheet.Pin },
+                            )
+                        }
+                        Column {
+                            RulesHeading(str(R.string.px_apps_and_alerts))
+                            AllAppsCard(kids, lead, onSheet = { sheet = it }, onPage = { page = it }, openPlaces = openPlaces)
+                        }
+                    }
                 }
             }
-        }
-        if (kids == null) {
-            Text(
-                str(R.string.px_getting_the_real_settings),
-                style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp),
-                color = AppTheme.colors.secondaryLabel,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-            )
         }
     }
     val open = sheet
@@ -293,13 +285,15 @@ private fun AllWindowPage(
             who = who,
             note = if (differs && first != null) str(saveSets, first.name) else null,
             // Every child's times are sent by the page's own model, which says so itself when one did not save.
-            save = { edited, _ ->
+            save = { edited, note ->
                 if (shown != null) {
                     val after = windowOf(edited, kind)
-                    vm.saveWindow(kind, sent ?: windowOf(shown, kind), after)
+                    vm.saveWindow(kind, sent ?: windowOf(shown, kind), after, note)
                     sent = after
                 }
             },
+            // Undo: the model writes each child's own earlier window back; the page only goes back to what it showed.
+            putBack = { earlier -> sent = windowOf(earlier, kind) },
         ),
         onDismiss = onDismiss,
     )

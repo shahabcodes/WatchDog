@@ -86,7 +86,7 @@ class RulePageTest {
         show(ready(rule))
         compose.onNodeWithText("YouTube").assertIsDisplayed()
         compose.onNodeWithText("Emma").assertIsDisplayed()
-        compose.onNodeWithText("1h 5m used today, time is up").assertIsDisplayed()
+        compose.onNodeWithText("1 h 5 min used today, time is up").assertIsDisplayed()
         compose.onNodeWithText("YouTube: 1 hour a day, not from 9 pm to 7 am, no floating video.").assertIsDisplayed()
         toggle("Open").assertIsOn()
         compose.onNodeWithText("1 h").assertIsSelected()
@@ -110,7 +110,6 @@ class RulePageTest {
         compose.onNodeWithText("Screenshots of this app").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("3 today").assertIsDisplayed()
         compose.onNodeWithText("Remove every rule for this app").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Changes save as you tap.", substring = true).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -208,8 +207,7 @@ class RulePageTest {
         openSafety()
         toggle("Check pictures").performScrollTo().performClick()
         assertEquals(true, saved.single().checkPictures)
-        // How strict, and how long closed, are in a sheet of their own, saved together on Done.
-        compose.onNodeWithText("Change how strict pictures are").performScrollTo().performClick()
+        // How strict, and how long closed, are asked at once in a sheet of their own, saved together on Done.
         compose.onNodeWithText("Pictures in YouTube").assertIsDisplayed()
         compose.onNodeWithText("Suggestive too").performClick()
         compose.onNodeWithText("5").performClick()
@@ -218,6 +216,14 @@ class RulePageTest {
         val draft = saved.last()
         assertEquals(Triple(true, 1, 5), Triple(draft.checkPictures, draft.pictureLevel, draft.pictureHold))
         compose.onNodeWithText("Suggestive too, closed 5 min").assertExists()
+        // The same sheet again, from its button.
+        compose.onNodeWithText("Change how strict pictures are").performScrollTo().performClick()
+        compose.onNodeWithText("Pictures in YouTube").assertIsDisplayed()
+        // Switching the check off asks nothing.
+        compose.onNodeWithText("Done").performClick()
+        toggle("Check pictures").performScrollTo().performClick()
+        assertEquals(false, saved.last().checkPictures)
+        compose.onNodeWithText("Pictures in YouTube").assertDoesNotExist()
     }
 
     @Test
@@ -229,7 +235,7 @@ class RulePageTest {
         assertEquals(Access.WATCHED, saved.single().access)
         compose.onNodeWithText("30 sec").performScrollTo().performClick()
         assertEquals(30, saved.last().watchEvery)
-        compose.onNodeWithText("About twice a minute").assertExists()
+        compose.onNodeWithText("One twice a minute").assertExists()
     }
 
     @Test
@@ -281,10 +287,9 @@ class RulePageTest {
     }
 
     @Test
-    fun theLastChangeShowsAtTheFootWithUndo() {
-        show(ready(rule), notice = RuleNotice("YouTube closed for Emma") {})
-        compose.onNodeWithText("YouTube closed for Emma").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Changes save as you tap.", substring = true).assertDoesNotExist()
+    fun theLastChangeShowsOverThePageWithUndo() {
+        show(ready(rule), notice = RuleNotice("YouTube is closed") {})
+        compose.onNodeWithText("YouTube is closed").assertIsDisplayed()
         compose.onNodeWithText("Undo").performClick()
         assertEquals(1, undone)
     }

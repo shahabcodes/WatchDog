@@ -57,6 +57,21 @@ enum class ArrivalOpens {
 
     /** The page of the child's device, where a protection that is off is fixed. */
     CHILD,
+
+    /** A new app's own page in the child's Apps, where the parent decides about it. */
+    APP,
+}
+
+/** What a banner is drawn with. */
+enum class ArrivalPicture {
+    /** The child's face. */
+    FACE,
+
+    /** The new app's own picture. */
+    APP,
+
+    /** Okiddo's mark, for a protection of its own that went off. */
+    OKIDDO,
 }
 
 /**
@@ -67,7 +82,7 @@ enum class ArrivalOpens {
 fun onItsPage(opens: ArrivalOpens, phoneId: String, childPage: String?, mapOf: String?): Boolean = when (opens) {
     ArrivalOpens.MAP -> phoneId == mapOf
     ArrivalOpens.CHILD -> phoneId == childPage
-    ArrivalOpens.ASK, ArrivalOpens.INBOX -> false
+    ArrivalOpens.ASK, ArrivalOpens.INBOX, ArrivalOpens.APP -> false
 }
 
 /**

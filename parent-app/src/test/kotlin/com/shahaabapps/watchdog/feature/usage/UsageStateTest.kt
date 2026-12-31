@@ -76,7 +76,15 @@ class UsageStateTest {
         assertEquals(listOf("Maps", "YouTube"), ui(loaded, sort = AppSort.NAME).rows.map { it.app.label })
         assertEquals(listOf("Maps"), ui(loaded, query = "map").rows.map { it.app.label })
         assertEquals(25, ui(loaded).totalMinutes)
+        // The bar of the day stays the whole day, whatever is searched for.
+        assertEquals(listOf("YouTube"), ui(loaded, query = "map").usedToday.map { it.app.label })
         assertTrue(ui(loaded.copy(usage = null)).usageLoading)
+    }
+
+    @Test
+    fun `a new app that waits comes first in every order`() {
+        val waiting = loaded.copy(pending = setOf("com.maps"))
+        AppSort.entries.forEach { sort -> assertEquals("com.maps", ui(waiting, sort = sort).rows.first().app.packageName) }
     }
 
     @Test

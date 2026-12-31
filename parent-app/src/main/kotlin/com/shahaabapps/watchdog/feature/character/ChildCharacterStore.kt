@@ -64,9 +64,8 @@ class ChildCharacterViewModel @Inject constructor(
     fun pick(childKey: String, character: ChildCharacter, phoneIds: List<String>, colour: ChildColor? = null) {
         store.pick(childKey, character)
         viewModelScope.launch {
-            if (!saveChildLook(childRepository, phoneIds, character, colour)) {
-                _messages.tryEmit(str(R.string.pf2_couldnt_save_the_picture_check_your))
-            }
+            val saved = saveChildLook(childRepository, phoneIds, character, colour)
+            _messages.tryEmit(str(if (saved) R.string.p_picture_saved else R.string.pf2_couldnt_save_the_picture_check_your))
         }
     }
 }

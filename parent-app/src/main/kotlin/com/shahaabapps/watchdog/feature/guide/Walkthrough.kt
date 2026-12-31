@@ -80,7 +80,7 @@ object Walkthrough {
         step(HOME, "home.verify", "Finish securing", "Tap \"Verify\", then scan the code from Okiddo " +
             "Kids → Me → Settings → \"Secure code\" on your child's phone. The banner names the phone " +
             "and goes once it's verified."),
-        step(HOME, "home.protectionIncomplete", "Protection incomplete", "Appears when something is off " +
+        step(HOME, "home.protectionIncomplete", "Needs a look", "Appears when something is off " +
             "on your child's phone, like app blocking or a fake-location app. Most fixes are in Okiddo " +
             "Kids → Me → Setup."),
         step(HOME, "home.phone", "Their phone", "Battery, temperature, location health, tracking mode and Okiddo Kids' permissions. Tap " +
@@ -181,7 +181,7 @@ object Walkthrough {
             "out. Also the gear at the top of Home.", scene = "home.sheet"),
 
         // ---- Manage children ----
-        step(MANAGE, "manage.card", "Each child", "Shows whether their phone is online (checked in within 5 minutes) or offline. Tap " +
+        step(MANAGE, "manage.card", "Each child", "Shows their device, or how many they have. Tap " +
             "a child for their picture, name, parents, restoring a reinstalled phone, and removing them."),
         step(MANAGE, "menu.parents", "Parents", "Every parent account for this child; yours is marked \"(you)\". Removing a parent needs " +
             "approval on your child's phone.", scene = "manage.menu"),

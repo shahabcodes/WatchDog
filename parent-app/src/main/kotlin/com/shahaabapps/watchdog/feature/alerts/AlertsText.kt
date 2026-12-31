@@ -8,6 +8,7 @@ import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.HIDDEN_CLOSED
 import com.shahaabapps.watchdog.messaging.PICTURE_CLOSED
 import com.shahaabapps.watchdog.messaging.WatchdogMessagingService
+import com.shahaabapps.watchdog.util.MINUTES_PER_HOUR
 import com.shahaabapps.watchdog.util.MINUTE_MS
 import java.time.Instant
 import java.time.LocalDate
@@ -65,6 +66,17 @@ internal fun approveConfirmText(choice: Grant): String = when (choice) {
 /** The request card's main button: "Approve 30 min" when one tap grants time. */
 internal fun quickApproveLabel(quickMinutes: Int): String =
     if (quickMinutes > 0) str(R.string.py_allow_x, AskText.duration(quickMinutes)) else str(R.string.py_look)
+
+/**
+ * A length of time as the ask's own page writes it on its number and its button: "15 min", "1 h", "2 h",
+ * "1 h 30 min". Whole hours are short there; everywhere else they are "1 hour" ([AskText.duration]).
+ */
+internal fun giveLength(minutes: Int): String =
+    if (minutes >= MINUTES_PER_HOUR && minutes % MINUTES_PER_HOUR == 0) {
+        str(R.string.px_x_h, minutes / MINUTES_PER_HOUR)
+    } else {
+        AskText.duration(minutes)
+    }
 
 /** A waiting ask in a sentence, as the prototype's card says it: "Leo asks for 15 more minutes of YouTube". */
 internal fun askLine(asker: String, kind: RequestKind, appLabel: String, minutes: Int): String {

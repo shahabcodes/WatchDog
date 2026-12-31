@@ -108,6 +108,21 @@ class MapTextTest {
         val today = LocalDate.of(2026, 3, 10)
         assertEquals("Today", dateLabel(today, today))
         assertTrue(dateLabel(today.minusDays(1), today) != "Today")
+        assertEquals("Yesterday", dateLabel(today.minusDays(1), today))
+        assertEquals("Sunday", dateLabel(today.minusDays(2), today))
+        assertEquals("Fri, Mar 6", dateLabel(today.minusDays(4), today))
+        assertEquals("today", inSentence("Today"))
+        assertEquals("Sunday", inSentence("Sunday"))
+    }
+
+    @Test
+    fun `a stay still going on runs to now, and a silent way says so`() {
+        val home = item(10 * min, 40 * min).copy(stillThere = true)
+        assertEquals("t10 to now, 1h 30m", stopDetail(home, { "t${it / min}" }, nowMs = 100 * min))
+        val older = TravelStop(latitude = 0.0, longitude = 0.0, arrivalMillis = 0, departureMillis = 10 * min)
+        val newer = TravelStop(latitude = 0.001, longitude = 0.0, arrivalMillis = 22 * min)
+        assertEquals("111 m in 12m", legWords(newer, older, silent = 0))
+        assertEquals("111 m in 12m. No position for 6m", legWords(newer, older, silent = 6))
     }
 
     @Test

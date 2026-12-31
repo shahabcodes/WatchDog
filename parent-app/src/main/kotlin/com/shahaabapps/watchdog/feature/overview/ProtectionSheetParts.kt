@@ -219,7 +219,7 @@ internal fun AlertSwitches(alerts: AlertSettings, modifier: Modifier = Modifier,
             OkIcons.Lock,
             HueBlue,
             str(R.string.px_a_closed_app_is_tried),
-            str(R.string.p_when_your_child_tries_to_open_a),
+            str(R.string.qr_with_the_number_of_tries),
             alerts.blockedApps,
             { onChange(alerts.copy(blockedApps = it)) },
         )

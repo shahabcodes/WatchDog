@@ -107,7 +107,8 @@ internal fun HomeMap(
     drag: ActionDrag? = null,
 ) {
     // White over the streets in the light theme, the page's navy in the dark one.
-    val page = if (AppTheme.colors.dark) AppTheme.colors.groupedBackground else AppTheme.colors.card
+    val dark = AppTheme.colors.dark
+    val page = if (dark) AppTheme.colors.groupedBackground else AppTheme.colors.card
     // Smaller pins once there are more than two children to fit.
     val face = if (familySize > 2) FACE_SMALL else FACE
     val still = rememberReducedMotion()
@@ -154,7 +155,11 @@ internal fun HomeMap(
                 .fillMaxWidth()
                 .height(minOf(if (familySize > 2) FADE_HEIGHT_MANY else FADE_HEIGHT, height - SHEET_OVERLAP - FADE_ENDS_ABOVE))
                 .background(
-                    Brush.verticalGradient(FADE_TOP to page, FADE_MIDDLE to page.copy(alpha = FADE_ALPHA), 1f to Color.Transparent),
+                    Brush.verticalGradient(
+                        (if (dark) FADE_TOP_DARK else FADE_TOP) to page,
+                        FADE_MIDDLE to page.copy(alpha = if (dark) FADE_ALPHA_DARK else FADE_ALPHA),
+                        1f to page.copy(alpha = 0f),
+                    ),
                 ),
         )
         if (camera != null) {
@@ -297,4 +302,6 @@ private const val PROBE_DEGREES = 0.001
 private const val FADE_TOP = 0.48f
 private const val FADE_MIDDLE = 0.66f
 private const val FADE_ALPHA = 0.84f
+private const val FADE_TOP_DARK = 0.44f
+private const val FADE_ALPHA_DARK = 0.78f
 private const val CREDIT_ALPHA = 0.86f

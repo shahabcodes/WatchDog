@@ -25,9 +25,8 @@ import kotlin.math.min
 
 /*
  * "Show me how": a finger drawn over the hour bars that presses a bar, pulls
- * along the row and lets go, twice, then is gone. The bars under it show what
- * such a pull would do, worked out by the same maths as a real finger, but
- * nothing is handed to the page: the times being edited stay as they are.
+ * along the row and lets go, twice, then is gone. Only the finger moves: the
+ * bars and the times being edited stay as they are.
  */
 
 /** One press, pull and let go lasts this long. */
@@ -53,9 +52,6 @@ private const val LIFT_FROM = 0.74f
 private const val LIFT_TO = 0.82f
 private const val FADE_OUT_FROM = 0.86f
 
-/** Pressed at least this hard, the finger holds the bars. */
-private const val HOLDS = 0.5f
-
 // The smooth step x²(3 − 2x).
 private const val SMOOTH_A = 3f
 private const val SMOOTH_B = 2f
@@ -75,9 +71,7 @@ private val HALO_SPREAD = 13.dp
  * came down to where it lets go, [alpha] how visible it is, [press] how hard it
  * presses, each 0 to 1.
  */
-internal data class DemoFrame(val along: Float, val alpha: Float, val press: Float) {
-    val holds: Boolean get() = press >= HOLDS
-}
+internal data class DemoFrame(val along: Float, val alpha: Float, val press: Float)
 
 /** How far [at] is between [from] and [to], kept to 0..1. */
 private fun ramp(at: Float, from: Float, to: Float): Float = ((at - from) / (to - from)).coerceIn(0f, 1f)
@@ -102,23 +96,6 @@ internal fun demoX(along: Float, width: Float, rtl: Boolean): Float {
     val across = (DEMO_FROM + (DEMO_TO - DEMO_FROM) * along) * width
     return if (rtl) width - across else across
 }
-
-/**
- * The window the bars show while the demo's finger holds them: what a real pull
- * from where it came down to [x] would give for [start] to [end]. Null when the
- * finger is not holding, so the bars show the window as it is.
- */
-internal fun demoWindow(frame: DemoFrame, size: Pair<Float, Float>, rtl: Boolean, start: Int, end: Int): Pair<Int, Int>? {
-    if (!frame.holds) return null
-    val (width, height) = size
-    val y = DEMO_DOWN * height
-    val grab = grabAt(cellAt(demoX(0f, width, rtl), y, width, height, rtl), start, end)
-    return pulled(grab, cellAt(demoX(frame.along, width, rtl), y, width, height, rtl), start to end)
-}
-
-/** The end of the window the demo's finger takes hold of. */
-internal fun demoPull(size: Pair<Float, Float>, rtl: Boolean, start: Int, end: Int): Pull =
-    grabAt(cellAt(demoX(0f, size.first, rtl), DEMO_DOWN * size.second, size.first, size.second, rtl), start, end).pull
 
 /** The pages whose bars show the finger by themselves once, as the phone remembers them. */
 internal const val DEMO_PAGE_BEDTIME = "bedtime"

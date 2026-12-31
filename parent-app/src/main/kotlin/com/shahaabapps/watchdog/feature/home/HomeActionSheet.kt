@@ -14,7 +14,7 @@ internal enum class HomeSheet { NONE, GIVE, CLOSE, RING, SCREEN }
  * The open one of Home's sheets: Give time, Close apps, Ring, See screen. Home shows it over
  * itself and "Find anything" over its own page, so both do the same thing through the same
  * [viewModel]. [first] is the child the sheet opens on; without one it is the first child,
- * or for Give time the child who is asking ([asking]).
+ * or for Give time the child who is asking ([asking]). A screen that was asked for opens here too ([see]).
  */
 @Composable
 internal fun HomeActionSheet(
@@ -24,12 +24,14 @@ internal fun HomeActionSheet(
     viewModel: HomeViewModel,
     onDismiss: () -> Unit,
     openApps: (phoneId: String) -> Unit,
-    openChild: (phoneId: String) -> Unit,
+    /** Where "See screen" is asked and its picture opens: over the page that shows this sheet. */
+    see: SeeScreenAsk,
     first: String? = null,
     asking: GiveStart? = null,
     /** Ring opens already ringing [first]: the action was dropped on them. */
     ringing: Boolean = false,
 ) {
+    SeeScreenHost(see)
     if (kids.isEmpty()) return
     when (sheet) {
         HomeSheet.GIVE -> GiveTimeSheet(
@@ -91,10 +93,10 @@ internal fun HomeActionSheet(
             first = first,
             onDismiss = onDismiss,
             onSee = { key, phone ->
-                viewModel.seeScreen(key, phone)
                 onDismiss()
-                // The picture arrives on that device's own page.
-                openChild(phone)
+                // The page stays; the picture opens over it when the device has sent it.
+                val kid = kids.firstOrNull { it.key == key }
+                see.ask(phone.takeIf { kid == null || it in kid.phoneIds } ?: kid?.phoneId ?: phone)
             },
         )
         HomeSheet.NONE -> Unit

@@ -38,6 +38,18 @@ class FocusFormatTest {
     }
 
     @Test
+    fun daysAfterALengthAreSaidAsInTheDesign() {
+        assertEquals("every day", daysAfter((1..7).toSet()))
+        assertEquals("no days", daysAfter(emptySet()))
+        assertEquals("Tuesday", daysAfter(setOf(2)))
+        assertEquals("Mon to Fri", daysAfter(setOf(1, 2, 3, 4, 5)))
+        assertEquals("Mon to Sat", daysAfter(setOf(1, 2, 3, 4, 5, 6)))
+        assertEquals("a run goes on over Sunday", "Sun to Thu", daysAfter(setOf(7, 1, 2, 3, 4)))
+        assertEquals("Sat and Sun", daysAfter(setOf(6, 7)))
+        assertEquals("Mon, Wed and Fri", daysAfter(setOf(5, 1, 3)))
+    }
+
+    @Test
     fun zoneGmtLabelIsShortAndDropsEmptyMinutes() {
         assertEquals("GMT", zoneGmtLabel("UTC"))
         assertEquals("GMT+4", zoneGmtLabel("Asia/Dubai"))

@@ -126,7 +126,7 @@ class AppsTextTest {
     @Test
     fun `an empty list says why`() {
         assertNull(emptyAppsMessage(AppFilter.ALL, " "))
-        assertEquals("No apps called “tik”", emptyAppsMessage(AppFilter.BLOCKED, " tik ")?.first)
+        assertEquals("No app matches", emptyAppsMessage(AppFilter.BLOCKED, " tik ")?.first)
         assertEquals("No apps with screenshots yet", emptyAppsMessage(AppFilter.SUPERVISED, "")?.first)
         assertEquals("No closed apps", emptyAppsMessage(AppFilter.BLOCKED, "")?.first)
         assertEquals("No apps have limits yet", emptyAppsMessage(AppFilter.RESTRICTED, "")?.first)

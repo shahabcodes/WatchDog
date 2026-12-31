@@ -298,7 +298,7 @@ internal fun SignBox(signed: Boolean, says: String, onChange: (Boolean) -> Unit)
         if (signed) 1f else written,
         when {
             still || dragging && !signed -> snap()
-            signed -> tween((SIGN_ITSELF_MS * (1f - written)).toInt().coerceAtLeast(1), easing = FastOutSlowInEasing)
+            signed -> tween((SIGN_ITSELF_MS * (1f - written)).toInt().coerceAtLeast(1), easing = LinearEasing)
             else -> tween(UNWIND_MS)
         },
         label = "signature",

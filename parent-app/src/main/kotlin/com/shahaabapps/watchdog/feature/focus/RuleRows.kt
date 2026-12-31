@@ -186,6 +186,28 @@ internal fun RuleDivider() {
     HorizontalDivider(color = AppTheme.colors.separator, modifier = Modifier.padding(start = 74.dp, end = 16.dp))
 }
 
+/** A grey box at the foot of a page with something to know: a bare icon in its colour and a line or two. */
+@Composable
+internal fun GreyNote(icon: ImageVector, hue: IconHue, words: String, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(AppTheme.colors.soft)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = hue.ink(), modifier = Modifier.padding(3.dp).size(26.dp))
+        Text(
+            words,
+            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
 /** One choice in a sheet where one row is chosen: the chosen row is shaded and its dot is blue. */
 @Composable
 internal fun PickRow(title: String, subtitle: String?, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -193,11 +215,11 @@ internal fun PickRow(title: String, subtitle: String?, selected: Boolean, onClic
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(if (selected) AppTheme.colors.soft else Color.Transparent)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .heightIn(min = 60.dp)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .heightIn(min = 66.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         RowWords(title, subtitle, Modifier.weight(1f))
         Box(

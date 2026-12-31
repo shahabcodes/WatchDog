@@ -1,69 +1,43 @@
 package com.shahaabapps.watchdog.feature.usage
 
-import com.shahaabapps.core.model.AppRule
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.KidLink
-import com.shahaabapps.core.model.TimeWindow
 import com.shahaabapps.core.model.UserProfile
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RuleTextTest {
 
-    private fun rule(
-        limit: Int? = null,
-        blocked: Boolean = false,
-        watch: Int = 0,
-        hours: Boolean = false,
-        blocks: Boolean = false,
-    ) = AppRule(
-        packageName = "com.yt",
-        appLabel = "YouTube",
-        dailyLimitMinutes = limit,
-        blocked = blocked,
-        watchEverySeconds = watch,
-        schedule = if (hours) listOf(TimeWindow(8 * 60, 11 * 60, setOf(1, 2, 3, 4, 5, 6, 7))) else emptyList(),
-        scheduleBlocks = blocks,
-    )
+    private val open = RuleDraft.of(rule = null, newApp = false, newAppBlocked = false)
+    private val evening = listOf(HourSpan(from = 16 * 60, to = 20 * 60, days = setOf(1, 2, 3, 4, 5, 6, 7)))
+
+    private fun note(before: RuleDraft, after: RuleDraft) = ruleChangeNote("YouTube", before, after, "Emma's phone")
 
     @Test
-    fun `checking pictures is named`() {
-        assertEquals(
-            "Chrome pictures checked for Emma",
-            ruleSavedMessage("Chrome", AppRule(packageName = "com.android.chrome", checkPictures = true), "Emma"),
-        )
+    fun `opening and closing say so, whatever else is set`() {
+        val limited = open.copy(limit = 15)
+        assertEquals("YouTube is closed", note(limited, limited.opened(false)))
+        assertEquals("YouTube is open", note(limited.opened(false), limited))
     }
 
     @Test
-    fun `a floating player switch is named`() {
-        assertEquals(
-            "Netflix floating player off for Emma",
-            ruleSavedMessage("Netflix", AppRule(packageName = "com.netflix.mediaclient", noFloating = true), "Emma"),
-        )
+    fun `a time a day is read out`() {
+        assertEquals("YouTube: 15 min a day", note(open, open.copy(limit = 15)))
+        assertEquals("YouTube: 1 h 30 min a day", note(open.copy(limit = 15), open.copy(limit = 90)))
+        assertEquals("YouTube: no limit", note(open.copy(limit = 15), open))
     }
 
     @Test
-    fun `a limit says how long and for whom`() {
-        assertEquals("YouTube limited to 15m a day for Emma", ruleSavedMessage("YouTube", rule(limit = 15), "Emma"))
-        assertEquals("YouTube limited to 1h 30m a day for Emma", ruleSavedMessage("YouTube", rule(limit = 90), "Emma"))
+    fun `hours are saved, or gone`() {
+        assertEquals("YouTube: hours saved", note(open, open.withHours(evening)))
+        assertEquals("YouTube: open all day", note(open.withHours(evening), open.withHours(emptyList())))
     }
 
     @Test
-    fun `blocked wins over everything else`() {
-        assertEquals("YouTube closed for Leo", ruleSavedMessage("YouTube", rule(limit = 15, blocked = true), "Leo"))
-    }
-
-    @Test
-    fun `several parts are joined in plain words`() {
-        assertEquals(
-            "YouTube with screenshots, limited to 2h a day and off at set times for Emma",
-            ruleSavedMessage("YouTube", rule(limit = 120, watch = 60, hours = true, blocks = true), "Emma"),
-        )
-    }
-
-    @Test
-    fun `no rule parts reads as allowed, and a missing name falls back`() {
-        assertEquals("YouTube allowed for your child", ruleSavedMessage("YouTube", rule(), null))
+    fun `anything smaller is just saved`() {
+        assertEquals("Saved on Emma's phone", note(open, open.copy(checkPictures = true)))
+        assertEquals("Saved on Emma's phone", note(open, open.copy(access = Access.WATCHED)))
+        assertEquals("Saved on Emma's phone", note(open, open.copy(noFloating = true, closeWhenHidden = true)))
     }
 
     @Test

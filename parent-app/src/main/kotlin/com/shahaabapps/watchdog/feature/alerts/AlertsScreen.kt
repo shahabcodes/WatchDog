@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,8 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -47,13 +52,15 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.Spacing
+import com.shahaabapps.core.ui.theme.tracked
 import com.shahaabapps.core.ui.tour.TourScroller
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.overview.Hue
 import com.shahaabapps.watchdog.feature.usage.RuleChip
 import com.shahaabapps.watchdog.messaging.AskText
-import com.shahaabapps.watchdog.ui.IconEmpty
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
+import com.shahaabapps.watchdog.ui.shell.pageWash
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
@@ -165,37 +172,26 @@ private fun AlertsScreenContent(
     // is still near the top.
     val topAsk = requests.firstOrNull()?.let { it.request.childId + "/" + it.request.id }
     LaunchedEffect(topAsk, requests.size) {
-        if (topAsk != null && listState.firstVisibleItemIndex <= requests.size) listState.scrollToItem(0)
+        if (topAsk != null && listState.firstVisibleItemIndex <= requests.size + 1) listState.scrollToItem(0)
     }
     val side = Modifier.padding(horizontal = Spacing.lg)
-    Box(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+    val title = inboxTitle(requests.size + notices.size, loaded)
+    Box(modifier = Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground).pageWash(AppTheme.colors.wash)) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-            // Header: what waits for the parent in the whole family. The Menu and
-            // the phone's Back lead away, as on the other pages the Menu opens.
-            Text(
-                inboxTitle(requests.size + notices.size, loaded),
-                style = OkType.pageTitle,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 2,
-                modifier = side
-                    .fillMaxWidth()
-                    .heightIn(min = 50.dp)
-                    .padding(top = Spacing.sm, bottom = Spacing.md)
-                    .tourTarget("alerts.title")
-                    .semantics { heading() },
-            )
-
             val nothingYet = allHistory.isEmpty() && requests.isEmpty() && notices.isEmpty()
             if (nothingYet && !loaded) {
+                InboxTitle(title, side.padding(bottom = Spacing.md))
                 LoadingView()
             } else {
                 val grouped = groupByToday(history, LocalDate.now()) { it.row.atMillis }
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
                     contentPadding = PaddingValues(bottom = Spacing.xl + LocalBottomBarInset.current),
                 ) {
+                    // What waits for the parent in the whole family. It scrolls away with the rest.
+                    item(key = "title") { InboxTitle(title, side) }
                     // Asks show under "All" and "Asks", as the prototype's do.
                     if (filter.showsAsks) {
                         items(requests, key = { it.request.childId + "/" + it.request.id }) { ask ->
@@ -224,7 +220,7 @@ private fun AlertsScreenContent(
                     item(key = "filters") {
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                            contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = 2.dp),
+                            contentPadding = PaddingValues(horizontal = Spacing.lg),
                         ) {
                             items(InboxFilter.entries, key = { it.name }) { f ->
                                 RuleChip(selected = filter == f, onClick = { filter = f }, label = f.label)
@@ -264,14 +260,38 @@ private fun AlertsScreenContent(
     }
 }
 
+/**
+ * "2 things need you": the page's title. The Menu and the phone's Back lead away, as on the
+ * other pages the Menu opens.
+ */
+@Composable
+private fun InboxTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = OkType.pageTitle.tracked(TITLE_TRACKING),
+        color = MaterialTheme.colorScheme.onBackground,
+        maxLines = 2,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp)
+            .heightIn(min = 50.dp)
+            .wrapContentHeight()
+            .tourTarget("alerts.title")
+            .semantics { heading() },
+    )
+}
+
+private const val TITLE_TRACKING = -0.035f
+private const val HEADING_TRACKING = -0.028f
+
 /** "Earlier": the heading over the history and its chips. */
 @Composable
 private fun EarlierHeading(modifier: Modifier = Modifier) {
     Text(
         str(R.string.p_earlier),
-        style = OkType.sheetTitle.copy(fontSize = 20.sp, lineHeight = 25.sp),
+        style = OkType.sheetTitle.copy(fontSize = 20.sp, lineHeight = 25.sp).tracked(HEADING_TRACKING),
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = modifier.padding(top = Spacing.sm).semantics { heading() },
+        modifier = modifier.padding(top = 6.dp).semantics { heading() },
     )
 }
 
@@ -282,7 +302,7 @@ private fun PartLabel(text: String, modifier: Modifier = Modifier) {
         text,
         style = OkType.label.copy(fontSize = 15.5.sp),
         color = AppTheme.colors.secondaryLabel,
-        modifier = modifier.padding(top = Spacing.sm).semantics { heading() },
+        modifier = modifier.padding(top = 2.dp).semantics { heading() },
     )
 }
 
@@ -302,10 +322,35 @@ private fun ClearTheList(modifier: Modifier = Modifier, onClear: () -> Unit) {
     }
 }
 
-/** The empty state on a card: stars, a title and a line under it. */
+/** Nothing to show, on a card: a mark on its tile (stars on pale yellow), a title and a line under it, all in the middle. */
 @Composable
-private fun EmptyCard(title: String, body: String, modifier: Modifier = Modifier) {
+internal fun EmptyCard(
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector = OkIcons.Stars,
+    color: Hue = Hue.YELLOW,
+) {
+    val dark = AppTheme.colors.dark
     Surface(shape = RoundedCornerShape(26.dp), color = AppTheme.colors.card, modifier = modifier.fillMaxWidth()) {
-        IconEmpty(icon = OkIcons.Stars, title = title, body = body, modifier = Modifier.padding(20.dp))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 34.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(88.dp).clip(RoundedCornerShape(28.dp)).background(color.fill(dark)),
+            ) {
+                Icon(icon, contentDescription = null, tint = color.ink(dark), modifier = Modifier.size(46.dp))
+            }
+            Text(
+                title,
+                style = OkType.label.copy(fontSize = 19.sp, lineHeight = 24.sp),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Text(body, style = OkType.body, color = AppTheme.colors.secondaryLabel, textAlign = TextAlign.Center)
+        }
     }
 }

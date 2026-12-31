@@ -7,20 +7,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,11 +41,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.components.ChildFigure
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.RisingPage
 import com.shahaabapps.core.ui.components.rise
-import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -54,6 +53,9 @@ import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.theme.childColorOf
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.auth.skyBrush
+import com.shahaabapps.watchdog.feature.kids.StageTile
+import com.shahaabapps.watchdog.feature.kids.deviceUnderline
+import com.shahaabapps.watchdog.feature.kids.fullRows
 import com.shahaabapps.watchdog.ui.Anim
 import com.shahaabapps.watchdog.ui.LottieAnim
 
@@ -84,10 +86,18 @@ internal fun ConnectedChildScreen(
 
 /**
  * "Leo has two devices now": shown after a newly paired device was joined to a child already here.
- * [devices] are the names of the child's devices, shown as small labels.
+ * [devices] are the names of the child's devices, two to a row.
  */
 @Composable
-internal fun JoinedDeviceScreen(childName: String, childKey: String?, devices: List<String>, onHome: () -> Unit, onOpenPage: () -> Unit) {
+internal fun JoinedDeviceScreen(
+    childName: String,
+    childKey: String?,
+    devices: List<String>,
+    onHome: () -> Unit,
+    onOpenPage: () -> Unit,
+    /** What each of [devices] said it is, in the same order; one not given is drawn as a phone. */
+    kinds: List<DeviceKind?> = emptyList(),
+) {
     val two = devices.size <= 2
     ChildArrivedPage(
         childKey = childKey,
@@ -102,27 +112,26 @@ internal fun JoinedDeviceScreen(childName: String, childKey: String?, devices: L
         secondary = str(R.string.p_open_x_s_page, childName),
         onSecondary = onOpenPage,
     ) {
-        if (devices.isNotEmpty()) DeviceLabels(devices)
+        if (devices.isNotEmpty()) DeviceTiles(devices, kinds)
     }
 }
 
-/** The child's devices by name, side by side under the words. */
-@OptIn(ExperimentalLayoutApi::class)
+/** The child's devices on pale tiles, side by side under the words. */
 @Composable
-private fun DeviceLabels(devices: List<String>) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        devices.forEach { device ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.clip(CircleShape).background(AppTheme.colors.soft).padding(horizontal = 14.dp, vertical = 9.dp),
-            ) {
-                Icon(OkIcons.Phones, contentDescription = null, tint = AppTheme.colors.primary, modifier = Modifier.size(18.dp))
-                Text(device, style = OkType.small, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+private fun DeviceTiles(devices: List<String>, kinds: List<DeviceKind?>) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        fullRows(devices.withIndex().toList(), TILES_PER_ROW).forEach { row ->
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { (index, name) ->
+                    val kind = kinds.getOrNull(index)
+                    StageTile(
+                        name,
+                        deviceUnderline(name, kind, unknown = ""),
+                        kind,
+                        Modifier.weight(1f).fillMaxHeight(),
+                        ground = AppTheme.colors.soft,
+                    )
+                }
             }
         }
     }
@@ -216,7 +225,7 @@ private fun ArrivedSheet(
         Text(
             secondary,
             style = OkType.button.copy(fontSize = 17.sp),
-            color = AppTheme.colors.secondaryLabel,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .rise()
@@ -239,3 +248,4 @@ private val COVERS = listOf(
     listOf(Color(0xFFB72465), Color(0xFFDC3F7E), Color(0xFFF98CB6)),
 )
 private const val COVER_MID_STOP = 0.55f
+private const val TILES_PER_ROW = 2

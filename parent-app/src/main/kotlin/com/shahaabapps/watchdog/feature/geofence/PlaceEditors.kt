@@ -50,7 +50,7 @@ internal fun CircleEditor(
     var icon by remember { mutableStateOf(initialIcon) }
     var notifyEnter by remember { mutableStateOf(true) }
     var notifyExit by remember { mutableStateOf(true) }
-    PlacePreview(lat, lng, radius, emptyList(), icon, mapStyle)
+    PlacePreview(lat, lng, radius, emptyList(), mapStyle)
     NameField(name) { name = it }
     SizePicker(radius = radius, onChange = onRadiusChange)
     IconPicker(selected = icon, onSelect = { icon = it })
@@ -73,7 +73,7 @@ internal fun AreaEditor(
     var icon by remember { mutableStateOf("place") }
     var notifyEnter by remember { mutableStateOf(true) }
     var notifyExit by remember { mutableStateOf(true) }
-    areaMiddle(area)?.let { (lat, lng) -> PlacePreview(lat, lng, 0f, area, icon, mapStyle) }
+    areaMiddle(area)?.let { (lat, lng) -> PlacePreview(lat, lng, 0f, area, mapStyle) }
     NameField(name) { name = it }
     DrawnAreaNote()
     IconPicker(selected = icon, onSelect = { icon = it })
@@ -89,7 +89,7 @@ internal fun AreaEditor(
 internal fun EditGeofenceEditor(
     geofence: Geofence,
     mapStyle: MapStyle,
-    /** "Delete" was tapped; the caller asks "are you sure" before anything is removed. */
+    /** "Delete" was tapped: the caller removes the place and offers Undo. */
     onDelete: () -> Unit,
     onSave: (name: String, radius: Float, icon: String, trigger: GeofenceTrigger, active: Boolean) -> Unit,
 ) {
@@ -103,7 +103,7 @@ internal fun EditGeofenceEditor(
         mutableStateOf(geofence.active && geofence.trigger != GeofenceTrigger.ENTER)
     }
     val area = remember(geofence.points) { geofence.points.map { it.latitude to it.longitude } }
-    PlacePreview(geofence.latitude, geofence.longitude, radius, area, icon, mapStyle)
+    PlacePreview(geofence.latitude, geofence.longitude, radius, area, mapStyle)
     NameField(name) { name = it }
     if (geofence.shape == GeofenceShape.CIRCLE) {
         SizePicker(radius = radius, onChange = { radius = it })
@@ -127,7 +127,7 @@ private fun NameField(name: String, onChange: (String) -> Unit) {
 /** Under the name of a drawn area: its shape can't be changed, only drawn again. */
 @Composable
 private fun DrawnAreaNote() {
-    Text(str(R.string.p_this_is_a_drawn_area_its_shape), style = OkType.body, color = AppTheme.colors.secondaryLabel)
+    Text(str(R.string.qt_you_drew_this_one), style = OkType.body, color = AppTheme.colors.secondaryLabel)
 }
 
 /** The foot of the edit sheet: Delete beside Save, as in the prototype. */

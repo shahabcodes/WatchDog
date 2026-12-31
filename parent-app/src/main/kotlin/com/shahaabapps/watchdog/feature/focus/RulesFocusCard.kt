@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -123,6 +124,8 @@ internal fun RulesFocusRows(
         if (showStrip) RulesDayStrip(strip)
         Column {
             WindowRow(bedtimeLook(), bedtime, onOpenBedtime) { onSwitch(FocusKind.Bedtime, it) }
+            // Under the words, not under the icon.
+            HorizontalDivider(color = AppTheme.colors.separator, modifier = Modifier.padding(start = 60.dp))
             WindowRow(schoolLook(), school, onOpenSchool) { onSwitch(FocusKind.School, it) }
         }
     }

@@ -54,7 +54,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
-/** A snackbar after a rule change: what happened, and how to take it back (if it can be). */
+/** A note after a rule change: what happened, and how to take it back (if it can be). */
 class RuleNotice(val message: String, val undo: (() -> Unit)? = null)
 
 // Injected by Hilt: one parameter per repository the Apps tab reads; bundling
@@ -101,7 +101,7 @@ class UsageViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _notices = Channel<RuleNotice>(Channel.BUFFERED)
-    /** Rule saves report here (a note at the foot of the page) instead of the full-screen celebration. */
+    /** Rule saves report here (a note over the page) instead of the full-screen celebration. */
     val notices: Flow<RuleNotice> = _notices.receiveAsFlow()
 
     private fun notify(message: String, undo: (() -> Unit)? = null) {
@@ -247,13 +247,25 @@ class UsageViewModel @Inject constructor(
 
     /**
      * Fifteen more minutes of [app] today, without being asked: the same gift as
-     * Give time on Home. The line at the foot of the app's page says whether it went through.
+     * Give time on Home. The note over the app's page says whether it went through, and offers Undo.
      */
     internal fun giveNow(app: InstalledApp) {
         viewModelScope.launch {
             val label = app.label.ifBlank { app.packageName }
             val given = requestRepository.give(childId, app.packageName, label, GIVE_NOW_MINUTES) is AppResult.Success
-            notify(if (given) str(R.string.py_x_has_15_more_minutes_of_x, whoName, label) else str(R.string.py_couldnt_give_the_time))
+            if (given) {
+                notify(str(R.string.qs_15_minutes_given_to_x, whoName)) { takeBackGift(app.packageName) }
+            } else {
+                notify(str(R.string.py_couldnt_give_the_time))
+            }
+        }
+    }
+
+    /** Undo after "15 minutes now": the same minutes come off the app's extra time again. */
+    private fun takeBackGift(packageName: String) {
+        viewModelScope.launch {
+            val taken = (requestRepository.shorten(childId, packageName, GIVE_NOW_MINUTES) as? AppResult.Success)?.data ?: 0
+            notify(str(if (taken > 0) R.string.pw_put_back else R.string.p_that_didnt_go_through_try_again))
         }
     }
 
@@ -327,6 +339,8 @@ class UsageViewModel @Inject constructor(
         val rule = draft.toRule(app.packageName, app.label)
         // What was there before, so Undo can put it back.
         val previous = data.value.ruleOf(app.packageName)
+        val waiting = previous == null && app.packageName in data.value.pending.orEmpty()
+        val before = RuleDraft.of(previous, waiting, waiting && data.value.newAppsBlocked == true)
         viewModelScope.launch {
             val saved = appRulesRepository.saveAppRule(childId, rule)
             if (saved is AppResult.Success) removePhoneLocks(app.packageName)
@@ -345,7 +359,8 @@ class UsageViewModel @Inject constructor(
                 if (note != null) {
                     notify(note)
                 } else {
-                    notify(ruleSavedMessage(app.label, rule, child.value?.name)) { restore(app.packageName, previous) }
+                    val label = app.label.ifBlank { app.packageName }
+                    notify(ruleChangeNote(label, before, draft, phoneOf(child.value))) { restore(app.packageName, previous) }
                 }
             } else {
                 onFailed()
@@ -401,7 +416,7 @@ class UsageViewModel @Inject constructor(
                 removePhoneLocks(packageName) { true }
                 val app = previous?.appLabel?.ifBlank { null } ?: packageName
                 val undo: (() -> Unit)? = previous?.let { rule -> { restore(packageName, rule) } }
-                notify(str(R.string.p_rule_removed_from_x_for_x, app, whoName), undo)
+                notify(str(R.string.qs_x_is_open_no_rules, app), undo)
             } else {
                 notify(couldNotSave)
             }

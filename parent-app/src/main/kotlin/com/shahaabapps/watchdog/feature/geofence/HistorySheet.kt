@@ -1,6 +1,5 @@
 package com.shahaabapps.watchdog.feature.geofence
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -58,12 +57,13 @@ internal fun HistorySheet(
     childName: String,
     placesCount: Int,
     stops: List<TravelStopItem>,
-    progress: Animatable<Float, *>,
+    /** Where on the strip the replay stands (0..1); read while drawing. */
+    progress: () -> Float,
     playing: Boolean,
     hasTrail: Boolean,
     timeLabel: () -> String,
-    startMs: Long,
-    rangeMs: Long,
+    /** What the strip covers: the day from morning to night, not only the part played. */
+    strip: DaySpan,
     speed: Float,
     accent: Color,
     onPlayPause: () -> Unit,
@@ -81,9 +81,9 @@ internal fun HistorySheet(
             MomentLine(playing, hasTrail, childName.takeIf { faceKey != null }, timeLabel)
             DayRibbon(
                 stops = stops,
-                startMs = startMs,
-                rangeMs = rangeMs,
-                progress = { progress.value },
+                startMs = strip.startMs,
+                rangeMs = strip.rangeMs,
+                progress = progress,
                 accent = accent,
                 enabled = hasTrail,
                 faceKey = faceKey,

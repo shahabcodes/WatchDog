@@ -87,13 +87,13 @@ class HoursGridTest {
         val week = weekOf(listOf(HourSpan(hm(16), hm(20), weekdays)), false)
         assertEquals("Open 4 PM to 8 PM", hoursSay(week[0]))
         assertEquals("Closed all day", hoursSay(week[5]))
-        assertEquals("4h open, Mon to Fri", hoursSub(week[0], weekdays))
+        assertEquals("4 h open, Mon to Fri", hoursSub(week[0], weekdays))
         assertEquals("Open all day", hoursSay(weekOf(emptyList(), false)[0]))
         // Mostly open: the closed time is said.
         assertEquals("Closed 9 PM to 7 AM", hoursSay(weekOf(listOf(HourSpan(hm(21), hm(7))), true)[0]))
         val two = weekOf(listOf(HourSpan(hm(7), hm(8)), HourSpan(hm(16), hm(18))), false)[0]
         assertEquals("Open 7 AM to 8 AM and 4 PM to 6 PM", hoursSay(two))
-        assertEquals("3h open, every day", hoursSub(two, IsoDays.ALL))
+        assertEquals("3 h open, every day", hoursSub(two, IsoDays.ALL))
     }
 
     @Test

@@ -58,6 +58,7 @@ import com.shahaabapps.watchdog.feature.home.HomePhone
 import com.shahaabapps.watchdog.feature.home.HomeScreen
 import com.shahaabapps.watchdog.feature.home.HomeSheet
 import com.shahaabapps.watchdog.feature.home.HomeViewModel
+import com.shahaabapps.watchdog.feature.home.SeeScreenAsk
 import com.shahaabapps.watchdog.feature.home.closedDevice
 import com.shahaabapps.watchdog.feature.home.gapTitle
 import com.shahaabapps.watchdog.feature.home.gapWhose
@@ -181,6 +182,7 @@ private fun NavGraphBuilder.findRoute(
         val live by home.live.collectAsStateWithLifecycle()
         var sheet by rememberSaveable { mutableStateOf(HomeSheet.NONE) }
         var sheetFor by rememberSaveable { mutableStateOf("") }
+        val see = remember { SeeScreenAsk() }
         FindScreen(
             children = selection.choices(),
             selectedChildId = selection.currentChildId,
@@ -222,7 +224,7 @@ private fun NavGraphBuilder.findRoute(
             viewModel = home,
             onDismiss = { sheet = HomeSheet.NONE },
             openApps = { phone -> switchTab("${Tab.SCREENTIME.route}/$phone") },
-            openChild = { phone -> switchTab("${Tab.OVERVIEW.route}/$phone") },
+            see = see,
             first = sheetFor,
         )
     }
@@ -310,6 +312,11 @@ private fun NavGraphBuilder.overviewRoute(
             },
             onAddChild = { navController.navigate("add") },
             onManage = { navController.navigate("manage") },
+            // Their face and "Name and picture": their page in Family.
+            onOpenFamilyPage = {
+                FamilyPageAsk.ask(currentChildId)
+                navController.navigate("manage")
+            },
             // A readable guide (the walk-through, many steps long, is offered from it).
             onOpenGuide = { navController.navigate("guide") { launchSingleTop = true } },
             onSettings = { navController.navigate("settings") },
@@ -541,6 +548,7 @@ private fun NavGraphBuilder.accountRoutes(
             onTour = startTour,
             onSettings = { navController.navigate("settings") { launchSingleTop = true } },
             onPhone = { phone -> navController.navigate("phone/$phone") { launchSingleTop = true } },
+            onBackToChild = { navController.popBackStack() },
         )
     }
     composable("add") {

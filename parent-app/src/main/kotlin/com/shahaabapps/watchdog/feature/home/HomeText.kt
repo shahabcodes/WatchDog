@@ -10,6 +10,7 @@ import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.alerts.attemptsLabel
 import com.shahaabapps.watchdog.feature.alerts.blockedTitle
+import com.shahaabapps.watchdog.feature.alerts.triedLine
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
 import com.shahaabapps.watchdog.messaging.BellLog
 
@@ -227,16 +228,24 @@ private const val MINUTES_PER_HOUR = 60
 private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 private const val HALF_DAY = 12
 
-/** A Today line for an app the child tried to open while it was blocked: "Leo: Chrome — tried to open", with why. */
-internal fun attemptEvent(kidName: String, kidKey: String, attempt: BellLog.Attempt): HomeEvent =
-    HomeEvent(
+/**
+ * A Today line for an app the child tried to open while it was blocked: "Leo tried Chrome, 3 times", with why
+ * under it. What is not a plain try (an update, an app without a name) keeps its own words: "Leo: Chrome — updated".
+ */
+internal fun attemptEvent(kidName: String, kidKey: String, attempt: BellLog.Attempt): HomeEvent {
+    val tried = triedLine(kidName, attempt.label, attempt.reason, attempt.count)
+    val other = blockedTitle(attempt.label, attempt.reason)
+    val times = if (tried == other) attemptsLabel(attempt.count, attempt.reason) else ""
+    return HomeEvent(
         atMillis = attempt.atMillis,
         kidKey = kidKey,
         phoneId = attempt.childId,
-        title = "$kidName: ${blockedTitle(attempt.label, attempt.reason)}",
-        detail = listOf(attempt.reason, attemptsLabel(attempt.count, attempt.reason)).filter { it.isNotBlank() }.joinToString(" · "),
+        title = if (tried == other) "$kidName: $other" else tried,
+        detail = listOf(attempt.reason, times).filter { it.isNotBlank() }.joinToString(" · "),
         appPackage = attempt.appPackage,
+        triedApp = attempt.label,
     )
+}
 
 /** The device Ring starts on: the phone of a child with several devices; all of them when none says it is a phone. */
 internal fun firstDevice(kid: HomeKid?): String =

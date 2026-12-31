@@ -1,5 +1,6 @@
 package com.shahaabapps.watchdog.ui.shell
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +17,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +69,8 @@ import com.shahaabapps.watchdog.util.backEnter
 import com.shahaabapps.watchdog.util.backExit
 import com.shahaabapps.watchdog.util.forwardEnter
 import com.shahaabapps.watchdog.util.forwardExit
+import com.shahaabapps.watchdog.util.tabBackEnter
+import com.shahaabapps.watchdog.util.tabBackExit
 import com.shahaabapps.watchdog.util.tabEnter
 import com.shahaabapps.watchdog.util.tabExit
 import com.shahaabapps.watchdog.widget.WidgetFaces
@@ -199,6 +205,7 @@ fun ParentShell(
                     devices = joinedKid.phones.map { phoneLabel(it, joinedKid.phones) },
                     onHome = { leave(null) },
                     onOpenPage = { leave(joinedPhoneId) },
+                    kinds = joinedKid.phones.map(::kindOf),
                 )
             }
         }
@@ -459,15 +466,17 @@ fun ParentShell(
                 val bar = padding.calculateBottomPadding()
                 CompositionLocalProvider(LocalBottomBarInset provides if (bar > 0.dp) bar + MENU_CLEAR else bar) {
                     Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+                        val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
                         NavHost(
                             navController = navController,
                             startDestination = HOME_ROUTE,
-                            modifier = Modifier.fillMaxSize(),
-                            // Tabs cross-fade; a screen opened from one slides in, and back out.
-                            enterTransition = { if (betweenTabs(initialState, targetState)) tabEnter() else forwardEnter() },
-                            exitTransition = { if (betweenTabs(initialState, targetState)) tabExit() else forwardExit() },
-                            popEnterTransition = { if (betweenTabs(initialState, targetState)) tabEnter() else backEnter() },
-                            popExitTransition = { if (betweenTabs(initialState, targetState)) tabExit() else backExit() },
+                            // Black under the pages, seen only through one that dims as another covers it.
+                            modifier = Modifier.fillMaxSize().background(Color.Black),
+                            // Main pages fade from one to the next; a screen opened from one slides in, and back out.
+                            enterTransition = { if (sideways(initialState, targetState)) tabEnter() else forwardEnter(mirrored) },
+                            exitTransition = { if (sideways(initialState, targetState)) tabExit() else forwardExit(mirrored) },
+                            popEnterTransition = { if (sideways(targetState, initialState)) tabBackEnter() else backEnter(mirrored) },
+                            popExitTransition = { if (sideways(targetState, initialState)) tabBackExit() else backExit(mirrored) },
                         ) {
                             parentNavGraph(
                                 navController = navController,
@@ -529,8 +538,6 @@ fun ParentShell(
 /** The Inbox's route, before its child ("alerts/<childId>"). */
 internal const val INBOX_ROUTE = "alerts"
 
-private fun isTab(entry: NavBackStackEntry): Boolean =
-    Tab.entries.any { entry.destination.route?.startsWith("${it.route}/") == true }
-
-/** Both ends are tabs: the move is sideways (a tab switch), not deeper or back. */
-private fun betweenTabs(from: NavBackStackEntry, to: NavBackStackEntry): Boolean = isTab(from) && isTab(to)
+/** Whether [opened] sits beside [under] rather than over it ([besideNotOver]). */
+private fun sideways(under: NavBackStackEntry, opened: NavBackStackEntry): Boolean =
+    besideNotOver(under.destination.route, opened.destination.route, oneApp = !opened.arguments?.getString("app").isNullOrEmpty())

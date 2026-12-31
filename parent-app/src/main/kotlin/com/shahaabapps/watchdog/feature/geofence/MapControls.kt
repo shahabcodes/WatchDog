@@ -288,7 +288,11 @@ internal fun MapRoundButton(
     tint: Color = AppTheme.colors.accent,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    // The name under the square is part of the button.
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+    ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -296,8 +300,7 @@ internal fun MapRoundButton(
                 .pressBounce(interaction)
                 .softShadow(6.dp, TOOL_SHAPE)
                 .clip(TOOL_SHAPE)
-                .background(AppTheme.colors.card)
-                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+                .background(AppTheme.colors.card),
         ) {
             Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(27.dp))
         }

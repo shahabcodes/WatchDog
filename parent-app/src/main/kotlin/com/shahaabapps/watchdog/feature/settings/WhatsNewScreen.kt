@@ -42,6 +42,7 @@ internal fun WhatsNewScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Changelog.entries.forEach { note ->
                 note.highlights.forEach { line -> ChangeRow(note.version, withCurrentAppNames(line)) }
@@ -49,7 +50,7 @@ internal fun WhatsNewScreen(onBack: () -> Unit) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             ) {
                 Text(
                     str(com.shahaabapps.core.ui.R.string.ui_maps_openfreemap_openstreetmap),
@@ -68,7 +69,7 @@ private fun ChangeRow(version: String, line: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
     ) {
         Text(
             version,

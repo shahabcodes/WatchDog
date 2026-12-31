@@ -46,7 +46,16 @@ class OpenFreeMapController internal constructor(
         val builder = LatLngBounds.Builder()
         points.forEach { builder.include(LatLng(it.first, it.second)) }
         runCatching {
-            m.animateCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), paddingPx), durationMs)
+            val bounds = builder.build()
+            // A day spent in one spot has next to no size: the box that just holds it is closer than any map is
+            // drawn, and the tiles made for it there fill the phone's memory. Never closer than a single point.
+            val around = m.getCameraForLatLngBounds(bounds, IntArray(SIDES) { paddingPx })
+            val target = around?.target
+            if (target != null && around.zoom > SINGLE_POINT_ZOOM) {
+                animateTo(target.latitude, target.longitude, SINGLE_POINT_ZOOM, durationMs)
+            } else {
+                m.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, paddingPx), durationMs)
+            }
         }
     }
 
@@ -94,6 +103,12 @@ private const val MAX_SCREEN_COORD = 100_000f
 
 /** Zoom used to "fit" a single point. */
 private const val SINGLE_POINT_ZOOM = 16.5
+
+/** Left, top, right and bottom. */
+private const val SIDES = 4
+
+/** As close as the map goes, by hand or by itself: past this there is nothing more to see, only more memory used. */
+internal const val CLOSEST_ZOOM = 20.0
 
 /** Below this tilt the camera is treated as flat (no mirrored projections). */
 private const val MIN_TILT_DEGREES = 0.5

@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ import com.shahaabapps.core.ui.components.GrownUpCharacter
 import com.shahaabapps.core.ui.components.GrownUpFigure
 import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -47,8 +49,20 @@ internal fun ParentsDialog(
     familyUids: List<String>,
     onRemove: (String) -> Unit,
     onDismiss: () -> Unit,
+    /** The parent whose card was tapped: the question about them is asked at once, without the list first. */
+    askFor: ParentInfo? = null,
 ) {
-    var confirm by remember { mutableStateOf<ParentInfo?>(null) }
+    var confirm by remember { mutableStateOf(askFor) }
+    var asked by remember { mutableStateOf(false) }
+    // Straight from a parent's card, "Keep" and a sent request both lead back to Family, not to the list.
+    LaunchedEffect(asked, state.message) {
+        val answer = state.message
+        if (asked && answer != null) {
+            OkToasts.show(answer)
+            onDismiss()
+        }
+    }
+    if (asked) return
     val asking = confirm
     if (asking != null) {
         val p: ParentInfo = asking
@@ -56,8 +70,15 @@ internal fun ParentsDialog(
             title = p.email.ifBlank { null }?.let { str(R.string.pc_remove_x_q, it) } ?: str(R.string.pc_remove_this_parent),
             message = str(R.string.p_x_s_phone_will_be_asked_to_approve, state.childName, state.childName),
             confirmText = str(R.string.p_ask_to_remove),
-            onConfirm = { onRemove(p.uid); confirm = null },
-            onDismiss = { confirm = null },
+            onConfirm = {
+                onRemove(p.uid)
+                if (askFor != null) asked = true
+                confirm = null
+            },
+            onDismiss = {
+                confirm = null
+                if (askFor != null) onDismiss()
+            },
         )
         return
     }
@@ -111,7 +132,7 @@ internal fun parentName(email: String, me: Boolean): String = if (me) str(R.stri
 
 /** A parent's grown-up character, head and shoulders, on that character's colour as on Family. */
 @Composable
-private fun ParentFace(character: GrownUpCharacter) {
+internal fun ParentFace(character: GrownUpCharacter) {
     val tint = PARENT_TINTS[character.ordinal % PARENT_TINTS.size]
     val dark = AppTheme.colors.dark
     Box(

@@ -103,7 +103,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 /**
  * The full-navy hero page (as on Welcome and the Connected screen): lighthouse
- * scene, gold eyebrow, big white headline, subtitle, and the CTAs at the bottom.
+ * scene, gold eyebrow, big white headline, subtitle, and the button at the bottom.
  * Scrolls when the screen is short or the font is large.
  */
 @Composable
@@ -113,8 +113,6 @@ internal fun GuideHeroPage(
     subtitle: String,
     primaryText: String,
     onPrimary: () -> Unit,
-    secondaryText: String?,
-    onSecondary: () -> Unit,
     onClose: () -> Unit,
 ) {
     NavyStatusBar()
@@ -160,10 +158,7 @@ internal fun GuideHeroPage(
                     Text(subtitle, color = LighthouseColors.Subtitle, fontSize = 15.sp, textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.weight(1f))
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NavyGoldButton(primaryText, onPrimary)
-                    if (secondaryText != null) NavyOutlineButton(secondaryText, onSecondary)
-                }
+                NavyGoldButton(primaryText, onPrimary)
             }
         }
     }
@@ -232,26 +227,9 @@ private fun NavyGoldButton(text: String, onClick: () -> Unit) {
     }
 }
 
-/** 56dp outline button on navy (1.5dp border, white text), like "I already have an account". */
+/** The 44dp outlined circle button on the navy page (close). */
 @Composable
-private fun NavyOutlineButton(text: String, onClick: () -> Unit) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .border(BorderStroke(1.5.dp, LighthouseColors.Outline), RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 14.dp),
-    ) {
-        Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-    }
-}
-
-/** The 44dp outlined circle button used on navy headers (back, list, close). */
-@Composable
-internal fun NavyCircleButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
+private fun NavyCircleButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier

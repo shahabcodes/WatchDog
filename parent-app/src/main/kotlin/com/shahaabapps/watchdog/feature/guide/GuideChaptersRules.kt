@@ -1,18 +1,6 @@
 package com.shahaabapps.watchdog.feature.guide
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.ChildCare
-import androidx.compose.material.icons.filled.GetApp
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.QuestionAnswer
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.VerifiedUser
+import com.shahaabapps.core.ui.icons.OkIcons
 
 private fun step(title: String, body: String) = GuideStep(title, body)
 
@@ -21,7 +9,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "app_rules",
         title = "App rules and limits",
-        icon = Icons.Filled.Timer,
+        icon = OkIcons.Grid,
         tagline = "Close an app, get screenshots of it, cap it, or set its hours.",
         whereToFind = "Apps → tap an app",
         steps = listOf(
@@ -62,7 +50,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "requests",
         title = "Requests and notifications",
-        icon = Icons.Filled.QuestionAnswer,
+        icon = OkIcons.Ask,
         tagline = "Answer your child's asks.",
         whereToFind = "Menu → Inbox",
         steps = listOf(
@@ -101,7 +89,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "focus_modes",
         title = "Bedtime and School",
-        icon = Icons.Filled.Bedtime,
+        icon = OkIcons.Moon,
         tagline = "Set the hours when apps pause.",
         whereToFind = "Menu → Rules → Bedtime · School",
         steps = listOf(
@@ -131,7 +119,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "protection",
         title = "Protection",
-        icon = Icons.Filled.Lock,
+        icon = OkIcons.Shield,
         tagline = "Keep Okiddo Kids on, and new apps in check.",
         whereToFind = "Menu → Rules → Keep the app on their phone",
         steps = listOf(
@@ -140,8 +128,8 @@ internal val rulesChapters: List<GuideChapter> = listOf(
                 "PIN down: Okiddo can never show it again, only reset it."),
             step("Finish on their phone", "On your child's phone, open Okiddo Kids → Me → \"Setup\", tap " +
                 "\"Turn on\" for \"Uninstall protection\", then \"Activate this device admin app\". " +
-                "Until then, the row in Rules says \"Not active yet\", and the \"Protection incomplete\" " +
-                "card on the child's page offers \"Ask {child}'s phone to turn it on\"."),
+                "Until then, the row in Rules says \"Not active yet\", and \"Needs a look\" " +
+                "on the child's page offers \"Ask {child}'s phone to turn it on\"."),
             step("Lock the phone settings", "In the same sheet, \"Lock the phone settings\" keeps " +
                 "your child out of the Settings pages that could switch Okiddo Kids off. Your PIN " +
                 "unlocks them on the phone."),
@@ -167,7 +155,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "app_installs",
         title = "App installs",
-        icon = Icons.Filled.GetApp,
+        icon = OkIcons.Box,
         tagline = "Control apps from outside the Play Store.",
         whereToFind = "Menu → Rules → Downloaded files",
         steps = listOf(
@@ -188,7 +176,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "alerts",
         title = "Alerts you'll get",
-        icon = Icons.Filled.NotificationsActive,
+        icon = OkIcons.Bell,
         tagline = "What pings your phone, and why.",
         whereToFind = "Android notification shade → Okiddo",
         steps = listOf(
@@ -220,12 +208,12 @@ internal val rulesChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "manage_children",
         title = "Children and co-parents",
-        icon = Icons.Filled.People,
+        icon = OkIcons.Users,
         tagline = "Parents, restores and removals.",
         whereToFind = "Menu → Family",
         steps = listOf(
-            step("See every child", "Each card shows \"Online\" or \"Offline\". Tap a child for their picture, name, parents, the " +
-                "restore options and \"Remove\"."),
+            step("See every child", "Each card shows the child's device, or how many they have. Tap a child for their picture, " +
+                "name, parents, the restore options and \"Remove\"."),
             step("Parents of a child", "Tap a child, then \"Parents\" to see every parent account. Yours is marked \"(you)\"."),
             step("Remove another parent", "Tap \"Remove\" next to a parent, then \"Ask to remove\". Nothing changes until it's approved " +
                 "on your child's phone, and every parent is told."),
@@ -245,7 +233,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "settings",
         title = "Settings",
-        icon = Icons.Filled.Settings,
+        icon = OkIcons.Settings,
         tagline = "Look, maps, language and your account.",
         whereToFind = "Menu → Settings",
         steps = listOf(
@@ -268,7 +256,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "security",
         title = "Two-step sign-in and password",
-        icon = Icons.Filled.VerifiedUser,
+        icon = OkIcons.Key,
         tagline = "A second lock on your account.",
         whereToFind = "Menu → Settings → Two-step sign-in",
         steps = listOf(
@@ -292,7 +280,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "diagnostics",
         title = "Help report",
-        icon = Icons.Filled.BugReport,
+        icon = OkIcons.Log,
         tagline = "A log to help fix problems.",
         whereToFind = "Menu → Settings → Help report",
         steps = listOf(
@@ -308,7 +296,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "child_view",
         title = "What your child sees",
-        icon = Icons.Filled.ChildCare,
+        icon = OkIcons.Heart,
         tagline = "Okiddo Kids, from their side.",
         whereToFind = "Child's phone → Okiddo Kids → Home · My time · My apps · Me",
         steps = listOf(
@@ -342,7 +330,7 @@ internal val rulesChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "troubleshooting",
         title = "Troubleshooting",
-        icon = Icons.Filled.Build,
+        icon = OkIcons.Alert,
         tagline = "Quick fixes for common problems.",
         whereToFind = "A child's page → Phone → Location",
         steps = listOf(

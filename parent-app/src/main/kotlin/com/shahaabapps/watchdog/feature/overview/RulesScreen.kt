@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +30,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -86,6 +87,7 @@ import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupSheet
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupViewModel
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import com.shahaabapps.watchdog.ui.shell.LocalShellNav
+import com.shahaabapps.watchdog.ui.shell.pageWash
 
 /**
  * A child's rules in one place: bedtime and school, what keeps Shield on the
@@ -155,13 +157,10 @@ fun RulesScreen(
     // Until this child's data arrives, the name from the family list.
     val childName = state.childName.ifBlank { children.firstOrNull { it.id == selectedChildId }?.name.orEmpty() }
 
-    // "Tell me when": each switch is saved as it is turned. Which alerts a parent gets protects nothing,
-    // so the note offers Undo, which turns that switch back.
+    // "Tell me when": each switch is saved as it is turned. The switch itself is the answer: only a save that
+    // failed is told.
     val saveAlerts: ProtectionSave = { uninstallBlocked, blockNewApps, newAppsBlocked, lockSettings, multiWindowBlock, newPin, alerts ->
-        val before = protectionAlerts
-        val changed = before != null && before != alerts
-        val said = if (changed) SaveNote(str(R.string.pw_saved)) { before?.let { protectionVm.putAlertsBack(it, alerts) } } else null
-        protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked, said)
+        protectionVm.save(uninstallBlocked, blockNewApps, lockSettings, multiWindowBlock, newPin, alerts, newAppsBlocked)
     }
     // What is said once a Protection choice is saved, with Undo only where going back takes no protection away.
     val protectionNote: (String, ProtectionSettings?, ProtectionSettings, Boolean) -> SaveNote = { words, before, after, newPin ->
@@ -191,7 +190,12 @@ fun RulesScreen(
             // that switches it on again. Switching one on is not undone from the note, which would switch it off unasked.
             val pinOff = now.uninstallBlocked && !blocked
             val words = str(if (pinOff) R.string.pw_anyone_can_remove_okiddo_kids_now else R.string.pw_saved)
-            val said = protectionNote(words, now, now.copy(uninstallBlocked = blocked, lockSettings = lock), false)
+            // The lock's switch is its own answer: only a save that failed is told.
+            val said = if (now.uninstallBlocked == blocked) {
+                null
+            } else {
+                protectionNote(words, now, now.copy(uninstallBlocked = blocked, lockSettings = lock), false)
+            }
             protectionVm.save(blocked, now.blockNewApps, lock, now.multiWindowBlock, null, tell, now.newAppsBlocked, said)
         }
     }
@@ -294,83 +298,74 @@ fun RulesScreen(
         return
     }
     val scroll = rememberScrollState()
-    when (page) {
-        PAGE_BEDTIME -> FocusWindowPage(FocusKind.Bedtime, focusVm, focus, childName, onDismiss = { page = null })
-        PAGE_SCHOOL -> FocusWindowPage(FocusKind.School, focusVm, focus, childName, onDismiss = { page = null })
-        PAGE_ALERTS -> ProtectionAlertsPage(
-            initial = protection,
-            initialAlerts = protectionAlerts,
-            childName = childName,
-            onClose = { page = null },
-            // Each switch is saved as it is turned; the page stays open.
-            onSave = saveAlerts,
-        )
-    }
-    if (page != null) return
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.groupedBackground)
-            .statusBarsPadding()
-            .verticalScroll(scroll)
-            .padding(top = Spacing.sm, bottom = Spacing.lg + LocalBottomBarInset.current),
-    ) {
-        Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            RulesTop(childName, children, selectedChildId, all = false, onAll = { all = true }, onSelect = onSelectChild)
-            // First rules in one go, offered only while this child has none.
-            if (quick?.fresh == true && quick?.childId == selectedChildId) {
-                QuickSetupCard(childName, onOpen = { showQuickSetup = true })
-            }
-            // Still being read: grey blocks stand where the cards will be, so nothing is shown as off
-            // before it is known. Sealed times never arrive, so they don't count.
-            val reading = (focus == null && !focusSealed) || protection == null || protectionAlerts == null
-            if (reading) RulesLoading()
-            if (!reading) RulesFocusCard(
-                settings = focus,
-                onOpenBedtime = { page = PAGE_BEDTIME },
-                onOpenSchool = { page = PAGE_SCHOOL },
-                onSwitch = switchWindow,
-                modifier = Modifier.tourTarget("home.focusCard"),
+    RulesPages(page) { at ->
+        when (at) {
+            PAGE_BEDTIME -> FocusWindowPage(FocusKind.Bedtime, focusVm, focus, childName, onDismiss = { page = null })
+            PAGE_SCHOOL -> FocusWindowPage(FocusKind.School, focusVm, focus, childName, onDismiss = { page = null })
+            PAGE_ALERTS -> ProtectionAlertsPage(
+                initial = protection,
+                initialAlerts = protectionAlerts,
+                childName = childName,
+                onClose = { page = null },
+                // Each switch is saved as it is turned; the page stays open.
+                onSave = saveAlerts,
             )
-            if (!reading) Column(Modifier.tourTarget("home.protection")) {
-                RulesHeading(str(R.string.px_keep_the_app_on_their_phone))
-                // No switch before both the settings and the alerts are in: a save sends both.
-                KeepCard(protection.takeIf { protectionAlerts != null }, state.permissions?.adminActive, childName, keepActions)
+            else -> Column(
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(AppTheme.colors.groupedBackground)
+                    .pageWash(AppTheme.colors.wash)
+                    .statusBarsPadding()
+                    .verticalScroll(scroll)
+                    .padding(top = 14.dp, bottom = Spacing.lg + LocalBottomBarInset.current),
+            ) {
+                Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    RulesTop(childName, children, selectedChildId, all = false, onAll = { all = true }, onSelect = onSelectChild)
+                    // First rules in one go, offered only while this child has none.
+                    if (quick?.fresh == true && quick?.childId == selectedChildId) {
+                        QuickSetupCard(childName, onOpen = { showQuickSetup = true })
+                    }
+                    // Still being read: grey blocks stand where the cards will be, so nothing is shown as off
+                    // before it is known. Sealed times never arrive, so they don't count.
+                    val reading = (focus == null && !focusSealed) || protection == null || protectionAlerts == null
+                    if (reading) RulesLoading()
+                    if (!reading) RulesFocusCard(
+                        settings = focus,
+                        onOpenBedtime = { page = PAGE_BEDTIME },
+                        onOpenSchool = { page = PAGE_SCHOOL },
+                        onSwitch = switchWindow,
+                        modifier = Modifier.tourTarget("home.focusCard"),
+                    )
+                    if (!reading) Column(Modifier.tourTarget("home.protection")) {
+                        RulesHeading(str(R.string.px_keep_the_app_on_their_phone))
+                        // No switch before both the settings and the alerts are in: a save sends both.
+                        KeepCard(protection.takeIf { protectionAlerts != null }, state.permissions?.adminActive, childName, keepActions)
+                    }
+                    if (!reading) Column {
+                        RulesHeading(str(R.string.px_apps_and_alerts))
+                        AppsAndAlertsCard(
+                            protection = protection,
+                            alerts = protectionAlerts,
+                            installGuard = installGuard,
+                            zones = focusZones,
+                            childName = childName,
+                            actions = RulesActions(
+                                openPart = openPart,
+                                openInstalls = onOpenInstallGuard,
+                                openAlerts = { page = PAGE_ALERTS },
+                                openPlaces = openPlaces,
+                                // Counted only once the child's data is in; "0 saved" before that would not be true.
+                                placesCount = state.placesCount.takeIf { !state.loading },
+                                openZone = { showZoneSheet = true },
+                            ),
+                        )
+                    }
+                }
+                // Restrictions the child added in Shield (only a parent removes them).
+                val added = phoneLocks.orEmpty()
+                if (added.isNotEmpty()) PhoneLocksSection(added, onOpenChildLocks)
             }
-            if (!reading) Column {
-                RulesHeading(str(R.string.px_apps_and_alerts))
-                AppsAndAlertsCard(
-                    protection = protection,
-                    alerts = protectionAlerts,
-                    installGuard = installGuard,
-                    zones = focusZones,
-                    childName = childName,
-                    actions = RulesActions(
-                        openPart = openPart,
-                        openInstalls = onOpenInstallGuard,
-                        openAlerts = { page = PAGE_ALERTS },
-                        openPlaces = openPlaces,
-                        // Counted only once the child's data is in; "0 saved" before that would not be true.
-                        placesCount = state.placesCount.takeIf { !state.loading },
-                        openZone = { showZoneSheet = true },
-                    ),
-                )
-            }
-        }
-        // Restrictions the child added in Shield (only a parent removes them).
-        val added = phoneLocks.orEmpty()
-        if (added.isNotEmpty()) PhoneLocksSection(added, onOpenChildLocks)
-        val focusMissing = focus == null && !focusSealed
-        if (focusMissing || protection == null || protectionAlerts == null) {
-            Text(
-                str(R.string.px_getting_the_real_settings),
-                style = OkType.small.copy(fontSize = 14.5.sp, lineHeight = 20.sp),
-                color = AppTheme.colors.secondaryLabel,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-            )
         }
     }
 
@@ -424,7 +419,7 @@ internal fun RulesTop(
         str(R.string.p_rules),
         style = OkType.pageTitle,
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.semantics {
+        modifier = Modifier.heightIn(min = 50.dp).wrapContentHeight().semantics {
             heading()
             if (!all && childName.isNotBlank()) contentDescription = str(R.string.pa_x_s_rules, childName)
         },
@@ -472,12 +467,16 @@ private const val LOADING_ROWS = 4
 private const val LOADING_LINE_1 = 0.58f
 private const val LOADING_LINE_2 = 0.82f
 
-/** Rules while its settings are being read: two card-sized blocks and a list of four rows, all grey, as the design has them. */
+/**
+ * Rules while its settings are being read: two card-sized blocks and a list of four rows, all grey, as the
+ * design has them. TalkBack hears what is being waited for.
+ */
 @Composable
 internal fun RulesLoading() {
+    val waiting = str(R.string.px_getting_the_real_settings)
     OkSkeletonCard()
     OkSkeletonCard()
-    ListCard(Modifier.clearAndSetSemantics { }) {
+    ListCard(Modifier.clearAndSetSemantics { contentDescription = waiting }) {
         repeat(LOADING_ROWS) { row ->
             if (row > 0) RuleDivider()
             Row(

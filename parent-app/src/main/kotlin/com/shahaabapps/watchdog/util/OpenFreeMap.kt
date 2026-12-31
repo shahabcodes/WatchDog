@@ -63,6 +63,7 @@ fun OpenFreeMap(
         lifecycleOwner.lifecycle.addObserver(observer)
         mapView.getMapAsync { map ->
             controller.map = map
+            map.setMaxZoomPreference(CLOSEST_ZOOM)
             val chosen = styleState.value
             map.setStyle(Style.Builder().fromUri(chosen.resolvedStyleUrl(darkState.value)))
             val (lat, lng, zoom) = controller.initial

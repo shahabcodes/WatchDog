@@ -117,8 +117,10 @@ class RuleSentenceTest {
         assertEquals("Off", picturesTileValue(on = false, holdMinutes = 5))
         assertEquals("On · 5 min", picturesTileValue(on = true, holdMinutes = 5))
         assertEquals("On · 1 h", picturesTileValue(on = true, holdMinutes = 60))
-        assertEquals("About once a minute", screenshotsValue(60))
-        assertEquals("About every 5 minutes", screenshotsValue(300))
+        assertEquals("One every minute", screenshotsValue(60))
+        assertEquals("One every 5 minutes", screenshotsValue(300))
+        assertEquals("One twice a minute", screenshotsValue(30))
+        assertEquals("One 4 times a minute", screenshotsValue(15))
     }
 
     @Test

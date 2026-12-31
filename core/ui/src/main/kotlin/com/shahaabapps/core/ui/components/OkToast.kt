@@ -103,16 +103,31 @@ fun OkToastHost(modifier: Modifier = Modifier, start: Dp = 18.dp, end: Dp = 18.d
         }
     }
     val note = drawn ?: return
+    OkToastBar(
+        text = note.text,
+        action = note.action,
+        onAction = {
+            note.onAction?.invoke()
+            OkToasts.clear(note.id)
+        },
+        modifier = modifier
+            .padding(start = start, end = end)
+            .graphicsLayer {
+                translationY = (1f - shown.value) * POP_FROM.toPx()
+                alpha = shown.value.coerceIn(0f, 1f)
+            },
+        minHeight = minHeight,
+    )
+}
+
+/** The bar of a note by itself: the words, and [action] at its end. For a page that places its own note. */
+@Composable
+fun OkToastBar(text: String, action: String?, onAction: () -> Unit, modifier: Modifier = Modifier, minHeight: Dp = 56.dp) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier
-            .padding(start = start, end = end)
             .fillMaxWidth()
-            .graphicsLayer {
-                translationY = (1f - shown.value) * POP_FROM.toPx()
-                alpha = shown.value.coerceIn(0f, 1f)
-            }
             .shadow(10.dp, RoundedCornerShape(20.dp))
             .clip(RoundedCornerShape(20.dp))
             // On a dark page the note is lighter than the page, so it still stands off it.
@@ -122,25 +137,22 @@ fun OkToastHost(modifier: Modifier = Modifier, start: Dp = 18.dp, end: Dp = 18.d
             .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Text(
-            note.text,
+            text,
             color = Color.White,
             fontSize = 16.sp,
             lineHeight = 21.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f).padding(vertical = 6.dp),
         )
-        if (note.action != null) {
+        if (action != null) {
             Text(
-                note.action,
+                action,
                 color = TOAST_ACTION,
                 fontSize = 16.5.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(15.dp))
-                    .clickable(role = Role.Button) {
-                        note.onAction?.invoke()
-                        OkToasts.clear(note.id)
-                    }
+                    .clickable(role = Role.Button, onClick = onAction)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             )
         }

@@ -1,36 +1,30 @@
 package com.shahaabapps.watchdog.feature.focus
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** "Show me how": the finger's path over the bars, and that what the bars show under it is a real pull. */
+/** "Show me how": the finger's path over the bars; and how the bars swell under a real finger. */
 class HourBarsDemoTest {
-    private val size = 330f to 400f
-    private val ninePm = 21 * 60
-    private val sevenAm = 7 * 60
-
     @Test
     fun theFingerFadesInPressesPullsLetsGoAndFadesOut() {
         val start = demoFrame(0f)
         assertEquals(0f, start.alpha, 0f)
         assertEquals(0f, start.along, 0f)
-        assertFalse(start.holds)
+        assertEquals(0f, start.press, 0f)
         // Down and pressing, before it has moved.
         val down = demoFrame(0.23f)
         assertEquals(1f, down.alpha, 0f)
         assertEquals(1f, down.press, 0f)
         assertEquals(0f, down.along, 0f)
-        assertTrue(down.holds)
         // Half way through the pull.
         assertEquals(0.5f, demoFrame(0.47f).along, 0.001f)
         // At the far end, still holding; then it lets go and goes.
         val there = demoFrame(0.72f)
         assertEquals(1f, there.along, 0f)
-        assertTrue(there.holds)
-        assertFalse(demoFrame(0.84f).holds)
+        assertEquals(1f, there.press, 0f)
+        assertEquals(0f, demoFrame(0.84f).press, 0f)
         assertEquals(0f, demoFrame(1f).alpha, 0f)
     }
 
@@ -62,29 +56,10 @@ class HourBarsDemoTest {
     }
 
     @Test
-    fun theBarsShowTheWindowAsItIsUntilTheFingerHolds() {
-        assertNull(demoWindow(demoFrame(0f), size, rtl = false, start = ninePm, end = sevenAm))
-        assertNull(demoWindow(demoFrame(0.9f), size, rtl = false, start = ninePm, end = sevenAm))
-    }
-
-    @Test
-    fun underTheFingerTheBarsShowWhatARealPullWouldDo() {
-        // It comes down on the 12:30 PM bar: the wake-up end is nearer, and a touch there brings it to 1 PM.
-        assertEquals(Pull.End, demoPull(size, rtl = false, start = ninePm, end = sevenAm))
-        assertEquals(ninePm to 13 * 60, demoWindow(demoFrame(0.23f), size, rtl = false, start = ninePm, end = sevenAm))
-        // Pulled six bars along the row: three hours later.
-        assertEquals(ninePm to 16 * 60, demoWindow(demoFrame(0.72f), size, rtl = false, start = ninePm, end = sevenAm))
-        // The same bars right-to-left.
-        assertEquals(ninePm to 16 * 60, demoWindow(demoFrame(0.72f), size, rtl = true, start = ninePm, end = sevenAm))
-    }
-
-    @Test
-    fun aPullTheBarsWouldRefuseIsNotShown() {
-        // School 8 AM to 3 PM: every frame is a window the bars themselves allow.
-        for (step in 0..100) {
-            val shown = demoWindow(demoFrame(step / 100f), size, rtl = false, start = 8 * 60, end = 15 * 60) ?: continue
-            val length = Math.floorMod(shown.second - shown.first, 24 * 60)
-            assertTrue(length in SLOT_MINUTES..LAST_SLOT_MINUTE)
-        }
+    fun aBarSwellsMostRightUnderAFingerAndNotFarFromIt() {
+        assertEquals(1f, swell(0f), 0f)
+        assertEquals(swell(-26f), swell(26f), 0f)
+        assertTrue(swell(26f) in 0.5f..0.7f)
+        assertTrue(swell(110f) < 0.01f)
     }
 }

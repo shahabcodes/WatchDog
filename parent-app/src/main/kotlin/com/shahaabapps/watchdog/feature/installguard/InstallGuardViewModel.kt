@@ -84,7 +84,12 @@ class InstallGuardViewModel @Inject constructor(
     fun setAllowlistMode(allowlist: Boolean) = update(savedNote()) { it.copy(allowlist = allowlist) }
 
     /** One app ticked or unticked: the tick itself is the answer, so only a failed save is said. */
-    fun togglePackage(pkg: String, on: Boolean) = update {
+    fun togglePackage(pkg: String, on: Boolean) = toggle(pkg, on, note = null)
+
+    /** A package typed by name: it may be far down the list, so that it was added is said. */
+    fun addPackage(pkg: String) = toggle(pkg, on = true, note = SaveNote(str(R.string.qr_added_to_the_list)))
+
+    private fun toggle(pkg: String, on: Boolean, note: SaveNote?) = update(note) {
         val set = it.packages.toMutableList()
         if (on) { if (pkg !in set) set.add(pkg) } else set.remove(pkg)
         it.copy(packages = set)

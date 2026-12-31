@@ -1,6 +1,7 @@
 package com.shahaabapps.watchdog.feature.geofence
 
 import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -10,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -27,6 +29,8 @@ data class PinIdentity(
     val name: String?,
     /** Their profile picture, drawn in place of the initial when set. */
     val photo: ImageBitmap? = null,
+    /** The app's own letters for the name tag; the phone's when null. */
+    val letters: Typeface? = null,
 )
 
 /** Opacity of a pin whose fix is old. */
@@ -40,10 +44,15 @@ private val TagTextColor = Color.White
 private val TagFill = Color(0xFF14213D)
 private val RingBlue = Color(0xFF2468EE)
 
-/** The ring of a child on the move: how strong it starts, and where it starts and how far it spreads, in radii. */
-private const val PULSE_ALPHA = 0.32f
-private const val PULSE_FROM = 1.05f
-private const val PULSE_SPREAD = 1.6f
+/** The two rings that spread over the ground from where a child is: how strong they start, how far they go (in the pin's radii). */
+private val PulseBlue = Color(0xFF2F7BFF)
+private const val PULSE_RINGS = 2
+private const val PULSE_ALPHA = 0.5f
+private const val PULSE_FROM = 0.35f
+private const val PULSE_SPREAD = 2.35f
+
+/** How wide a ring's band is, as a share of its size. */
+private const val PULSE_BAND = 0.14f
 
 /** The white gap between the blue ring and the face, as a share of the radius. */
 private const val RING_GAP = 0.93f
@@ -72,6 +81,13 @@ internal fun pinHalfWidthPx(name: String?, diameterPx: Float, labelTextPx: Float
     return maxOf(diameterPx, tag) / 2f
 }
 
+/**
+ * How far above the child's spot the middle of their pin's disc is drawn, in px: the pin stands on
+ * the spot with the foot of its name tag, or of the disc itself when it has none.
+ */
+internal fun Density.pinLift(name: String?, diameterPx: Float, labelTextPx: Float): Float =
+    diameterPx / 2f + if (name.isNullOrBlank()) 0f else TAG_GAP.toPx() + labelTextPx + TAG_PAD_Y.toPx() * 2f
+
 /** The room left between two pins set side by side. */
 private val PIN_GAP = 8.dp
 
@@ -82,8 +98,8 @@ private val PIN_GAP = 8.dp
 internal class MapPin(val id: String, val lat: Double, val lng: Double, val who: PinIdentity, val main: Boolean = false)
 
 /**
- * Where each of [pins] is drawn on the screen (null when the map can't place it):
- * where the child is, except that children standing together are set side by
+ * Where the disc of each of [pins] is drawn on the screen (null when the map can't place it):
+ * standing on where the child is, except that children standing together are set side by
  * side so no face or name covers another (see [spreadPins]).
  */
 internal fun Density.pinSpots(
@@ -103,7 +119,9 @@ internal fun Density.pinSpots(
         sameLine = diameterPx + tagHeight,
         gap = PIN_GAP.toPx(),
     )
-    return at.mapIndexed { i, o -> o?.let { Offset(xs[shown.indexOf(i)], it.y) } }
+    return at.mapIndexed { i, o ->
+        o?.let { Offset(xs[shown.indexOf(i)], it.y - pinLift(pins[i].who.name, diameterPx, labelTextPx)) }
+    }
 }
 
 /** The child whose pin (face or name tag) a tap at [tapLat], [tapLng] landed on, if any; the last drawn wins. */
@@ -154,8 +172,8 @@ internal fun DrawScope.drawChildPins(
  * The child's live location as their avatar: a gradient disc (the same colours
  * as their avatar everywhere else) with their initial, and a name tag under it,
  * so a parent of two can tell whose location this is. [faded] dims an old fix;
- * [pulse] (0..1) draws the soft ring that spreads from a child on the move; at 0, for
- * a child who is still, there is none.
+ * [pulse] (0..1) draws the soft rings that spread over the ground from where they are; at 0
+ * there are none.
  */
 fun DrawScope.drawChildPin(
     controller: OpenFreeMapController,
@@ -166,20 +184,15 @@ fun DrawScope.drawChildPin(
     labelTextPx: Float,
     pulse: Float = 0f,
     faded: Boolean = false,
-    /** Where to draw it when pins standing together were moved apart; else where the map puts [lat], [lng]. */
+    /** Where its disc goes when pins standing together were moved apart; else it stands on [lat], [lng]. */
     spot: Offset? = null,
 ) {
-    val o = spot ?: controller.toScreen(lat, lng) ?: return
+    val ground = controller.toScreen(lat, lng) ?: return
+    val o = spot ?: Offset(ground.x, ground.y - pinLift(who.name, diameterPx, labelTextPx))
     val r = diameterPx / 2f
     val alpha = if (faded) FADED_ALPHA else 1f
     val main = who.colors.firstOrNull() ?: DefaultPinColor
-    if (pulse > 0f) {
-        drawCircle(
-            color = main.copy(alpha = PULSE_ALPHA * (1f - pulse) * alpha),
-            radius = r * PULSE_FROM + pulse * r * PULSE_SPREAD,
-            center = o,
-        )
-    }
+    if (pulse > 0f) drawGroundRings(ground, r, pulse, controller.groundSquash())
     drawPinDisc(o, r, who.colors.ifEmpty { listOf(main, main) }, alpha)
     if (who.photo != null) {
         drawPinPhoto(who.photo, o, r * PHOTO_RADIUS, alpha)
@@ -187,7 +200,22 @@ fun DrawScope.drawChildPin(
         drawPinInitial(who.initial, o, r, alpha)
     }
     if (who.name.isNullOrBlank()) return
-    drawNameTag(who.name, Offset(o.x, o.y + r + TAG_GAP.toPx()), labelTextPx, alpha)
+    drawNameTag(who.name, Offset(o.x, o.y + r + TAG_GAP.toPx()), labelTextPx, alpha, who.letters)
+}
+
+/** Two rings spreading over the ground from [middle], half a round apart, [squash]ed as the tilted ground is. */
+private fun DrawScope.drawGroundRings(middle: Offset, r: Float, pulse: Float, squash: Float) {
+    for (ring in 0 until PULSE_RINGS) {
+        val along = (pulse + ring.toFloat() / PULSE_RINGS) % 1f
+        val wide = r * (PULSE_FROM + along * PULSE_SPREAD)
+        val tall = wide * squash
+        drawOval(
+            color = PulseBlue.copy(alpha = PULSE_ALPHA * (1f - along)),
+            topLeft = Offset(middle.x - wide, middle.y - tall),
+            size = Size(wide * 2f, tall * 2f),
+            style = Stroke(width = wide * PULSE_BAND),
+        )
+    }
 }
 
 /** [photo] cropped to a circle of [radius] around [o]. */
@@ -233,12 +261,14 @@ private fun DrawScope.drawPinDisc(o: Offset, r: Float, colors: List<Color>, alph
 }
 
 /** A navy pill with [name] in white, centred horizontally on [topCenter]. */
-private fun DrawScope.drawNameTag(name: String, topCenter: Offset, labelTextPx: Float, alpha: Float) {
+private fun DrawScope.drawNameTag(name: String, topCenter: Offset, labelTextPx: Float, alpha: Float, letters: Typeface?) {
     val labelPaint = Paint().apply {
+        letters?.let { typeface = it }
         color = TagTextColor.copy(alpha = alpha).toArgb()
         textAlign = Paint.Align.CENTER
         textSize = labelTextPx
-        isFakeBoldText = true
+        // The app's own letters are already bold; the phone's are thickened.
+        isFakeBoldText = letters == null
         isAntiAlias = true
     }
     val padX = TAG_PAD_X.toPx()

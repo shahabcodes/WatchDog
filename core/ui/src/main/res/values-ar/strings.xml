@@ -20,7 +20,8 @@
     <string name="ui_selected">محدد</string>
     <string name="ui_appearance">المظهر</string>
     <string name="ui_system_follows_the_phones_light_or">خيار «النظام» يتبع إعداد الهاتف الفاتح أو الداكن.</string>
-    <string name="ui_skip_tour">تخطي الجولة</string>
+    <string name="qm_tour_close">إغلاق</string>
+    <string name="qm_tour_x_of_x">%1$s من %2$s</string>
     <string name="ui_done">تم</string>
     <string name="ui_next">التالي</string>
     <string name="ui_dur_h_m">%1$s س %2$s د</string>

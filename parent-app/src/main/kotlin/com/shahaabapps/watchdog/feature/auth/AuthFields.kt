@@ -421,7 +421,8 @@ internal fun FieldError(text: String) {
 
 /**
  * A white box with a thin line, 58 dp tall; the line turns blue while typing and red on a mistake.
- * It shakes as it turns wrong, and once more each time [again] changes while it is.
+ * It shakes as it turns wrong, and once more each time [again] changes while it is. With [dots] it
+ * is a hidden password: its characters are drawn as the round dots that drop in.
  */
 @Composable
 internal fun LhField(
@@ -434,10 +435,12 @@ internal fun LhField(
     onFocus: ((Boolean) -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
     again: Any? = null,
+    dots: PasswordDots? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     if (onFocus != null) LaunchedEffect(focused) { onFocus(focused) }
+    val words = LocalTextStyle.current.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium, color = TITLE_INK)
     val shape = RoundedCornerShape(18.dp)
     val edgeColor by animateColorAsState(
         when {
@@ -454,7 +457,9 @@ internal fun LhField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = LocalTextStyle.current.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium, color = TITLE_INK),
+        // The field's own dots only keep the places: the ones that are seen are drawn over them.
+        textStyle = if (dots == null) words else words.copy(color = Color.Transparent, letterSpacing = PASSWORD_DOT_SPACING),
+        onTextLayout = { dots?.layout = it },
         visualTransformation = visualTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         interactionSource = interaction,
@@ -472,7 +477,7 @@ internal fun LhField(
                     if (value.isEmpty() && placeholder.isNotEmpty()) {
                         Text(placeholder, color = LABEL.copy(alpha = 0.8f), fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
-                    inner()
+                    Box(Modifier.passwordDots(dots)) { inner() }
                 }
                 trailing?.invoke()
             }
@@ -547,6 +552,8 @@ internal fun LhPasswordField(
 ) {
     var visible by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
+    // Hidden, each character is a round dot that drops into its place.
+    val dots = rememberPasswordDots(value.length)
     if (onHiding != null) LaunchedEffect(focused, visible) { onHiding(focused && !visible) }
     if (onPeeking != null) LaunchedEffect(focused, visible) { onPeeking(focused && visible) }
     val says = if (visible) str(R.string.p_hide_password) else str(R.string.p_show_password)
@@ -559,6 +566,7 @@ internal fun LhPasswordField(
         isError = isError,
         onFocus = { focused = it },
         again = again,
+        dots = dots.takeUnless { visible },
         trailing = {
             if (matches != null) {
                 FieldTick(matches)

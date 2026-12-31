@@ -14,11 +14,8 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,12 +31,14 @@ import com.shahaabapps.core.ui.components.CupertinoCard
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.CupertinoTextButton
 import com.shahaabapps.core.ui.components.StatusChip
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.amPm
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.alerts.NoticeRow
 
 /**
  * One-time prompt to finish securing an existing link: re-scan the child's QR so
@@ -51,41 +50,14 @@ internal fun VerifyConnectionBanner(
     onVerify: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = AppTheme.colors.accent.copy(alpha = 0.12f),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(Spacing.md),
-        ) {
-            Icon(
-                Icons.Filled.Lock,
-                contentDescription = null,
-                tint = AppTheme.colors.accent,
-            )
-            Column(modifier = Modifier.weight(1f).padding(horizontal = Spacing.md)) {
-                Text(
-                    str(R.string.p_verify_x, phoneOf(childName)),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    str(R.string.p_scan_the_code_in_okiddo_kids),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppTheme.colors.secondaryLabel,
-                )
-            }
-            Button(
-                onClick = onVerify,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppTheme.colors.accentFill,
-                    contentColor = AppTheme.colors.onAccent,
-                ),
-            ) { Text(str(R.string.p_verify)) }
-        }
+    Box(modifier) {
+        NoticeRow(
+            OkIcons.Lock,
+            str(R.string.p_verify_x, phoneOf(childName)),
+            str(R.string.p_scan_the_code_in_okiddo_kids),
+            button = str(R.string.p_verify),
+            onFix = onVerify,
+        )
     }
 }
 

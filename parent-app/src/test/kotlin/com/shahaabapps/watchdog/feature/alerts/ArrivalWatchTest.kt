@@ -100,6 +100,7 @@ class ArrivalWatchTest {
         // An ask and what the Inbox lists go by their own rules.
         assertFalse(onItsPage(ArrivalOpens.ASK, phoneId = "phone", childPage = "phone", mapOf = "phone"))
         assertFalse(onItsPage(ArrivalOpens.INBOX, phoneId = "phone", childPage = "phone", mapOf = "phone"))
+        assertFalse(onItsPage(ArrivalOpens.APP, phoneId = "phone", childPage = "phone", mapOf = "phone"))
         assertFalse(bannerShows(askId = null, onInbox = false, askOnScreen = null, itsPageOpen = true, urgent = false))
         assertTrue(bannerShows(askId = null, onInbox = false, askOnScreen = null, itsPageOpen = false, urgent = false))
     }

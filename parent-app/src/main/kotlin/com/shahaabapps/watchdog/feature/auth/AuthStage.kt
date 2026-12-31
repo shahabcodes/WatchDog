@@ -41,9 +41,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -53,6 +56,7 @@ import com.shahaabapps.core.ui.components.RisingPage
 import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.theme.AppTheme
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 // The signed-out pages are one stage, as in the design: the sky at the top keeps its place from
@@ -91,6 +95,51 @@ internal fun rememberSky(target: Dp): State<Dp> {
     val now = tall.value
     SideEffect { memory?.last = now }
     return tall.asState()
+}
+
+/**
+ * A page of number keys: a [sheet] as tall as its keys at the bottom, and all the room above it is sky.
+ * It opens as the others do: its sky starts as tall as the page before left it, and the sheet drops to
+ * its place over what is [above] it, which is laid out for the full sky from the start.
+ */
+@Composable
+internal fun KeysStage(
+    modifier: Modifier = Modifier,
+    page: Color = AUTH_PAGE,
+    above: @Composable BoxScope.() -> Unit,
+    sheet: @Composable () -> Unit,
+) {
+    val memory = LocalSkyMemory.current
+    val still = rememberReducedMotion()
+    val from = remember { memory?.last?.takeUnless { still } }
+    val dropped = remember { Animatable(if (from == null) 1f else 0f) }
+    LaunchedEffect(still) {
+        if (still) dropped.snapTo(1f) else dropped.animateTo(1f, tween(SKY_MS, easing = SKY_EASING))
+    }
+    val dark = AppTheme.colors.dark
+    Layout(
+        content = {
+            Box(Modifier.authSky(dark))
+            Box(content = above)
+            Box { sheet() }
+        },
+        // What the sheet has not reached yet, below it, is the sheet's own colour.
+        modifier = modifier.background(page),
+    ) { (back, words, keys), room ->
+        val sheetPlaced = keys.measure(room.copy(minHeight = 0))
+        val overlap = SHEET_OVERLAP.roundToPx()
+        val full = (room.maxHeight - sheetPlaced.height + overlap).coerceIn(0, room.maxHeight)
+        val start = from?.roundToPx() ?: full
+        val tall = (start + (full - start) * dropped.value).roundToInt().coerceIn(0, room.maxHeight)
+        memory?.last = tall.toDp()
+        val backPlaced = back.measure(Constraints.fixed(room.maxWidth, tall))
+        val wordsPlaced = words.measure(Constraints.fixed(room.maxWidth, full))
+        layout(room.maxWidth, room.maxHeight) {
+            backPlaced.place(0, 0)
+            wordsPlaced.place(0, 0)
+            sheetPlaced.place(0, tall - overlap)
+        }
+    }
 }
 
 /** One page of the stage at a time: the page that is [page] replaces the one before in place. */

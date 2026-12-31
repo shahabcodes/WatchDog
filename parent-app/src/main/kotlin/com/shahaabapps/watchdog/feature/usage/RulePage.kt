@@ -8,18 +8,23 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -29,11 +34,11 @@ import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.guide.NavyStatusBar
+import com.shahaabapps.watchdog.ui.shell.HideMenu
 import com.shahaabapps.watchdog.ui.shell.Hue
-import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
 import java.time.LocalDate
 
 /** What an app's rule page can do. */
@@ -50,6 +55,8 @@ internal class RulePageActions(
     val onUndo: (RuleNotice) -> Unit,
     /** Gives the child 15 more minutes of the app today, at once. */
     val onGiveNow: (page: RulePageState.Ready) -> Unit = {},
+    /** Says something on the page's note, such as why a change was not taken. */
+    val onSay: (String) -> Unit = {},
 )
 
 /** What is open over the page: a dialog or a sheet. */
@@ -71,8 +78,8 @@ internal class RulePageChild(
  * One app's rule on a page of its own, which scrolls: the cover, the Open card with
  * a sentence saying what is set, the time a day (five chips, and a bar to drag),
  * "Hours" and "Screenshots and safety" as rows that fold open in place, then what
- * else can be done with the app. Each change saves as it is made (the line at the
- * foot says so, and offers Undo). Nothing can be changed until the rule has really
+ * else can be done with the app. Each change saves as it is made (a note over the
+ * cover says so, and offers Undo). Nothing can be changed until the rule has really
  * loaded.
  */
 @Composable
@@ -81,11 +88,16 @@ internal fun RulePage(
     child: RulePageChild,
     /** The child asked to remove this app's hours (shown as a banner with Remove / Not now). */
     hoursAsk: TimeRequest?,
-    /** What the last change did, shown at the foot for a moment. */
+    /** What the last change did, shown over the cover for a moment. */
     notice: RuleNotice?,
     actions: RulePageActions,
 ) {
+    HideMenu()
     val scroll = rememberScrollState()
+    // A white clock while the app's colour is behind it.
+    val clockOnCover = with(LocalDensity.current) { COVER_UNDER_CLOCK.roundToPx() }
+    val onCover by remember(clockOnCover) { derivedStateOf { scroll.value < clockOnCover } }
+    if (onCover) NavyStatusBar()
     Box(Modifier.fillMaxSize().background(AppTheme.colors.card)) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
             when (page) {
@@ -95,10 +107,18 @@ internal fun RulePage(
                 }
                 RulePageState.Missing -> LaunchedEffect(Unit) { actions.onBack() }
                 // A page per app: nothing of one app's page carries over to the next.
-                is RulePageState.Ready -> key(page.app.packageName) { RuleReady(page, child, hoursAsk, notice, actions) }
+                is RulePageState.Ready -> key(page.app.packageName) { RuleReady(page, child, hoursAsk, actions) }
             }
         }
         StatusBarStrip(scroll.value)
+        RuleNote(
+            notice = notice,
+            onUndo = actions.onUndo,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(start = NOTE_SIDE, end = NOTE_SIDE, top = NOTE_FROM_TOP),
+        )
     }
 }
 
@@ -121,6 +141,13 @@ private fun StatusBarStrip(scrolledPx: Int) {
 private val STRIP_FROM = 110.dp
 private val STRIP_OVER = 50.dp
 
+/** The note lies under the cover's Back button, 14 in from each side. */
+private val NOTE_FROM_TOP = 58.dp
+private val NOTE_SIDE = 14.dp
+
+/** The room under the page's last row, above the phone's own bar. */
+private val PAGE_END = 80.dp
+
 /** The page under the cover: the white sheet whose rounded top the cover draws. */
 @Composable
 private fun RuleSheet(content: @Composable ColumnScope.() -> Unit) {
@@ -129,7 +156,8 @@ private fun RuleSheet(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .padding(bottom = Spacing.lg + LocalBottomBarInset.current),
+            .navigationBarsPadding()
+            .padding(bottom = PAGE_END),
         content = content,
     )
 }
@@ -139,7 +167,6 @@ private fun RuleReady(
     page: RulePageState.Ready,
     child: RulePageChild,
     hoursAsk: TimeRequest?,
-    notice: RuleNotice?,
     actions: RulePageActions,
 ) {
     // What is shown always starts from the loaded rule, and goes back to it when
@@ -147,8 +174,9 @@ private fun RuleReady(
     val start = remember(page.rule, page.newApp, page.newAppsBlocked) { page.start }
     var draft by remember(start) { mutableStateOf(start) }
     var box by remember { mutableStateOf<RuleBoxKind?>(null) }
-    var hoursOpen by remember { mutableStateOf(false) }
-    var safetyOpen by remember { mutableStateOf(false) }
+    // Kept while the app's screenshots are looked at, so the page is as it was on the way back.
+    var hoursOpen by rememberSaveable { mutableStateOf(false) }
+    var safetyOpen by rememberSaveable { mutableStateOf(false) }
     var help by remember { mutableStateOf<RuleHelp?>(null) }
     // A change saves at once. While the app awaits review, any choice (even the
     // one already shown) is the parent's decision, so it saves too.
@@ -170,7 +198,7 @@ private fun RuleReady(
             childName = child.name,
             childKey = child.key,
             usage = coverUsage(page.minutesToday, draft.limit.takeIf { usable }),
-            tone = coverTone(!usable, page.minutesToday, draft.limit),
+            closed = !usable,
         ),
         actions.onBack,
     )
@@ -203,7 +231,12 @@ private fun RuleReady(
             modifier = Modifier.tourTarget("rule.limit"),
         )
         // The same save as the chips: the bar is another way to pick the time.
-        LimitSlider(limit = draft.limit, enabled = usable, onSet = { change(draft.copy(limit = it)) })
+        LimitSlider(
+            limit = draft.limit,
+            enabled = usable,
+            colour = rememberAppColour(page.app.icon),
+            onSet = { change(draft.copy(limit = it)) },
+        )
         // Where the design says the child made the rule stricter on the phone: the hours added there, with their Remove.
         if (hoursAsk == null && phoneHours.isNotBlank()) {
             PhoneHoursBanner(hours = phoneHours, onRemove = { actions.onRemovePhoneHours(page) })
@@ -226,6 +259,7 @@ private fun RuleReady(
                 blocks = draft.scheduleBlocks,
                 rest = child.rest,
                 onChange = { hours -> change(draft.withHours(hours)) },
+                onSay = actions.onSay,
                 onHelp = { help = RuleHelp.TIMES },
             )
         }
@@ -238,6 +272,7 @@ private fun RuleReady(
             enabled = usable,
             onClick = { safetyOpen = !safetyOpen },
             onHelp = { help = RuleHelp.SCREENSHOTS },
+            modifier = Modifier.tourTarget("rule.save"),
         )
         if (safetyOpen && usable) {
             SafetyFold(draft = draft, onChange = change, onHelp = { help = it }, onPictures = { box = RuleBoxKind.PICTURES })
@@ -247,7 +282,6 @@ private fun RuleReady(
         if (page.reviewing) {
             CupertinoPrimaryButton(text = keepReviewLabel(draft.access), onClick = { actions.onSave(page, draft) { draft = start } })
         }
-        RuleFooter(notice = notice, onUndo = actions.onUndo, modifier = Modifier.tourTarget("rule.save"))
     }
 
     RuleDialogs(
@@ -292,3 +326,6 @@ private fun moreRows(
         add(MoreRow(OkIcons.Clock, str(R.string.py_another_time_a_day), str(R.string.py_up_to_10_hours_in_5_minute_steps), onOtherTime))
     }
 }
+
+/** Scrolled this far, the page's white sheet has come up under the clock. */
+private val COVER_UNDER_CLOCK = 150.dp

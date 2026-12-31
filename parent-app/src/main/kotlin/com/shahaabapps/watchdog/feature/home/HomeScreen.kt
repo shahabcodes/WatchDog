@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -56,9 +57,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.TimeRequest
+import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
-import com.shahaabapps.core.ui.components.OkRoundButton
 import com.shahaabapps.core.ui.components.pressBounce
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.components.softShadow
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -71,6 +73,7 @@ import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.alerts.AskAnswers
 import com.shahaabapps.watchdog.feature.guide.AppGuidePrefs
 import com.shahaabapps.watchdog.ui.shell.LocalBottomBarInset
+import com.shahaabapps.watchdog.ui.shell.TurningSquare
 import com.shahaabapps.watchdog.util.MapStyleViewModel
 import java.time.Instant
 import java.time.LocalDate
@@ -141,6 +144,7 @@ fun HomeScreen(
     // Ring was dropped on a child: its sheet opens already ringing them.
     var ringNow by rememberSaveable { mutableStateOf(false) }
     val drag = remember { ActionDrag() }
+    val see = remember { SeeScreenAsk() }
     val context = LocalContext.current
 
     val cards = kids.map { childCardText(it, live[it.key]) }
@@ -231,7 +235,7 @@ fun HomeScreen(
                         onDrop = { action, key ->
                             sheetFor = key
                             ringNow = action.sheet == HomeSheet.RING
-                            sheet = dropAction(action, key, kids, live, viewModel, actions.openChild)
+                            sheet = dropAction(action, key, kids, live, viewModel, see)
                         },
                     )
                 }
@@ -254,7 +258,7 @@ fun HomeScreen(
                 ringNow = false
             },
             openApps = actions.openApps,
-            openChild = actions.openChild,
+            see = see,
             first = sheetFor,
             // While a child is asking, Give time opens on them and on what they asked for.
             asking = giveStart(kids, live),
@@ -271,27 +275,32 @@ private fun HomeTop(greeting: String, headline: String, actions: HomeActions) {
             Text(
                 greeting,
                 style = OkType.body.copy(fontWeight = OkWeight.Mid),
-                color = AppTheme.colors.secondaryLabel,
+                color = greetingInk,
                 // The two round buttons sit beside the greeting, not the headline.
                 modifier = Modifier.padding(end = 116.dp),
             )
             Text(
                 headline,
                 style = OkType.headline.copy(letterSpacing = (-0.032).em),
-                color = MaterialTheme.colorScheme.onBackground,
+                color = if (AppTheme.colors.dark) Color.White else MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(top = 13.dp, end = 24.dp).semantics { heading(); liveRegion = LiveRegionMode.Polite },
             )
         }
         Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OkRoundButton(OkIcons.Settings, str(R.string.p_settings), actions.openSettings)
-            HelpButton(str(R.string.p_show_me_how_it_works), actions.startTour)
+            TopButton(str(R.string.p_settings), actions.openSettings) {
+                Icon(OkIcons.Settings, contentDescription = null, tint = HOME_INK, modifier = Modifier.size(TOP_ICON))
+            }
+            // The same button, holding the mark as a heavy letter.
+            TopButton(str(R.string.p_show_me_how_it_works), actions.startTour) {
+                Text("?", fontSize = 22.sp, lineHeight = 22.sp, fontWeight = OkWeight.PageTitle, color = HOME_INK)
+            }
         }
     }
 }
 
-/** The round "?" beside Settings: the same button, holding the mark as a heavy letter. */
+/** A round button over the map, with [description] for its name. It stays white in the dark theme. */
 @Composable
-private fun HelpButton(description: String, onClick: () -> Unit) {
+private fun TopButton(description: String, onClick: () -> Unit, mark: @Composable () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
@@ -300,12 +309,10 @@ private fun HelpButton(description: String, onClick: () -> Unit) {
             .pressBounce(interaction)
             .softShadow(6.dp, CircleShape)
             .clip(CircleShape)
-            .background(AppTheme.colors.card)
+            .background(Color.White)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = description },
-    ) {
-        Text("?", fontSize = 22.sp, lineHeight = 22.sp, fontWeight = OkWeight.PageTitle, color = MaterialTheme.colorScheme.onSurface)
-    }
+    ) { mark() }
 }
 
 /** "From 6:02 PM. Getting the latest": the positions shown are from [atMillis]; without a time today, "From last time". */
@@ -326,8 +333,8 @@ private fun CatchingUpNote(atMillis: Long?, modifier: Modifier = Modifier) {
             .padding(start = 10.dp, end = 15.dp, top = 8.dp, bottom = 8.dp)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
-        // A small blue square on its corner: the mark of something still arriving.
-        Box(Modifier.padding(3.dp).size(18.dp).rotate(NOTE_MARK_TURN).clip(RoundedCornerShape(3.dp)).background(NOTE_MARK))
+        // A small blue square that turns: the mark of something still arriving.
+        TurningSquare(NOTE_MARK, moving = !rememberReducedMotion())
         Text(
             words,
             style = OkType.small.copy(fontSize = 14.5.sp),
@@ -350,6 +357,9 @@ private fun HomeNotice(
 ) {
     val asks = waitingAsks(kids, live)
     val first = asks.firstOrNull()
+    val gap = firstGap(kids, live)
+    // Everything the Inbox lists as needing the parent, but for the one shown here.
+    val more = asks.size + kids.sumOf { gapsOf(it, live[it.key]).size } - 1
     if (first != null) {
         val (kid, ask) = first
         // The ask carries the phone it came from, which may not be the one shown for the child.
@@ -357,20 +367,25 @@ private fun HomeNotice(
         AskCard(
             ask = ask,
             childName = kid.name,
-            more = asks.size - 1,
+            more = more,
             onAnswer = { allow ->
                 if (allow && !AskAnswers.canAnswerInOneTap(ask)) actions.openAsk(phone, ask.id) else onAnswer(kid, ask, allow)
             },
             onOpen = { actions.openAsk(phone, ask.id) },
-            onMore = { actions.openInbox(asks[1].second.childId.ifBlank { asks[1].first.phoneId }) },
+            onMore = { actions.openInbox(phone) },
             onLook = if (ask.kind == RequestKind.ALLOW_INSTALL) ({ actions.openAsk(phone, ask.id) }) else null,
         )
         return
     }
-    val gap = firstGap(kids, live)
     val context = LocalContext.current
     when {
-        gap != null -> GapCard(gap.gap, gapWhose(gap), onFix = { actions.openChild(gap.phoneId) })
+        gap != null -> GapCard(
+            gap = gap.gap,
+            whose = gapWhose(gap),
+            onFix = { actions.openChild(gap.phoneId) },
+            more = more,
+            onMore = { actions.openInbox(gap.phoneId) },
+        )
         !remember { AppGuidePrefs(context) }.walkthroughSeen -> TipCard(onShow = actions.startTour)
     }
 }
@@ -429,9 +444,9 @@ private fun ActionTile(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(60.dp).clip(RoundedCornerShape(21.dp)).background(action.color.from(dark)),
+            modifier = Modifier.size(60.dp).clip(RoundedCornerShape(21.dp)).background(action.color.tileFill(dark)),
         ) {
-            Icon(action.icon, contentDescription = null, tint = action.color.ink(dark), modifier = Modifier.size(31.dp))
+            Icon(action.icon, contentDescription = null, tint = action.color.tileInk(dark), modifier = Modifier.size(31.dp))
         }
         Text(
             action.label,
@@ -461,55 +476,72 @@ private fun Today(kids: List<HomeKid>, live: Map<String, HomeLive>, actions: Hom
                 modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = inbox),
             ) {
                 val link = OkType.label.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.008).em)
-                Text(str(R.string.p_see_all), style = link, color = AppTheme.colors.accent)
+                Text(str(R.string.p_see_all), style = link, color = seeAllInk)
             }
         }
         if (events.isEmpty()) {
             Text(str(R.string.p_nothing_yet), style = OkType.body, color = AppTheme.colors.secondaryLabel)
         }
-        events.forEach { event ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 68.dp)
-                    // A line about an app opens that app's rule page, an arrival or a leaving the Map's replay
-                    // of the day at that minute; any other one the Inbox.
-                    .clickable(role = Role.Button) {
-                        val app = event.appPackage
-                        when {
-                            event.place -> actions.openPlace(event.phoneId, event.atMillis)
-                            app.isBlank() -> actions.openInbox(event.phoneId)
-                            else -> actions.openApp(event.phoneId, app)
-                        }
-                    },
-            ) {
-                ChildFace(kids.firstOrNull { it.key == event.kidKey }?.name.orEmpty(), event.kidKey, size = 38.dp)
-                Column(Modifier.weight(1f)) {
-                    val title = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold)
-                    Text(event.title, style = title.copy(letterSpacing = (-0.012).em), color = MaterialTheme.colorScheme.onSurface)
-                    if (event.detail.isNotBlank()) {
-                        val detail = OkType.body.copy(fontSize = 15.sp, lineHeight = 20.sp)
-                        Text(event.detail, style = detail, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = 2.dp))
-                    }
-                }
-                val at = Instant.ofEpochMilli(event.atMillis).atZone(ZoneId.systemDefault()).toLocalTime()
-                Text(
-                    clock(at.hour * MINUTES_PER_HOUR + at.minute),
-                    style = OkType.body.copy(fontSize = 14.sp, lineHeight = 18.sp),
-                    color = AppTheme.colors.secondaryLabel,
-                )
-            }
+        events.forEachIndexed { i, event ->
+            // A thin line between two rows, from where their words begin.
+            if (i > 0) Box(Modifier.padding(start = ROW_WORDS_FROM).fillMaxWidth().height(1.dp).background(AppTheme.colors.separator))
+            TodayRow(event, kids.firstOrNull { it.key == event.kidKey }?.name.orEmpty(), actions)
         }
     }
 }
 
+/** One line of Today: the child's face, or the picture of the app they tried, what happened, and when. */
+@Composable
+private fun TodayRow(event: HomeEvent, childName: String, actions: HomeActions) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 68.dp)
+            // A line about an app opens that app's rule page, an arrival or a leaving the Map's replay
+            // of the day at that minute; any other one the Inbox.
+            .clickable(role = Role.Button) {
+                val app = event.appPackage
+                when {
+                    event.place -> actions.openPlace(event.phoneId, event.atMillis)
+                    app.isBlank() -> actions.openInbox(event.phoneId)
+                    else -> actions.openApp(event.phoneId, app)
+                }
+            }
+            .padding(vertical = 8.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.width(ROW_PICTURE)) {
+            if (event.triedApp.isNotBlank()) {
+                AppIcon(event.icon, event.triedApp, size = 36.dp)
+            } else {
+                ChildFace(childName, event.kidKey, size = 36.dp)
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = ROW_WORDS_FROM - ROW_PICTURE, end = 14.dp)) {
+            val title = OkType.label.copy(fontSize = 16.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold)
+            Text(event.title, style = title.copy(letterSpacing = (-0.012).em), color = MaterialTheme.colorScheme.onSurface)
+            if (event.detail.isNotBlank()) {
+                val detail = OkType.body.copy(fontSize = 15.sp, lineHeight = 20.sp)
+                Text(event.detail, style = detail, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        val at = Instant.ofEpochMilli(event.atMillis).atZone(ZoneId.systemDefault()).toLocalTime()
+        Text(
+            clock(at.hour * MINUTES_PER_HOUR + at.minute),
+            style = OkType.body.copy(fontSize = 14.5.sp, lineHeight = 18.sp),
+            color = AppTheme.colors.secondaryLabel,
+        )
+    }
+}
+
+/** A Today row's picture with the room at its sides, and where the words start. */
+private val ROW_PICTURE = 46.dp
+private val ROW_WORDS_FROM = 60.dp
 private val SHEET_SHAPE = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
 private val GRAB = Color(0xFFD5DCE8)
 private val NOTE_FILL = Color(0xFF14213D)
 private val NOTE_MARK = Color(0xFF4FA6FF)
-private const val NOTE_MARK_TURN = 45f
+private val TOP_ICON = 24.dp
 private const val TODAY_ROWS = 4
 
 /** How faint a quick action's tile is while it is being carried. */

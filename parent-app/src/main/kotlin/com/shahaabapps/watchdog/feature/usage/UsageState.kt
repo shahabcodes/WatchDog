@@ -41,6 +41,8 @@ data class AppRow(
     val reviewing: Boolean get() = rule == null && newApp
     val blocked: Boolean get() = rule?.blocked == true || (reviewing && newAppsBlocked)
     val supervised: Boolean get() = !blocked && (rule?.watched == true || reviewing)
+    /** Today's time a day is used up (only once today's use is known). */
+    val timeIsUp: Boolean get() = !blocked && usageKnown && rule?.dailyLimitMinutes?.let { minutes >= it } == true
     /** A daily limit or allowed / blocked hours (not blocked outright). */
     val restricted: Boolean get() = !blocked && rule != null &&
         (rule.dailyLimitMinutes != null || rule.schedule.isNotEmpty() || rule.hasPhoneHours)
@@ -61,6 +63,8 @@ data class UsageUiState(
     val sort: AppSort = AppSort.USED,
     val filter: AppFilter = AppFilter.ALL,
     val rows: List<AppRow> = emptyList(),
+    /** Every app used today, the most used first, whatever the list is searched or filtered to. */
+    val usedToday: List<AppRow> = emptyList(),
     /** How many apps are watched, and their screenshots on this phone from today. */
     val watchedApps: Int = 0,
     val watchShotsToday: Int = 0,
@@ -123,6 +127,7 @@ internal fun usageUiState(data: AppsData, choice: ListChoice, shotsToday: Int): 
         sort = choice.sort,
         filter = choice.filter,
         rows = allRows.chosen(choice),
+        usedToday = allRows.filter { it.minutes > 0 }.sortedByDescending { it.minutes },
         watchedApps = allRows.count { it.supervised },
         watchShotsToday = shotsToday,
     )
@@ -136,11 +141,15 @@ private fun List<AppRow>.chosen(choice: ListChoice): List<AppRow> {
         AppFilter.SUPERVISED -> filter { it.supervised }
     }
     val found = if (choice.query.isBlank()) filtered else filtered.filter { it.app.label.contains(choice.query, ignoreCase = true) }
-    return when (choice.sort) {
-        AppSort.USED -> found.sortedWith(compareByDescending<AppRow> { it.minutes }.thenBy { it.app.label.lowercase() })
-        AppSort.NAME -> found.sortedBy { it.app.label.lowercase() }
-        AppSort.INSTALLED -> found.sortedByDescending { it.app.installedAtMillis }
-    }
+    // An app that waits for the parent comes first in every order.
+    val waiting = compareByDescending<AppRow> { it.reviewing }
+    return found.sortedWith(
+        when (choice.sort) {
+            AppSort.USED -> waiting.thenByDescending { it.minutes }.thenBy { it.app.label.lowercase() }
+            AppSort.NAME -> waiting.thenBy { it.app.label.lowercase() }
+            AppSort.INSTALLED -> waiting.thenByDescending { it.app.installedAtMillis }
+        },
+    )
 }
 
 /** One app's rule page: still loading, or everything it needs to show and change the rule. */

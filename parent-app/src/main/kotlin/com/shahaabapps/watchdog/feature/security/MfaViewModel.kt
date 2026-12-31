@@ -66,7 +66,8 @@ class MfaViewModel @Inject constructor(
         }
         viewModelScope.launch {
             val status = (authRepository.backupCodeStatus() as? AppResult.Success)?.data
-            _uiState.update { it.copy(codeStatus = status) }
+            // Not read this time: what is already known stays.
+            _uiState.update { it.copy(codeStatus = status ?: it.codeStatus) }
         }
     }
 
@@ -102,7 +103,10 @@ class MfaViewModel @Inject constructor(
     }
 
     fun cancel() = _uiState.update {
-        it.copy(step = MfaStep.OVERVIEW, password = "", code = "", backupCode = "", useBackupCode = false, enrollment = null, error = null)
+        it.copy(
+            step = MfaStep.OVERVIEW, password = "", code = "", backupCode = "", useBackupCode = false,
+            enrollment = null, error = null, info = null,
+        )
     }
 
     /** Send the verification link to the account's email. */
@@ -177,7 +181,7 @@ class MfaViewModel @Inject constructor(
                         it.copy(
                             busy = false, enrolled = false, step = MfaStep.OVERVIEW, password = "", backupCode = "",
                             useBackupCode = false, codeStatus = null,
-                            info = str(R.string.p_backup_code_accepted_two_factor_is),
+                            info = str(R.string.ql_backup_code_accepted_two_step_is_off),
                         )
                     }
                     is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = serverWords(r.error) ?: r.error.message ?: str(
@@ -229,7 +233,7 @@ class MfaViewModel @Inject constructor(
                     password = "",
                     code = "",
                     codeStatus = null,
-                    info = str(R.string.p_two_factor_authentication_turned),
+                    info = str(R.string.ql_two_step_sign_in_is_off),
                 )
             }
             is AppResult.Failure -> _uiState.update { it.copy(busy = false, error = serverWords(r.error) ?: r.error.message ?: str(
@@ -247,7 +251,7 @@ class MfaViewModel @Inject constructor(
             is AppResult.Failure -> _uiState.update {
                 it.copy(
                     busy = false, step = MfaStep.OVERVIEW, password = "", code = "",
-                    info = if (afterEnroll) str(R.string.p_two_factor_authentication_is_on) else null,
+                    info = if (afterEnroll) str(R.string.px_two_step_sign_in_is_on) else null,
                     error = str(R.string.pa_couldnt_create_backup_codes, serverWords(r.error)
                         ?: r.error.message ?: str(R.string.pa_network_error)),
                 )
@@ -276,7 +280,9 @@ class MfaViewModel @Inject constructor(
     /** The user saved the codes shown on the CODES step. */
     fun doneWithCodes() {
         _uiState.update {
-            it.copy(step = MfaStep.OVERVIEW, backupCodes = emptyList(), info = str(R.string.p_two_factor_authentication_is_on_2))
+            // The server has just issued exactly these, and voided the rest: the count is known until it is read again.
+            val issued = BackupCodeStatus(remaining = it.backupCodes.size, total = it.backupCodes.size)
+            it.copy(step = MfaStep.OVERVIEW, backupCodes = emptyList(), codeStatus = issued, info = str(R.string.ql_backup_codes_saved))
         }
         refreshCodeStatus()
     }

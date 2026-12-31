@@ -13,23 +13,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,13 +36,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahaabapps.core.model.GeoPoint
 import com.shahaabapps.core.model.GeofenceTrigger
+import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.components.OkSoftButton
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
@@ -75,7 +72,6 @@ import kotlinx.coroutines.launch
  * the area just drawn (prototype: the same page a saved place has).
  * [onLeaveToday] switches to Live so the map is tappable to place.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddPlaceSheets(
     draft: PlaceDraft,
@@ -90,8 +86,7 @@ internal fun AddPlaceSheets(
 ) {
     // "Add a place" sheet (compact picker on the map)
     if (draft.showCategorySheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        MapSheet(onDismiss = { draft.showCategorySheet = false }, sheetState = sheetState) {
+        OkSheet(str(R.string.p_add_a_place), onDismiss = { draft.showCategorySheet = false }) {
             TourLayer()
             // Only the type being placed right now shows as picked; otherwise a
             // fresh choice (no "Home" left selected from an earlier place).
@@ -108,13 +103,15 @@ internal fun AddPlaceSheets(
     val center = draft.pending
     if (draft.showCircleSheet && center != null) {
         MapPage(
-            title = str(R.string.p_new_place),
+            // Named by its kind ("Sport") until it has a name of its own.
+            title = categoryName(draft.selectedIcon).ifBlank { str(R.string.p_new_place) },
             onBack = {
                 val back = draft.fromToday
                 draft.dismissCircleSheet()
                 if (back) onBackToToday()
             },
         ) {
+            val leave = LocalLeavePage.current
             CircleEditor(
                 lat = center.first,
                 lng = center.second,
@@ -124,8 +121,10 @@ internal fun AddPlaceSheets(
                 radius = draft.pendingRadius,
                 onRadiusChange = { draft.pendingRadius = it },
                 onSave = { name, radius, trigger, icon, active ->
-                    onSaveCircle(name, center.first, center.second, radius, trigger, icon, active)
-                    draft.circleSaved()
+                    leave(
+                        { onSaveCircle(name, center.first, center.second, radius, trigger, icon, active) },
+                        { draft.circleSaved() },
+                    )
                 },
             )
         }
@@ -134,12 +133,15 @@ internal fun AddPlaceSheets(
     // The drawn area's page
     if (draft.showAreaSheet) {
         MapPage(title = str(R.string.p_new_place), onBack = { draft.showAreaSheet = false }) {
+            val leave = LocalLeavePage.current
             AreaEditor(
                 area = draft.area,
                 mapStyle = mapStyle,
                 onSave = { name, trigger, icon, active ->
-                    onSaveArea(name, draft.area.map { GeoPoint(it.first, it.second) }, trigger, icon, active)
-                    draft.areaSaved()
+                    leave(
+                        { onSaveArea(name, draft.area.map { GeoPoint(it.first, it.second) }, trigger, icon, active) },
+                        { draft.areaSaved() },
+                    )
                 },
             )
         }
@@ -158,21 +160,7 @@ private fun CategorySheet(
     onPickCategory: (String) -> Unit,
     onPickArea: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg)
-            .padding(bottom = Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        Text(
-            str(R.string.p_add_a_place),
-            style = OkType.sheetTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(top = 6.dp).semantics { heading() },
-        )
-        // Place types in the + menu: the same list as the place sheet's icons.
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         Column(verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.tourTarget("add.categories")) {
             PlaceIcons.names.chunked(TYPE_COLUMNS).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -180,6 +168,7 @@ private fun CategorySheet(
                         TypeTile(
                             label = label,
                             icon = PlaceIcons.forKey(key),
+                            ink = PlaceIcons.hueFor(key).ink(AppTheme.colors.dark),
                             selected = mode == DrawMode.PIN && selectedIcon == key,
                             onClick = { onPickCategory(key) },
                             modifier = Modifier.weight(1f),
@@ -201,7 +190,15 @@ private fun CategorySheet(
 
 /** One place type: its icon over its name, on a soft tile (prototype "Add a place"). */
 @Composable
-private fun TypeTile(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TypeTile(
+    label: String,
+    icon: ImageVector,
+    /** The kind's own colour, for its icon. */
+    ink: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
@@ -215,7 +212,7 @@ private fun TypeTile(label: String, icon: ImageVector, selected: Boolean, onClic
         Icon(
             icon,
             contentDescription = null,
-            tint = if (selected) AppTheme.colors.accent else MaterialTheme.colorScheme.onSurface,
+            tint = ink,
             modifier = Modifier.size(26.dp),
         )
         Text(

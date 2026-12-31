@@ -47,10 +47,12 @@ import androidx.core.content.ContextCompat
 import com.shahaabapps.core.ui.components.AppLoader
 import com.shahaabapps.core.ui.components.CupertinoPrimaryButton
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.OkDangerButton
 import com.shahaabapps.core.ui.components.OkField
 import com.shahaabapps.core.ui.components.OkSheet
 import com.shahaabapps.core.ui.components.OkSoftButton
+import com.shahaabapps.core.ui.components.OkToasts
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
@@ -245,7 +247,11 @@ internal fun PictureSheet(
     OkSheet(str(R.string.p_x_s_picture, childName), onDismiss) {
         Text(str(R.string.px_it_shows_on_the_map_on_cards_in), style = OkType.body, color = AppTheme.colors.secondaryLabel)
         Spacer(Modifier.height(16.dp))
-        CupertinoPrimaryButton(str(if (hasPhoto) R.string.py_change_picture else R.string.py_choose_a_picture), onChoose)
+        OkButton(
+            str(if (hasPhoto) R.string.py_change_picture else R.string.py_choose_a_picture),
+            onClick = onChoose,
+            icon = OkIcons.Picture,
+        )
         if (hasPhoto) {
             Spacer(Modifier.height(10.dp))
             OkDangerButton(str(R.string.px_delete_picture), onDeletePhoto)
@@ -278,9 +284,10 @@ private val WIDGET_CHOICES = listOf(
     ),
 )
 
-/** Asks the phone's home screen to place [receiver]'s widget; the home screen shows its own "Add" question. */
+/** Asks the phone's home screen to place [receiver]'s widget; the home screen shows its own "Add" question, and a note says what to do. */
 private fun addWidget(context: Context, receiver: Class<*>) {
-    AppWidgetManager.getInstance(context).requestPinAppWidget(ComponentName(context, receiver), null, null)
+    val asked = AppWidgetManager.getInstance(context).requestPinAppWidget(ComponentName(context, receiver), null, null)
+    if (asked) OkToasts.show(str(R.string.qu_drop_it_on_your_home_screen))
 }
 
 /**
@@ -291,6 +298,7 @@ private fun addWidget(context: Context, receiver: Class<*>) {
 internal fun WidgetsPage(onBack: () -> Unit) {
     val context = LocalContext.current
     val canAdd = remember { AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported }
+    val look by widgetLook(context)
     HideMenu()
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         GuardianHeader(title = str(R.string.py_home_screen_widgets), onBack = onBack)
@@ -303,11 +311,23 @@ internal fun WidgetsPage(onBack: () -> Unit) {
                 .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
         ) {
             WIDGET_CHOICES.forEach { widget ->
-                FamilyGroup(divided = false) { FamilyFactRow(widget.icon, str(widget.name), str(widget.shows)) }
+                WidgetCard(widget, look)
                 if (canAdd) OkSoftButton(str(widget.add), { addWidget(context, widget.receiver) })
             }
             if (!canAdd) PageLine(str(R.string.py_to_add_one_hold_an_empty_spot))
         }
+    }
+}
+
+/** The widget as it would look now; what it is in words until that is known. */
+@Composable
+private fun WidgetCard(widget: WidgetChoice, look: WidgetLook?) {
+    val child = look?.located
+    when {
+        look != null && widget.receiver == RequestsWidgetReceiver::class.java -> AsksPreview(look.snapshot.requests)
+        look != null && widget.receiver == RecentAppsWidgetReceiver::class.java -> NewAppsPreview(look.snapshot.apps)
+        child != null && widget.receiver == ChildMapWidgetReceiver::class.java -> MapPreview(child, look.map)
+        else -> FamilyGroup(divided = false) { FamilyFactRow(widget.icon, str(widget.name), str(widget.shows)) }
     }
 }
 

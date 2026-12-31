@@ -57,7 +57,7 @@ import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.pow
 
-// Home's quick actions can be picked up: press one and it lifts off its tile; carry it to a child's
+// Home's quick actions can be picked up: hold one and it lifts off its tile; carry it to a child's
 // card (or their face on the map) and let go, and it is done for that child. A tap is still a tap.
 
 /** One of Home's quick actions: the sheet it opens, its name and how it is drawn. */
@@ -244,9 +244,9 @@ private enum class HeldEnd {
 }
 
 /**
- * A press lifts [action] off its tile at once. Held for a moment and then moved, it is carried; let go
- * over a child's card [onDrop] hears which action and which child. A finger that moves off straight away
- * is scrolling the page, and carries nothing. It goes after the tile's own click, so a tap stays a tap.
+ * Holding [action] still, for as long as this phone counts a long press, lifts it off its tile; moved then,
+ * it is carried, and let go over a child's card [onDrop] hears which action and which child. A tap or a
+ * finger that moves off sooner lifts nothing: the one is the tile's own click, the other scrolls the page.
  */
 @Composable
 internal fun Modifier.heldAction(action: QuickAction, drag: ActionDrag, icon: Dp, onDrop: (QuickAction, String) -> Unit): Modifier {
@@ -270,6 +270,8 @@ internal fun Modifier.heldAction(action: QuickAction, drag: ActionDrag, icon: Dp
             val above = Offset(0f, HELD_ABOVE_FINGER.toPx())
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
+                if (!heldStill(down)) return@awaitEachGesture
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 val let = current
                 drag.lift(let, origin.value + down.position - above, home.value)
                 var end: HeldEnd? = null
@@ -289,7 +291,16 @@ internal fun Modifier.heldAction(action: QuickAction, drag: ActionDrag, icon: Dp
         }
 }
 
-/** Follows the finger that pressed a quick action until it is lifted, or until the page takes it for a scroll. */
+/** Waits out a long press. False when the finger came up, moved off or was taken by the page before it was over. */
+private suspend fun AwaitPointerEventScope.heldStill(down: PointerInputChange): Boolean =
+    withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+        do {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+            val near = change != null && (change.position - down.position).getDistance() <= viewConfiguration.touchSlop
+        } while (near && change?.pressed == true && !change.isConsumed)
+    } == null
+
+/** Follows the finger that lifted a quick action until it is let go, or until something else takes the finger. */
 private suspend fun AwaitPointerEventScope.followHeld(
     down: PointerInputChange,
     drag: ActionDrag,
@@ -302,13 +313,10 @@ private suspend fun AwaitPointerEventScope.followHeld(
     while (true) {
         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return HeldEnd.LOST
         val far = (change.position - down.position).getDistance() > viewConfiguration.touchSlop
-        val waited = change.uptimeMillis - down.uptimeMillis >= HOLD_MS
-        // Something else has the finger, or it moved off before it had been held: the page is being scrolled.
-        val scrolling = change.isConsumed || (far && !waited)
         when {
             !change.pressed -> return lifted(change, carried)
-            !carried && scrolling -> return HeldEnd.LOST
-            carried || waited -> {
+            !carried && change.isConsumed -> return HeldEnd.LOST
+            else -> {
                 carried = carried || far
                 val was = drag.over
                 drag.carry(change.position - last, reach, from)
@@ -500,9 +508,6 @@ private fun BurstBits(drag: ActionDrag, origin: Offset, still: Boolean) {
 private val HELD_ABOVE_FINGER = 26.dp
 private val DROP_REACH = 40.dp
 private val CARRY_FROM = 16.dp
-
-/** How long a tile is held before it can be carried: a finger that moves off sooner is scrolling the page. */
-private const val HOLD_MS = 140L
 
 /** What a drop of Give time gives. */
 internal const val DROP_MINUTES = 15

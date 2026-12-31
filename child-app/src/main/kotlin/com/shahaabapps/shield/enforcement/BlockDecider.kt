@@ -211,10 +211,11 @@ internal class BlockDecider(
         return when {
             // "Close apps" from a parent: on until the time they chose, whatever the day's schedule says.
             focus.closedAt(TrustedClock.now()) -> closedNowReason(focus.closedUntilMillis)
-            focus.bedtime.activeAt(minute, iso) -> "Bedtime — time to wind down 😴"
-            focus.school.activeAt(minute, iso) -> "School time — stay focused 📚"
+            // Bedtime and school also carry when apps open again, for the page's words.
+            focus.bedtime.activeAt(minute, iso) -> untilOpen("Bedtime — time to wind down 😴", focus, minute, iso)
+            focus.school.activeAt(minute, iso) -> untilOpen("School time — stay focused 📚", focus, minute, iso)
             // Added on this phone; shown (and alerted) like bedtime.
-            focus.schoolTimes.any { it.activeAt(minute, iso) } -> "School time — stay focused 📚"
+            focus.schoolTimes.any { it.activeAt(minute, iso) } -> untilOpen("School time — stay focused 📚", focus, minute, iso)
             // The same quiet times as before; the reason also carries when this one ends, for the page's words.
             else -> focus.quietTimes.firstOrNull { it.activeAt(minute, iso) }?.let { quietReason(it.endMinute) }
         }

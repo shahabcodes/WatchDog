@@ -1,6 +1,7 @@
 package com.shahaabapps.shield.enforcement
 
 import com.shahaabapps.core.model.AppRule
+import com.shahaabapps.core.model.FocusSettings
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
@@ -16,9 +17,24 @@ import com.shahaabapps.shield.feature.kid.longDur
 
 private const val MS_PER_MINUTE = 60_000L
 private const val MINUTES_PER_HOUR = 60
+private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+private const val DAYS_PER_WEEK = 7
 
 /** [QUIET_REASON] with the minute of the day the quiet time ends, for the page's words. */
 internal fun quietReason(endMinute: Int): String = withFacts(QUIET_REASON, endMinute)
+
+/**
+ * A bedtime or school [reason] with the minute of the day apps open again. That is the first minute with no
+ * window at all: where school follows straight on bedtime, it is the end of school. Without one in the next
+ * day the reason stays as it is. Words only.
+ */
+internal fun untilOpen(reason: String, focus: FocusSettings, minute: Int, isoDayOfWeek: Int): String {
+    val opens = (minute + 1..minute + MINUTES_PER_DAY).firstOrNull { at ->
+        val day = if (at < MINUTES_PER_DAY) isoDayOfWeek else isoDayOfWeek % DAYS_PER_WEEK + 1
+        !focus.anyActiveAt(at % MINUTES_PER_DAY, day)
+    } ?: return reason
+    return withFacts(reason, opens % MINUTES_PER_DAY)
+}
 
 /**
  * Numbers for the closed page's words ride at the end of a reason: " [960-1200]". Only the
@@ -75,6 +91,18 @@ internal fun timeUsedMessage(reason: String): String {
 internal fun quietMessage(reason: String): String {
     val end = factsIn(reason).singleOrNull() ?: return str(R.string.kc3_block_quiet)
     return str(R.string.kc3_block_quiet_ends_at_x, shortClock(end))
+}
+
+/** "Apps open again at 7 AM. Calls still work.", or without the time where the reason carries none. */
+internal fun bedtimeMessage(reason: String): String {
+    val opens = factsIn(reason).singleOrNull() ?: return str(R.string.kv_block_bedtime)
+    return str(R.string.ks_block_bedtime_until_x, shortClock(opens))
+}
+
+/** "Apps open again at 2:45 PM.", or without the time where the reason carries none. */
+internal fun schoolMessage(reason: String): String {
+    val opens = factsIn(reason).singleOrNull() ?: return str(R.string.kv_block_school)
+    return str(R.string.ks_block_school_until_x, shortClock(opens))
 }
 
 /** "4 PM", "6:40 PM": the clock without the minutes of a whole hour. */

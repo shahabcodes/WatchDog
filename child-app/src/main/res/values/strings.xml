@@ -513,7 +513,7 @@
     <string name="kv_can_another_parent_look_after_this_phone_too">Can another parent look after this phone too?</string>
     <string name="kv_block_closed">A grown-up chose this. You can ask about it.</string>
     <string name="kv_block_time_used">You used your time for today. It starts again tomorrow.</string>
-    <string name="kv_block_new_app">A grown-up looks first. It opens when they say yes.</string>
+    <string name="kv_block_new_app">A grown-up looks first. It opens by itself when they say yes.</string>
     <string name="kv_block_closed_until">They open again at %1$s.</string>
     <string name="kv_block_bedtime">Apps open again when bedtime is over. Calls still work.</string>
     <string name="kv_block_school">Apps open again when school time is over.</string>
@@ -619,4 +619,6 @@
     <string name="ks_cancel_the_ask">Cancel the ask</string>
     <string name="ks_not_your_calls">Not your calls</string>
     <string name="ks_sharing_your_keys_again">Sharing your keys again</string>
+    <string name="ks_block_bedtime_until_x">Apps open again at %1$s. Calls still work.</string>
+    <string name="ks_block_school_until_x">Apps open again at %1$s.</string>
 </resources>

@@ -1,6 +1,8 @@
 package com.shahaabapps.shield.enforcement
 
 import com.shahaabapps.core.model.AppRule
+import com.shahaabapps.core.model.FocusSettings
+import com.shahaabapps.core.model.FocusWindow
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.model.TimeWindow
 import org.junit.Assert.assertEquals
@@ -163,5 +165,24 @@ class BlockVariantTest {
 
         /** 6:40 PM, as minutes of the day. */
         const val QUIET_ENDS = 18 * HOUR + 40
+    }
+
+    @Test
+    fun `bedtime and school say when apps really open again`() {
+        val night = FocusWindow(enabled = true, startMinute = 21 * 60, endMinute = 7 * 60)
+        val school = FocusWindow(enabled = true, startMinute = 7 * 60, endMinute = 14 * 60 + 45, days = setOf(1, 2, 3, 4, 5))
+        val bedtime = "Bedtime — time to wind down 😴"
+        val friday = 5
+        // Friday night: Saturday has no school, so bedtime's own end is the truth.
+        val alone = untilOpen(bedtime, FocusSettings(bedtime = night, school = school), 22 * 60, friday)
+        assertEquals("Apps open again at 7 AM. Calls still work.", blockMessage(BlockVariant.BEDTIME, "Game", alone))
+        // Thursday night: school starts the minute bedtime ends.
+        val joined = untilOpen(bedtime, FocusSettings(bedtime = night, school = school), 22 * 60, friday - 1)
+        assertEquals("Apps open again at 2:45 PM. Calls still work.", blockMessage(BlockVariant.BEDTIME, "Game", joined))
+        // Closed all day, every day: no time is named. The page is the same one either way.
+        val always = FocusSettings(bedtime = FocusWindow(enabled = true, startMinute = 0, endMinute = 24 * 60))
+        assertEquals(bedtime, untilOpen(bedtime, always, 0, friday))
+        assertEquals(BlockVariant.BEDTIME, variantFor(alone))
+        assertEquals(BlockVariant.SCHOOL, variantFor(untilOpen("School time — stay focused 📚", FocusSettings(school = school), 600, 1)))
     }
 }

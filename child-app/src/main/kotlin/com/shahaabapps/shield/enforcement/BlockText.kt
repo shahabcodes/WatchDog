@@ -87,8 +87,8 @@ internal fun blockMessage(variant: BlockVariant, label: String, reason: String):
     reason.startsWith(OUTSIDE_HOURS_REASON) -> openHoursMessage(label, reason)
     variant == BlockVariant.TIMESUP -> timeUsedMessage(reason)
     variant == BlockVariant.QUIET -> quietMessage(reason)
-    variant == BlockVariant.BEDTIME -> str(R.string.kv_block_bedtime)
-    variant == BlockVariant.SCHOOL -> str(R.string.kv_block_school)
+    variant == BlockVariant.BEDTIME -> bedtimeMessage(reason)
+    variant == BlockVariant.SCHOOL -> schoolMessage(reason)
     variant == BlockVariant.CLOSED_NOW ->
         str(R.string.kv_block_closed_until, reason.removePrefix(CLOSED_NOW_REASON))
     else -> str(R.string.kv_block_closed)

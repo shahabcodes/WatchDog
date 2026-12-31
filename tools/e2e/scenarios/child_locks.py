@@ -17,8 +17,12 @@ from harness.waits import wait_until
 
 
 def _confirm_add(ctx: Context, before: set[str], kind: str) -> str:
-    """Taps "Add it" in the confirm dialog and returns the new childLocks doc id."""
-    ctx.child.tap(Sel(text="Add it"))
+    """Taps "Add it" in the confirm sheet and returns the new childLocks doc id.
+
+    The rule's own page has an "Add it" too, so this waits for the sheet's words and takes the last one.
+    """
+    ctx.child.wait_for(Sel(text_contains="undo this on this phone"))
+    ctx.child.tap(ctx.child.find_all(Sel(text="Add it"))[-1])
 
     def created() -> str | None:
         for doc_id, d in new_docs(ctx, ctx.paths.child_locks, before):
@@ -65,7 +69,8 @@ def child_block(ctx: Context) -> None:
     dev.tap(Sel(text="Close an app"))
     dev.tap(Sel(text="Search apps"))
     dev.type_text(label)
-    dev.tap(Sel(text=pkg), timeout=20)  # each picker row shows the package under the label
+    dev.tap(Sel(text=pkg), timeout=20)  # a searched row shows the package under the label
+    dev.tap(Sel(text="Add it"))  # the rule's page; the confirm sheet follows
     dialog = dev.wait_for(Sel(text_regex=r"^Block .+\?$"))
     real_label = dialog.text[len("Block "):-1]
     doc_id = _confirm_add(ctx, before, "APP_BLOCK")
@@ -82,10 +87,11 @@ def child_no_floating(ctx: Context) -> None:
     pkg, label = target_app(ctx)
     before = delete_new_docs(ctx, ctx.paths.child_locks)
     dev = open_add_restriction(ctx)
-    dev.tap(dev.scroll_to(Sel(text="Turn off an app's floating player")))
+    dev.tap(dev.scroll_to(Sel(text="No floating video")))
     dev.tap(Sel(text="Search apps"))
     dev.type_text(label)
     dev.tap(Sel(text=pkg), timeout=20)
+    dev.tap(Sel(text="Add it"))
     dialog = dev.wait_for(Sel(text_regex=r"^Turn off .+'s floating player\?$"))
     title = dialog.text[:-1]
     doc_id = _confirm_add(ctx, before, "APP_NO_FLOATING")
@@ -107,8 +113,8 @@ def child_check_pictures(ctx: Context) -> None:
     dev.type_text(label)
     dev.tap(Sel(text=pkg), timeout=20)
     dev.tap(Sel(text="Suggestive too"))
-    dev.tap(Sel(text="5 min"))
-    dev.tap(Sel(text="Continue"))
+    dev.tap(Sel(desc="5 min"))  # the chip reads "5"
+    dev.tap(Sel(text="Add it"))
     dialog = dev.wait_for(Sel(text_regex=r"^Check pictures in .+\?$"))
     title = dialog.text[:-1]
     doc_id = _confirm_add(ctx, before, "APP_CHECK_PICTURES")
@@ -125,8 +131,8 @@ def _pick_check_pictures(ctx: Context, pkg: str, label: str, level: str, minutes
     dev.type_text(label)
     dev.tap(Sel(text=pkg), timeout=20)
     dev.tap(Sel(text=level))
-    dev.tap(Sel(text=minutes))
-    dev.tap(Sel(text="Continue"))
+    dev.tap(Sel(desc=minutes))
+    dev.tap(Sel(text="Add it"))
 
 
 @test("child_adds_check_pictures_twice_one_row")
@@ -169,9 +175,9 @@ def child_focus(ctx: Context) -> None:
     """Child adds a School focus time -> QUIET_TIME doc -> listed for the parent -> removed."""
     before = delete_new_docs(ctx, ctx.paths.child_locks)
     dev = open_add_restriction(ctx)
-    dev.tap(dev.scroll_to(Sel(text="Quiet time")))  # under "Rest times", below the app rows
+    dev.tap(dev.scroll_to(Sel(text="Quiet time")))  # below the app rows
     dev.tap(Sel(text="School"))
-    dev.tap(dev.scroll_to(Sel(text="Continue")))
+    dev.tap(Sel(text_regex=r"^Rest from "))  # the button spells out the time
     dev.wait_for(Sel(text="School?"))
     doc_id = _confirm_add(ctx, before, "QUIET_TIME")
     _parent_removes(ctx, Sel(text="School"), doc_id)
@@ -184,11 +190,12 @@ def child_set_hours(ctx: Context) -> None:
     pkg, label = target_app(ctx)
     before = delete_new_docs(ctx, ctx.paths.child_locks)
     dev = open_add_restriction(ctx)
-    dev.tap(dev.scroll_to(Sel(text="Close an app at set hours")))
+    dev.tap(dev.scroll_to(Sel(text="Set hours for an app")))
     dev.tap(Sel(text="Search apps"))
     dev.type_text(label)
     dev.tap(Sel(text=pkg), timeout=20)
-    dev.tap(dev.scroll_to(Sel(text="Continue")))
+    dev.tap(Sel(text="Close on"))
+    dev.tap(Sel(text="Add it"))
     dev.wait_for(Sel(text_regex=r"^Block .+ at set hours\?$"))
     doc_id = _confirm_add(ctx, before, "APP_HOURS")
     _parent_removes(ctx, Sel(text_regex=r"^Block .+ at set hours$"), doc_id)

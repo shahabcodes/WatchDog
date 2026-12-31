@@ -56,9 +56,9 @@ class RulesTextTest {
         )
         val names = mapOf("com.a" to "zoom", "com.b" to "Alarm")
         assertEquals(
-            "9:00 PM – 7:00 AM · Weekdays\nApps pause, except Alarm, zoom",
+            "9 PM to 7 AM, weekdays\nStill open: Alarm, zoom",
             focusSubtitle(w) { names.getValue(it) },
         )
-        assertEquals("9:00 PM – 7:00 AM · Weekdays\nApps pause", focusSubtitle(w.copy(allowedPackages = emptySet())) { it })
+        assertEquals("9 PM to 7 AM, weekdays", focusSubtitle(w.copy(allowedPackages = emptySet())) { it })
     }
 }

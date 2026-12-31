@@ -1,15 +1,12 @@
 package com.shahaabapps.shield.feature.rules
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,196 +23,79 @@ import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.ui.components.AppDialog
 import com.shahaabapps.core.ui.components.ConfirmDialog
-import com.shahaabapps.core.ui.components.CupertinoCard
-import com.shahaabapps.core.ui.components.CupertinoListRow
 import com.shahaabapps.core.ui.components.GuardianHeader
-import com.shahaabapps.core.ui.components.InlineSpinner
 import com.shahaabapps.core.ui.components.LoadingView
-import com.shahaabapps.core.ui.components.SectionHeader
+import com.shahaabapps.core.ui.components.OkToasts
+import com.shahaabapps.core.ui.components.rememberReducedMotion
 import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.R
-
-/**
- * "Added on this phone", for the top of the Rules screen: what was added here,
- * that only a parent can remove it, and the way to add more.
- */
-@Composable
-fun AddedOnPhoneSection(state: PhoneLocksState, onAdd: () -> Unit) {
-    SectionHeader(text = str(R.string.kx_added_on_this_phone), modifier = Modifier.padding(start = Spacing.md))
-    CupertinoCard {
-        ChildLocks.rows(state.locks).forEach { row ->
-            val lock = row.lock
-            val (title, detail) = LockWords.describe(lock)
-            CupertinoListRow(
-                title = title,
-                subtitle = detail,
-                leadingIcon = iconFor(lock.kind),
-                trailing = {
-                    Icon(
-                        Icons.Filled.Lock,
-                        contentDescription = str(R.string.kx_only_your_parent_can_remove_it),
-                        tint = AppTheme.colors.secondaryLabel,
-                    )
-                },
-            )
-        }
-        // Null = not known yet (see PhoneLocksState.supervised): a spinner, never "Link a parent first".
-        val linked = state.supervised
-        CupertinoListRow(
-            title = str(R.string.kx_add_a_restriction),
-            subtitle = addRestrictionHint(linked),
-            leadingIcon = Icons.Filled.Add,
-            showDivider = false,
-            onClick = if (linked == true) onAdd else null,
-            trailing = if (linked == null) {
-                { InlineSpinner() }
-            } else {
-                null
-            },
-        )
-    }
-    Text(
-        str(R.string.kx_you_can_add_limits_yourself),
-        style = MaterialTheme.typography.bodySmall,
-        color = AppTheme.colors.secondaryLabel,
-        modifier = Modifier.padding(horizontal = Spacing.md),
-    )
-}
+import com.shahaabapps.shield.ui.popPage
+import com.shahaabapps.shield.ui.pushPage
+import com.shahaabapps.shield.ui.stillPages
 
 private enum class Step { KIND, APP, DETAILS }
 
+/** Where "Make my own rule" is: the list, "Which app?" for a kind of rule, or that rule's page. */
+private data class OwnRulePlace(val step: Step, val kind: ChildLockKind? = null, val app: InstalledApp? = null)
+
 /**
- * Adds a restriction to this phone: pick what, then the app and the details,
+ * Adds a rule of the child's own to this phone: pick what, then the app and the details,
  * then confirm (it can't be taken back here).
  */
 @Composable
 fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val saving by viewModel.saving.collectAsStateWithLifecycle()
-    var kind by remember { mutableStateOf<ChildLockKind?>(null) }
-    var step by remember { mutableStateOf(Step.KIND) }
-    var app by remember { mutableStateOf<InstalledApp?>(null) }
+    var place by remember { mutableStateOf(OwnRulePlace(Step.KIND)) }
     var pending by remember { mutableStateOf<ChildLock?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    val back: () -> Unit = {
-        when (step) {
-            Step.KIND -> onBack()
-            Step.APP -> step = Step.KIND
-            Step.DETAILS -> step = if (kind.needsApp()) Step.APP else Step.KIND
-        }
-    }
+    // From any page of a rule, back is the list; "Choose another" goes back to the apps.
+    val back: () -> Unit = { if (place.step == Step.KIND) { onBack() } else { place = OwnRulePlace(Step.KIND) } }
     BackHandler(onBack = back)
 
-    fun choose(k: ChildLockKind) {
-        kind = k
-        app = null
-        if (k == ChildLockKind.INSTALL_ALL) {
-            pending = ChildLock(kind = k)
-            return
-        }
-        step = if (k.needsApp()) Step.APP else Step.DETAILS
-    }
-
-    fun pickApp(a: InstalledApp) {
-        app = a
-        val k = kind ?: return
-        val lock = ChildLock(kind = k, packageName = a.packageName, appLabel = a.label.ifBlank { a.packageName })
-        if (k in NO_DETAILS) pending = lock else step = Step.DETAILS
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.groupedBackground)
-            .navigationBarsPadding(),
-    ) {
-        GuardianHeader(title = str(R.string.kx_add_a_restriction), onBack = back)
-        when (step) {
-            // Which choices are left depends on the protection in force: wait for it.
-            Step.KIND -> Loaded(state.protection, placeholder = { LoadingView(label = str(R.string.k_loading)) }) {
-                KindList(it, state.locks, ::choose)
+    val still = rememberReducedMotion()
+    AnimatedContent(
+        targetState = place,
+        transitionSpec = {
+            when {
+                // The app and its rule are one page: it only changes what it holds.
+                still || (initialState.step != Step.KIND && targetState.step != Step.KIND) -> stillPages()
+                targetState.step == Step.KIND -> popPage(OWN_PAGE_UNDER)
+                else -> pushPage(OWN_PAGE_OVER)
             }
-            Step.APP -> Loaded(state.apps, placeholder = { LoadingView(label = str(R.string.k_loading_your_apps)) }) {
-                AppPicker(it, ::pickApp)
-            }
-            Step.DETAILS -> when (val k = kind) {
-                ChildLockKind.APP_LIMIT -> LimitDetails(app) { minutes ->
-                    pending = ChildLock(
-                        kind = k,
-                        packageName = app?.packageName.orEmpty(),
-                        appLabel = app?.label.orEmpty(),
-                        dailyLimitMinutes = minutes,
-                    )
-                }
-                ChildLockKind.APP_HOURS, ChildLockKind.APP_ALLOWED_HOURS, ChildLockKind.QUIET_TIME -> HoursDetails(k, app) { window, name ->
-                    pending = ChildLock(
-                        kind = k,
-                        packageName = app?.packageName.orEmpty(),
-                        appLabel = app?.label.orEmpty(),
-                        window = window,
-                        focusName = name,
-                    )
-                }
-                ChildLockKind.APP_SUPERVISE -> SuperviseDetails(app) { seconds ->
-                    pending = ChildLock(
-                        kind = k,
-                        packageName = app?.packageName.orEmpty(),
-                        appLabel = app?.label.orEmpty(),
-                        watchEverySeconds = seconds,
-                    )
-                }
-                ChildLockKind.APP_CHECK_PICTURES -> PictureDetails(app) { level, minutes ->
-                    pending = ChildLock(
-                        kind = k,
-                        packageName = app?.packageName.orEmpty(),
-                        appLabel = app?.label.orEmpty(),
-                        pictureLevel = level,
-                        holdMinutes = minutes,
-                    )
-                }
-                ChildLockKind.PROTECTION -> Loaded(state.protection, placeholder = { LoadingView(label = str(R.string.k_loading)) }) {
-                    ProtectionDetails(it, state.locks) { p -> pending = ChildLock(kind = k, protection = p) }
-                }
-                else -> Unit
-            }
-        }
-    }
-
-    pending?.takeIf { ChildLocks.covered(it, state.locks) }?.let { lock ->
-        val (title, _) = LockWords.describe(lock)
-        val close = { pending = null }
-        AppDialog(
-            onDismiss = close,
-            title = str(R.string.kx_already_on),
-            confirmText = str(R.string.kx_ok),
-            onConfirm = close,
-            dismissText = null,
+        },
+        label = "ownRulePlace",
+    ) { shown ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AppTheme.colors.groupedBackground)
+                .navigationBarsPadding(),
         ) {
-            Text(
-                str(R.string.kx_x_is_already_on_this_phone, title),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            GuardianHeader(title = ownRuleTitle(shown.kind), onBack = back)
+            OwnRulePlaceBody(shown, state, onPlace = { place = it }, onDraft = { pending = it })
         }
     }
-    pending?.takeIf { !ChildLocks.covered(it, state.locks) }?.let { lock ->
-        val (title, detail) = LockWords.describe(lock)
-        ConfirmDialog(
-            title = str(R.string.kx_x_question, title),
-            message = str(R.string.kx_x_period, detail) + "\n\n" + str(R.string.kx_you_cant_undo_this),
-            confirmText = if (saving) str(R.string.kx_adding) else str(R.string.kx_add_it),
-            destructive = false,
-            onDismiss = { if (!saving) pending = null },
-            onConfirm = {
+
+    pending?.let { lock ->
+        if (ChildLocks.covered(lock, state.locks)) {
+            AlreadyOn(lock, onClose = { pending = null })
+        } else {
+            ConfirmOwnRule(lock, saving, onDismiss = { if (!saving) pending = null }) {
                 viewModel.add(lock) { problem ->
                     pending = null
-                    if (problem == null) onBack() else error = problem
+                    if (problem == null) {
+                        OkToasts.show(addedNote(lock))
+                        onBack()
+                    } else {
+                        error = problem
+                    }
                 }
-            },
-        )
+            }
+        }
     }
     error?.let { msg ->
         AppDialog(
@@ -230,7 +110,84 @@ fun AddRestrictionScreen(onBack: () -> Unit, viewModel: PhoneLocksViewModel = hi
     }
 }
 
-/** App restrictions with nothing more to choose once the app is picked. */
-private val NO_DETAILS = setOf(
-    ChildLockKind.APP_BLOCK, ChildLockKind.INSTALL_BLOCK, ChildLockKind.APP_NO_FLOATING, ChildLockKind.APP_NO_HIDDEN,
-)
+/** What the short note says once [lock] is saved. */
+private fun addedNote(lock: ChildLock): String =
+    str(if (lock.kind == ChildLockKind.QUIET_TIME) R.string.kt_added_to_your_rest_times else R.string.kt_added_only_your_parent)
+
+@Composable
+private fun ColumnScope.OwnRulePlaceBody(
+    place: OwnRulePlace,
+    state: PhoneLocksState,
+    onPlace: (OwnRulePlace) -> Unit,
+    onDraft: (ChildLock) -> Unit,
+) {
+    val kind = place.kind
+    when (place.step) {
+        // Which choices are left depends on the protection in force: wait for it.
+        Step.KIND -> Loaded(state.protection, placeholder = { LoadingView(label = str(R.string.k_loading)) }) { protection ->
+            OwnRuleList(ownRuleChoices(protection, state.locks)) { choice ->
+                when {
+                    choice.protection != null -> onDraft(protectionDraft(choice.protection))
+                    choice.kind == ChildLockKind.INSTALL_ALL -> onDraft(ChildLock(kind = choice.kind))
+                    else -> onPlace(OwnRulePlace(if (choice.kind.needsApp()) Step.APP else Step.DETAILS, choice.kind))
+                }
+            }
+        }
+        Step.APP -> Loaded(state.apps, placeholder = { LoadingView(label = str(R.string.k_loading_your_apps)) }) {
+            AppPicker(it) { app -> onPlace(OwnRulePlace(Step.DETAILS, kind, app)) }
+        }
+        Step.DETAILS -> when {
+            kind == ChildLockKind.QUIET_TIME -> QuietPage { window, name -> onDraft(quietDraft(window, name)) }
+            kind == ChildLockKind.PROTECTION ->
+                Loaded(state.protection, placeholder = { LoadingView(label = str(R.string.k_loading)) }) {
+                    ProtectionPage(otherProtections(it, state.locks)) { p -> onDraft(protectionDraft(p)) }
+                }
+            kind != null && place.app != null ->
+                AppRulePage(kind, place.app, onOther = { onPlace(OwnRulePlace(Step.APP, kind)) }, onDraft = onDraft)
+        }
+    }
+}
+
+/** The page of a rule for one app. */
+@Composable
+private fun ColumnScope.AppRulePage(kind: ChildLockKind, app: InstalledApp, onOther: () -> Unit, onDraft: (ChildLock) -> Unit) {
+    when (kind) {
+        ChildLockKind.APP_LIMIT -> LimitPage(app, onOther) { onDraft(limitDraft(app, it)) }
+        ChildLockKind.APP_HOURS, ChildLockKind.APP_ALLOWED_HOURS ->
+            HoursPage(app, onOther) { chosen, window -> onDraft(hoursDraft(chosen, app, window)) }
+        ChildLockKind.APP_SUPERVISE -> ScreenshotsPage(app, onOther) { onDraft(screenshotsDraft(app, it)) }
+        ChildLockKind.APP_CHECK_PICTURES -> PicturesPage(app, onOther) { level, minutes -> onDraft(picturesDraft(app, level, minutes)) }
+        else -> PlainPage(app, plainRuleText(kind), onOther) { onDraft(plainDraft(kind, app)) }
+    }
+}
+
+/** The phone has this rule already, or a stricter one: nothing is added. */
+@Composable
+private fun AlreadyOn(lock: ChildLock, onClose: () -> Unit) {
+    AppDialog(
+        onDismiss = onClose,
+        title = str(R.string.kx_already_on),
+        confirmText = str(R.string.kx_ok),
+        onConfirm = onClose,
+        dismissText = null,
+    ) {
+        Text(
+            str(R.string.kx_x_is_already_on_this_phone, LockWords.describe(lock).first),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+/** Asked every time, for every rule: once added, only a parent can take it away. */
+@Composable
+private fun ConfirmOwnRule(lock: ChildLock, saving: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val (title, detail) = LockWords.describe(lock)
+    ConfirmDialog(
+        title = str(R.string.kx_x_question, title),
+        message = str(R.string.kx_x_period, detail) + "\n\n" + str(R.string.kx_you_cant_undo_this),
+        confirmText = if (saving) str(R.string.kx_adding) else str(R.string.kx_add_it),
+        destructive = false,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
+    )
+}

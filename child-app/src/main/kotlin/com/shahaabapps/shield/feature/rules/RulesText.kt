@@ -9,6 +9,7 @@ import com.shahaabapps.shield.DAYS_PER_WEEK
 import com.shahaabapps.shield.HOURS_PER_DAY
 import com.shahaabapps.shield.MINUTES_PER_HOUR
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.feature.kid.scheduleLine
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -20,14 +21,11 @@ internal fun newAppsChoice(p: ProtectionSettings): Int = when {
     else -> 1
 }
 
-/** A focus time's subtitle: "Off", or its hours, days and the apps that stay open. */
-internal fun focusSubtitle(w: FocusWindow, label: (String) -> String): String = if (!w.enabled) {
-    str(R.string.kx_off)
-} else {
-    val hours = str(R.string.kx_focus_hours_days, clock(w.startMinute), clock(w.endMinute), daysLabel(w.days))
+/** A rest time's line: "Off", or its hours and days, and under them the apps that stay open. */
+internal fun focusSubtitle(w: FocusWindow, label: (String) -> String): String {
+    val times = scheduleLine(w)
     val open = w.allowedPackages.map(label).sortedBy { it.lowercase() }
-    val pause = if (open.isEmpty()) str(R.string.kx_apps_pause) else str(R.string.kx_apps_pause_except_x, listText(open))
-    "$hours\n$pause"
+    return if (!w.enabled || open.isEmpty()) times else times + "\n" + str(R.string.kt_still_open_x, listText(open))
 }
 
 /** A list in one line, with the comma of the app's language between its items. */

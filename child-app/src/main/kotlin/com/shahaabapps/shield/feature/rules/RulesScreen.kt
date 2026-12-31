@@ -1,164 +1,123 @@
 package com.shahaabapps.shield.feature.rules
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shahaabapps.core.ui.components.CupertinoCard
+import com.shahaabapps.core.model.AppRule
+import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.ui.components.GuardianHeader
+import com.shahaabapps.core.ui.components.rememberReducedMotion
+import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
-import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.shield.R
+import com.shahaabapps.shield.feature.kid.KidHues
+import com.shahaabapps.shield.feature.kid.KidNote
 import com.shahaabapps.shield.feature.kid.MyAppsState
 import com.shahaabapps.shield.feature.kid.MyAppsViewModel
+import com.shahaabapps.shield.ui.popPage
+import com.shahaabapps.shield.ui.pushPage
+import com.shahaabapps.shield.ui.stillPages
 
-/**
- * Every rule the parent set in Watch Dog, laid out like Watch Dog's own controls,
- * but read-only: switches are locked and choices only show a tick.
- */
+/** A page opened over another is drawn above it while the two change places. */
+internal const val OWN_PAGE_OVER = 1f
+internal const val OWN_PAGE_UNDER = 0f
+
+/** Every rule on this phone, to read: nothing on it can be changed, and a rule can only be added. */
 @Composable
 fun RulesScreen(
     onBack: () -> Unit,
     viewModel: RulesViewModel = hiltViewModel(),
     appsViewModel: MyAppsViewModel = hiltViewModel(),
     locksViewModel: PhoneLocksViewModel = hiltViewModel(),
+    ruledAppsViewModel: RuledAppsViewModel = hiltViewModel(),
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
-    if (adding) {
-        AddRestrictionScreen(onBack = { adding = false }, viewModel = locksViewModel)
-        return
+    // Kept here, so the page is where it was when the child comes back to it.
+    val scroll = rememberScrollState()
+    val still = rememberReducedMotion()
+    AnimatedContent(
+        targetState = adding,
+        transitionSpec = {
+            when {
+                still -> stillPages()
+                targetState -> pushPage(OWN_PAGE_OVER)
+                else -> popPage(OWN_PAGE_UNDER)
+            }
+        },
+        label = "ownRule",
+    ) { open ->
+        if (open) {
+            AddRestrictionScreen(onBack = { adding = false }, viewModel = locksViewModel)
+        } else {
+            BackHandler(onBack = onBack)
+            val s by viewModel.state.collectAsStateWithLifecycle()
+            val apps by appsViewModel.state.collectAsStateWithLifecycle()
+            val locks by locksViewModel.state.collectAsStateWithLifecycle()
+            val rules by ruledAppsViewModel.rules.collectAsStateWithLifecycle()
+            RulesContent(s, apps, rules, onBack, locks = locks, scroll = scroll, onAdd = { adding = true })
+        }
     }
-    BackHandler(onBack = onBack)
-    val s by viewModel.state.collectAsStateWithLifecycle()
-    val apps by appsViewModel.state.collectAsStateWithLifecycle()
-    val locks by locksViewModel.state.collectAsStateWithLifecycle()
-    RulesContent(s, apps, onBack, locks = locks, onAdd = { adding = true })
 }
 
 /** The Rules screen for a given state (no view models), so it can be previewed. */
 @Composable
-fun RulesContent(
+internal fun RulesContent(
     s: RulesState,
     apps: MyAppsState,
+    rules: Map<String, AppRule>?,
     onBack: () -> Unit,
     locks: PhoneLocksState = PhoneLocksState(),
+    scroll: ScrollState = rememberScrollState(),
     onAdd: () -> Unit = {},
 ) {
-    fun label(pkg: String) = s.appLabels[pkg] ?: pkg
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.groupedBackground)
-            .verticalScroll(rememberScrollState())
-            .navigationBarsPadding(),
-    ) {
+    val label: (String) -> String = { s.appLabels[it] ?: it }
+    // The rules in force, with the child's own on top. This is null until both have loaded, and
+    // the install rule waits for it too: without the child's own it could read as laxer than it is.
+    val protection = locks.protection
+    val guard = if (protection == null) null else s.installGuard?.let { ChildLocks.applyToGuard(it, locks.locks) }
+    Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
+        // The header stays put: only the cards under it scroll.
         GuardianHeader(title = str(R.string.kx_rules), onBack = onBack)
         Column(
-            modifier = Modifier.padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(scroll)
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.xs),
-            ) {
-                Icon(Icons.Filled.Lock, contentDescription = null, tint = AppTheme.colors.secondaryLabel, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(Spacing.sm))
-                Text(
-                    str(R.string.kx_these_are_the_rules),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AppTheme.colors.secondaryLabel,
-                )
-            }
+            AppsRules(apps, rules, locks.locks)
+            ThisPhoneCard(protection, guard, label)
+            RestTimesCard(s.focus, s.timeZone, locks.locks, label)
+            PlacesAndAlertsCard(s)
+            AddedOnPhoneCard(locks, onAdd)
+            KidNote(OkIcons.Lock, KidHues.Blue, str(R.string.kx_these_are_the_rules))
             if (s.phones > 1) {
-                Note(
+                KidNote(
+                    OkIcons.Phones,
+                    KidHues.Blue,
                     if (s.phones == 2) str(R.string.kx_shared_with_your_other_phone)
                     else str(R.string.kx_shared_with_your_other_x_phones, s.phones - 1),
                 )
             }
-
-            // ---- Added here (the child can add, never remove) --------------------
-            AddedOnPhoneSection(locks, onAdd)
-
-            // ---- Focus times ------------------------------------------------------
-            Section(str(R.string.kx_focus_times))
-            Loaded(s.focus) { focus ->
-                CupertinoCard {
-                    FocusRow(str(R.string.k_bedtime), Icons.Filled.Bedtime, focus.bedtime, ::label, divider = true)
-                    FocusRow(str(R.string.k_school), Icons.Filled.School, focus.school, ::label, divider = false)
-                }
-            }
-            s.timeZone?.takeIf { it.isNotBlank() }?.let { zone ->
-                Note(str(R.string.kx_times_follow_x, zone.replace('_', ' ')))
-            }
-
-            // ---- Apps ------------------------------------------------------------
-            Section(str(R.string.kx_blocked_apps))
-            // Not loaded yet is not "none": an empty note only once the lists are in.
-            AppList(apps.blocked.takeUnless { apps.loading }, str(R.string.kx_no_apps_are_blocked))
-            Section(str(R.string.k_has_limits))
-            AppList(apps.restricted.takeUnless { apps.loading }, str(R.string.k_no_apps_have_a_time_limit_or_set))
-            Section(str(R.string.kx_supervised_apps))
-            AppList(apps.supervised.takeUnless { apps.loading }, str(R.string.kx_no_apps_are_supervised))
-            if (apps.supervised.isNotEmpty()) {
-                Note(str(R.string.kx_these_work_but_your_parent_sees))
-            }
-
-            // ---- New apps ----------------------------------------------------------
-            Section(str(R.string.kx_new_apps))
-            Loaded(s.protection) { NewAppsCard(it) }
-
-            // ---- Pop-up and split screen ------------------------------------------
-            Section(str(R.string.kx_popup_and_split_screen_view))
-            Loaded(s.protection) { MultiWindowCard(it.multiWindowBlock) }
-
-            // ---- Protection ----------------------------------------------------------
-            Section(str(R.string.kx_protection))
-            Loaded(s.protection) { ProtectionCard(it) }
-
-            // ---- App installs ----------------------------------------------------------
-            Section(str(R.string.kx_app_installs))
-            Loaded(s.installGuard) { InstallGuardSections(it, s) }
-
-            // ---- Places ----------------------------------------------------------------
-            Section(str(R.string.kx_places))
-            Loaded(s.places) { PlacesList(it) }
-
-            // ---- Location ----------------------------------------------------------------
-            Section(str(R.string.kx_location_accuracy))
-            Loaded(s.tracking) { TrackingCard(it) }
-
-            // ---- Alerts ------------------------------------------------------------------
-            Section(str(R.string.kx_alerts_your_parent_gets))
-            Loaded(s.alerts) { AlertsCard(it) }
         }
     }
 }

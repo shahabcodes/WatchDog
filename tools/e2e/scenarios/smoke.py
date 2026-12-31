@@ -77,8 +77,7 @@ def child_tabs(ctx: Context) -> None:
     open_child_setup(ctx)  # Me -> "Setup" (S/feature/kid/KidSetupPage.kt)
     dev.tap(Sel(desc="Back"))
     open_child_rules(ctx)
-    # SectionHeader shows its text as written, no longer in capitals (core/ui SectionHeader.kt).
-    dev.scroll_to(Sel(text="Added on this phone"))  # S/feature/rules/AddRestrictionScreen.kt
+    dev.scroll_to(Sel(text="Added on this phone"))  # S/feature/rules/RulesSections.kt (the last card)
     open_add_restriction(ctx)
-    dev.scroll_to(Sel(text="Quiet time"))  # S/feature/rules/AddRestrictionLogic.kt (under "Rest times", below the app rows)
+    dev.scroll_to(Sel(text="Quiet time"))  # S/feature/rules/OwnRuleDrafts.kt (below the app rows)
     dev.tap(Sel(desc="Back"))

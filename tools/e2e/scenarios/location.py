@@ -91,14 +91,13 @@ def ring(ctx: Context) -> None:
     ctx.cleanup("stop ring", lambda: ctx.fs.patch(ctx.paths.ring, {"active": False}))
     dev = open_child_page(ctx, ctx.cfg.child_name)
     dev.tap(Sel(text="Ring"))
-    # W/feature/home/HomeSheets.kt RingSheet: "Ring a phone" ("Ring a device" with a tablet or several),
+    # W/feature/home/HomeSheets.kt RingSheet: titled "Ring Emma's phone" from a child's page,
     # ready messages, a field "Or write your own", and one button that says whose phone rings.
-    dev.wait_for(Sel(text_regex=r"^Ring a (phone|device)$"))
     dev.tap(Sel(text="Or write your own"))
     dev.type_text("E2E ring test")
     dev.wait_for(Sel(text="E2E ring test"))
-    # The button names the child ("Ring Emma's phone"); the sheet's title is "Ring a phone".
-    dev.tap(Sel(text_regex=rf"^Ring {re.escape(ctx.cfg.child_name)}\b"))
+    # The button says the same as the title: it is the lower of the two.
+    dev.tap(dev.find_all(Sel(text_regex=rf"^Ring {re.escape(ctx.cfg.child_name)}\b"))[-1])
     data = wait_until(lambda: (d := ctx.fs.get(ctx.paths.ring) or {}).get("active") is True and d,
                       ctx.t(20), 1.0, "live/ring active")
     assert data.get("message") == "E2E ring test", f"ring message not sent: {data}"

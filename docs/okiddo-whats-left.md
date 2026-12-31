@@ -481,6 +481,7 @@ From the audit, not built:
 ### Seen on the test phones
 - [x] Home, child page, Give time, Close apps, See screen, Family with a two-device child, Map, History, Places, Rules, Bedtime for both, Apps, Inbox, Settings, Guide, What's new, Widgets, sign-out and sign-in. Main pages in dark, Home and child page in Arabic.
 - [x] An ask from the child's phone, answered on the parent's, and the time showing on both.
+- [x] tools/e2e on both phones: blocking, limits, set hours, Bedtime, School, asks, settings lock, ring, the child's own rules. Skipped: two phones (needs a second child phone) and pushes.
 
 ### Decisions left open
 - [ ] Extra time runs by the clock from when it is given: 15 more minutes while 15 are left adds nothing. Adding it on top changes the blocking engine (supervised).

@@ -6,10 +6,12 @@ use okiddo_core::closing::{Closing, Step};
 use okiddo_windows::front::{self, Watcher};
 use okiddo_windows::program::{Program, running_millis};
 use std::process::{Child, Command};
+use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
 
 fn open(kind: &str) -> (Watcher, Child, Program, Duration) {
-    let watcher = Watcher::start().unwrap();
+    let (out, changed) = channel();
+    let watcher = Watcher::start(move || out.send(()).unwrap_or(())).unwrap();
     let mut exe = std::env::current_exe().unwrap();
     while !exe.join("examples").is_dir() {
         assert!(exe.pop(), "build the examples first");
@@ -20,7 +22,7 @@ fn open(kind: &str) -> (Watcher, Child, Program, Duration) {
         .spawn()
         .unwrap();
     while start.elapsed() < Duration::from_secs(10) {
-        let _ = watcher.changed.recv_timeout(Duration::from_secs(1));
+        let _ = changed.recv_timeout(Duration::from_secs(1));
         if let Some(p) = front::now().filter(|p| p.pid == child.id()) {
             return (watcher, child, p, start.elapsed());
         }

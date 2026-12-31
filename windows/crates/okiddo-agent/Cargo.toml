@@ -1,0 +1,20 @@
+[package]
+name = "okiddo-agent"
+description = "Okiddo Kids at work on a PC: counts time, keeps the rules and closes apps."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+chrono-tz = "0.10.4"
+iana-time-zone = "0.1.65"
+okiddo-core = { path = "../okiddo-core" }
+okiddo-link = { path = "../okiddo-link" }
+okiddo-windows = { path = "../okiddo-windows" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.158"
+tokio = { version = "1.55.1", features = ["rt", "macros", "sync", "time"] }

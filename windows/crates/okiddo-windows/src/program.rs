@@ -2,17 +2,22 @@
 
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, WPARAM};
-use windows::Win32::System::SystemInformation::GetSystemWindowsDirectoryW;
+use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
+use windows::Win32::System::SystemInformation::{GetSystemWindowsDirectoryW, GetTickCount64};
 use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_ACCESS_RIGHTS, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
     QueryFullProcessImageNameW, TerminateProcess,
 };
 use windows::Win32::System::WindowsProgramming::QueryUnbiasedInterruptTime;
-use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, SW_SHOWMINNOACTIVE, ShowWindowAsync, WM_CLOSE};
-use windows::core::PWSTR;
+use windows::Win32::UI::WindowsAndMessaging::{
+    IsWindowVisible, PostMessageW, SW_SHOWMINNOACTIVE, ShowWindowAsync, WM_CLOSE,
+};
+use windows::core::{HSTRING, PWSTR};
 
 const LONGEST_PATH: usize = 32_768;
 const LONGEST_NAME: usize = 200;
+/// The server takes names up to this long.
+const LONGEST_LABEL: usize = 100;
 
 struct Process(HANDLE);
 
@@ -71,6 +76,16 @@ impl Program {
             && Process::open(self.pid, PROCESS_TERMINATE).is_some_and(|p| unsafe { TerminateProcess(p.0, 1) }.is_ok())
     }
 
+    /// Its window is still there. Put away counts; closed to the tray doesn't.
+    pub fn open(&self) -> bool {
+        self.running() && unsafe { IsWindowVisible(self.hwnd()) }.as_bool()
+    }
+
+    /// The name its maker gave it, such as "Minecraft Launcher", or else the file's.
+    pub fn label(&self) -> String {
+        described(&self.path).unwrap_or_else(|| self.path.file_stem().unwrap_or_default().to_string_lossy().into())
+    }
+
     pub fn running(&self) -> bool {
         path_of(self.pid).is_some_and(|p| p == self.path)
     }
@@ -87,6 +102,28 @@ fn path_of(pid: u32) -> Option<PathBuf> {
     let into = PWSTR(name.as_mut_ptr());
     unsafe { QueryFullProcessImageNameW(process.0, PROCESS_NAME_WIN32, into, &mut len) }.ok()?;
     Some(String::from_utf16_lossy(&name[..len as usize]).into())
+}
+
+/// "FileDescription" from the program's version details.
+fn described(path: &Path) -> Option<String> {
+    let file = HSTRING::from(path.as_os_str());
+    let size = unsafe { GetFileVersionInfoSizeW(&file, None) };
+    let mut data = vec![0u8; size as usize];
+    unsafe { GetFileVersionInfoW(&file, None, size, data.as_mut_ptr().cast()) }.ok()?;
+    let read = |what: &str| {
+        let (mut at, mut len) = (std::ptr::null_mut(), 0u32);
+        let found = unsafe { VerQueryValueW(data.as_ptr().cast(), &HSTRING::from(what), &mut at, &mut len) };
+        (found.as_bool() && !at.is_null() && len > 0).then_some((at.cast::<u16>(), len as usize))
+    };
+    let (language, words) = read("\\VarFileInfo\\Translation")?;
+    if words < 4 {
+        return None;
+    }
+    let (language, page) = unsafe { (language.read_unaligned(), language.add(1).read_unaligned()) };
+    let (text, len) = read(&format!("\\StringFileInfo\\{language:04x}{page:04x}\\FileDescription"))?;
+    let name = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text, len) });
+    let name = name.trim_end_matches('\0').trim();
+    (!name.is_empty()).then(|| name.chars().take(LONGEST_LABEL).collect())
 }
 
 fn windows_folder() -> Option<PathBuf> {
@@ -149,6 +186,12 @@ pub fn running_millis() -> u64 {
     let mut ticks = 0u64;
     let _ = unsafe { QueryUnbiasedInterruptTime(&mut ticks) };
     ticks / 10_000
+}
+
+/// Milliseconds since the PC started, sleep included.
+pub fn ticks() -> i64 {
+    let ticks = unsafe { GetTickCount64() };
+    ticks as i64
 }
 
 #[cfg(test)]

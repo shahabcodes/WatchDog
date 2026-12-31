@@ -2,7 +2,7 @@
 
 use crate::program::Program;
 use std::cell::RefCell;
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::channel;
 use std::thread::JoinHandle;
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
@@ -14,7 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::w;
 
 thread_local! {
-    static CHANGED: RefCell<Option<Sender<()>>> = const { RefCell::new(None) };
+    static CHANGED: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
 }
 
 /// The program in front now, or None: a locked screen, or nothing open.
@@ -49,7 +49,6 @@ fn inside_frame(frame: HWND) -> Option<Program> {
 
 /// Tells when the program in front may have changed, until it is dropped.
 pub struct Watcher {
-    pub changed: Receiver<()>,
     thread_id: u32,
     thread: Option<JoinHandle<()>>,
 }
@@ -57,19 +56,19 @@ pub struct Watcher {
 unsafe extern "system" fn on_change(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) {
     CHANGED.with_borrow(|out| {
         if let Some(out) = out {
-            let _ = out.send(());
+            out();
         }
     });
 }
 
 impl Watcher {
-    pub fn start() -> Option<Self> {
-        let (out, changed) = channel();
+    /// [changed] must be quick: it runs between Windows' own messages.
+    pub fn start(changed: impl Fn() + Send + 'static) -> Option<Self> {
         let (started, ready) = channel();
         let thread = std::thread::Builder::new()
             .name("front".into())
             .spawn(move || {
-                CHANGED.set(Some(out));
+                CHANGED.set(Some(Box::new(changed)));
                 let hook = |event| unsafe {
                     SetWinEventHook(event, event, None, Some(on_change), 0, 0, WINEVENT_OUTOFCONTEXT)
                 };
@@ -90,7 +89,6 @@ impl Watcher {
             .ok()?;
         let thread_id = ready.recv().ok()??;
         Some(Self {
-            changed,
             thread_id,
             thread: Some(thread),
         })

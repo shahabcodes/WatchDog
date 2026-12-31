@@ -20,12 +20,12 @@ still to be made.**
   - Stop apps being installed from outside the Play Store
   - Be told if Okiddo Kids is switched off, removed or tampered with
 
-  Rules, app names and pictures are end-to-end encrypted between your phone and your child's.
-  We can't read them.
+  Locations, places, screen time, app rules and pictures are end-to-end encrypted between your
+  phone and your child's. We can't read them. The privacy policy lists what is not.
 
-  Okiddo Kids always tells the person holding the phone that it is supervised. Okiddo is for
-  parents and legal guardians, and for adults who want a trusted person to hold their own
-  limits. It must not be used to monitor anyone secretly.
+  Okiddo Kids always tells the person holding the phone that it is supervised. Okiddo is only
+  for parents and legal guardians supervising their own child. It must not be used to monitor
+  another adult, or anyone secretly.
 
   Okiddo needs a subscription: [PRICE] per [PERIOD], [TRIAL]. Okiddo Kids is free.
 

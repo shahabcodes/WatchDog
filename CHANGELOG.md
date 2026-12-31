@@ -7,6 +7,7 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Neither app uses the phone's advertising ID any more; the analytics library had added it. There are no adverts in either app.
 - The map on Home can be moved and zoomed; a round button brings the children back. A child's page has the map at its top, behind the name, the place and since when.
 - "Every screenshot" is a row on a child's page, under Places, Bedtime and This week.
 - Family: a child with several devices opens on the same page as a child with one (picture, name, date of birth, parents), with every device listed on it.

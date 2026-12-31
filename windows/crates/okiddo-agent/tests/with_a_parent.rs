@@ -607,3 +607,87 @@ async fn the_window_pairs_asks_and_only_adds_rules() {
     agent.await.unwrap();
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// A stage for `okiddo-window/tests/window.mjs`: a parent that does what it is told over a local
+/// port, a line of JSON at a time, for as long as the script stays connected.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "started by window.mjs"]
+async fn a_stage_for_the_window() {
+    let Ok(folder) = std::env::var("OKIDDO_STAGE").map(PathBuf::from) else {
+        return;
+    };
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:18978").await.unwrap();
+    let (stream, _) = listener.accept().await.unwrap();
+    let (read, mut write) = stream.into_split();
+    let mut lines = tokio::io::BufReader::new(read).lines();
+    let p = parent().await;
+    let mut ring = None;
+    let mut me = String::new();
+    while let Ok(Some(line)) = lines.next_line().await {
+        let v: Value = serde_json::from_str(&line).unwrap();
+        let child = me.trim_start_matches("children/").to_string();
+        let answer = match v["do"].as_str().unwrap() {
+            "scan" => {
+                let linked = p.functions.call("linkChild", json!({"code": v["code"]})).await.unwrap();
+                me = format!("children/{}", linked["childId"].as_str().unwrap());
+                linked
+            }
+            "keys" => {
+                let wrap = until("the parent got the keys", || async {
+                    let path = format!("{me}/e2eeKeys/{}/devices/phone1", p.uid);
+                    p.store.get(&path).await.ok().flatten()
+                })
+                .await;
+                let key = p.store.get(&format!("publicKeys/{child}")).await.unwrap().unwrap();
+                let bytes = |d: &Doc, f: &str| unb64(d.fields[f].as_str().unwrap()).unwrap();
+                let opened = p
+                    .identity
+                    .unwrap_from(&bytes(&key, "e2ePublicKey"), &bytes(&wrap, "wrapped"));
+                ring = Some(Ring::decode(&opened.unwrap()).unwrap());
+                Value::Null
+            }
+            "rule" => {
+                let id = rule_doc_id(v["rule"]["p"].as_str().unwrap());
+                let key = ring.as_ref().unwrap().newest();
+                let e = seal_text(key, &child, &format!("appRules/{id}"), true, &v["rule"].to_string()).unwrap();
+                let doc = sealed_doc(e, "updatedAtMillis", now());
+                p.store
+                    .put(&format!("{me}/appRules/{id}"), &doc, Put::Replace)
+                    .await
+                    .unwrap();
+                Value::Null
+            }
+            "put" => {
+                let path = format!("{me}/{}", v["path"].as_str().unwrap());
+                let how = v["fields"].as_array().map_or(Put::Replace, |f| {
+                    Put::Fields(f.iter().map(|n| n.as_str().unwrap().into()).collect())
+                });
+                p.store.put(&path, &object(v["doc"].clone()), how).await.unwrap();
+                Value::Null
+            }
+            "list" => {
+                let all = p
+                    .store
+                    .list(&format!("{me}/{}", v["path"].as_str().unwrap()))
+                    .await
+                    .unwrap();
+                all.iter().map(|d| json!({"id": d.id, "fields": d.fields})).collect()
+            }
+            "cost" => {
+                let c = okiddo_windows::program::cost(v["pid"].as_u64().unwrap() as u32).unwrap();
+                json!({"cpu": c.cpu.as_secs_f64(), "mb": c.working as f64 / 1e6, "own": c.private as f64 / 1e6})
+            }
+            "picture" => {
+                let window = v["window"].as_i64().map(|w| w as isize);
+                let shot = okiddo_windows::screen::grab(window, 1600, 4_000_000);
+                let Some(okiddo_windows::screen::Shot::Jpeg(bytes)) = shot else {
+                    panic!("no picture of the screen");
+                };
+                std::fs::write(folder.join(v["name"].as_str().unwrap()), bytes).unwrap();
+                Value::Null
+            }
+            other => panic!("{other}"),
+        };
+        write.write_all(format!("{answer}\n").as_bytes()).await.unwrap();
+    }
+}

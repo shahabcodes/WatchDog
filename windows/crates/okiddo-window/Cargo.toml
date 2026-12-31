@@ -1,0 +1,26 @@
+[package]
+name = "okiddo-window"
+description = "The child's window of Okiddo Kids on a PC: the tray icon, the notices and the pages."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "okiddo-kids"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1.0.158"
+tao = { version = "0.38.1", default-features = false, features = ["rwh_06"] }
+tokio = { version = "1.55.1", features = ["rt", "macros", "sync", "time", "net", "io-util"] }
+tray-icon = { version = "0.29.0", default-features = false }
+wry = { version = "0.58.3", default-features = false, features = ["os-webview"] }
+windows = { version = "0.101", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_System_Registry", "Win32_System_Threading", "Win32_Security", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Globalization", "Win32_System_Time", "Foundation", "UI_Notifications", "Data_Xml_Dom"] }
+okiddo-windows = { path = "../okiddo-windows" }
+
+[build-dependencies]
+winresource = "0.1.31"

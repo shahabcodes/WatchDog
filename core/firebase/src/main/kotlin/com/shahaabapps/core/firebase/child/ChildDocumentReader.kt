@@ -88,10 +88,11 @@ internal class ChildDocumentReader(
     }
 }
 
-/** The names of the two facts a device reports about itself, the same in the sealed and the plaintext form. */
+/** The names of the facts a device reports about itself, the same in the sealed and the plaintext form. */
 internal object DeviceFactFields {
     const val STARTS_ON_BOOT = "startsOnBoot"
     const val DEVICE_KIND = "deviceKind"
+    const val LAST_USED = "lastUsedMillis"
 }
 
 /** The encrypted forms of the device fields, once opened. */
@@ -113,6 +114,7 @@ internal object SealedDeviceFields {
         // Missing (an older Okiddo Kids) or not of the expected type reads as unknown, never as "off".
         startsOnBoot = json.opt(DeviceFactFields.STARTS_ON_BOOT) as? Boolean,
         deviceKind = DeviceKind.ofWire(json.opt(DeviceFactFields.DEVICE_KIND) as? String),
+        lastUsedMillis = (json.opt(DeviceFactFields.LAST_USED) as? Number)?.toLong(),
     )
 
     fun batteryStats(json: JSONObject): BatteryStats {
@@ -153,6 +155,7 @@ internal object PlainDeviceFields {
         reportedAtMillis = (p["reportedAtMillis"] as? Long) ?: 0L,
         startsOnBoot = p[DeviceFactFields.STARTS_ON_BOOT] as? Boolean,
         deviceKind = DeviceKind.ofWire(p[DeviceFactFields.DEVICE_KIND] as? String),
+        lastUsedMillis = (p[DeviceFactFields.LAST_USED] as? Number)?.toLong(),
     )
 
     fun batteryStats(b: Map<*, *>): BatteryStats {

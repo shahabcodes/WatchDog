@@ -179,6 +179,8 @@ data class DevicePermissions(
     val startsOnBoot: Boolean? = null,
     /** A phone or a tablet; null when the device did not say (an older Okiddo Kids). */
     val deviceKind: DeviceKind? = null,
+    /** The last moment the device was unlocked and in use; null when it did not say (an older Okiddo Kids) or cannot tell. */
+    val lastUsedMillis: Long? = null,
 )
 
 /** What a child's device is, as the device itself reports it. Only changes a word and an icon for the parent. */

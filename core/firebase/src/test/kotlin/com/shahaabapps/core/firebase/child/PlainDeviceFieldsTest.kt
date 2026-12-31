@@ -25,6 +25,12 @@ class PlainDeviceFieldsTest {
         val p = PlainDeviceFields.permissions(mapOf("location" to true, "reportedAtMillis" to 5L))
         assertNull(p.startsOnBoot)
         assertNull(p.deviceKind)
+        assertNull(p.lastUsedMillis)
+    }
+
+    @Test fun whenItWasLastUsedReadsAsANumberOrNotAtAll() {
+        assertEquals(1_700L, PlainDeviceFields.permissions(mapOf("lastUsedMillis" to 1_700L)).lastUsedMillis)
+        assertNull(PlainDeviceFields.permissions(mapOf("lastUsedMillis" to "today")).lastUsedMillis)
     }
 
     @Test fun theDeviceFactsReadWhatThePhoneSaid() {

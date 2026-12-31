@@ -112,10 +112,11 @@ internal class ChildDeviceStatus(
             ).await()
         }
 
-    /** The two facts shown to the parent only. Unknown removes the stored value, so an old answer is not shown as today's. */
+    /** The facts shown to the parent only. Unknown removes the stored value, so an old answer is not shown as today's. */
     private fun plainFacts(permissions: DevicePermissions): Map<String, Any> = mapOf(
         DeviceFactFields.STARTS_ON_BOOT to (permissions.startsOnBoot ?: FieldValue.delete()),
         DeviceFactFields.DEVICE_KIND to (permissions.deviceKind?.wire ?: FieldValue.delete()),
+        DeviceFactFields.LAST_USED to (permissions.lastUsedMillis ?: FieldValue.delete()),
     )
 
     suspend fun updatePermissions(childId: String, permissions: DevicePermissions): AppResult<Unit> =
@@ -137,6 +138,7 @@ internal class ChildDeviceStatus(
                 // so the parent shows nothing rather than "off".
                 .put(DeviceFactFields.STARTS_ON_BOOT, permissions.startsOnBoot)
                 .put(DeviceFactFields.DEVICE_KIND, permissions.deviceKind?.wire)
+                .put(DeviceFactFields.LAST_USED, permissions.lastUsedMillis)
                 .toString()
             val sealed = e2ee.sealString(childId, childId, json, slot = "device/perms")
             // Plaintext on/off flags for the tamper-alert Cloud Function, which

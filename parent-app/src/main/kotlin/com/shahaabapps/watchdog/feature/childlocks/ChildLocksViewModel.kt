@@ -10,6 +10,7 @@ import com.shahaabapps.core.model.ChildLock
 import com.shahaabapps.core.model.ChildLocks
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.deviceNameOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,7 +51,7 @@ class ChildLocksViewModel @Inject constructor(
             combine(
                 phones.map { phone ->
                     repository.observe(phone).map { list ->
-                        val label = if (phones.size > 1) kids.labelOf(phone).ifBlank { str(R.string.p_another_phone) } else ""
+                        val label = if (phones.size > 1) deviceNameOf(kids.labelOf(phone)).ifBlank { str(R.string.p_another_phone) } else ""
                         ChildLocks.rows(list).map { PhoneLock(phone, label, it.lock, it.ids) }
                     }
                 },

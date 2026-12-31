@@ -30,6 +30,7 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.guide.FeatureGuides
 import com.shahaabapps.watchdog.feature.guide.ShowMeHowButton
+import com.shahaabapps.watchdog.feature.kids.kindOfModel
 
 /**
  * The child's phone in detail: battery and temperature side by side, the day's
@@ -51,7 +52,8 @@ fun PhoneScreen(
     TourScroller(listState)
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         GuardianHeader(
-            title = phoneOf(state.childName, state.permissions?.deviceKind == DeviceKind.TABLET).replaceFirstChar { it.uppercase() },
+            title = phoneOf(state.childName, (state.permissions?.deviceKind ?: kindOfModel(state.deviceModel)) == DeviceKind.TABLET)
+                .replaceFirstChar { it.uppercase() },
             onBack = onBack,
         ) { ShowMeHowButton(FeatureGuides.PHONE) }
         LazyColumn(

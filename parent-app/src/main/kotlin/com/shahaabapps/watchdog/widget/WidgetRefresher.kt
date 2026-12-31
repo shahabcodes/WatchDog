@@ -19,6 +19,7 @@ import com.shahaabapps.core.model.RequestStatus
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.deviceNameOf
 import com.shahaabapps.watchdog.messaging.AskText
 import com.shahaabapps.watchdog.messaging.BellLog
 import com.shahaabapps.watchdog.util.DAY_MS
@@ -159,7 +160,7 @@ object WidgetRefresher {
     private fun widgetChild(child: ChildAccount, name: String, location: ChildLocation?, previous: WidgetChild?): WidgetChild {
         // A child with several phones: the map card says which one it shows.
         val phoneCount = child.kid?.phones?.size ?: 1
-        val model = child.device.model.trim()
+        val model = deviceNameOf(child.device.model)
         return WidgetChild(
             id = child.childId,
             name = if (phoneCount > 1 && model.isNotEmpty()) "$name · $model" else name,

@@ -15,8 +15,8 @@ import com.shahaabapps.watchdog.R
 /** What the device a child's page shows is; null when it has not said. Set by the shell. */
 val LocalDeviceKind = staticCompositionLocalOf<DeviceKind?> { null }
 
-/** What [phone] last said it is; null when it has not said. */
-internal fun kindOf(phone: ChildAccount?): DeviceKind? = phone?.device?.permissions?.deviceKind
+/** What [phone] last said it is, else what its model must be; null when neither tells. */
+internal fun kindOf(phone: ChildAccount?): DeviceKind? = phone?.device?.let { it.permissions?.deviceKind ?: kindOfModel(it.model) }
 
 /** "phone" or "tablet", inside a sentence. */
 internal fun deviceWord(kind: DeviceKind?): String =

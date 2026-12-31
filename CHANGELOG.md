@@ -7,6 +7,7 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Samsung devices go by the name people know ("Galaxy S25 Ultra") instead of a factory code ("SM-S938B"), and one that has not said it is a phone or a tablet is told apart by that code.
 - The quick actions (Give time, Ring, Close apps, See screen) lift only when held, on Home and on a child's page. They had jumped up at any touch, a tap or a scroll too.
 - "Find anything" opens with the keyboard up, ready to type: it had needed a second tap. Scrolling the suggestions puts the keyboard away.
 - Settings has "Lock Okiddo": it asks for the fingerprint, the face or the phone's own PIN when Okiddo opens and after 30 seconds away. Off until it is turned on.

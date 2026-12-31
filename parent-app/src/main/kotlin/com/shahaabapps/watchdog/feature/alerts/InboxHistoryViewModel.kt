@@ -13,6 +13,7 @@ import com.shahaabapps.core.model.InstalledApp
 import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.deviceNameOf
 import com.shahaabapps.watchdog.messaging.BellLog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -70,7 +71,7 @@ class InboxHistoryViewModel @Inject constructor(
 
     /** Which of a child's devices a row came from ("" for a child with one). */
     private fun label(phone: String, all: List<String>): String =
-        if (all.size < 2) "" else kids.labelOf(phone).ifBlank { str(R.string.p_phone_x, all.indexOf(phone) + 1) }
+        if (all.size < 2) "" else deviceNameOf(kids.labelOf(phone)).ifBlank { str(R.string.p_phone_x, all.indexOf(phone) + 1) }
 
     private fun placesOf(kid: HistoryKid): Flow<List<AlertItem>> = combine(
         combine(kid.phones.map { phone ->

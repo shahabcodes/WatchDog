@@ -60,6 +60,7 @@ import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Shapes
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
 
 /** A white card with its heading inside it, as the Phone page's parts are drawn. */
 @Composable
@@ -247,7 +248,7 @@ internal fun PermissionsCard(
         "admin" to (perms.adminActive || !uninstallWanted),
         "storage" to (perms.storageAccess || !showStorage),
     ).firstOrNull { !it.second }?.first
-    val name = phoneOf(childName, perms.deviceKind == DeviceKind.TABLET)
+    val name = phoneOf(childName, (perms.deviceKind ?: LocalDeviceKind.current) == DeviceKind.TABLET)
     CompositionLocalProvider(LocalFirstMissingPerm provides firstMissing, LocalPhoneName provides name) {
         PermRow(
             str(R.string.px_closing_apps),

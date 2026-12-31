@@ -19,6 +19,7 @@ import com.shahaabapps.core.model.HomeMessageKind
 import com.shahaabapps.core.model.RequestKind
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.deviceNameOf
 import com.shahaabapps.watchdog.widget.WidgetRefreshWorker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -81,7 +82,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
 
     private fun handleAskPush(data: Map<String, String>) {
         // A child with several phones: say which phone asked, when it's known.
-        val phone = data["childId"]?.let { kidDirectory.labelOf(it) }.orEmpty()
+        val phone = data["childId"]?.let { deviceNameOf(kidDirectory.labelOf(it)) }.orEmpty()
             .takeIf { data["multiPhone"] == "1" }.orEmpty()
         handleRequestPush(data, phone)
         RequestNotices.arrived(this, data)

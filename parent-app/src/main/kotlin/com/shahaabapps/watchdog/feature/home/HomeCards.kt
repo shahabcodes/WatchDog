@@ -80,6 +80,9 @@ internal data class ChildCardText(
     val online: Boolean = false,
 )
 
+/** What the device [id] said it is, else what its model must be. */
+private fun HomeKid.kindOfDevice(id: String): DeviceKind? = permissions[id]?.deviceKind ?: phones.firstOrNull { it.id == id }?.kind
+
 internal fun childCardText(kid: HomeKid, live: HomeLive?, now: Long = System.currentTimeMillis()): ChildCardText {
     val where = Whereabouts(kid.name, known = live?.location != null, place = live?.place, home = live?.home == true, near = live?.near)
     // With several devices the card's one number is the device with the least left.
@@ -100,7 +103,7 @@ internal fun childCardText(kid: HomeKid, live: HomeLive?, now: Long = System.cur
         asking = live?.asks?.isNotEmpty() == true,
         asleep = live?.focus?.kind == FocusKind.BEDTIME,
         deviceTimes = if (live?.focus == null) deviceTimes(devices) else emptyList(),
-        deviceKinds = if (devices.size > 1) devices.map { kid.permissions[it.phoneId]?.deviceKind } else emptyList(),
+        deviceKinds = if (devices.size > 1) devices.map { kid.kindOfDevice(it.phoneId) } else emptyList(),
         least = if (live?.focus == null && least != null) devices.indexOf(least) else -1,
         presence = kid.presence?.let { presenceText(it, now) }.orEmpty(),
         presenceShort = kid.presence?.let { presenceText(it, now, short = true) }.orEmpty(),

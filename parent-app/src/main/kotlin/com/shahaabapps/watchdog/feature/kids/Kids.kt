@@ -24,13 +24,13 @@ fun groupKids(children: List<ChildAccount>): List<KidView> =
         KidView(key = key, name = name, phones = phones)
     }
 
-/** A short name for one of a child's phones: its model, else "Phone 2". */
+/** A short name for one of a child's phones: what people call it ([deviceNameOf]), else "Phone 2". */
 fun phoneLabel(phone: ChildAccount, siblings: List<ChildAccount>): String {
-    val model = phone.device.model.trim()
-    if (model.isNotEmpty()) {
-        // Two of the same model: number them.
-        val same = siblings.filter { it.device.model.trim() == model }
-        return if (same.size > 1) "$model ${same.indexOf(phone) + 1}" else model
+    val name = deviceNameOf(phone.device.model)
+    if (name.isNotEmpty()) {
+        // Two of the same name: number them.
+        val same = siblings.filter { deviceNameOf(it.device.model) == name }
+        return if (same.size > 1) "$name ${same.indexOf(phone) + 1}" else name
     }
     return str(R.string.p_phone_x, siblings.indexOf(phone) + 1)
 }

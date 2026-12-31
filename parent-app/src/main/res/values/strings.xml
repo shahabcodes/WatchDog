@@ -1970,4 +1970,6 @@
     <string name="al_okiddo_is_locked">Okiddo is locked</string>
     <string name="al_use_what_unlocks_this_phone">Use your fingerprint, face or phone PIN</string>
     <string name="al_no_screen_lock_any_more">This phone has no screen lock any more. Set one in the phone\'s settings, or sign out and in again.</string>
+    <string name="pn_samsung_phone">Samsung phone</string>
+    <string name="pn_samsung_tablet">Samsung tablet</string>
 </resources>

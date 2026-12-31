@@ -19,6 +19,7 @@ import com.shahaabapps.core.model.TimeRequest
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.childlocks.PhoneHours
+import com.shahaabapps.watchdog.feature.kids.deviceNameOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -91,7 +92,7 @@ class AlertsViewModel @Inject constructor(
     }.distinctUntilChanged()
 
     private fun label(phone: String, all: List<String>): String =
-        if (all.size < 2) "" else kids.labelOf(phone).ifBlank { str(R.string.p_phone_x, all.indexOf(phone) + 1) }
+        if (all.size < 2) "" else deviceNameOf(kids.labelOf(phone)).ifBlank { str(R.string.p_phone_x, all.indexOf(phone) + 1) }
 
     /** The phone a request came from. */
     private fun phoneOf(request: TimeRequest): String = request.childId.ifBlank { childId }

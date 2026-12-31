@@ -73,7 +73,9 @@ class DeviceKindWordsTest {
         val one = childCardText(kid(phone, permissions = perms), homeLive("p1", listOf(device("p1", 105)), emptyList(), emptyList()))
         assertTrue(one.deviceKinds.isEmpty())
         assertEquals(-1, one.least)
-        assertEquals(listOf(null, null), childCardText(kid(phone, tablet), live).deviceKinds)
+        assertEquals(listOf(null, null), childCardText(kid(HomePhone("p1", ""), HomePhone("p2", "")), live).deviceKinds)
+        // Known by its model alone: the mark is right all the same.
+        assertEquals(listOf(DeviceKind.PHONE, DeviceKind.TABLET), childCardText(kid(phone, tablet), live).deviceKinds)
     }
 
     @Test

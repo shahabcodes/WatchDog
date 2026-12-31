@@ -70,7 +70,7 @@ data class DeviceChoice(val id: String, val label: String, val line: String, val
  * they can be told apart. [lines] is the time left by device id.
  */
 internal fun deviceChoices(phones: List<ChildAccount>, lines: Map<String, String>): List<DeviceChoice> {
-    val kinds = phones.map { it.device.permissions?.deviceKind }
+    val kinds = phones.map(::kindOf)
     val kindNamesAll = kinds.none { it == null } && kinds.distinct().size == kinds.size
     return phones.mapIndexed { i, phone ->
         val kind = kinds[i]
@@ -143,7 +143,8 @@ fun DeviceSwitch(modifier: Modifier = Modifier) {
                 Column(Modifier.padding(start = 10.dp)) {
                     // One line, as drawn: a long model name is cut short, it does not make the pill taller.
                     Text(
-                        device.label,
+                        // The mark beside it and the narrow pill leave no need, or room, for the "Galaxy".
+                        device.label.removePrefix("Galaxy "),
                         style = OkType.label.copy(fontSize = 16.5.sp),
                         color = if (selected) MaterialTheme.colorScheme.onSurface else AppTheme.colors.secondaryLabel,
                         maxLines = 1,

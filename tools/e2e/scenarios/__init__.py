@@ -10,6 +10,7 @@ MODULES = (
     "blocking",
     "focus",
     "ask",
+    "messages",
     "install_guard",
     "settings_lock",
     "screenshots",

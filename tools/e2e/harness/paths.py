@@ -63,6 +63,11 @@ class ChildPaths:
         return f"{self.doc}/requests"
 
     @property
+    def messages(self) -> str:
+        """"Message home" and "I need help": message/MessageRepository.kt ``messages()``."""
+        return f"{self.doc}/messages"
+
+    @property
     def block_attempts(self) -> str:
         """Sealed {enc, e, atMillis}: blockattempt/FirebaseBlockAttemptRepository.kt:68."""
         return f"{self.doc}/blockAttempts"

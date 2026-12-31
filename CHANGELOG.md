@@ -7,6 +7,7 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Okiddo Kids: "Message home" sends one of five ready messages, and "I need help" rings the parents' phones and shows where the child is. Without internet they say so and can be pressed again.
 - Every parent page follows the recorded prototype more closely: Rules, Bedtime and School, Apps and an app's page, Map and History, Family, the guide, Settings and getting in.
 - Time left counts extra time while it runs, on Home, on a child's page and on Okiddo Kids; time given without being asked now shows on Okiddo Kids too. Giving time from Home can be undone.
 - The face or "Name and picture" on a child's page opens their page in Family, and Back returns.

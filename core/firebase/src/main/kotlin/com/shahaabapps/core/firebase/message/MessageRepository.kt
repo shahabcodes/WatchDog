@@ -10,6 +10,8 @@ import com.shahaabapps.core.model.HomeMessageKind
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -17,7 +19,7 @@ import javax.inject.Inject
  * read them. Firestore: `children/{childId}/messages/{id}`.
  */
 interface MessageRepository {
-    /** The child's phone sends [kind] to its parents. */
+    /** The child's phone sends [kind] to its parents. Fails when it did not arrive: it is not kept for later. */
     suspend fun send(childId: String, kind: HomeMessageKind): AppResult<Unit>
 
     /** The newest messages from this phone, newest first. */
@@ -29,7 +31,13 @@ class FirebaseMessageRepository @Inject constructor(
 ) : MessageRepository {
 
     override suspend fun send(childId: String, kind: HomeMessageKind): AppResult<Unit> = runCatchingResult {
-        messages(childId).add(mapOf("kind" to kind.name, "createdAtMillis" to System.currentTimeMillis())).await()
+        val message = mapOf("kind" to kind.name, "createdAtMillis" to System.currentTimeMillis())
+        // A plain write waits for the internet without end, so a call for help would say nothing.
+        // A transaction goes to the server or fails, and never waits in the phone's queue.
+        withTimeoutOrNull(SEND_TIMEOUT_MS) {
+            firestore.runTransaction { it.set(messages(childId).document(), message); null }.await()
+            true
+        } ?: throw IOException("message not sent in time")
         Unit
     }
 
@@ -51,6 +59,10 @@ class FirebaseMessageRepository @Inject constructor(
                 )
             }
         awaitClose { registration.remove() }
+    }
+
+    private companion object {
+        const val SEND_TIMEOUT_MS = 10_000L
     }
 
     private fun messages(childId: String) = firestore.collection("children").document(childId).collection("messages")

@@ -52,7 +52,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.shahaabapps.core.common.AppResult
-import com.shahaabapps.core.firebase.FirebaseEmulators
 import com.shahaabapps.core.firebase.auth.AuthRepository
 import com.shahaabapps.core.firebase.message.MessageRepository
 import com.shahaabapps.core.model.HomeMessageKind
@@ -80,18 +79,10 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * "Message home" and "I need help" on the child's Home.
- *
- * They need the server rule and function for `children/{id}/messages`. Until
- * those are live for everyone the two tiles are left out, so there is never a
- * button that does nothing: [LIVE] is turned on in the release that follows the
- * deploy. Builds for the local test server always show them.
+ * "Message home" and "I need help" on the child's Home. They use the server
+ * rule and function for `children/{id}/messages`, live since 30 December 2026.
  */
 object MessageHome {
-    private const val LIVE = false
-
-    val enabled: Boolean get() = LIVE || FirebaseEmulators.enabled
-
     /** The five ready messages, in the order they are offered. */
     val ready = listOf(
         HomeMessageKind.HERE,
@@ -146,10 +137,9 @@ class MessageHomeViewModel @Inject constructor(
     fun noteShown() { _sent.value = null }
 }
 
-/** The two tiles, side by side, and the sheet each one opens. Draws nothing while the feature is off. */
+/** The two tiles, side by side, and the sheet each one opens. */
 @Composable
 fun MessageHomeTiles(modifier: Modifier = Modifier, viewModel: MessageHomeViewModel = hiltViewModel()) {
-    if (!MessageHome.enabled) return
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val sent by viewModel.sent.collectAsStateWithLifecycle()
     val context = LocalContext.current

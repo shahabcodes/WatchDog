@@ -492,3 +492,12 @@ From the audit, not built:
 
 ### Not seen on a phone
 - [ ] Two-step code pages (the local sign-in server cannot enrol an authenticator), Quick setup, the new-app card, the closed page's new "opens again" times.
+
+### Message home and I need help are on
+- [x] The server rule and notifyChildMessage are live (30 December 2026); the two tiles show in every build. Sending fails after 10 seconds without internet instead of waiting without end.
+- [ ] The push that rings a real parent phone was not tried: the test phones get no pushes.
+
+### Waiting for the supervisor before anything is built
+- [ ] "Enter the PIN" on the locked-settings cover.
+- [ ] The chip that says screenshots are on over a watched app, and telling the child when a parent takes one.
+- [ ] Extra time added on top of the time left.

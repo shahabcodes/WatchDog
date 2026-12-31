@@ -484,7 +484,7 @@ From the audit, not built:
 
 ### Decisions left open
 - [ ] Extra time runs by the clock from when it is given: 15 more minutes while 15 are left adds nothing. Adding it on top changes the blocking engine (supervised).
-- [ ] Changing the language goes back to Home instead of staying on Settings.
+- [x] Changing the language brings you back to Settings.
 - [ ] Playback speed (about 100x, prototype 1200x) and a new place's size (150 m, prototype 120 m).
 - [ ] Terms and Privacy links: only drafts exist.
 - [ ] The edge-swipe Back that follows the finger.

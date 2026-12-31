@@ -11,6 +11,7 @@ older releases to save storage; this file and the git log are the version histor
 - Time left counts extra time while it runs, on Home, on a child's page and on Okiddo Kids; time given without being asked now shows on Okiddo Kids too. Giving time from Home can be undone.
 - The face or "Name and picture" on a child's page opens their page in Family, and Back returns.
 - Sign-in: the keyboard's own key goes to the next field and then signs in; the clock is white on the blue pages.
+- Changing the language brings you back to Settings.
 - Fixed: History could fill the phone's memory and stay on "Loading map..." when a child had been in one spot all day. The names under the map's round buttons can be tapped.
 - Okiddo Kids: "All my rules" and "Make my own rule" are redrawn. A closed page for Bedtime, School or a quiet time says when apps open again.
 - Two-step code: when the sixth number lands the tiles lift and circle the mark while the code is checked; a right code pulls them in, a wrong one sends them back to shake and drop their numbers.

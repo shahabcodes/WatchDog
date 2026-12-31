@@ -392,11 +392,12 @@ private fun <T> ChoiceSegments(choices: List<Pair<T, String>>, current: T, note:
     if (note != null) CardNote(note)
 }
 
-/** Saves the language and opens Okiddo again, so no page is left in the old one. */
+/** Saves the language and opens Okiddo again on Settings, so no page is left in the old one. */
 private fun changeLanguage(context: Context, tag: String) {
     AppText.setLanguage(context, tag)
     val restart = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
     restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    ReturnToSettings.ask(restart)
     context.startActivity(restart)
     Runtime.getRuntime().exit(0)
 }

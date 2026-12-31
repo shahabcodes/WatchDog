@@ -63,6 +63,7 @@ import com.shahaabapps.watchdog.feature.kids.phoneLabel
 import com.shahaabapps.watchdog.feature.overview.PendingAsksViewModel
 import com.shahaabapps.watchdog.feature.quicksetup.LocalChildAge
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupAsk
+import com.shahaabapps.watchdog.feature.settings.ReturnToSettings
 import com.shahaabapps.watchdog.ui.PawLoading
 import com.shahaabapps.watchdog.ui.RequestDeepLink
 import com.shahaabapps.watchdog.util.backEnter
@@ -227,6 +228,10 @@ fun ParentShell(
         }
     }
     val backEntry by navController.currentBackStackEntryAsState()
+    // Once Home is there to go back to.
+    LaunchedEffect(backEntry != null) {
+        if (backEntry != null && ReturnToSettings.take(shellContext)) navController.navigate("settings")
+    }
     val route = backEntry?.destination?.route
     val currentTab = route?.substringBefore("/") ?: HOME_ROUTE
     // Routes without a child (guide, settings, …) keep the child last picked on a tab.

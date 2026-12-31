@@ -217,9 +217,7 @@ impl Ring {
         if count == 0 || rest.len() != usize::from(count) * KEY_LEN {
             return Err(CryptoError::Malformed);
         }
-        Ok(Self(
-            rest.chunks_exact(KEY_LEN).filter_map(|k| k.try_into().ok()).collect(),
-        ))
+        Ok(Self(rest.as_chunks::<KEY_LEN>().0.to_vec()))
     }
 }
 

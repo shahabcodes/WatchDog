@@ -1,0 +1,16 @@
+[package]
+name = "okiddo-windows"
+description = "The few things Okiddo asks of Windows: which app is in front, and closing one."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi"] }
+
+[dev-dependencies]
+okiddo-core = { path = "../okiddo-core" }

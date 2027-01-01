@@ -3,6 +3,8 @@
 // signing certificate (sig) and whether the build changed the code that applies
 // or removes restrictions (rc) in the plaintext device.guard map.
 
+const { wordOf, extraOf } = require("./device");
+
 const text = (v) => (typeof v === "string" ? v.trim() : "");
 const number = (v) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
 
@@ -14,15 +16,17 @@ function updateAlerts(before, after, childName) {
   const b = before || {};
   const a = after || {};
   const alerts = [];
+  const device = wordOf(a);
+  const which = extraOf(a);
 
   const oldSig = text(b.sig);
   const newSig = text(a.sig);
   if (oldSig && newSig && oldSig !== newSig) {
     alerts.push({
-      title: `Okiddo Kids on ${childName}'s phone is signed with a different key`,
-      body: `The Okiddo Kids app on ${childName}'s phone was replaced by one signed with a different key. ` +
+      title: `Okiddo Kids on ${childName}'s ${device} is signed with a different key`,
+      body: `The Okiddo Kids app on ${childName}'s ${device} was replaced by one signed with a different key. ` +
         "Unless you approved a new signing key, it may be a modified copy. Ask what was installed.",
-      extra: { kind: "appKeyChanged", childName: String(childName) },
+      extra: { kind: "appKeyChanged", childName: String(childName), ...which },
     });
   }
 
@@ -38,17 +42,18 @@ function updateAlerts(before, after, childName) {
       build: String(newVer),
       wasVersion: text(b.vn),
       wasBuild: String(oldVer),
+      ...which,
     };
     if (newVer < oldVer) {
       alerts.push({
-        title: `Okiddo Kids on ${childName}'s phone went back to an older version`,
+        title: `Okiddo Kids on ${childName}'s ${device} went back to an older version`,
         body: `Okiddo Kids went from ${was} back to ${name}. That only happens if Okiddo Kids was removed and ` +
           "installed again. Ask why.",
         extra: { kind: "appOlder", ...params },
       });
     } else {
       alerts.push({
-        title: `Okiddo Kids was updated on ${childName}'s phone`,
+        title: `Okiddo Kids was updated on ${childName}'s ${device}`,
         body: a.rc === false
           ? `Okiddo Kids is now version ${name} (was ${was}). This update does not change how restrictions work.`
           : `Okiddo Kids is now version ${name} (was ${was}). This update CHANGES how restrictions are applied ` +

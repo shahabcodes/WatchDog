@@ -22,6 +22,9 @@ const monitorInternal = require("./monitor")._internal;
 // characters (lib/text.js, unit-tested).
 const { clip } = require("./lib/text");
 const { drawsOwnAlerts, permissionMessage } = require("./lib/push");
+// Whether a child's device is a computer, as it says itself (lib/device.js).
+const devices = require("./lib/device");
+const guardOf = (child) => (child && child.device && child.device.guard) || {};
 /**
  * Whether one more push of [kind] for [childId] fits this hour's budget. Pushes
  * are caused by the child's own writes, so a tampered phone can't flood parents.
@@ -349,10 +352,11 @@ exports.notifyChildLock = onDocumentCreated(
         type: "childLock",
         childId,
         title: `${childName} ${what}`,
-        body: "They added it on their phone in Okiddo Kids. Tap to see it. Only you can remove it.",
+        body: `They added it on their ${devices.wordOf(guardOf(child))} in Okiddo Kids. Tap to see it. Only you can remove it.`,
         // For the app to say it in its own language (older apps show title and body).
         kind: String(data.kind),
         childName,
+        ...devices.extraOf(guardOf(child)),
       },
       android: { priority: "high" },
     };
@@ -404,7 +408,8 @@ exports.notifyRingAnswered = onDocumentWritten(
     if (parents.length === 0) return;
     const name = clip(kids._internal.displayName(child, "Your child"), 60, "Your child");
     await pairingInternal.notifyParents(parents, `${name} stopped the ring`,
-      "They tapped \"I'm okay\" or pressed a button on their phone.", { kind: "ringStopped", childName: String(name) });
+      `They tapped "I'm okay" or pressed a button on their ${devices.wordOf(guardOf(child))}.`,
+      { kind: "ringStopped", childName: String(name), ...devices.extraOf(guardOf(child)) });
   },
 );
 
@@ -543,7 +548,7 @@ exports.notifyNewApp = onDocumentCreated(
     const childName =
       clip(kids._internal.displayName(child, "your child"), 60, "your child");
 
-    const title = `New app on ${childName}'s phone`;
+    const title = `New app on ${childName}'s ${devices.wordOf(guardOf(child))}`;
     const body = `${label} was just installed. It's supervised (a screenshot a minute) until you decide. Tap to review it.`;
 
     const tokenDocs = [];
@@ -557,7 +562,7 @@ exports.notifyNewApp = onDocumentCreated(
       tokens: tokenDocs.map((t) => t.token),
       // Data-only: Watch Dog draws it, so it can clear it once the app is reviewed.
       // childName and label: for the app to say it in its own language.
-      data: { type: "newApp", childId, package: event.params.pkg, title, body, childName, label },
+      data: { type: "newApp", childId, package: event.params.pkg, title, body, childName, label, ...devices.extraOf(guardOf(child)) },
       android: { priority: "high" },
     };
     const resp = await getMessaging().sendEachForMulticast(message);

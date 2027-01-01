@@ -14,7 +14,7 @@ const SOURCES = ["index.js", "pairing.js", "monitor.js", "kids.js", "pin.js", "m
 // tables in parent-app .../messaging/ServerErrors.kt and child-app .../shield/ui/ServerErrors.kt
 // (each with the reasons that app can meet). A new kind or reason needs words there too.
 const ALERT_KINDS = [
-  "appKeyChanged", "appOlder", "appUpdated", "appUpdatedRules", "noContact", "notProtected", "parentLinked",
+  "appKeyChanged", "appOlder", "appUpdated", "appUpdatedRules", "computerOff", "noContact", "notProtected", "parentLinked",
   "phoneBack", "protectionChanged", "removalApproved", "removalDeclined", "removalRequested", "restoreCancelled",
   "restoreDone", "restorePending", "restored", "ringStopped", "travelling",
 ];
@@ -93,7 +93,7 @@ describe("alert kinds for the parent app", () => {
     const index = source("index.js");
     assert.match(index, /type: "childLock",\s+childId,\s+title: `\$\{childName\} \$\{what\}`,/);
     assert.match(index, /kind: String\(data\.kind\),\s+childName,/);
-    assert.match(index, /data: \{ type: "newApp", childId, package: event\.params\.pkg, title, body, childName, label \}/);
+    assert.match(index, /data: \{ type: "newApp", childId, package: event\.params\.pkg, title, body, childName, label, \.\.\.devices\.extraOf/);
   });
 });
 

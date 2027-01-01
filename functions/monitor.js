@@ -7,6 +7,7 @@ const SETUP_GRACE_MS = 15 * 60 * 1000;
 const { capitalize } = require("./lib/text");
 const { offsetMinutes, zoneLabel } = require("./lib/zone");
 const { updateAlerts } = require("./lib/update");
+const { STALE_MS, OFF_STALE_MS, isComputer, wordOf, extraOf, saidOff, isStale } = require("./lib/device");
 /**
  * Tamper alerts. A parental-control app can't stop every way of switching it off
  * on a child's phone, so the parent must at least be told (each alert can be
@@ -19,7 +20,8 @@ const { updateAlerts } = require("./lib/update");
  *    And it reports when Shield is updated, goes back to an older version, or
  *    is signed with a different key (lib/update.js).
  *  - checkStaleChildren: every 15 minutes, alert once when a supervised phone
- *    hasn't checked in for STALE_MS (off, no signal, or Shield removed), and once
+ *    hasn't checked in for STALE_MS (off, no signal, or Shield removed; for a
+ *    computer that said it was being switched off, only after OFF_STALE_MS), and once
  *    when the phone has been on a different time zone than the child's home zone
  *    for TZ_PROMPT_MS (travelling — the parent may want schedules to follow).
  */
@@ -28,7 +30,7 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const { _internal: pairing } = require("./pairing");
 
-const STALE_MS = 3 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const TZ_PROMPT_MS = 2 * 60 * 60 * 1000;
 // Each flag is true while that protection is intact; a true → false flip alerts.
 const GUARD_LABELS = {
@@ -49,6 +51,9 @@ const PERSISTENT_GUARDS = {
   accessibility: "app blocking (accessibility)",
   usageAccess: "screen-time tracking (usage access)",
 };
+// On a computer there is no device admin: what keeps Okiddo Kids on it is that the
+// child's Windows account is not an administrator. It counts whatever the parent set.
+const COMPUTER_ADMIN_CHANGED = "the child's Windows account became an administrator, so Okiddo Kids can be removed";
 const REMIND_MS = 24 * 60 * 60 * 1000;
 
 // Which parent alert switch (settings/alerts) controls each guard flag.
@@ -98,10 +103,13 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
   const work = [];
   const beforeGuard = beforeDevice.guard || {};
   const afterGuard = afterDevice.guard || {};
+  const computer = isComputer(afterGuard);
+  const device = wordOf(afterGuard);
+  const which = extraOf(afterGuard);
   // Protections switched off since the last report.
   // Shield drops device admin itself when the parent switches uninstall
   // protection off, so "admin" only counts while protection is wanted.
-  const wantAdmin = afterGuard.admin === false ? await uninstallWanted(childId) : true;
+  const wantAdmin = afterGuard.admin === false && !computer ? await uninstallWanted(childId) : true;
   const flipped = Object.keys(GUARD_LABELS)
     .filter((k) => beforeGuard[k] === true && afterGuard[k] === false)
     .filter((k) => k !== "admin" || wantAdmin);
@@ -113,9 +121,9 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
       const prev = await monitorRef.get();
       const p = prev.exists ? prev.data() : {};
       if (p.staleAlerted === true && (await alertSwitches(childId)).noCheckIn) {
-        await pairing.notifyParents(parents, `${capitalize(childName)}'s phone is back`,
-          `Okiddo Kids on ${childName}'s phone is checking in again.`,
-          { kind: "phoneBack", childName: String(childName) });
+        await pairing.notifyParents(parents, `${capitalize(childName)}'s ${device} is back`,
+          `Okiddo Kids on ${childName}'s ${device} is checking in again.`,
+          { kind: "phoneBack", childName: String(childName), ...which });
       }
       // Time zone: the phone's zone vs the child's home zone (by current offset,
       // so two names for the same offset don't count as travelling).
@@ -143,11 +151,14 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
         if (!alreadyAlerted && (await alertSwitches(childId)).protectionOff) {
           await pairing.notifyParents(
             parents,
-            `${capitalize(childName)}'s phone isn't fully protected`,
-            `On ${childName}'s phone, ${missing.map((k) => PERSISTENT_GUARDS[k]).join(", ")} ` +
+            `${capitalize(childName)}'s ${device} isn't fully protected`,
+            computer ?
+              `${capitalize(childName)}'s Windows account is an administrator, so Okiddo Kids can be removed. ` +
+              "Make it a standard account in Windows Settings, and keep the administrator password to yourself." :
+              `On ${childName}'s phone, ${missing.map((k) => PERSISTENT_GUARDS[k]).join(", ")} ` +
               `${missing.length === 1 ? "is" : "are"} off. Open Okiddo Kids on that phone → Protection setup to turn ` +
               `${missing.length === 1 ? "it" : "them"} on.`,
-            { kind: "notProtected", childName: String(childName), guards: missing.join(",") },
+            { kind: "notProtected", childName: String(childName), guards: missing.join(","), ...which },
           );
         }
       }
@@ -160,6 +171,8 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
         childName,
         awayZone: away ? tz : null,
         homeZone: home || null,
+        device,
+        off: saidOff(afterGuard),
         awaySince: sameAway && p.awaySince ? p.awaySince : (away ? Timestamp.now() : null),
         tzPrompted: sameAway ? p.tzPrompted === true : false,
       });
@@ -169,16 +182,18 @@ exports.watchChildGuard = onDocumentUpdated("children/{childId}", async (event) 
   const switches = flipped.length > 0 ? await alertSwitches(childId) : null;
   const turnedOff = flipped
     .filter((k) => switches[GUARD_SWITCH[k]])
-    .map((k) => GUARD_LABELS[k]);
+    .map((k) => (computer && k === "admin" ? COMPUTER_ADMIN_CHANGED : GUARD_LABELS[k])
+      .replace("the child's phone", `the child's ${device}`));
   if (turnedOff.length > 0) {
     work.push(pairing.notifyParents(
       parents,
-      `Okiddo Kids protection changed on ${childName}'s phone`,
-      `On ${childName}'s phone, ${turnedOff.join("; ")}. Open Okiddo to check.`,
+      `Okiddo Kids protection changed on ${childName}'s ${device}`,
+      `On ${childName}'s ${device}, ${turnedOff.join("; ")}. Open Okiddo to check.`,
       {
         kind: "protectionChanged",
         childName: String(childName),
         guards: flipped.filter((k) => switches[GUARD_SWITCH[k]]).join(","),
+        ...which,
       },
     ));
   }
@@ -197,17 +212,29 @@ exports.checkStaleChildren = onSchedule("every 15 minutes", async () => {
   const stale = await db().collection("childMonitor").where("lastHeartbeatAt", "<", cutoff).get();
   for (const doc of stale.docs) {
     if (doc.get("staleAlerted") === true) continue;
+    const off = doc.get("off") === true;
+    if (!isStale(Date.now() - doc.get("lastHeartbeatAt").toMillis(), off)) continue;
     const childSnap = await db().doc(`children/${doc.id}`).get();
     const parents = (childSnap.exists && childSnap.get("linkedParents")) || [];
     await doc.ref.update({ staleAlerted: true });
     if (parents.length === 0) continue;
     if (!(await alertSwitches(doc.id)).noCheckIn) continue;
     const childName = (childSnap.get("profile") || {}).name || "your child";
+    const computer = doc.get("device") === "computer";
+    const [title, body] = off ?
+      [`${capitalize(childName)}'s computer hasn't been on for ${OFF_STALE_MS / DAY_MS} days`,
+        "It said it was being switched off, and Okiddo Kids hasn't checked in since. If it is in use, " +
+          "Okiddo Kids may have been removed."] :
+      computer ?
+        [`No contact with ${childName}'s computer`,
+          `Okiddo Kids on ${childName}'s computer hasn't checked in for 3 hours, and it didn't say that it was being ` +
+            "switched off. It may have lost power or its connection, or Okiddo Kids may have been stopped."] :
+        [`No contact with ${childName}'s phone`,
+          `Okiddo Kids on ${childName}'s phone hasn't checked in for 3 hours. It may be switched off or out of signal, ` +
+            "or Okiddo Kids may have been removed."];
     await pairing.notifyParents(
-      parents,
-      `No contact with ${childName}'s phone`,
-      `Okiddo Kids on ${childName}'s phone hasn't checked in for 3 hours. It may be switched off or out of signal, or Okiddo Kids may have been removed.`,
-      { kind: "noContact", childName: String(childName) },
+      parents, title, body,
+      { kind: off ? "computerOff" : "noContact", childName: String(childName), ...(computer ? { device: "computer" } : {}) },
     ).catch((e) => console.error("checkStaleChildren", e));
   }
 });
@@ -227,10 +254,11 @@ async function promptTravellers() {
     const childName = (childSnap.get("profile") || {}).name || "your child";
     await pairing.notifyParents(
       parents,
-      `${capitalize(childName)}'s phone is on ${zoneLabel(d.awayZone)} time`,
+      `${capitalize(childName)}'s ${d.device === "computer" ? "computer" : "phone"} is on ${zoneLabel(d.awayZone)} time`,
       `Bedtime and other schedules still follow ${zoneLabel(d.homeZone)} time. ` +
         `If ${childName} is travelling, open Okiddo → Focus to switch them to ${zoneLabel(d.awayZone)}.`,
-      { kind: "travelling", childName: String(childName), zone: zoneLabel(d.awayZone), homeZone: zoneLabel(d.homeZone) },
+      { kind: "travelling", childName: String(childName), zone: zoneLabel(d.awayZone), homeZone: zoneLabel(d.homeZone),
+        ...(d.device === "computer" ? { device: "computer" } : {}) },
     ).catch((e) => console.error("promptTravellers notify", e));
   }
 }

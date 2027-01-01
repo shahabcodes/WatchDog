@@ -12,4 +12,5 @@ pub mod keyshare;
 pub mod locks;
 pub mod moment;
 pub mod rules;
+pub mod sites;
 pub mod tally;

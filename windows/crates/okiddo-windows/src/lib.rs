@@ -3,6 +3,7 @@
 #![cfg(windows)]
 
 pub mod apps;
+pub mod dns;
 pub mod front;
 pub mod power;
 pub mod program;

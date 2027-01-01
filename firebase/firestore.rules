@@ -235,6 +235,34 @@ service cloud.firestore {
         allow write: if isChild() && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
       }
 
+      // Sites the child's browsers looked up (E2EE). The Windows agent writes the
+      // latest report to `recent`; child/parent read it. Bounded so one report
+      // can't grow without limit.
+      match /sites/{docId} {
+        allow read: if canRead();
+        allow write: if isChild() && docId == 'recent'
+          && request.resource.data.keys().hasOnly(['enc', 'e', 'updatedAtMillis'])
+          && request.resource.data.enc == true
+          && request.resource.data.e is string
+          && request.resource.data.e.size() < 200000;
+      }
+
+      // A proxy or anonymiser a browser opened. The child records it and a parent
+      // reads then clears it. The host and browser are sealed in `e`; only the
+      // concern word (proxy/anonymizer) is plaintext, so the parents' push can
+      // name the kind without the server ever seeing which site it was.
+      match /siteAlerts/{alertId} {
+        allow read: if canRead();
+        allow delete: if isParent();
+        allow create: if isChild()
+          && request.resource.data.keys().hasOnly(['enc', 'e', 'kind', 'atMillis'])
+          && request.resource.data.enc == true
+          && request.resource.data.e is string
+          && request.resource.data.e.size() < 4000
+          && request.resource.data.kind in ['proxy', 'anonymizer']
+          && request.resource.data.atMillis is int;
+      }
+
       // Live device state: the child publishes location + location status; a
       // parent starts a ring; the child may only switch a ring off.
       match /live/{docId} {

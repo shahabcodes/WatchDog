@@ -187,6 +187,9 @@ data class DevicePermissions(
 enum class DeviceKind(val wire: String) {
     PHONE("phone"),
     TABLET("tablet"),
+
+    /** A Windows PC with Okiddo Kids for Windows: it has no place, no battery to show and no pop-ups to close. */
+    COMPUTER("computer"),
     ;
 
     companion object {

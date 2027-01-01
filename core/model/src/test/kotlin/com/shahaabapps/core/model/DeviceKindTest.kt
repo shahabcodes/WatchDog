@@ -26,6 +26,7 @@ class DeviceKindTest {
         assertNull(DeviceKind.ofWire(null))
         assertNull(DeviceKind.ofWire(""))
         assertNull(DeviceKind.ofWire("watch"))
+        assertEquals(DeviceKind.COMPUTER, DeviceKind.ofWire("computer"))
     }
 
     @Test

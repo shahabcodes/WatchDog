@@ -79,6 +79,7 @@ async function alertSwitches(childId) {
     travel: on("travel"),
     noCheckIn: on("noCheckIn"),
     blockedApps: on("blockedApps"),
+    suspiciousSites: on("suspiciousSites"),
   };
 }
 

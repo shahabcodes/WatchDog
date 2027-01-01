@@ -11,11 +11,12 @@ on:
 permissions:
   contents: write
 
-# Three jobs run side by side, and the release waits for all of them:
+# Four jobs run side by side, and the release waits for all of them:
 #   build   - the APKs that get released
 #   checks  - tests, static analysis and the security rules
 #   bundles - the Play Store bundles (the slowest step, about 7 minutes)
-# They used to be one job of about 15 minutes, run one step after another.
+#   windows - the Okiddo Kids desktop setup file (OkiddoKidsSetup.exe)
+# The Android jobs used to be one job of about 15 minutes, run step after step.
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -285,6 +286,65 @@ jobs:
           retention-days: 7
           compression-level: 0
 
+  # Builds the Okiddo Kids desktop app (Rust) into one setup file and, on a
+  # release, hands it to the release job to publish beside the APKs. The build
+  # bakes in which server it talks to (OKIDDO_PROJECT / OKIDDO_API_KEY, set as
+  # repository secrets); without those it can only build a local-test-server
+  # exe, which is never published. The setup file is not code-signed (Windows
+  # warns before opening it) and is versioned by the Rust crate, not the APK
+  # build number. A broken desktop build stops the whole release, the same as a
+  # failing Android job does.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # windows-latest ships rustup; the pinned toolchain (rust-toolchain.toml)
+      # installs itself on the first cargo call. pack.mjs builds the three Rust
+      # programs and wraps them into target/pack/release/OkiddoKidsSetup.exe.
+      - name: Build the Windows setup
+        working-directory: windows
+        shell: bash
+        env:
+          OKIDDO_PROJECT: ${{ secrets.OKIDDO_PROJECT }}
+          OKIDDO_API_KEY: ${{ secrets.OKIDDO_API_KEY }}
+          OKIDDO_UPDATE_KEY: ${{ secrets.OKIDDO_UPDATE_KEY }}
+          OKIDDO_UPDATE_URL: ${{ secrets.OKIDDO_UPDATE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -n "${OKIDDO_PROJECT:-}" ] && [ -n "${OKIDDO_API_KEY:-}" ]; then
+            echo "Building Okiddo Kids for the live server ($OKIDDO_PROJECT)."
+            echo "OKIDDO_LIVE=true" >> "$GITHUB_ENV"
+          else
+            echo "::warning::OKIDDO_PROJECT / OKIDDO_API_KEY are not set, so this is a LOCAL-TEST-SERVER build and will NOT be published. Add them as repository secrets to publish the desktop app."
+            echo "OKIDDO_LIVE=false" >> "$GITHUB_ENV"
+          fi
+          node pack.mjs
+
+      # Only a live-server build from main is published, and only the setup file.
+      - name: Collect the setup for release
+        if: env.OKIDDO_LIVE == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp windows/target/pack/release/OkiddoKidsSetup.exe dist/OkiddoKidsSetup.exe
+
+      - name: Hand the setup to the release job
+        if: env.OKIDDO_LIVE == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-setup
+          path: dist/
+          retention-days: 1
+          compression-level: 0
+
   # Signs with the release key and publishes. It runs in the `release`
   # environment: the supervisor (the repo's owner) puts the signing key there as
   # environment secrets and sets "Required reviewers" and a "Wait timer" on it,
@@ -292,7 +352,7 @@ jobs:
   # (docs/supervisor-handover.md). Only `main` is ever signed: a build from any
   # other branch keeps the public debug key and can't install over a real Shield.
   release:
-    needs: [build, checks, bundles]
+    needs: [build, checks, bundles, windows]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: release
@@ -306,6 +366,15 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: apks
+          path: dist
+
+      # Present only when the desktop build had the live-server keys. If it is
+      # missing the release still publishes the APKs (the exe is just skipped).
+      - name: Fetch the Windows setup (if one was built)
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: windows-setup
           path: dist
 
       # Release signing (key rotation). Gradle signs with the public shared debug
@@ -359,7 +428,11 @@ jobs:
           name: v${{ env.APP_VERSION_NAME }} (latest)
           prerelease: true
           body_path: ${{ runner.temp }}/release-notes.md
-          files: dist/*.apk
+          # The exe is skipped when it wasn't built (fail_on_unmatched_files is
+          # off by default), so a release without the live-server keys still works.
+          files: |
+            dist/*.apk
+            dist/OkiddoKidsSetup.exe
 
       # Only the rolling "latest" release keeps APKs. Delete every other release
       # (and its tag) each build so old APKs don't pile up in git storage. The

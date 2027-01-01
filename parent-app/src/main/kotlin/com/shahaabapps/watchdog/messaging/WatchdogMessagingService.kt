@@ -15,8 +15,10 @@ import com.shahaabapps.core.firebase.geofence.GeofenceNameCache
 import com.shahaabapps.core.firebase.geofence.GeofenceRepository
 import com.shahaabapps.core.firebase.messaging.MessagingTokenRepository
 import com.shahaabapps.core.firebase.rules.AppRulesRepository
+import com.shahaabapps.core.firebase.sites.SitesRepository
 import com.shahaabapps.core.model.HomeMessageKind
 import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.model.SiteConcern
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.deviceNameOf
@@ -44,6 +46,7 @@ class WatchdogMessagingService : FirebaseMessagingService() {
     @Inject lateinit var geofenceRepository: GeofenceRepository
     @Inject lateinit var blockAttemptRepository: BlockAttemptRepository
     @Inject lateinit var appRulesRepository: AppRulesRepository
+    @Inject lateinit var sitesRepository: SitesRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -76,6 +79,9 @@ class WatchdogMessagingService : FirebaseMessagingService() {
             "blockAttempt" -> handleBlockAttemptPush(data)
             // The child added a restriction in Shield (what it is stays sealed).
             "childLock" -> handleChildLockPush(data)
+            // A browser on the child's PC opened a proxy/anonymiser: the host is
+            // E2E-encrypted, so decrypt the alert on-device, then post it.
+            "siteAlarm" -> handleSiteAlarmPush(data)
             else -> handleOtherPush(message)
         }
     }
@@ -268,6 +274,33 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         }
     }
 
+    private fun handleSiteAlarmPush(data: Map<String, String>) {
+        val childId = data["childId"]?.ifBlank { null } ?: return
+        val alertId = data["alertId"]?.ifBlank { null } ?: return
+        val childName = data["childName"]?.ifBlank { null } ?: str(R.string.p_your_child)
+        val kind = SiteConcern.of(data["kind"]) ?: return
+        scope.launch {
+            // getAlert warms the reader key first (a cold push process has none).
+            val alert = runCatching { sitesRepository.getAlert(childId, alertId) }.getOrNull()
+            val site = alert?.host?.let(::cleanPushLabel)
+            val browser = alert?.browser?.let(::cleanPushLabel)
+            val (title, body) = siteAlarmPushText(childName, alert?.concern ?: kind, site, browser)
+            WatchdogNotifications.showSiteAlarmNotification(
+                this@WatchdogMessagingService, childId, alertId, title, body, quiet = InAppNotices.showing,
+            )
+            pruneOldAlerts(childId)
+        }
+    }
+
+    /** Clears this child's flagged-site alerts older than a week, at most once a day per child. */
+    private suspend fun pruneOldAlerts(childId: String) {
+        val prefs = getSharedPreferences("site_alert_prune", MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong(childId, 0L) < PRUNE_EVERY_MS) return
+        prefs.edit().putLong(childId, now).apply()
+        sitesRepository.deleteAlertsOlderThan(childId, now - KEEP_ATTEMPTS_MS)
+    }
+
     /** Clears this child's attempts older than a week, at most once a day per child. */
     private suspend fun pruneOldAttempts(childId: String) {
         val prefs = getSharedPreferences("block_attempt_prune", MODE_PRIVATE)
@@ -302,6 +335,8 @@ class WatchdogMessagingService : FirebaseMessagingService() {
         const val ACTION_OPEN_MAP = "OPEN_MAP"
         // The child added a restriction in Shield: opens "Added on the phone".
         const val ACTION_CHILD_LOCKS = "CHILD_LOCKS"
+        // A flagged site on the child's computer: opens their Websites page.
+        const val ACTION_WEBSITES = "WEBSITES"
 
         fun ensureChannel(context: Context) = WatchdogNotifications.ensureChannel(context)
 

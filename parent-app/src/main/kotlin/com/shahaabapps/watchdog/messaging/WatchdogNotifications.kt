@@ -117,6 +117,40 @@ internal object WatchdogNotifications {
         SafeNotify.show(context, intent.action.hashCode(), notification)
     }
 
+    /** Flagged-site alert; a tap opens [childId]'s Websites page. One per alert. */
+    fun showSiteAlarmNotification(
+        context: Context,
+        childId: String,
+        alertId: String,
+        title: String,
+        body: String,
+        quiet: Boolean = false,
+    ) {
+        ensureChannel(context)
+        val intent = Intent(context, MainActivity::class.java)
+            .setAction("${WatchdogMessagingService.ACTION_WEBSITES}:$childId")
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(EXTRA_CHILD_ID, childId)
+            .putExtra(EXTRA_ACTION, WatchdogMessagingService.ACTION_WEBSITES)
+        val pending = PendingIntent.getActivity(
+            context,
+            intent.action.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, BLOCKED_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setSilent(quiet)
+            .setContentIntent(pending)
+            .build()
+        // One notification per alert: distinct sites don't overwrite each other.
+        SafeNotify.show(context, 0, notification, tag = "site:$childId:$alertId")
+    }
+
     /** Blocked-app alert; a tap opens [childId]'s Activity tab on [appPackage]'s rule. */
     fun showBlockAttemptNotification(
         context: Context,

@@ -278,6 +278,8 @@ internal class MoreActions(
     val locate: () -> Unit,
     val nameAndPicture: () -> Unit,
     val quickSetup: (() -> Unit)?,
+    /** Opens the sites this computer's browsers looked up; null (or a non-computer) leaves the row out. */
+    val openWebsites: (() -> Unit)? = null,
 )
 
 /**
@@ -296,6 +298,11 @@ internal fun ChildMore(childName: String, ownRules: Int?, actions: MoreActions) 
                 else -> str(if (computer) R.string.pw_x_made_on_the_computer else R.string.py_x_made_on_the_phone, ownRules)
             }
             add(MoreRow(OkIcons.Edit, str(R.string.find_own_rules, childName), line, open))
+        }
+        if (computer) {
+            actions.openWebsites?.let {
+                add(MoreRow(OkIcons.Globe, str(R.string.px_websites), str(R.string.px_sites_their_browsers_looked_up_short), it))
+            }
         }
         val ask = if (tablet) R.string.pr5_ask_the_tablet_where_it_is else R.string.py_ask_the_phone_where_it_is
         if (!computer) add(MoreRow(OkIcons.Pin, str(R.string.py_locate_now), str(ask), actions.locate))

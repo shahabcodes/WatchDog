@@ -79,6 +79,7 @@ import com.shahaabapps.watchdog.feature.security.MfaScreen
 import com.shahaabapps.watchdog.feature.settings.SettingsScreen
 import com.shahaabapps.watchdog.feature.usage.UsageScreen
 import com.shahaabapps.watchdog.feature.watch.WatchShotsScreen
+import com.shahaabapps.watchdog.feature.websites.WebsitesScreen
 import com.shahaabapps.watchdog.util.Presence
 import androidx.navigation.compose.composable as plainComposable
 
@@ -329,6 +330,7 @@ private fun NavGraphBuilder.overviewRoute(
                 switchTab("${Tab.MAP.route}/$currentChildId")
             },
             onOpenChildLocks = { navController.navigate("childlocks/$currentChildId") },
+            onOpenWebsites = { navController.navigate("websites/$currentChildId") { launchSingleTop = true } },
             onOpenShots = { navController.navigate("watched/$currentChildId") { launchSingleTop = true } },
             onOpenApp = { pkg ->
                 switchTab("${Tab.SCREENTIME.route}/$currentChildId" + if (pkg.isBlank()) "" else "?app=${Uri.encode(pkg)}")
@@ -352,6 +354,9 @@ private fun NavGraphBuilder.childRoutes(
     val currentChildId = selection.currentChildId
     composable("childlocks/{childId}", childArg) {
         ChildLocksScreen(onBack = { navController.popBackStack() }, childName = selection.selectedKid.name)
+    }
+    composable("websites/{childId}", childArg) {
+        WebsitesScreen(onBack = { navController.popBackStack() }, childName = selection.selectedKid.name)
     }
     composable(
         "installguard/{childId}?guide={guide}",

@@ -2010,4 +2010,25 @@
     <string name="pw_they_added_it_on_their_computer">They added it on their computer in Okiddo Kids. Tap to see it. Only you can remove it.</string>
     <string name="pw_the_computer_is_ready">The computer is ready. Choose the first rules now, or later.</string>
     <string name="pw_whose">%1$s\'s</string>
+    <!-- Websites the child's computer looked up, and proxy/anonymiser alerts. -->
+    <string name="px_a_proxy_or_anonymiser_is_opened">A proxy or anonymiser is opened</string>
+    <string name="px_a_way_around_the_web_filter_on_a_computer">A way around the web filter, on a computer</string>
+    <string name="pc_x_opened_a_proxy_site">%1$s opened a proxy site</string>
+    <string name="pc_x_opened_a_vpn_or_anonymiser">%1$s opened a VPN or anonymiser</string>
+    <string name="pc_x_in_x_tap_to_see">%1$s, in %2$s. Tap to see their websites.</string>
+    <string name="pc_x_tap_to_see_their_websites">%1$s. Tap to see their websites.</string>
+    <string name="pc_tap_to_see_their_websites">Tap to see their websites.</string>
+    <string name="px_websites">Websites</string>
+    <string name="px_x_websites">%1$s\'s websites</string>
+    <string name="px_sites_their_browsers_looked_up">The sites their computer\'s browsers looked up. Private windows are included, and the list is end-to-end encrypted.</string>
+    <string name="px_sites_their_browsers_looked_up_short">Sites their computer looked up</string>
+    <string name="px_flagged">Flagged</string>
+    <string name="px_a_flagged_site">A flagged site</string>
+    <string name="px_in_x_browser"> · in %1$s</string>
+    <string name="px_clear">Clear</string>
+    <string name="px_x_visits">%1$d visits</string>
+    <string name="px_proxy_site">Proxy site</string>
+    <string name="px_vpn_or_anonymiser">VPN or anonymiser</string>
+    <string name="px_nothing_yet">Nothing yet</string>
+    <string name="px_sites_appear_here_once_the_computer_browses">Sites appear here once the computer starts browsing.</string>
 </resources>

@@ -93,6 +93,12 @@ internal fun openDeepLink(
         onDeepLinkHandled()
         return
     }
+    if (link.action == WatchdogMessagingService.ACTION_WEBSITES) {
+        // A flagged site on the child's computer: their Websites page.
+        navController.navigate("websites/${link.childId}") { launchSingleTop = true }
+        onDeepLinkHandled()
+        return
+    }
     if (link.action == WatchdogMessagingService.ACTION_APP_RULES) {
         // A blocked-app alert: that child's Activity tab, on the app's rule sheet.
         val app = link.appPackage?.let { "?app=${Uri.encode(it)}" }.orEmpty()

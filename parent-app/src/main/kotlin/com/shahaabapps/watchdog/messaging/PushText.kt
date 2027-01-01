@@ -2,6 +2,7 @@ package com.shahaabapps.watchdog.messaging
 
 import com.shahaabapps.core.model.BlockAttemptReason
 import com.shahaabapps.core.model.RequestKind
+import com.shahaabapps.core.model.SiteConcern
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
 
@@ -69,6 +70,26 @@ internal fun geofencePushText(childName: String, left: Boolean, place: String): 
     } else {
         str(R.string.pc_x_arrived_at_x, childName, place) to str(R.string.pc_x_just_arrived_at_x, childName, place)
     }
+}
+
+/**
+ * Title and body for a flagged-site alert. The host and browser come from the
+ * child's computer, so they are cleaned like an app label (one line, no links),
+ * and when the host didn't decrypt the alert names only the kind.
+ */
+internal fun siteAlarmPushText(childName: String, concern: SiteConcern, host: String?, browser: String?): Pair<String, String> {
+    val title = when (concern) {
+        SiteConcern.PROXY -> str(R.string.pc_x_opened_a_proxy_site, childName)
+        SiteConcern.ANONYMIZER -> str(R.string.pc_x_opened_a_vpn_or_anonymiser, childName)
+    }
+    val site = host?.let(::cleanPushLabel)
+    val where = browser?.let(::cleanPushLabel)
+    val body = when {
+        site != null && where != null -> str(R.string.pc_x_in_x_tap_to_see, site, where)
+        site != null -> str(R.string.pc_x_tap_to_see_their_websites, site)
+        else -> str(R.string.pc_tap_to_see_their_websites)
+    }
+    return title to body
 }
 
 /** Title and body for a blocked-app alert whose app [label] is known. */

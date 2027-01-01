@@ -164,7 +164,10 @@ internal fun MultiWindowBlockPicker(value: MultiWindowBlock, modifier: Modifier 
 
 /** How many of the six alerts are on. */
 internal fun alertsOn(alerts: AlertSettings): Int =
-    listOf(alerts.protectionOff, alerts.clockChanged, alerts.fakeGps, alerts.travel, alerts.noCheckIn, alerts.blockedApps).count { it }
+    listOf(
+        alerts.protectionOff, alerts.clockChanged, alerts.fakeGps, alerts.travel,
+        alerts.noCheckIn, alerts.blockedApps, alerts.suspiciousSites,
+    ).count { it }
 
 /** "Tell me when": the six alerts a parent can switch, each with its icon. */
 @Composable
@@ -222,6 +225,15 @@ internal fun AlertSwitches(alerts: AlertSettings, modifier: Modifier = Modifier,
             str(R.string.qr_with_the_number_of_tries),
             alerts.blockedApps,
             { onChange(alerts.copy(blockedApps = it)) },
+        )
+        RuleDivider()
+        SwitchRuleRow(
+            OkIcons.Globe,
+            HueViolet,
+            str(R.string.px_a_proxy_or_anonymiser_is_opened),
+            str(R.string.px_a_way_around_the_web_filter_on_a_computer),
+            alerts.suspiciousSites,
+            { onChange(alerts.copy(suspiciousSites = it)) },
         )
     }
 }

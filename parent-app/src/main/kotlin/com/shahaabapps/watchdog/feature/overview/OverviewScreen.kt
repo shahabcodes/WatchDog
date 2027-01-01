@@ -127,6 +127,8 @@ fun OverviewScreen(
     onOpenChildLocks: (() -> Unit)? = null,
     /** Opens the page of every screenshot; null leaves "See all" out. */
     onOpenShots: (() -> Unit)? = null,
+    /** Opens the sites this computer's browsers looked up; shown only on a computer. */
+    onOpenWebsites: (() -> Unit)? = null,
     /** Opens this child's own page in Family, where their picture and name are; null opens the picture sheet here. */
     onOpenFamilyPage: (() -> Unit)? = null,
     viewModel: OverviewViewModel = hiltViewModel(),
@@ -465,6 +467,7 @@ fun OverviewScreen(
                     ownRules = ownRules?.size,
                     actions = MoreActions(
                         openOwnRules = onOpenChildLocks,
+                        openWebsites = onOpenWebsites,
                         locate = {
                             viewModel.refresh()
                             say(str(R.string.px_asking_where_x_is, childName))

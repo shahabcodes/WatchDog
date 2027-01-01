@@ -350,6 +350,33 @@ describe("attacks are refused", () => {
     await assertFails(deleteDoc(doc(child(), path)));
     await assertFails(deleteDoc(doc(stranger(), path)));
   });
+  it("site reports and alerts stay sealed, bounded and private to the family", async () => {
+    // The sites report: sealed only, child-written, bounded, under the one id 'recent'.
+    const recent = `children/${CHILD}/sites/recent`;
+    await assertFails(setDoc(doc(child(), recent), { enc: false, e: "sealed", updatedAtMillis: 1 }));
+    await assertFails(setDoc(doc(child(), recent), { enc: true, e: "sealed", updatedAtMillis: 1, host: "proxy.orb" }));
+    await assertFails(setDoc(doc(child(), recent), { enc: true, e: "x".repeat(200001), updatedAtMillis: 1 }));
+    await assertFails(setDoc(doc(child(), `children/${CHILD}/sites/other`), { enc: true, e: "sealed", updatedAtMillis: 1 }));
+    await assertFails(setDoc(doc(parent(), recent), { enc: true, e: "sealed", updatedAtMillis: 1 }));
+    await assertFails(getDoc(doc(stranger(), recent)));
+    // A flagged-site alert: which site it was must never reach the server in plaintext;
+    // only the kind word (proxy/anonymizer) is allowed alongside the sealed detail.
+    const alert = `children/${CHILD}/siteAlerts/x1`;
+    await assertFails(setDoc(doc(child(), alert), { enc: true, e: "sealed", kind: "proxy", atMillis: 1, host: "proxy.orb" }));
+    await assertFails(setDoc(doc(child(), alert), { enc: false, e: "sealed", kind: "proxy", atMillis: 1 }));
+    await assertFails(setDoc(doc(child(), alert), { enc: true, e: "sealed", kind: "malware", atMillis: 1 }));
+    await assertFails(setDoc(doc(child(), alert), { enc: true, e: "x".repeat(4001), kind: "proxy", atMillis: 1 }));
+    await assertFails(setDoc(doc(parent(), alert), { enc: true, e: "sealed", kind: "proxy", atMillis: 1 }));
+    await assertFails(setDoc(doc(stranger(), alert), { enc: true, e: "sealed", kind: "proxy", atMillis: 1 }));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), alert), { enc: true, e: "sealed", kind: "proxy", atMillis: 1 });
+    });
+    await assertFails(getDoc(doc(stranger(), alert)));
+    await assertFails(getDocs(collection(stranger(), `children/${CHILD}/siteAlerts`)));
+    await assertFails(updateDoc(doc(child(), alert), { e: "other" }));
+    await assertFails(deleteDoc(doc(child(), alert))); // only a parent clears it
+    await assertFails(deleteDoc(doc(stranger(), alert)));
+  });
 });
 
 describe("legitimate app writes still work", () => {
@@ -519,6 +546,14 @@ describe("legitimate app writes still work", () => {
     await assertSucceeds(getDoc(doc(parent(), `children/${CHILD}/blockAttempts/b1`)));
     await assertSucceeds(getDocs(collection(parent(), `children/${CHILD}/blockAttempts`)));
     await assertSucceeds(deleteDoc(doc(parent(), `children/${CHILD}/blockAttempts/b1`)));
+  });
+  it("sites: child writes the sealed report and flags a proxy, parent reads and clears the alert", async () => {
+    await assertSucceeds(setDoc(doc(child(), `children/${CHILD}/sites/recent`), { enc: true, e: "sealed", updatedAtMillis: 1 }));
+    await assertSucceeds(getDoc(doc(parent(), `children/${CHILD}/sites/recent`)));
+    await assertSucceeds(setDoc(doc(child(), `children/${CHILD}/siteAlerts/a1`), { enc: true, e: "sealed", kind: "proxy", atMillis: 1 }));
+    await assertSucceeds(setDoc(doc(child(), `children/${CHILD}/siteAlerts/a2`), { enc: true, e: "sealed", kind: "anonymizer", atMillis: 2 }));
+    await assertSucceeds(getDocs(collection(parent(), `children/${CHILD}/siteAlerts`)));
+    await assertSucceeds(deleteDoc(doc(parent(), `children/${CHILD}/siteAlerts/a1`)));
   });
   it("messages home: the child sends a fixed kind, a parent reads and clears it, nobody edits it", async () => {
     const path = `children/${CHILD}/messages/m1`;

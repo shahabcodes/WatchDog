@@ -11,6 +11,7 @@ pub mod keys;
 pub mod known;
 pub mod news;
 pub mod sealed;
+pub mod sites;
 pub mod start;
 pub mod uploads;
 pub mod view;

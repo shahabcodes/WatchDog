@@ -134,6 +134,8 @@ impl Child {
         let server = follow(self.store.clone(), watches(&self.uid));
         tokio::spawn(Uploads::new(self.store.clone(), self.uid.clone(), book, book_file, keys_out).run(job_list));
         listen_for_off(jobs.clone());
+        // Follow the sites browsers look up (and flag a proxy), from the DNS-Client trace.
+        crate::sites::watch(jobs.clone());
         let (state_out, state) = watch::channel(Value::Null);
         let (icons_out, icons) = watch::channel(lock(&known).icons());
         let out = Outlets {

@@ -4,7 +4,7 @@
 use crate::brain::Attempt;
 use crate::keys::Book;
 use crate::sealed::{seal_text, sealed_doc};
-use okiddo_core::codec::{self, InstalledApp};
+use okiddo_core::codec::{self, InstalledApp, Site};
 use okiddo_core::crypto::{DataKey, Ring};
 use okiddo_link::LinkError;
 use okiddo_link::store::{Put, Store};
@@ -51,6 +51,19 @@ pub enum Job {
         at: i64,
     },
     RingStopped,
+    /// The recent sites browsers looked up; only the newest report is kept.
+    Sites {
+        sites: Vec<Site>,
+        at: i64,
+    },
+    /// A proxy or anonymiser was opened, for the parents' push. The host is sealed;
+    /// only the kind word reaches the server.
+    SiteAlarm {
+        kind: &'static str,
+        host: String,
+        browser: String,
+        at: i64,
+    },
     /// Whether the PC is as it should be, for the parents' alert.
     Guard(Map<String, Value>),
     /// The PC is going off or to sleep. Answered once the server knows.
@@ -95,6 +108,12 @@ enum Once {
         at: i64,
     },
     RingStopped,
+    SiteAlarm {
+        kind: &'static str,
+        host: String,
+        browser: String,
+        at: i64,
+    },
 }
 
 /// Pictures are held in memory until they are sent, so not many.
@@ -110,6 +129,7 @@ pub struct Uploads {
     linked: Option<Vec<String>>,
     usage: Option<(String, BTreeMap<String, u32>, i64)>,
     apps: Option<(Vec<InstalledApp>, i64)>,
+    sites: Option<(Vec<Site>, i64)>,
     tried: VecDeque<Attempt>,
     once: VecDeque<Once>,
     guard: Map<String, Value>,
@@ -144,6 +164,7 @@ impl Uploads {
             linked: None,
             usage: None,
             apps: None,
+            sites: None,
             tried: VecDeque::new(),
             once: VecDeque::new(),
             guard: Map::new(),
@@ -194,7 +215,7 @@ impl Uploads {
             if self.usage.is_some() {
                 next = next.min(self.usage_due);
             }
-            if self.apps.is_some() || !self.tried.is_empty() || !self.once.is_empty() {
+            if self.apps.is_some() || self.sites.is_some() || !self.tried.is_empty() || !self.once.is_empty() {
                 next = now;
             }
         }
@@ -216,6 +237,18 @@ impl Uploads {
             }
             Job::Usage { day, minutes, at } => self.usage = Some((day, minutes, at)),
             Job::Apps { apps, at } => self.apps = Some((apps, at)),
+            Job::Sites { sites, at } => self.sites = Some((sites, at)),
+            Job::SiteAlarm {
+                kind,
+                host,
+                browser,
+                at,
+            } => self.later(Once::SiteAlarm {
+                kind,
+                host,
+                browser,
+                at,
+            }),
             Job::Tried(attempt) => {
                 self.tried.push_back(attempt);
                 if self.tried.len() > MOST_TRIES_KEPT {
@@ -306,6 +339,20 @@ impl Uploads {
                     .put(&format!("{me}/live/ring"), &stop, Put::Fields(vec!["active".into()]))
                     .await
             }
+            Once::SiteAlarm {
+                kind,
+                host,
+                browser,
+                at,
+            } => {
+                let path = format!("siteAlerts/{}", Store::new_id()?);
+                // Host and browser are sealed; only the kind word reaches the server.
+                let e = self.seal(key, &path, &codec::site_alarm(host, browser))?;
+                let doc = json!({"enc": true, "e": e, "kind": kind, "atMillis": at});
+                self.store
+                    .put(&format!("{me}/{path}"), &object(doc), Put::Replace)
+                    .await
+            }
         }
     }
 
@@ -369,6 +416,13 @@ impl Uploads {
                 )
                 .await;
             self.apps = if sent.is_err() { Some((apps, at)) } else { None };
+            sent?;
+        }
+        if let Some((sites, at)) = self.sites.take() {
+            let sent = self
+                .put(&key, "sites/recent", &codec::sites(&sites), "updatedAtMillis", at)
+                .await;
+            self.sites = if sent.is_err() { Some((sites, at)) } else { None };
             sent?;
         }
         if Instant::now() >= self.usage_due

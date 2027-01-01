@@ -166,6 +166,38 @@ pub fn block_attempt(app: &str, label: &str, reason: &str, tries: u32) -> String
     json!({"packageName": app, "label": label, "reason": reason, "count": tries}).to_string()
 }
 
+/// A website a browser on the PC looked up, and how often since the last report.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Site {
+    pub host: String,
+    pub browser: String,
+    pub times: u32,
+    /// When it was last looked up (ms).
+    pub last_at: i64,
+}
+
+/// The recent sites, each tagged with its concern (proxy/anonymizer) when it has one,
+/// so the phone can mark it without classifying names itself.
+pub fn sites(recent: &[Site]) -> String {
+    let list: Vec<Value> = recent
+        .iter()
+        .map(|s| {
+            let mut o = json!({"h": s.host, "b": s.browser, "n": s.times, "t": s.last_at});
+            if let Some(c) = crate::sites::concern(&s.host) {
+                o["c"] = c.word().into();
+            }
+            o
+        })
+        .collect();
+    Value::Array(list).to_string()
+}
+
+/// Host and browser of one flagged look-up, sealed on its own so the server (which
+/// sees only the concern word) cannot read which site it was.
+pub fn site_alarm(host: &str, browser: &str) -> String {
+    json!({"h": host, "b": browser}).to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,6 +229,35 @@ mod tests {
         let l = lock("x", &json!({"kind": "APP_NEW_THING", "packageName": "win.game"}), 5);
         assert_eq!(l.kind, LockKind::Other("APP_NEW_THING".into()));
         assert!(crate::locks::apply_to_rules(vec![], &[l]).is_empty());
+    }
+
+    #[test]
+    fn a_sites_report_tags_the_concerning_ones() {
+        let recent = [
+            Site {
+                host: "youtube.com".into(),
+                browser: "Chrome".into(),
+                times: 9,
+                last_at: 5,
+            },
+            Site {
+                host: "proxy.orb".into(),
+                browser: "Edge".into(),
+                times: 1,
+                last_at: 7,
+            },
+        ];
+        let v: Value = serde_json::from_str(&sites(&recent)).unwrap();
+        assert_eq!(v[0]["h"], "youtube.com");
+        assert_eq!(v[0]["b"], "Chrome");
+        assert_eq!(v[0]["n"], 9);
+        assert!(v[0].get("c").is_none(), "an ordinary site carries no concern tag");
+        assert_eq!(v[1]["c"], "proxy");
+        let alarm: Value = serde_json::from_str(&site_alarm("proxy.orb", "Edge")).unwrap();
+        assert_eq!(
+            (alarm["h"].as_str(), alarm["b"].as_str()),
+            (Some("proxy.orb"), Some("Edge"))
+        );
     }
 
     #[test]

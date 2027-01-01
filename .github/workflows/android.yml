@@ -416,6 +416,28 @@ jobs:
             echo "$(basename "$apk") on Android 9+: $("$BT/apksigner" verify --min-sdk-version 28 --print-certs "$apk" | grep -m1 'SHA-256')"
           done
 
+      # The installed desktop app checks this signed manifest and installs the exe
+      # only when the signature (made here with the release-environment signing key)
+      # and the SHA-256 match. Runs only when a live-server exe was built; the
+      # private key lives in the `release` environment, so it is reachable only after
+      # the supervisor's approval, like the APK signing key.
+      - name: Sign the Windows auto-update manifest
+        if: hashFiles('dist/OkiddoKidsSetup.exe') != ''
+        env:
+          OKIDDO_UPDATE_SIGNING_KEY: ${{ secrets.OKIDDO_UPDATE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${OKIDDO_UPDATE_SIGNING_KEY:-}" ]; then
+            echo "::warning::OKIDDO_UPDATE_SIGNING_KEY is not set, so no update manifest is published. The exe still ships, but installed apps won't auto-update."
+            exit 0
+          fi
+          key="$RUNNER_TEMP/update-signing-key.pem"
+          printf '%s\n' "$OKIDDO_UPDATE_SIGNING_KEY" > "$key"
+          trap 'rm -f "$key"' EXIT
+          url="https://github.com/${{ github.repository }}/releases/download/latest/OkiddoKidsSetup.exe"
+          bash windows/tools/sign-update.sh "$key" "$APP_VERSION_NAME" dist/OkiddoKidsSetup.exe "$url" > dist/update.json
+          echo "Published update manifest:"; cat dist/update.json
+
       - name: Write the release notes
         run: |
           set -euo pipefail
@@ -444,6 +466,7 @@ jobs:
           files: |
             dist/*.apk
             dist/OkiddoKidsSetup.exe
+            dist/update.json
 
       # Only the rolling "latest" release keeps APKs. Delete every other release
       # (and its tag) each build so old APKs don't pile up in git storage. The

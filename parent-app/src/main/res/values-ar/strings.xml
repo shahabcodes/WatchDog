@@ -2008,4 +2008,25 @@
     <string name="pw_they_added_it_on_their_computer">أُضيف من كمبيوتر الطفل في Okiddo Kids. اضغط لرؤيته. لا يزيله أحد غيرك.</string>
     <string name="pw_the_computer_is_ready">الكمبيوتر جاهز. اختر القواعد الأولى الآن أو لاحقاً.</string>
     <string name="pw_whose">%1$s</string>
+    <!-- المواقع التي بحث عنها كمبيوتر الطفل، وتنبيهات البروكسي/أدوات إخفاء الهوية. -->
+    <string name="px_a_proxy_or_anonymiser_is_opened">فتح بروكسي أو أداة إخفاء هوية</string>
+    <string name="px_a_way_around_the_web_filter_on_a_computer">وسيلة للتحايل على مُرشِّح الويب، على الكمبيوتر</string>
+    <string name="pc_x_opened_a_proxy_site">فتح %1$s موقع بروكسي</string>
+    <string name="pc_x_opened_a_vpn_or_anonymiser">فتح %1$s شبكة VPN أو أداة إخفاء هوية</string>
+    <string name="pc_x_in_x_tap_to_see">%1$s، في %2$s. اضغط لعرض مواقع الطفل.</string>
+    <string name="pc_x_tap_to_see_their_websites">%1$s. اضغط لعرض مواقع الطفل.</string>
+    <string name="pc_tap_to_see_their_websites">اضغط لعرض مواقع الطفل.</string>
+    <string name="px_websites">المواقع</string>
+    <string name="px_x_websites">مواقع %1$s</string>
+    <string name="px_sites_their_browsers_looked_up">المواقع التي بحثت عنها متصفحات الكمبيوتر. تشمل النوافذ الخاصة، والقائمة مشفّرة من طرف إلى طرف.</string>
+    <string name="px_sites_their_browsers_looked_up_short">المواقع التي بحث عنها الكمبيوتر</string>
+    <string name="px_flagged">مُعلَّمة</string>
+    <string name="px_a_flagged_site">موقع مُعلَّم</string>
+    <string name="px_in_x_browser"> · في %1$s</string>
+    <string name="px_clear">مسح</string>
+    <string name="px_x_visits">زيارات: %1$d</string>
+    <string name="px_proxy_site">موقع بروكسي</string>
+    <string name="px_vpn_or_anonymiser">VPN أو أداة إخفاء هوية</string>
+    <string name="px_nothing_yet">لا شيء بعد</string>
+    <string name="px_sites_appear_here_once_the_computer_browses">تظهر المواقع هنا بمجرد أن يبدأ الكمبيوتر بالتصفّح.</string>
 </resources>

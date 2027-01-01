@@ -2026,7 +2026,7 @@
     <string name="px_a_flagged_site">A flagged site</string>
     <string name="px_in_x_browser"> · in %1$s</string>
     <string name="px_clear">Clear</string>
-    <string name="px_x_visits">%1$d visits</string>
+    <string name="px_x_visits">visits: %1$d</string>
     <string name="px_proxy_site">Proxy site</string>
     <string name="px_vpn_or_anonymiser">VPN or anonymiser</string>
     <string name="px_nothing_yet">Nothing yet</string>

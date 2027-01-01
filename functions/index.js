@@ -302,6 +302,72 @@ exports.notifyBlockAttempt = onDocumentCreated(
 );
 
 /**
+ * A browser on the child's PC looked up a proxy or anonymiser. Push every linked
+ * parent. The host and browser are sealed in the doc; the plaintext `kind` word
+ * (proxy/anonymizer) is all the server sees, and all the push names.
+ *
+ * Firestore trigger: children/{childId}/siteAlerts/{alertId}
+ */
+const SITE_ALARM_KINDS = ["proxy", "anonymizer"];
+exports.notifySiteAlarm = onDocumentCreated(
+  "children/{childId}/siteAlerts/{alertId}",
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const data = snap.data() || {};
+    const childId = event.params.childId;
+    const alertId = event.params.alertId;
+    if (!SITE_ALARM_KINDS.includes(data.kind)) return;
+
+    const occurredMs = Number(data.atMillis) || 0;
+    if (occurredMs && Date.now() - occurredMs > STALE_EVENT_MS) return;
+    if (!(await monitorInternal.alertSwitches(childId)).suspiciousSites) return;
+    if (!(await pushAllowed("siteAlarm", childId, 20))) return;
+
+    const childSnap = await db.doc(`children/${childId}`).get();
+    if (!childSnap.exists) return;
+    const child = childSnap.data() || {};
+    const parents = Array.isArray(child.linkedParents) ? child.linkedParents : [];
+    if (parents.length === 0) return;
+    const childName = clip(kids._internal.displayName(child, "Your child"), 60, "Your child");
+
+    const tokenDocs = [];
+    for (const parentId of parents) {
+      const toks = await db.collection(`users/${parentId}/fcmTokens`).get();
+      toks.forEach((d) => tokenDocs.push({ parentId, token: d.id }));
+    }
+    if (tokenDocs.length === 0) return;
+
+    const message = {
+      tokens: tokenDocs.map((t) => t.token),
+      // No host or browser: only where to find the sealed detail, plus the kind
+      // word, so the phone draws the alert with the site it decrypts locally.
+      data: { type: "siteAlarm", childId, alertId, childName, kind: String(data.kind) },
+      android: { priority: "high" },
+    };
+
+    const resp = await getMessaging().sendEachForMulticast(message);
+    await require("./trace").serverDiag(resp.failureCount ? "WARN" : "INFO", "push",
+      `${process.env.FUNCTION_TARGET || "push"} sent=${resp.successCount} failed=${resp.failureCount}`, childId);
+
+    const deletions = [];
+    resp.responses.forEach((r, i) => {
+      if (!r.success) {
+        const code = r.error && r.error.code;
+        if (
+          code === "messaging/registration-token-not-registered" ||
+          code === "messaging/invalid-argument"
+        ) {
+          const t = tokenDocs[i];
+          deletions.push(db.doc(`users/${t.parentId}/fcmTokens/${t.token}`).delete());
+        }
+      }
+    });
+    await Promise.all(deletions);
+  },
+);
+
+/**
  * The child added a restriction on their own phone in Shield (it can only make
  * the rules stricter; only a parent removes it). Push every linked parent. Which
  * app it's about is sealed, so the alert names only the kind.

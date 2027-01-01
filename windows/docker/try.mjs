@@ -41,6 +41,22 @@ try {
 
   if (setup("install", "--silent") !== "0") throw new Error("setup said no");
   console.log("ok    set up");
+
+  // A hidden build keeps out of the list of installed apps and leaves no shortcut.
+  const hidden = !!process.env.OKIDDO_HIDDEN;
+  const listedHidden = () =>
+    inside("wine reg query 'HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\OkiddoKids' /v SystemComponent")
+      .toLowerCase().includes("0x1");
+  const shortcut = () => inside("ls '/pc/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs/' | grep -i okiddo");
+  if (hidden) {
+    if (!listedHidden()) throw new Error("hidden build still shows among the installed apps");
+    if (shortcut()) throw new Error("hidden build left a Start-menu shortcut");
+    console.log("ok    hidden: kept out of the apps list, no shortcut");
+  } else {
+    if (listedHidden()) throw new Error("a plain build hid itself from the apps list");
+    if (!shortcut()) throw new Error("a plain build left no Start-menu shortcut");
+    console.log("ok    plain: listed among the apps, with a shortcut");
+  }
   const first = await until("the service started both programs", () => program("agent") && program("kids") && program("agent"));
   docker("exec", box, "kill", "-9", first);
   await until("the one that keeps the rules is back after it was ended", () => { const now = program("agent"); return now && now !== first; });

@@ -2,6 +2,7 @@
 
 fn main() -> std::io::Result<()> {
     println!("cargo:rerun-if-changed=ui");
+    println!("cargo:rerun-if-env-changed=OKIDDO_HIDDEN");
     let mut about = winresource::WindowsResource::new();
     about
         .set_icon_with_id("ui/okiddo.ico", "1")

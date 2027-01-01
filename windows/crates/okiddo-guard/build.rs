@@ -7,6 +7,7 @@ fn main() -> std::io::Result<()> {
     // Setup runs from a downloads folder with a parent's rights: no library is taken from beside it.
     println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
     println!("cargo:rerun-if-env-changed=OKIDDO_FILES");
+    println!("cargo:rerun-if-env-changed=OKIDDO_HIDDEN");
     let mut list = String::from("pub const FILES: &[(&str, &[u8])] = &[");
     if let Some(folder) = std::env::var_os("OKIDDO_FILES") {
         for name in ["okiddo-agent.exe", "okiddo-kids.exe", "okiddo-guard.exe"] {

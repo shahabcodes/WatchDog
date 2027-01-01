@@ -7,6 +7,9 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
+- Okiddo Kids for Windows can be built hidden (`OKIDDO_HIDDEN`): no tray icon, no Start-menu shortcut, and kept out of the list of installed apps. It is in plain sight unless a build asks to hide it.
+- The Windows service is locked so an administrator cannot stop, reconfigure or delete it through Windows' own tools; only the gated uninstall (once no parent looks after the PC) takes it off. A determined administrator with safe mode or the disk can still remove it, as Okiddo already warns.
+- Windows updates can be signed and checked with a free key (`tools/sign-update.sh`, `tools/update-key.public.txt`, and the `verify_update` example); the app installs an update only when it is newer and its signature and hash match.
 - Okiddo knows a third kind of device, "Computer": its own mark and words on Home, a child's page, Rules, Find anything and in every alert, in English and Arabic. What a computer has none of is left out: the map, battery, downloaded files, pop-ups, the picture check and the PIN to remove it. Okiddo says so when the child's Windows account is an administrator, because Okiddo Kids can then be removed.
 - Server: alerts about a computer say "computer". One that said it was being switched off is reported after three days of silence instead of three hours; one that just stops answering is still reported after three hours. Nothing changes for phones.
 - Fixed: a tip about downloaded files pointed at a place that had moved, so for new parents Okiddo opened at the bottom of a child's page, every time. It points at Rules now, once.

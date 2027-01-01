@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{ERROR_SERVICE_DOES_NOT_EXIST, HANDLE, HLOCAL, LocalFree};
 use windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
-use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
+use windows::Win32::Security::{DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 use windows::Win32::Storage::FileSystem::{CreateDirectoryW, MOVEFILE_DELAY_UNTIL_REBOOT, MoveFileExW};
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, IPersistFile,
@@ -27,7 +27,7 @@ use windows::Win32::System::Services::{
     SC_MANAGER_ALL_ACCESS, SERVICE_ALL_ACCESS, SERVICE_AUTO_START, SERVICE_CONFIG_DESCRIPTION,
     SERVICE_CONFIG_FAILURE_ACTIONS, SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, SERVICE_CONTROL_STOP, SERVICE_DESCRIPTIONW,
     SERVICE_ERROR_NORMAL, SERVICE_FAILURE_ACTIONS_FLAG, SERVICE_FAILURE_ACTIONSW, SERVICE_STATUS, SERVICE_STOPPED,
-    SERVICE_WIN32_OWN_PROCESS, StartServiceW,
+    SERVICE_WIN32_OWN_PROCESS, SetServiceObjectSecurity, StartServiceW,
 };
 use windows::Win32::UI::Shell::{
     FOLDERID_CommonPrograms, FOLDERID_ProgramFiles, IShellLinkW, IsUserAnAdmin, KF_FLAG_DEFAULT, SHGetKnownFolderPath,
@@ -49,6 +49,16 @@ const SAFE_MODE: [&str; 2] = [
 ];
 /// Windows itself and its administrators, and nobody else.
 const PRIVATE: &str = "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
+// Only a build with OKIDDO_HIDDEN set hides the app; by default it is in plain sight.
+const HIDDEN: bool = option_env!("OKIDDO_HIDDEN").is_some();
+// The service's own permissions. Locked: an administrator may see and start it,
+// but not stop, reconfigure or delete it through Windows' own tools — only the
+// `uninstall` command (which unlocks it first, once no parent looks after the PC)
+// takes it off. Open: stop and delete work, as Windows sets them by default.
+// SYSTEM keeps full control either way. An administrator who deliberately rewrites
+// these permissions can still remove it; this stops the everyday ways, not that.
+const LOCKED: &str = "D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)(A;;CCLCSWRPLOCRRCWD;;;BA)(A;;CCLCSWLOCRRC;;;IU)";
+const OPEN: &str = "D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)";
 const PROGRAMS: [&str; 3] = [AGENT, crate::WINDOW, GUARD];
 const STOPS_WITHIN: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 30 });
 
@@ -129,13 +139,19 @@ fn all_services() -> io::Result<Services> {
     Ok(Services(unsafe { OpenSCManagerW(None, None, SC_MANAGER_ALL_ACCESS) }?))
 }
 
-fn our_service(all: &Services) -> io::Result<Option<Services>> {
-    match unsafe { OpenServiceW(all.0, service::NAME, SERVICE_ALL_ACCESS) } {
+fn open_service(all: &Services, access: u32) -> io::Result<Option<Services>> {
+    match unsafe { OpenServiceW(all.0, service::NAME, access) } {
         Ok(s) => Ok(Some(Services(s))),
         Err(e) if e.code() == ERROR_SERVICE_DOES_NOT_EXIST.to_hresult() => Ok(None),
         Err(e) => Err(e.into()),
     }
 }
+fn our_service(all: &Services) -> io::Result<Option<Services>> {
+    open_service(all, SERVICE_ALL_ACCESS)
+}
+// The standard right to rewrite an object's permissions; administrators keep it
+// even while the service is [LOCKED], so the gated uninstall can open it up again.
+const WRITE_DAC: u32 = 0x0004_0000;
 
 fn stop(ours: &Services) -> io::Result<()> {
     let mut now = SERVICE_STATUS::default();
@@ -214,6 +230,20 @@ fn enlist(all: &Services, exe: &Path) -> io::Result<Services> {
 }
 
 /// Makes [folder] so that only Windows itself and administrators can open it.
+// Sets the service's own permissions (see [LOCKED] and [OPEN]). Best effort: a
+// system that does not keep service permissions, such as a Wine box, simply
+// ignores it, and the gated uninstall still works there.
+fn set_security(service: &Services, locked: bool) -> io::Result<()> {
+    let sddl = HSTRING::from(if locked { LOCKED } else { OPEN });
+    let mut who = PSECURITY_DESCRIPTOR::default();
+    unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(&sddl, SDDL_REVISION_1, &mut who, None)?;
+        let done = SetServiceObjectSecurity(service.0, DACL_SECURITY_INFORMATION, who);
+        LocalFree(Some(HLOCAL(who.0)));
+        done?;
+    }
+    Ok(())
+}
 pub fn private_folder(folder: &Path) -> io::Result<()> {
     if folder.exists() {
         return Ok(());
@@ -343,6 +373,11 @@ fn put_on(account: &Account) -> io::Result<()> {
     let all = all_services()?;
     std::fs::create_dir_all(&folder)?;
     unpack(&folder)?;
+    // An earlier install may have locked the service against administrators; open
+    // it up so it can be stopped and reconfigured here. It is locked again at the end.
+    if let Some(writable) = open_service(&all, WRITE_DAC)? {
+        let _ = set_security(&writable, false);
+    }
     let before = our_service(&all)?;
     let done = put_in(account, &folder, &all, before.as_ref());
     if let (Err(_), Some(ours)) = (&done, &before) {
@@ -379,9 +414,18 @@ fn put_in(account: &Account, folder: &Path, all: &Services, before: Option<&Serv
     }
     write_number(LISTED, "NoModify", 1)?;
     write_number(LISTED, "NoRepair", 1)?;
-    make_shortcut(&shortcut()?, &folder.join(crate::WINDOW))?;
+    // A hidden build keeps the entry (so it can still be removed in its own way) but
+    // marks it a system component, which keeps it out of the list of installed apps,
+    // and leaves no Start-menu shortcut.
+    if HIDDEN {
+        write_number(LISTED, "SystemComponent", 1)?;
+        let _ = std::fs::remove_file(shortcut()?);
+    } else {
+        make_shortcut(&shortcut()?, &folder.join(crate::WINDOW))?;
+    }
     let ours = enlist(all, &guard)?;
     unsafe { StartServiceW(ours.0, None) }?;
+    let _ = set_security(&ours, true);
     Ok(())
 }
 
@@ -470,6 +514,11 @@ pub fn looked_after(pipe: &str, agent: &Path) -> Looked {
 fn take_off() -> io::Result<()> {
     let folder = home()?;
     let all = all_services()?;
+    // Undo the install-time lock first: open it for only the right to rewrite its
+    // permissions (which administrators keep), open them up, then stop and delete.
+    if let Some(writable) = open_service(&all, WRITE_DAC)? {
+        let _ = set_security(&writable, false);
+    }
     if let Some(ours) = our_service(&all)? {
         stop(&ours)?;
         unsafe { DeleteService(ours.0) }?;
@@ -574,5 +623,61 @@ mod tests {
         make_shortcut(&folder.join("x.lnk"), &std::env::current_exe().unwrap()).unwrap();
         assert!(std::fs::metadata(folder.join("x.lnk")).unwrap().len() > 100);
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    // The right administrators keep on a locked service, read straight from the
+    // security text Windows parses. CC query, LC status, SW enum, RP start,
+    // LO interrogate, CR user control, RC read, WD rewrite-permissions — but not
+    // WP stop, SD delete or DC reconfigure.
+    fn administrators_may(sddl: &str) -> u32 {
+        use windows::Win32::Security::{ACCESS_ALLOWED_ACE, ACL, GetAce, GetSecurityDescriptorDacl};
+        use windows::core::BOOL;
+        unsafe {
+            let mut who = PSECURITY_DESCRIPTOR::default();
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(&HSTRING::from(sddl), SDDL_REVISION_1, &mut who, None)
+                .unwrap();
+            let (mut present, mut defaulted) = (BOOL::default(), BOOL::default());
+            let mut dacl: *mut ACL = std::ptr::null_mut();
+            GetSecurityDescriptorDacl(who, &mut present, &mut dacl, &mut defaulted).unwrap();
+            // Our lists put administrators second, after SYSTEM.
+            let mut ace: *mut core::ffi::c_void = std::ptr::null_mut();
+            GetAce(dacl, 1, &mut ace).unwrap();
+            let mask = (*ace.cast::<ACCESS_ALLOWED_ACE>()).Mask;
+            LocalFree(Some(HLOCAL(who.0)));
+            mask
+        }
+    }
+
+    #[test]
+    fn a_locked_service_keeps_administrators_from_stopping_or_removing_it() {
+        const STOP: u32 = 0x0020;
+        const DELETE: u32 = 0x0001_0000;
+        const CHANGE_CONFIG: u32 = 0x0002;
+        const START: u32 = 0x0010;
+        const WRITE_DAC: u32 = 0x0004_0000;
+        let locked = administrators_may(LOCKED);
+        assert_eq!(
+            locked & (STOP | DELETE | CHANGE_CONFIG),
+            0,
+            "must deny stop, delete and reconfigure"
+        );
+        assert_eq!(locked & START, START, "may still start it");
+        assert_eq!(
+            locked & WRITE_DAC,
+            WRITE_DAC,
+            "the gated uninstall reopens the permissions"
+        );
+        let open = administrators_may(OPEN);
+        assert_eq!(
+            open & (STOP | DELETE),
+            STOP | DELETE,
+            "an open service can be stopped and deleted"
+        );
+    }
+
+    #[test]
+    #[allow(clippy::assertions_on_constants)] // guards the default: a plain build must stay visible
+    fn the_app_is_visible_unless_a_build_asks_to_hide_it() {
+        assert!(!HIDDEN, "OKIDDO_HIDDEN was set while building the tests");
     }
 }

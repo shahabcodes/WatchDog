@@ -66,7 +66,8 @@ struct Open {
 pub struct Shell {
     look: Look,
     teller: Teller,
-    _tray: TrayIcon,
+    /// None in a hidden build: no tray icon, so nothing to right-click and quit.
+    _tray: Option<TrayIcon>,
     _watcher: Option<Watcher>,
     context: WebContext,
     proxy: EventLoopProxy<Event>,
@@ -91,33 +92,41 @@ fn tray_icon() -> Option<tray_icon::Icon> {
     tray_icon::Icon::from_resource(1, None).ok()
 }
 
+/// A hidden build shows no tray icon; by default it does.
+const HIDDEN: bool = option_env!("OKIDDO_HIDDEN").is_some();
+
 impl Shell {
     pub fn new(folder: &Path, pipe: &str, proxy: EventLoopProxy<Event>) -> Option<Self> {
         let look = Look::open(folder);
         let picture = folder.join("okiddo.png");
         let _ = std::fs::write(&picture, PICTURE);
-        let menu = Menu::new();
-        menu.append(&MenuItem::new(look.say("pc_open", &[]), true, None)).ok()?;
-        let tray = TrayIconBuilder::new()
-            .with_tooltip(look.say("app_name", &[]))
-            .with_icon(tray_icon()?)
-            .with_menu(Box::new(menu))
-            .with_menu_on_left_click(false)
-            .build()
-            .ok()?;
-        let clicks = proxy.clone();
-        TrayIconEvent::set_event_handler(Some(move |e| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = e
-            {
-                let _ = clicks.send_event(Event::Open);
-            }
-        }));
-        let chosen = proxy.clone();
-        MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |_| drop(chosen.send_event(Event::Open)))));
+        let tray = if HIDDEN {
+            None
+        } else {
+            let menu = Menu::new();
+            menu.append(&MenuItem::new(look.say("pc_open", &[]), true, None)).ok()?;
+            let tray = TrayIconBuilder::new()
+                .with_tooltip(look.say("app_name", &[]))
+                .with_icon(tray_icon()?)
+                .with_menu(Box::new(menu))
+                .with_menu_on_left_click(false)
+                .build()
+                .ok()?;
+            let clicks = proxy.clone();
+            TrayIconEvent::set_event_handler(Some(move |e| {
+                if let TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } = e
+                {
+                    let _ = clicks.send_event(Event::Open);
+                }
+            }));
+            let chosen = proxy.clone();
+            MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |_| drop(chosen.send_event(Event::Open)))));
+            Some(tray)
+        };
         let (lines, links, fronts) = (proxy.clone(), proxy.clone(), proxy.clone());
         let out = pipe::stay(
             pipe.into(),

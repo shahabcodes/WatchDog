@@ -20,6 +20,24 @@ pub struct Emulator {
 }
 
 impl Config {
+    /// The server this program was built for (`OKIDDO_PROJECT` and `OKIDDO_API_KEY` when building);
+    /// the local test server when it was built for none.
+    pub fn built() -> Self {
+        match (option_env!("OKIDDO_PROJECT"), option_env!("OKIDDO_API_KEY")) {
+            (Some(project), Some(key)) => Self::real(project, key),
+            _ => Self::local(),
+        }
+    }
+
+    fn real(project: &str, key: &str) -> Self {
+        Self {
+            project: project.into(),
+            api_key: key.into(),
+            region: "us-central1".into(),
+            emulator: None,
+        }
+    }
+
     /// The Windows app's own test server (`firebase.windows.json`). A project whose name starts with
     /// "demo-" exists only there, so nothing can reach the real one by mistake.
     pub fn local() -> Self {
@@ -81,5 +99,42 @@ impl Config {
             .connect_timeout(std::time::Duration::from_secs(10))
             .build()
             .map_err(|e| LinkError::Other(e.to_string()))
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+    use crate::auth::Auth;
+
+    #[test]
+    fn the_real_server_is_only_asked_over_https() {
+        let real = Config::real("some-project", "key");
+        for url in [
+            real.sign_in_url("signUp"),
+            real.refresh_url(),
+            real.function_url("startPairing"),
+            real.firestore_url(),
+        ] {
+            assert!(url.starts_with("https://"), "{url}");
+        }
+        assert!(real.function_url("startPairing").contains("us-central1-some-project"));
+        // Nothing in this workspace's own builds reaches it.
+        assert!(Config::built().emulator.is_some() || option_env!("OKIDDO_PROJECT").is_some());
+    }
+
+    /// The way to Google's servers works from this program: a made-up key is refused there, which
+    /// is an answer and not a broken connection. `-- --ignored`, needs the internet.
+    #[tokio::test]
+    #[ignore = "needs the internet"]
+    async fn googles_servers_answer() {
+        let config = Config::real("demo-okiddo", "made-up");
+        let made = Auth::sign_up(config.clone(), config.http().unwrap()).await;
+        assert!(
+            matches!(made, Err(LinkError::Refused(_) | LinkError::Other(_))),
+            "{:?}",
+            made.err()
+        );
     }
 }

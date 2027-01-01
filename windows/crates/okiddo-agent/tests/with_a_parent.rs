@@ -191,9 +191,36 @@ fn game() -> Seen {
 /// The real program beside real windows: what it costs, and that it closes one. Build it first with
 /// `cargo build --release -p okiddo-agent` and the sample window with
 /// `cargo build -p okiddo-windows --example sample_app`.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "needs the local test server and a desktop; takes a minute"]
-async fn the_real_program_is_light_and_closes_a_real_window() {
+/// Tells only the program [pid] that Windows is shutting down.
+fn windows_shuts_down(pid: u32) -> bool {
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        FindWindowExW, GetWindowThreadProcessId, SendMessageW, WM_ENDSESSION,
+    };
+    let (mut at, mut owner) = (None, 0);
+    while let Ok(window) = unsafe { FindWindowExW(None, at, windows::core::w!("OkiddoPower"), None) } {
+        unsafe { GetWindowThreadProcessId(window, Some(&mut owner)) };
+        if owner == pid {
+            unsafe { SendMessageW(window, WM_ENDSESSION, Some(WPARAM(1)), Some(LPARAM(0))) };
+            return true;
+        }
+        at = Some(window);
+    }
+    false
+}
+
+/// The real program, signed in with a parent of its own: it, the parent, and the keys they share.
+struct Program {
+    okiddo: std::process::Child,
+    folder: std::path::PathBuf,
+    target: std::path::PathBuf,
+    child: String,
+    store: Store,
+    p: Parent,
+    ring: Ring,
+}
+
+async fn the_real_program() -> Program {
     let folder = std::env::temp_dir().join(format!("okiddo-test-{}", Store::new_id().unwrap()));
     let child = okiddo_agent::start::sign_in(&Config::local(), &folder).await.unwrap();
     let store = child.store.clone();
@@ -209,7 +236,7 @@ async fn the_real_program_is_light_and_closes_a_real_window() {
         .find(|f| f.ends_with("target"))
         .unwrap()
         .to_path_buf();
-    let mut okiddo = std::process::Command::new(target.join("release/okiddo-agent.exe"))
+    let okiddo = std::process::Command::new(target.join("release/okiddo-agent.exe"))
         .arg(&folder)
         .arg(format!("\\\\.\\pipe\\okiddo-test-{}", child.uid))
         .spawn()
@@ -223,12 +250,6 @@ async fn the_real_program_is_light_and_closes_a_real_window() {
             .filter(|d| d.fields["device"]["online"] == true)
     })
     .await;
-    let rule = json!({"packageName": "win.sample_app", "blocked": true, "updatedAtMillis": now()});
-    let sealed = p
-        .store
-        .put(&format!("{me}/appRules/plain"), &object(rule), Put::Replace)
-        .await;
-    assert!(sealed.is_err(), "the server took a rule that was not sealed");
     let wrap = p
         .store
         .get(&format!("{me}/e2eeKeys/{}/devices/phone1", p.uid))
@@ -247,9 +268,77 @@ async fn the_real_program_is_light_and_closes_a_real_window() {
         .unwrap_from(&bytes(&child_key, "e2ePublicKey"), &bytes(&wrap, "wrapped"))
         .unwrap();
     let ring = Ring::decode(&ring).unwrap();
+    Program {
+        okiddo,
+        folder,
+        target,
+        child: child.uid,
+        store,
+        p,
+        ring,
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "needs the local test server"]
+async fn it_says_that_it_is_a_computer_and_when_it_goes_off() {
+    let Program {
+        mut okiddo,
+        folder,
+        child,
+        store,
+        ring,
+        ..
+    } = the_real_program().await;
+    let me = format!("children/{child}");
+    let device = store.get(&me).await.unwrap().unwrap().fields["device"].clone();
+    assert_eq!(
+        (&device["guard"]["kind"], &device["guard"]["off"]),
+        (&json!("computer"), &json!(false))
+    );
+    // Not started by the service: nothing keeps it here, and the parent is told so.
+    assert_eq!(device["guard"]["admin"], false);
+    let sealed = Doc {
+        id: "perms".into(),
+        fields: json!({"enc": true, "e": device["permsE"]}),
+    };
+    let facts = fields(&[*ring.newest()], &child, "device/perms", &sealed).unwrap();
+    assert_eq!(facts["deviceKind"], "computer");
+    assert!(facts["lastUsedMillis"].as_i64().unwrap() <= facts["reportedAtMillis"].as_i64().unwrap());
+    // As Windows does when it shuts down: it waits for the answer, and the server knows by then.
+    let asked = Instant::now();
+    assert!(windows_shuts_down(okiddo.id()));
+    let told = asked.elapsed();
+    let guard = store.get(&me).await.unwrap().unwrap().fields["device"]["guard"].clone();
+    println!("the server knew that this PC was going off after {told:?}");
+    assert_eq!(guard["off"], true);
+    okiddo.kill().unwrap();
+    okiddo.wait().unwrap();
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "needs the local test server and a desktop; takes a minute"]
+async fn the_real_program_is_light_and_closes_a_real_window() {
+    let Program {
+        mut okiddo,
+        folder,
+        target,
+        child,
+        p,
+        ring,
+        ..
+    } = the_real_program().await;
+    let me = format!("children/{child}");
+    let rule = json!({"packageName": "win.sample_app", "blocked": true, "updatedAtMillis": now()});
+    let sealed = p
+        .store
+        .put(&format!("{me}/appRules/plain"), &object(rule), Put::Replace)
+        .await;
+    assert!(sealed.is_err(), "the server took a rule that was not sealed");
     let id = rule_doc_id("win.sample_app");
     let rule = json!({"p": "win.sample_app", "l": "Sample", "b": true, "dl": -1}).to_string();
-    let e = seal_text(ring.newest(), &child.uid, &format!("appRules/{id}"), true, &rule).unwrap();
+    let e = seal_text(ring.newest(), &child, &format!("appRules/{id}"), true, &rule).unwrap();
     p.store
         .put(
             &format!("{me}/appRules/{id}"),

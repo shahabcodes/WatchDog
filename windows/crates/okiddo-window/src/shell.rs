@@ -5,6 +5,7 @@ use crate::notice::{Teller, chime, hush, ring, words};
 use crate::pages::{RULES, file};
 use crate::pipe;
 use okiddo_windows::front::Watcher;
+use okiddo_windows::power::screen_is_filled;
 use serde_json::{Value, json};
 use std::borrow::Cow;
 use std::path::Path;
@@ -17,9 +18,6 @@ use tao::window::{Icon, Window, WindowBuilder};
 use tokio::sync::mpsc::UnboundedSender;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem};
 use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
-use windows::Win32::UI::Shell::{
-    QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
-};
 use wry::http::Response;
 use wry::{
     MemoryUsageLevel, NewWindowResponse, ScrollBarStyle, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows,
@@ -86,12 +84,6 @@ pub struct Shell {
     /// Counts showing and hiding, and rings: a wait that began before the last one means nothing.
     turn: u32,
     rings: u32,
-}
-
-/// Whether something fills the whole screen: nothing of ours is put over it.
-fn full_screen() -> bool {
-    let busy = [QUNS_BUSY, QUNS_RUNNING_D3D_FULL_SCREEN, QUNS_PRESENTATION_MODE];
-    unsafe { SHQueryUserNotificationState() }.is_ok_and(|now| busy.contains(&now))
 }
 
 fn tray_icon() -> Option<tray_icon::Icon> {
@@ -217,7 +209,7 @@ impl Shell {
 
     /// While a game fills the screen there are no pages in memory; when it is gone, a waiting ring shows.
     fn make_room(&mut self, target: &EventLoopWindowTarget<Event>) {
-        if full_screen() {
+        if screen_is_filled() {
             if !self.shown {
                 self.open = None;
             }
@@ -255,7 +247,7 @@ impl Shell {
                 chime();
             }
         }
-        if n["kind"] == "ring" && !full_screen() {
+        if n["kind"] == "ring" && !screen_is_filled() {
             self.show = Some(n);
             self.by_itself |= !self.shown;
             self.show(target);

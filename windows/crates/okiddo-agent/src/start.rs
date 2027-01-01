@@ -6,12 +6,13 @@ use crate::desk::Desk;
 use crate::door::{Shown, keep_open};
 use crate::keys::Book;
 use crate::known::{Known, lock};
-use crate::uploads::{Uploads, keys_of};
+use crate::uploads::{Job, Uploads, keys_of};
 use okiddo_link::auth::{Auth, Session};
 use okiddo_link::functions::Functions;
 use okiddo_link::listen::follow;
 use okiddo_link::store::{Put, Store};
 use okiddo_link::{Config, LinkError};
+use okiddo_windows::power::{self, Power};
 use okiddo_windows::program::as_the_child;
 use okiddo_windows::vault;
 use serde_json::{Map, Value, json};
@@ -132,6 +133,7 @@ impl Child {
         tokio::spawn(ask_time(time_out));
         let server = follow(self.store.clone(), watches(&self.uid));
         tokio::spawn(Uploads::new(self.store.clone(), self.uid.clone(), book, book_file, keys_out).run(job_list));
+        listen_for_off(jobs.clone());
         let (state_out, state) = watch::channel(Value::Null);
         let (icons_out, icons) = watch::channel(lock(&known).icons());
         let out = Outlets {
@@ -155,6 +157,22 @@ impl Child {
             keys,
         }))
     }
+}
+
+/// The parents aren't told "no contact" about a PC that was only switched off.
+fn listen_for_off(jobs: mpsc::UnboundedSender<Job>) {
+    power::listen(move |what| {
+        let (heard, hear) = std::sync::mpsc::channel();
+        match what {
+            Power::Off(within) => {
+                if jobs.send(Job::Off(heard)).is_ok() {
+                    // Without a connection there is no answer, and it ends all the same.
+                    let _ = hear.recv_timeout(within);
+                }
+            }
+            Power::Back => drop(jobs.send(Job::Back)),
+        }
+    });
 }
 
 /// Looks for programs now and then, on a thread that gives way to everything else.

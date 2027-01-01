@@ -8,6 +8,7 @@ use okiddo_core::codec::{self, InstalledApp};
 use okiddo_core::crypto::{DataKey, Ring};
 use okiddo_link::LinkError;
 use okiddo_link::store::{Put, Store};
+use okiddo_windows::{KEPT_BY, STANDARD};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
@@ -52,6 +53,10 @@ pub enum Job {
     RingStopped,
     /// Whether the PC is as it should be, for the parents' alert.
     Guard(Map<String, Value>),
+    /// The PC is going off or to sleep. Answered once the server knows.
+    Off(std::sync::mpsc::Sender<()>),
+    /// It is awake again.
+    Back,
 }
 
 /// What the rest needs to know about the keys.
@@ -108,6 +113,8 @@ pub struct Uploads {
     tried: VecDeque<Attempt>,
     once: VecDeque<Once>,
     guard: Map<String, Value>,
+    /// Waits to hear that the server knows this PC is going off.
+    leaving: Option<std::sync::mpsc::Sender<()>>,
     resync: Vec<String>,
     keys_due: Instant,
     heartbeat_due: Instant,
@@ -140,6 +147,7 @@ impl Uploads {
             tried: VecDeque::new(),
             once: VecDeque::new(),
             guard: Map::new(),
+            leaving: None,
             resync: Vec::new(),
             keys_due: now,
             heartbeat_due: now,
@@ -156,7 +164,13 @@ impl Uploads {
             tokio::select! {
                 biased;
                 job = jobs.recv() => match job {
-                    Some(job) => self.take(job),
+                    Some(job) => {
+                        // Neither can wait for what failed before.
+                        if matches!(job, Job::Off(_) | Job::Back) {
+                            not_before = Instant::now();
+                        }
+                        self.take(job);
+                    }
                     None => return,
                 },
                 () = tokio::time::sleep_until(wake) => {
@@ -212,6 +226,16 @@ impl Uploads {
             Job::Watched { app, label, jpeg, at } => self.later(Once::Watched { app, label, jpeg, at }),
             Job::Asked { jpeg, at } => self.once.push_front(Once::Asked { jpeg, at }),
             Job::RingStopped => self.once.push_front(Once::RingStopped),
+            Job::Off(heard) => {
+                // With no parent there is nobody to tell, and Windows needn't wait.
+                self.leaving = self.book.ready.then_some(heard);
+                self.heartbeat_due = Instant::now();
+                self.usage_due = self.heartbeat_due;
+            }
+            Job::Back => {
+                self.leaving = None;
+                self.heartbeat_due = Instant::now();
+            }
             Job::Guard(guard) => {
                 if self.guard != guard {
                     self.guard = guard;
@@ -301,6 +325,15 @@ impl Uploads {
         else {
             return Ok(());
         };
+        // There are only seconds left: this goes before everything else.
+        if self.leaving.is_some() {
+            self.heartbeat(&key).await?;
+            if let Some(heard) = self.leaving.take() {
+                let _ = heard.send(());
+            }
+            // Still here in two minutes: then it isn't off after all, and says so.
+            self.heartbeat_due = Instant::now() + HEARTBEAT;
+        }
         while let Some(what) = self.once.front() {
             match self.send_once(&key, what).await {
                 // The server will never take this one: the next must not wait for it.
@@ -415,9 +448,21 @@ impl Uploads {
         let mut guard = self.guard.clone();
         guard.insert("parentKeysOk".into(), self.book.waiting.is_empty().into());
         guard.insert("aad2".into(), true.into());
+        guard.insert("kind".into(), "computer".into());
+        guard.insert("off".into(), self.leaving.is_some().into());
+        guard.insert("ver".into(), build_number().into());
+        guard.insert("vn".into(), env!("CARGO_PKG_VERSION").into());
+        // What keeps Okiddo Kids on a PC: the service started it, for an account that can't remove it.
+        let kept = std::env::var_os(KEPT_BY).is_some_and(|v| v == STANDARD);
+        guard.insert("admin".into(), kept.into());
         let at = guard.remove("at").unwrap_or(Value::Null);
         let hb = self.seal(key, "device/hb", &json!({"m": "Windows PC"}).to_string())?;
-        let device = json!({"online": true, "lastSeenMillis": now_or(at), "hb": hb, "hbEnc": true, "guard": guard});
+        let at = now_or(at);
+        let perms = self.seal(key, "device/perms", &facts(at).to_string())?;
+        let device = json!({
+            "online": true, "lastSeenMillis": at, "hb": hb, "hbEnc": true, "guard": guard,
+            "permsE": perms, "permsEnc": true,
+        });
         let data = Map::from_iter([("device".to_string(), device), ("encActive".to_string(), true.into())]);
         let changed = [
             "device.online",
@@ -425,11 +470,45 @@ impl Uploads {
             "device.hb",
             "device.hbEnc",
             "device.guard",
+            "device.permsE",
+            "device.permsEnc",
             "encActive",
         ];
         let mask = Put::Fields(changed.map(Into::into).to_vec());
         self.store.put(&format!("children/{}", self.child), &data, mask).await
     }
+}
+
+/// "1.2.3" as one number that grows: the parents hear when it goes back.
+fn build_number() -> u32 {
+    let parts = env!("CARGO_PKG_VERSION").split('.');
+    parts.fold(0, |n, p| n * 1000 + p.parse::<u32>().unwrap_or(0))
+}
+
+/// Untouched for longer, and with nothing filling the screen, nobody is using it.
+const IN_HAND: Duration = Duration::from_secs(5 * 60);
+
+/// What Okiddo shows about this PC. Each "true" is something a Windows program always may; there
+/// is no place, so nothing is said about it.
+fn facts(at: i64) -> Value {
+    let used = okiddo_windows::power::untouched().map(|idle| {
+        // A game played with a controller touches neither keys nor mouse.
+        let in_hand =
+            okiddo_windows::front::now().is_some() && (idle < IN_HAND || okiddo_windows::power::screen_is_filled());
+        if in_hand {
+            at
+        } else {
+            at - i64::try_from(idle.as_millis()).unwrap_or(0)
+        }
+    });
+    json!({
+        "deviceKind": "computer",
+        "accessibility": true, "usageAccess": true, "notifications": true, "batteryUnrestricted": true,
+        "fullScreenAlarm": true, "storageAccess": true,
+        "startsOnBoot": std::env::var_os(KEPT_BY).is_some(),
+        "lastUsedMillis": used,
+        "reportedAtMillis": at,
+    })
 }
 
 fn now_or(at: Value) -> i64 {

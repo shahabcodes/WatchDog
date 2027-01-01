@@ -1,4 +1,4 @@
-//! Okiddo Kids in the background. For now it only knows the local test server.
+//! Okiddo Kids in the background. It knows the local test server unless it was built for another.
 #![windows_subsystem = "windows"]
 
 use okiddo_agent::desktop::Windows;
@@ -24,7 +24,7 @@ async fn main() {
         return;
     };
     let child = loop {
-        match sign_in(&Config::local(), &folder).await {
+        match sign_in(&Config::built(), &folder).await {
             Ok(child) => break child,
             Err(_) => tokio::time::sleep(SIGN_IN_AGAIN).await,
         }

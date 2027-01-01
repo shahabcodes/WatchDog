@@ -201,18 +201,14 @@ fn enlist(all: &Services, exe: &Path) -> io::Result<Services> {
     let about = SERVICE_DESCRIPTIONW {
         lpDescription: PWSTR(about.as_mut_ptr()),
     };
-    unsafe {
-        ChangeServiceConfig2W(
-            ours.0,
-            SERVICE_CONFIG_FAILURE_ACTIONS,
-            Some((&raw const failure).cast()),
-        )?;
-        ChangeServiceConfig2W(
-            ours.0,
-            SERVICE_CONFIG_FAILURE_ACTIONS_FLAG,
-            Some((&raw const always).cast()),
-        )?;
-        ChangeServiceConfig2W(ours.0, SERVICE_CONFIG_DESCRIPTION, Some((&raw const about).cast()))?;
+    let more = [
+        (SERVICE_CONFIG_FAILURE_ACTIONS, (&raw const failure).cast()),
+        (SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, (&raw const always).cast()),
+        (SERVICE_CONFIG_DESCRIPTION, (&raw const about).cast()),
+    ];
+    for (what, value) in more {
+        // A PC that won't have one of these still gets its service, which matters more.
+        let _ = unsafe { ChangeServiceConfig2W(ours.0, what, Some(value)) };
     }
     Ok(ours)
 }

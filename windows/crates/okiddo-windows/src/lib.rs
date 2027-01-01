@@ -4,6 +4,11 @@
 
 pub mod apps;
 pub mod front;
+pub mod power;
 pub mod program;
 pub mod screen;
 pub mod vault;
+
+/// Set by the service for the program it starts: whether the child's account could take Okiddo off.
+pub const KEPT_BY: &str = "OKIDDO_ACCOUNT";
+pub const STANDARD: &str = "standard";

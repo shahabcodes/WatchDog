@@ -4,15 +4,13 @@
 use crate::setup;
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
+use okiddo_windows::power::screen_is_filled;
 use p256::ecdsa::signature::Verifier;
 use p256::ecdsa::{Signature, VerifyingKey};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::time::{Duration, Instant};
-use windows::Win32::UI::Shell::{
-    QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
-};
 
 const FIRST_LOOK: Duration = Duration::from_secs(10 * 60);
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
@@ -86,12 +84,6 @@ impl Offer {
     }
 }
 
-/// A game or a film fills the screen: not now.
-fn busy() -> bool {
-    let state = unsafe { SHQueryUserNotificationState() };
-    state.is_ok_and(|s| matches!(s, QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE))
-}
-
 async fn fetch(url: &str, most: usize) -> Option<Vec<u8>> {
     let http = reqwest::Client::builder()
         .https_only(true)
@@ -113,7 +105,7 @@ async fn fetch(url: &str, most: usize) -> Option<Vec<u8>> {
 /// administrators can write, so nobody can swap the file between the check and the start.
 pub fn look(data: &Path) -> Option<()> {
     let (key, from) = (KEY?, FROM?);
-    if busy() {
+    if screen_is_filled() {
         return None;
     }
     let runtime = tokio::runtime::Builder::new_current_thread()
@@ -123,7 +115,7 @@ pub fn look(data: &Path) -> Option<()> {
     let told = runtime.block_on(fetch(from, 16 * 1024))?;
     let offer = offer(std::str::from_utf8(&told).ok()?, key, env!("CARGO_PKG_VERSION"))?;
     let file = runtime.block_on(fetch(&offer.file, LARGEST))?;
-    if !offer.holds(&file) || busy() {
+    if !offer.holds(&file) || screen_is_filled() {
         return None;
     }
     let new = data.join("update.exe");

@@ -3,6 +3,7 @@
 use crate::keeper::{Host, Part};
 use crate::{AGENT, DATA, FIRST, PIPE, WINDOW};
 use okiddo_windows::program::end_all;
+use okiddo_windows::{KEPT_BY, STANDARD};
 use std::ffi::{OsStr, c_void};
 use std::io;
 use std::os::windows::ffi::OsStrExt;
@@ -256,8 +257,17 @@ impl Pc {
     fn start_ours(&self, words: &[&OsStr], session: u32) -> io::Result<OwnedHandle> {
         let child = token_at(session)?;
         let mut around: Vec<u16> = Vec::new();
-        let ours = std::env::vars_os().filter(|(k, _)| k != "OKIDDO_ROAMING");
-        for (k, v) in ours.chain(roaming_of(&child).map(|r| ("OKIDDO_ROAMING".into(), r.into_os_string()))) {
+        let ours = std::env::vars_os().filter(|(k, _)| k != "OKIDDO_ROAMING" && k != KEPT_BY);
+        let who = if is_administrator(&self.account) {
+            "administrator"
+        } else {
+            STANDARD
+        };
+        let extra = [
+            Some((KEPT_BY.into(), who.into())),
+            roaming_of(&child).map(|r| ("OKIDDO_ROAMING".into(), r.into_os_string())),
+        ];
+        for (k, v) in ours.chain(extra.into_iter().flatten()) {
             around.extend(
                 k.encode_wide()
                     .chain([u16::from(b'=')])

@@ -48,10 +48,12 @@ function draw() {
   if (key === "loading") html = loading();
   else if (key === "naming") html = naming(s);
   else if (key === "pairing") html = pairing(s);
-  else if (name) html = `<div class="full push">${PAGES[name](s)}</div>`;
+  else if (name) html = `<div class="full push">${PAGES[name](s)}</div>${menu()}`;
   else html = `<div class="scroll ${ui.tab === "home" ? "" : "washed"}">${TABS[ui.tab](s)}</div>${menu()}`;
   const page = $("page"), changed = page.key !== key + lang;
   put(page, html, key + lang);
+  // The shell is fully pinned; the root must never scroll (a focus jump can nudge it and push a page's top bar off screen).
+  if (document.scrollingElement?.scrollTop) document.scrollingElement.scrollTop = 0;
   if (changed) { page.classList.add("fresh"); setTimeout(() => page.classList.remove("fresh"), 600); }
   let over = "", overKey = "";
   if (ui.ring && ready) [over, overKey] = [ringPage(s), "ring"];

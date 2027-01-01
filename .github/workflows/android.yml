@@ -318,6 +318,14 @@ jobs:
           OKIDDO_UPDATE_URL: ${{ secrets.OKIDDO_UPDATE_URL }}
         run: |
           set -euo pipefail
+          # CI does not otherwise bump the crate version, so every build would report
+          # 0.1.0 and neither the installer's downgrade check nor the auto-updater could
+          # tell builds apart. Stamp a distinct version matching the release name. All
+          # crates inherit [workspace.package] version, so this one line covers them all.
+          BUILD_VERSION="0.1.${{ github.run_number }}"
+          echo "Stamping build version $BUILD_VERSION"
+          sed -i -E "s/^version = \"[0-9]+\.[0-9]+\.[0-9]+\"/version = \"$BUILD_VERSION\"/" Cargo.toml
+          grep -E '^version = ' Cargo.toml
           if [ -n "${OKIDDO_PROJECT:-}" ] && [ -n "${OKIDDO_API_KEY:-}" ]; then
             echo "Building Okiddo Kids for the live server ($OKIDDO_PROJECT)."
             echo "OKIDDO_LIVE=true" >> "$GITHUB_ENV"

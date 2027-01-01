@@ -204,6 +204,7 @@ class FirebaseProtectionRepository @Inject constructor(
                     travel = snapshot?.getBoolean("travel") ?: true,
                     noCheckIn = snapshot?.getBoolean("noCheckIn") ?: true,
                     blockedApps = snapshot?.getBoolean("blockedApps") ?: true,
+                    suspiciousSites = snapshot?.getBoolean("suspiciousSites") ?: true,
                 ),
             )
         }
@@ -221,6 +222,7 @@ class FirebaseProtectionRepository @Inject constructor(
                     "travel" to alerts.travel,
                     "noCheckIn" to alerts.noCheckIn,
                     "blockedApps" to alerts.blockedApps,
+                    "suspiciousSites" to alerts.suspiciousSites,
                     "updatedAtMillis" to System.currentTimeMillis(),
                 ),
             ).await()

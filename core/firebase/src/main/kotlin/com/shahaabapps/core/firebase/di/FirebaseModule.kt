@@ -46,6 +46,8 @@ import com.shahaabapps.core.firebase.rules.AppRulesRepository
 import com.shahaabapps.core.firebase.rules.FirebaseAppRulesRepository
 import com.shahaabapps.core.firebase.screenshot.FirebaseScreenshotRepository
 import com.shahaabapps.core.firebase.screenshot.ScreenshotRepository
+import com.shahaabapps.core.firebase.sites.FirebaseSitesRepository
+import com.shahaabapps.core.firebase.sites.SitesRepository
 import com.shahaabapps.core.firebase.tracking.FirebaseTrackingRepository
 import com.shahaabapps.core.firebase.tracking.TrackingRepository
 import com.shahaabapps.core.firebase.usage.FirebaseUsageRepository
@@ -136,6 +138,10 @@ interface FirebaseBindsModule {
     @Binds
     @Singleton
     fun bindUsageRepository(impl: FirebaseUsageRepository): UsageRepository
+
+    @Binds
+    @Singleton
+    fun bindSitesRepository(impl: FirebaseSitesRepository): SitesRepository
 
     @Binds
     @Singleton

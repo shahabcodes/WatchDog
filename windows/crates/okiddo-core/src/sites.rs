@@ -33,6 +33,45 @@ pub fn host_of(name: &str) -> String {
     host.strip_prefix("www.").unwrap_or(&host).to_string()
 }
 
+// Cloud and CDN back-ends that apps reach in the background. Their machine-made
+// names routinely carry "proxy" (an api-proxy gateway), "vpn" and the like, yet
+// none is the proxy or anonymiser a child would visit — those live on their own
+// named domains. A site under one of these is left alone, so an ordinary app
+// (Netflix, a game, a bank) raises no false alarm. Matched as a domain suffix,
+// on a label boundary, so "amazonaws.com" covers "x.elb.us-east-2.amazonaws.com"
+// but never a site that merely ends in those letters.
+const INFRA_SUFFIXES: &[&str] = &[
+    "amazonaws.com",
+    "cloudfront.net",
+    "akamai.net",
+    "akamaiedge.net",
+    "akamaihd.net",
+    "akamaized.net",
+    "edgekey.net",
+    "edgesuite.net",
+    "fastly.net",
+    "fastlylb.net",
+    "azureedge.net",
+    "azurefd.net",
+    "azurewebsites.net",
+    "trafficmanager.net",
+    "cloudapp.azure.com",
+    "googleusercontent.com",
+    "googleapis.com",
+    "gstatic.com",
+    "googlevideo.com",
+    "1e100.net",
+    "appspot.com",
+];
+
+/// Is `host` the domain `suffix`, or a name under it (on a label boundary)?
+fn under(host: &str, suffix: &str) -> bool {
+    host == suffix
+        || (host.len() > suffix.len()
+            && host.ends_with(suffix)
+            && host.as_bytes()[host.len() - suffix.len() - 1] == b'.')
+}
+
 // Well-known proxies whose name carries neither "proxy" nor "unblock", matched as
 // a whole label so "hide.me" is caught but "slideshare.com" is not.
 const PROXY_SITES: &[&str] = &[
@@ -67,6 +106,11 @@ pub fn concern(name: &str) -> Option<Concern> {
     let host = host_of(name);
     let labels: Vec<&str> = host.split('.').filter(|l| !l.is_empty()).collect();
     if labels.is_empty() {
+        return None;
+    }
+    // A back-end under a cloud or CDN domain is an ordinary app's plumbing, not a
+    // site the child chose to open. Never alarm on it, whatever its name spells.
+    if INFRA_SUFFIXES.iter().any(|s| under(&host, s)) {
         return None;
     }
     let has = |needle: &str| labels.iter().any(|l| l.contains(needle));
@@ -142,6 +186,34 @@ mod tests {
         ] {
             assert_eq!(concern(host), None, "{host}");
         }
+    }
+
+    #[test]
+    fn cloud_and_cdn_back_ends_never_alarm_even_when_the_name_spells_a_concern() {
+        for host in [
+            // The real Netflix look-ups that set this off.
+            "apiproxy-website-nlb-prod-1-f5850ec0efac7a.elb.us-east-2.amazonaws.com",
+            "apiproxy-logging-s4-164762ccd0989fc7.elb.us-east-2.amazonaws.com",
+            "apiproxy-log-nlb-1f304af4d3ac01a4.elb.us-east-2.amazonaws.com",
+            // Other back-ends whose generated names happen to spell a concern.
+            "proxy-internal-123.cloudfront.net",
+            "vpn-gw.azurewebsites.net",
+            "unblock-cache.fastly.net",
+            "amazonaws.com",
+        ] {
+            assert_eq!(concern(host), None, "{host}");
+        }
+    }
+
+    #[test]
+    fn a_proxy_on_its_own_domain_is_still_caught() {
+        // The skip is for cloud plumbing only; a proxy on a named domain still alarms,
+        // even on a sub-domain.
+        assert_eq!(concern("proxy.example.com"), Some(Concern::Proxy));
+        assert_eq!(concern("unblock.some-site.org"), Some(Concern::Proxy));
+        // A name that merely ends in the same letters is not under the infra domain.
+        assert_eq!(concern("notamazonaws.com"), None); // no concern word anyway
+        assert_eq!(concern("proxy-notamazonaws.com"), Some(Concern::Proxy));
     }
 
     #[test]

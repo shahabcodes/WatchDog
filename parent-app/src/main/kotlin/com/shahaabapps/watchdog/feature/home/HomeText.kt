@@ -12,6 +12,7 @@ import com.shahaabapps.watchdog.feature.alerts.attemptsLabel
 import com.shahaabapps.watchdog.feature.alerts.blockedTitle
 import com.shahaabapps.watchdog.feature.alerts.triedLine
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
+import com.shahaabapps.watchdog.feature.overview.joinNames
 import com.shahaabapps.watchdog.messaging.BellLog
 
 // The words on Home, kept apart from the screen so they can be tested.
@@ -29,6 +30,8 @@ internal data class Whereabouts(
     val near: String? = null,
     /** Their bedtime is on now. */
     val inBed: Boolean = false,
+    /** They only have a computer, which has no place to send: nothing is being looked for. */
+    val noPlace: Boolean = false,
 )
 
 /** A saved place counts as home by its icon or its name. */
@@ -48,6 +51,7 @@ internal fun greeting(hour: Int, parentName: String?): String {
 
 /** The line under a child's name on their card. */
 internal fun placeLine(where: Whereabouts): String = when {
+    where.noPlace -> str(R.string.pw_computer)
     !where.known -> str(R.string.p_finding)
     where.home -> str(R.string.p_at_home)
     where.place != null -> str(R.string.p_at_x, where.place)
@@ -62,6 +66,9 @@ internal fun placeLine(where: Whereabouts): String = when {
  * position has not arrived are left out rather than called "out".
  */
 internal fun headline(children: List<Whereabouts>): String {
+    val placed = children.filter { !it.noPlace }
+    if (placed.isEmpty()) return joinNames(children.map { it.name })
+    if (placed.size < children.size) return headline(placed)
     val known = children.filter { it.known }
     val out = known.filter { !it.home }
     val allInBed = known.isNotEmpty() && known.all { it.inBed }
@@ -201,7 +208,8 @@ internal fun gapTitle(gap: ProtectionGap): String = when (gap) {
     ProtectionGap.UNINSTALL -> str(R.string.p_uninstall_protection_is_off)
     ProtectionGap.ACCESSIBILITY -> str(R.string.p_app_blocking_is_off)
     ProtectionGap.USAGE_ACCESS -> str(R.string.p_screen_time_tracking_is_off)
-    ProtectionGap.CLOCK -> str(R.string.p_the_clock_was_changed)
+    ProtectionGap.PC_ADMIN -> str(R.string.pw_their_account_is_an_administrator)
+    ProtectionGap.CLOCK, ProtectionGap.PC_CLOCK -> str(R.string.p_the_clock_was_changed)
     ProtectionGap.FAKE_GPS -> str(R.string.p_a_fake_location_app_is_on)
     ProtectionGap.USB_DEBUGGING -> str(R.string.p_usb_debugging_is_on)
 }

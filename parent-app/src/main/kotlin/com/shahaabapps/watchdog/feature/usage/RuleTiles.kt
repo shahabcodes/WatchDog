@@ -60,6 +60,7 @@ import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.onComputer
 import com.shahaabapps.watchdog.ui.shell.Hue
 
 /** How faded a row that can't be used is. Less so on dark, where faded text is harder to read. */
@@ -216,7 +217,9 @@ internal fun SafetyFold(
     onHelp: (RuleHelp) -> Unit,
     onPictures: () -> Unit,
 ) {
-    val tiles = safetyTiles(draft, onChange, onPictures)
+    // A computer has neither pop-ups nor a picture check: only its screenshots are left.
+    val computer = onComputer
+    val tiles = safetyTiles(draft, onChange, onPictures).let { if (computer) it.take(1) else it }
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         tiles.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
@@ -242,7 +245,7 @@ internal fun SafetyFold(
                 }
             }
         }
-        if (draft.checkPictures) {
+        if (draft.checkPictures && !computer) {
             OkSoftButton(
                 text = str(R.string.py_change_how_strict_pictures_are),
                 onClick = onPictures,

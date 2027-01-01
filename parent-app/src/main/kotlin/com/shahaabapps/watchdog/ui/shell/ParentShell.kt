@@ -29,6 +29,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.shahaabapps.core.common.Diag
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.components.LocalChildCharacters
 import com.shahaabapps.core.ui.components.LocalChildPhotos
 import com.shahaabapps.core.ui.text.str
@@ -162,6 +163,7 @@ fun ParentShell(
             ) {
                 ConnectedChildScreen(
                     childKey = connectedKey,
+                    kind = kindOf(children.firstOrNull { it.childId == connectedChildId } ?: children.firstOrNull()),
                     childName = (children.firstOrNull { it.childId == connectedChildId } ?: children.firstOrNull())?.profile?.name,
                     // Like "Later, go home" it declines the tour; Quick setup opens on the child's Rules.
                     onRules = {
@@ -336,11 +338,15 @@ fun ParentShell(
     // and "Show me how" opens it with its live guide. Only for parents who already
     // had the walk-through, over Home, not over a deep link.
     var whatsNewShown by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(showMfaOffNotice, children.isNotEmpty()) {
+    val lastChild = children.firstOrNull { it.childId == lastChildId }
+    val lastSaid = lastChild?.device?.permissions != null
+    LaunchedEffect(showMfaOffNotice, children.isNotEmpty(), lastSaid) {
         if (!whatsNewCanShow(whatsNewShown, showMfaOffNotice, deepLink != null, children.isNotEmpty())) return@LaunchedEffect
         if (!guidePrefs.walkthroughSeen ||
             guidePrefs.featureTourSeen(InstallGuide.ID)
         ) return@LaunchedEffect
+        // A computer has no downloaded files to hold back: the tip waits for a phone that has said what it is.
+        if (!lastSaid || kindOf(lastChild) == DeviceKind.COMPUTER) return@LaunchedEffect
         delay(800) // let Home settle
         val onHome = navController.currentDestination?.route?.let(::isHomeRoute) ?: false
         if (!onHome || tour.active) return@LaunchedEffect

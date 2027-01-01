@@ -236,6 +236,7 @@ class HomeViewModel @Inject constructor(
             }
             homeLive(
                 shownId = kid.phoneId,
+                computers = kid.phones.filter { it.kind == DeviceKind.COMPUTER }.map { it.id }.toSet(),
                 devices = all,
                 // An ask answered a moment ago is gone from Home while its Undo is still up.
                 asks = requests.filter { it.status == RequestStatus.PENDING && it.id !in held },
@@ -531,16 +532,19 @@ internal fun homeLive(
     asks: List<TimeRequest>,
     today: List<HomeEvent>,
     stayUp: Set<String>? = null,
+    computers: Set<String> = emptySet(),
 ): HomeLive {
     val shown = devices.firstOrNull { it.phoneId == shownId } ?: devices.firstOrNull()
+    // A computer has no place: with one shown, where the child is comes from the device they carry.
+    val placed = shown?.takeIf { it.phoneId !in computers } ?: devices.firstOrNull { it.phoneId !in computers }
     // A bedtime a parent opened for an hour is not on: the card says where they are and the time left again.
     val on: (DeviceLive) -> FocusNow? = { device -> shownFocus(device.focus, stayUp?.contains(device.phoneId) == true) }
     return HomeLive(
-        location = shown?.location,
-        remembered = shown?.remembered == true,
-        place = shown?.place,
-        home = shown?.home == true,
-        near = shown?.near,
+        location = placed?.location,
+        remembered = placed?.remembered == true,
+        place = placed?.place,
+        home = placed?.home == true,
+        near = placed?.near,
         // Close apps and bedtime cover every device: one that is closed shows on the card.
         focus = shown?.let(on) ?: devices.firstNotNullOfOrNull(on),
         leftMinutes = shown?.leftMinutes,

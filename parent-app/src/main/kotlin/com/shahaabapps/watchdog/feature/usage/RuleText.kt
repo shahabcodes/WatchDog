@@ -1,10 +1,13 @@
 package com.shahaabapps.watchdog.feature.usage
 
 import com.shahaabapps.core.model.ChildAccount
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.text.LockWords
 import com.shahaabapps.core.ui.text.shortDuration
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.kindOf
+import com.shahaabapps.watchdog.feature.overview.phoneOf
 
 /**
  * Who a per-child screen is about: the name parents know them by (a merged
@@ -16,6 +19,8 @@ data class ChildLabel(
     val kidKey: String,
     val photoUrl: String? = null,
     val phones: Int = 1,
+    /** What their one device is; null when it has not said. */
+    val kind: DeviceKind? = null,
 )
 
 fun ChildAccount.toChildLabel(): ChildLabel = ChildLabel(
@@ -23,6 +28,7 @@ fun ChildAccount.toChildLabel(): ChildLabel = ChildLabel(
     kidKey = kidKey,
     photoUrl = profile.photoUrl,
     phones = kid?.phones?.size?.coerceAtLeast(1) ?: 1,
+    kind = kindOf(this),
 )
 
 /** "a, b, c" with the comma of the app's language (Arabic has its own). */
@@ -31,7 +37,8 @@ fun Iterable<String>.commaJoined(): String = reduceOrNull { all, next -> str(R.s
 /** "Emma's phone", or "Emma's phones" when the rules reach several. */
 fun phoneOf(child: ChildLabel?): String =
     if (child == null) str(R.string.p_your_childs_phone)
-    else str(if (child.phones > 1) R.string.pa_x_s_phones else R.string.p_x_s_phone, child.name)
+    else if (child.phones > 1) str(R.string.pa_x_s_phones, child.name)
+    else phoneOf(child.name, child.kind)
 
 /** "1h 30m" / "45m" / "2h". */
 fun formatDuration(minutes: Int): String = shortDuration(minutes)

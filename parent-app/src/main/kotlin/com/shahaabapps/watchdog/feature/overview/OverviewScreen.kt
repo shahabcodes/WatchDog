@@ -76,6 +76,7 @@ import com.shahaabapps.watchdog.feature.home.isHomePlace
 import com.shahaabapps.watchdog.feature.home.placeLine
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
+import com.shahaabapps.watchdog.feature.kids.onComputer
 import com.shahaabapps.watchdog.feature.protection.PendingAppsViewModel
 import com.shahaabapps.watchdog.feature.protection.ProtectionViewModel
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupSheet
@@ -231,6 +232,7 @@ fun OverviewScreen(
     // pages through the dashboard to find cards further down.
     TourScene("home.sheet") { showChildSheet = it }
     TourScene("home.focus") { showFocusSheet = it }
+    val computer = onComputer
     val listState = rememberLazyListState()
     TourScroller(listState)
     // Held by the page, not by the cover: the cover leaves the list when it is scrolled away, and the map stays made.
@@ -265,6 +267,7 @@ fun OverviewScreen(
                     place = placeName,
                     home = placeName != null && isHomePlace(placeName, ""),
                     near = nearLabel,
+                    noPlace = computer,
                 )
                 val others = childNames.filter { it.first != selectedId }
                 val day by travelVm.day.collectAsStateWithLifecycle()
@@ -428,7 +431,7 @@ fun OverviewScreen(
                     }
                 }
             }
-            if (!state.loading) item(key = "locationHealth") { LocationHealthSection(viewModel, state, onOpenPhone) }
+            if (!state.loading && !computer) item(key = "locationHealth") { LocationHealthSection(viewModel, state, onOpenPhone) }
             // Last 7 days: today against yesterday in a sentence, then the week's bars.
             if (!state.loading) {
                 item(key = "week") {
@@ -441,7 +444,7 @@ fun OverviewScreen(
                 }
             }
             // Today's places: where the child has stayed today, with the way to replay the day on the Map.
-            if (!state.loading) {
+            if (!state.loading && !computer) {
                 item(key = "places") {
                     val here by viewModel.childLocation.collectAsStateWithLifecycle()
                     Column {

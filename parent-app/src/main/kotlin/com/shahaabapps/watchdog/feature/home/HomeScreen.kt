@@ -162,6 +162,7 @@ fun HomeScreen(
             home = l?.home == true,
             near = l?.near,
             inBed = l?.focus?.kind == FocusKind.BEDTIME,
+            noPlace = kid.noPlace,
         )
     }
     // A child on the move has a ring round their pin, from the positions Home saw their device report.
@@ -176,7 +177,9 @@ fun HomeScreen(
     // The same three reasons HomeNotice draws a card for.
     val notice = kids.any { live[it.key]?.asks.orEmpty().isNotEmpty() } || firstGap(kids, live) != null ||
         !remember { AppGuidePrefs(context) }.walkthroughSeen
-    val top = mapHeight(LocalConfiguration.current.screenHeightDp.dp, kids.size, notice)
+    // A family with only computers has nobody to show on a map: only the greeting stands there.
+    val noMap = kids.isNotEmpty() && kids.all { it.noPlace }
+    val top = if (noMap) NO_MAP else mapHeight(LocalConfiguration.current.screenHeightDp.dp, kids.size, notice)
     // When the oldest remembered position was taken, if that was today.
     val rememberedAt = kids.mapNotNull { kid -> live[kid.key]?.takeIf { it.remembered }?.location?.timestampMillis }
         .filter { it > 0 }
@@ -189,8 +192,8 @@ fun HomeScreen(
                 .background(AppTheme.colors.card)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Box {
-                Box(Modifier.tourTarget("fam.map")) {
+            Box(if (noMap) Modifier.fillMaxWidth().height(top + SHEET_OVERLAP).tourTarget("fam.map") else Modifier) {
+                if (!noMap) Box(Modifier.tourTarget("fam.map")) {
                     HomeMap(onMap, kids.size, mapStyle, top + SHEET_OVERLAP, actions.openMap, openKid, drag = drag)
                 }
                 HomeTop(greeting(LocalTime.now().hour, parentName), headline(whereabouts), actions)
@@ -204,6 +207,7 @@ fun HomeScreen(
                 modifier = Modifier
                     .offset(y = -SHEET_OVERLAP)
                     .fillMaxWidth()
+                    .heightIn(min = if (noMap) LocalConfiguration.current.screenHeightDp.dp else 0.dp)
                     .softShadow(14.dp, SHEET_SHAPE)
                     .clip(SHEET_SHAPE)
                     .background(AppTheme.colors.card)

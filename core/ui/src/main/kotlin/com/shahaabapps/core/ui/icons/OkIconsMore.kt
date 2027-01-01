@@ -18,6 +18,9 @@ val OkIcons.Bird: ImageVector get() = bird
 /** A tablet: a child's second device. */
 val OkIcons.Tablet: ImageVector get() = tablet
 
+/** A screen on its stand: a child's computer. */
+val OkIcons.Computer: ImageVector get() = computer
+
 /** Four corners: "fit everyone on the map", "draw an area". */
 val OkIcons.Fit: ImageVector get() = fit
 
@@ -59,6 +62,14 @@ private val tablet: ImageVector by lazy {
         "Tablet",
         Soft("M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z"),
         Line("M12 18h.01"),
+    )
+}
+
+private val computer: ImageVector by lazy {
+    okIcon(
+        "Computer",
+        Soft("M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2z"),
+        Line("M12 17v4M8 21h8"),
     )
 }
 

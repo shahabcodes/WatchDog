@@ -1,15 +1,19 @@
 package com.shahaabapps.watchdog.feature.find
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.watchdog.R
+import com.shahaabapps.watchdog.feature.kids.deviceIcon
+import com.shahaabapps.watchdog.feature.kids.deviceKindName
 import com.shahaabapps.watchdog.feature.overview.RULES_PAGE_ALERTS
 import com.shahaabapps.watchdog.feature.overview.RULES_PAGE_BEDTIME
 import com.shahaabapps.watchdog.feature.overview.RULES_PAGE_SCHOOL
 import com.shahaabapps.watchdog.feature.overview.RULES_SHEET_NEW_APPS
 import com.shahaabapps.watchdog.feature.overview.RULES_SHEET_POPUPS
 import com.shahaabapps.watchdog.feature.overview.RULES_SHEET_ZONE
+import com.shahaabapps.watchdog.feature.overview.phoneOf
 
 /** Where a found thing opens. A tab is one of a child's main pages; a page stacks on top. */
 internal sealed interface FindTarget {
@@ -53,9 +57,9 @@ internal class FindItem(
 /**
  * What can be done at once for the child called [name], as rows a typed word finds ("ring", "give
  * time"). While that child's apps are [closed], closing them reads as opening them again. When
- * their one device is a [tablet], ringing says so.
+ * their one device said what [kind] it is, ringing says so, and a computer has no place to follow.
  */
-internal fun findActions(name: String, closed: Boolean = false, tablet: Boolean = false): List<FindItem> = listOf(
+internal fun findActions(name: String, closed: Boolean = false, kind: DeviceKind? = null): List<FindItem> = listOfNotNull(
     FindItem(
         OkIcons.Clock, str(R.string.find_give_15_more_minutes), str(R.string.find_to_x_now, name),
         FindTarget.Do(FindAction.GIVE), "time extra bonus more minutes give play longer",
@@ -63,11 +67,11 @@ internal fun findActions(name: String, closed: Boolean = false, tablet: Boolean 
     FindItem(
         if (closed) OkIcons.Sun else OkIcons.Moon,
         str(if (closed) R.string.py_open_the_apps_again else R.string.find_close_all_apps_now),
-        str(R.string.find_on_x_s_phone, name),
+        str(if (kind == DeviceKind.COMPUTER) R.string.pw_on_x_s_computer else R.string.find_on_x_s_phone, name),
         FindTarget.Do(FindAction.CLOSE), "stop pause block lock turn off screen time end dinner now close open apps",
     ),
     FindItem(
-        OkIcons.Bell, str(if (tablet) R.string.pr5_ring_the_tablet else R.string.find_ring_the_phone), str(R.string.find_with_a_message),
+        OkIcons.Bell, str(ringWords(kind)), str(R.string.find_with_a_message),
         FindTarget.Do(FindAction.RING), "call lost find loud sound alarm ring",
     ),
     FindItem(
@@ -77,16 +81,22 @@ internal fun findActions(name: String, closed: Boolean = false, tablet: Boolean 
     FindItem(
         OkIcons.Route, str(R.string.py_replay_the_day), str(R.string.find_every_stop),
         FindTarget.Replay, "history route trip walked yesterday places replay day",
-    ),
+    ).takeIf { kind != DeviceKind.COMPUTER },
 )
+
+private fun ringWords(kind: DeviceKind?): Int = when (kind) {
+    DeviceKind.TABLET -> R.string.pr5_ring_the_tablet
+    DeviceKind.COMPUTER -> R.string.pw_ring_the_computer
+    else -> R.string.find_ring_the_phone
+}
 
 /** Everything that can be found, for the child called [name]: what is done at once first, then the pages. */
 @Suppress("LongMethod") // One line per place: a list, not logic.
-internal fun findItems(name: String, closed: Boolean = false, tablet: Boolean = false): List<FindItem> {
-    val phone = str(R.string.find_x_s_phone, name)
+internal fun findItems(name: String, closed: Boolean = false, kind: DeviceKind? = null): List<FindItem> {
+    val phone = phoneOf(name, kind)
     val settings = str(R.string.p_settings)
     val family = str(R.string.p_family)
-    return findActions(name, closed, tablet) + listOf(
+    return findActions(name, closed, kind) + listOf(
         FindItem(
             OkIcons.Clock, str(R.string.find_time_limit), phone,
             FindTarget.ChildTab("screentime"), "limit minutes hour screen time daily", true,
@@ -142,8 +152,10 @@ internal fun findItems(name: String, closed: Boolean = false, tablet: Boolean = 
             "alert alerts notify warn switched off date time clock fake location travel check tried closed", true,
         ),
         FindItem(
-            OkIcons.Phone, str(R.string.find_phone_battery), phone,
-            FindTarget.ChildPage("phone"), "offline charge usb internet battery signal temperature",
+            deviceIcon(kind),
+            if (kind == DeviceKind.COMPUTER) deviceKindName(kind) else str(R.string.find_phone_battery),
+            phone,
+            FindTarget.ChildPage("phone"), "offline charge usb internet battery signal temperature computer pc",
         ),
         FindItem(
             OkIcons.Camera, str(R.string.find_screenshots), phone, FindTarget.ChildPage("watched"), "screenshot picture see screen watch",
@@ -211,8 +223,16 @@ internal fun findItems(name: String, closed: Boolean = false, tablet: Boolean = 
             OkIcons.Tour, str(R.string.p_quick_setup), str(R.string.py_ready_made_rules_in_one_minute),
             FindTarget.QuickSetup, "quick setup four answers age",
         ),
-    )
+    ).filter { kind != DeviceKind.COMPUTER || !it.onlyPhone }
 }
+
+/** Something a computer has none of: a place, downloaded files to hold back, pop-ups. */
+private val FindItem.onlyPhone: Boolean
+    get() = target in PHONE_PLACES
+
+private val PHONE_PLACES = setOf(
+    FindTarget.ChildTab("map"), FindTarget.ChildPage("installguard"), FindTarget.RulesPage(RULES_SHEET_POPUPS),
+)
 
 /** One "Do it now" tile: a picture, a few words, and what it opens. */
 internal class FindNow(val icon: ImageVector, val title: String, val target: FindTarget)
@@ -222,10 +242,10 @@ internal class FindNow(val icon: ImageVector, val title: String, val target: Fin
  * Home's own sheet for that; the rest open their page, and Quick setup opens Quick setup itself.
  * While that child's apps are [closed], the second tile opens them again.
  */
-internal fun findNow(name: String, closed: Boolean = false, tablet: Boolean = false): List<FindNow> =
-    findActions(name, closed, tablet).filter { it.target is FindTarget.Do }.map { FindNow(it.icon, it.title, it.target) } + listOf(
-        FindNow(OkIcons.Pin, str(R.string.py_where_is_x, name), FindTarget.ChildTab("map")),
-        FindNow(OkIcons.Route, str(R.string.py_replay_the_day), FindTarget.Replay),
+internal fun findNow(name: String, closed: Boolean = false, kind: DeviceKind? = null): List<FindNow> =
+    findActions(name, closed, kind).filter { it.target is FindTarget.Do }.map { FindNow(it.icon, it.title, it.target) } + listOfNotNull(
+        FindNow(OkIcons.Pin, str(R.string.py_where_is_x, name), FindTarget.ChildTab("map")).takeIf { kind != DeviceKind.COMPUTER },
+        FindNow(OkIcons.Route, str(R.string.py_replay_the_day), FindTarget.Replay).takeIf { kind != DeviceKind.COMPUTER },
         FindNow(OkIcons.Tour, str(R.string.p_quick_setup), FindTarget.QuickSetup),
     )
 

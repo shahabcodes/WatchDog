@@ -39,6 +39,7 @@ import com.shahaabapps.core.ui.theme.Spacing
 import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.alerts.NoticeRow
+import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
 
 /**
  * One-time prompt to finish securing an existing link: re-scan the child's QR so
@@ -53,7 +54,7 @@ internal fun VerifyConnectionBanner(
     Box(modifier) {
         NoticeRow(
             OkIcons.Lock,
-            str(R.string.p_verify_x, phoneOf(childName)),
+            str(R.string.p_verify_x, phoneOf(childName, LocalDeviceKind.current)),
             str(R.string.p_scan_the_code_in_okiddo_kids),
             button = str(R.string.p_verify),
             onFix = onVerify,
@@ -172,7 +173,7 @@ internal fun ProtectionCard(
     val waiting = blocked == true && adminActive == false
     val subtitle = when {
         blocked == null -> str(R.string.p_checking)
-        waiting -> str(R.string.p_waiting_for_x_to_switch_it_on, phoneOf(childName))
+        waiting -> str(R.string.p_waiting_for_x_to_switch_it_on, phoneOf(childName, LocalDeviceKind.current))
         blocked == true -> str(R.string.p_a_pin_is_needed_to_remove_okiddo)
         else -> str(R.string.p_tap_to_protect_okiddo_kids)
     }

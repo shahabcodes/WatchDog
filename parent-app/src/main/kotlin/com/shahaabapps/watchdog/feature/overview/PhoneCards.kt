@@ -248,7 +248,9 @@ internal fun PermissionsCard(
         "admin" to (perms.adminActive || !uninstallWanted),
         "storage" to (perms.storageAccess || !showStorage),
     ).firstOrNull { !it.second }?.first
-    val name = phoneOf(childName, (perms.deviceKind ?: LocalDeviceKind.current) == DeviceKind.TABLET)
+    val kind = perms.deviceKind ?: LocalDeviceKind.current
+    if (kind == DeviceKind.COMPUTER) return ComputerRows(perms)
+    val name = phoneOf(childName, kind)
     CompositionLocalProvider(LocalFirstMissingPerm provides firstMissing, LocalPhoneName provides name) {
         PermRow(
             str(R.string.px_closing_apps),
@@ -297,6 +299,18 @@ internal fun PermissionsCard(
     }
 }
 
+/** The same for a computer, where nothing needs to be allowed and nothing can be asked for: what works, and what keeps it there. */
+@Composable
+private fun ComputerRows(perms: DevicePermissions) {
+    val none: (String) -> Unit = {}
+    val off = str(R.string.p_off)
+    PermRow(str(R.string.px_closing_apps), perms.accessibility, off, "", none, first = true)
+    PermRow(str(R.string.px_screen_time), perms.usageAccess, off, "", none)
+    PermRow(str(R.string.p_notifications), perms.notifications, off, "", none)
+    PermRow(str(R.string.px_staying_installed), perms.adminActive, str(R.string.pw_their_account_is_an_administrator), "", none)
+    bootRow(perms.startsOnBoot)?.let { BootStartRow(it, str(R.string.pw_starting_with_the_computer)) }
+}
+
 /** The "Starting with the phone" row: whether it is on, and what its being off costs ("" while on). */
 internal data class BootRow(val on: Boolean, val detail: String)
 
@@ -306,7 +320,7 @@ internal fun bootRow(startsOnBoot: Boolean?): BootRow? =
 
 /** "Starting with the phone": a dot and, while off, what that costs. Nothing to ask the child for, so no button. */
 @Composable
-private fun BootStartRow(row: BootRow) {
+private fun BootStartRow(row: BootRow, title: String = str(R.string.pd2_starting_with_the_phone)) {
     Column {
         RowLine()
         Row(
@@ -316,7 +330,7 @@ private fun BootStartRow(row: BootRow) {
         ) {
             Led(if (row.on) LED_ON else AppTheme.colors.strongLine, if (row.on) str(R.string.p_on) else str(R.string.p_off))
             Column(Modifier.weight(1f)) {
-                Text(str(R.string.pd2_starting_with_the_phone), style = ROW_TITLE, color = MaterialTheme.colorScheme.onSurface)
+                Text(title, style = ROW_TITLE, color = MaterialTheme.colorScheme.onSurface)
                 if (row.detail.isNotEmpty()) {
                     Text(row.detail, style = ROW_DETAIL, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = 2.dp))
                 }
@@ -332,9 +346,10 @@ internal fun RisksCard(perms: DevicePermissions) {
         str(R.string.px_date_and_time),
         if (perms.clockOk) str(R.string.px_automatic) else str(R.string.px_changed_by_hand),
         perms.clockOk,
-        howToFix(ProtectionGap.CLOCK),
+        howToFix(if (perms.deviceKind == DeviceKind.COMPUTER) ProtectionGap.PC_CLOCK else ProtectionGap.CLOCK),
         first = true,
     )
+    if (perms.deviceKind == DeviceKind.COMPUTER) return
     RiskRow(
         str(R.string.px_fake_location_app),
         if (perms.gpsGenuine) str(R.string.px_none_found) else str(R.string.px_one_is_in_use),
@@ -405,6 +420,7 @@ private fun PermRow(
     ok: Boolean,
     /** What its being off costs, shown only while it is off. */
     detail: String,
+    /** What is asked for; empty when it can't be asked for from here, and there is no button. */
     permKey: String,
     onRequest: (String) -> Unit,
     /** Not in use by choice: neither a problem nor "granted". */
@@ -433,7 +449,7 @@ private fun PermRow(
                     Text(detail, style = ROW_DETAIL, color = AppTheme.colors.secondaryLabel, modifier = Modifier.padding(top = 2.dp))
                 }
             }
-            if (!ok) {
+            if (!ok && permKey.isNotEmpty()) {
                 MiniButton(
                     text = if (requested) str(R.string.p_requested) else str(R.string.p_request),
                     description = if (requested) str(R.string.pa_x_requested, title) else str(R.string.p_request_x, title.lowercase()),

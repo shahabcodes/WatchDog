@@ -2,15 +2,21 @@ package com.shahaabapps.watchdog.feature.home
 
 import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.model.DevicePermissions
+import com.shahaabapps.core.ui.icons.Computer
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.icons.Tablet
+import com.shahaabapps.watchdog.feature.find.FindTarget
 import com.shahaabapps.watchdog.feature.find.findActions
+import com.shahaabapps.watchdog.feature.find.findItems
+import com.shahaabapps.watchdog.feature.find.findNow
 import com.shahaabapps.watchdog.feature.kids.deviceIcon
 import com.shahaabapps.watchdog.feature.kids.deviceInWords
 import com.shahaabapps.watchdog.feature.kids.deviceWord
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
 import com.shahaabapps.watchdog.feature.overview.phoneOf
+import com.shahaabapps.watchdog.feature.overview.protectionGaps
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,9 +33,11 @@ class DeviceKindWordsTest {
     fun `a device is said by its kind, and by phone when it has not said`() {
         assertEquals("tablet", deviceWord(DeviceKind.TABLET))
         assertEquals("phone", deviceWord(DeviceKind.PHONE))
+        assertEquals("computer", deviceWord(DeviceKind.COMPUTER))
         assertEquals("phone", deviceWord(null))
         assertEquals(OkIcons.Tablet, deviceIcon(DeviceKind.TABLET))
         assertEquals(OkIcons.Phone, deviceIcon(DeviceKind.PHONE))
+        assertEquals(OkIcons.Computer, deviceIcon(DeviceKind.COMPUTER))
         assertEquals(OkIcons.Phone, deviceIcon(null))
     }
 
@@ -91,12 +99,51 @@ class DeviceKindWordsTest {
         assertEquals("Leo's phone", gapWhose(phoneGap.first()))
     }
 
+    private val computer = HomePhone("p3", "Computer", DeviceKind.COMPUTER)
+
+    @Test
+    fun `a computer is never looked for on the map`() {
+        val only = kid(computer)
+        assertTrue(only.noPlace)
+        assertFalse(kid(phone, computer).noPlace)
+        val live = homeLive("p3", listOf(device("p3", 10)), emptyList(), emptyList(), computers = setOf("p3"))
+        assertEquals("Computer", childCardText(only, live).second)
+        val leo = Whereabouts("Leo", known = false, noPlace = true)
+        assertEquals("Leo", headline(listOf(leo)))
+        assertEquals("Emma is home", headline(listOf(leo, Whereabouts("Emma", known = true, place = "Home", home = true))))
+        // Shown on the computer, the child is still where their phone is.
+        val devices = listOf(device("p3", 10), device("p1", 20).copy(place = "School"))
+        val both = homeLive("p3", devices, emptyList(), emptyList(), computers = setOf("p3"))
+        assertEquals("School", both.place)
+        assertEquals(10, both.leftMinutes)
+    }
+
+    @Test
+    fun `a computer misses only what a computer can have`() {
+        val fine = DevicePermissions(adminActive = true, deviceKind = DeviceKind.COMPUTER)
+        assertEquals(emptyList<ProtectionGap>(), protectionGaps(fine, uninstallWanted = true))
+        // An administrator can always remove it, whether or not a PIN was wanted.
+        assertEquals(listOf(ProtectionGap.PC_ADMIN), protectionGaps(fine.copy(adminActive = false), uninstallWanted = false))
+        assertEquals(listOf(ProtectionGap.PC_CLOCK), protectionGaps(fine.copy(clockOk = false), uninstallWanted = false))
+        val perms = mapOf("p3" to fine.copy(adminActive = false))
+        assertEquals("Leo's computer", gapWhose(gapsOf(kid(computer, permissions = perms), null).first()))
+    }
+
+    @Test
+    fun `find leaves out what a computer has none of`() {
+        val items = findItems("Leo", kind = DeviceKind.COMPUTER)
+        assertTrue(items.any { it.title == "Ring the computer" })
+        assertTrue(items.any { it.detail == "Leo's computer" })
+        assertTrue(items.none { it.target == FindTarget.ChildTab("map") || it.target == FindTarget.Replay })
+        assertTrue(findNow("Leo", kind = DeviceKind.COMPUTER).none { it.target == FindTarget.Replay })
+    }
+
     @Test
     fun `find and the device page say tablet`() {
-        assertTrue(findActions("Leo", tablet = true).any { it.title == "Ring the tablet" })
+        assertTrue(findActions("Leo", kind = DeviceKind.TABLET).any { it.title == "Ring the tablet" })
         assertTrue(findActions("Leo").any { it.title == "Ring the phone" })
-        assertEquals("Leo's tablet", phoneOf("Leo", tablet = true))
+        assertEquals("Leo's tablet", phoneOf("Leo", kind = DeviceKind.TABLET))
         assertEquals("Leo's phone", phoneOf("Leo"))
-        assertEquals("your child's tablet", phoneOf(" ", tablet = true))
+        assertEquals("your child's tablet", phoneOf(" ", kind = DeviceKind.TABLET))
     }
 }

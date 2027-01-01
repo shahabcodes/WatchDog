@@ -85,7 +85,7 @@ internal fun whoLabel(chosen: Set<String>, kids: List<HomeKid>): String {
 }
 
 /** "Leo's", "everyone's", "Leo and Emma's". */
-internal fun whose(who: String): String = "$who's"
+internal fun whose(who: String): String = str(R.string.pw_whose, who)
 
 /** The child a sheet opens on: the one asked for by [first] when the family has them, else the first child. */
 internal fun firstKey(kids: List<HomeKid>, first: String?): String = kids.firstOrNull { it.key == first }?.key ?: kids.first().key
@@ -119,8 +119,8 @@ internal fun RingSheet(
     var rungAtOpen by rememberSaveable { mutableStateOf(false) }
     val kid = only(chosen, kids)
     val phone = kid?.phones?.firstOrNull { it.id == device }
-    val devices = kids.any { it.merged || onlyTablet(it) != null }
-    val inWords = phone?.inWords ?: onlyTablet(kid)
+    val devices = kids.any { it.merged || onlyDevice(it) != null }
+    val inWords = phone?.inWords ?: onlyDevice(kid)
     val who = whoLabel(chosen, kids)
     if (ringing) {
         val rung = setOfNotNull(phone?.id)
@@ -274,9 +274,9 @@ private fun ActionSheet(
     }
 }
 
-/** A child's only device, in words, when it said it is a tablet; null for a phone, several devices, or one that has not said. */
-private fun onlyTablet(kid: HomeKid?): String? =
-    kid?.phones?.singleOrNull()?.takeIf { it.kind == DeviceKind.TABLET }?.let { deviceWord(it.kind) }
+/** A child's only device, in words, when it said it is a tablet or a computer; null for a phone, several devices, or one that has not said. */
+internal fun onlyDevice(kid: HomeKid?): String? =
+    kid?.phones?.singleOrNull()?.takeIf { it.kind != null && it.kind != DeviceKind.PHONE }?.let { deviceWord(it.kind) }
 
 /** What the Ring button says: "Ring Leo's phone", "Ring Leo's tablet", "Ring Leo's Pixel 7a", and "Ring Leo" for all of several devices. */
 internal fun ringLabel(who: String, device: String?, merged: Boolean = false): String = when {
@@ -322,7 +322,8 @@ internal fun SeeScreenSheet(
  */
 internal fun seeNote(kid: HomeKid, phone: HomePhone): String = when {
     kid.merged -> str(R.string.py_you_see_what_is_on_the_x, phone.inWords, kid.name)
-    phone.kind == DeviceKind.TABLET -> str(R.string.py_you_see_what_is_on_the_x, deviceWord(phone.kind), kid.name)
+    phone.kind == DeviceKind.TABLET || phone.kind == DeviceKind.COMPUTER ->
+        str(R.string.py_you_see_what_is_on_the_x, deviceWord(phone.kind), kid.name)
     else -> str(R.string.py_you_see_what_is_on_the_phone, kid.name)
 }
 

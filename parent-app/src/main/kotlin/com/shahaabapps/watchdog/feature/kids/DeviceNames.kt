@@ -152,6 +152,11 @@ internal fun deviceNameOf(model: String): String {
     return GALAXY[code] ?: if (code.first() in TABLET_LETTERS) str(R.string.pn_samsung_tablet) else str(R.string.pn_samsung_phone)
 }
 
+/** What a PC gives as its model. */
+private const val WINDOWS_PC = "Windows PC"
+
 /** What a device that has not said it is a phone or a tablet must be, by its [model]; null when that doesn't tell. */
-internal fun kindOfModel(model: String): DeviceKind? =
-    samsungCode(model)?.let { if (it.first() in TABLET_LETTERS) DeviceKind.TABLET else DeviceKind.PHONE }
+internal fun kindOfModel(model: String): DeviceKind? {
+    if (model == WINDOWS_PC) return DeviceKind.COMPUTER
+    return samsungCode(model)?.let { if (it.first() in TABLET_LETTERS) DeviceKind.TABLET else DeviceKind.PHONE }
+}

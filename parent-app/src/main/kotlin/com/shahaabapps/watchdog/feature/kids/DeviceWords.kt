@@ -1,9 +1,12 @@
 package com.shahaabapps.watchdog.feature.kids
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.DeviceKind
+import com.shahaabapps.core.ui.icons.Computer
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.icons.Tablet
 import com.shahaabapps.core.ui.text.str
@@ -18,12 +21,23 @@ val LocalDeviceKind = staticCompositionLocalOf<DeviceKind?> { null }
 /** What [phone] last said it is, else what its model must be; null when neither tells. */
 internal fun kindOf(phone: ChildAccount?): DeviceKind? = phone?.device?.let { it.permissions?.deviceKind ?: kindOfModel(it.model) }
 
-/** "phone" or "tablet", inside a sentence. */
-internal fun deviceWord(kind: DeviceKind?): String =
-    if (kind == DeviceKind.TABLET) str(R.string.pr5_word_tablet) else str(R.string.pr5_word_phone)
+/** "phone", "tablet" or "computer", inside a sentence. */
+internal fun deviceWord(kind: DeviceKind?): String = when (kind) {
+    DeviceKind.TABLET -> str(R.string.pr5_word_tablet)
+    DeviceKind.COMPUTER -> str(R.string.pw_word_computer)
+    else -> str(R.string.pr5_word_phone)
+}
 
-/** The mark drawn for a device: a tablet's when it said it is one, else a phone's. */
-internal fun deviceIcon(kind: DeviceKind?): ImageVector = if (kind == DeviceKind.TABLET) OkIcons.Tablet else OkIcons.Phone
+/** Whether the device a page shows is a computer: what only a phone has is left out then. */
+internal val onComputer: Boolean
+    @Composable @ReadOnlyComposable get() = LocalDeviceKind.current == DeviceKind.COMPUTER
+
+/** The mark drawn for a device: a tablet's or a computer's when it said it is one, else a phone's. */
+internal fun deviceIcon(kind: DeviceKind?): ImageVector = when (kind) {
+    DeviceKind.TABLET -> OkIcons.Tablet
+    DeviceKind.COMPUTER -> OkIcons.Computer
+    else -> OkIcons.Phone
+}
 
 /**
  * A device inside a sentence ("Ring Leo's tablet"): its kind in small letters when [label] is the

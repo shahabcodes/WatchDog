@@ -39,6 +39,7 @@ import com.shahaabapps.core.ui.tour.tourTarget
 import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
 import com.shahaabapps.watchdog.feature.kids.DeviceSwitch
+import com.shahaabapps.watchdog.feature.kids.onComputer
 import com.shahaabapps.watchdog.feature.travel.TravelHistoryViewModel
 import com.shahaabapps.watchdog.feature.travel.TravelStopItem
 import com.shahaabapps.watchdog.util.MapStyle
@@ -325,9 +326,11 @@ fun GeofenceScreen(
         MapLoadingCover(controller, Modifier.fillMaxSize())
         WaitingForFixCard(
             show = !historyMode && childLocation == null,
+            computer = onComputer,
             modifier = Modifier.align(Alignment.Center).padding(horizontal = Spacing.xl),
         )
 
+        val computer = onComputer
         MapTopControls(
             // Live: how to use the map, over where the child is. Today: the child and day, over what they were doing then.
             title = if (historyMode) {
@@ -339,7 +342,7 @@ fun GeofenceScreen(
                     }
                 }
             } else {
-                MapTitle(str(R.string.px_move_turn_and_zoom)) { whereabouts?.let { liveHeadline(it) } ?: who }
+                MapTitle(str(R.string.px_move_turn_and_zoom)) { whereabouts?.takeUnless { computer }?.let { liveHeadline(it) } ?: who }
             },
             night = night,
             chips = {

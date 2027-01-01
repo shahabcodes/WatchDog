@@ -45,6 +45,7 @@ import com.shahaabapps.watchdog.feature.home.heldAction
 import com.shahaabapps.watchdog.feature.home.shownFocus
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
 import com.shahaabapps.watchdog.feature.kids.deviceIcon
+import com.shahaabapps.watchdog.feature.kids.deviceKindName
 
 /** What letting go of Close apps (or Open apps) on the child's figure does. */
 internal enum class CloseDrop { CLOSE, OPEN, ASK }
@@ -84,9 +85,9 @@ internal fun ChildActionRow(closed: Boolean, actions: SummaryActions, modifier: 
         CarriedTile(ring, Hue.CORAL, actions, actions.ring, part.tourTarget("home.ring"))
         CarriedTile(apps, if (closed) Hue.YELLOW else Hue.VIOLET, actions, actions.closeApps, part)
         CarriedTile(see, Hue.GREEN, actions, actions.seeScreen, part.tourTarget("shot.capture"))
-        // The tile is the device's own: a tablet that said so is called one.
+        // The tile is the device's own: a tablet or a computer that said so is called one.
         val kind = LocalDeviceKind.current
-        val device = if (kind == DeviceKind.TABLET) str(R.string.pd2_tablet) else str(R.string.p_phone)
+        val device = if (kind == null || kind == DeviceKind.PHONE) str(R.string.p_phone) else deviceKindName(kind)
         OkActionTile(
             device,
             deviceIcon(kind),

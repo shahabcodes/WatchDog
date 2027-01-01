@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.OkWeight
 import com.shahaabapps.core.ui.theme.Spacing
@@ -79,10 +80,14 @@ internal fun relativeTime(millis: Long, now: Long = System.currentTimeMillis()):
 }
 
 /**
- * "Emma's phone", or "your child's phone" before the child has a name; "Emma's tablet" once the
- * device has said it is a [tablet].
+ * "Emma's phone", or "your child's phone" before the child has a name; "Emma's tablet" or
+ * "Emma's computer" once the device has said what [kind] it is.
  */
-internal fun phoneOf(childName: String, tablet: Boolean = false): String = when {
-    childName.isBlank() -> str(if (tablet) R.string.pr5_your_childs_tablet else R.string.p_your_childs_phone)
-    else -> str(if (tablet) R.string.pr5_x_s_tablet else R.string.p_x_s_phone, childName.trim())
+internal fun phoneOf(childName: String, kind: DeviceKind? = null): String {
+    val (whose, yours) = when (kind) {
+        DeviceKind.TABLET -> R.string.pr5_x_s_tablet to R.string.pr5_your_childs_tablet
+        DeviceKind.COMPUTER -> R.string.pw_x_s_computer to R.string.pw_your_childs_computer
+        else -> R.string.p_x_s_phone to R.string.p_your_childs_phone
+    }
+    return if (childName.isBlank()) str(yours) else str(whose, childName.trim())
 }

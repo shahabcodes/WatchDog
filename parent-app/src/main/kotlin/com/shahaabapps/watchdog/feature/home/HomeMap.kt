@@ -171,6 +171,9 @@ internal fun mapHeight(screenHeight: Dp, children: Int = 1, notice: Boolean = fa
 
 /** How far the sheet's rounded top rises over the bottom of the map. */
 internal val SHEET_OVERLAP = 34.dp
+
+/** The room for the greeting when there is no map under it. */
+internal val NO_MAP = 140.dp
 private val MIN_MAP = 200.dp
 private val BELOW_MAP = 512.dp
 private val THIRD_ROW = 86.dp

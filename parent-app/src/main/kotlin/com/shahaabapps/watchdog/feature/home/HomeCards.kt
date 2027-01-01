@@ -80,11 +80,21 @@ internal data class ChildCardText(
     val online: Boolean = false,
 )
 
+/** Every device of theirs is a computer, so there is no place to show. */
+internal val HomeKid.noPlace: Boolean get() = phones.isNotEmpty() && phones.all { it.kind == DeviceKind.COMPUTER }
+
 /** What the device [id] said it is, else what its model must be. */
 private fun HomeKid.kindOfDevice(id: String): DeviceKind? = permissions[id]?.deviceKind ?: phones.firstOrNull { it.id == id }?.kind
 
 internal fun childCardText(kid: HomeKid, live: HomeLive?, now: Long = System.currentTimeMillis()): ChildCardText {
-    val where = Whereabouts(kid.name, known = live?.location != null, place = live?.place, home = live?.home == true, near = live?.near)
+    val where = Whereabouts(
+        kid.name,
+        known = live?.location != null,
+        place = live?.place,
+        home = live?.home == true,
+        near = live?.near,
+        noPlace = kid.noPlace,
+    )
     // With several devices the card's one number is the device with the least left.
     val devices = live?.devices.orEmpty()
     val least = if (devices.size > 1) leastLeft(devices) else null

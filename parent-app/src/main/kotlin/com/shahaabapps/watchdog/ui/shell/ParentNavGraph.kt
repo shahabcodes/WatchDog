@@ -24,7 +24,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.shahaabapps.core.model.ChildAccount
-import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.icons.OkIcons
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.LighthouseType
@@ -190,7 +189,7 @@ private fun NavGraphBuilder.findRoute(
             selectedChildId = selection.currentChildId,
             onBack = { navController.popBackStack() },
             appsClosed = { key -> closedDevice(live[key]) != null },
-            tablet = { key -> kids.firstOrNull { it.key == key }?.phones?.singleOrNull()?.kind == DeviceKind.TABLET },
+            kindOf = { key -> kids.firstOrNull { it.key == key }?.phones?.singleOrNull()?.kind },
             onOpen = { target, picked ->
                 val child = picked.id
                 // The search page stays on the stack: Back from the found page returns to what was found.

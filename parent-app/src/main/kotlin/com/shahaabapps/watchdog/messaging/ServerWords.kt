@@ -59,6 +59,8 @@ internal object ServerWords {
             R.string.ps_x_phone_is_on_x_time, listOf(CHILD, "zone"),
             R.string.ps_schedules_still_follow_x_time, listOf("homeZone", CHILD, "zone"),
         ),
+        // A computer that said it was being switched off, and has been silent for three days.
+        "computerOff" to AlertWords(R.string.pw_x_computer_hasnt_been_on, listOf(CHILD), R.string.pw_it_said_it_was_switched_off),
         "parentLinked" to AlertWords(
             R.string.ps_new_parent_linked_to_x, listOf(CHILD), R.string.ps_x_can_now_see_x, listOf(EMAIL, CHILD),
         ),
@@ -86,6 +88,39 @@ internal object ServerWords {
             R.string.ps_now_version_x_changes_restrictions, listOf(VERSION, WAS),
         ),
     )
+
+    /** The same alerts about a computer ("device" says so), where their words are a phone's. */
+    private val onComputer: Map<String, AlertWords> = mapOf(
+        "ringStopped" to AlertWords(R.string.ps_x_stopped_the_ring, listOf(CHILD), R.string.pw_they_answered_on_their_computer),
+        "phoneBack" to AlertWords(R.string.pw_x_computer_is_back, listOf(CHILD), R.string.pw_it_is_checking_in, listOf(CHILD)),
+        "notProtected" to AlertWords(
+            R.string.pw_x_computer_isnt_fully_protected, listOf(CHILD), R.string.pw_x_account_is_an_administrator, listOf(CHILD),
+        ),
+        "protectionChanged" to AlertWords(
+            R.string.pw_protection_changed_on_x_computer, listOf(CHILD), R.string.pw_on_x_computer_x_open_okiddo, listOf(CHILD, GUARDS),
+        ),
+        "noContact" to AlertWords(R.string.pw_no_contact_with_x_computer, listOf(CHILD), R.string.pw_it_hasnt_checked_in, listOf(CHILD)),
+        "travelling" to AlertWords(
+            R.string.pw_x_computer_is_on_x_time, listOf(CHILD, "zone"),
+            R.string.ps_schedules_still_follow_x_time, listOf("homeZone", CHILD, "zone"),
+        ),
+        "appKeyChanged" to AlertWords(
+            R.string.pw_okiddo_kids_signed_with_different_key, listOf(CHILD), R.string.pw_okiddo_kids_was_replaced, listOf(CHILD),
+        ),
+        "appOlder" to AlertWords(
+            R.string.pw_okiddo_kids_went_back_to_older, listOf(CHILD), R.string.ps_okiddo_kids_went_from_x_back_to_x, listOf(WAS, VERSION),
+        ),
+        "appUpdated" to AlertWords(
+            R.string.pw_okiddo_kids_was_updated_on_x_computer, listOf(CHILD),
+            R.string.ps_now_version_x_same_restrictions, listOf(VERSION, WAS),
+        ),
+        "appUpdatedRules" to AlertWords(
+            R.string.pw_okiddo_kids_was_updated_on_x_computer, listOf(CHILD),
+            R.string.ps_now_version_x_changes_restrictions, listOf(VERSION, WAS),
+        ),
+    )
+
+    private fun isComputer(data: Map<String, String>): Boolean = data["device"] == "computer"
 
     /** What changed, for each protection the "protectionChanged" alert can name. */
     val guardChanges: Map<String, Int> = mapOf(
@@ -129,7 +164,7 @@ internal object ServerWords {
 
     /** Title and body for an alert sent through notifyParents, or null to show the server's words. */
     fun alert(data: Map<String, String>): Pair<String, String>? {
-        val words = alerts[data["kind"]] ?: return null
+        val words = onComputer[data["kind"]].takeIf { isComputer(data) } ?: alerts[data["kind"]] ?: return null
         val many = words.bodyMany != null && data[GUARDS].orEmpty().contains(',')
         val title = sentence(words.title, words.titleFacts, data) ?: return null
         val body = sentence(if (many) words.bodyMany ?: words.body else words.body, words.bodyFacts, data) ?: return null
@@ -139,14 +174,16 @@ internal object ServerWords {
     /** Title and body for "the child added a restriction", or null to show the server's words. */
     fun childLock(data: Map<String, String>): Pair<String, String>? {
         val title = sentence(childLocks[data["kind"]] ?: return null, listOf(CHILD), data) ?: return null
-        return title to str(R.string.ps_they_added_it_on_their_phone)
+        val body = if (isComputer(data)) R.string.pw_they_added_it_on_their_computer else R.string.ps_they_added_it_on_their_phone
+        return title to str(body)
     }
 
     /** Title and body for "a new app was installed", or null to show the server's words. */
     fun newApp(data: Map<String, String>): Pair<String, String>? {
         if (!data.containsKey(CHILD) || !data.containsKey("label")) return null
         val label = data["label"].orEmpty().takeUnless { it == "An app" }?.let(::cleanPushLabel) ?: str(R.string.p_an_app)
-        val title = sentence(R.string.ps_new_app_on_x_phone, listOf(CHILD), data) ?: return null
+        val words = if (isComputer(data)) R.string.pw_new_app_on_x_computer else R.string.ps_new_app_on_x_phone
+        val title = sentence(words, listOf(CHILD), data) ?: return null
         return title to str(R.string.ps_x_was_just_installed, label)
     }
 
@@ -181,7 +218,10 @@ internal object ServerWords {
         val table = if (data["kind"] == "notProtected") guardNames else guardChanges
         val keys = data[GUARDS].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
         if (keys.isEmpty()) return null
-        val words = keys.map { str(table[it] ?: return null) }
+        val words = keys.map { key ->
+            val id = R.string.pw_guard_admin.takeIf { key == "admin" && isComputer(data) } ?: table[key] ?: return null
+            str(id)
+        }
         return words.reduce { all, next -> str(R.string.ps_x_then_x, all, next) }
     }
 }

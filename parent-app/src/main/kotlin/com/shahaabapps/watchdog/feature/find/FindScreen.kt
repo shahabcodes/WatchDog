@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.components.AppIcon
 import com.shahaabapps.core.ui.components.ChildFace
 import com.shahaabapps.core.ui.components.GuardianHeader
@@ -101,8 +102,8 @@ internal fun FindScreen(
     onOpen: (FindTarget, ChildChoice) -> Unit,
     /** Whether a child's apps are closed right now, by their key: closing then reads as opening them again. */
     appsClosed: (key: String) -> Boolean = { false },
-    /** Whether a child's one device said it is a tablet, by their key: "Ring the tablet". */
-    tablet: (key: String) -> Boolean = { false },
+    /** What a child's one device said it is, by their key: "Ring the tablet". */
+    kindOf: (key: String) -> DeviceKind? = { null },
     viewModel: FindViewModel = hiltViewModel(),
 ) {
     val shown = children.firstOrNull { it.id == selectedChildId } ?: children.firstOrNull() ?: return
@@ -116,8 +117,8 @@ internal fun FindScreen(
         if (item.places) MapPlacesAsk.ask(child.id)
         open(item.target)
     }
-    val isTablet = tablet(child.key)
-    val items = remember(child.name, closed, isTablet) { findItems(child.name, closed, isTablet) }
+    val kind = kindOf(child.key)
+    val items = remember(child.name, closed, kind) { findItems(child.name, closed, kind) }
     val found = remember(query, items) { hunt(query, items).take(MAX_FOUND) }
     val phones by viewModel.phones.collectAsStateWithLifecycle()
     val apps = remember(query, phones) { huntApps(query, phones.orEmpty()) }
@@ -148,7 +149,7 @@ internal fun FindScreen(
             item(key = "who") { WhoChips(children, child.key) { chosenKey = it } }
             if (query.isBlank()) {
                 item(key = "now-title") { Heading(str(R.string.py_do_it_now)) }
-                item(key = "now") { NowTiles(remember(child.name, closed, isTablet) { findNow(child.name, closed, isTablet) }, open) }
+                item(key = "now") { NowTiles(remember(child.name, closed, kind) { findNow(child.name, closed, kind) }, open) }
                 item(key = "often-title") { Heading(str(R.string.find_often)) }
                 item(key = "often") { FoundCard(items.filter { it.often }, openItem) }
             } else {

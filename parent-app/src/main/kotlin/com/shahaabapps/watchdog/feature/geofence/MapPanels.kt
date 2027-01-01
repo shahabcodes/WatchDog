@@ -26,10 +26,10 @@ import kotlinx.coroutines.delay
 
 /**
  * No location yet: a card over the map, once [show] has held for a moment, so it
- * doesn't flash while the first fix is still loading.
+ * doesn't flash while the first fix is still loading. A [computer] never sends one, and the card says so.
  */
 @Composable
-internal fun WaitingForFixCard(show: Boolean, modifier: Modifier = Modifier) {
+internal fun WaitingForFixCard(show: Boolean, modifier: Modifier = Modifier, computer: Boolean = false) {
     var waitedForFix by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(1_500); waitedForFix = true }
     AnimatedVisibility(
@@ -41,8 +41,8 @@ internal fun WaitingForFixCard(show: Boolean, modifier: Modifier = Modifier) {
         Surface(shape = RoundedCornerShape(22.dp), color = AppTheme.colors.card, shadowElevation = 6.dp) {
             IconEmpty(
                 icon = OkIcons.Pin,
-                title = str(R.string.p_waiting_for_a_location),
-                body = str(R.string.p_it_appears_once_your_childs_phone),
+                title = str(if (computer) R.string.pw_a_computer_has_no_place else R.string.p_waiting_for_a_location),
+                body = str(if (computer) R.string.pw_okiddo_kids_does_not_send_it else R.string.p_it_appears_once_your_childs_phone),
                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             )
         }

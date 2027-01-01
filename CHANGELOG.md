@@ -7,7 +7,11 @@ older releases to save storage; this file and the git log are the version histor
 
 ## Unreleased
 
-- Okiddo Kids for Windows, a first version that only works with a local test server: pairing, time limits, closed apps, set hours, Bedtime and School, extra time, asks, messages, Ring, See screen, watched apps, the child's own rules, in English and Arabic. Not released, and nothing in the phone apps or on the server changed for it.
+- Okiddo knows a third kind of device, "Computer": its own mark and words on Home, a child's page, Rules, Find anything and in every alert, in English and Arabic. What a computer has none of is left out: the map, battery, downloaded files, pop-ups, the picture check and the PIN to remove it. Okiddo says so when the child's Windows account is an administrator, because Okiddo Kids can then be removed.
+- Server: alerts about a computer say "computer". One that said it was being switched off is reported after three days of silence instead of three hours; one that just stops answering is still reported after three hours. Nothing changes for phones.
+- Fixed: a tip about downloaded files pointed at a place that had moved, so for new parents Okiddo opened at the bottom of a child's page, every time. It points at Rules now, once.
+- Fixed in Arabic: "See screen" and "Ring" buttons had an English "'s" after the child's name.
+- Okiddo Kids for Windows, a first version that only works with a local test server: pairing, time limits, closed apps, set hours, Bedtime and School, extra time, asks, messages, Ring, See screen, watched apps, the child's own rules, in English and Arabic. Not released.
 - Samsung devices go by the name people know ("Galaxy S25 Ultra") instead of a factory code ("SM-S938B"), and one that has not said it is a phone or a tablet is told apart by that code.
 - The quick actions (Give time, Ring, Close apps, See screen) lift only when held, on Home and on a child's page. They had jumped up at any touch, a tap or a scroll too.
 - "Find anything" opens with the keyboard up, ready to type: it had needed a second tap. Scrolling the suggestions puts the keyboard away.

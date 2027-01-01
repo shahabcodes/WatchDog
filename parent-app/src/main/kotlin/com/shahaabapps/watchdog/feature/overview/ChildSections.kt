@@ -55,6 +55,7 @@ import com.shahaabapps.watchdog.feature.geofence.momentIn
 import com.shahaabapps.watchdog.feature.geofence.staysWithin
 import com.shahaabapps.watchdog.feature.home.clock
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
+import com.shahaabapps.watchdog.feature.kids.onComputer
 import com.shahaabapps.watchdog.feature.travel.TravelHistoryViewModel
 import com.shahaabapps.watchdog.feature.usage.AppCard
 import com.shahaabapps.watchdog.feature.usage.AppRow
@@ -286,17 +287,18 @@ internal class MoreActions(
 @Composable
 internal fun ChildMore(childName: String, ownRules: Int?, actions: MoreActions) {
     val tablet = LocalDeviceKind.current == DeviceKind.TABLET
+    val computer = onComputer
     val rows = buildList {
         actions.openOwnRules?.let { open ->
             val line = when (ownRules) {
                 null -> ""
                 0 -> str(R.string.px_none_yet)
-                else -> str(R.string.py_x_made_on_the_phone, ownRules)
+                else -> str(if (computer) R.string.pw_x_made_on_the_computer else R.string.py_x_made_on_the_phone, ownRules)
             }
             add(MoreRow(OkIcons.Edit, str(R.string.find_own_rules, childName), line, open))
         }
         val ask = if (tablet) R.string.pr5_ask_the_tablet_where_it_is else R.string.py_ask_the_phone_where_it_is
-        add(MoreRow(OkIcons.Pin, str(R.string.py_locate_now), str(ask), actions.locate))
+        if (!computer) add(MoreRow(OkIcons.Pin, str(R.string.py_locate_now), str(ask), actions.locate))
         add(MoreRow(OkIcons.User, str(R.string.py_name_and_picture), str(R.string.py_change_how_they_look_here), actions.nameAndPicture))
         actions.quickSetup?.let {
             add(MoreRow(OkIcons.Tour, str(R.string.p_quick_setup), str(R.string.py_ready_made_rules_in_one_minute), it))

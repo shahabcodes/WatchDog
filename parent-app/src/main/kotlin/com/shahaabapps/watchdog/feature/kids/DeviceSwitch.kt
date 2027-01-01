@@ -37,8 +37,6 @@ import com.shahaabapps.core.firebase.usage.UsageRepository
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.ui.components.softShadow
-import com.shahaabapps.core.ui.icons.OkIcons
-import com.shahaabapps.core.ui.icons.Tablet
 import com.shahaabapps.core.ui.text.str
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.OkType
@@ -79,10 +77,11 @@ internal fun deviceChoices(phones: List<ChildAccount>, lines: Map<String, String
     }
 }
 
-/** "Phone" or "Tablet". */
+/** "Phone", "Tablet" or "Computer". */
 internal fun deviceKindName(kind: DeviceKind): String = when (kind) {
     DeviceKind.PHONE -> str(R.string.pd2_phone)
     DeviceKind.TABLET -> str(R.string.pd2_tablet)
+    DeviceKind.COMPUTER -> str(R.string.pw_computer)
 }
 
 /** The devices of the child a page is about, the one it shows, and how to show another. */
@@ -135,7 +134,7 @@ fun DeviceSwitch(modifier: Modifier = Modifier) {
                     .padding(horizontal = 12.dp, vertical = 7.dp),
             ) {
                 Icon(
-                    if (device.kind == DeviceKind.TABLET) OkIcons.Tablet else OkIcons.Phone,
+                    deviceIcon(device.kind),
                     contentDescription = null,
                     tint = if (selected) MaterialTheme.colorScheme.onSurface else AppTheme.colors.secondaryLabel,
                     modifier = Modifier.size(26.dp),

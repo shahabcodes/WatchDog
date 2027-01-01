@@ -80,6 +80,8 @@ import com.shahaabapps.watchdog.feature.focus.withWindowSwitched
 import com.shahaabapps.watchdog.feature.focus.zoneCity
 import com.shahaabapps.watchdog.feature.installguard.InstallGuardViewModel
 import com.shahaabapps.watchdog.feature.kids.ChildChoice
+import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
+import com.shahaabapps.watchdog.feature.kids.onComputer
 import com.shahaabapps.watchdog.feature.protection.ProtectionViewModel
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupAsk
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupCard
@@ -229,7 +231,7 @@ fun RulesScreen(
             false -> R.string.py_rules_the_pages_that_switch_it_off_will_open
         }
         ConfirmDialog(
-            title = str(title, phoneOf(childName)),
+            title = str(title, phoneOf(childName, LocalDeviceKind.current)),
             message = str(what),
             confirmText = str(R.string.py_rules_turn_it_off),
             cancelText = str(R.string.py_rules_keep_it_on),
@@ -338,9 +340,15 @@ fun RulesScreen(
                         modifier = Modifier.tourTarget("home.focusCard"),
                     )
                     if (!reading) Column(Modifier.tourTarget("home.protection")) {
-                        RulesHeading(str(R.string.px_keep_the_app_on_their_phone))
+                        val computer = onComputer
+                        val heading = if (computer) R.string.pw_keep_the_app_on_their_computer else R.string.px_keep_the_app_on_their_phone
+                        RulesHeading(str(heading))
                         // No switch before both the settings and the alerts are in: a save sends both.
-                        KeepCard(protection.takeIf { protectionAlerts != null }, state.permissions?.adminActive, childName, keepActions)
+                        if (computer) {
+                            ComputerKeepCard(state.permissions?.adminActive)
+                        } else {
+                            KeepCard(protection.takeIf { protectionAlerts != null }, state.permissions?.adminActive, childName, keepActions)
+                        }
                     }
                     if (!reading) Column {
                         RulesHeading(str(R.string.px_apps_and_alerts))
@@ -536,7 +544,7 @@ private fun KeepCard(protection: ProtectionSettings?, adminActive: Boolean?, chi
             title = str(R.string.px_needs_a_pin_to_remove),
             subtitle = when {
                 blocked == null -> str(R.string.p_checking)
-                waiting -> str(R.string.p_waiting_for_x_to_switch_it_on, phoneOf(childName))
+                waiting -> str(R.string.p_waiting_for_x_to_switch_it_on, phoneOf(childName, LocalDeviceKind.current))
                 else -> pinWords(blocked)
             },
             iconOff = blocked == false,
@@ -562,6 +570,24 @@ private fun KeepCard(protection: ProtectionSettings?, adminActive: Boolean?, chi
     }
 }
 
+/** On a computer there is no PIN and no settings lock: what keeps the app there is the child's own, standard account. */
+@Composable
+private fun ComputerKeepCard(adminActive: Boolean?) {
+    val title = if (adminActive == false) R.string.pw_their_account_is_an_administrator else R.string.pw_only_an_administrator_removes_it
+    ListCard {
+        RuleRow(
+            icon = OkIcons.Lock,
+            hue = if (adminActive == false) HueCoral else HueBlue,
+            title = str(title),
+            subtitle = when (adminActive) {
+                null -> str(R.string.p_checking)
+                true -> str(R.string.pw_keep_the_password_to_yourself)
+                false -> str(R.string.pw_make_it_a_standard_account)
+            },
+        ) {}
+    }
+}
+
 /** A row's switch, named [name] for TalkBack; "…" in its place until [checked] has been read. */
 @Composable
 private fun SwitchOrDots(checked: Boolean?, name: String, onChange: (Boolean) -> Unit) {
@@ -583,6 +609,8 @@ private fun AppsAndAlertsCard(
     actions: RulesActions,
 ) {
     val checking = str(R.string.p_checking)
+    // Downloaded files, pop-ups and places are a phone's.
+    val computer = onComputer
     ListCard {
         OpenRow(
             icon = OkIcons.Plus,
@@ -592,22 +620,24 @@ private fun AppsAndAlertsCard(
             onClick = { actions.openPart(ProtectionPart.NewApps) },
         )
         RuleDivider()
-        OpenRow(
-            icon = OkIcons.Box,
-            hue = HueYellow,
-            title = str(R.string.px_downloaded_files),
-            subtitle = installGuard?.let { installsWords(it) } ?: checking,
-            onClick = actions.openInstalls,
-        )
-        RuleDivider()
-        OpenRow(
-            icon = OkIcons.Popup,
-            hue = HueViolet,
-            title = str(R.string.px_pop_ups_split_screen),
-            subtitle = protection?.let { popupsName(it.multiWindowBlock) } ?: checking,
-            onClick = { actions.openPart(ProtectionPart.Popups) },
-        )
-        RuleDivider()
+        if (!computer) {
+            OpenRow(
+                icon = OkIcons.Box,
+                hue = HueYellow,
+                title = str(R.string.px_downloaded_files),
+                subtitle = installGuard?.let { installsWords(it) } ?: checking,
+                onClick = actions.openInstalls,
+            )
+            RuleDivider()
+            OpenRow(
+                icon = OkIcons.Popup,
+                hue = HueViolet,
+                title = str(R.string.px_pop_ups_split_screen),
+                subtitle = protection?.let { popupsName(it.multiWindowBlock) } ?: checking,
+                onClick = { actions.openPart(ProtectionPart.Popups) },
+            )
+            RuleDivider()
+        }
         OpenRow(
             icon = OkIcons.Siren,
             hue = HueCoral,
@@ -616,18 +646,20 @@ private fun AppsAndAlertsCard(
             onClick = actions.openAlerts,
         )
         RuleDivider()
-        OpenRow(
-            icon = OkIcons.Pin,
-            hue = HueCoral,
-            title = str(R.string.p_places),
-            subtitle = when (val count = actions.placesCount) {
-                null -> checking
-                1 -> str(R.string.pa_t_1_saved)
-                else -> str(R.string.pa_x_saved, count)
-            },
-            onClick = actions.openPlaces,
-        )
-        RuleDivider()
+        if (!computer) {
+            OpenRow(
+                icon = OkIcons.Pin,
+                hue = HueCoral,
+                title = str(R.string.p_places),
+                subtitle = when (val count = actions.placesCount) {
+                    null -> checking
+                    1 -> str(R.string.pa_t_1_saved)
+                    else -> str(R.string.pa_x_saved, count)
+                },
+                onClick = actions.openPlaces,
+            )
+            RuleDivider()
+        }
         val who = childName.ifBlank { str(R.string.pb_your_child) }
         OpenRow(
             icon = OkIcons.Zone,

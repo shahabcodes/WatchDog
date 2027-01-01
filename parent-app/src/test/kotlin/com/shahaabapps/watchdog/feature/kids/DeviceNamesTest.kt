@@ -28,6 +28,7 @@ class DeviceNamesTest {
     fun `the code tells a tablet from a phone`() {
         assertEquals(DeviceKind.TABLET, kindOfModel("SM-X710"))
         assertEquals(DeviceKind.PHONE, kindOfModel("SM-S938B"))
+        assertEquals(DeviceKind.COMPUTER, kindOfModel("Windows PC"))
         assertNull(kindOfModel("Pixel 7a"))
     }
 

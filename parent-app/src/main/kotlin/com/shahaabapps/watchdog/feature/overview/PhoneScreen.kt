@@ -48,11 +48,14 @@ fun PhoneScreen(
     val uninstallWanted by viewModel.uninstallProtectionWanted.collectAsStateWithLifecycle()
     val loc by viewModel.childLocation.collectAsStateWithLifecycle()
     val locStatus by viewModel.locationStatus.collectAsStateWithLifecycle()
+    val kind = state.permissions?.deviceKind ?: kindOfModel(state.deviceModel)
+    // A computer has no place to send and no battery worth a page.
+    val computer = kind == DeviceKind.COMPUTER
     val listState = rememberLazyListState()
     TourScroller(listState)
     Column(Modifier.fillMaxSize().background(AppTheme.colors.groupedBackground)) {
         GuardianHeader(
-            title = phoneOf(state.childName, (state.permissions?.deviceKind ?: kindOfModel(state.deviceModel)) == DeviceKind.TABLET)
+            title = phoneOf(state.childName, kind)
                 .replaceFirstChar { it.uppercase() },
             onBack = onBack,
         ) { ShowMeHowButton(FeatureGuides.PHONE) }
@@ -64,7 +67,7 @@ fun PhoneScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            item(key = "battery") {
+            if (!computer) item(key = "battery") {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).tourTarget("phone.battery"),
@@ -80,10 +83,10 @@ fun PhoneScreen(
                     TemperatureCard(currentTenthsC = state.temperatureTenthsC, stats = state.batteryStats, modifier = tile)
                 }
             }
-            state.batteryStats?.hourly?.takeIf { it.size > 1 }?.let { hourly ->
+            state.batteryStats?.hourly?.takeIf { it.size > 1 && !computer }?.let { hourly ->
                 item(key = "chart") { BatteryChart(hourly) }
             }
-            item(key = "location") {
+            if (!computer) item(key = "location") {
                 PhoneSection(str(R.string.p_location), Modifier.tourTarget("phone.location")) {
                     LocationHealthNotes(
                         online = state.online,

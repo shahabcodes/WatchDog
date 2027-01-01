@@ -11,7 +11,7 @@ class ServerWordsTest {
     // Copied from functions/test/push.test.js (ALERT_KINDS), which checks it against every
     // notifyParents call in functions/index.js, pairing.js, monitor.js and lib/update.js.
     private val alertKinds = listOf(
-        "appKeyChanged", "appOlder", "appUpdated", "appUpdatedRules", "noContact", "notProtected", "parentLinked",
+        "appKeyChanged", "appOlder", "appUpdated", "appUpdatedRules", "computerOff", "noContact", "notProtected", "parentLinked",
         "phoneBack", "protectionChanged", "removalApproved", "removalDeclined", "removalRequested", "restoreCancelled",
         "restoreDone", "restorePending", "restored", "ringStopped", "travelling",
     )
@@ -40,6 +40,27 @@ class ServerWordsTest {
             assertTrue(kind, title.isNotBlank() && body.isNotBlank())
             assertTrue(kind, !title.contains('%') && !body.contains('%'))
         }
+    }
+
+    @Test fun anAlertAboutAComputerNeverSaysPhone() {
+        val onPc = facts + ("device" to "computer")
+        // The kinds the server sends with "device" (functions/lib/device.js): what the device itself reported.
+        val about = listOf(
+            "appKeyChanged", "appOlder", "appUpdated", "appUpdatedRules", "computerOff", "noContact", "notProtected", "phoneBack",
+            "protectionChanged", "ringStopped", "travelling",
+        )
+        about.forEach { kind ->
+            val (title, body) = requireNotNull(ServerWords.alert(onPc + ("kind" to kind))) { kind }
+            assertTrue(kind, !title.contains("phone") && !body.contains("phone"))
+        }
+        assertEquals(
+            "Leo's computer isn't fully protected" to
+                "Leo's Windows account is an administrator, so Okiddo Kids can be removed. Make it a standard account in " +
+                "Windows Settings, and keep the administrator password to yourself.",
+            ServerWords.alert(onPc + ("kind" to "notProtected")),
+        )
+        assertEquals("New app on Leo's computer", ServerWords.newApp(onPc + ("label" to "Chrome"))?.first)
+        assertTrue(requireNotNull(ServerWords.childLock(onPc + ("kind" to "APP_BLOCK"))).second.contains("computer"))
     }
 
     @Test fun everyChildLockKindHasWords() {

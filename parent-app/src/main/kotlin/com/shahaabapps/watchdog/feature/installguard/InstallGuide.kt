@@ -20,11 +20,11 @@ object InstallGuide {
     private fun step(target: String, title: String, text: String) =
         TourStep(id = target, screen = null, target = target, title = title, text = text)
 
-    /** Once after the update, on Home: the App installs card, then "Show me how". */
+    /** Once after the update, on Rules: the App installs card, then "Show me how". */
     val whatsNew: List<TourStep> = listOf(
         TourStep(
             id = "whatsnew.installs",
-            screen = "overview",
+            screen = "rules",
             target = "home.protection",
             title = "New: block updates from outside the Play Store",
             text = "Okiddo can now stop an app you block from being updated from outside the Play Store, " +

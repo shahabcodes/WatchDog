@@ -206,8 +206,9 @@ class TourController {
                 ready = true
                 return
             }
+            // The last one left: ended while it still counts as running, or whoever started it never hears.
+            if (steps.size == 1) { end(TourExit.Done); return }
             steps = steps.filterIndexed { n, _ -> n != i }
-            if (steps.isEmpty()) { end(TourExit.Done); return }
             // Forward: the next step has moved into slot i. Back: step to the one before.
             if (direction < 0) i--
         }

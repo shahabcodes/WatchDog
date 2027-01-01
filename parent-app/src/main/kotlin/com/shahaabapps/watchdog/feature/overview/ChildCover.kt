@@ -100,6 +100,7 @@ import com.shahaabapps.watchdog.feature.home.streetTap
 import com.shahaabapps.watchdog.feature.kids.DeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.LocalDeviceSwitch
 import com.shahaabapps.watchdog.feature.kids.inWords
+import com.shahaabapps.watchdog.feature.kids.onComputer
 import com.shahaabapps.watchdog.feature.usage.MoreRow
 import com.shahaabapps.watchdog.feature.usage.MoreRows
 import com.shahaabapps.watchdog.feature.usage.PageNote
@@ -447,7 +448,9 @@ internal fun ChildSummarySheet(
             val places = placesToday?.let { str(R.string.qk_kid_x_today, it) } ?: "…"
             val tile = Modifier.weight(1f).fillMaxHeight()
             val week = weekMinutes?.let(::duration) ?: "…"
-            LinkTile(str(R.string.p_places), places, OkIcons.Pin, Hue.CORAL, actions.openPlaces, tile.tourTarget("home.locate"))
+            if (!onComputer) {
+                LinkTile(str(R.string.p_places), places, OkIcons.Pin, Hue.CORAL, actions.openPlaces, tile.tourTarget("home.locate"))
+            }
             // The tile says when bedtime starts, which the walk-through also points at.
             val bed = tile.tourTarget("home.focus").tourTarget("home.bedtime")
             LinkTile(str(R.string.p_bedtime), bedtime ?: "…", OkIcons.Moon, Hue.VIOLET, actions.openBedtime, bed)

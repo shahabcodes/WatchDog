@@ -71,12 +71,18 @@ internal fun ConnectedChildScreen(
     onRules: () -> Unit,
     onContinue: () -> Unit,
     childKey: String? = null,
+    /** What their device is: on a computer there is nothing to set up. */
+    kind: DeviceKind? = null,
 ) {
     val name = childName?.ifBlank { null }
     ChildArrivedPage(
         childKey = childKey,
         title = name?.let { str(R.string.pc_x_is_connected, it) } ?: str(R.string.pc_your_child_is_connected),
-        body = name?.let { str(R.string.px_finish_the_setup_on_xs_phone, it) } ?: str(R.string.px_finish_the_setup_on_their_phone),
+        body = when {
+            kind == DeviceKind.COMPUTER -> str(R.string.pw_the_computer_is_ready)
+            name != null -> str(R.string.px_finish_the_setup_on_xs_phone, name)
+            else -> str(R.string.px_finish_the_setup_on_their_phone)
+        },
         primary = str(R.string.pq_set_the_first_rules),
         onPrimary = onRules,
         secondary = str(R.string.pq_later_go_home),

@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.shahaabapps.core.model.DeviceKind
 import com.shahaabapps.core.model.DevicePermissions
 import com.shahaabapps.core.ui.components.OkButton
 import com.shahaabapps.core.ui.components.OkSheet
@@ -25,6 +26,7 @@ import com.shahaabapps.watchdog.R
 import com.shahaabapps.watchdog.feature.alerts.NoticeLine
 import com.shahaabapps.watchdog.feature.alerts.NoticeRow
 import com.shahaabapps.watchdog.feature.home.gapTitle
+import com.shahaabapps.watchdog.feature.kids.LocalDeviceKind
 
 /** One protection that's off on the child's phone, and what fixes it. */
 internal enum class ProtectionGap(val text: String, val requestKey: String? = null) {
@@ -34,6 +36,10 @@ internal enum class ProtectionGap(val text: String, val requestKey: String? = nu
     CLOCK(str(R.string.p_the_date_or_time_was_changed_by)),
     FAKE_GPS(str(R.string.p_a_fake_location_app_is_being_used)),
     USB_DEBUGGING(str(R.string.p_usb_debugging_is_on_so_a_computer)),
+
+    /** On a computer: what keeps Okiddo Kids there is that the child is no administrator of it. */
+    PC_ADMIN(str(R.string.pw_an_administrator_can_remove_it)),
+    PC_CLOCK(str(R.string.p_the_date_or_time_was_changed_by)),
 }
 
 /** Protections that are off on the child's phone, worst first. */
@@ -41,6 +47,12 @@ internal fun protectionGaps(
     perms: DevicePermissions,
     uninstallWanted: Boolean,
 ): List<ProtectionGap> = buildList {
+    if (perms.deviceKind == DeviceKind.COMPUTER) {
+        // Whatever the parent set: there is no PIN to ask for on a computer.
+        if (!perms.adminActive) add(ProtectionGap.PC_ADMIN)
+        if (!perms.clockOk) add(ProtectionGap.PC_CLOCK)
+        return@buildList
+    }
     if (uninstallWanted && !perms.adminActive) add(ProtectionGap.UNINSTALL)
     if (!perms.accessibility) add(ProtectionGap.ACCESSIBILITY)
     if (!perms.usageAccess) add(ProtectionGap.USAGE_ACCESS)
@@ -68,12 +80,14 @@ internal fun howToFix(gap: ProtectionGap): String? = when (gap) {
     ProtectionGap.CLOCK -> str(R.string.p_on_their_phone_settings_system)
     ProtectionGap.FAKE_GPS -> str(R.string.p_on_their_phone_uninstall_the_fake)
     ProtectionGap.USB_DEBUGGING -> str(R.string.p_on_their_phone_settings_system_2)
+    ProtectionGap.PC_ADMIN -> str(R.string.pw_make_it_a_standard_account)
+    ProtectionGap.PC_CLOCK -> str(R.string.pw_set_the_time_automatically)
     else -> null
 }
 
 /** Under a gap's name: whose device it is on, and what it lets happen where the name does not say it. */
 private fun gapLine(gap: ProtectionGap, phone: String): String = when (gap) {
-    ProtectionGap.UNINSTALL -> str(R.string.qn_x_okiddo_kids_can_be_removed, phone)
+    ProtectionGap.UNINSTALL, ProtectionGap.PC_ADMIN -> str(R.string.qn_x_okiddo_kids_can_be_removed, phone)
     ProtectionGap.USB_DEBUGGING -> str(R.string.qn_x_a_computer_could_switch_okiddo_kids_off, phone)
     else -> phone
 }
@@ -85,7 +99,7 @@ private fun gapLine(gap: ProtectionGap, phone: String): String = when (gap) {
  */
 @Composable
 internal fun GapRows(childName: String, gaps: List<ProtectionGap>, onRequest: (String) -> Unit, modifier: Modifier = Modifier) {
-    val phone = phoneOf(childName)
+    val phone = phoneOf(childName, LocalDeviceKind.current)
     var open by rememberSaveable { mutableStateOf<ProtectionGap?>(null) }
     // What the phone was asked for since this page opened: it is not asked twice.
     val asked = remember(childName) { mutableStateListOf<ProtectionGap>() }

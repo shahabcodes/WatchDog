@@ -89,4 +89,6 @@ data class AlertSettings(
     val noCheckIn: Boolean = true,
     /** The child tried to open a blocked app (at most one alert per app per 10 minutes). */
     val blockedApps: Boolean = true,
+    /** A browser on the child's computer opened a proxy or anonymiser. */
+    val suspiciousSites: Boolean = true,
 )

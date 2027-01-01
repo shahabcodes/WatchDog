@@ -19,7 +19,8 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::System::Pipes::GetNamedPipeServerProcessId;
 use windows::Win32::System::Registry::{
-    HKEY_LOCAL_MACHINE, REG_DWORD, REG_SZ, RRF_RT_REG_SZ, RegDeleteTreeW, RegGetValueW, RegSetKeyValueW,
+    HKEY, HKEY_LOCAL_MACHINE, REG_DWORD, REG_SAM_FLAGS, REG_SZ, RRF_RT_REG_SZ, RegCloseKey, RegDeleteTreeW,
+    RegGetValueW, RegOpenKeyExW, RegSetKeySecurity, RegSetKeyValueW,
 };
 use windows::Win32::System::Services::{
     ChangeServiceConfig2W, ChangeServiceConfigW, CloseServiceHandle, ControlService, CreateServiceW, DeleteService,
@@ -59,6 +60,17 @@ const HIDDEN: bool = option_env!("OKIDDO_HIDDEN").is_some();
 // these permissions can still remove it; this stops the everyday ways, not that.
 const LOCKED: &str = "D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)(A;;CCLCSWRPLOCRRCWD;;;BA)(A;;CCLCSWLOCRRC;;;IU)";
 const OPEN: &str = "D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)";
+// The service's OWN registry key, under SYSTEM\CurrentControlSet\Services. Locking
+// the service object above stops Windows' service tools, but an administrator could
+// still flip the start value in the registry by hand; these permissions stop that
+// everyday edit too. Protected (no inherited rights), SYSTEM keeps full control, and
+// administrators keep only read and the right to rewrite these permissions (so the
+// gated uninstall, which runs through Windows' own service manager as SYSTEM, still
+// works) — not to change a value directly. The signed-in child gets read only. As
+// with the service object, an administrator who deliberately rewrites these can still
+// get in; this stops the everyday way, not that.
+const LOCKED_KEY: &str = "D:P(A;CI;KA;;;SY)(A;CI;KRWD;;;BA)(A;CI;KR;;;IU)";
+const OPEN_KEY: &str = "D:(A;CI;KA;;;SY)(A;CI;KA;;;BA)(A;CI;KR;;;IU)";
 const PROGRAMS: [&str; 3] = [AGENT, crate::WINDOW, GUARD];
 const STOPS_WITHIN: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 30 });
 
@@ -244,6 +256,35 @@ fn set_security(service: &Services, locked: bool) -> io::Result<()> {
     }
     Ok(())
 }
+
+/// Locks or opens the service's own registry key, the way [set_security] does the
+/// service object (see [LOCKED_KEY] and [OPEN_KEY]). The subkey name is
+/// [`service::NAME`]. Best effort: a system that does not apply it still gets its
+/// service, and opening a key whose permissions already bar this caller simply fails.
+fn set_service_key(locked: bool) -> io::Result<()> {
+    let sddl = HSTRING::from(if locked { LOCKED_KEY } else { OPEN_KEY });
+    let mut key = HKEY::default();
+    unsafe {
+        // WRITE_DAC | READ_CONTROL: only the right to rewrite the key's permissions.
+        RegOpenKeyExW(
+            HKEY_LOCAL_MACHINE,
+            w!(r"SYSTEM\CurrentControlSet\Services\OkiddoKids"),
+            None,
+            REG_SAM_FLAGS(0x0006_0000),
+            &mut key,
+        )
+        .ok()?;
+        let mut who = PSECURITY_DESCRIPTOR::default();
+        let done = ConvertStringSecurityDescriptorToSecurityDescriptorW(&sddl, SDDL_REVISION_1, &mut who, None)
+            .and_then(|()| RegSetKeySecurity(key, DACL_SECURITY_INFORMATION, who).ok());
+        if !who.0.is_null() {
+            LocalFree(Some(HLOCAL(who.0)));
+        }
+        let _ = RegCloseKey(key);
+        done?;
+    }
+    Ok(())
+}
 pub fn private_folder(folder: &Path) -> io::Result<()> {
     if folder.exists() {
         return Ok(());
@@ -378,6 +419,7 @@ fn put_on(account: &Account) -> io::Result<()> {
     if let Some(writable) = open_service(&all, WRITE_DAC)? {
         let _ = set_security(&writable, false);
     }
+    let _ = set_service_key(false);
     let before = our_service(&all)?;
     let done = put_in(account, &folder, &all, before.as_ref());
     if let (Err(_), Some(ours)) = (&done, &before) {
@@ -426,6 +468,7 @@ fn put_in(account: &Account, folder: &Path, all: &Services, before: Option<&Serv
     let ours = enlist(all, &guard)?;
     unsafe { StartServiceW(ours.0, None) }?;
     let _ = set_security(&ours, true);
+    let _ = set_service_key(true);
     Ok(())
 }
 
@@ -519,6 +562,7 @@ fn take_off() -> io::Result<()> {
     if let Some(writable) = open_service(&all, WRITE_DAC)? {
         let _ = set_security(&writable, false);
     }
+    let _ = set_service_key(false);
     if let Some(ours) = our_service(&all)? {
         stop(&ours)?;
         unsafe { DeleteService(ours.0) }?;

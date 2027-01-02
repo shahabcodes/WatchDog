@@ -2031,4 +2031,12 @@
     <string name="px_vpn_or_anonymiser">VPN or anonymiser</string>
     <string name="px_nothing_yet">Nothing yet</string>
     <string name="px_sites_appear_here_once_the_computer_browses">Sites appear here once the computer starts browsing.</string>
+    <!-- Regular whole-screen screenshots from a computer (the deskShots setting). -->
+    <string name="ds_title">Screenshots</string>
+    <string name="ds_toggle">Take screenshots</string>
+    <string name="ds_how_often">How often</string>
+    <string name="ds_minutes_short">%1$d min</string>
+    <string name="ds_footer">A picture of the screen every few minutes while the computer is in use. Only you and the other parents can see them, and they are deleted after a few days.</string>
+    <string name="ds_row_title">Screenshots</string>
+    <string name="ds_row_line">Every few minutes while in use</string>
 </resources>

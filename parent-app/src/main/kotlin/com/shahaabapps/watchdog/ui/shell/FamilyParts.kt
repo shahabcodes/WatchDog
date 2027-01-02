@@ -617,6 +617,8 @@ internal class ChildPageActions(
     val onAddDevice: () -> Unit = {},
     /** Opens the page about this device (battery, permissions); null where the shell gives no way to it. */
     val onPhone: (() -> Unit)? = null,
+    /** Opens the computer's screenshot settings; null for a phone, or where the shell gives no way to it. */
+    val onDeskShots: (() -> Unit)? = null,
     /** Opens the calendar that sets or corrects the child's date of birth. */
     val onBirthDate: () -> Unit = {},
     /** Opens the page of one of several devices, by its id. */
@@ -698,6 +700,10 @@ private fun DeviceRows(state: ChildPageState, actions: ChildPageActions, tour: (
             FamilyRow(deviceIcon(state.deviceKind), state.device, state.deviceLine, phone)
         } else {
             FamilyFactRow(deviceIcon(state.deviceKind), state.device, state.deviceLine)
+        }
+        // A computer takes regular screenshots; a parent turns them on or off and sets how often here. Phones do not.
+        actions.onDeskShots?.takeIf { state.deviceKind == DeviceKind.COMPUTER }?.let { open ->
+            FamilyRow(OkIcons.Camera, str(R.string.ds_row_title), str(R.string.ds_row_line), open)
         }
         if (state.about == PageAbout.DEVICE) ConnectionRow(actions)
         if (state.about == PageAbout.BOTH) AddDeviceRow(actions)

@@ -3,6 +3,7 @@
 
 use crate::brain::{Brain, Desktop, Notice, Seen};
 use crate::clock::Clock;
+use crate::deskshots::{DEFAULT_EVERY_MINUTES, DeskShots};
 use crate::known::{Known, lock};
 use crate::news;
 use crate::sealed::{Copy, Reader};
@@ -86,6 +87,8 @@ pub struct Agent<D> {
     reader: Reader,
     brain: Brain,
     clock: Clock,
+    /// When to picture the whole screen, every few minutes while the PC is in use.
+    desk_shots: DeskShots,
     jobs: mpsc::UnboundedSender<Job>,
     state: watch::Sender<Value>,
     icons: watch::Sender<Value>,
@@ -154,6 +157,7 @@ impl<D: Desktop> Agent<D> {
             reader: Reader::default(),
             brain: Brain::with(tally),
             clock: Clock::restore(kept["floor"].as_i64().unwrap_or(0)),
+            desk_shots: DeskShots::default(),
             jobs: out.jobs,
             saved_at: 0,
             reported: BTreeMap::new(),
@@ -204,6 +208,13 @@ impl<D: Desktop> Agent<D> {
         if let Some(app) = checked.shoot {
             self.picture_watched(app, now.millis);
         }
+        // The whole screen, every few minutes while the PC is in use (desktop/laptop only; on by default).
+        let (on, every) = self.desk_shots_every();
+        let desk = self.desk_shots.look(on, every, device_in_use(), running);
+        if desk.shoot {
+            self.picture_device(now.millis);
+        }
+        let again_in = checked.again_in.min(desk.again_in.unwrap_or(u64::MAX)).max(1);
         for attempt in checked.attempts {
             let _ = self.jobs.send(Job::Tried(attempt));
         }
@@ -223,7 +234,19 @@ impl<D: Desktop> Agent<D> {
             self.save();
         }
         self.show(&now);
-        checked.again_in
+        again_in
+    }
+
+    /// Whether device screenshots are on and how many milliseconds apart. A parent sets these in the
+    /// `deskShots` setting; with none set they are on, every [DEFAULT_EVERY_MINUTES] minutes.
+    fn desk_shots_every(&self) -> (bool, u64) {
+        let doc = self.copy.setting("deskShots");
+        let on = doc.and_then(|d| d.fields["on"].as_bool()).unwrap_or(true);
+        let minutes = doc
+            .and_then(|d| d.fields["everyMinutes"].as_i64())
+            .filter(|m| *m > 0)
+            .map_or(DEFAULT_EVERY_MINUTES, |m| m as u64);
+        (on, minutes * 60_000)
     }
 
     /// New programs: told to the parents, kept on disk, and closed at once if that is the rule.
@@ -269,6 +292,19 @@ impl<D: Desktop> Agent<D> {
                 jpeg,
                 at,
             });
+        });
+    }
+
+    /// A regular picture of the whole screen, on the `deskShots` schedule.
+    fn picture_device(&self, at: i64) {
+        let (camera, jobs) = (self.desktop.camera(), self.jobs.clone());
+        tokio::task::spawn_blocking(move || {
+            let jpeg = match camera(None, ASKED_WIDTH, PICTURE_BYTES) {
+                Some(Shot::Jpeg(j)) => Some(j),
+                Some(Shot::Hidden) => None,
+                None => return,
+            };
+            let _ = jobs.send(Job::Desk { jpeg, at });
         });
     }
 
@@ -420,4 +456,15 @@ impl<D: Desktop> Agent<D> {
 
 fn object(v: Value) -> Map<String, Value> {
     if let Value::Object(o) = v { o } else { Map::new() }
+}
+
+/// Untouched for longer than this, with nothing filling the screen, means nobody is using the PC.
+const IN_USE_IDLE: Duration = Duration::from_secs(5 * 60);
+
+/// Whether someone is at the PC right now: a window is in front, and input was recent (or a game
+/// fills the screen with no key or mouse, as [crate::uploads] judges it for "last used").
+fn device_in_use() -> bool {
+    okiddo_windows::front::now().is_some()
+        && okiddo_windows::power::untouched()
+            .is_none_or(|idle| idle < IN_USE_IDLE || okiddo_windows::power::screen_is_filled())
 }

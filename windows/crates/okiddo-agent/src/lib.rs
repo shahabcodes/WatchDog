@@ -5,6 +5,7 @@ pub mod agent;
 pub mod brain;
 pub mod clock;
 pub mod desk;
+pub mod deskshots;
 pub mod desktop;
 pub mod door;
 pub mod keys;

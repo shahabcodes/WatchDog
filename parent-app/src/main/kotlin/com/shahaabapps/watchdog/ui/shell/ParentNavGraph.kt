@@ -38,6 +38,7 @@ import com.shahaabapps.watchdog.feature.alerts.InboxNotice
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksScreen
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
+import com.shahaabapps.watchdog.feature.deskshots.DeskShotsScreen
 import com.shahaabapps.watchdog.feature.diagnostics.DiagnosticsScreen
 import com.shahaabapps.watchdog.feature.find.FindAction
 import com.shahaabapps.watchdog.feature.find.FindScreen
@@ -554,8 +555,12 @@ private fun NavGraphBuilder.accountRoutes(
             onTour = startTour,
             onSettings = { navController.navigate("settings") { launchSingleTop = true } },
             onPhone = { phone -> navController.navigate("phone/$phone") { launchSingleTop = true } },
+            onDeskShots = { device -> navController.navigate("deskshots/$device") { launchSingleTop = true } },
             onBackToChild = { navController.popBackStack() },
         )
+    }
+    composable("deskshots/{childId}", childArg) {
+        DeskShotsScreen(onBack = { navController.popBackStack() })
     }
     composable("add") {
         LighthouseType {

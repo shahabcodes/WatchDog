@@ -14,6 +14,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -37,6 +39,26 @@ class ProfileViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+
+    init {
+        // When a profile already exists (editing, not first-time setup), fill the fields
+        // from it once. We only seed fields the parent hasn't touched, so a late snapshot
+        // can't wipe out an edit in progress. During first-time setup no profile exists yet,
+        // so this simply waits and seeds nothing.
+        val userId = authRepository.currentUserIdOrNull()
+        if (userId != null) {
+            viewModelScope.launch {
+                val profile = profileRepository.observeProfile(userId).filterNotNull().first()
+                _uiState.update { state ->
+                    state.copy(
+                        name = state.name.ifBlank { profile.name },
+                        photoUrl = state.photoUrl ?: profile.photoUrl,
+                        dateOfBirthMillis = state.dateOfBirthMillis ?: profile.dateOfBirthMillis,
+                    )
+                }
+            }
+        }
+    }
 
     fun onNameChange(value: String) = _uiState.update { it.copy(name = value, errorMessage = null) }
 

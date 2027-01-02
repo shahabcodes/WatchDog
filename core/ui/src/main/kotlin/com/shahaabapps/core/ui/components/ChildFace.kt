@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.shahaabapps.core.ui.R
 import com.shahaabapps.core.ui.theme.AppTheme
 import com.shahaabapps.core.ui.theme.childColorOf
@@ -78,7 +79,8 @@ enum class GrownUpCharacter(@DrawableRes val picture: Int) {
 
 /**
  * A grown-up standing, [width] wide and as tall: drawn like a child's [ChildFigure]. With [fade] it
- * fades out at the bottom the same way, so a card's words read over it.
+ * fades out at the bottom the same way, so a card's words read over it. When [photoUrl] is set the
+ * grown-up's own photo is shown instead, in a rounded square with a white edge, as a child's photo is.
  */
 @Composable
 fun GrownUpFigure(
@@ -86,7 +88,21 @@ fun GrownUpFigure(
     modifier: Modifier = Modifier,
     character: GrownUpCharacter = GrownUpCharacter.NADIA,
     fade: Boolean = false,
+    photoUrl: String? = null,
 ) {
+    if (photoUrl != null) {
+        val side = width * PHOTO_OF_FIGURE
+        val shape = RoundedCornerShape(percent = PHOTO_CORNER)
+        Box(modifier.width(width), contentAlignment = Alignment.Center) {
+            AsyncImage(
+                model = photoUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(side).softShadow(6.dp, shape).border(4.dp, Color.White, shape).clip(shape),
+            )
+        }
+        return
+    }
     Image(
         painter = painterResource(character.picture),
         contentDescription = null,

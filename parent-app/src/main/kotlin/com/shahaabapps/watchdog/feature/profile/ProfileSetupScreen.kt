@@ -80,6 +80,8 @@ private val TOP_TINT_REACH = 216.dp
 fun ProfileSetupScreen(
     onSaved: () -> Unit,
     modifier: Modifier = Modifier,
+    /** When the screen is reached to edit an existing profile, a Back button returns here; null during first-time setup. */
+    onBack: (() -> Unit)? = null,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -108,8 +110,26 @@ fun ProfileSetupScreen(
             .drawBehind { drawRect(Brush.verticalGradient(listOf(tint, tint.copy(alpha = 0f)), endY = TOP_TINT_REACH.toPx())) }
             .systemBarsPadding(),
     ) {
-        // The page's name, centred in a 56 dp bar. There is nowhere to go back to, so no back button.
+        // The page's name, centred in a 56 dp bar. When editing an existing profile, a Back button sits at the start.
         Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
+            if (onBack != null) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 4.dp)
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onBack),
+                ) {
+                    Icon(
+                        OkIcons.Back,
+                        contentDescription = str(R.string.p_back),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
             Text(
                 str(R.string.p_your_profile),
                 style = OkType.childName.copy(fontSize = 19.sp, lineHeight = 23.sp),
@@ -171,7 +191,11 @@ fun ProfileSetupScreen(
             }
         }
         CupertinoPrimaryButton(
-            text = if (state.isSaving) str(R.string.p_saving) else str(R.string.p_t_continue),
+            text = when {
+                state.isSaving -> str(R.string.p_saving)
+                onBack != null -> str(R.string.p_save)
+                else -> str(R.string.p_t_continue)
+            },
             onClick = { viewModel.save(onSaved) },
             enabled = state.canSave,
             modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = 24.dp),

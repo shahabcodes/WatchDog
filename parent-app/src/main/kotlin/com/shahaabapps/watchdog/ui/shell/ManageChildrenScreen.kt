@@ -164,6 +164,8 @@ internal fun ManageChildrenScreen(
 
     // Who looks after whom: for the cards on Family and for a child's page.
     val familyParents by viewModel.familyParents.state.collectAsStateWithLifecycle()
+    // Your own profile photo, for your "You" card.
+    val myPhotoUrl by viewModel.myPhotoUrl.collectAsStateWithLifecycle()
     val familyPhones = kids.map { it.phoneIds.first() }
     LaunchedEffect(familyPhones) { viewModel.familyParents.load(familyPhones) }
     // The parent whose card was tapped, when there is only one child to ask about.
@@ -297,6 +299,7 @@ internal fun ManageChildrenScreen(
                 },
                 openMe = onProfile,
                 leaving = removals,
+                myPhotoUrl = myPhotoUrl,
             ),
             removals = removals,
             foot = familyFootLine(familyParents.orEmpty(), familyPhones) { phone -> kidOf[phone]?.name },

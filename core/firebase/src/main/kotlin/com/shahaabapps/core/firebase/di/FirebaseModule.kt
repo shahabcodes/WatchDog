@@ -20,6 +20,10 @@ import com.shahaabapps.core.firebase.childlock.ChildLockRepository
 import com.shahaabapps.core.firebase.childlock.FirebaseChildLockRepository
 import com.shahaabapps.core.firebase.childphoto.ChildPhotoRepository
 import com.shahaabapps.core.firebase.childphoto.FirebaseChildPhotoRepository
+import com.shahaabapps.core.firebase.deskshots.DeskShotRepository
+import com.shahaabapps.core.firebase.deskshots.DeskShotsRepository
+import com.shahaabapps.core.firebase.deskshots.FirebaseDeskShotRepository
+import com.shahaabapps.core.firebase.deskshots.FirebaseDeskShotsRepository
 import com.shahaabapps.core.firebase.device.DeviceRepository
 import com.shahaabapps.core.firebase.device.FirebaseDeviceRepository
 import com.shahaabapps.core.firebase.e2ee.E2eeKeyRepository
@@ -170,6 +174,14 @@ interface FirebaseBindsModule {
     @Binds
     @Singleton
     fun bindTrackingRepository(impl: FirebaseTrackingRepository): TrackingRepository
+
+    @Binds
+    @Singleton
+    fun bindDeskShotsRepository(impl: FirebaseDeskShotsRepository): DeskShotsRepository
+
+    @Binds
+    @Singleton
+    fun bindDeskShotRepository(impl: FirebaseDeskShotRepository): DeskShotRepository
 
     @Binds
     @Singleton

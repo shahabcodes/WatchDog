@@ -2029,4 +2029,17 @@
     <string name="px_vpn_or_anonymiser">VPN أو أداة إخفاء هوية</string>
     <string name="px_nothing_yet">لا شيء بعد</string>
     <string name="px_sites_appear_here_once_the_computer_browses">تظهر المواقع هنا بمجرد أن يبدأ الكمبيوتر بالتصفّح.</string>
+    <!-- Regular whole-screen screenshots from a computer (the deskShots setting). -->
+    <string name="ds_title">لقطات الشاشة</string>
+    <string name="ds_toggle">التقاط لقطات الشاشة</string>
+    <string name="ds_how_often">عدد المرات</string>
+    <string name="ds_minutes_short">%1$d دقيقة</string>
+    <string name="ds_footer">صورة للشاشة كل بضع دقائق أثناء استخدام الكمبيوتر. يمكنك أنت والوالدان الآخرون فقط رؤيتها، وتُحذف بعد بضعة أيام.</string>
+    <string name="ds_row_title">لقطات الشاشة</string>
+    <string name="ds_row_line">كل بضع دقائق أثناء الاستخدام</string>
+    <string name="ds_settings">إعدادات لقطات الشاشة</string>
+    <string name="ds_empty_title">لا توجد لقطات شاشة بعد</string>
+    <string name="ds_empty_body">تظهر صور الشاشة هنا عندما يكون الكمبيوتر قيد الاستخدام.</string>
+    <string name="ds_hidden">كانت الشاشة مخفية</string>
+    <string name="ds_kept_note">تُحفظ على هذا الهاتف فقط، لمدة ١٤ يومًا. لا تظهر الشاشة شيئًا أثناء فتح نافذة خاصة.</string>
 </resources>

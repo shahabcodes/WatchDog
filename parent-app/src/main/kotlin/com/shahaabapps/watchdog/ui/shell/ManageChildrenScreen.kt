@@ -68,6 +68,8 @@ internal fun ManageChildrenScreen(
     onGuide: (() -> Unit)? = null,
     onPhone: ((String) -> Unit)? = null,
     onProfile: (() -> Unit)? = null,
+    /** Opens a computer's screenshot settings, by the device's id; null where the shell gives no way to it. */
+    onDeskShots: ((String) -> Unit)? = null,
     onBackToChild: () -> Unit = {},
 ) {
     var confirm by remember { mutableStateOf<ChildAccount?>(null) }
@@ -379,6 +381,7 @@ internal fun ManageChildrenScreen(
                 onSeparate = { separate = child },
                 onAddDevice = onAdd,
                 onPhone = onPhone?.let { go -> { go(child.childId) } },
+                onDeskShots = onDeskShots?.let { go -> { go(child.childId) } },
                 onBirthDate = { birthDateOf = child },
                 onDevice = { openId = it },
                 onDevices = { sharing = true },

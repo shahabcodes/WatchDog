@@ -50,6 +50,11 @@ pub enum Job {
         jpeg: Result<Vec<u8>, &'static str>,
         at: i64,
     },
+    /// A regular picture of the whole screen on the deskShots schedule; None when it hides itself.
+    Desk {
+        jpeg: Option<Vec<u8>>,
+        at: i64,
+    },
     RingStopped,
     /// The recent sites browsers looked up; only the newest report is kept.
     Sites {
@@ -105,6 +110,10 @@ enum Once {
     },
     Asked {
         jpeg: Result<Vec<u8>, &'static str>,
+        at: i64,
+    },
+    Desk {
+        jpeg: Option<Vec<u8>>,
         at: i64,
     },
     RingStopped,
@@ -258,6 +267,7 @@ impl Uploads {
             Job::NewApp { app, label, at } => self.later(Once::NewApp { app, label, at }),
             Job::Watched { app, label, jpeg, at } => self.later(Once::Watched { app, label, jpeg, at }),
             Job::Asked { jpeg, at } => self.once.push_front(Once::Asked { jpeg, at }),
+            Job::Desk { jpeg, at } => self.later(Once::Desk { jpeg, at }),
             Job::RingStopped => self.once.push_front(Once::RingStopped),
             Job::Off(heard) => {
                 // With no parent there is nobody to tell, and Windows needn't wait.
@@ -281,7 +291,10 @@ impl Uploads {
     fn later(&mut self, what: Once) {
         self.once.push_back(what);
         if self.once.len() > MOST_WAITING
-            && let Some(oldest) = self.once.iter().position(|o| matches!(o, Once::Watched { .. }))
+            && let Some(oldest) = self
+                .once
+                .iter()
+                .position(|o| matches!(o, Once::Watched { .. } | Once::Desk { .. }))
         {
             self.once.remove(oldest);
         }
@@ -332,6 +345,19 @@ impl Uploads {
                 self.store
                     .put(&format!("{me}/commands/screenshotStatus"), &object(doc), Put::Replace)
                     .await
+            }
+            Once::Desk { jpeg, at } => {
+                let path = format!("deskShots/{}", Store::new_id()?);
+                let data = match jpeg {
+                    Some(j) => self.seal_bytes(key, &format!("{path}/image"), j)?,
+                    None => String::new(),
+                };
+                let doc = json!({"enc": true, "data": data, "h": jpeg.is_none(), "capturedAtMillis": at});
+                let path = format!("{me}/{path}");
+                let write = self
+                    .store
+                    .write_with_time(&path, &object(doc), "expireAt", at + KEEP_PICTURES);
+                self.store.commit(vec![write]).await
             }
             Once::RingStopped => {
                 let stop = object(json!({"active": false}));

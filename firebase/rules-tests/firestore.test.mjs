@@ -350,6 +350,27 @@ describe("attacks are refused", () => {
     await assertFails(deleteDoc(doc(child(), path)));
     await assertFails(deleteDoc(doc(stranger(), path)));
   });
+  it("deskShots stay sealed, short-lived, unedited and private to the family", async () => {
+    const path = `children/${CHILD}/deskShots/d1`;
+    const soon = () => Timestamp.fromMillis(Date.now() + 3 * 86400000);
+    const ok = () => ({ enc: true, data: "img", h: false, capturedAtMillis: 1, expireAt: soon() });
+    await assertSucceeds(setDoc(doc(child(), path), ok()));
+    // A shot the screen hid carries no image but still says so.
+    await assertSucceeds(setDoc(doc(child(), `children/${CHILD}/deskShots/d2`), { ...ok(), data: "", h: true }));
+    await assertFails(setDoc(doc(child(), path), { ...ok(), enc: false }));
+    await assertFails(setDoc(doc(child(), path), { ...ok(), label: "TikTok" }));
+    await assertFails(setDoc(doc(child(), path), { ...ok(), data: "x".repeat(900000) }));
+    // Kept for days, not forever.
+    await assertFails(setDoc(doc(child(), path), { ...ok(), expireAt: Timestamp.fromMillis(Date.now() + 30 * 86400000) }));
+    await assertFails(setDoc(doc(parent(), path), ok()));
+    await assertFails(setDoc(doc(stranger(), path), ok()));
+    await assertFails(getDoc(doc(stranger(), path)));
+    await assertFails(getDocs(collection(stranger(), `children/${CHILD}/deskShots`)));
+    await assertFails(updateDoc(doc(child(), path), { data: "other" }));
+    await assertFails(deleteDoc(doc(child(), path)));
+    await assertFails(deleteDoc(doc(stranger(), path)));
+    await assertSucceeds(deleteDoc(doc(parent(), path)));
+  });
   it("site reports and alerts stay sealed, bounded and private to the family", async () => {
     // The sites report: sealed only, child-written, bounded, under the one id 'recent'.
     const recent = `children/${CHILD}/sites/recent`;

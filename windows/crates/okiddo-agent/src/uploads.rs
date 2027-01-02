@@ -510,7 +510,7 @@ impl Uploads {
         let kept = std::env::var_os(KEPT_BY).is_some_and(|v| v == STANDARD);
         guard.insert("admin".into(), kept.into());
         let at = guard.remove("at").unwrap_or(Value::Null);
-        let hb = self.seal(key, "device/hb", &json!({"m": "Windows PC"}).to_string())?;
+        let hb = self.seal(key, "device/hb", &json!({"m": pc_name()}).to_string())?;
         let at = now_or(at);
         let perms = self.seal(key, "device/perms", &facts(at).to_string())?;
         let device = json!({
@@ -531,6 +531,14 @@ impl Uploads {
         let mask = Put::Fields(changed.map(Into::into).to_vec());
         self.store.put(&format!("children/{}", self.child), &data, mask).await
     }
+}
+
+/// This PC's name, so the parents can tell one computer from another instead of "Windows PC 1".
+/// Windows sets COMPUTERNAME to the device name; a blank or oddly long one falls back to a plain label.
+fn pc_name() -> String {
+    let name = std::env::var("COMPUTERNAME").unwrap_or_default();
+    let name = name.trim();
+    if name.is_empty() || name.chars().count() > 64 { "Windows PC".to_string() } else { name.to_string() }
 }
 
 /// "1.2.3" as one number that grows: the parents hear when it goes back.

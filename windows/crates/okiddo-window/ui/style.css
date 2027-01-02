@@ -18,7 +18,7 @@
   --ready: #22305A; --note: #C3D6FF; --pill: #FFFFFF; --pill-ink: #14213D; --iconfill: rgba(255,255,255,.12); --strip: #2E2D3C;
 }
 * { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; overflow: hidden; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { background: var(--bg); color: var(--ink); font: 400 15px/20px Figtree, Noto, "Segoe UI", sans-serif; user-select: none; cursor: default; zoom: var(--size); }
 [lang=ar] body { font-family: Noto, Figtree, sans-serif; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: start; cursor: pointer; }
@@ -39,7 +39,7 @@ svg .solid { fill: currentColor; stroke: none; }
 #page { isolation: isolate; }
 #over { position: absolute; inset: 0; z-index: 5; }
 #over:empty { display: none; }
-.scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; }
+.scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
 .body { max-width: 560px; margin: 0 auto; padding: 14px 20px 128px; display: flex; flex-direction: column; gap: 16px; }
 .washed { background: linear-gradient(var(--wash), transparent 230px) no-repeat; }
 .title { font-size: 30px; line-height: 50px; font-weight: 800; letter-spacing: -.02em; }
@@ -219,3 +219,67 @@ input[type=range] { width: 100%; accent-color: #2468EE; height: 32px; }
 @media (prefers-reduced-motion: reduce) { *, ::before { animation: none !important; transition: none !important; } .beacon i { opacity: .5; } }
 @media (max-height: 640px) { .hero { height: 300px; } .hero .figure { width: 220px; height: 220px; margin-left: -110px; } }
 @media (forced-colors: active) { .btn, .card, .leaf, .mini { border: 1px solid; } }
+
+/* ---- Desktop shell: native layout on a wide window (the phone design is the narrow fallback) ---- */
+@media (min-width: 720px) {
+  :root { --side: 264px; --pad: 40px; --wide: 1000px; }
+
+  /* Thin, modern scrollbars in place of the phone's overlay ones. */
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-thumb { background: var(--line2); border: 3px solid transparent; border-radius: 10px; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); background-clip: padding-box; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  /* The floating bottom menu becomes a permanent left rail with a brand header. */
+  #menu .fade, #menu .scrim, #menu .pill { display: none !important; }
+  #menu .menu { position: fixed; inset: 0 auto 0 0; width: var(--side); height: 100%;
+    display: flex; flex-direction: column; padding: 0; margin: 0; max-width: none;
+    background: var(--card); border-inline-end: 1px solid var(--line); z-index: 4; }
+  #menu .menu::before { content: "Okiddo Kids"; display: flex; align-items: center; flex: none;
+    height: 66px; padding: 0 24px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+  #menu .places { position: static; transform: none; opacity: 1; visibility: visible;
+    pointer-events: auto; width: auto; max-width: none; border-radius: 0; box-shadow: none;
+    background: none; display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; overflow-y: auto; }
+  #menu .place { min-height: 56px; border-radius: 14px; padding: 9px 13px; gap: 13px; background: transparent; transition: background .14s; }
+  .dark #menu .place { background: transparent; }
+  #menu .place svg { width: 26px; height: 26px; }
+  #menu .place:hover { background: var(--soft); transform: none; }
+  #menu .place[aria-current=page] { background: var(--chip); box-shadow: none; }
+  #menu .place[aria-current=page] b { color: var(--accent); }
+  #menu .place span span { display: block; }
+
+  /* Content sits to the right of the rail, in a wide centred column. */
+  #page > .scroll { inset-inline-start: var(--side); }
+  .body { max-width: var(--wide); padding: 30px var(--pad) 56px; gap: 18px; }
+
+  /* Cards read as raised surfaces on the desk, not flat fills. */
+  .card, .empty { box-shadow: 0 1px 2px rgba(20,33,61,.05), 0 2px 8px rgba(20,33,61,.04); }
+  .dark .card, .dark .empty { box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+
+  /* A pointer gets hover feedback the phone never needed. */
+  .leaf, .tile, .stat, .app .icon, .choice, .mecard { transition: transform .16s cubic-bezier(.3,1,.4,1), box-shadow .16s, border-color .16s; }
+  .leaf:hover, .tile:hover, .stat:hover, .mecard:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(20,33,61,.10); }
+  .leaf:hover { border-color: var(--line2); }
+  .app:hover .icon { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(20,33,61,.14); }
+  .choice:hover { transform: translateY(-2px); }
+
+  /* Home: the tall phone hero becomes a desktop header band, the figure at its end. */
+  .hero { height: 190px; }
+  .hero h1 { top: auto; bottom: 30px; inset-inline: var(--pad) auto; max-width: 60%; font-size: 33px; line-height: 37px; }
+  .hero .figure { left: auto; margin-left: 0; inset-inline-end: 48px; width: 188px; height: 188px; border-radius: 30px; }
+  .sheetlike { margin-top: 0; border-radius: 0; min-height: 0; padding-top: 0; background: var(--bg); }
+  .sheetlike .grab { display: none; }
+  .sheetlike .body { max-width: var(--wide); padding: 28px var(--pad) 56px; }
+  .play { text-align: start; }
+  .apps { grid-template-columns: repeat(6, minmax(0,1fr)); gap: 20px 10px; }
+
+  /* Detail pages (rules/settings/…) clear the rail and widen.
+     .top / .scroll sit inside .full.push, so shifting .full.push moves them too. */
+  .full.push { inset-inline-start: var(--side); }
+  .top { justify-content: flex-start; padding-inline-start: 56px; }
+  .under .body, .foot-bar .btn { max-width: var(--wide); margin-inline: auto; }
+
+  /* Sheets/dialogs centre over the content, not glued to the window edge. */
+  .sheet { inset: auto 0 0 var(--side); max-width: 620px; margin: 0 auto; }
+  .back { inset-inline-start: var(--side); }
+}

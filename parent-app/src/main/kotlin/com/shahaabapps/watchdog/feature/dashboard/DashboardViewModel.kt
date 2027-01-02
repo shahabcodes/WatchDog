@@ -10,6 +10,7 @@ import com.shahaabapps.core.firebase.child.ChildRepository
 import com.shahaabapps.core.firebase.child.LinkOutcome
 import com.shahaabapps.core.firebase.child.ParentInfo
 import com.shahaabapps.core.firebase.e2ee.E2eeManager
+import com.shahaabapps.core.firebase.profile.ProfileRepository
 import com.shahaabapps.core.model.ChildAccount
 import com.shahaabapps.core.model.PairingCodec
 import com.shahaabapps.core.ui.text.str
@@ -51,7 +52,16 @@ class DashboardViewModel @Inject constructor(
     private val e2eeManager: E2eeManager,
     syncStatus: SyncStatus,
     private val kidSync: KidSync,
+    profileRepository: ProfileRepository,
 ) : ViewModel() {
+
+    /** Your own profile photo, for the "You" card on Family; null when you have set none. */
+    val myPhotoUrl: StateFlow<String?> = authRepository.currentUserId
+        .flatMapLatest { uid ->
+            if (uid == null) flowOf(null)
+            else profileRepository.observeProfile(uid).map { it?.photoUrl }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Saved changes that wait for the phone to get internet back. */
     val syncPending: StateFlow<Boolean> = syncStatus.pending

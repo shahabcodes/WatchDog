@@ -72,6 +72,7 @@ import com.shahaabapps.watchdog.feature.overview.PhoneScreen
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
 import com.shahaabapps.watchdog.feature.overview.RulesPageAsk
 import com.shahaabapps.watchdog.feature.overview.RulesScreen
+import com.shahaabapps.watchdog.feature.profile.ProfileSetupScreen
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupPage
 import com.shahaabapps.watchdog.feature.security.ChangePasswordScreen
 import com.shahaabapps.watchdog.feature.security.DeleteAccountScreen
@@ -554,7 +555,14 @@ private fun NavGraphBuilder.accountRoutes(
             onTour = startTour,
             onSettings = { navController.navigate("settings") { launchSingleTop = true } },
             onPhone = { phone -> navController.navigate("phone/$phone") { launchSingleTop = true } },
+            onProfile = { navController.navigate("profile") { launchSingleTop = true } },
             onBackToChild = { navController.popBackStack() },
+        )
+    }
+    composable("profile") {
+        ProfileSetupScreen(
+            onSaved = { navController.popBackStack() },
+            onBack = { navController.popBackStack() },
         )
     }
     composable("add") {

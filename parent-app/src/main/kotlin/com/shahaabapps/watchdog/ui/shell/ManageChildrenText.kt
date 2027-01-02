@@ -65,6 +65,8 @@ internal fun parentLines(
     open: (FamilyParent) -> Unit,
     openMe: (() -> Unit)? = null,
     leaving: List<String> = emptyList(),
+    /** The photo you chose for yourself, shown on your own ("You") card; null for none. */
+    myPhotoUrl: String? = null,
 ): List<ParentLine> =
     parents.zip(parentCharacters(parents.map { it.uid })) { p, character ->
         val names = p.phones.mapNotNull(nameOf).distinct()
@@ -74,7 +76,8 @@ internal fun parentLines(
             names.isEmpty() -> ""
             else -> str(R.string.family_parent_of, joinNames(names))
         }
-        ParentLine(parentTitle(p), line, if (p.me) openMe else ({ open(p) }), character, p.email)
+        // Only your own photo is known here; other parents keep their character.
+        ParentLine(parentTitle(p), line, if (p.me) openMe else ({ open(p) }), character, p.email, if (p.me) myPhotoUrl else null)
     }
 
 /** "You", a parent's email, or "A parent account" while the email is not known. */

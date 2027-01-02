@@ -112,6 +112,8 @@ internal data class ParentLine(
     val character: GrownUpCharacter = GrownUpCharacter.NADIA,
     /** Their account's email; blank while it is not known. */
     val email: String = "",
+    /** The photo this parent chose for themselves, shown in place of the character; null for none. */
+    val photoUrl: String? = null,
 )
 
 internal class FamilyActions(
@@ -405,11 +407,13 @@ private fun ParentCard(parent: ParentLine, modifier: Modifier = Modifier) {
             width = FIGURE_WIDTH,
             character = parent.character,
             fade = true,
+            photoUrl = parent.photoUrl,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .height(FIGURE_WIDTH)
                 .wrapContentSize(Alignment.TopCenter, unbounded = true)
-                .offset(y = -FIGURE_ABOVE),
+                // A character stands a little above the card; a photo sits inside it, as a child's does.
+                .offset(y = if (parent.photoUrl != null) PHOTO_DROP else -FIGURE_ABOVE),
         )
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

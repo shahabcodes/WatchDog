@@ -48,7 +48,9 @@ import com.shahaabapps.core.firebase.screenshot.FirebaseScreenshotRepository
 import com.shahaabapps.core.firebase.screenshot.ScreenshotRepository
 import com.shahaabapps.core.firebase.sites.FirebaseSitesRepository
 import com.shahaabapps.core.firebase.sites.SitesRepository
+import com.shahaabapps.core.firebase.deskshots.DeskShotRepository
 import com.shahaabapps.core.firebase.deskshots.DeskShotsRepository
+import com.shahaabapps.core.firebase.deskshots.FirebaseDeskShotRepository
 import com.shahaabapps.core.firebase.deskshots.FirebaseDeskShotsRepository
 import com.shahaabapps.core.firebase.tracking.FirebaseTrackingRepository
 import com.shahaabapps.core.firebase.tracking.TrackingRepository
@@ -176,6 +178,10 @@ interface FirebaseBindsModule {
     @Binds
     @Singleton
     fun bindDeskShotsRepository(impl: FirebaseDeskShotsRepository): DeskShotsRepository
+
+    @Binds
+    @Singleton
+    fun bindDeskShotRepository(impl: FirebaseDeskShotRepository): DeskShotRepository
 
     @Binds
     @Singleton

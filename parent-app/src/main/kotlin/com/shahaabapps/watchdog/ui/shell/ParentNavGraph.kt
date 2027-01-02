@@ -38,6 +38,7 @@ import com.shahaabapps.watchdog.feature.alerts.InboxNotice
 import com.shahaabapps.watchdog.feature.childlocks.ChildLocksScreen
 import com.shahaabapps.watchdog.feature.dashboard.DashboardViewModel
 import com.shahaabapps.watchdog.feature.dashboard.LinkState
+import com.shahaabapps.watchdog.feature.deskshots.DeskShotsGalleryScreen
 import com.shahaabapps.watchdog.feature.deskshots.DeskShotsScreen
 import com.shahaabapps.watchdog.feature.diagnostics.DiagnosticsScreen
 import com.shahaabapps.watchdog.feature.find.FindAction
@@ -559,7 +560,14 @@ private fun NavGraphBuilder.accountRoutes(
             onBackToChild = { navController.popBackStack() },
         )
     }
-    composable("deskshots/{childId}", childArg) {
+    composable("deskshots/{childId}", childArg) { entry ->
+        val childId = entry.arguments?.getString("childId").orEmpty()
+        DeskShotsGalleryScreen(
+            onBack = { navController.popBackStack() },
+            onSettings = { navController.navigate("deskshotsSettings/$childId") { launchSingleTop = true } },
+        )
+    }
+    composable("deskshotsSettings/{childId}", childArg) {
         DeskShotsScreen(onBack = { navController.popBackStack() })
     }
     composable("add") {

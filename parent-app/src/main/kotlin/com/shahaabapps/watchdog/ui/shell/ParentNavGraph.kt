@@ -74,6 +74,7 @@ import com.shahaabapps.watchdog.feature.overview.PhoneScreen
 import com.shahaabapps.watchdog.feature.overview.ProtectionGap
 import com.shahaabapps.watchdog.feature.overview.RulesPageAsk
 import com.shahaabapps.watchdog.feature.overview.RulesScreen
+import com.shahaabapps.watchdog.feature.profile.ProfileSetupScreen
 import com.shahaabapps.watchdog.feature.quicksetup.QuickSetupPage
 import com.shahaabapps.watchdog.feature.security.ChangePasswordScreen
 import com.shahaabapps.watchdog.feature.security.DeleteAccountScreen
@@ -557,6 +558,7 @@ private fun NavGraphBuilder.accountRoutes(
             onSettings = { navController.navigate("settings") { launchSingleTop = true } },
             onPhone = { phone -> navController.navigate("phone/$phone") { launchSingleTop = true } },
             onDeskShots = { device -> navController.navigate("deskshots/$device") { launchSingleTop = true } },
+            onProfile = { navController.navigate("profile") { launchSingleTop = true } },
             onBackToChild = { navController.popBackStack() },
         )
     }
@@ -569,6 +571,12 @@ private fun NavGraphBuilder.accountRoutes(
     }
     composable("deskshotsSettings/{childId}", childArg) {
         DeskShotsScreen(onBack = { navController.popBackStack() })
+    }
+    composable("profile") {
+        ProfileSetupScreen(
+            onSaved = { navController.popBackStack() },
+            onBack = { navController.popBackStack() },
+        )
     }
     composable("add") {
         LighthouseType {
